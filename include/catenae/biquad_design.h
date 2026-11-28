@@ -312,7 +312,8 @@ namespace catenae {
         /// | Cost        | `make()` runs in the caller's frame, outside the audio path. Cortex-M33, |
         /// |             | worst call (Bench run 45837885047; order 4's stack 46089381559): a   |
         /// |             | cookbook section 28.2 M, 1,380 B; order 2, 4, 8, 16: 9.8, 16.8, 33.0, |
-        /// |             | 74.8 M, 1,300, 2,168, 6,120, 22,008 B; in q31 (Bench run FILL): FILL |
+        /// |             | 74.8 M, 1,300, 2,168, 6,120, 22,008 B; in q31 (Bench run 46172876014) |
+        /// |             | 30.8 M, 1,908 B; 12.4, 22.5, 50.4, 146.0 M, order 16's 22,592 B      |
         template <typename S, std::size_t Sections = 1>
         class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {
             static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");

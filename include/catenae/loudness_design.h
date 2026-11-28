@@ -39,8 +39,9 @@
 /// | Cost        | `make()` runs outside the audio path, in double. Worst of 44.1, 48 and 96 kHz |
 /// |             | (Bench run 46089381559): 44.3 M instructions on the Cortex-M33, whose double |
 /// |             | is software, and 1.3 M on the M55; 2,240 B of stack static on the M33, 2,232 |
-/// |             | painted; in q31 (Bench run FILL) FILL M and FILL M, FILL B. A target that   |
-/// |             | cannot afford it takes a table, as examples/loudness.h does in both          |
+/// |             | painted; in q31 (Bench run 46172876014) 49.5 M and 1.4 M, 2,304 B and 2,296. |
+/// |             | A target that cannot afford it takes a table, as examples/loudness.h does   |
+/// |             | in float and in q31                                                          |
 /// | Formats     | float, double, q15, q31 and Q4.27; q15 refuses 44.1 and 48 kHz, and its     |
 /// |             | loudness meter filters as q31 (`loudness_meter.h`)                           |
 /// | Rationale   | D12, D24, D37, D47                                                          |

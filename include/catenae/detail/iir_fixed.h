@@ -8,17 +8,18 @@
 /// |            | direct form I with shared joints: section i reads joint i (its input) and   |
 /// |            | writes joint i + 1 (its output), y = trunc((b0 v + b1 v1 + b2 v2 - a1 y1 -  |
 /// |            | a2 y2) / 2^30), toward zero                                                  |
-/// | Q15 ladder | 16-bit storage: joints int32 in Q2.29 (two guard bits, \|joint\| < 4), the  |
+/// | Q15 ladder | 16-bit storage: joints int32 in Q2.29, the word holding 4 full scales; the   |
 /// |            | input as x 2^14; each product int32 x int32 in 64 bits, the five summed     |
 /// |            | modulo 2^64, one rounding at the section's output                           |
-/// | Q31 ladder | 32-bit storage: joints int64 in Q2.60, the input as x 2^29; each product    |
-/// |            | int32 x int64 = 96 bits, formed exactly from two 32 x 32 multiplies and     |
-/// |            | summed exactly, one rounding at the section's output                        |
+/// | Q31 ladder | 32-bit storage: joints int64 in Q2.60, the word holding 8 full scales (a    |
+/// |            | biquad has no difference node for DspTap's spare top bit); the input as     |
+/// |            | x 2^29; each product int32 x int64 = 96 bits, formed exactly from two       |
+/// |            | 32 x 32 multiplies, summed modulo 2^96, one rounding at the section's output |
 /// | Coefficients| Q2.30 in int32, \|c\| < 2: the design's rows as `biquad_design` stores them |
 /// | Output     | the last joint times 2^k, the design's gain shift k of 0 to 3, leaves its   |
-/// |            | Q2.x once, round half up, saturating to storage:                            |
-/// |            | the only saturation; inside, a joint past its guard bits wraps, modulo 2^32 |
-/// |            | or 2^64, and is fed back so (the design's scaling is what keeps it inside)  |
+/// |            | Q2.x once, round half up, saturating to storage: the only saturation.       |
+/// |            | Inside, a joint past its word wraps and is fed back so; the design's        |
+/// |            | scaling keeps a full-scale sine's within 4 full scales (`biquad_design.h`)  |
 /// | State      | per channel joints 0 to K, then their previous values: 2 (K + 1) values;    |
 /// |            | all zero is at rest                                                          |
 /// | Block      | per channel, the per-frame arithmetic in the same order on the same state:  |
@@ -29,17 +30,20 @@
 /// |            | and every shift of a signed value is `shift_right` (DEV-007)                |
 /// | Method     | DspTap's `iir_kernels.h` (`iir_traits<int16_t>`, `iir_traits<int32_t>`,     |
 /// |            | `wide_accumulator`, `biquad_cascade`) at b26a7db, NOTICE.md: its arithmetic |
-/// |            | bit for bit, its negated denominator written in the subtraction; magnitude  |
-/// |            | truncation in every section and round half up at the output are its choices |
-/// |            | (Jackson 1969 and 1970)                                                      |
+/// |            | bit for bit, its negated denominator written in the subtraction, with one   |
+/// |            | difference: DspTap's Q31 output overflows adding 2^28 to a joint within that |
+/// |            | of the int64 maximum, and this one saturates. Magnitude truncation in every |
+/// |            | section and round half up at the output are its choices (Jackson 1969, 1970) |
 ///
-/// @req{CAT-IIR-FIXED-001} Each ladder's section is its difference equation in exact integer
-/// arithmetic rounded once toward zero: a section's output equals the exact rational sum
-/// truncated, for joints and coefficients across their ranges, the extremes included.
+/// @req{CAT-IIR-FIXED-001} Each ladder's section is its difference equation in integer
+/// arithmetic rounded once toward zero: exact whenever the sum fits the ladder's accumulator, 64
+/// bits in Q15 and 96 in Q31, and past it read modulo the accumulator before the rounding, for
+/// joints and coefficients across their ranges, the extremes included; the output is the last
+/// joint times 2^k rounded half up and saturated.
 /// @req{CAT-IIR-FIXED-002} Per channel, the block kernel is the frame kernel frame after frame:
 /// output and state the same bits for any split of the frames and any channel count.
-/// @req{CAT-IIR-FIXED-003} A joint past its guard bits wraps modulo the word, defined on every
-/// compiler; the output alone saturates.
+/// @req{CAT-IIR-FIXED-003} A joint past its word, 4 full scales in Q15 and 8 in Q31, wraps modulo
+/// the word, defined on every compiler; the output alone saturates.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_DETAIL_IIR_FIXED_H
 #define CATENAE_DETAIL_IIR_FIXED_H

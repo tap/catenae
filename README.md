@@ -19,7 +19,7 @@ the layout converters and `convert` among `float`, `q15`, `q31` and Q4.27; at it
 host's samples safe, `mix` takes channels through a matrix and `dither` adds TPDF noise
 before a rounding. A `biquad` cascade runs a design made off the audio path, one of the
 cookbook's nine responses or a Butterworth of even order up to 16, by a `make()` that can fail
-or from a table in ROM that is checked when it is compiled. A direct-form `fir`, linear phase
+or from a table in ROM checked as it compiles, in every format. A direct-form `fir`, linear phase
 by its type and so of exact latency, runs a Kaiser-windowed low-pass, high-pass, band-pass or
 band-stop, or a checked table, in `float`, `double`, `q15`, `q31` and Q4.27; `fir_any` runs
 any table. `resample` changes the rate by a compile-time L/M of the form 2^a 3^b through a
@@ -30,12 +30,12 @@ number of frames, so a dry path lines up with it by type. `compressor`, `limiter
 limiter whose output never exceeds its ceiling, and a downward expander, a gate at a ratio of
 infinity. `fft_fir` runs a long FIR by fast convolution a block at a time, its output's bits the
 same on every target, from a spectrum made in double or held in ROM, in `float`, `double`, `q31`
-and Q4.27. `tap` puts an analyzer in a chain and passes the audio through: `peak_meter` and `rms_meter` read each channel over a
-window of whole hops in every format, `ppm_meter` follows the EBU's peak programme meter,
+and Q4.27. `tap` puts an analyzer in a chain and passes the audio through, in every format: `peak_meter`
+and `rms_meter` read each channel over a window of whole hops, `ppm_meter` follows the EBU's peak programme meter,
 `true_peak_meter` reads the waveform between samples by ITU-R BS.1770-4's 4x interpolator,
 `loudness_meter` reports momentary, short-term and gated integrated loudness through the
 standard's K-weighting carried to any rate, and `autocorrelation` and `cross_correlation` sum
-lagged products, their readings in decibels, LUFS or normalized off the audio path. `stft`
+lagged products, read in decibels, LUFS or normalized off the audio path. `stft`
 turns a port into frames of spectra, windowed and overlapped, and `istft` turns them back by
 Griffin and Lim's least-squares overlap-add, so the pair reproduces its input a stated number
 of frames later, in `float`, `double` and `q31` (`stft` alone in `q15`); five named windows are

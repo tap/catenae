@@ -52,7 +52,9 @@ five pull requests (its row in `PLAN.md` lists them and the maintainer's choices
 gives the FFT its q15 and q31 plans, DspTap's integer engine ported (`src/fft_fixed.h`, q15's
 forward through a caller's scratch, q31's inverse block floating), the windows and the STFT
 their fixed-point profiles (`stft` in q15 for analysis only, `istft` in q31), and the FFT FIR its
-q31 and Q4.27 profile.
+q31 and Q4.27 profile; the second runs `biquad`, `butterworth`, K-weighting, the loudness meter and
+the PPM in q15, q31 and Q4.27, DspTap's integer recursion ported (`detail/iir_fixed.h`), `make()`
+scaling the sections by the L-infinity rule with a gain shift for a numerator past Q2.30.
 
 ## How to work here
 

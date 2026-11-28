@@ -187,10 +187,16 @@ meter checks that the host does as the build says.
   TP where its samples peak at -6.02. That is the Annex's filter as published, and a test
   pins it.
 - **A rate chosen at run time.** The hop and the step are in the type.
-- **Loudness in fixed point, for now.** True peak runs in `float`, `double`, Q15, Q31
-  and Q4.27. The Annex's taps are multiples of 2^-13, so its fixed-point sums are exact
-  integers. Loudness runs in `float` and `double`, and its fixed-point recursion waits
-  for milestone C6.
+- **Loudness in fixed point filters as Q31.** True peak and loudness both run in `float`,
+  `double`, Q15, Q31 and Q4.27. The Annex's taps are multiples of 2^-13, so true peak's
+  fixed-point sums are exact integers. A Q15 loudness meter widens its samples to Q0.31
+  first. Q15's own filters go no lower than 1e-3 of the rate, a limit its noise sets, and
+  that would refuse the K-weighting's 38 Hz high-pass at 44.1 and 48 kHz; a meter's
+  powers do not carry that noise. The shelf has a coefficient, -2.69 at 48 kHz, beyond
+  what a fixed-point coefficient holds, so the design halves the filter's gain and the
+  meter puts it back in the reading. EBU Tech 3341's tests 1 to 6 read within their
+  0.1 LU in every fixed format, and the powers follow the `float` meter's on the same
+  samples within 0.001 LU.
 
 The cards are on the pages of [`loudness_meter.h`](api/loudness__meter_8h.html),
 [`loudness_design.h`](api/loudness__design_8h.html) and

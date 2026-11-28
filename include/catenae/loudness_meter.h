@@ -6,7 +6,10 @@
 /// |------------|------------------------------------------------------------------------------|
 /// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, loudness_meter<...>>` |
 /// | Filter     | each channel through its `k_weighting_design` by the biquad kernel's cascade, |
-/// |            | as a `biquad<Ch, 2>` stage runs it; its squares summed in S per hop from 0   |
+/// |            | as a `biquad<Ch, 2>` stage runs it; its squares summed in S per hop from 0.  |
+/// |            | In fixed point the Q31 ladder's, q15 widened to Q0.31: the last joint rounded |
+/// |            | to Q2.29, squared exactly, rounded by floor(log2 Hop) bits and summed in 64  |
+/// |            | bits, a hop read over full scale with the gain shift's 2^2k put back         |
 /// | Steps      | BS.1770-4's 400 ms blocks overlap by 75 %: a step of 100 ms, `HopsPerStep`   |
 /// |            | hops of `Hop` frames; `make(rate)` takes only a rate whose 100 ms, rounded to |
 /// |            | a frame, is `Hop x HopsPerStep`                                              |
@@ -21,26 +24,24 @@
 /// |            | 0.1 LU, bin b the blocks nearest -70 + b / 10 LUFS, the top bin all above. The |
 /// |            | integrated power is the mean, each block at its bin's centre, of the bins    |
 /// |            | above the absolute-gated mean's loudness less 10 LU; 0 until a block counts  |
-/// | Reading    | `lufs(power)`: -0.691 + 10 log10 power, off the audio path (a compiled       |
-/// |            | log10); silence reads minus infinity                                         |
-/// | Weights    | each channel's G, BS.1770-4 Table 3: 1 for left, right and centre, 1.41 for  |
-/// |            | each surround, 0 for an LFE; `make(rate)` weighs every channel 1             |
+/// | Reading    | `lufs(power)`: -0.691 + 10 log10 power, off the audio path; silence reads    |
+/// |            | minus infinity                                                               |
+/// | Weights    | each channel's G (BS.1770-4 Table 3: 1, 1.41 a surround, 0 an LFE); 1 each  |
 /// | State      | each channel's filter and hop, 3 s of hops' sums, the histogram's 1,000      |
 /// |            | 32-bit counts, the latest result; at rest all zero (`rests_at_zero`). Reset  |
 /// |            | starts all three again; a meter not fed is paused                            |
-/// | Formats    | float and double; q31 declares its contract (a Q2.30 K-weighting table), and |
-/// |            | its recursion is new design that arrives with its profile at C6 (D47)        |
+/// | Formats    | float, double, q15, q31, Q4.27 (D47); q15's K-weighting is q31's, as its     |
+/// |            | lowest frequency is a stage's noise, which a meter's powers do not carry     |
 /// | Limits     | each block read at its bin's centre: within 0.05 LU of BS.1770-4's exact     |
 /// |            | mean, a block near the relative gate judged by its bin, and the bin chosen   |
 /// |            | through the compiled log10, so a block a rounding from a bin's edge may fall |
 /// |            | either side on another target. Above +29.95 LUFS a block counts as +29.9; a  |
 /// |            | bin saturates at 2^32 - 1 blocks (13 years). A NaN holds its filter until    |
-/// |            | reset: the windows read NaN, and no block counts. Subnormals are the host's  |
-/// |            | flush-to-zero, stated and audited as `biquad`'s are                          |
+/// |            | reset: the windows read NaN, no block counts. Subnormals are as `biquad`'s   |
 /// | Cost       | per frame and channel two sections and a square; per hop the 3 s summed; per |
 /// |            | step a log10 and two passes over the histogram                               |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, and a fused multiply-add there can move a result by an ULP            |
+/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add can |
+/// |            | move a result by an ULP                                                      |
 /// | Rationale  | D11, D12, D24, D47, D49                                                      |
 ///
 /// @req{CAT-LOUDNESS-001} Each hop's momentary and short-term powers are the card's sums of the
@@ -54,7 +55,9 @@
 /// top bin counts in it.
 /// @req{CAT-LOUDNESS-004} `make()` rejects a rate whose 100 ms is not `Hop x HopsPerStep` frames
 /// and a weight negative or not finite, with the card's statuses; `from_table` refuses such a
-/// weight. In q31 the contract is instantiated; `analyze` does not compile until C6 (D47).
+/// weight.
+/// @req{CAT-LOUDNESS-005} In q15, q31 and Q4.27 Tech 3341's tests 1 to 6 read within their 0.1 LU,
+/// and each hop's momentary power follows the float meter's on the same samples within 0.001 LU.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_LOUDNESS_METER_H
 #define CATENAE_LOUDNESS_METER_H

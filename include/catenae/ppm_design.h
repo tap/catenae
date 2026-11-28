@@ -21,17 +21,19 @@
 /// |             | not above 0; `status::out_of_range`: a rate not above 10 kHz (the burst's   |
 /// |             | tone would not be below Nyquist), an integration above 1 s, a burst no      |
 /// |             | attack reads 2 dB low (one too short, or a tone too near Nyquist, to hold a |
-/// |             | sample within 2 dB of its peak), or a coefficient that rounds to 0 or 1 in S |
-/// | Table       | `from_table(numbers)` checks attack in (0, 1] and release in (0, 1): a table |
-/// |             | that fails does not initialise a constant, and at run time reaches          |
-/// |             | `check::table_rejected`                                                     |
+/// |             | sample within 2 dB of its peak), or a coefficient that rounds to 0 in S, or |
+/// |             | a release to 1 in a floating S                                              |
+/// | Table       | `from_table(numbers)` checks attack in (0, 1] and release in (0, 1), in Q0.31 |
+/// |             | each at least an LSB: a table that fails does not initialise a constant, and |
+/// |             | at run time reaches `check::table_rejected`                                  |
 /// | Cost        | `make()` runs outside the audio path, in double: about ten simulations of   |
 /// |             | 25 bursts. Worst of 44.1, 48 and 96 kHz (Bench run 46060474080): 81.5 M      |
 /// |             | instructions on the Cortex-M33, whose double is software, and 4.5 M on the   |
 /// |             | M55; 1,108 B of stack static on the M33, 424 painted. A target that cannot   |
 /// |             | afford it takes numbers made on a host, as `examples/meters.h` does          |
-/// | Formats     | float and double; q31 declares its contract, its numbers held in float until |
-/// |             | its profile arrives at C6 (D47)                                              |
+/// | Formats     | float, double, q15, q31 and Q4.27: in fixed point the numbers are Q0.31 in an |
+/// |             | int32, the double ones rounded half away from zero, 1 held at the largest;  |
+/// |             | `make()` is the same simulation, whatever the format                         |
 /// | Rationale   | D12, D24, D37, D47                                                          |
 ///
 /// @req{CAT-PPM-DESIGN-001} `make()`'s attack makes the integration's 5 kHz burst read 2 dB below
@@ -40,6 +42,9 @@
 /// @req{CAT-PPM-DESIGN-002} `make()` rejects what its card names with the status it names.
 /// @req{CAT-PPM-DESIGN-003} `from_table` accepts a design's own numbers bit for bit and refuses
 /// one out of range: in a constant it does not compile, at run time `check::table_rejected`.
+/// @req{CAT-PPM-DESIGN-004} In fixed point `make()` rounds the double attack and release to Q0.31,
+/// 1 held at the largest value, `from_table` refuses a number of 0, and the examples' q31 table is
+/// `make()`'s.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_PPM_DESIGN_H
 #define CATENAE_PPM_DESIGN_H

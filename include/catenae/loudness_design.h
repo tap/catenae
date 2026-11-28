@@ -23,11 +23,14 @@
 /// |             | 16, 0.031 at 22.05, 0.0104 at 32, 0.0016 at 44.1, 0.0063 at 96, 0.0078 at   |
 /// |             | 192, 0.0082 at 384 kHz. Float adds its coefficients' rounding, largest at   |
 /// |             | 20 Hz: 0.0049 at 44.1, 0.028 at 96, 0.015 at 192 kHz. A test pins them      |
+/// | Fixed point | `biquad_design`'s L-infinity rule, the high-pass carrying the shelf's +4 dB |
+/// |             | with a gain shift of 1 (the shelf's b1, -2.69 at 48 kHz, is past Q2.30): the |
+/// |             | response within 0.0012 dB at 44.1, 0.0015 at 48, 0.0057 at 96 kHz, at 20 Hz |
 /// | Rejects     | `status::invalid_argument`: a rate that is NaN, infinite or not above 0;     |
 /// |             | `status::out_of_range`: a rate at which the high-pass's f0 is below          |
-/// |             | `min_frequency<S>` cycles per sample (above 381,354 Hz in float, 3,813,547   |
-/// |             | in double) or the shelf's f0 within it of 1/2 (below 3,365 Hz in float,     |
-/// |             | 3,364 in double), or whose coefficients in S are not stable                 |
+/// |             | `min_frequency<S>` cycles per sample (above 381,354 Hz in float, q31 and    |
+/// |             | Q4.27, 3,813,547 in double, 38,135 in q15) or the shelf's f0 within it of   |
+/// |             | 1/2 (below 3,365 Hz in float), or whose coefficients in S are not stable   |
 /// | Numbers     | the biquad design's: latency the group delay at 997 Hz (BS.1770's reference |
 /// |             | frequency: -1.31 frames at 48 kHz, where the shelf's phase leads) and its   |
 /// |             | largest departure over the 1,025 points from 0 to 1/2 within 3 dB of the    |
@@ -36,16 +39,18 @@
 /// | Cost        | `make()` runs outside the audio path, in double. Worst of 44.1, 48 and 96 kHz |
 /// |             | (Bench run 46089381559): 44.3 M instructions on the Cortex-M33, whose double |
 /// |             | is software, and 1.3 M on the M55; 2,240 B of stack static on the M33, 2,232 |
-/// |             | painted. A target that cannot afford it takes a table, as examples/loudness.h |
-/// | Formats     | float and double; q31 holds a Q2.30 table (`biquad_design<q31, 2>`), and its |
-/// |             | design arrives with the section scaling at C6 (D47)                          |
+/// |             | painted; in q31 (Bench run FILL) FILL M and FILL M, FILL B. A target that   |
+/// |             | cannot afford it takes a table, as examples/loudness.h does in both          |
+/// | Formats     | float, double, q15, q31 and Q4.27; q15 refuses 44.1 and 48 kHz, and its     |
+/// |             | loudness meter filters as q31 (`loudness_meter.h`)                           |
 /// | Rationale   | D12, D24, D37, D47                                                          |
 ///
 /// @req{CAT-K-WEIGHTING-001} At 48 kHz `make()` gives BS.1770-4's Tables 1 and 2 within
 /// rounding; at other rates its response meets the 48 kHz response within the card's numbers,
 /// and both sections' f0, Q and gains are the card's.
 /// @req{CAT-K-WEIGHTING-002} `make()` rejects what its card names with the status it names; in
-/// q31 it does not compile until the section scaling arrives at C6 (D47).
+/// fixed point it scales the sections with a gain shift of 1 at 44.1, 48 and 96 kHz, the response
+/// within the card's numbers, and the examples' q31 table is its own.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_LOUDNESS_DESIGN_H
 #define CATENAE_LOUDNESS_DESIGN_H

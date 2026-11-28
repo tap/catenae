@@ -182,32 +182,47 @@ namespace catenae {
             namespace {
                 /// The uniform scan's intervals over [0, 1/2], each pole's scan's intervals about its
                 /// angle, and the golden-section steps that refine a scan's largest point.
-                constexpr std::size_t k_peak_grid   = 1024;
+                constexpr std::size_t k_peak_grid   = 256;
                 constexpr std::size_t k_pole_points = 64;
-                constexpr int         k_golden      = 60;
+                constexpr int         k_golden      = 32;
+
+                /// |H(f)|^2 of one section: |b0 + b1 z^-1 + b2 z^-2|^2 / |1 + a1 z^-1 + a2 z^-2|^2 at
+                /// z^-1 = cos - i sin, z^-2 = cos2 - i sin2, as real squares: no complex division.
+                double section_power(const biquad_row<double>& c, double cs, double sn, double cs2,
+                                     double sn2) noexcept {
+                    const double br = c[0] + c[1] * cs + c[2] * cs2;
+                    const double bi = c[1] * sn + c[2] * sn2;
+                    const double ar = 1.0 + c[3] * cs + c[4] * cs2;
+                    const double ai = c[3] * sn + c[4] * sn2;
+                    return (br * br + bi * bi) / (ar * ar + ai * ai);
+                }
 
                 /// |the cascade of sections 0 to i| at f, for every i at once into m.
                 void partial_magnitudes(span<const biquad_row<double>> s, double f, span<double> m) noexcept {
-                    const std::complex<double> zi  = std::polar(1.0, -2.0 * k_pi * f);
-                    const std::complex<double> zi2 = zi * zi;
-                    std::complex<double>       r   = 1.0;
+                    const double w  = 2.0 * k_pi * f;
+                    const double cs = std::cos(w);
+                    const double sn = std::sin(w);
+                    const double c2 = cs * cs - sn * sn; // cos 2w
+                    const double s2 = 2.0 * sn * cs;     // sin 2w
+                    double       p  = 1.0;
                     for (std::size_t i = 0; i < s.size(); ++i) {
-                        const biquad_row<double>& c = s[i];
-                        r *= (c[0] + c[1] * zi + c[2] * zi2) / (1.0 + c[3] * zi + c[4] * zi2);
-                        m[i] = std::abs(r);
+                        p *= section_power(s[i], cs, sn, c2, s2);
+                        m[i] = std::sqrt(p);
                     }
                 }
 
                 /// |the cascade of sections 0 to i| at f.
                 double partial_magnitude(span<const biquad_row<double>> s, std::size_t i, double f) noexcept {
-                    const std::complex<double> zi  = std::polar(1.0, -2.0 * k_pi * f);
-                    const std::complex<double> zi2 = zi * zi;
-                    std::complex<double>       r   = 1.0;
+                    const double w  = 2.0 * k_pi * f;
+                    const double cs = std::cos(w);
+                    const double sn = std::sin(w);
+                    const double c2 = cs * cs - sn * sn;
+                    const double s2 = 2.0 * sn * cs;
+                    double       p  = 1.0;
                     for (std::size_t j = 0; j <= i; ++j) {
-                        const biquad_row<double>& c = s[j];
-                        r *= (c[0] + c[1] * zi + c[2] * zi2) / (1.0 + c[3] * zi + c[4] * zi2);
+                        p *= section_power(s[j], cs, sn, c2, s2);
                     }
-                    return std::abs(r);
+                    return std::sqrt(p);
                 }
 
                 /// The largest |partial i| found by golden section in [lo, hi], its ends included.
@@ -228,7 +243,9 @@ namespace catenae {
                 }
 
                 /// n + 1 points from f0 to f1: each partial's largest, refined about its point, raises
-                /// its peak.
+                /// its peak. A largest below 0.98 of the peak found so far is not refined: a pole's scan
+                /// samples its resonance within 0.8 % of its top (a step of a quarter of its bandwidth),
+                /// so such a scan cannot hold the peak, and the refinements are most of make()'s cost.
                 void scan(span<const biquad_row<double>> s, double f0, double f1, std::size_t n,
                           span<double> peaks) noexcept {
                     std::array<double, 8>        m{};
@@ -246,10 +263,11 @@ namespace catenae {
                     }
                     const double step = (f1 - f0) / static_cast<double>(n);
                     for (std::size_t i = 0; i < s.size(); ++i) {
-                        const double c  = f0 + step * static_cast<double>(at[i]);
-                        const double lo = at[i] > 0 ? c - step : f0;
-                        const double hi = at[i] < n ? c + step : f1;
-                        peaks[i]        = std::fmax(peaks[i], std::fmax(top[i], refine(s, i, lo, hi)));
+                        const double c         = f0 + step * static_cast<double>(at[i]);
+                        const double lo        = at[i] > 0 ? c - step : f0;
+                        const double hi        = at[i] < n ? c + step : f1;
+                        const bool   contender = top[i] >= 0.98 * peaks[i];
+                        peaks[i] = std::fmax(peaks[i], contender ? std::fmax(top[i], refine(s, i, lo, hi)) : top[i]);
                     }
                 }
             } // namespace

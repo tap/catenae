@@ -23,18 +23,20 @@
 #include "catenae_test/harness.h"
 #include "lowpass_table.h"
 
-#ifndef CATENAE_TEST_MAX_FFT_N
-#define CATENAE_TEST_MAX_FFT_N 1048576
-#endif
-
 namespace {
 
     namespace cd = catenae::detail;
     using catenae::biquad_response;
 
-    /// The legs whose FFT sweep stops at 4096 are the bare-metal ones: they run fewer frames and
-    /// designs, within their emulator's budget.
-    constexpr bool        k_short  = CATENAE_TEST_MAX_FFT_N <= 4096;
+    /// Under an emulator (the QEMU legs and Hexagon) the battery runs fewer frames, trials and
+    /// starts, and its dense searches take 2^14 points rather than 2^18 and 2^20, each point a
+    /// complex division a section in double: at the hosted sizes the two dense-search tests took
+    /// more than 16 minutes of the Hexagon leg's 30 (CI run 46172878419).
+#if defined(CATENAE_TEST_EMULATED)
+    constexpr bool k_short = true;
+#else
+    constexpr bool k_short = false;
+#endif
     constexpr std::size_t k_frames = k_short ? 20000 : 200000;
 
     template <typename T>
@@ -661,8 +663,11 @@ namespace {
             }
             EXPECT_NEAR(dense_peak(d.table(), k - 1, d.gain_shift()), peak, tol * peak) << what;
         };
-        const double low = catenae::min_frequency<TypeParam>;
-        for (const double fc : {low, 0.01, 0.2, 0.45}) {
+        // Under an emulator, the list's two ends.
+        const double                low     = catenae::min_frequency<TypeParam>;
+        const std::array<double, 4> cutoffs = {low, 0.45, 0.01, 0.2};
+        for (std::size_t c = 0; c < (k_short ? 2u : cutoffs.size()); ++c) {
+            const double fc  = cutoffs[c];
             const double tol = fc > 0.005 ? 1e-6 : 6e-3;
             check(butterworth_at<TypeParam, 8>(fc), 1.0, tol, "order 8");
             check(butterworth_at<TypeParam, 16>(fc), 1.0, tol, "order 16");
@@ -776,8 +781,11 @@ namespace {
         const auto            check = [&peaks](const auto& exact, const char* what) {
             search_finds_the_peaks(exact, peaks, what);
         };
+        // Under an emulator, the list's two ends.
         std::array<cd::biquad_row<double>, 8> bw{};
-        for (const double fc : {1e-4, 1e-3, 0.03, 0.3, 0.4999}) {
+        const std::array<double, 5>           cutoffs = {1e-4, 0.4999, 1e-3, 0.03, 0.3};
+        for (std::size_t c = 0; c < (k_short ? 2u : cutoffs.size()); ++c) {
+            const double fc = cutoffs[c];
             cd::butterworth_sections(16, fc, catenae::span<cd::biquad_row<double>>(bw));
             check(bw, "order 16");
             // Scaled, every inner partial peaks at 1 and the whole at the design's peak, in double.

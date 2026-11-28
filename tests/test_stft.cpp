@@ -22,6 +22,12 @@
 #include "catenae/window.h"
 #include "catenae_test/harness.h"
 
+// The longest FFT the battery runs: 2^20 hosted, 65536 under Hexagon's emulator, 4096 on the
+// bare-metal legs (tests/CMakeLists.txt).
+#ifndef CATENAE_TEST_MAX_FFT_N
+#define CATENAE_TEST_MAX_FFT_N 1048576
+#endif
+
 namespace {
 
     template <typename T>
@@ -376,10 +382,12 @@ namespace {
                                                          d(catenae::window::blackman),
                                                          d(catenae::window::blackman_harris),
                                                          *d::make(catenae::window::kaiser{8.6}, catenae::span<std::int32_t, N / 2 + 1>(table))};
+        const std::size_t                   length = N;   // a variable: a cast of the parameter itself is useless where
+        const std::size_t                   hop    = Hop; // size_t is unsigned int
         for (std::size_t i = 0; i < 6; ++i) {
             const fixed_floor f = q31_pair_floor<N, Hop>(windows[i]);
             std::printf("[ floor ] q31 stft | istft N=%u Hop=%u %s %.1f dBFS rms, %.0f LSB at most\n",
-                        static_cast<unsigned>(N), static_cast<unsigned>(Hop), names[i], f.dbfs, f.max_lsb);
+                        static_cast<unsigned>(length), static_cast<unsigned>(hop), names[i], f.dbfs, f.max_lsb);
             EXPECT_LT(f.dbfs, bound) << names[i] << " " << N << "/" << Hop;
         }
     }
@@ -396,8 +404,10 @@ namespace {
         expect_q31_floor<512, 256>(-141.5);
         expect_q31_floor<512, 128>(-147.0);
         expect_q31_floor<512, 64>(-150.0);
+#if CATENAE_TEST_MAX_FFT_N >= 8192 // the M55's code region holds no more q31 constants beside the battery
         expect_q31_floor<1024, 256>(-144.5);
         expect_q31_floor<4096, 1024>(-138.0);
+#endif
     }
 
     // Verifies CAT-STFT-005 (the card's limit): a phase whose sum of squared windows is below

@@ -30,6 +30,10 @@ namespace {
     constexpr std::size_t k_longest = CATENAE_TEST_MAX_FFT_N < 8192 ? CATENAE_TEST_MAX_FFT_N : 8192;
     /// make()'s length past the constants checked.
     constexpr std::size_t k_made = 2 * k_longest;
+    /// The longest q15 and q31 constants checked: 8192 hosted and on Hexagon, and 512 on the
+    /// bare-metal legs, the M55's code region having no room for every fixed-point shape at 4096
+    /// (61,470 bytes) beside the rest of the battery; make() is checked against the formula there.
+    constexpr std::size_t k_fixed_longest = CATENAE_TEST_MAX_FFT_N < 8192 ? 512 : 8192;
 
     template <typename T>
     class window : public ::testing::Test {};
@@ -233,16 +237,21 @@ namespace {
         EXPECT_EQ((expect_fixed_tables<catenae::q31, 16>()), 0u);
         expect_fixed_tables<catenae::q15, 512>();
         expect_fixed_tables<catenae::q31, 512>();
-        const std::size_t held15 = expect_fixed_tables<catenae::q15, k_longest>();
-        const std::size_t held31 = expect_fixed_tables<catenae::q31, k_longest>();
-        std::printf("[ window ] values held at one LSB at %u: q15 %u, q31 %u\n", static_cast<unsigned>(k_longest),
+        const std::size_t held15  = expect_fixed_tables<catenae::q15, k_fixed_longest>();
+        const std::size_t held31  = expect_fixed_tables<catenae::q31, k_fixed_longest>();
+        const std::size_t longest = k_fixed_longest;
+        std::printf("[ window ] values held at one LSB at %u: q15 %u, q31 %u\n", static_cast<unsigned>(longest),
                     static_cast<unsigned>(held15), static_cast<unsigned>(held31));
         EXPECT_EQ(held31, 0u);
-        // Q15's Hann at 8192 is below half an LSB at w[1] to w[10] (at 4096, w[1] to w[5]), and
-        // holds them at one.
-        const catenae::window_design<catenae::q15, k_longest> h(catenae::window::hann);
-        const catenae::window_design<double, k_longest>       g(catenae::window::hann);
-        const std::size_t                                     first = k_longest == 8192 ? 11u : 6u;
+        // Q15's Hann at 8192 is below half an LSB at w[1] to w[10] (at 512, none), and holds them at
+        // one; made at 8192 on every leg, from the constant where there is one.
+        std::vector<std::int16_t> made15(4097);
+        std::vector<double>       made64(4097);
+        const auto                h = catenae::window_design<catenae::q15, 8192>::make(
+            catenae::window_shape::hann, catenae::span<std::int16_t, 4097>(made15.data(), made15.size()));
+        const auto g = catenae::window_design<double, 8192>::make(
+            catenae::window_shape::hann, catenae::span<double, 4097>(made64.data(), made64.size()));
+        const std::size_t first = 11u;
         for (std::size_t n = 1; n < first; ++n) {
             EXPECT_LT(g[n] * 32768.0, 0.5) << n;
             EXPECT_EQ(h[n], 1) << n;

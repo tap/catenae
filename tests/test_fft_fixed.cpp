@@ -35,6 +35,11 @@ namespace {
     // The O(N log N) sweeps stop at 65536 everywhere and at the battery's longest on the
     // bare-metal legs; above 65536 a plan is made at run time.
     constexpr std::size_t max_sweep = max_n < 65536u ? max_n : 65536u;
+    // The longest constant tables the battery names: to 65536 hosted and on Hexagon, and to 256 on
+    // the bare-metal legs (whose CATENAE_TEST_MAX_FFT_N is 4096), whose longer plans are made at run
+    // time into RAM, the same bits (CAT-FFT-005): q15's and q31's tables to 4096 are 81,880 bytes,
+    // which the M55's 2 MB code region has no room for beside the rest of the battery.
+    constexpr std::size_t max_constant = max_n < 8192u ? 256u : 65536u;
 
     using cx16 = catenae::complex<std::int16_t>;
     using cx32 = catenae::complex<std::int32_t>;
@@ -85,7 +90,7 @@ namespace {
 
     template <typename S, std::size_t L>
     bool fixed_plan_of(std::size_t n, catenae::fft_plan<S>& plan) {
-        if constexpr (L <= max_n && L <= catenae::fft_max_table_size) {
+        if constexpr (L <= max_n && L <= max_constant && L <= catenae::fft_max_table_size) {
             if (n == L) {
                 plan = catenae::fft_plan<S>(catenae::fft_plan<S>::template of<L>());
                 return true;
@@ -254,9 +259,10 @@ namespace {
     // the spectrum, from 1 to log2 N + 2, and the frame x 2^e is the exp(+i) sum.
     TEST(fft_fixed, Q31InverseIsBlockFloating) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
-            const auto plan = plan_of<catenae::q31>(n).plan;
-            const int  top  = catenae::detail::fft_log2(n) + 2;
-            auto       bins = frame_of(noise<std::int32_t>(n, 17u));
+            const auto  held = plan_of<catenae::q31>(n); // its storage outlives the plan
+            const auto& plan = held.plan;
+            const int   top  = catenae::detail::fft_log2(n) + 2;
+            auto        bins = frame_of(noise<std::int32_t>(n, 17u));
             plan.forward(catenae::span<cx32>(bins.data(), bins.size()));
             // A full-scale spectrum, the forward's output, and the same 2^-20 quieter.
             std::vector<cx32> loud(n / 2u + 1u);
@@ -321,9 +327,10 @@ namespace {
     // -148.7 and -142.8 dBFS at 256, 512, 1024 and 4096).
     TEST(fft_fixed, Q31RoundTripFloorPerLength) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
-            const auto plan = plan_of<catenae::q31>(n).plan;
-            const auto x    = noise<std::int32_t>(n, 23u);
-            auto       a    = frame_of(x);
+            const auto  held = plan_of<catenae::q31>(n); // its storage outlives the plan
+            const auto& plan = held.plan;
+            const auto  x    = noise<std::int32_t>(n, 23u);
+            auto        a    = frame_of(x);
             plan.forward(catenae::span<cx32>(a.data(), a.size()));
             const int e   = plan.inverse(catenae::span<cx32>(a.data(), a.size()));
             double    sum = 0.0;
@@ -410,8 +417,10 @@ namespace {
             EXPECT_EQ(std::memcmp(c.data(), d.data(), c.size() * sizeof c[0]), 0) << n;
         }
         // The table values themselves: q15 holds q31's values as halves, low first.
-        const auto& c15 = catenae::fft_tables<catenae::q15, 1024>::values;
-        const auto& c31 = catenae::fft_tables<catenae::q31, 1024>::values;
+        constexpr std::size_t checked = max_constant < 1024u ? 256u : 1024u;
+        constexpr std::size_t post    = 2u * (3u * (checked / 2u) / 4u); // the post-pass's first value
+        const auto&           c15     = catenae::fft_tables<catenae::q15, checked>::values;
+        const auto&           c31     = catenae::fft_tables<catenae::q31, checked>::values;
         ASSERT_EQ(c15.size(), 2u * c31.size());
         static_assert(catenae::fft_table_size<catenae::q31>(1024) == 2u * (3u * 512u / 4u + 256u), "");
         for (std::size_t i = 0; i < c31.size(); ++i) {
@@ -422,8 +431,8 @@ namespace {
         // The kernel's first twiddle is 1.0 in Q1.30, and the post-pass's first is (1/2, 1/2).
         EXPECT_EQ(c31[0], 1073741824);
         EXPECT_EQ(c31[1], 0);
-        EXPECT_EQ(c31[2u * 384u], 536870912);
-        EXPECT_EQ(c31[2u * 384u + 1u], 536870912);
+        EXPECT_EQ(c31[post], 536870912);
+        EXPECT_EQ(c31[post + 1u], 536870912);
     }
 
     // Verifies CAT-FFT-006 and CAT-FFT-010: plans are constants; a q15 transform writes only its

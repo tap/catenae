@@ -35,6 +35,11 @@ namespace {
     namespace pins = catenae_test::fft_fingerprints;
 
     constexpr std::size_t max_n = CATENAE_TEST_MAX_FFT_N;
+    // The longest constant tables the battery names: to 65536 hosted and on Hexagon, to 256 on the
+    // bare-metal legs, whose longer plans are made at run time into RAM, the same bits (CAT-FFT-005,
+    // checked at every length where the constants are): the M55's 2 MB code region holds the
+    // battery only so.
+    constexpr std::size_t max_constant = max_n < 8192u ? 256u : 65536u;
 
     /// The fixed input: 24-bit integers from xorshift32 scaled by 2^-23, exact in both formats.
     template <typename T>
@@ -73,7 +78,7 @@ namespace {
     /// only the tables it transforms (a bare-metal leg's flash holds no 65536-point table).
     template <typename T, std::size_t L>
     bool fixed_plan_of(std::size_t n, catenae::fft_plan<T>& plan) {
-        if constexpr (L <= max_n && L <= catenae::fft_max_table_size) {
+        if constexpr (L <= max_n && L <= max_constant && L <= catenae::fft_max_table_size) {
             if (n == L) {
                 plan = catenae::fft_plan<T>(catenae::fft_plan<T>::template of<L>());
                 return true;
@@ -397,11 +402,13 @@ namespace {
             plan_of<sample>(n).plan.forward(catenae::span<catenae::complex<sample>>(b.data(), b.size()));
             EXPECT_EQ(std::memcmp(a.data(), b.data(), a.size() * sizeof a[0]), 0) << n;
         }
-        // And the table values themselves, at one length of each kind of table.
-        std::vector<sample> storage(catenae::fft_workspace_size<sample>(1024));
-        ASSERT_TRUE(
-            catenae::fft_plan<sample>::make(1024, catenae::span<sample>(storage.data(), storage.size())).has_value());
-        const auto& constant = catenae::fft_tables<sample, 1024>::values;
+        // And the table values themselves, at one length with every kind of table (from 256: the
+        // post-pass's, the fused pass's and the run-time kernel's).
+        constexpr std::size_t checked = max_constant < 1024u ? 256u : 1024u;
+        std::vector<sample>   storage(catenae::fft_workspace_size<sample>(checked));
+        ASSERT_TRUE(catenae::fft_plan<sample>::make(checked, catenae::span<sample>(storage.data(), storage.size()))
+                        .has_value());
+        const auto& constant = catenae::fft_tables<sample, checked>::values;
         ASSERT_EQ(constant.size(), storage.size());
         EXPECT_EQ(std::memcmp(constant.data(), storage.data(), storage.size() * sizeof(sample)), 0);
     }

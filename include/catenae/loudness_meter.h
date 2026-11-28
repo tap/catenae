@@ -73,7 +73,9 @@
 #include "catenae/detail/abi.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/meter.h"
+#include "catenae/detail/shift.h"
 #include "catenae/expected.h"
 #include "catenae/loudness_design.h"
 #include "catenae/port.h"
@@ -102,37 +104,46 @@ namespace catenae {
             static constexpr std::size_t k_momentary_hops = 4 * HopsPerStep;  // 400 ms
             static constexpr std::size_t k_short_hops     = 30 * HopsPerStep; // 3 s
 
-            /// What a filter's state and a hop's sum are held in: S when it floats; for q31 its
-            /// storage and 64 bits, the contract C6's profile fills in.
-            using filter_value = storage_t<S>;
-            using energy_value = detail::meter_sum_t<S>;
+            static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
+            /// The format the K-weighting runs in: S, but q31 for q15, whose samples are widened to
+            /// Q0.31 so the filter is q31's whatever the input's width (q15's own minimum frequency
+            /// is its stage's noise, which a meter's powers do not carry).
+            using filter_format = std::conditional_t<std::is_same<S, q15>::value, q31, S>;
+            /// What a filter's history and a hop's sum are held in: S when it floats; in fixed point
+            /// the Q31 ladder's joints and 64 bits.
+            using filter_value                       = typename detail::biquad_history<filter_format>::type;
+            static constexpr std::size_t k_histories = k_fixed ? detail::k_fixed_joints<2> : 4;
+            using energy_value                       = detail::meter_sum_t<S>;
+            /// In fixed point, the bits each Q2.29 square is rounded by before a hop's sum, so the
+            /// hop's Hop of them fit 64 bits: floor(log2 Hop), the RMS meter's rule.
+            static constexpr int k_square_shift = k_fixed ? detail::floor_log2(Hop) : 0;
 
           public:
             static constexpr std::size_t bins = 1000; ///< the histogram's bins of 0.1 LU, from -70 LUFS
 
-            using input_port                           = port<S, Ch>;                   ///< what it reads
-            using value_type                           = storage_t<S>;                  ///< a sample
-            using design_type                          = biquad_design<S, 2>;           ///< its K-weighting
-            using reading_type                         = detail::reading_t<S>;          ///< what a power is in
-            using weights_type                         = std::array<reading_type, Ch>;  ///< each channel's G
-            using result_type                          = loudness_powers<reading_type>; ///< the three powers
-            static constexpr std::size_t hop_frames    = Hop;                           ///< a result every Hop frames
-            static constexpr std::size_t step_frames   = Hop * HopsPerStep;             ///< 100 ms
-            static constexpr std::size_t window_frames = Hop * k_short_hops;            ///< the short-term's 3 s
-            static constexpr bool        rests_at_zero = true;                          ///< all zero is at rest
+            using input_port                           = port<S, Ch>;                     ///< what it reads
+            using value_type                           = storage_t<S>;                    ///< a sample
+            using design_type                          = biquad_design<filter_format, 2>; ///< its K-weighting
+            using reading_type                         = detail::reading_t<S>;            ///< what a power is in
+            using weights_type                         = std::array<reading_type, Ch>;    ///< each channel's G
+            using result_type                          = loudness_powers<reading_type>;   ///< the three powers
+            static constexpr std::size_t hop_frames    = Hop;                             ///< a result every Hop frames
+            static constexpr std::size_t step_frames   = Hop * HopsPerStep;               ///< 100 ms
+            static constexpr std::size_t window_frames = Hop * k_short_hops;              ///< the short-term's 3 s
+            static constexpr bool        rests_at_zero = true;                            ///< all zero is at rest
 
             /// Each channel's filter and hop, 3 s of hops, the histogram and the latest result.
             struct state {
-                std::array<std::array<filter_value, 4>, Ch> filter; ///< each channel's z1[2], z2[2]
-                std::array<energy_value, Ch>                energy; ///< each channel's hop so far
-                std::array<reading_type, k_short_hops>      hops;   ///< each hop's weighted sum
-                std::array<std::uint32_t, bins>             blocks; ///< the gated blocks, by bin
-                result_type                                 latest; ///< the latest result
-                std::uint32_t                               frames; ///< frames into the hop
-                std::uint32_t                               slot;   ///< where the next hop goes
-                std::uint32_t                               seen;   ///< hops since reset, up to 400 ms
-                std::uint32_t                               phase;  ///< hops into the step
-                std::uint32_t                               ready;  ///< results since reset, wrapping
+                std::array<std::array<filter_value, k_histories>, Ch> filter; ///< each channel's history
+                std::array<energy_value, Ch>                          energy; ///< each channel's hop so far
+                std::array<reading_type, k_short_hops>                hops;   ///< each hop's weighted sum
+                std::array<std::uint32_t, bins>                       blocks; ///< the gated blocks, by bin
+                result_type                                           latest; ///< the latest result
+                std::uint32_t                                         frames; ///< frames into the hop
+                std::uint32_t                                         slot;   ///< where the next hop goes
+                std::uint32_t                                         seen;   ///< hops since reset, up to 400 ms
+                std::uint32_t                                         phase;  ///< hops into the step
+                std::uint32_t                                         ready;  ///< results since reset, wrapping
             };
 
             /// The meter at `sample_rate_hz`, every channel weighed 1 (the card's statuses).
@@ -149,7 +160,7 @@ namespace catenae {
             /// Outside the audio path.
             static expected<basic_loudness_meter, status> make(double              sample_rate_hz,
                                                                const weights_type& weights) noexcept {
-                const expected<design_type, status> design = k_weighting_design<S>::make(sample_rate_hz);
+                const expected<design_type, status> design = k_weighting_design<filter_format>::make(sample_rate_hz);
                 if (!design) {
                     return unexpected(design.error());
                 }
@@ -178,10 +189,7 @@ namespace catenae {
 
             /// Each frame through each channel's filter into the hop; the results at its end.
             void analyze(state& st, span<const value_type> in) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point loudness meter's K-weighting is new design and arrives with "
-                              "its profile at C6 (D47)");
-                if constexpr (detail::k_audit_level) {
+                if constexpr (detail::k_audit_level && !k_fixed) {
                     detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
                 }
                 const typename design_type::table_type rows   = m_design.table();
@@ -191,12 +199,17 @@ namespace catenae {
                 while (done < frames) {
                     const std::size_t n = frames - done < Hop - st.frames ? frames - done : Hop - st.frames;
                     for (std::size_t c = 0; c < Ch; ++c) {
-                        std::array<value_type, 4> z = st.filter[c];
-                        value_type                e = st.energy[c];
+                        std::array<filter_value, k_histories> z = st.filter[c];
+                        energy_value                          e = st.energy[c];
                         for (std::size_t f = done; f < done + n; ++f) {
-                            const value_type y =
-                                detail::biquad_cascade_frame<value_type, 2>(rows, z.data(), x[f * Ch + c]);
-                            e += y * y;
+                            if constexpr (k_fixed) {
+                                e += fixed_square(rows, z.data(), x[f * Ch + c]);
+                            }
+                            else {
+                                const value_type y =
+                                    detail::biquad_cascade_frame<value_type, 2>(rows, z.data(), x[f * Ch + c]);
+                                e += y * y;
+                            }
                         }
                         st.filter[c] = z;
                         st.energy[c] = e;
@@ -229,6 +242,38 @@ namespace catenae {
                 : m_design(k_weighting)
                 , m_weights(weights) {}
 
+            /// One frame through the fixed-point K-weighting, its last joint rounded half up to
+            /// Q2.29, then saturated so a joint past its guard bits cannot overflow its square, and
+            /// its square rounded half up by k_square_shift bits.
+            static energy_value fixed_square(const typename design_type::table_type& rows, filter_value* z,
+                                             value_type x) noexcept {
+                std::int32_t wide = x;
+                if constexpr (std::is_same<S, q15>::value) {
+                    wide = detail::shift_left(static_cast<std::int32_t>(x), 16); // Q0.15 -> Q0.31
+                }
+                const std::int64_t     j     = detail::biquad_fixed_joint<std::int32_t, 2>(rows, z, wide);
+                const std::int64_t     r     = detail::shift_right(detail::shift_right(j, 30) + 1, 1); // Q2.60 -> Q2.29
+                constexpr std::int64_t k_top = 2147483647;                                             // 2^31 - 1
+                const std::int64_t     y     = r > k_top ? k_top : (r < -k_top ? -k_top : r);
+                const std::int64_t     sq    = y * y; // below 2^62
+                if constexpr (k_square_shift == 0) {
+                    return sq;
+                }
+                else {
+                    return detail::shift_right(sq + detail::shift_left(std::int64_t{1}, k_square_shift - 1),
+                                               k_square_shift);
+                }
+            }
+
+            /// A hop's fixed-point energy over full scale squared: the sum of Q2.29 squares of the
+            /// last joint, which holds 2^-k of the K-weighted signal at a quarter of the input's
+            /// integers, times 2^(s + 4 + 2k - 2F), F the input's fraction bits (31 for q15, widened).
+            reading_type fixed_power(energy_value e) const noexcept {
+                constexpr int k_fraction = std::is_same<S, q15>::value ? 31 : format_traits<S>::fraction_bits;
+                const int     exponent   = k_square_shift + 4 + 2 * m_design.gain_shift() - 2 * k_fraction;
+                return static_cast<reading_type>(e) * detail::power_of_two<reading_type>(exponent);
+            }
+
             /// Whether every weight is finite and not negative (false for a NaN).
             static constexpr bool valid_weights(const weights_type& weights) noexcept {
                 bool ok = true;
@@ -248,7 +293,12 @@ namespace catenae {
             void close_hop(state& st) const noexcept {
                 reading_type sum = reading_type{0};
                 for (std::size_t c = 0; c < Ch; ++c) {
-                    sum += m_weights[c] * static_cast<reading_type>(st.energy[c]);
+                    if constexpr (k_fixed) {
+                        sum += m_weights[c] * fixed_power(st.energy[c]);
+                    }
+                    else {
+                        sum += m_weights[c] * static_cast<reading_type>(st.energy[c]);
+                    }
                     st.energy[c] = energy_value{};
                 }
                 st.hops[st.slot]       = sum;
@@ -329,8 +379,11 @@ namespace catenae {
         template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
         using loudness_meter_f64 = basic_loudness_meter<double, Ch, Hop, HopsPerStep>; ///< in double
         template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-        using loudness_meter_q31 =
-            basic_loudness_meter<q31, Ch, Hop, HopsPerStep>; ///< in Q31: the contract now, the arithmetic at C6
+        using loudness_meter_q15 = basic_loudness_meter<q15, Ch, Hop, HopsPerStep>; ///< in Q15, filtered as Q31
+        template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
+        using loudness_meter_q31 = basic_loudness_meter<q31, Ch, Hop, HopsPerStep>; ///< in Q31
+        template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
+        using loudness_meter_q4_27 = basic_loudness_meter<q4_27, Ch, Hop, HopsPerStep>; ///< in Q4.27
 
         template <typename S, std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
         struct is_analyzer<basic_loudness_meter<S, Ch, Hop, HopsPerStep>> : std::true_type {};

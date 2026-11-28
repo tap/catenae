@@ -85,18 +85,15 @@ namespace catenae {
         /// @brief The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
         template <typename S>
         class k_weighting_design {
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value
-                              || std::is_same<S, q31>::value,
-                          "catenae: a K-weighting design is float, double or q31");
+            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                              || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                          "catenae: a K-weighting design is float, double, q15, q31 or Q4.27");
 
           public:
             using design_type = biquad_design<S, 2>; ///< what make() returns
 
             /// The K-weighting at `sample_rate_hz` (the card's statuses). Outside the audio path.
             static expected<design_type, status> make(double sample_rate_hz) noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point K-weighting needs its section scaling, which arrives at C6 "
-                              "(D47)");
                 const expected<std::array<detail::biquad_row<double>, 2>, status> exact =
                     detail::k_weighting_sections(sample_rate_hz, min_frequency<S>);
                 if (!exact) {

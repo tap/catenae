@@ -49,6 +49,7 @@
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/meter.h"
+#include "catenae/detail/shift.h"
 #include "catenae/port.h"
 #include "catenae/ppm_design.h"
 #include "catenae/sample_format.h"
@@ -92,9 +93,6 @@ namespace catenae {
 
             /// Each frame through each channel's detector; a result at each hop's end.
             void analyze(state& st, span<const value_type> in) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point peak programme meter is new design and arrives with its "
-                              "profile at C6 (D47)");
                 const level_type        attack  = m_design.numbers().attack;
                 const level_type        release = m_design.numbers().release;
                 const std::size_t       frames  = in.size() / Ch;
@@ -104,20 +102,27 @@ namespace catenae {
                     const std::size_t n = frames - done < Hop - st.frames ? frames - done : Hop - st.frames;
                     for (std::size_t c = 0; c < Ch; ++c) {
                         level_type y = st.level[c];
-                        for (std::size_t f = done; f < done + n; ++f) {
-                            const level_type a = std::fabs(x[f * Ch + c]);
-                            if (a > y) {
-                                y += attack * (a - y);
+                        if constexpr (k_fixed) {
+                            for (std::size_t f = done; f < done + n; ++f) {
+                                y = fixed_step(y, x[f * Ch + c], attack, release);
                             }
-                            else if (std::isnan(a)) {
-                                y = a;
+                        }
+                        else {
+                            for (std::size_t f = done; f < done + n; ++f) {
+                                const level_type a = std::fabs(x[f * Ch + c]);
+                                if (a > y) {
+                                    y += attack * (a - y);
+                                }
+                                else if (std::isnan(a)) {
+                                    y = a;
+                                }
+                                else {
+                                    y *= release;
+                                }
+                                // Either branch can leave a subnormal where nothing flushes it (a
+                                // software double, or a host without flush-to-zero): it reads as 0.
+                                y = y < std::numeric_limits<level_type>::min() ? level_type{} : y;
                             }
-                            else {
-                                y *= release;
-                            }
-                            // Either branch can leave a subnormal where nothing flushes it (a
-                            // software double, or a host without flush-to-zero): it reads as 0.
-                            y = y < std::numeric_limits<level_type>::min() ? level_type{} : y;
                         }
                         st.level[c] = y;
                     }
@@ -136,12 +141,37 @@ namespace catenae {
             /// Results since reset, a count that wraps.
             std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
 
-            /// 20 log10 of a reading. Off the audio path.
+            /// 20 log10 of a reading over full scale. Off the audio path.
             static reading_type dbfs(level_type y) noexcept {
-                return detail::amplitude_db(static_cast<reading_type>(y));
+                if constexpr (k_fixed) {
+                    return detail::amplitude_db(detail::over_full_scale<level_format>(y));
+                }
+                else {
+                    return detail::amplitude_db(static_cast<reading_type>(y));
+                }
             }
 
           private:
+            /// One frame of the fixed-point detector: |x| saturated and widened to the level's
+            /// format; above y, y += floor(attack (|x| - y) / 2^31), else y = floor(y release / 2^31),
+            /// which falls at least one LSB a frame, so a level always drains to 0.
+            static level_type fixed_step(level_type y, value_type x, level_type attack, level_type release) noexcept {
+                level_type a = detail::meter_magnitude<S>(x);
+                if constexpr (std::is_same<S, q15>::value) {
+                    a = detail::shift_left(a, 16); // Q0.15 -> Q0.31
+                }
+                if (a > y) {
+                    const std::int64_t rise = static_cast<std::int64_t>(attack) * (static_cast<std::int64_t>(a) - y);
+                    return static_cast<level_type>(y + detail::shift_right(rise, 31)); // at most a
+                }
+                return static_cast<level_type>(
+                    detail::shift_right(static_cast<std::int64_t>(y) * static_cast<std::int64_t>(release), 31));
+            }
+
+            static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
+            /// The format a fixed-point level is in: q15's widened to Q0.31, the others their own.
+            using level_format = std::conditional_t<std::is_same<S, q15>::value, q31, S>;
+
             design_type m_design;
         };
 
@@ -150,7 +180,11 @@ namespace catenae {
         template <std::size_t Ch, std::size_t Hop>
         using ppm_meter_f64 = basic_ppm_meter<double, Ch, Hop>; ///< in double
         template <std::size_t Ch, std::size_t Hop>
-        using ppm_meter_q31 = basic_ppm_meter<q31, Ch, Hop>; ///< in Q31: the contract now, the arithmetic at C6
+        using ppm_meter_q15 = basic_ppm_meter<q15, Ch, Hop>; ///< in Q15, its level in Q0.31
+        template <std::size_t Ch, std::size_t Hop>
+        using ppm_meter_q31 = basic_ppm_meter<q31, Ch, Hop>; ///< in Q31
+        template <std::size_t Ch, std::size_t Hop>
+        using ppm_meter_q4_27 = basic_ppm_meter<q4_27, Ch, Hop>; ///< in Q4.27
 
         template <typename S, std::size_t Ch, std::size_t Hop>
         struct is_analyzer<basic_ppm_meter<S, Ch, Hop>> : std::true_type {};

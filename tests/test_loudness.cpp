@@ -218,13 +218,35 @@ namespace {
             for (std::size_t c = 0; c < ch; ++c) {
                 gain[c] = std::isinf(p.dbfs[c]) ? value(0) : static_cast<value>(std::pow(10.0, p.dbfs[c] / 20.0));
             }
+            // A fixed-point meter's tone: each channel's cycle rounded in its format once, so a
+            // stream takes no float per frame.
+            std::vector<std::vector<value>> raw_cycles;
+            if constexpr (std::is_integral<value>::value) {
+                using format     = typename M::input_port::format;
+                const double fs  = std::ldexp(1.0, catenae::format_traits<format>::fraction_bits);
+                const double top = static_cast<double>(std::numeric_limits<value>::max());
+                raw_cycles.assign(ch, std::vector<value>(period.size()));
+                for (std::size_t c = 0; c < ch; ++c) {
+                    const double g = std::isinf(p.dbfs[c]) ? 0.0 : std::pow(10.0, p.dbfs[c] / 20.0);
+                    for (std::size_t i = 0; i < period.size(); ++i) {
+                        const double r   = std::round(g * period[i] * fs);
+                        raw_cycles[c][i] = static_cast<value>(r > top ? top : (r < -top ? -top : r));
+                    }
+                }
+            }
             std::size_t done = 0;
             while (done < n) {
                 const std::size_t k = n - done < 241 ? n - done : 241;
                 for (std::size_t f = 0; f < k; ++f) {
-                    const value s = cycle[(frame + f) % cycle.size()];
+                    const std::size_t i = (frame + f) % cycle.size();
+                    const value       s = cycle[i];
                     for (std::size_t c = 0; c < ch; ++c) {
-                        buf[f * ch + c] = gain[c] * s;
+                        if constexpr (std::is_integral<value>::value) {
+                            buf[f * ch + c] = raw_cycles[c][i];
+                        }
+                        else {
+                            buf[f * ch + c] = gain[c] * s;
+                        }
                     }
                 }
                 analyze_by_hops(meter, st, buf.data(), k, frame, seen, at);
@@ -547,6 +569,131 @@ namespace {
         EXPECT_TRUE(std::isnan(meter.result(*st).momentary));
         EXPECT_TRUE(std::isnan(meter.result(*st).short_term));
         EXPECT_EQ(meter.result(*st).integrated, sample(0));
+    }
+
+    // ---- The fixed-point profiles ----
+
+    template <typename T>
+    class loudness_fixed : public ::testing::Test {};
+    using fixed_formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
+    TYPED_TEST_SUITE(loudness_fixed, fixed_formats, );
+
+    /// A fixed design's rows in double, the last section's numerator times 2^k.
+    template <typename D>
+    std::array<catenae::detail::biquad_row<double>, 2> as_double(const D& d) {
+        std::array<catenae::detail::biquad_row<double>, 2> rows{};
+        for (std::size_t s = 0; s < 2; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                rows[s][j] = static_cast<double>(d.table()[s][j]) / 1073741824.0;
+            }
+        }
+        for (std::size_t j = 0; j < 3; ++j) {
+            rows[1][j] *= std::ldexp(1.0, d.gain_shift());
+        }
+        return rows;
+    }
+
+    // Verifies CAT-K-WEIGHTING-002.
+    TYPED_TEST(loudness_fixed, KWeightingTakesAGainShiftOf1) {
+        // The shelf's b1 is -2.69 at 48 kHz, past Q2.30: scaled by the L-infinity rule it fits, and
+        // the high-pass, which carries the shelf's +4 dB, fits with k = 1. Its response is the double
+        // design's from 20 Hz to 20 kHz within, measured at 20 Hz, 0.0012 dB at 44.1 kHz, 0.0015 at
+        // 48 and 0.0057 at 96 (float's own is 0.028 at 96, its card's).
+        using S = TypeParam;
+        using F = std::conditional_t<std::is_same<S, catenae::q15>::value, catenae::q31, S>; // the meter's
+        for (const auto& at : {std::array<double, 2>{44100.0, 0.0013}, std::array<double, 2>{48000.0, 0.0016},
+                               std::array<double, 2>{96000.0, 0.006}}) {
+            const double rate  = at[0];
+            const auto   fixed = catenae::k_weighting_design<F>::make(rate);
+            const auto   exact = catenae::k_weighting_design<double>::make(rate);
+            ASSERT_TRUE(fixed.has_value() && exact.has_value()) << rate;
+            EXPECT_EQ(fixed->gain_shift(), 1) << rate;
+            const auto rows = as_double(*fixed);
+            double     dev  = 0.0;
+            for (double hz = 20.0; hz <= 20000.0; hz *= 1.01) {
+                dev = std::fmax(dev, std::fabs(20.0 * std::log10(std::abs(response(rows, hz, rate)))
+                                               - 20.0 * std::log10(std::abs(response(exact->table(), hz, rate)))));
+            }
+            EXPECT_LT(dev, at[1]) << rate;
+        }
+        // In q15 the design's own minimum, 1e-3, refuses the high-pass's 38.1 Hz at 44.1 and 48 kHz;
+        // the q15 meter filters as q31, so it is made there.
+        if constexpr (std::is_same<S, catenae::q15>::value) {
+            EXPECT_EQ(catenae::k_weighting_design<catenae::q15>::make(48000.0).error(), catenae::status::out_of_range);
+            EXPECT_TRUE(catenae::k_weighting_design<catenae::q15>::make(32000.0).has_value());
+            EXPECT_TRUE((catenae::basic_loudness_meter<S, 2, 960, 5>::make(48000.0).has_value()));
+            static_assert(std::is_same<typename catenae::basic_loudness_meter<S, 2, 960, 5>::design_type,
+                                       catenae::biquad_design<catenae::q31, 2>>::value,
+                          "the q15 meter's K-weighting is q31's");
+        }
+    }
+
+    // Verifies CAT-LOUDNESS-005: Tech 3341's Table 1, tests 1 to 6, in fixed point.
+    TYPED_TEST(loudness_fixed, Tech3341SteadyAndGatedTones) {
+        using stereo = catenae::basic_loudness_meter<TypeParam, 2, 960, 5>;
+        const auto m = stereo::make(48000.0);
+        ASSERT_TRUE(m.has_value());
+        for (const double level : {-23.0, -33.0}) {
+            auto     st = rested<stereo>();
+            readings last{};
+            stream(*m, *st, 48000.0, {all_at<2>(20.0, level)}, [&](std::size_t, const typename stereo::result_type& p) {
+                last = {lufs_of(p.momentary), lufs_of(p.short_term), lufs_of(p.integrated)};
+            });
+            EXPECT_NEAR(last.momentary, level, 0.1) << level;
+            EXPECT_NEAR(last.short_term, level, 0.1) << level;
+            EXPECT_NEAR(last.integrated, level, 0.002) << level;
+        }
+        EXPECT_NEAR(read(*m, 48000.0, {all_at<2>(10, -36), all_at<2>(60, -23), all_at<2>(10, -36)}).integrated, -23.0,
+                    0.1);
+        EXPECT_NEAR(
+            read(*m, 48000.0,
+                 {all_at<2>(10, -72), all_at<2>(10, -36), all_at<2>(60, -23), all_at<2>(10, -36), all_at<2>(10, -72)})
+                .integrated,
+            -23.0, 0.1);
+        EXPECT_NEAR(read(*m, 48000.0, {all_at<2>(20, -26), all_at<2>(20.1, -20), all_at<2>(20, -26)}).integrated, -23.0,
+                    0.1);
+        using five        = catenae::basic_loudness_meter<TypeParam, 5, 960, 5>;
+        const auto five_m = five::make(48000.0, {1.0f, 1.0f, 1.0f, 1.41f, 1.41f});
+        ASSERT_TRUE(five_m.has_value());
+        EXPECT_NEAR(read(*five_m, 48000.0, {piece<5>{20.0, {-28, -28, -24, -30, -30}}}).integrated, -23.0, 0.1);
+    }
+
+    // Verifies CAT-LOUDNESS-005.
+    TYPED_TEST(loudness_fixed, PowersFollowTheFloatMeters) {
+        // Each hop's momentary power against the float meter's, fed the same samples (the fixed
+        // format's integers over its full scale), in LU: the fixed meter's own arithmetic, its
+        // squares of a Q2.29 value rounded and summed in 64 bits.
+        using S         = TypeParam;
+        using raw       = catenae::storage_t<S>;
+        using fixed_m   = catenae::basic_loudness_meter<S, 1, 960, 5>;
+        using float_m   = catenae::basic_loudness_meter<float, 1, 960, 5>;
+        const auto   fm = fixed_m::make(48000.0);
+        const auto   gm = float_m::make(48000.0);
+        const double fs = std::ldexp(1.0, catenae::format_traits<S>::fraction_bits);
+        ASSERT_TRUE(fm.has_value() && gm.has_value());
+        const std::vector<double> period = cycle_of(1000.0, 48000.0);
+        for (const double level : {-6.0, -23.0, -60.0}) {
+            std::vector<raw>   xr(period.size());
+            std::vector<float> xf(period.size());
+            for (std::size_t i = 0; i < period.size(); ++i) {
+                xr[i] = static_cast<raw>(std::round(std::pow(10.0, level / 20.0) * period[i] * fs));
+                xf[i] = static_cast<float>(static_cast<double>(xr[i]) / fs);
+            }
+            auto   sa    = rested<fixed_m>();
+            auto   sb    = rested<float_m>();
+            double worst = 0.0;
+            for (std::size_t hop = 0; hop < 100; ++hop) { // 2 s of 20 ms hops
+                for (std::size_t f = 0; f < 960; f += period.size()) {
+                    fm->analyze(*sa, catenae::span<const raw>(xr));
+                    gm->analyze(*sb, catenae::span<const float>(xf));
+                }
+                if (hop >= 20) { // from the fifth step, the window full
+                    worst = std::fmax(
+                        worst, std::fabs(lufs_of(fm->result(*sa).momentary) - lufs_of(gm->result(*sb).momentary)));
+                }
+            }
+            EXPECT_LT(worst, 1e-3) << level;
+        }
     }
 
 } // namespace

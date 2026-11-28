@@ -44,6 +44,7 @@
 #ifndef CATENAE_PPM_DESIGN_H
 #define CATENAE_PPM_DESIGN_H
 
+#include <cstdint>
 #include <type_traits>
 
 #include "catenae/check.h"
@@ -77,26 +78,45 @@ namespace catenae {
 
         namespace detail {
             /// What a meter's design holds its numbers in: the sample's own type when it floats,
-            /// float for a fixed-point format until its profile arrives (C6).
+            /// Q0.31 in an int32 for a fixed-point format.
             template <typename S>
-            using ppm_value_t = std::conditional_t<format_traits<S>::is_fixed_point, float, storage_t<S>>;
+            using ppm_value_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
 
             /// The numbers in double, or why there are none (src/ppm_design.cpp).
             expected<ppm_numbers<double>, status> ppm_numbers_of(const ppm_spec& spec) noexcept;
 
-            /// Whether the numbers are a peak meter's: attack in (0, 1], release in (0, 1).
+            /// Whether the numbers are a peak meter's: attack in (0, 1], release in (0, 1); in Q0.31
+            /// each at least one LSB, every int32 being below 1.
             template <typename T>
             constexpr bool valid_ppm(const ppm_numbers<T>& n) noexcept {
-                return n.attack > T{0} && n.attack <= T{1} && n.release > T{0} && n.release < T{1};
+                if constexpr (std::is_integral<T>::value) {
+                    return n.attack > T{0} && n.release > T{0};
+                }
+                else {
+                    return n.attack > T{0} && n.attack <= T{1} && n.release > T{0} && n.release < T{1};
+                }
+            }
+
+            /// A coefficient of (0, 1] in S's numbers: S's own rounding when it floats; in Q0.31
+            /// rounded half away from zero, 1 held at the largest value.
+            template <typename T>
+            constexpr T ppm_coefficient(double c) noexcept {
+                if constexpr (std::is_integral<T>::value) {
+                    const double r = c * 2147483648.0 + 0.5; // c is not negative
+                    return r >= 2147483647.0 ? T{2147483647} : static_cast<T>(r);
+                }
+                else {
+                    return static_cast<T>(c);
+                }
             }
         } // namespace detail
 
         /// @brief A peak programme meter's design in S.
         template <typename S>
         class ppm_design {
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value
-                              || std::is_same<S, q31>::value,
-                          "catenae: a peak programme meter's design is float, double or q31");
+            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                              || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                          "catenae: a peak programme meter's design is float, double, q15, q31 or Q4.27");
 
           public:
             using value_type   = detail::ppm_value_t<S>;  ///< what its numbers are held in
@@ -104,14 +124,12 @@ namespace catenae {
 
             /// The design for `spec` (the card's statuses). Outside the audio path.
             static expected<ppm_design, status> make(const ppm_spec& spec) noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point peak programme meter is new design and arrives with its "
-                              "profile at C6 (D47)");
                 const expected<ppm_numbers<double>, status> exact = detail::ppm_numbers_of(spec);
                 if (!exact) {
                     return unexpected(exact.error());
                 }
-                const numbers_type n{static_cast<value_type>(exact->attack), static_cast<value_type>(exact->release)};
+                const numbers_type n{detail::ppm_coefficient<value_type>(exact->attack),
+                                     detail::ppm_coefficient<value_type>(exact->release)};
                 if (!detail::valid_ppm(n)) {
                     return unexpected(status::out_of_range);
                 }

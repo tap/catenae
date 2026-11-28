@@ -88,6 +88,7 @@ namespace {
     static_assert(contract<catenae::limiter_q31<2, 32>>(), "limiter in q31: its contract");
     static_assert(contract<catenae::fft_fir_q31<2, 255>>(), "the FFT FIR in q31: its contract");
     static_assert(contract<catenae::steady<catenae::fft_fir_q31<1, 31>>>(), "the FFT FIR in q31, steady");
+    static_assert(contract<catenae::fft_fir_q4_27<2, 255>>(), "the FFT FIR in Q4.27: q31's integers");
     static_assert(contract<catenae::planar_section<2, catenae::gain_q31<1>, catenae::delay_q31<1, 4>>>(),
                   "planar_section in q31: its contract");
     static_assert(contract<catenae::chain<catenae::compressor_q31<2>, catenae::limiter_q31<2, 8>>>(),

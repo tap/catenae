@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <type_traits>
@@ -15,6 +16,8 @@
 #include "catenae/fft.h"
 #include "catenae/fft_fir_design.h"
 #include "catenae/fir_design.h"
+#include "catenae/sample_format.h"
+#include "catenae/table_view.h"
 #include "catenae_test/check_trap.h"
 #include "fft_fir_tables.h"
 
@@ -198,6 +201,83 @@ namespace {
         using d = catenae::fft_fir_design<double, 33, 32>;
         static_assert(d::length == 64 && d::bins == 33 && d::workspace_size == 33, "N = 2 Block, Block + 1 bins");
         SUCCEED();
+    }
+
+    // ---- the fixed-point designs: q31 and Q4.27 ----
+
+    // Verifies CAT-FFT-FIR-DESIGN-001 in q31 and Q4.27: the spectrum is the taps' forward unscaled,
+    // in Q2.29, each part the double rounded once, half away from zero; Q4.27's is q31's.
+    TEST(fft_fir_design_fixed, TheSpectrumIsTheTapsForwardInQ229) {
+        constexpr std::size_t taps = 63;
+        using d31                  = catenae::fft_fir_design<catenae::q31, taps, 64>;
+        using d27                  = catenae::fft_fir_design<catenae::q4_27, taps, 64>;
+        const auto    h31          = taps_of<catenae::q31, taps>(fir_lowpass{0.1, 60.0});
+        const auto    h27          = taps_of<catenae::q4_27, taps>(fir_lowpass{0.1, 60.0});
+        spectrum<d31> s31;
+        spectrum<d27> s27;
+        const auto    m31 = s31.make(h31);
+        const auto    m27 = s27.make(h27);
+        ASSERT_TRUE(m31.has_value() && m27.has_value());
+        // The same Q1.30 taps as doubles, exactly, through the double design: its spectrum times
+        // the block is the forward itself, exactly (a power of two).
+        std::array<double, taps> exact{};
+        for (std::size_t k = 0; k < taps; ++k) {
+            exact[k] = static_cast<double>(h31.table()[k]) / 1073741824.0;
+        }
+        using dd = catenae::fft_fir_design<double, taps, 64>;
+        spectrum<dd> sd;
+        const auto   md = sd.make(catenae::fir_design<double, taps>::from_table(exact));
+        ASSERT_TRUE(md.has_value());
+        for (std::size_t k = 0; k <= 64; ++k) {
+            const double re = std::round(md->table()[k].re * 64.0 * 536870912.0); // half away from zero
+            const double im = std::round(md->table()[k].im * 64.0 * 536870912.0);
+            ASSERT_EQ(m31->table()[k].re, static_cast<std::int32_t>(re)) << k;
+            ASSERT_EQ(m31->table()[k].im, static_cast<std::int32_t>(im)) << k;
+            ASSERT_EQ(m27->table()[k].re, m31->table()[k].re) << k;
+            ASSERT_EQ(m27->table()[k].im, m31->table()[k].im) << k;
+        }
+        EXPECT_EQ(m31->table()[0].im, 0);
+        EXPECT_EQ(m31->table()[64].im, 0);
+        // A unity-gain low-pass: DC within a few LSB of 1.0, 2^29.
+        EXPECT_NEAR(static_cast<double>(m31->table()[0].re), 536870912.0, 64.0);
+    }
+
+    // Verifies CAT-FFT-FIR-DESIGN-004: in Q2.29 a part of 4 or more does not fit.
+    TEST(fft_fir_design_fixed, MakeRefusesAPartOfFourOrMore) {
+        using d = catenae::fft_fir_design<catenae::q31, 5, 16>;
+        // Five taps of 1.0 (Q1.30): DC is 5.
+        constexpr std::array<std::int32_t, 5> five{1073741824, 1073741824, 1073741824, 1073741824, 1073741824};
+        spectrum<d>                           store;
+        const auto                            made = store.make(catenae::fir_design<catenae::q31, 5>::from_table(five));
+        ASSERT_FALSE(made.has_value());
+        EXPECT_EQ(made.error(), catenae::status::out_of_range);
+        // Three of 1.0 and two of 0.25: DC is 3.5, which fits.
+        constexpr std::array<std::int32_t, 5> fits{268435456, 1073741824, 1073741824, 1073741824, 268435456};
+        const auto                            ok = store.make(catenae::fir_design<catenae::q31, 5>::from_table(fits));
+        ASSERT_TRUE(ok.has_value());
+        EXPECT_EQ(ok->table()[0].re, 1879048192); // 3.5 in Q2.29
+    }
+
+    // Verifies CAT-FFT-FIR-DESIGN-002 in q31: from_table takes its own spectrum, bit for bit, and
+    // refuses an imaginary DC or Nyquist.
+    TEST(fft_fir_design_fixed, FromTableChecksDcAndNyquist) {
+        using d = catenae::fft_fir_design<catenae::q31, 15, 16>;
+        spectrum<d> store;
+        const auto  made = store.make(taps_of<catenae::q31, 15>(fir_lowpass{0.2, 40.0}));
+        ASSERT_TRUE(made.has_value());
+        std::array<catenae::complex<std::int32_t>, 17> table{};
+        std::copy(made->table().begin(), made->table().end(), table.begin());
+        const d again = d::from_table(catenae::table_view<catenae::complex<std::int32_t>, 17>(table));
+        EXPECT_EQ(std::memcmp(again.data(), made->data(), sizeof table), 0);
+        table[0].im = 1;
+        CATENAE_EXPECT_CHECK(
+            catenae::check::table_rejected,
+            static_cast<void>(d::from_table(catenae::table_view<catenae::complex<std::int32_t>, 17>(table))));
+        table[0].im  = 0;
+        table[16].im = -1;
+        CATENAE_EXPECT_CHECK(
+            catenae::check::table_rejected,
+            static_cast<void>(d::from_table(catenae::table_view<catenae::complex<std::int32_t>, 17>(table))));
     }
 
 } // namespace

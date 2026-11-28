@@ -23,6 +23,12 @@
 #include "catenae_test/harness.h"
 #include "fft_fir_tables.h"
 
+// The longest FFT the battery runs: 2^20 hosted, 65536 under Hexagon's emulator, 4096 on the
+// bare-metal legs (tests/CMakeLists.txt).
+#ifndef CATENAE_TEST_MAX_FFT_N
+#define CATENAE_TEST_MAX_FFT_N 1048576
+#endif
+
 namespace {
 
     template <typename T>
@@ -356,6 +362,162 @@ namespace {
         EXPECT_EQ(wa, 96u); // 18 frames held, 100 more: three blocks
         EXPECT_TRUE(same_bits(a, b));
         EXPECT_EQ(stage.design().data(), second.design.data());
+    }
+
+    // ---- the fixed-point profiles: q31 and Q4.27, one integer design (D47) ----
+
+    /// Full-scale noise in int32.
+    std::vector<std::int32_t> raw_noise(std::size_t values, std::uint32_t seed) {
+        std::vector<std::int32_t> v(values);
+        std::uint32_t             s = seed;
+        for (std::int32_t& x : v) {
+            s ^= s << 13u;
+            s ^= s >> 17u;
+            s ^= s << 5u;
+            x = static_cast<std::int32_t>(s - 2147483648u);
+        }
+        return v;
+    }
+
+    /// A fixed-point FFT FIR's design from a low-pass, and its taps as fractions (Q1.30 exactly).
+    template <typename S, std::size_t Taps, std::size_t Block>
+    struct made_fixed {
+        using design_type = catenae::fft_fir_design<S, Taps, Block>;
+        using bin         = typename design_type::bin_type;
+
+        std::vector<bin>                      table = std::vector<bin>(design_type::bins);
+        std::vector<catenae::complex<double>> work = std::vector<catenae::complex<double>>(design_type::workspace_size);
+        std::vector<double>                   taps;
+        std::vector<std::int32_t>             raw;
+        design_type                           design;
+
+        explicit made_fixed(const catenae::fir_design<S, Taps>& h)
+            : taps(fractions(h))
+            , raw(h.table().begin(), h.table().end())
+            , design(*design_type::make(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
+                                        catenae::span<catenae::complex<double>, design_type::workspace_size>(
+                                            work.data(), design_type::workspace_size))) {}
+
+        static std::vector<double> fractions(const catenae::fir_design<S, Taps>& h) {
+            std::vector<double> f;
+            for (const std::int32_t c : h.table()) {
+                f.push_back(static_cast<double>(c) / 1073741824.0);
+            }
+            return f;
+        }
+    };
+
+    /// The rms of out - direct, in dBFS, and the largest, in LSB.
+    struct fixed_floor {
+        double dbfs;
+        double max_lsb;
+    };
+
+    template <std::size_t Taps, std::size_t Block>
+    fixed_floor q31_floor() {
+        const made_fixed<catenae::q31, Taps, Block> m(taps_of<catenae::q31, Taps>(fir_lowpass{0.1, 80.0}));
+        const catenae::fft_fir_q31<1, Taps, Block>  stage(m.design);
+        const std::vector<std::int32_t>             in  = raw_noise(Block * 10, 13);
+        const std::vector<std::int32_t>             out = run_in(stage, in, Block);
+        std::vector<double>                         x(in.size());
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            x[i] = static_cast<double>(in[i]) / 2147483648.0;
+        }
+        const std::vector<long double> want = direct(m.taps, x, 1);
+        long double                    sum  = 0.0L;
+        long double                    most = 0.0L;
+        for (std::size_t i = Block; i < out.size(); ++i) {
+            const long double d = static_cast<long double>(out[i]) / 2147483648.0L - want[i];
+            sum += d * d;
+            most = std::max(most, std::fabs(d));
+        }
+        const double count = static_cast<double>(out.size() - Block);
+        return {10.0 * std::log10(static_cast<double>(sum) / count), static_cast<double>(most) * 2147483648.0};
+    }
+
+    template <std::size_t Taps, std::size_t Block>
+    void expect_q31_floor(double bound) {
+        const fixed_floor f     = q31_floor<Taps, Block>();
+        const std::size_t block = Block; // a variable: a cast of the parameter is useless on 32-bit targets
+        std::printf("[ floor ] q31 fft_fir Block=%u %.1f dBFS rms, %.1f LSB at most\n", static_cast<unsigned>(block),
+                    f.dbfs, f.max_lsb);
+        EXPECT_LT(f.dbfs, bound) << block;
+    }
+
+    // Verifies CAT-FFT-FIR-002 and CAT-FFT-FIR-006: in q31 the FFT FIR is the direct convolution by
+    // its Q1.30 taps within its floor per block, over full-scale noise, against long double.
+    TEST(fft_fir_fixed, ItIsTheDirectConvolutionWithinItsFloorPerBlock) {
+        // x86-64 measures -173.3, -165.9, -161.6, -156.2 and -150.0 dBFS at blocks of 16, 64, 256,
+        // 1024 and 4096: the FFT's floor, its noise rising 3 dB a doubling. Each bound is its
+        // measure less 6 dB, twice the noise amplitude; integer arithmetic, so every target alike.
+        expect_q31_floor<15, 16>(-167.0);
+        expect_q31_floor<63, 64>(-159.5);
+        expect_q31_floor<255, 256>(-155.5);
+#if CATENAE_TEST_MAX_FFT_N >= 8192 // the M55's code region has no room for longer q31 tables
+        expect_q31_floor<1023, 1024>(-150.0);
+        expect_q31_floor<4095, 4096>(-144.0);
+#endif
+    }
+
+    // Verifies CAT-FFT-FIR-006: Q4.27 runs q31's integers: the same raw input through each, from
+    // the same low-pass (whose Q1.30 taps the two formats share), gives the same raw output.
+    TEST(fft_fir_fixed, Q4_27IsQ31sIntegers) {
+        const auto                               h31 = taps_of<catenae::q31, 63>(fir_lowpass{0.2, 60.0});
+        const auto                               h27 = taps_of<catenae::q4_27, 63>(fir_lowpass{0.2, 60.0});
+        const made_fixed<catenae::q31, 63, 64>   m31(h31);
+        const made_fixed<catenae::q4_27, 63, 64> m27(h27);
+        ASSERT_TRUE(same_bits(m31.raw, m27.raw));
+        const catenae::fft_fir_q31<2, 63, 64>   a(m31.design);
+        const catenae::fft_fir_q4_27<2, 63, 64> b(m27.design);
+        const std::vector<std::int32_t>         in = raw_noise(64 * 8 * 2, 3);
+        EXPECT_TRUE(same_bits(run_in(a, in, 64), run_in(b, in, 37)));
+    }
+
+    // Verifies CAT-FFT-FIR-001 and CAT-FFT-FIR-003 in q31: the generic tests, any chunking.
+    TEST(fft_fir_fixed, ItPassesTheGenericTests) {
+        const made_fixed<catenae::q31, 15, 16> m(taps_of<catenae::q31, 15>(fir_lowpass{0.2, 40.0}));
+        const catenae::fft_fir_q31<2, 15, 16>  stage(m.design);
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
+        EXPECT_TRUE(catenae_test::counts_are_exact(stage));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+    }
+
+    // Verifies CAT-FFT-FIR-002 and CAT-FFT-FIR-004 in q31: an impulse comes out (Taps - 1) / 2
+    // frames late as the taps, and after 2 Block - 1 zero frames the output is silence, exactly.
+    TEST(fft_fir_fixed, AnImpulseIsItsTapsLateAndThenSilence) {
+        const made_fixed<catenae::q31, 31, 32> m(taps_of<catenae::q31, 31>(fir_lowpass{0.15, 60.0}));
+        const catenae::fft_fir_q31<1, 31, 32>  stage(m.design);
+        std::vector<std::int32_t>              in(32 * 8, 0);
+        in[32]                              = 1073741824; // 0.5
+        const std::vector<std::int32_t> out = run_in(stage, in, 32);
+        for (std::size_t k = 0; k < 31; ++k) {
+            // 0.5 h[k], in Q0.31: h's Q1.30 integer itself, within the floor.
+            EXPECT_NEAR(static_cast<double>(out[32 + k]), static_cast<double>(m.raw[k]), 8.0) << k;
+        }
+        static_assert(catenae::fft_fir_q31<1, 31, 32>::exact_latency == (catenae::ratio{15, 1}), "(Taps - 1) / 2");
+        for (std::size_t i = 32 + 2 * 32 - 1 + 31; i < out.size(); ++i) {
+            ASSERT_EQ(out[i], 0) << i;
+        }
+    }
+
+    // Verifies CAT-FFT-FIR-006: an output beyond full scale saturates; it does not wrap.
+    TEST(fft_fir_fixed, AnOutputBeyondFullScaleSaturates) {
+        // One tap of 1.875 (Q1.30): a gain of +5.5 dB, the spectrum's DC 1.875 in Q2.29.
+        constexpr std::array<std::int32_t, 1> one{2013265920};
+        const auto                            h = catenae::fir_design<catenae::q31, 1>::from_table(one);
+        const made_fixed<catenae::q31, 1, 16> m(h);
+        const catenae::fft_fir_q31<1, 1, 16>  stage(m.design);
+        std::vector<std::int32_t>             in(16 * 4);
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            in[i] = (i / 4) % 2 == 0 ? 1932735283 : -1932735283; // +-0.9
+        }
+        const std::vector<std::int32_t> out = run_in(stage, in, 16);
+        for (std::size_t i = 16; i < out.size(); ++i) {
+            EXPECT_EQ(out[i],
+                      in[i] > 0 ? std::numeric_limits<std::int32_t>::max() : std::numeric_limits<std::int32_t>::min())
+                << i;
+        }
     }
 
 } // namespace

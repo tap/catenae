@@ -15,9 +15,12 @@
 //                                        (QEMU keys only)
 //   catenae_icount_callmax_design_fft_fir_f32_255  2: the spectrum's make() from the ROM taps,
 //                                        bracketed: one double transform of 512 (QEMU keys only)
+//   catenae_icount_fft_fir_q31           3: the same filter in Q31, its spectrum the ROM one in
+//                                        Q2.29, converted while this file compiles; in steady<>
+//   catenae_icount_callmax_fft_fir_q31   3 with CATENAE_ICOUNT_BRACKET=1 (QEMU keys only)
 //
-// Each of the first three runs 1000 callbacks of 64 stereo frames of noise and folds the first
-// and last value each callback writes into a checksum; every design is a table.
+// Each but the make() runs 1000 callbacks of 64 stereo frames of noise and folds the first and
+// last value each callback writes into a checksum; every design is a table.
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -27,7 +30,12 @@
 #include <type_traits>
 
 #include "call_marker.h"
+#include "catenae/chain.h"
 #include "catenae/compiler.h"
+#include "catenae/fft_fir.h"
+#include "catenae/sample_traits.h"
+#include "catenae/steady.h"
+#include "catenae/table_view.h"
 #include "long_filter.h"
 
 #ifndef CATENAE_FFT_FIR_KIND
@@ -44,7 +52,24 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
-    std::uint64_t fold(std::uint64_t hash, float value) noexcept {
+#if CATENAE_FFT_FIR_KIND != 2 // the make() reads no noise
+    /// Noise from a 32-bit word: within [-0.5, 0.5) in float, within half of full scale in Q31 (a
+    /// template, so that each format compiles only its own branch).
+    template <typename V>
+    V noise_of(std::uint32_t seed) noexcept {
+        if constexpr (std::is_floating_point<V>::value) {
+            return static_cast<V>(seed / 256u) / 16777216.0f - 0.5f;
+        }
+        else {
+            return static_cast<V>(seed / 2u) - 1073741824;
+        }
+    }
+#endif
+
+    /// The hash and one 32-bit value's bits, a float's or an integer's.
+    template <typename V>
+    std::uint64_t fold(std::uint64_t hash, V value) noexcept {
+        static_assert(sizeof(V) == 4u, "a 32-bit value");
         std::uint32_t bits = 0;
         std::memcpy(&bits, &value, sizeof bits);
         hash ^= bits;
@@ -62,8 +87,25 @@ namespace {
     constexpr auto& k_path = example::long_filter;
 #elif CATENAE_FFT_FIR_KIND == 1
     constexpr auto& k_path = example::long_direct;
+#elif CATENAE_FFT_FIR_KIND == 3
+    /// The ROM spectrum (the taps' forward times 1/256) as the q31 design's Q2.29: times 256 2^29.
+    constexpr std::array<catenae::complex<std::int32_t>, 257> q31_spectrum() noexcept {
+        std::array<catenae::complex<std::int32_t>, 257> t{};
+        for (std::size_t k = 0; k < t.size(); ++k) {
+            t[k] = {catenae::detail::round_sat<std::int32_t>(static_cast<double>(example::long_lowpass_spectrum[k].re)
+                                                             * 256.0 * 536870912.0),
+                    catenae::detail::round_sat<std::int32_t>(static_cast<double>(example::long_lowpass_spectrum[k].im)
+                                                             * 256.0 * 536870912.0)};
+        }
+        return t;
+    }
+    constexpr std::array<catenae::complex<std::int32_t>, 257> k_q31_table = q31_spectrum();
+    constexpr auto k_q31_design = catenae::fft_fir_design<catenae::q31, 255, 256>::from_table(
+        catenae::table_view<catenae::complex<std::int32_t>, 257>(k_q31_table));
+    constexpr auto k_path =
+        catenae::chain(catenae::steady<catenae::fft_fir_q31<2, 255>>{catenae::fft_fir_q31<2, 255>{k_q31_design}});
 #else
-#error "CATENAE_FFT_FIR_KIND: 0 the FFT FIR, 1 the direct form or 2 the spectrum's make()"
+#error "CATENAE_FFT_FIR_KIND: 0 the FFT FIR, 1 the direct form, 2 the spectrum's make() or 3 in Q31"
 #endif
     using path_t = std::remove_cv_t<std::remove_reference_t<decltype(k_path)>>;
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
@@ -85,16 +127,17 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         }
     }
 #else
-    std::array<float, 64 * 2> in{};
-    std::array<float, 64 * 2> out{};
+    using value = std::conditional_t<CATENAE_FFT_FIR_KIND == 3, std::int32_t, float>;
+    std::array<value, 64 * 2> in{};
+    std::array<value, 64 * 2> out{};
     std::uint32_t             seed = 0x2545f491u;
     k_path.reset(s_memory.state);
     for (int block = 0; block < k_blocks; ++block) {
-        for (float& v : in) {
+        for (value& v : in) {
             seed ^= seed << 13u;
             seed ^= seed >> 17u;
             seed ^= seed << 5u;
-            v = static_cast<float>(seed / 256u) / 16777216.0f - 0.5f;
+            v = noise_of<value>(seed);
         }
 #if CATENAE_ICOUNT_BRACKET
         catenae_call_begin();

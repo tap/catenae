@@ -1,5 +1,5 @@
 /// @file fft_fingerprints.h
-/// @brief The floating FFT's output pins (tests/test_fft.cpp, CAT-FFT-003).
+/// @brief The FFT's output pins (tests/test_fft.cpp and test_fft_fixed.cpp, CAT-FFT-003).
 // Copyright 2026 Timothy Place and the catenae contributors
 //
 // For each format and every power of two N = 4 to 2^20, FNV-1a-64 over the bits of every value
@@ -30,6 +30,21 @@ namespace catenae_test {
             0xba357470eab6966eu, 0x3939b63b797b7db7u, 0x4b10d3828c50f5d8u, 0x6b3dd80d9112e172u, 0xea54f9afc6b4d75du,
             0x7b933f1a08b6e0f5u, 0xa95666be149447c4u, 0x1abd54469c1d6986u, 0xdcc372481515669bu, 0xb63d86d9526d60c4u,
             0x41a3820844ca8af1u, 0xe908bb6dfc75738du, 0x9fbb1761ab990df9u, 0xa0498cee03fcc8a6u,
+        };
+
+        /// q15: the forward's bins; q31: the forward's bins, then its inverse's exponent and
+        /// entries. N = 4, 8, ..., 2^20 (src/fft_fixed.h: integer arithmetic only).
+        constexpr std::uint64_t q15_pins[19] = {
+            0xaa0e3efaea0c710eu, 0xc4483e9f1adfba64u, 0xc7e414283af2f5a8u, 0x8e1cdfc586dd76deu, 0x0900226b4e825084u,
+            0xb8a795eae7b5c4acu, 0xf5b74ff4693d20b0u, 0xe1b716fa61aa5252u, 0x27d9da33e5d9fffdu, 0xa2a01ffdec790266u,
+            0x8b0d544247e4df3eu, 0xc0097120283d0a5cu, 0x0fac27721cb585a6u, 0x4227aca8201d5639u, 0x905caca9e817383du,
+            0xe4cef69eeccff7abu, 0xd26f1069be226814u, 0x2b77fbbf63093a5eu, 0xc579707bc717407bu,
+        };
+        constexpr std::uint64_t q31_pins[19] = {
+            0x85f631c6951f865fu, 0x33f418b2ea259cd8u, 0x10ce35f4d874c6acu, 0xb663bed81fc1dde4u, 0x421392718f76883cu,
+            0x783079d4571218f8u, 0x369f379bccb8d1e5u, 0xf1c477212d354c51u, 0x0eb7b83128384ebfu, 0x3cfc6388fd6eccc3u,
+            0xd546a214179915b1u, 0xcf003cb0fadf902du, 0xa03f004fb224e2b7u, 0x8f5c4096ee8ff838u, 0x40b2e5c078bb9874u,
+            0x2f879dced16917f2u, 0x404ffef6b49dbf4au, 0x0c05689a2f2b555du, 0xeeb068d668400bb3u,
         };
 
     } // namespace fft_fingerprints

@@ -29,8 +29,8 @@ number of frames, so a dry path lines up with it by type. `compressor`, `limiter
 `expander` follow a level taken across the channels: a soft-knee compressor, a look-ahead
 limiter whose output never exceeds its ceiling, and a downward expander, a gate at a ratio of
 infinity. `fft_fir` runs a long FIR by fast convolution a block at a time, its output's bits the
-same on every target, from a spectrum made in double or held in ROM. `tap` puts an analyzer
-in a chain and passes the audio through: `peak_meter` and `rms_meter` read each channel over a
+same on every target, from a spectrum made in double or held in ROM, in `float`, `double`, `q31`
+and Q4.27. `tap` puts an analyzer in a chain and passes the audio through: `peak_meter` and `rms_meter` read each channel over a
 window of whole hops in every format, `ppm_meter` follows the EBU's peak programme meter,
 `true_peak_meter` reads the waveform between samples by ITU-R BS.1770-4's 4x interpolator,
 `loudness_meter` reports momentary, short-term and gated integrated loudness through the
@@ -38,9 +38,10 @@ standard's K-weighting carried to any rate, and `autocorrelation` and `cross_cor
 lagged products, their readings in decibels, LUFS or normalized off the audio path. `stft`
 turns a port into frames of spectra, windowed and overlapped, and `istft` turns them back by
 Griffin and Lim's least-squares overlap-add, so the pair reproduces its input a stated number
-of frames later; five named windows are constants of the core up to 8192 samples, and `make()`
-builds them at any length, and Kaiser's. A spectral gate written as an example runs between
-them, bare at its hop and inside `steady`. `steady` makes a stage that works in blocks frame-synchronous,
+of frames later, in `float`, `double` and `q31` (`stft` alone in `q15`); five named windows are
+constants of the core up to 8192 samples, and `make()` builds them at any length, and
+Kaiser's. A spectral gate, an example, runs between them. `steady` makes a stage that works in
+blocks frame-synchronous,
 `parallel` runs two chains on two groups of a port's channels, and `planar_section` runs a
 chain of mono stages over each channel of a port. `handoff` joins two threads of one clock with
 a fill policy stated as

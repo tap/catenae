@@ -19,8 +19,12 @@
 /// |            | last `Block` samples are the linear convolution, since Block >= Taps - 1    |
 /// | Arithmetic | in S, all of it in the compiled core: the transforms and the product by the |
 /// |            | spectrum (`detail/fft_fir_kernel.h`), at contraction off; the header only   |
-/// |            | copies. So the output's bits are a function of the input and the design    |
-/// |            | alone, on every target, float included                                       |
+/// |            | copies, and in fixed point shifts. So the output's bits are a function of   |
+/// |            | the input and the design alone, on every target, float included             |
+/// | Fixed point| q31 and Q4.27, one set of integers: the fixed forward, each bin's exact     |
+/// |            | product by the Q2.29 spectrum shifted by the block's least s that puts every |
+/// |            | part below 2^30, the block-floating inverse's e, and each output its sample  |
+/// |            | x 2^(e + s - 28), rounded half up, saturated; no exponent leaves the stage  |
 /// | Latency    | `fft_fir`: exactly (Taps - 1) / 2 frames, a constant of the type, the        |
 /// |            | waiting for a block apart (it is the shortfall); `fft_fir_any`: not exact,  |
 /// |            | its design's `{nominal, deviation}`                                          |
@@ -31,10 +35,9 @@
 /// |            | (Bench run 46028066821), 255 taps in blocks of 256, stereo, in `steady<>` in |
 /// |            | callbacks of 64: 195 instructions an output, the worst callback 89,817; the |
 /// |            | direct form 1,050 an output                                                  |
-/// | Formats    | float and double; q31 declares its contract, and its arithmetic is new      |
-/// |            | design at C6 (D47)                                                           |
+/// | Formats    | float, double, q31 and Q4.27 (D47)                                           |
 /// | Limits     | a non-finite input makes every output of its channel in two blocks         |
-/// |            | non-finite, the windows that hold it; then they hold it no longer          |
+/// |            | non-finite, the windows that hold it; then they hold it no longer           |
 /// | Rationale  | D24, D35, D37, D39, D47, D49, D50, D54, PLAN.md 3.2, 9.5                     |
 ///
 /// @req{CAT-FFT-FIR-001} From reset, each channel's output is the circular convolution of each
@@ -42,14 +45,17 @@
 /// keeping the last Block samples, written when the block's last frame arrives: in a block
 /// whole, every channel alike, the same bits for any chunking.
 /// @req{CAT-FFT-FIR-002} It is the direct convolution by the design's taps within the floor its
-/// battery states, in float and in double, and `fft_fir` delays an impulse by exactly
-/// (Taps - 1) / 2 frames, which is its exact latency; `fft_fir_any` reports its design's.
+/// battery states per block, in float, double, q31 and Q4.27, and `fft_fir` delays an impulse by
+/// exactly (Taps - 1) / 2 frames, which is its exact latency; `fft_fir_any` reports its design's.
 /// @req{CAT-FFT-FIR-003} Input group `Block`, shortfall `Block - 1`, no lead and quantum `Block`;
 /// in `steady<>` it is frame-synchronous and its latency `Block - 1` frames more.
 /// @req{CAT-FFT-FIR-004} After 2 Block - 1 zero frames the output is silence, exactly: both
 /// tails are 2 Block - 1 and the residue 0.
 /// @req{CAT-FFT-FIR-005} A design set between calls applies from the next block to the window as
-/// it stands; in q31 the contract is instantiated and a run does not compile until C6 (D47).
+/// it stands.
+/// @req{CAT-FFT-FIR-006} In q31 and Q4.27 the product is shifted by the block's least shift and
+/// the output by the inverse's exponent and that shift, so no exponent leaves the stage; Q4.27's
+/// output is q31's, integer for integer, and an output beyond full scale saturates.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_FFT_FIR_H
 #define CATENAE_FFT_FIR_H
@@ -130,8 +136,6 @@ namespace catenae {
 
             /// The frames into the block; each block, when its last frame arrives, out whole.
             std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point FFT FIR is new design and arrives with its profile at C6 (D47)");
                 const std::size_t frames = in.size() / Ch;
                 if constexpr (detail::k_audit_level) {
                     detail::check_audit(st.count < Block, check::invariant);
@@ -182,10 +186,13 @@ namespace catenae {
             float flush_residue() const noexcept { return 0.0f; }
 
           private:
+            /// The format of its transforms: q31's for Q4.27 too, the same integers.
+            using fft_format = std::conditional_t<std::is_same<S, q4_27>::value, q31, S>;
+
             /// The block just completed, each channel through its window, out interleaved.
             void block(state& st, workspace& ws, value_type* to) const noexcept {
                 constexpr std::size_t half = Block / 2;
-                constexpr auto        plan = fft_plan<S>::template of<2 * Block>();
+                constexpr auto        plan = fft_plan<fft_format>::template of<2 * Block>();
                 complex_type* const   f    = ws.frame.data();
                 for (std::size_t c = 0; c < Ch; ++c) {
                     value_type* const       before = st.previous.data() + c * Block;
@@ -198,12 +205,25 @@ namespace catenae {
                         before[i] = now[i * Ch];
                     }
                     plan.forward(ws.frame);
-                    detail::fft_fir_product(f, m_design.data(), Block + 1);
-                    const int e = plan.inverse(ws.frame); // 2/N, so 2^-e, is in the spectrum
-                    detail::check_audit(e == 1, check::invariant);
-                    for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
-                        to[2 * n * Ch + c]       = f[half + n].re;
-                        to[(2 * n + 1) * Ch + c] = f[half + n].im;
+                    if constexpr (format_traits<S>::is_fixed_point) {
+                        // The forward's 2^-(log2 N + 1), the spectrum's Q2.29, the product's 2^-s
+                        // and the inverse's 2^e: the output is the inverse's frame x 2^(e + s - 28).
+                        const int s = detail::fft_fir_product(f, m_design.data(), Block + 1);
+                        const int e = plan.inverse(ws.frame);
+                        const int k = e + s - 28;
+                        for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
+                            to[2 * n * Ch + c]       = detail::fft_fir_out(f[half + n].re, k);
+                            to[(2 * n + 1) * Ch + c] = detail::fft_fir_out(f[half + n].im, k);
+                        }
+                    }
+                    else {
+                        detail::fft_fir_product(f, m_design.data(), Block + 1);
+                        const int e = plan.inverse(ws.frame); // 2/N, so 2^-e, is in the spectrum
+                        detail::check_audit(e == 1, check::invariant);
+                        for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
+                            to[2 * n * Ch + c]       = f[half + n].re;
+                            to[(2 * n + 1) * Ch + c] = f[half + n].im;
+                        }
                     }
                 }
             }
@@ -216,7 +236,9 @@ namespace catenae {
         template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
         using fft_fir_f64 = basic_fft_fir<double, Ch, Taps, Block>; ///< linear phase, in double
         template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using fft_fir_q31 = basic_fft_fir<q31, Ch, Taps, Block>; ///< in Q31: the contract now, the arithmetic at C6
+        using fft_fir_q31 = basic_fft_fir<q31, Ch, Taps, Block>; ///< linear phase, in Q31
+        template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+        using fft_fir_q4_27 = basic_fft_fir<q4_27, Ch, Taps, Block>; ///< linear phase, in Q4.27: q31's integers
 
         template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
         using basic_fft_fir_any = basic_fft_fir<S, Ch, Taps, Block, fir_phase::any>; ///< any FIR

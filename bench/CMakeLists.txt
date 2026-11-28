@@ -79,6 +79,12 @@ catenae_add_icount(fft_f32_2048 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=fl
 catenae_add_icount(fft_f64_512 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=double CATENAE_FFT_N=512)
 catenae_add_icount(callmax_fft_f32_512 icount/fft_main.cpp
                    DEFINITIONS CATENAE_FFT_T=float CATENAE_FFT_N=512 CATENAE_ICOUNT_BRACKET=1)
+# The fixed-point FFT (C6): q15's forward alone (D38), q31's fixed forward and block-floating
+# inverse, and q31's worst single call.
+catenae_add_icount(fft_q15_512 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=catenae::q15 CATENAE_FFT_N=512)
+catenae_add_icount(fft_q31_512 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=catenae::q31 CATENAE_FFT_N=512)
+catenae_add_icount(callmax_fft_q31_512 icount/fft_main.cpp
+                   DEFINITIONS CATENAE_FFT_T=catenae::q31 CATENAE_FFT_N=512 CATENAE_ICOUNT_BRACKET=1)
 catenae_add_icount(recursive icount/recursive_main.cpp)
 target_include_directories(catenae_icount_recursive PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 # What one recursive make() costs, the worst single call (QEMU keys only): its card's numbers.
@@ -136,7 +142,8 @@ endforeach()
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
 # make() costs (QEMU keys only for the last two).
-foreach(_kind IN ITEMS fft_fir_f32:0:0 fir_f32_255:1:0 callmax_fft_fir_f32:0:1 callmax_design_fft_fir_f32_255:2:0)
+foreach(_kind IN ITEMS fft_fir_f32:0:0 fir_f32_255:1:0 callmax_fft_fir_f32:0:1 callmax_design_fft_fir_f32_255:2:0
+                      fft_fir_q31:3:0 callmax_fft_fir_q31:3:1)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -175,6 +182,10 @@ foreach(_kind IN ITEMS denoise_f32:0 callmax_denoise_f32:1)
     catenae_add_icount(${_kname} icount/denoise_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=${_bracket})
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
+# The fixed-point transform domain (C6): the q31 STFT pair of 512 every 128 in steady, and its
+# worst single callback (QEMU keys only).
+catenae_add_icount(stft_q31 icount/stft_q31_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=0)
+catenae_add_icount(callmax_stft_q31 icount/stft_q31_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=1)
 
 # --- The layout benchmark: interleaved against planar, informational (bench/layout/) --------
 add_subdirectory(layout)
@@ -207,6 +218,9 @@ catenae_add_probe(c2 probe/c2_probe.cpp)
 # C4's: a float transform of 512 both ways from the constant tables, and a plan made at run
 # time; the FFT family's image for the link-stage gate.
 catenae_add_probe(fft probe/fft_probe.cpp)
+# C6's: q15's and q31's transforms of 512 from the constant tables, and a q31 plan made at run
+# time; the fixed-point FFT's image for the link-stage gate.
+catenae_add_probe(fft_fixed probe/fft_fixed_probe.cpp)
 catenae_add_probe(recursive probe/recursive_probe.cpp)
 catenae_add_probe(fir probe/fir_probe.cpp)
 catenae_add_probe(overdrive probe/overdrive_probe.cpp)
@@ -255,6 +269,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.FftImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_fft>)
+    add_test(NAME link_gate.FftFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_fft_fixed>)
     add_test(NAME link_gate.RecursiveImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_recursive>)

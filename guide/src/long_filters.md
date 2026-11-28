@@ -162,5 +162,10 @@ designer.
   measure`).
 - **Flash.** The spectrum is 257 bins, 2 KB in `float`, where the direct form needs only
   its taps.
-- **Fixed point, for now.** The stage runs in `float` and `double`. Its fixed-point
-  arithmetic is new design, and waits for milestone C6.
+- **Headroom, in fixed point.** The stage also runs in `q31` and Q4.27 (`fft_fir_q31`,
+  `fft_fir_q4_27`), one integer design, Q4.27 being q31's integers read 24 dB higher. Its
+  spectrum is held unscaled in Q2.29, so `make()` refuses a design with a part of 4 or
+  more (+12 dB) with `status::out_of_range`, and an output beyond full scale saturates.
+  No exponent leaves the stage and the product is block floating, so the floor stays the
+  FFT's: -161.6 dBFS at a block of 256, against long double (the `[ floor ]` lines of
+  `build/tests/catenae_tests --gtest_filter='fft_fir_fixed.*'`).

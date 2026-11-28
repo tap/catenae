@@ -4,6 +4,9 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <limits>
 #include <type_traits>
 #include <vector>
@@ -27,6 +30,10 @@ namespace {
     constexpr std::size_t k_longest = CATENAE_TEST_MAX_FFT_N < 8192 ? CATENAE_TEST_MAX_FFT_N : 8192;
     /// make()'s length past the constants checked.
     constexpr std::size_t k_made = 2 * k_longest;
+    /// The longest q15 and q31 constants checked: 8192 hosted and on Hexagon, and 512 on the
+    /// bare-metal legs, the M55's code region having no room for every fixed-point shape at 4096
+    /// (61,470 bytes) beside the rest of the battery; make() is checked against the formula there.
+    constexpr std::size_t k_fixed_longest = CATENAE_TEST_MAX_FFT_N < 8192 ? 512 : 8192;
 
     template <typename T>
     class window : public ::testing::Test {};
@@ -184,6 +191,124 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table(half)));
         half[3] = sample(0.375);
         half[0] = sample(-1);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table(half)));
+    }
+
+    // ---- the fixed-point windows ----
+
+    /// What a fixed-point window holds for a double value at n: the value rounded half away from
+    /// zero, 1.0 at the largest, and a value past w[0] below one LSB at one LSB (the card).
+    template <typename I>
+    I fixed_of(double v, std::size_t n) {
+        const double scale = sizeof(I) == 2u ? 32768.0 : 2147483648.0;
+        const double r     = std::round(v * scale); // half away from zero
+        const double top   = static_cast<double>(std::numeric_limits<I>::max());
+        const I      q     = r >= top ? std::numeric_limits<I>::max() : static_cast<I>(r);
+        return n > 0u && q < I{1} ? I{1} : q;
+    }
+
+    /// Every named constant of length N in S, against the double constant rounded by the card's
+    /// rule, and make()'s bits against the constant's; returns how many values were held.
+    template <typename S, std::size_t N>
+    std::size_t expect_fixed_tables() {
+        using raw        = catenae::storage_t<S>;
+        std::size_t held = 0;
+        for (const catenae::window_shape shape : k_shapes) {
+            const auto constant = named<S, N>(shape);
+            const auto golden   = named<double, N>(shape);
+            for (std::size_t n = 0; n <= N / 2; ++n) {
+                const raw want = fixed_of<raw>(golden.half()[n], n);
+                EXPECT_EQ(constant.half()[n], want) << "shape " << int(shape) << ", n " << n << " of " << N;
+                held +=
+                    n > 0u && want == raw{1} && golden.half()[n] * (sizeof(raw) == 2u ? 32768.0 : 2147483648.0) < 0.5;
+            }
+            EXPECT_EQ(constant.half()[N / 2], std::numeric_limits<raw>::max()) << "1.0 held at the largest";
+            std::array<raw, N / 2 + 1> made{};
+            static_cast<void>(catenae::window_design<S, N>::make(shape, catenae::span<raw, N / 2 + 1>(made)));
+            EXPECT_EQ(std::memcmp(made.data(), constant.half().data(), sizeof made), 0) << int(shape) << " of " << N;
+        }
+        return held;
+    }
+
+    // Verifies CAT-WINDOW-001, CAT-WINDOW-003: in q15 and q31 each named window is its double
+    // value rounded half away from zero, 1.0 at the largest value, a value past w[0] below one
+    // LSB held at one; make() writes the constants' bits.
+    TEST(window_fixed, NamedWindowsAreTheirRoundedValues) {
+        EXPECT_EQ((expect_fixed_tables<catenae::q15, 16>()), 0u);
+        EXPECT_EQ((expect_fixed_tables<catenae::q31, 16>()), 0u);
+        expect_fixed_tables<catenae::q15, 512>();
+        expect_fixed_tables<catenae::q31, 512>();
+        const std::size_t held15  = expect_fixed_tables<catenae::q15, k_fixed_longest>();
+        const std::size_t held31  = expect_fixed_tables<catenae::q31, k_fixed_longest>();
+        const std::size_t longest = k_fixed_longest;
+        std::printf("[ window ] values held at one LSB at %u: q15 %u, q31 %u\n", static_cast<unsigned>(longest),
+                    static_cast<unsigned>(held15), static_cast<unsigned>(held31));
+        EXPECT_EQ(held31, 0u);
+        // Q15's Hann at 8192 is below half an LSB at w[1] to w[10] (at 512, none), and holds them at
+        // one; made at 8192 on every leg, from the constant where there is one.
+        std::vector<std::int16_t> made15(4097);
+        std::vector<double>       made64(4097);
+        const auto                h = catenae::window_design<catenae::q15, 8192>::make(
+            catenae::window_shape::hann, catenae::span<std::int16_t, 4097>(made15.data(), made15.size()));
+        const auto g = catenae::window_design<double, 8192>::make(
+            catenae::window_shape::hann, catenae::span<double, 4097>(made64.data(), made64.size()));
+        const std::size_t first = 11u;
+        for (std::size_t n = 1; n < first; ++n) {
+            EXPECT_LT(g[n] * 32768.0, 0.5) << n;
+            EXPECT_EQ(h[n], 1) << n;
+        }
+        EXPECT_GE(g[first] * 32768.0, 0.5); // rounded to one, not held
+        // Hann's quarter point is 0.5 exactly, its half point full scale.
+        const catenae::window_design<catenae::q31, 512> h31(catenae::window::hann);
+        EXPECT_EQ(h31[0], 0);
+        EXPECT_EQ(h31[128], 1073741824);
+        EXPECT_EQ(h31[256], 2147483647);
+        EXPECT_EQ(h31[384], 1073741824);
+    }
+
+    // Verifies CAT-WINDOW-001, CAT-WINDOW-002: Kaiser's window in q15 and q31 is its double rounded
+    // by the same rule, a large beta's tails held at one LSB; make() rejects the same betas.
+    TEST(window_fixed, KaiserIsItsRoundedValueAndMakeRejects) {
+        std::array<double, 257>       golden{};
+        std::array<std::int16_t, 257> t15{};
+        std::array<std::int32_t, 257> t31{};
+        for (const double beta : {0.0, 2.5, 8.6, 50.0}) {
+            const auto d = catenae::window_design<double, 512>::make(catenae::window::kaiser{beta},
+                                                                     catenae::span<double, 257>(golden));
+            const auto a = catenae::window_design<catenae::q15, 512>::make(catenae::window::kaiser{beta},
+                                                                           catenae::span<std::int16_t, 257>(t15));
+            const auto b = catenae::window_design<catenae::q31, 512>::make(catenae::window::kaiser{beta},
+                                                                           catenae::span<std::int32_t, 257>(t31));
+            ASSERT_TRUE(d.has_value() && a.has_value() && b.has_value()) << beta;
+            for (std::size_t n = 0; n <= 256; ++n) {
+                ASSERT_EQ(t15[n], fixed_of<std::int16_t>(golden[n], n)) << beta << ", " << n;
+                ASSERT_EQ(t31[n], fixed_of<std::int32_t>(golden[n], n)) << beta << ", " << n;
+            }
+        }
+        EXPECT_EQ(t15[1], 1); // beta 50: w[1] is about 4e-20
+        EXPECT_EQ(t31[1], 1);
+        using d31           = catenae::window_design<catenae::q31, 512>;
+        using d15           = catenae::window_design<catenae::q15, 512>;
+        const auto negative = d31::make(catenae::window::kaiser{-1.0}, catenae::span<std::int32_t, 257>(t31));
+        const auto above    = d15::make(catenae::window::kaiser{50.5}, catenae::span<std::int16_t, 257>(t15));
+        EXPECT_EQ(negative.error(), catenae::status::invalid_argument);
+        EXPECT_EQ(above.error(), catenae::status::out_of_range);
+    }
+
+    // Verifies CAT-WINDOW-002 in q31: from_table takes w[0] at 0 and refuses a zero past it or a
+    // negative value.
+    TEST(window_fixed, FromTableChecksItsValues) {
+        using d = catenae::window_design<catenae::q31, 16>;
+        std::array<std::int32_t, 9> half{};
+        for (std::size_t n = 0; n < 9; ++n) {
+            half[n] = static_cast<std::int32_t>(n) * 268435455;
+        }
+        const d ok = d::from_table(half);
+        EXPECT_EQ(ok[15], half[1]);
+        half[3] = 0;
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table(half)));
+        half[3] = 805306365;
+        half[0] = -1;
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table(half)));
     }
 

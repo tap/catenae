@@ -130,9 +130,11 @@ catenae_add_gtest_executable(catenae_tests
         test_fwd.cpp
         test_fwd_alone.cpp
         test_gain.cpp
+        test_gain_mix_fixed.cpp
         test_handoff.cpp
         test_harness.cpp
         test_interleave.cpp
+        test_log_domain.cpp
         test_loudness.cpp
         test_junction_traits.cpp
         test_mailbox.cpp
@@ -215,6 +217,14 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_fft_fir>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/examples/fft_fir_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_fft_fir.cmake")
+    # The integer log domain's polynomials: long double arithmetic alone, so the generator links
+    # nothing of the library's.
+    add_executable(catenae_tablegen_log_domain "${PROJECT_SOURCE_DIR}/tools/tablegen/log_domain_tables.cpp")
+    target_link_libraries(catenae_tablegen_log_domain PRIVATE catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.LogDomainTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_log_domain>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/log_domain_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_log_domain.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

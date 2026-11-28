@@ -6,13 +6,14 @@
 /// | Ports      | `port<S, Ch>` in and out                                                  |
 /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)       |
 /// | Configured | a level and a ramp length in frames; `set_level()` between calls          |
+/// | Level      | in S for a floating format; in fixed point Q4.27 in an int32 (1.0 is 2^27, at |
+/// |            | most just under 16, +24.08 dB), whatever the sample's format               |
 /// | State      | the level applied now, the one it ramps to, the step and the frames left  |
 /// | Rest       | at the configured level with no ramp running (`reset`, not zero)          |
 /// | Workspace  | none                                                                      |
 /// | Latency    | exactly 0                                                                 |
 /// | Tail       | 0 frames                                                                  |
-/// | Formats    | float, double; q15, q31 and Q4.27 declare the contract, their arithmetic  |
-/// |            | is new design and arrives at C6 (D47)                                     |
+/// | Formats    | float, double, q15, q31 and Q4.27                                         |
 /// | Limits     | a non-finite level poisons the output until a finite one is set and ramped to |
 /// |            | a steady level runs in runs of 16 that the compiler may vectorise: where its  |
 /// |            | vector unit flushes subnormals and its scalar unit does not (the M55 under    |
@@ -20,7 +21,11 @@
 /// |            | of one source, as they could before; the build's setting is AOU-008's         |
 /// | Buffers    | `in` and `out` are one buffer or do not overlap (AOU-007), which its loops    |
 /// |            | tell the compiler through `CATENAE_RESTRICT` (DEV-003); checked at audit      |
-/// | Method     | a linear ramp, each frame's level computed from the goal, not accumulated |
+/// | Method     | a linear ramp, each frame's level computed from the goal, not accumulated; |
+/// |            | in fixed point the step is (goal - start) / R in 64 bits, truncated toward  |
+/// |            | zero, so frame R is still the goal exactly, and each sample is a 64-bit     |
+/// |            | product rounded once, half up, by 27 bits and saturated, unity the input    |
+/// |            | bit for bit                                                                |
 /// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
 /// |            | flags, and a fused multiply-add there can move a ramp's levels by an ULP     |
 /// | Rationale  | D24, D34, D47, D49, PLAN.md 9.1                                           |
@@ -35,6 +40,9 @@
 /// @req{CAT-GAIN-004} At the audit level, `run` checks that `out` holds as many values as `in`
 /// (`check::index_out_of_range`) and that the two are one buffer or do not overlap
 /// (`check::buffers_overlap`), which its loops assume (AOU-007, DEV-003).
+/// @req{CAT-GAIN-005} In q15, q31 and Q4.27 a sample times a Q4.27 level is x g / 2^27 rounded
+/// half up and saturated, unity is the input bit for bit, and the ramp is CAT-GAIN-002's in
+/// integers, its step truncated toward zero.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_GAIN_H
 #define CATENAE_GAIN_H
@@ -48,6 +56,7 @@
 #include "catenae/detail/abi.h"
 #include "catenae/detail/bits.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/log_domain.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
@@ -58,11 +67,14 @@ namespace catenae {
     inline namespace CATENAE_ABI {
 
         namespace detail {
-            /// The type a gain's level is held in: the sample's, for a floating format. A
-            /// fixed-point gain's level format is part of its profile (C6); float holds the
-            /// contract's place until then.
+            /// The type a gain's level is held in: the sample's, for a floating format; Q4.27 in
+            /// an int32 for a fixed-point one.
             template <typename S>
-            using gain_level_t = std::conditional_t<format_traits<S>::is_fixed_point, float, storage_t<S>>;
+            using gain_level_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
+            /// A ramp's step: the level's type, or 64 bits for a fixed-point level, whose
+            /// difference may not fit its own type.
+            template <typename S>
+            using gain_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
         } // namespace detail
 
         /// @brief A level applied to every channel of a `port<S, Ch>`, ramped when it changes.
@@ -74,7 +86,9 @@ namespace catenae {
             using level_type  = detail::gain_level_t<S>; ///< what a level is held in
 
           private:
-            using value_type = storage_t<S>;
+            using value_type                 = storage_t<S>;
+            using step_type                  = detail::gain_step_t<S>;
+            static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
           public:
             static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
@@ -90,7 +104,7 @@ namespace catenae {
             struct state {
                 level_type    current;   ///< the level applied to the last frame
                 level_type    goal;      ///< the level being ramped to
-                level_type    step;      ///< per frame, while a ramp runs
+                step_type     step;      ///< per frame, while a ramp runs
                 std::uint32_t remaining; ///< frames of ramp left
             };
             using workspace = no_workspace; ///< nothing
@@ -111,14 +125,12 @@ namespace catenae {
             void reset(state& st) const noexcept {
                 st.current   = m_level;
                 st.goal      = m_level;
-                st.step      = level_type{};
+                st.step      = step_type{};
                 st.remaining = 0;
             }
 
             /// Every frame times the level, ramping when it has changed.
             std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point gain is new design and arrives with its profile at C6 (D47)");
                 if (!detail::same_bits(st.goal, m_level)) {
                     st.goal = m_level;
                     if (m_ramp_frames == 0) {
@@ -126,7 +138,7 @@ namespace catenae {
                         st.remaining = 0;
                     }
                     else {
-                        st.step      = (m_level - st.current) / static_cast<level_type>(m_ramp_frames);
+                        st.step      = ramp_step(m_level, st.current, m_ramp_frames);
                         st.remaining = m_ramp_frames;
                     }
                 }
@@ -143,10 +155,10 @@ namespace catenae {
                 std::size_t frame = 0;
                 for (; frame < frames && st.remaining > 0; ++frame) {
                     --st.remaining;
-                    st.current             = st.goal - st.step * static_cast<level_type>(st.remaining);
+                    st.current             = ramp_level(st.goal, st.step, st.remaining);
                     const level_type level = st.current;
                     for (std::size_t c = 0; c < Ch; ++c) {
-                        to[frame * Ch + c] = from[frame * Ch + c] * level;
+                        to[frame * Ch + c] = times(from[frame * Ch + c], level);
                     }
                 }
                 // The rest is at one level. `in` and `out` are one buffer or do not overlap
@@ -178,6 +190,39 @@ namespace catenae {
             float flush_residue() const noexcept { return 0.0f; }
 
           private:
+            /// A ramp's step from `start` to `goal` over `frames`: in fixed point in 64 bits,
+            /// truncated toward zero.
+            static constexpr step_type ramp_step(level_type goal, level_type start, std::uint32_t frames) noexcept {
+                if constexpr (k_is_fixed) {
+                    return (static_cast<std::int64_t>(goal) - start) / static_cast<std::int64_t>(frames);
+                }
+                else {
+                    return (goal - start) / static_cast<level_type>(frames);
+                }
+            }
+
+            /// The level with `left` frames of ramp to go: the goal less that many steps.
+            static constexpr level_type ramp_level(level_type goal, step_type step, std::uint32_t left) noexcept {
+                if constexpr (k_is_fixed) {
+                    // Between the start and the goal, so inside the level's type.
+                    return detail::narrow<level_type>(static_cast<std::int64_t>(goal)
+                                                      - step * static_cast<std::int64_t>(left));
+                }
+                else {
+                    return goal - step * static_cast<level_type>(left);
+                }
+            }
+
+            /// A sample times a level: in fixed point one rounding, half up, and saturation.
+            static constexpr value_type times(value_type x, level_type level) noexcept {
+                if constexpr (k_is_fixed) {
+                    return detail::apply_q4_27(x, level);
+                }
+                else {
+                    return x * level;
+                }
+            }
+
             /// Whether `count` samples at `a` and at `b` are one buffer or do not overlap, by
             /// address (relational operators on unrelated pointers are unspecified).
             static bool one_or_apart(const value_type* a, const value_type* b, std::size_t count) noexcept {
@@ -197,11 +242,11 @@ namespace catenae {
                 std::size_t i = 0;
                 for (; i + k_run <= count; i += k_run) {
                     for (std::size_t j = 0; j < k_run; ++j) {
-                        to[i + j] = from[i + j] * level;
+                        to[i + j] = times(from[i + j], level);
                     }
                 }
                 for (; i < count; ++i) {
-                    to[i] = from[i] * level;
+                    to[i] = times(from[i], level);
                 }
             }
 
@@ -211,11 +256,11 @@ namespace catenae {
                 std::size_t i = 0;
                 for (; i + k_run <= count; i += k_run) {
                     for (std::size_t j = 0; j < k_run; ++j) {
-                        samples[i + j] = samples[i + j] * level;
+                        samples[i + j] = times(samples[i + j], level);
                     }
                 }
                 for (; i < count; ++i) {
-                    samples[i] = samples[i] * level;
+                    samples[i] = times(samples[i], level);
                 }
             }
 
@@ -228,11 +273,11 @@ namespace catenae {
         template <std::size_t Ch>
         using gain_f64 = basic_gain<double, Ch>; ///< in double
         template <std::size_t Ch>
-        using gain_q15 = basic_gain<q15, Ch>; ///< in Q15: the contract now, the arithmetic at C6
+        using gain_q15 = basic_gain<q15, Ch>; ///< in Q15, its level Q4.27
         template <std::size_t Ch>
-        using gain_q31 = basic_gain<q31, Ch>; ///< in Q31: the contract now, the arithmetic at C6
+        using gain_q31 = basic_gain<q31, Ch>; ///< in Q31, its level Q4.27
         template <std::size_t Ch>
-        using gain_q4_27 = basic_gain<q4_27, Ch>; ///< in Q4.27: the contract now, the arithmetic at C6
+        using gain_q4_27 = basic_gain<q4_27, Ch>; ///< in Q4.27, its level Q4.27
 
         template <typename S, std::size_t Ch>
         struct is_stage<basic_gain<S, Ch>> : std::true_type {};

@@ -105,6 +105,7 @@ catenae_add_gtest_executable(catenae_tests
         test_analyzer_traits.cpp
         test_biquad.cpp
         test_biquad_design.cpp
+        test_biquad_fixed.cpp
         test_biquad_kernel.cpp
         test_chain.cpp
         test_chain_composition.cpp

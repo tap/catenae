@@ -62,6 +62,7 @@
 #include "catenae/detail/abi.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/iir_fixed.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
@@ -82,7 +83,10 @@ namespace catenae {
             using design_type = biquad_design<S, Sections>; ///< what it runs
 
           private:
-            using value_type = storage_t<S>;
+            using value_type                         = storage_t<S>;
+            static constexpr bool k_fixed            = format_traits<S>::is_fixed_point;
+            using history_type                       = typename detail::biquad_history<S>::type;
+            static constexpr std::size_t k_histories = k_fixed ? detail::k_fixed_joints<Sections> : 2 * Sections;
 
           public:
             static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
@@ -94,9 +98,10 @@ namespace catenae {
             static constexpr bool        has_exact_latency = false; ///< a recursion delays each frequency its own way
             static constexpr bool        rests_at_zero     = true;  ///< an empty history
 
-            /// Every channel's history: z1 then z2 of each section, channel after channel.
+            /// Every channel's history, channel after channel: in floating point z1 then z2 of each
+            /// section; in fixed point the joints 0 to Sections, then their previous values.
             struct state {
-                std::array<value_type, Ch * 2 * Sections> z; ///< the histories
+                std::array<history_type, Ch * k_histories> z; ///< the histories
             };
             using workspace = no_workspace; ///< nothing
 
@@ -112,16 +117,21 @@ namespace catenae {
 
             /// Every frame through the sections.
             std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point biquad needs its section scaling, which arrives with its "
-                              "profile at C6 (D47)");
                 if constexpr (detail::k_audit_level) {
                     detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-                    detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                    if constexpr (!k_fixed) {
+                        detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+                    }
                 }
                 const std::size_t frames = in.size() / Ch;
-                detail::biquad_cascade_block<value_type, Sections, Ch>(m_design.table(), st.z.data(), in.data(), frames,
-                                                                       out.data());
+                if constexpr (k_fixed) {
+                    detail::biquad_fixed_block<value_type, Sections, Ch>(m_design.table(), m_design.gain_shift(),
+                                                                         st.z.data(), in.data(), frames, out.data());
+                }
+                else {
+                    detail::biquad_cascade_block<value_type, Sections, Ch>(m_design.table(), st.z.data(), in.data(),
+                                                                           frames, out.data());
+                }
                 return frames;
             }
 
@@ -159,7 +169,11 @@ namespace catenae {
         template <std::size_t Ch, std::size_t Sections = 1>
         using biquad_f64 = basic_biquad<double, Ch, Sections>; ///< in double
         template <std::size_t Ch, std::size_t Sections = 1>
-        using biquad_q31 = basic_biquad<q31, Ch, Sections>; ///< in Q31: the contract now, the arithmetic at C6
+        using biquad_q15 = basic_biquad<q15, Ch, Sections>; ///< in Q15: Q2.29 joints
+        template <std::size_t Ch, std::size_t Sections = 1>
+        using biquad_q31 = basic_biquad<q31, Ch, Sections>; ///< in Q31: Q2.60 joints
+        template <std::size_t Ch, std::size_t Sections = 1>
+        using biquad_q4_27 = basic_biquad<q4_27, Ch, Sections>; ///< in Q4.27: q31's integers
 
         template <typename S, std::size_t Ch, std::size_t Order>
         using basic_butterworth = basic_biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value>; ///< of order N
@@ -167,6 +181,12 @@ namespace catenae {
         using butterworth = basic_butterworth<float, Ch, Order>; ///< in float (D24)
         template <std::size_t Ch, std::size_t Order>
         using butterworth_f64 = basic_butterworth<double, Ch, Order>; ///< in double
+        template <std::size_t Ch, std::size_t Order>
+        using butterworth_q15 = basic_butterworth<q15, Ch, Order>; ///< in Q15
+        template <std::size_t Ch, std::size_t Order>
+        using butterworth_q31 = basic_butterworth<q31, Ch, Order>; ///< in Q31
+        template <std::size_t Ch, std::size_t Order>
+        using butterworth_q4_27 = basic_butterworth<q4_27, Ch, Order>; ///< in Q4.27
 
         template <typename S, std::size_t Ch, std::size_t Sections>
         struct is_stage<basic_biquad<S, Ch, Sections>> : std::true_type {};

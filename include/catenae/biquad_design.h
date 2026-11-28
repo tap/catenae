@@ -72,6 +72,7 @@
 #include "catenae/detail/abi.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
 #include "catenae/detail/shift.h"
 #include "catenae/expected.h"
@@ -113,10 +114,15 @@ namespace catenae {
         };
 
         /// The lowest frequency a design in S is made at, and the highest's distance from 1/2,
-        /// in cycles per sample: float's rounding of a1 and a2 loses a Butterworth pole to the
-        /// unit circle below 4.7e-5 (DspTap's measurement), and 1e-4 keeps 4.4 times that margin.
+        /// in cycles per sample. In float 1e-4: its rounding of a1 and a2 loses a Butterworth pole
+        /// to the unit circle below 4.7e-5 (DspTap's measurement), and 1e-4 keeps 4.4 times that
+        /// margin. In double 1e-5. In q31 and Q4.27 1e-4, where Q2.30's numerator keeps the rounded
+        /// design within 0.045 dB of the double one at every order (at 1e-5 a Butterworth's b0 is
+        /// about one LSB). In q15 1e-3, where the noise of its Q2.29 joints, which poles near
+        /// z = 1 amplify, leaves every order at least 12 bits (-71.6 dBFS at order 16).
         template <typename S>
-        inline constexpr double min_frequency = std::is_same<S, float>::value ? 1e-4 : 1e-5;
+        inline constexpr double min_frequency =
+            std::is_same<S, double>::value ? 1e-5 : (std::is_same<S, q15>::value ? 1e-3 : 1e-4);
 
         namespace detail {
             /// A section's coefficient: the sample's own type when it floats, Q2.30 in an int32
@@ -196,6 +202,38 @@ namespace catenae {
             /// A Butterworth's latency: the group delay at DC and the largest departure from it
             /// over 1,025 points from 0 to the cutoff.
             stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept;
+            /// The peak magnitude of each partial cascade, sections 0 to i, over [0, 1/2]: the
+            /// largest of 1,025 uniform points and of 65 about each complex pole pair's angle, over
+            /// 8 of its bandwidths 1 - r either side, each scan's largest refined by golden section.
+            void cascade_partial_peaks(span<const biquad_row<double>> sections, span<double> peaks) noexcept;
+            /// The L-infinity distribution (Jackson 1970): section i's numerator scaled so that the
+            /// cascade to its output peaks at 1, for every section but the last, which carries the
+            /// rest so the cascade is unchanged. Returns the whole cascade's peak.
+            double linf_scale(span<biquad_row<double>> sections) noexcept;
+            /// Each coefficient times 2^30, rounded half away from zero, into `rows`, the last
+            /// section's numerator times 2^-k for the least gain shift k, 0 to 3, that puts it in
+            /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it.
+            int to_q2_30(span<const biquad_row<double>> exact, span<biquad_row<std::int32_t>> rows) noexcept;
+
+            /// A design's gain shift: none in floating point, k in fixed point.
+            template <bool Fixed>
+            class biquad_gain_shift {
+              public:
+                constexpr explicit biquad_gain_shift(int) noexcept {}
+                /// 0: a floating cascade's output is its last section's.
+                static constexpr int gain_shift() noexcept { return 0; }
+            };
+            template <>
+            class biquad_gain_shift<true> {
+              public:
+                constexpr explicit biquad_gain_shift(int k) noexcept
+                    : m_shift(static_cast<std::uint8_t>(k)) {}
+                /// k: the output is the last joint times 2^k.
+                constexpr int gain_shift() const noexcept { return m_shift; }
+
+              private:
+                std::uint8_t m_shift;
+            };
 
             /// The residue bound after the exact tail, as a float: 256 times S's smallest
             /// normal value, and float's smallest positive value where that rounds to zero.
@@ -204,6 +242,35 @@ namespace catenae {
                 const double bound = 256.0 * static_cast<double>(std::numeric_limits<S>::min());
                 const auto   f     = static_cast<float>(bound);
                 return f > 0.0f ? f : std::numeric_limits<float>::denorm_min();
+            }
+
+            /// The peak gain at which a fixed-point design is refused: the joints' two guard bits,
+            /// so a full-scale sine never takes the last joint past them.
+            inline constexpr double k_fixed_gain_limit = 4.0;
+
+            /// A design's exact tail: S's for a floating format; for a fixed-point one, from the
+            /// joints' largest, 4, to one LSB of a joint, 2^-29 or 2^-60, plus a frame a section.
+            template <typename S, std::size_t K>
+            std::size_t design_exact_tail(const std::array<biquad_row<double>, K>& rounded) noexcept {
+                if constexpr (format_traits<S>::is_fixed_point) {
+                    return fixed_exact_tail_frames<K>(rounded, iir_ladder<storage_t<S>>::k_joint_frac_bits);
+                }
+                else {
+                    return exact_tail_frames<S, K>(rounded);
+                }
+            }
+
+            /// A design's residue after its exact tail: S's bound when it floats, none in fixed
+            /// point, whose magnitude truncation drains every joint to zero there (the battery pins
+            /// it at its designs).
+            template <typename S>
+            constexpr float design_residue() noexcept {
+                if constexpr (format_traits<S>::is_fixed_point) {
+                    return 0.0f;
+                }
+                else {
+                    return residue_bound<S>();
+                }
             }
         } // namespace detail
 
@@ -215,11 +282,11 @@ namespace catenae {
         /// @brief `Sections` biquad sections in S's kernel type, with the numbers its stage
         /// reports. A class, not an aggregate: only `make()` and `from_table()` produce one.
         template <typename S, std::size_t Sections = 1>
-        class biquad_design {
+        class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {
             static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value
-                              || std::is_same<S, q31>::value,
-                          "catenae: a biquad design is float, double or q31");
+            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                              || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                          "catenae: a biquad design is float, double, q15, q31 or Q4.27");
 
           public:
             using coefficient_type                = detail::biquad_coefficient_t<S>;      ///< one coefficient
@@ -231,9 +298,6 @@ namespace catenae {
             static expected<biquad_design, status> make(const biquad_spec& spec) noexcept {
                 static_assert(Sections == 1, "catenae: make(biquad_spec) designs one section; a cascade is a chain "
                                              "of them, a Butterworth or a table");
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point biquad design needs its section scaling, which arrives at C6 "
-                              "(D47)");
                 const expected<detail::biquad_row<double>, status> designed =
                     detail::cookbook_section(spec, min_frequency<S>);
                 if (!designed) {
@@ -244,14 +308,17 @@ namespace catenae {
             }
 
             /// A design from its rows and numbers, checked: every row's poles inside the unit
-            /// circle and its coefficients finite, in S; the latency finite. A table that fails
-            /// does not initialise a constant; at run time it reaches the handler.
-            static constexpr biquad_design from_table(const table_type& rows, const biquad_numbers& numbers) noexcept {
+            /// circle and its coefficients finite, in S; the latency finite; in fixed point a gain
+            /// shift of 0 to 3, in floating point none. A table that fails does not initialise a
+            /// constant; at run time it reaches the handler.
+            static constexpr biquad_design from_table(const table_type& rows, const biquad_numbers& numbers,
+                                                      int gain_shift = 0) noexcept {
                 detail::check_always(detail::stable_table(rows) && detail::finite_number(numbers.nominal_latency)
                                          && detail::finite_number(numbers.latency_deviation)
-                                         && detail::finite_number(numbers.flush_residue),
+                                         && detail::finite_number(numbers.flush_residue) && gain_shift >= 0
+                                         && gain_shift <= (k_fixed ? detail::k_max_gain_shift : 0),
                                      check::table_rejected);
-                return biquad_design(rows, numbers);
+                return biquad_design(rows, numbers, gain_shift);
             }
 
             /// The sections, in the order they run.
@@ -275,8 +342,11 @@ namespace catenae {
             template <typename>
             friend class k_weighting_design;
 
-            constexpr biquad_design(const table_type& rows, const biquad_numbers& numbers) noexcept
-                : m_rows(rows)
+            static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
+
+            constexpr biquad_design(const table_type& rows, const biquad_numbers& numbers, int gain_shift) noexcept
+                : detail::biquad_gain_shift<k_fixed>(gain_shift)
+                , m_rows(rows)
                 , m_numbers(numbers) {}
 
             /// The design of the double sections in S: rounded, checked, its tails from the
@@ -285,19 +355,38 @@ namespace catenae {
             from_double(const std::array<detail::biquad_row<double>, Sections>& exact, stage_latency latency) noexcept {
                 table_type                                       rows{};
                 std::array<detail::biquad_row<double>, Sections> rounded{};
-                for (std::size_t s = 0; s < Sections; ++s) {
-                    for (std::size_t j = 0; j < 5; ++j) {
-                        rows[s][j]    = static_cast<coefficient_type>(exact[s][j]);
-                        rounded[s][j] = static_cast<double>(rows[s][j]);
+                int                                              shift = 0;
+                if constexpr (k_fixed) {
+                    // Scaled by the L-infinity rule, the last numerator's excess factored out as 2^k;
+                    // refused where the cascade's own peak reaches the joints' two guard bits or a
+                    // coefficient leaves Q2.30 whatever k is (PLAN.md 3.3).
+                    std::array<detail::biquad_row<double>, Sections> scaled = exact;
+                    const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled));
+                    shift = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled), span<row_type>(rows));
+                    if (!(gain < detail::k_fixed_gain_limit) || shift < 0) {
+                        return unexpected(status::out_of_range);
+                    }
+                    for (std::size_t s = 0; s < Sections; ++s) {
+                        for (std::size_t j = 0; j < 5; ++j) {
+                            rounded[s][j] = static_cast<double>(rows[s][j]) / 1073741824.0; // 2^30
+                        }
+                    }
+                }
+                else {
+                    for (std::size_t s = 0; s < Sections; ++s) {
+                        for (std::size_t j = 0; j < 5; ++j) {
+                            rows[s][j]    = static_cast<coefficient_type>(exact[s][j]);
+                            rounded[s][j] = static_cast<double>(rows[s][j]);
+                        }
                     }
                 }
                 if (!detail::stable_table(rows)) {
                     return unexpected(status::out_of_range);
                 }
                 const biquad_numbers numbers = {
-                    latency.nominal, latency.deviation, detail::exact_tail_frames<S, Sections>(rounded),
-                    detail::practical_tail_frames<Sections>(rounded), detail::residue_bound<S>()};
-                return biquad_design(rows, numbers);
+                    latency.nominal, latency.deviation, detail::design_exact_tail<S, Sections>(rounded),
+                    detail::practical_tail_frames<Sections>(rounded), detail::design_residue<S>()};
+                return biquad_design(rows, numbers, shift);
             }
 
             table_type     m_rows;
@@ -317,9 +406,6 @@ namespace catenae {
             /// The design at `cutoff` cycles per sample, its -3 dB point (the card's statuses).
             /// Outside the audio path: its stack and instruction count are on the card.
             static expected<design_type, status> make(double cutoff) noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point Butterworth needs its section scaling, which arrives at C6 "
-                              "(D47)");
                 if (!(cutoff <= std::numeric_limits<double>::max() && cutoff >= -std::numeric_limits<double>::max())) {
                     return unexpected(status::invalid_argument);
                 }

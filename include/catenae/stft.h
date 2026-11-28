@@ -143,6 +143,21 @@ namespace catenae {
                 using type = stft_scratch<N>;
             };
 
+            /// What an `istft` remembers: each channel's overlap-add and each phase's divisor.
+            template <typename V, std::size_t Values, std::size_t Hop, bool Fixed>
+            struct istft_state {
+                std::array<V, Values> sum;   ///< each channel's overlap-add, its next N samples
+                std::array<V, Hop>    scale; ///< 2/N over each phase's sum of squared windows
+            };
+            /// In fixed point each divisor is a mantissa and a shift: a member the floating state does
+            /// without (a zero-length array is no plain member on every library).
+            template <typename V, std::size_t Values, std::size_t Hop>
+            struct istft_state<V, Values, Hop, true> {
+                std::array<V, Values>         sum;   ///< each channel's overlap-add, in Q(g).(31 - g)
+                std::array<V, Hop>            scale; ///< each phase's divisor's mantissa
+                std::array<std::int32_t, Hop> shift; ///< and its shift
+            };
+
             /// The reciprocal of a phase's sum of squared q31 windows, scaled for an overlap-add
             /// in Q(g).(31 - g): the out = (sum x mantissa) 2^-shift that is sum 2^g / sum w^2.
             struct istft_divisor {
@@ -348,11 +363,7 @@ namespace catenae {
             static constexpr int guard_bits = detail::stft_log2(N / Hop);
 
             /// What one instance remembers.
-            struct state {
-                std::array<value_type, Ch * N> sum; ///< each channel's overlap-add (q31: in Q(g).(31 - g))
-                std::array<value_type, Hop> scale;  ///< 2/N over each phase's sum of squared windows (q31: a mantissa)
-                std::array<std::int32_t, format_traits<S>::is_fixed_point ? Hop : 0> shift; ///< q31: each one's shift
-            };
+            using state = detail::istft_state<value_type, Ch * N, Hop, format_traits<S>::is_fixed_point>;
             /// What a call needs: one channel's frame at a time.
             struct workspace {
                 std::array<complex_type, bins> frame; ///< the bins, then the samples

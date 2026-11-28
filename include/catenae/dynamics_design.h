@@ -335,10 +335,13 @@ namespace catenae {
                         if (!n) {
                             return unexpected(n.error());
                         }
-                        if (!valid(*n)) {
+                        // Read once, where the check above proves it: a second read after the
+                        // out-of-line valid() keeps the check, and a handler, in the image.
+                        const numbers_type& made = *n;
+                        if (!valid(made)) {
                             return unexpected(status::out_of_range);
                         }
-                        return dynamics_design(*n);
+                        return dynamics_design(made);
                     }
                     else {
                         const numbers_type n = rounded<value_type>(*exact);

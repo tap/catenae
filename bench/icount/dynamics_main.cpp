@@ -64,10 +64,12 @@ namespace {
     /// In q31, as divisors of full-scale noise: -72, -30, -12 and 0 dBFS.
     constexpr std::array<std::int32_t, 4> k_divisors = {4096, 32, 4, 1};
 
-    /// The next noise sample at block `block`'s level.
-    value_type next(std::uint32_t& seed, int block) noexcept {
+    /// The next noise sample at block `block`'s level. A template, so the branch of the other
+    /// format is discarded and never converts.
+    template <typename T>
+    T next(std::uint32_t& seed, int block) noexcept {
         seed = seed * 1664525u + 1013904223u;
-        if constexpr (k_q31) {
+        if constexpr (std::is_same_v<T, std::int32_t>) {
             return static_cast<std::int32_t>(seed)
                    / k_divisors[static_cast<std::size_t>(block / 8) % k_divisors.size()];
         }
@@ -88,7 +90,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     k_path.reset(s_memory.state);
     for (int block = 0; block < k_blocks; ++block) {
         for (value_type& v : in) {
-            v = next(seed, block);
+            v = next<value_type>(seed, block);
         }
         static_cast<void>(k_path.process(s_memory, in, out));
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {

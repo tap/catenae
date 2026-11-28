@@ -11,6 +11,7 @@
 #include "catenae/dynamics_design.h"
 
 #include <cmath>
+#include <cstdint>
 #include <limits>
 
 #include "catenae/expected.h"
@@ -81,6 +82,58 @@ namespace catenae {
                     }
                 }
 
+                // ---- Fixed point: the card's formats, from the double numbers ----
+
+                /// ln 2: nepers to bits.
+                constexpr double k_dynamics_ln2 = 0.69314718055994530941723212145817657;
+                /// 2^24, 2^29, 2^30 and 2^31.
+                constexpr double k_two_24 = 16777216.0;
+                constexpr double k_two_29 = 536870912.0;
+                constexpr double k_two_30 = 1073741824.0;
+                constexpr double k_two_31 = 2147483648.0;
+
+                /// v rounded half away from zero; v is inside an int32.
+                std::int32_t rounded_int(double v) noexcept {
+                    return static_cast<std::int32_t>(std::llround(v));
+                }
+
+                /// A level in nepers as bits in Q8.24.
+                std::int32_t bits_q8_24(double nepers) noexcept {
+                    return rounded_int(nepers / k_dynamics_ln2 * k_two_24);
+                }
+
+                /// A one-pole's coefficient in Q0.31, or false where it rounds to 1.
+                bool pole_q0_31(double alpha, std::int32_t& q) noexcept {
+                    const long long v = std::llround(alpha * k_two_31);
+                    if (v >= 2147483648LL) {
+                        return false;
+                    }
+                    q = static_cast<std::int32_t>(v);
+                    return true;
+                }
+
+                /// A knee of half width `half` bits (Q8.24): 2^29 / half as a mantissa in [2^30,
+                /// 2^31) and a shift, so that t x mantissa >> shift is t / (2W) in Q0.31; zeros for a
+                /// hard knee.
+                void knee_q(std::int32_t half, std::int32_t& inverse, std::int32_t& shift) noexcept {
+                    if (half == 0) {
+                        inverse = 0;
+                        shift   = 0;
+                        return;
+                    }
+                    const double inv = k_two_29 / static_cast<double>(half);
+                    int          e   = 0;
+                    static_cast<void>(std::frexp(inv, &e)); // inv = m 2^e, m in [1/2, 1)
+                    int       s = 31 - e;
+                    long long m = std::llround(std::ldexp(inv, s));
+                    if (m >= 2147483648LL) { // rounded up to 2^31: one bit fewer
+                        m = 1073741824LL;
+                        --s;
+                    }
+                    inverse = static_cast<std::int32_t>(m);
+                    shift   = s;
+                }
+
             } // namespace
 
             expected<compressor_numbers<double>, status> compressor_numbers_of(const compressor_spec& spec) noexcept {
@@ -144,6 +197,52 @@ namespace catenae {
                 dynamics_one_pole(spec.release_frames, n.release, n.release_complement);
                 n.hold = spec.hold_frames;
                 return n;
+            }
+
+            expected<compressor_numbers<std::int32_t>, status>
+            fixed_numbers_of(const compressor_numbers<double>& n) noexcept {
+                compressor_numbers<std::int32_t> q{};
+                q.threshold = bits_q8_24(n.threshold);
+                q.half_knee = bits_q8_24(n.half_knee);
+                q.above     = rounded_int(n.above * k_two_30);
+                knee_q(q.half_knee, q.knee_inverse, q.knee_shift);
+                q.makeup = bits_q8_24(n.makeup);
+                if (q.makeup >= k_dynamics_fixed_makeup || !pole_q0_31(n.attack, q.attack)
+                    || !pole_q0_31(n.release, q.release)) {
+                    return unexpected(status::out_of_range);
+                }
+                return q;
+            }
+
+            expected<limiter_numbers<std::int32_t>, status>
+            fixed_numbers_of(const limiter_numbers<double>& n, int fraction_bits, std::int32_t largest) noexcept {
+                limiter_numbers<std::int32_t> q{};
+                q.threshold = bits_q8_24(n.threshold);
+                // 2^T in the sample's units, rounded down, so that no sample within it is above 2^T.
+                const double ceiling =
+                    std::floor(std::ldexp(std::exp2(static_cast<double>(q.threshold) / k_two_24), fraction_bits));
+                if (ceiling < 1.0 || !pole_q0_31(n.release, q.release)) {
+                    return unexpected(status::out_of_range);
+                }
+                q.ceiling = ceiling >= static_cast<double>(largest) ? largest : static_cast<std::int32_t>(ceiling);
+                return q;
+            }
+
+            expected<expander_numbers<std::int32_t>, status>
+            fixed_numbers_of(const expander_numbers<double>& n) noexcept {
+                expander_numbers<std::int32_t> q{};
+                q.threshold = bits_q8_24(n.threshold);
+                q.half_knee = bits_q8_24(n.half_knee);
+                // R - 1 in Q16.16; from 32,768, and at a ratio of infinity, a gate.
+                const double below = n.below * 65536.0;
+                q.below = below >= static_cast<double>(k_dynamics_gate) ? k_dynamics_gate : rounded_int(below);
+                knee_q(q.half_knee, q.knee_inverse, q.knee_shift);
+                q.range = bits_q8_24(n.range);
+                q.hold  = n.hold;
+                if (q.range <= 0 || !pole_q0_31(n.attack, q.attack) || !pole_q0_31(n.release, q.release)) {
+                    return unexpected(status::out_of_range);
+                }
+                return q;
             }
 
         } // namespace detail

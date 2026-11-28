@@ -29,8 +29,10 @@
 /// |            | the input bit for bit once y has come to rest at 0; at a ratio of infinity   |
 /// |            | the static curve steps from 0 to the range at T + W/2, and a level within    |
 /// |            | rounding of the step may fall on either side                                 |
-/// | Formats    | float and double; q31 declares its contract and its arithmetic arrives with  |
-/// |            | its profile at C6 (D47)                                                      |
+/// | Fixed point| q15, q31 and Q4.27 run the same equations in integers, as `compressor`'s card |
+/// |            | states: levels in bits as Q8.24, one-poles floored toward less reduction, the |
+/// |            | gain 2^-y exp2's Q4.27; open, at rest, the output is the input bit for bit    |
+/// | Formats    | float, double, q15, q31 and Q4.27                                            |
 /// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
 /// |            | flags, where a fused multiply-add moves the detector's last bits             |
 /// | Rationale  | D12, D24, D37, D47, D49, PLAN.md 2                                           |
@@ -46,7 +48,8 @@
 /// @req{CAT-EXPANDER-004} A design set between calls applies from the next call to the state as
 /// it stands.
 /// @req{CAT-EXPANDER-005} The float stage follows the double one within the bound its battery
-/// states; in q31 the contract is instantiated and a run does not compile until C6 (D47).
+/// states; in q15, q31 and Q4.27 the stage runs the card's integer equations, and follows the
+/// double stage within the bounds its battery states.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_EXPANDER_H
 #define CATENAE_EXPANDER_H
@@ -82,8 +85,9 @@ namespace catenae {
             using design_type = expander_design<S>; ///< what it runs
 
           private:
-            using value_type = storage_t<S>;
-            using level_type = typename design_type::value_type;
+            using value_type                 = storage_t<S>;
+            using level_type                 = typename design_type::value_type;
+            static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
           public:
             static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
@@ -122,9 +126,6 @@ namespace catenae {
 
             /// Every frame times its gain.
             std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point expander is new design and arrives with its profile at C6 "
-                              "(D47)");
                 detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
                 const typename design_type::numbers_type& n      = m_design.numbers();
                 const std::size_t                         frames = in.size() / Ch;
@@ -134,11 +135,22 @@ namespace catenae {
                 const value_type* const                   from   = in.data();
                 value_type* const                         to     = out.data();
                 for (std::size_t f = 0; f < frames; ++f) {
-                    const level_type x = detail::frame_level<value_type, Ch>(from + f * Ch);
-                    detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
-                    const level_type g = std::exp(-y);
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        to[f * Ch + c] = from[f * Ch + c] * g;
+                    if constexpr (k_is_fixed) {
+                        const std::int32_t x =
+                            detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from + f * Ch);
+                        detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
+                        const std::int32_t g = detail::exp2_q4_27(-y);
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], g);
+                        }
+                    }
+                    else {
+                        const level_type x = detail::frame_level<value_type, Ch>(from + f * Ch);
+                        detail::detect_fall(detail::expander_reduction(x, n), held, y, hold, n);
+                        const level_type g = std::exp(-y);
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            to[f * Ch + c] = from[f * Ch + c] * g;
+                        }
                     }
                 }
                 st.held    = held;
@@ -171,7 +183,11 @@ namespace catenae {
         template <std::size_t Ch>
         using expander_f64 = basic_expander<double, Ch>; ///< in double
         template <std::size_t Ch>
-        using expander_q31 = basic_expander<q31, Ch>; ///< in Q31: the contract now, the arithmetic at C6
+        using expander_q15 = basic_expander<q15, Ch>; ///< in Q15
+        template <std::size_t Ch>
+        using expander_q31 = basic_expander<q31, Ch>; ///< in Q31
+        template <std::size_t Ch>
+        using expander_q4_27 = basic_expander<q4_27, Ch>; ///< in Q4.27
 
         template <typename S, std::size_t Ch>
         struct is_stage<basic_expander<S, Ch>> : std::true_type {};

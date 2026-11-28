@@ -3,9 +3,8 @@
 // Copyright 2026 Timothy Place and the catenae contributors
 //
 // From C1 every stage is a template on its sample format, and CI instantiates its contract,
-// not its arithmetic, for q31: stage_traits reads every member and asserts it. A stage whose
-// fixed-point arithmetic is new design (gain, D47) is here with the rest; its run() is not
-// instantiated until its profile arrives at C6.
+// not its arithmetic, for q31: stage_traits reads every member and asserts it. Since C6 every
+// stage here also runs in q31, and its battery pins that arithmetic.
 // Verifies CAT-STAGE-001.
 #include <cstdint>
 #include <type_traits>
@@ -86,10 +85,10 @@ namespace {
     static_assert(contract<catenae::up2_q4_27<2>>(), "up2 in Q4.27");
     static_assert(contract<catenae::chain<catenae::up2_q31<2>, catenae::down2_q31<2>>>(), "a q31 round trip");
     static_assert(contract<catenae::chain<catenae::fir_q31<2, 31>, catenae::delay_q31<2, 4>>>(), "fir in a q31 chain");
-    static_assert(contract<catenae::mix_q31<2, 1>>(), "mix in q31: its contract, Q1.30 coefficients");
-    static_assert(contract<catenae::compressor_q31<2>>(), "compressor in q31: its contract");
-    static_assert(contract<catenae::expander_q31<2>>(), "expander in q31: its contract");
-    static_assert(contract<catenae::limiter_q31<2, 32>>(), "limiter in q31: its contract");
+    static_assert(contract<catenae::mix_q31<2, 1>>(), "mix in q31, Q1.30 coefficients");
+    static_assert(contract<catenae::compressor_q31<2>>(), "compressor in q31");
+    static_assert(contract<catenae::expander_q31<2>>(), "expander in q31");
+    static_assert(contract<catenae::limiter_q31<2, 32>>(), "limiter in q31");
     static_assert(contract<catenae::fft_fir_q31<2, 255>>(), "the FFT FIR in q31: its contract");
     static_assert(contract<catenae::steady<catenae::fft_fir_q31<1, 31>>>(), "the FFT FIR in q31, steady");
     static_assert(contract<catenae::fft_fir_q4_27<2, 255>>(), "the FFT FIR in Q4.27: q31's integers");

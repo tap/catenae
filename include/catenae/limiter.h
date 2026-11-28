@@ -38,8 +38,12 @@
 /// |            | louder than 128 nepers above the threshold is held at the ceiling by the last |
 /// |            | step alone; after `set_design()` the window carries the old design's          |
 /// |            | reductions for L + 1 frames, and the last step holds the ceiling              |
-/// | Formats    | float and double; q31 declares its contract and its arithmetic arrives with  |
-/// |            | its profile at C6 (D47)                                                      |
+/// | Fixed point| q15, q31 and Q4.27 run the same window in integers: r in bits as Q8.24 (the  |
+/// |            | level as `compressor`'s card states), rounded up to a multiple of 2^-12 bit,  |
+/// |            | the release floored toward less reduction, the gain 2^-y exp2's Q4.27, each  |
+/// |            | sample one rounding of its product, then held within the ceiling, 2^T in the |
+/// |            | sample's units rounded down; below the threshold the line, bit for bit       |
+/// | Formats    | float, double, q15, q31 and Q4.27                                            |
 /// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
 /// |            | flags, where a fused multiply-add moves the release's last bits              |
 /// | Rationale  | D12, D24, D37, D39, D47, D49, PLAN.md 2                                      |
@@ -55,7 +59,8 @@
 /// @req{CAT-LIMITER-004} A design set between calls applies from the next call to the state as
 /// it stands.
 /// @req{CAT-LIMITER-005} The float stage follows the double one within the bound its battery
-/// states; in q31 the contract is instantiated and a run does not compile until C6 (D47).
+/// states; in q15, q31 and Q4.27 the stage runs the card's integer window, holds no sample above
+/// its ceiling, and follows the double stage within the bounds its battery states.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_LIMITER_H
 #define CATENAE_LIMITER_H
@@ -108,10 +113,13 @@ namespace catenae {
           private:
             using value_type                        = storage_t<S>;
             using level_type                        = typename design_type::value_type;
+            static constexpr bool        k_is_fixed = format_traits<S>::is_fixed_point;
             static constexpr std::size_t k_window   = Lookahead + 1; ///< frames a maximum is taken over
             static constexpr auto        k_ahead_32 = static_cast<std::uint32_t>(Lookahead);
-            /// A grid step, nepers: 2^-12.
-            static constexpr level_type k_step = level_type{1} / static_cast<level_type>(detail::k_limiter_grid);
+            /// A grid step, nepers (2^-12) in a floating format; unused in fixed point, whose grid is
+            /// 2^12 of Q8.24's steps.
+            static constexpr level_type k_step =
+                k_is_fixed ? level_type{0} : level_type{1} / static_cast<level_type>(detail::k_limiter_grid);
 
           public:
             static constexpr std::size_t lookahead = Lookahead; ///< frames
@@ -152,22 +160,34 @@ namespace catenae {
 
             /// Every frame, `Lookahead` frames late, times its gain.
             std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point limiter is new design and arrives with its profile at C6 (D47)");
                 detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-                const typename design_type::numbers_type& n       = m_design.numbers();
-                const std::size_t                         frames  = in.size() / Ch;
-                const level_type                          ceiling = n.ceiling;
-                const value_type* const                   from    = in.data();
-                value_type* const                         to      = out.data();
+                const typename design_type::numbers_type& n      = m_design.numbers();
+                const std::size_t                         frames = in.size() / Ch;
+                const value_type* const                   from   = in.data();
+                value_type* const                         to     = out.data();
                 for (std::size_t f = 0; f < frames; ++f) {
-                    const level_type y = step(st, detail::frame_level<value_type, Ch>(from + f * Ch), n);
-                    const level_type g = std::exp(-y);
-                    value_type*      d = st.line.data() + st.at * Ch;
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        const value_type v = d[c] * g;
-                        d[c]               = from[f * Ch + c];
-                        to[f * Ch + c]     = v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v);
+                    value_type* d = st.line.data() + st.at * Ch;
+                    if constexpr (k_is_fixed) {
+                        const std::int32_t level =
+                            detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from + f * Ch);
+                        const std::int32_t g       = detail::exp2_q4_27(-step(st, level, n));
+                        const std::int32_t ceiling = n.ceiling;
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            const std::int32_t v = detail::apply_q4_27(d[c], g);
+                            d[c]                 = from[f * Ch + c];
+                            to[f * Ch + c] =
+                                detail::narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
+                        }
+                    }
+                    else {
+                        const level_type y       = step(st, detail::frame_level<value_type, Ch>(from + f * Ch), n);
+                        const level_type g       = std::exp(-y);
+                        const level_type ceiling = n.ceiling;
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            const value_type v = d[c] * g;
+                            d[c]               = from[f * Ch + c];
+                            to[f * Ch + c]     = v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v);
+                        }
                     }
                     st.at = st.at + 1 == k_ahead_32 ? 0 : st.at + 1;
                     ++st.frame;
@@ -200,9 +220,7 @@ namespace catenae {
             /// the frame `Lookahead` back.
             static level_type step(state& st, level_type x, const typename design_type::numbers_type& n) noexcept {
                 using detail::k_limiter_grid;
-                const level_type r = detail::smaller(detail::larger(x - n.threshold, level_type{0}),
-                                                     static_cast<level_type>(detail::k_limiter_max_reduction));
-                const auto       q = static_cast<std::uint32_t>(std::ceil(r * static_cast<level_type>(k_limiter_grid)));
+                const std::uint32_t q = required(x, n);
                 // Lemire's wedge: drop what has left the window, then what the new value outranks.
                 while (st.count > 0 && st.frame - st.wedge[st.head].frame > k_ahead_32) {
                     st.head = next(st.head);
@@ -215,14 +233,39 @@ namespace catenae {
                 ++st.count;
                 const std::uint32_t m = st.wedge[st.head].value;
                 // The mean of the last L + 1 maxima, rounded up: exact, the sum below 2^32.
-                st.sum                   = st.sum + m - st.maxima[st.slot];
-                st.maxima[st.slot]       = m;
-                st.slot                  = next(st.slot);
-                const std::uint32_t a    = (st.sum + k_ahead_32) / static_cast<std::uint32_t>(k_window);
-                const level_type    mean = static_cast<level_type>(a) * k_step; // exact: a power of two
-                st.released =
-                    detail::to_rest(detail::larger(mean, n.release * st.released + n.release_complement * mean));
+                st.sum                = st.sum + m - st.maxima[st.slot];
+                st.maxima[st.slot]    = m;
+                st.slot               = next(st.slot);
+                const std::uint32_t a = (st.sum + k_ahead_32) / static_cast<std::uint32_t>(k_window);
+                if constexpr (k_is_fixed) {
+                    // The mean in Q8.24, exact: a grid step is 2^12 of its LSBs.
+                    const auto mean = static_cast<std::int32_t>(a * k_limiter_grid);
+                    st.released     = detail::larger(mean, detail::one_pole_step(st.released, mean, n.release));
+                }
+                else {
+                    const level_type mean = static_cast<level_type>(a) * k_step; // exact: a power of two
+                    st.released =
+                        detail::to_rest(detail::larger(mean, n.release * st.released + n.release_complement * mean));
+                }
                 return st.released;
+            }
+
+            /// The required reduction at level x, in grid steps, rounded up: floating, nepers at
+            /// most 128 on a grid of 2^-12 neper; fixed, bits on a grid of 2^-12 bit.
+            static std::uint32_t required(level_type x, const typename design_type::numbers_type& n) noexcept {
+                using detail::k_limiter_grid;
+                if constexpr (k_is_fixed) {
+                    // Not negative, and at most 37.2 bits (Q4.27's 4 above full scale, a threshold
+                    // at -200 dB): (r + 4095) / 4096 fits, its sum over 4,097 frames below 2^32.
+                    const std::int32_t r = detail::larger(x - n.threshold, std::int32_t{0});
+                    return static_cast<std::uint32_t>(r + static_cast<std::int32_t>(k_limiter_grid) - 1)
+                           / k_limiter_grid;
+                }
+                else {
+                    const level_type r = detail::smaller(detail::larger(x - n.threshold, level_type{0}),
+                                                         static_cast<level_type>(detail::k_limiter_max_reduction));
+                    return static_cast<std::uint32_t>(std::ceil(r * static_cast<level_type>(k_limiter_grid)));
+                }
             }
 
             design_type m_design;
@@ -233,7 +276,11 @@ namespace catenae {
         template <std::size_t Ch, std::size_t Lookahead>
         using limiter_f64 = basic_limiter<double, Ch, Lookahead>; ///< in double
         template <std::size_t Ch, std::size_t Lookahead>
-        using limiter_q31 = basic_limiter<q31, Ch, Lookahead>; ///< in Q31: the contract now, the arithmetic at C6
+        using limiter_q15 = basic_limiter<q15, Ch, Lookahead>; ///< in Q15
+        template <std::size_t Ch, std::size_t Lookahead>
+        using limiter_q31 = basic_limiter<q31, Ch, Lookahead>; ///< in Q31
+        template <std::size_t Ch, std::size_t Lookahead>
+        using limiter_q4_27 = basic_limiter<q4_27, Ch, Lookahead>; ///< in Q4.27
 
         template <typename S, std::size_t Ch, std::size_t Lookahead>
         struct is_stage<basic_limiter<S, Ch, Lookahead>> : std::true_type {};

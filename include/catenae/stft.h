@@ -20,8 +20,7 @@
 /// | Pair       | `stft | istft` is 1:1, its input group Hop, and its output the input N -     |
 /// |            | Hop frames later: for noise within [-1, 1], at most 4.2e-7 apart in float and |
 /// |            | 8.9e-16 in double over every window at 512 by hops of 256, 128 and 64 and   |
-/// |            | 4096 by 1024 (the battery pins 6e-7 and 1.2e-15); in q31 within the floor   |
-/// |            | per length the battery states in dBFS                                        |
+/// |            | 4096 by 1024 (the battery pins 6e-7 and 1.2e-15); q31 its floor in dBFS     |
 /// | Ratio      | `stft`: 1/Hop, input group Hop, up to (Hop - 1) / Hop of a frame behind, a  |
 /// |            | frame at a time; `istft`: Hop/1, frame by frame, Hop frames at a time        |
 /// | Configured | a `window_design<S, N>`, which views its table, so both hold a view (D54);  |
@@ -30,20 +29,17 @@
 /// |            | zero; `istft`: per channel the overlap-add, and the Hop divisors, scaled by |
 /// |            | 2/N, that its `reset` computes in S from the window (q31: each a mantissa    |
 /// |            | and a shift, in integer arithmetic)                                         |
-/// | Workspace  | `stft`: none, each channel transformed in its own place in the output (q15: |
-/// |            | the forward's scratch, N/2 complex<int32_t>); `istft`: one frame of N/2 + 1  |
-/// |            | bins                                                                        |
+/// | Workspace  | `stft`: none, each channel transformed in its place (q15: the forward's    |
+/// |            | scratch, N/2 complex<int32_t>); `istft`: one frame of N/2 + 1 bins          |
 /// | Tail       | `stft` N - 1 frames, `istft` N/Hop - 1 frames; exact, no residue: zeros in   |
 /// |            | transform to zeros                                                           |
 /// | Formats    | float, double, q31; q15 `stft` only: a Q15 spectrum is for analysis (D38)   |
-/// | Fixed point| a sample times its window, one rounding half up; the spectrum is the FFT's, |
-/// |            | x 2^-log2 N in Q0.15 and x 2^-(log2 N + 1) in Q0.31. `istft` in q31 runs the |
-/// |            | block-floating inverse and applies its exponent e as a shift of the product |
-/// |            | with the window before the overlap-add, one rounding half up, held in        |
-/// |            | Q(g).(31 - g), g = log2(N / Hop) guard bits for the N / Hop frames' sum, and |
-/// |            | saturating; each sample times its divisor, one rounding, saturating. A phase |
-/// |            | whose sum of squared windows is below 2^(g - 31) (only a caller's table can  |
-/// |            | make one) is not reconstructed: its samples come out zero, or at full scale |
+/// | Fixed point| a sample times its window, rounded once half up; the spectrum the FFT's.   |
+/// |            | `istft` in q31: the block-floating inverse's e applied as a shift of the    |
+/// |            | product with the window, rounded once, into an overlap-add in Q(g).(31 - g), |
+/// |            | g = log2(N / Hop); each sample times its divisor, rounded once, saturated. A |
+/// |            | phase whose squared windows sum below 2^(g - 31) (only from a caller's      |
+/// |            | table) is not reconstructed: its samples come out zero or at full scale    |
 /// | Contraction| pinned at contraction off: the transforms are the core's, and the windowing |
 /// |            | and overlap-add are header templates under the caller's flags               |
 /// | Rationale  | D24, D25, D35, D37, D38, D47, D49, D54, PLAN.md 5.2, 9.5                    |

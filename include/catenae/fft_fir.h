@@ -21,13 +21,10 @@
 /// |            | spectrum (`detail/fft_fir_kernel.h`), at contraction off; the header only   |
 /// |            | copies, and in fixed point shifts. So the output's bits are a function of   |
 /// |            | the input and the design alone, on every target, float included             |
-/// | Fixed point| q31 and Q4.27, the same integers (Q4.27 is q31's read 24 dB higher): the    |
-/// |            | fixed forward (x 2^-(log2 N + 1)), each bin's exact product by the Q2.29    |
-/// |            | spectrum in int64, the block shifted by the least s that puts every part    |
-/// |            | below 2^30 (block floating point, one rounding half up), the block-floating |
-/// |            | inverse's e, and each output the inverse's sample x 2^(e + s - 28): one     |
-/// |            | rounding half up when that is a right shift, saturated. No exponent leaves  |
-/// |            | the stage; its floor per block, against double, is its battery's            |
+/// | Fixed point| q31 and Q4.27, one set of integers: the fixed forward, each bin's exact     |
+/// |            | product by the Q2.29 spectrum shifted by the block's least s that puts every |
+/// |            | part below 2^30, the block-floating inverse's e, and each output its sample  |
+/// |            | x 2^(e + s - 28), rounded half up, saturated; no exponent leaves the stage  |
 /// | Latency    | `fft_fir`: exactly (Taps - 1) / 2 frames, a constant of the type, the        |
 /// |            | waiting for a block apart (it is the shortfall); `fft_fir_any`: not exact,  |
 /// |            | its design's `{nominal, deviation}`                                          |
@@ -40,8 +37,7 @@
 /// |            | direct form 1,050 an output                                                  |
 /// | Formats    | float, double, q31 and Q4.27 (D47)                                           |
 /// | Limits     | a non-finite input makes every output of its channel in two blocks         |
-/// |            | non-finite, the windows that hold it; then they hold it no longer. In fixed |
-/// |            | point an output beyond full scale saturates                                  |
+/// |            | non-finite, the windows that hold it; then they hold it no longer           |
 /// | Rationale  | D24, D35, D37, D39, D47, D49, D50, D54, PLAN.md 3.2, 9.5                     |
 ///
 /// @req{CAT-FFT-FIR-001} From reset, each channel's output is the circular convolution of each

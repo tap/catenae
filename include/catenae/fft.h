@@ -362,6 +362,11 @@ namespace catenae {
             void forward(std::array<complex_type, E>& frame, std::array<scratch_type, ES>& scratch) const noexcept {
                 forward(span<complex_type, E>(frame), span<scratch_type, ES>(scratch));
             }
+            /// The same over two arrays.
+            template <std::size_t E, std::size_t ES>
+            void forward(complex_type (&frame)[E], scratch_type (&scratch)[ES]) const noexcept {
+                forward(span<complex_type, E>(frame), span<scratch_type, ES>(scratch));
+            }
 
             /// The inverse transform in place over `frame` (see fft_plan<S>::inverse). @return e.
             template <std::size_t E>

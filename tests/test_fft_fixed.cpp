@@ -463,6 +463,13 @@ namespace {
         }
         plan.forward(fixed_frame, fixed_scratch);
         EXPECT_EQ(std::memcmp(fixed_frame.data(), a.data(), sizeof fixed_frame), 0);
+        cx16 c_frame[129]{};
+        cx32 c_scratch[128]{};
+        for (std::size_t i = 0; i < 128u; ++i) {
+            c_frame[i] = {x[2u * i], x[2u * i + 1u]};
+        }
+        plan.forward(c_frame, c_scratch);
+        EXPECT_EQ(std::memcmp(c_frame, a.data(), sizeof c_frame), 0);
         // q31 takes no scratch, and its fixed plan the frame of static extent.
         constexpr auto        q31 = catenae::fft_plan<catenae::q31>::of<256>();
         std::array<cx32, 129> f31{};
@@ -502,8 +509,8 @@ namespace {
                              static_cast<void>(p31.inverse(catenae::span<cx32>(f31.data(), 128))));
     }
 
-    // Cross-precision agreement: q15's forward is q31's, on the same input widened, within the
-    // narrow's rounding (half an LSB of Q0.15) and q31's own floor.
+    // Verifies CAT-FFT-001 across the fixed formats: q15's forward is q31's, on the same input
+    // widened, within the narrow's rounding (half an LSB of Q0.15) and q31's own floor.
     TEST(fft_fixed, Q15AgreesWithQ31) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             const auto                x15 = noise<std::int16_t>(n, 31u);

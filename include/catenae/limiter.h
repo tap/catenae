@@ -31,21 +31,18 @@
 /// |            | single precision only (M4F, M33) newlib's `logf` and `expf` do too; where it |
 /// |            | has double (the M55) they take the double path in hardware; no image links a |
 /// |            | software double                                                              |
-/// | Latency    | exactly `Lookahead` frames                                                    |
-/// | Tail       | `Lookahead` frames: the line empties                                         |
+/// | Latency    | exactly `Lookahead` frames, and its tail the same: the line empties           |
 /// | Limits     | a non-finite sample's own output is not finite, and on Hexagon (clang 19) is |
 /// |            | held within the ceiling instead (`sanitize` first, PLAN.md 3.4); a double     |
 /// |            | louder than 128 nepers above the threshold is held at the ceiling by the last |
 /// |            | step alone; after `set_design()` the window carries the old design's          |
 /// |            | reductions for L + 1 frames, and the last step holds the ceiling              |
-/// | Fixed point| q15, q31 and Q4.27 run the same window in integers: r in bits as Q8.24 (the  |
-/// |            | level as `compressor`'s card states), rounded up to a multiple of 2^-12 bit,  |
-/// |            | the release floored toward less reduction, the gain 2^-y exp2's Q4.27, each  |
-/// |            | sample one rounding of its product, then held within the ceiling, 2^T in the |
-/// |            | sample's units rounded down; below the threshold the line, bit for bit       |
+/// | Fixed point| q15, q31 and Q4.27: r in bits as Q8.24 on a grid of 2^-12 bit, the release  |
+/// |            | floored, the gain 2^-y exp2's Q4.27 (`compressor`'s card), the ceiling 2^T in |
+/// |            | the sample's units rounded down; below the threshold the line, bit for bit    |
 /// | Formats    | float, double, q15, q31 and Q4.27                                            |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, where a fused multiply-add moves the release's last bits              |
+/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add moves |
+/// |            | the release's last bits                                                      |
 /// | Rationale  | D12, D24, D37, D39, D47, D49, PLAN.md 2                                      |
 ///
 /// @req{CAT-LIMITER-001} From reset each output frame is the input frame `Lookahead` frames
@@ -166,29 +163,7 @@ namespace catenae {
                 const value_type* const                   from   = in.data();
                 value_type* const                         to     = out.data();
                 for (std::size_t f = 0; f < frames; ++f) {
-                    value_type* d = st.line.data() + st.at * Ch;
-                    if constexpr (k_is_fixed) {
-                        const std::int32_t level =
-                            detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from + f * Ch);
-                        const std::int32_t g       = detail::exp2_q4_27(-step(st, level, n));
-                        const std::int32_t ceiling = n.ceiling;
-                        for (std::size_t c = 0; c < Ch; ++c) {
-                            const std::int32_t v = detail::apply_q4_27(d[c], g);
-                            d[c]                 = from[f * Ch + c];
-                            to[f * Ch + c] =
-                                detail::narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
-                        }
-                    }
-                    else {
-                        const level_type y       = step(st, detail::frame_level<value_type, Ch>(from + f * Ch), n);
-                        const level_type g       = std::exp(-y);
-                        const level_type ceiling = n.ceiling;
-                        for (std::size_t c = 0; c < Ch; ++c) {
-                            const value_type v = d[c] * g;
-                            d[c]               = from[f * Ch + c];
-                            to[f * Ch + c]     = v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v);
-                        }
-                    }
+                    one_frame(st, from + f * Ch, to + f * Ch, n);
                     st.at = st.at + 1 == k_ahead_32 ? 0 : st.at + 1;
                     ++st.frame;
                 }
@@ -214,6 +189,34 @@ namespace catenae {
             /// The next slot of a ring of the window's length.
             static constexpr std::uint32_t next(std::uint32_t i) noexcept {
                 return i + 1 == static_cast<std::uint32_t>(k_window) ? 0 : i + 1;
+            }
+
+            /// One frame: its level through the window, and the frame `Lookahead` back out of the line
+            /// times the gain, held within the ceiling; `from` is read before `to` is written.
+            static void one_frame(state& st, const value_type* from, value_type* to,
+                                  const typename design_type::numbers_type& n) noexcept {
+                value_type* d = st.line.data() + st.at * Ch;
+                if constexpr (k_is_fixed) {
+                    const std::int32_t level =
+                        detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from);
+                    const std::int32_t g       = detail::exp2_q4_27(-step(st, level, n));
+                    const std::int32_t ceiling = n.ceiling;
+                    for (std::size_t c = 0; c < Ch; ++c) {
+                        const std::int32_t v = detail::apply_q4_27(d[c], g);
+                        d[c]                 = from[c];
+                        to[c] = detail::narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
+                    }
+                }
+                else {
+                    const level_type y       = step(st, detail::frame_level<value_type, Ch>(from), n);
+                    const level_type g       = std::exp(-y);
+                    const level_type ceiling = n.ceiling;
+                    for (std::size_t c = 0; c < Ch; ++c) {
+                        const value_type v = d[c] * g;
+                        d[c]               = from[c];
+                        to[c]              = v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v);
+                    }
+                }
             }
 
             /// One frame of level x through the window and the release: the reduction to apply to

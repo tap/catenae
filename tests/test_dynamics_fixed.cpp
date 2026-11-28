@@ -22,6 +22,7 @@
 #include "catenae/limiter.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
+#include "dynamics_tables.h"
 
 namespace {
 
@@ -217,6 +218,35 @@ namespace {
                              static_cast<void>(catenae::expander_design<TypeParam>::from_table(e)));
     }
 
+    /// |a - b| at most `tolerance`.
+    bool near(std::int64_t a, std::int64_t b, std::int64_t tolerance) {
+        return (a > b ? a - b : b - a) <= tolerance;
+    }
+
+    // Verifies CAT-DYNAMICS-DESIGN-003, CAT-DYNAMICS-DESIGN-004.
+    TEST(dynamics_fixed, TheQ31TablesAreWhatMakeGives) {
+        // Exactly but for the one-poles and the ceiling, which another libm's exp may move by an LSB.
+        const auto g = catenae::expander_design<catenae::q31>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0});
+        const auto c = catenae::compressor_design<catenae::q31>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
+        const auto l = catenae::limiter_design<catenae::q31>::make({-1.0, 2400.0});
+        ASSERT_TRUE(g.has_value() && c.has_value() && l.has_value());
+        const auto& gt = example::gate_design_q31.numbers();
+        const auto& gm = g->numbers();
+        EXPECT_TRUE(gt.threshold == gm.threshold && gt.half_knee == gm.half_knee && gt.below == gm.below
+                    && gt.knee_inverse == gm.knee_inverse && gt.knee_shift == gm.knee_shift && gt.range == gm.range
+                    && gt.hold == gm.hold);
+        EXPECT_TRUE(near(gt.attack, gm.attack, 1) && near(gt.release, gm.release, 1));
+        const auto& ct = example::bus_design_q31.numbers();
+        const auto& cm = c->numbers();
+        EXPECT_TRUE(ct.threshold == cm.threshold && ct.half_knee == cm.half_knee && ct.above == cm.above
+                    && ct.knee_inverse == cm.knee_inverse && ct.knee_shift == cm.knee_shift && ct.makeup == cm.makeup);
+        EXPECT_TRUE(near(ct.attack, cm.attack, 1) && near(ct.release, cm.release, 1));
+        const auto& lt = example::ceiling_design_q31.numbers();
+        const auto& lm = l->numbers();
+        EXPECT_EQ(lt.threshold, lm.threshold);
+        EXPECT_TRUE(near(lt.ceiling, lm.ceiling, 1) && near(lt.release, lm.release, 1));
+    }
+
     // ---- The compressor ----
 
     // Verifies CAT-COMPRESSOR-005, CAT-COMPRESSOR-001.
@@ -381,6 +411,7 @@ namespace {
 
     // ---- All three ----
 
+    // Verifies CAT-COMPRESSOR-001, CAT-EXPANDER-001, CAT-LIMITER-001.
     TYPED_TEST(dynamics_fixed_formats, TheyPassTheGenericHarness) {
         const catenae::basic_compressor<TypeParam, 2> c{
             *catenae::compressor_design<TypeParam>::make({-20.0, 4.0, 6.0, 4.0, 40.0, 3.0})};

@@ -2,6 +2,7 @@
 /// @brief The integer log domain (detail/log_domain.h): log2 and exp2 against double over their
 /// ranges, the points where they are exact, and a Q4.27 gain applied to a sample.
 // Copyright 2026 Timothy Place and the catenae contributors
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -89,8 +90,14 @@ namespace {
 
     // Verifies CAT-LOG-DOMAIN-003.
     TEST(log_domain, AGainIsOneRoundingAndSaturates) {
-        for (const std::int32_t x : {0, 1, -1, 12345, -12345, std::numeric_limits<std::int32_t>::max(),
-                                     std::numeric_limits<std::int32_t>::min()}) {
+        const std::array<std::int32_t, 7> wide = {0,
+                                                  1,
+                                                  -1,
+                                                  12345,
+                                                  -12345,
+                                                  std::numeric_limits<std::int32_t>::max(),
+                                                  std::numeric_limits<std::int32_t>::min()};
+        for (const std::int32_t x : wide) {
             EXPECT_EQ(cd::apply_q4_27(x, cd::k_gain_one), x);
         }
         for (const std::int16_t x : {std::int16_t{0}, std::int16_t{-1}, std::int16_t{32767}, std::int16_t{-32768}}) {
@@ -109,6 +116,7 @@ namespace {
         EXPECT_EQ(cd::apply_q4_27(std::int16_t{20000}, -2 * cd::k_gain_one), std::int16_t{-32768});
     }
 
+    // Verifies CAT-LOG-DOMAIN-001.
     TEST(log_domain, LeadingZerosOfEveryBit) {
         for (unsigned k = 0; k < 32; ++k) {
             EXPECT_EQ(cd::leading_zeros(std::uint32_t{1} << k), 31 - static_cast<int>(k));

@@ -161,6 +161,7 @@ namespace {
         }
     }
 
+    // Verifies CAT-GAIN-003.
     TYPED_TEST(gain_mix_formats, AGainPassesTheGenericHarness) {
         const catenae::basic_gain<TypeParam, 2> g{q4_27(0.6), 40};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(g));
@@ -243,6 +244,7 @@ namespace {
         EXPECT_TRUE(st.current == b);
     }
 
+    // Verifies CAT-MIX-002.
     TYPED_TEST(gain_mix_formats, AMixPassesTheGenericHarness) {
         const catenae::basic_mix<TypeParam, 3, 2> mx{distinct_matrix<TypeParam>(), 40};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(mx));
@@ -251,6 +253,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(mx));
     }
 
+    // Verifies CAT-MIX-004.
     TEST(mix_fixed, ItsCoefficientsAreItsFirDatapaths) {
         static_assert(std::is_same<catenae::mix_q15<2, 1>::coefficient_type, std::int16_t>::value, "Q1.14");
         static_assert(std::is_same<catenae::mix_q31<2, 1>::coefficient_type, std::int32_t>::value, "Q1.30");

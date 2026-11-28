@@ -6,9 +6,10 @@
 // The numbers were printed in hexadecimal, so that every bit is written, by make() on the hosted
 // Linux leg's build (GCC 13, glibc's exp and expm1), from the specs beside them; the battery
 // checks them against make() on every leg, each within a float ulp where another libm rounds
-// the double design otherwise (test_dynamics_design.cpp, ATableDesignIsWhatMakeGives). Nothing
-// here runs a designer: an image of these tables links no software double. The times are in
-// frames: at 48 kHz, 48 frames is 1 ms.
+// the double design otherwise (test_dynamics_design.cpp, ATableDesignIsWhatMakeGives), and the
+// q31 tables within one of their Q0.31 coefficients' LSBs (test_dynamics_fixed.cpp,
+// TheQ31TablesAreWhatMakeGives). Nothing here runs a designer: an image of these tables links
+// no software double. The times are in frames: at 48 kHz, 48 frames is 1 ms.
 #ifndef CATENAE_EXAMPLES_DYNAMICS_TABLES_H
 #define CATENAE_EXAMPLES_DYNAMICS_TABLES_H
 
@@ -47,6 +48,24 @@ namespace example {
     static_assert(dynamics_strip_t::rate_ratio == (catenae::ratio{1, 1}));
     static_assert(dynamics_strip_t::exact_latency == (catenae::ratio{48, 1})); // the look-ahead, exactly
     // ANCHOR_END: strip
+
+    // ANCHOR: q31
+    /// The same three designs in q31, made by make() from the same specs: levels in bits as Q8.24,
+    /// slopes in Q1.30 and Q16.16, each knee's mantissa and shift, the one-poles in Q0.31 and the
+    /// ceiling in Q31's units (dynamics_design.h's card).
+    inline constexpr auto gate_design_q31 = catenae::expander_design<catenae::q31>::from_table(
+        {-139331763, 8359906, 196608, 1077428293, 24, 111465410, 2103207220, 2147036302, 2400u});
+    inline constexpr auto bus_design_q31 = catenae::compressor_design<catenae::q31>::from_table(
+        {-50159435, 8359906, 805306368, 1077428293, 24, 16719812, 2138554415, 2147036302});
+    inline constexpr auto ceiling_design_q31 =
+        catenae::limiter_design<catenae::q31>::from_table({-2786635, 1913946836, 2146589050});
+
+    /// The strip in q31: no FPU and no libm on its path.
+    inline constexpr auto dynamics_strip_q31 = catenae::expander_q31<2>{gate_design_q31}
+                                               | catenae::compressor_q31<2>{bus_design_q31}
+                                               | catenae::limiter_q31<2, 48>{ceiling_design_q31};
+    using dynamics_strip_q31_t = std::remove_cv_t<decltype(dynamics_strip_q31)>;
+    // ANCHOR_END: q31
 
 } // namespace example
 

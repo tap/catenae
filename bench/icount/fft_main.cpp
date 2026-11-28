@@ -47,7 +47,6 @@ namespace {
 
     using format                        = CATENAE_FFT_T;
     using sample                        = catenae::storage_t<format>;
-    constexpr bool          k_q15       = std::is_same<format, catenae::q15>::value;
     constexpr std::size_t   k_n         = CATENAE_FFT_N;
     constexpr std::size_t   k_frames    = (std::size_t{1} << 20u) / k_n;
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
@@ -96,6 +95,26 @@ namespace {
         }
     }
 
+    /// The inverse over the frame, folded into the hash with its exponent; q15 has none (D38).
+    template <typename F, typename Plan>
+    std::uint64_t inverse_of(const Plan& plan, std::uint64_t hash, std::size_t f) noexcept {
+        if constexpr (std::is_same<F, catenae::q15>::value) {
+            static_cast<void>(plan);
+            static_cast<void>(f);
+            return hash;
+        }
+        else {
+#if CATENAE_ICOUNT_BRACKET
+            catenae_call_begin();
+#endif
+            const int e = plan.inverse(s_frame);
+#if CATENAE_ICOUNT_BRACKET
+            catenae_call_end();
+#endif
+            return fold(hash, s_frame[(f * 5u) % (k_n / 2u)].im) ^ static_cast<std::uint64_t>(e);
+        }
+    }
+
 } // namespace
 
 // The counted region: callgrind's --toggle-collect names it on the host.
@@ -119,17 +138,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         catenae_call_end();
 #endif
         hash = fold(hash, s_frame[(f * 7u) % (k_n / 2u + 1u)].re);
-        if constexpr (!k_q15) {
-#if CATENAE_ICOUNT_BRACKET
-            catenae_call_begin();
-#endif
-            const int e = plan.inverse(s_frame);
-#if CATENAE_ICOUNT_BRACKET
-            catenae_call_end();
-#endif
-            hash = fold(hash, s_frame[(f * 5u) % (k_n / 2u)].im);
-            hash ^= static_cast<std::uint64_t>(e);
-        }
+        hash = inverse_of<format>(plan, hash, f);
     }
     return hash;
 }

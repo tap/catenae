@@ -202,43 +202,66 @@ namespace {
 
     // ---- The kernel ----
 
+    /// A word for the section test, of one of four kinds by `mode`: any, an extreme, a small one,
+    /// or any shifted down by a random amount.
+    std::int32_t pick32(catenae_test::signal& r, unsigned mode) {
+        switch (mode % 4u) {
+        case 0:
+            return r.next<std::int32_t>();
+        case 1:
+            return (r.next<std::uint32_t>() & 1u) != 0u ? std::numeric_limits<std::int32_t>::max()
+                                                        : std::numeric_limits<std::int32_t>::min() + 1;
+        case 2:
+            return static_cast<std::int32_t>(r.next<std::uint32_t>() % 2001u) - 1000;
+        default:
+            return cd::shift_right(r.next<std::int32_t>(), static_cast<int>(r.next<std::uint32_t>() % 31u));
+        }
+    }
+
+    /// A 64-bit joint of the same four kinds.
+    std::int64_t pick64(catenae_test::signal& r, unsigned mode) {
+        const auto hi = static_cast<std::uint64_t>(r.next<std::uint32_t>());
+        const auto v  = static_cast<std::int64_t>((hi << 32u) | r.next<std::uint32_t>());
+        switch (mode % 4u) {
+        case 0:
+            return cd::shift_right(v, 1);
+        case 1:
+            return (hi & 1u) != 0u ? std::numeric_limits<std::int64_t>::max()
+                                   : std::numeric_limits<std::int64_t>::min();
+        case 2:
+            return static_cast<std::int64_t>(hi % 20001u) - 10000;
+        default:
+            return cd::shift_right(v, static_cast<int>(hi % 63u));
+        }
+    }
+
+    /// The Q31 output's reference: floor((y + 2^(28 - k)) / 2^(29 - k)) exactly, saturated.
+    std::int64_t q31_output(std::int64_t y, int k) {
+        const wide q = shifted(add(from(y), from(std::int64_t{1} << (28 - k))), static_cast<unsigned>(29 - k), false);
+        const bool above = !negative(q) && (q.hi != 0u || low64(q) > std::numeric_limits<std::int32_t>::max());
+        const bool below =
+            negative(q) && (q.hi != ~std::uint64_t{0} || low64(q) < std::numeric_limits<std::int32_t>::min());
+        return above ? std::numeric_limits<std::int32_t>::max()
+                     : (below ? std::numeric_limits<std::int32_t>::min() : low64(q));
+    }
+
+    /// The Q15 output's reference, in 64 bits.
+    std::int64_t q15_output(std::int64_t y, int k) {
+        const std::int64_t q = cd::shift_right(y + (std::int64_t{1} << (13 - k)), 14 - k);
+        return q > 32767 ? 32767 : (q < -32768 ? -32768 : q);
+    }
+
     // Verifies CAT-IIR-FIXED-001.
     TEST(iir_fixed, EachLadderSectionIsTheExactSumTruncated) {
         catenae_test::signal r(3);
-        const auto           pick32 = [&](unsigned mode) -> std::int32_t {
-            switch (mode % 4u) {
-            case 0:
-                return r.next<std::int32_t>();
-            case 1:
-                return (r.next<std::uint32_t>() & 1u) != 0u ? std::numeric_limits<std::int32_t>::max()
-                                                                      : std::numeric_limits<std::int32_t>::min() + 1;
-            case 2:
-                return static_cast<std::int32_t>(r.next<std::uint32_t>() % 2001u) - 1000;
-            default:
-                return cd::shift_right(r.next<std::int32_t>(), static_cast<int>(r.next<std::uint32_t>() % 31u));
-            }
-        };
-        const auto pick64 = [&](unsigned mode) -> std::int64_t {
-            const auto hi = static_cast<std::uint64_t>(r.next<std::uint32_t>());
-            const auto v  = static_cast<std::int64_t>((hi << 32u) | r.next<std::uint32_t>());
-            switch (mode % 4u) {
-            case 0:
-                return cd::shift_right(v, 1);
-            case 1:
-                return (hi & 1u) != 0u ? std::numeric_limits<std::int64_t>::max()
-                                       : std::numeric_limits<std::int64_t>::min();
-            case 2:
-                return static_cast<std::int64_t>(hi % 20001u) - 10000;
-            default:
-                return cd::shift_right(v, static_cast<int>(hi % 63u));
-            }
-        };
-        const std::size_t trials = k_short ? 20000 : 400000;
+        const auto           p32    = [&r](unsigned mode) { return pick32(r, mode); };
+        const auto           p64    = [&r](unsigned mode) { return pick64(r, mode); };
+        const std::size_t    trials = k_short ? 20000 : 400000;
         for (std::size_t t = 0; t < trials; ++t) {
             const unsigned              m = r.next<std::uint32_t>();
             std::array<std::int32_t, 5> c{};
             for (std::size_t j = 0; j < 5; ++j) {
-                c[j] = pick32(m >> (3u + j));
+                c[j] = p32(m >> (3u + j));
             }
             // The denominator is subtracted: its coefficients are those a stable row can hold.
             c[3] = c[3] == std::numeric_limits<std::int32_t>::min() ? c[3] + 1 : c[3];
@@ -246,8 +269,8 @@ namespace {
             std::array<std::int64_t, 5> j15{};
             std::array<std::int64_t, 5> j31{};
             for (std::size_t k = 0; k < 5; ++k) {
-                j15[k] = pick32(m >> k);
-                j31[k] = pick64(m >> k);
+                j15[k] = p32(m >> k);
+                j31[k] = p64(m >> k);
             }
             using q15_ladder         = cd::iir_ladder<std::int16_t>;
             using q31_ladder         = cd::iir_ladder<std::int32_t>;
@@ -258,20 +281,10 @@ namespace {
             const std::int64_t got31 =
                 q31_ladder::section(j31[0], j31[1], j31[2], j31[3], j31[4], c[0], c[1], c[2], -c[3], -c[4]);
             ASSERT_EQ(got31, exact_section<std::int64_t>(j31, c)) << t;
-            // The output: the last joint times 2^k, round half up, saturated: floor((y + 2^(28 - k)) /
-            // 2^(29 - k)) exactly, in 128 bits.
-            const int  k = static_cast<int>(m % 4u);
-            const wide q =
-                shifted(add(from(j31[0]), from(std::int64_t{1} << (28 - k))), static_cast<unsigned>(29 - k), false);
-            const bool above = !negative(q) && (q.hi != 0u || low64(q) > std::numeric_limits<std::int32_t>::max());
-            const bool below =
-                negative(q) && (q.hi != ~std::uint64_t{0} || low64(q) < std::numeric_limits<std::int32_t>::min());
-            const std::int64_t want31 = above ? std::numeric_limits<std::int32_t>::max()
-                                              : (below ? std::numeric_limits<std::int32_t>::min() : low64(q));
-            ASSERT_EQ(q31_ladder::output(j31[0], k), want31) << t;
-            const std::int64_t q15    = cd::shift_right(j15[0] + (std::int64_t{1} << (13 - k)), 14 - k);
-            const std::int64_t want15 = q15 > 32767 ? 32767 : (q15 < -32768 ? -32768 : q15);
-            ASSERT_EQ(q15_ladder::output(static_cast<std::int32_t>(j15[0]), k), want15) << t;
+            // The output: the last joint times 2^k, round half up, saturated.
+            const int k = static_cast<int>(m % 4u);
+            ASSERT_EQ(q31_ladder::output(j31[0], k), q31_output(j31[0], k)) << t;
+            ASSERT_EQ(q15_ladder::output(static_cast<std::int32_t>(j15[0]), k), q15_output(j15[0], k)) << t;
         }
     }
 
@@ -435,47 +448,49 @@ namespace {
         EXPECT_LT(floor_db(butterworth_at<catenae::q15, 16>(1e-3), 0.5, n), -71.0);
     }
 
+    /// S's stage of `design` driven 5,000 frames by half-scale noise or a full-scale square, then
+    /// its exact tail of zeros: whether its next output is zero, and whether its joints are.
+    template <typename S, std::size_t K>
+    std::pair<bool, bool> drains(const catenae::biquad_design<S, K>& design, std::uint32_t seed, bool square) {
+        using raw = catenae::storage_t<S>;
+        const catenae::basic_biquad<S, 1, K>           stage(design);
+        typename catenae::basic_biquad<S, 1, K>::state st{};
+        catenae::no_workspace                          ws;
+        catenae_test::signal                           noise(seed);
+        const raw                                      top    = std::numeric_limits<raw>::max();
+        const std::size_t                              period = 2 + seed % 97;
+        for (std::size_t i = 0; i < 5000; ++i) {
+            const raw x = square ? (i % period < period / 2 ? top : static_cast<raw>(-top))
+                                 : static_cast<raw>(noise.next<raw>() / 2);
+            raw       y = 0;
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
+        }
+        const raw zero = 0;
+        raw       y    = 0;
+        for (std::size_t i = 0; i < design.tail_frames(); ++i) {
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&zero, 1), catenae::span<raw>(&y, 1)));
+        }
+        bool joints = true;
+        for (const auto v : st.z) {
+            joints = joints && v == 0;
+        }
+        static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&zero, 1), catenae::span<raw>(&y, 1)));
+        return {y == 0, joints};
+    }
+
     // Verifies CAT-BIQUAD-008.
     TYPED_TEST(fixed_formats, AfterItsExactTailTheOutputIsZero) {
-        using raw        = catenae::storage_t<TypeParam>;
-        const auto drain = [](const auto& design, std::uint32_t seed, bool square) {
-            using design_t                                           = std::decay_t<decltype(design)>;
-            constexpr std::size_t                                  k = design_t::sections;
-            const catenae::basic_biquad<TypeParam, 1, k>           stage(design);
-            typename catenae::basic_biquad<TypeParam, 1, k>::state st{};
-            catenae::no_workspace                                  ws;
-            catenae_test::signal                                   noise(seed);
-            const raw                                              top    = std::numeric_limits<raw>::max();
-            const std::size_t                                      period = 2 + seed % 97;
-            for (std::size_t i = 0; i < 5000; ++i) {
-                const raw x = square ? (i % period < period / 2 ? top : static_cast<raw>(-top))
-                                     : static_cast<raw>(noise.next<raw>() / 2);
-                raw       y = 0;
-                static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
-            }
-            const raw zero = 0;
-            raw       y    = 0;
-            for (std::size_t i = 0; i < design.tail_frames(); ++i) {
-                static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&zero, 1), catenae::span<raw>(&y, 1)));
-            }
-            bool joints = true;
-            for (const auto v : st.z) {
-                joints = joints && v == 0;
-            }
-            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&zero, 1), catenae::span<raw>(&y, 1)));
-            return std::make_pair(y == 0, joints);
-        };
         const double low = catenae::min_frequency<TypeParam>;
         for (const double f : {low, 0.01, 0.1, 0.45}) {
             for (std::uint32_t seed = 1; seed <= (k_short ? 1u : 3u); ++seed) {
                 for (const bool square : {false, true}) {
-                    const auto b2  = drain(butterworth_at<TypeParam, 2>(f), seed, square);
-                    const auto b16 = drain(butterworth_at<TypeParam, 16>(f), seed, square);
+                    const auto b2  = drains(butterworth_at<TypeParam, 2>(f), seed, square);
+                    const auto b16 = drains(butterworth_at<TypeParam, 16>(f), seed, square);
                     EXPECT_TRUE(b2.first && b2.second) << f << " " << seed;
                     EXPECT_TRUE(b16.first && b16.second) << f << " " << seed;
                     for (const double q : {0.7071, 10.0}) {
-                        const auto p = drain(cookbook<TypeParam>(biquad_response::peaking, f < 0.4 ? f : 0.4, q, -6.0),
-                                             seed, square);
+                        const auto p = drains(cookbook<TypeParam>(biquad_response::peaking, f < 0.4 ? f : 0.4, q, -6.0),
+                                              seed, square);
                         EXPECT_TRUE(p.first && p.second) << f << " " << q;
                     }
                 }
@@ -709,50 +724,57 @@ namespace {
         EXPECT_TRUE((catenae::butterworth_design<TypeParam, 4>::make(low).has_value()));
     }
 
+    /// The largest |partial i| of double rows on a dense grid over [0, 1/2], refined by halving
+    /// steps about its best point, through the complex evaluation the search does not use.
+    double dense_partial_peak(catenae::span<const cd::biquad_row<double>> exact, std::size_t i) {
+        const auto mag = [&exact, i](double f) {
+            const std::complex<double> zi = std::polar(1.0, -2.0 * 3.141592653589793 * f);
+            std::complex<double>       r  = 1.0;
+            for (std::size_t s = 0; s <= i; ++s) {
+                const auto& c = exact[s];
+                r *= (c[0] + c[1] * zi + c[2] * zi * zi) / (1.0 + c[3] * zi + c[4] * zi * zi);
+            }
+            return std::abs(r);
+        };
+        const std::size_t n    = k_short ? 1u << 14u : 1u << 20u;
+        double            best = 0.0;
+        double            at   = 0.0;
+        for (std::size_t g = 0; g <= n; ++g) {
+            const double f = 0.5 * static_cast<double>(g) / static_cast<double>(n);
+            const double v = mag(f);
+            best           = v > best ? v : best;
+            at             = v >= best ? f : at;
+        }
+        for (double step = 0.5 / static_cast<double>(n); step > 1e-16; step /= 2.0) {
+            for (const double f : {at - step, at + step}) {
+                const double v = f >= 0.0 && f <= 0.5 ? mag(f) : 0.0;
+                at             = v > best ? f : at;
+                best           = v > best ? v : best;
+            }
+        }
+        return best;
+    }
+
+    /// The search's peaks of each partial cascade of `exact` against the dense search's: |H| near
+    /// DC with poles near z = 1 is evaluated to about 2e-9 in double (measured 1.8e-9 at 1e-4,
+    /// order 16), so agreement is held to 1e-8, and the search's never below it by more.
+    template <std::size_t K>
+    void search_finds_the_peaks(const std::array<cd::biquad_row<double>, K>& exact, std::array<double, 8>& peaks,
+                                const char* what) {
+        cd::cascade_partial_peaks(catenae::span<const cd::biquad_row<double>>(exact.data(), K),
+                                  catenae::span<double>(peaks.data(), K));
+        for (std::size_t i = 0; i < K; ++i) {
+            const double best = dense_partial_peak(catenae::span<const cd::biquad_row<double>>(exact.data(), K), i);
+            EXPECT_NEAR(peaks[i], best, 1e-8 * best) << what << " partial " << i;
+            EXPECT_GE(peaks[i], best * (1.0 - 1e-8)) << what << " partial " << i;
+        }
+    }
+
     // Verifies CAT-BIQUAD-DESIGN-008.
     TEST(biquad_fixed, ThePeakSearchFindsTheDenseSearchsPeak) {
         std::array<double, 8> peaks{};
-        const auto            check = [&](const auto& exact, const char* what) {
-            using rows_t            = std::decay_t<decltype(exact)>;
-            constexpr std::size_t k = std::tuple_size<rows_t>::value;
-            cd::cascade_partial_peaks(catenae::span<const cd::biquad_row<double>>(exact.data(), k),
-                                                 catenae::span<double>(peaks.data(), k));
-            std::array<cd::biquad_row<std::int32_t>, k> unused{};
-            static_cast<void>(unused);
-            for (std::size_t i = 0; i < k; ++i) {
-                // The dense search over the double rows, through the same evaluation.
-                double            best = 0.0;
-                double            at   = 0.0;
-                const std::size_t n    = k_short ? 1u << 14u : 1u << 20u;
-                const auto        mag  = [&](double f) {
-                    const std::complex<double> zi = std::polar(1.0, -2.0 * 3.141592653589793 * f);
-                    std::complex<double>       r  = 1.0;
-                    for (std::size_t s = 0; s <= i; ++s) {
-                        const auto& c = exact[s];
-                        r *= (c[0] + c[1] * zi + c[2] * zi * zi) / (1.0 + c[3] * zi + c[4] * zi * zi);
-                    }
-                    return std::abs(r);
-                };
-                for (std::size_t g = 0; g <= n; ++g) {
-                    const double f = 0.5 * static_cast<double>(g) / static_cast<double>(n);
-                    if (mag(f) > best) {
-                        best = mag(f);
-                        at   = f;
-                    }
-                }
-                for (double step = 0.5 / static_cast<double>(n); step > 1e-16; step /= 2.0) {
-                    for (const double f : {at - step, at + step}) {
-                        if (f >= 0.0 && f <= 0.5 && mag(f) > best) {
-                            best = mag(f);
-                            at   = f;
-                        }
-                    }
-                }
-                // |H| near DC with poles near z = 1 is evaluated to about 2e-9 in double (measured 1.8e-9 at
-                // 1e-4, order 16): agreement is held to 1e-8, and never more than 1e-10 below.
-                EXPECT_NEAR(peaks[i], best, 1e-8 * best) << what << " partial " << i;
-                EXPECT_GE(peaks[i], best * (1.0 - 1e-8)) << what << " partial " << i;
-            }
+        const auto            check = [&peaks](const auto& exact, const char* what) {
+            search_finds_the_peaks(exact, peaks, what);
         };
         std::array<cd::biquad_row<double>, 8> bw{};
         for (const double fc : {1e-4, 1e-3, 0.03, 0.3, 0.4999}) {

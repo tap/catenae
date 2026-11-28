@@ -196,57 +196,53 @@ namespace {
         }
     }
 
+    /// Each channel's period of a piece's tone in the meter's own type: the float tone times the
+    /// channel's gain, the product the stream once took per frame, so the bits are the same; a
+    /// fixed-point meter's rounded in its format. A stream takes no double, nor a float in fixed
+    /// point, per frame.
+    template <typename M>
+    std::vector<std::vector<typename M::value_type>> tone_of(const piece<M::input_port::channels>& p,
+                                                             const std::vector<double>&            period) {
+        using value                        = typename M::value_type;
+        constexpr std::size_t           ch = M::input_port::channels;
+        std::vector<std::vector<value>> cycles(ch, std::vector<value>(period.size()));
+        for (std::size_t c = 0; c < ch; ++c) {
+            const double g = std::isinf(p.dbfs[c]) ? 0.0 : std::pow(10.0, p.dbfs[c] / 20.0);
+            for (std::size_t i = 0; i < period.size(); ++i) {
+                if constexpr (std::is_integral<value>::value) {
+                    using format     = typename M::input_port::format;
+                    const double fs  = std::ldexp(1.0, catenae::format_traits<format>::fraction_bits);
+                    const double top = static_cast<double>(std::numeric_limits<value>::max());
+                    const double r   = std::round(g * period[i] * fs);
+                    cycles[c][i]     = static_cast<value>(r > top ? top : (r < -top ? -top : r));
+                }
+                else {
+                    cycles[c][i] = static_cast<value>(g) * static_cast<value>(period[i]);
+                }
+            }
+        }
+        return cycles;
+    }
+
     /// Streams `pieces` through `meter` from `st` in calls of 241 frames, calling `at(frame,
     /// result)` at each hop's end. Nothing is stored but a call's frames.
     template <typename M, typename At>
     void stream(const M& meter, typename M::state& st, double rate,
                 const std::vector<piece<M::input_port::channels>>& pieces, At at) {
-        using value              = typename M::value_type;
-        constexpr std::size_t ch = M::input_port::channels;
-        // The tone in the meter's own type, so a float stream takes no double per frame.
+        using value                      = typename M::value_type;
+        constexpr std::size_t     ch     = M::input_port::channels;
         const std::vector<double> period = cycle_of(1000.0, rate);
-        std::vector<value>        cycle(period.size());
-        for (std::size_t i = 0; i < period.size(); ++i) {
-            cycle[i] = static_cast<value>(period[i]);
-        }
-        std::vector<value> buf(241 * ch);
-        std::size_t        frame = 0;
-        std::uint32_t      seen  = meter.results_ready(st);
+        std::vector<value>        buf(241 * ch);
+        std::size_t               frame = 0;
+        std::uint32_t             seen  = meter.results_ready(st);
         for (const auto& p : pieces) {
-            const auto            n = static_cast<std::size_t>(std::llround(p.seconds * rate));
-            std::array<value, ch> gain{};
-            for (std::size_t c = 0; c < ch; ++c) {
-                gain[c] = std::isinf(p.dbfs[c]) ? value(0) : static_cast<value>(std::pow(10.0, p.dbfs[c] / 20.0));
-            }
-            // A fixed-point meter's tone: each channel's cycle rounded in its format once, so a
-            // stream takes no float per frame.
-            std::vector<std::vector<value>> raw_cycles;
-            if constexpr (std::is_integral<value>::value) {
-                using format     = typename M::input_port::format;
-                const double fs  = std::ldexp(1.0, catenae::format_traits<format>::fraction_bits);
-                const double top = static_cast<double>(std::numeric_limits<value>::max());
-                raw_cycles.assign(ch, std::vector<value>(period.size()));
-                for (std::size_t c = 0; c < ch; ++c) {
-                    const double g = std::isinf(p.dbfs[c]) ? 0.0 : std::pow(10.0, p.dbfs[c] / 20.0);
-                    for (std::size_t i = 0; i < period.size(); ++i) {
-                        const double r   = std::round(g * period[i] * fs);
-                        raw_cycles[c][i] = static_cast<value>(r > top ? top : (r < -top ? -top : r));
-                    }
-                }
-            }
-            std::size_t done = 0;
-            while (done < n) {
+            const auto                            n      = static_cast<std::size_t>(std::llround(p.seconds * rate));
+            const std::vector<std::vector<value>> cycles = tone_of<M>(p, period);
+            for (std::size_t done = 0; done < n;) {
                 const std::size_t k = n - done < 241 ? n - done : 241;
                 for (std::size_t f = 0; f < k; ++f) {
-                    const std::size_t i = (frame + f) % cycle.size();
-                    const value       s = cycle[i];
                     for (std::size_t c = 0; c < ch; ++c) {
-                        if constexpr (std::is_integral<value>::value) {
-                            buf[f * ch + c] = raw_cycles[c][i];
-                        }
-                        else {
-                            buf[f * ch + c] = gain[c] * s;
-                        }
+                        buf[f * ch + c] = cycles[c][(frame + f) % period.size()];
                     }
                 }
                 analyze_by_hops(meter, st, buf.data(), k, frame, seen, at);
@@ -599,12 +595,13 @@ namespace {
         // the high-pass, which carries the shelf's +4 dB, fits with k = 1. Its response is the double
         // design's from 20 Hz to 20 kHz within, measured at 20 Hz, 0.0012 dB at 44.1 kHz, 0.0015 at
         // 48 and 0.0057 at 96 (float's own is 0.028 at 96, its card's).
-        using S = TypeParam;
-        using F = std::conditional_t<std::is_same<S, catenae::q15>::value, catenae::q31, S>; // the meter's
+        using format = TypeParam;
+        using filter =
+            std::conditional_t<std::is_same<format, catenae::q15>::value, catenae::q31, format>; // the meter's
         for (const auto& at : {std::array<double, 2>{44100.0, 0.0013}, std::array<double, 2>{48000.0, 0.0016},
                                std::array<double, 2>{96000.0, 0.006}}) {
             const double rate  = at[0];
-            const auto   fixed = catenae::k_weighting_design<F>::make(rate);
+            const auto   fixed = catenae::k_weighting_design<filter>::make(rate);
             const auto   exact = catenae::k_weighting_design<double>::make(rate);
             ASSERT_TRUE(fixed.has_value() && exact.has_value()) << rate;
             EXPECT_EQ(fixed->gain_shift(), 1) << rate;
@@ -618,11 +615,11 @@ namespace {
         }
         // In q15 the design's own minimum, 1e-3, refuses the high-pass's 38.1 Hz at 44.1 and 48 kHz;
         // the q15 meter filters as q31, so it is made there.
-        if constexpr (std::is_same<S, catenae::q15>::value) {
+        if constexpr (std::is_same<format, catenae::q15>::value) {
             EXPECT_EQ(catenae::k_weighting_design<catenae::q15>::make(48000.0).error(), catenae::status::out_of_range);
             EXPECT_TRUE(catenae::k_weighting_design<catenae::q15>::make(32000.0).has_value());
-            EXPECT_TRUE((catenae::basic_loudness_meter<S, 2, 960, 5>::make(48000.0).has_value()));
-            static_assert(std::is_same<typename catenae::basic_loudness_meter<S, 2, 960, 5>::design_type,
+            EXPECT_TRUE((catenae::basic_loudness_meter<format, 2, 960, 5>::make(48000.0).has_value()));
+            static_assert(std::is_same<typename catenae::basic_loudness_meter<format, 2, 960, 5>::design_type,
                                        catenae::biquad_design<catenae::q31, 2>>::value,
                           "the q15 meter's K-weighting is q31's");
         }
@@ -663,13 +660,13 @@ namespace {
         // Each hop's momentary power against the float meter's, fed the same samples (the fixed
         // format's integers over its full scale), in LU: the fixed meter's own arithmetic, its
         // squares of a Q2.29 value rounded and summed in 64 bits.
-        using S         = TypeParam;
-        using raw       = catenae::storage_t<S>;
-        using fixed_m   = catenae::basic_loudness_meter<S, 1, 960, 5>;
+        using format    = TypeParam;
+        using raw       = catenae::storage_t<format>;
+        using fixed_m   = catenae::basic_loudness_meter<format, 1, 960, 5>;
         using float_m   = catenae::basic_loudness_meter<float, 1, 960, 5>;
         const auto   fm = fixed_m::make(48000.0);
         const auto   gm = float_m::make(48000.0);
-        const double fs = std::ldexp(1.0, catenae::format_traits<S>::fraction_bits);
+        const double fs = std::ldexp(1.0, catenae::format_traits<format>::fraction_bits);
         ASSERT_TRUE(fm.has_value() && gm.has_value());
         const std::vector<double> period = cycle_of(1000.0, 48000.0);
         for (const double level : {-6.0, -23.0, -60.0}) {

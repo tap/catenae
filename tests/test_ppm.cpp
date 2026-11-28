@@ -304,12 +304,24 @@ namespace {
         };
     }
 
+    /// The card's fixed-point detector, written again: |x| saturated, widened to Q0.31 for q15,
+    /// then the rise or the release, each a floor of a value that is not negative.
+    template <typename S>
+    std::int64_t detector_step(std::int64_t y, catenae::storage_t<S> x, std::int64_t attack, std::int64_t release) {
+        using raw      = catenae::storage_t<S>;
+        std::int64_t a = x;
+        a              = a < 0 ? -a : a;
+        a              = a > std::numeric_limits<raw>::max() ? std::numeric_limits<raw>::max() : a;
+        a              = std::is_same<S, catenae::q15>::value ? a * 65536 : a;
+        return a > y ? y + attack * (a - y) / 2147483648 : y * release / 2147483648;
+    }
+
     // Verifies CAT-PPM-003.
     TYPED_TEST(ppm_fixed, EachFrameFollowsTheFixedDetector) {
-        using S                            = TypeParam;
-        using raw                          = catenae::storage_t<S>;
-        using meter_t                      = catenae::basic_ppm_meter<S, 2, 7>;
-        const auto                  design = *catenae::ppm_design<S>::make(catenae::ebu_ppm(48000.0));
+        using format                       = TypeParam;
+        using raw                          = catenae::storage_t<format>;
+        using meter_t                      = catenae::basic_ppm_meter<format, 2, 7>;
+        const auto                  design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
         const meter_t               meter{design};
         typename meter_t::state     st{};
         catenae_test::signal        noise(21);
@@ -323,15 +335,8 @@ namespace {
                 v = chunk % 5 == 0 ? static_cast<raw>(0) : v; // stretches of silence, so it releases
             }
             meter.analyze(st, catenae::span<const raw>(x));
-            for (std::size_t f = 0; f < chunk; ++f) {
-                for (std::size_t c = 0; c < 2; ++c) {
-                    std::int64_t a = x[f * 2 + c];
-                    a              = a < 0 ? -a : a;
-                    a              = a > std::numeric_limits<raw>::max() ? std::numeric_limits<raw>::max() : a;
-                    a              = std::is_same<S, catenae::q15>::value ? a * 65536 : a;
-                    // floor() of a value that is not negative: a plain division.
-                    y[c] = a > y[c] ? y[c] + attack * (a - y[c]) / 2147483648 : y[c] * release / 2147483648;
-                }
+            for (std::size_t i = 0; i < x.size(); ++i) {
+                y[i % 2] = detector_step<format>(y[i % 2], x[i], attack, release);
             }
             EXPECT_EQ(st.level[0], y[0]) << chunk;
             EXPECT_EQ(st.level[1], y[1]) << chunk;
@@ -341,9 +346,9 @@ namespace {
     // Verifies CAT-PPM-003.
     TYPED_TEST(ppm_fixed, EbuBurstTableReadsAsFloatDoes) {
         // The float detector's numbers (CAT-PPM-002), within 0.05 dB in every fixed format.
-        using S             = TypeParam;
+        using format        = TypeParam;
         const double rate   = 48000.0;
-        const auto   design = *catenae::ppm_design<S>::make(catenae::ebu_ppm(rate));
+        const auto   design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(rate));
         const double steady = largest_fixed_db(design, rate, 500.0, burst_of(rate, 500.0, 0.999));
         const std::array<std::array<double, 2>, 5> rows{
             {{100.0, -0.01}, {10.0, -2.00}, {5.0, -4.37}, {1.5, -11.13}, {0.5, -19.31}}};
@@ -360,16 +365,16 @@ namespace {
         // The fall: 24 dB in 2.8 s, each frame's floor taking up to an LSB more, so it reads a little
         // fast, by the level's integers: measured 0.0014 dB in q15 and q31, whose levels are Q0.31,
         // and 0.024 in Q4.27, whose levels are 16 times smaller integers.
-        using level_t   = typename catenae::basic_ppm_meter<S, 1, 1>::level_type;
+        using level_t   = typename catenae::basic_ppm_meter<format, 1, 1>::level_type;
         level_t at_stop = 0;
         level_t later   = 0;
         stream_fixed(design, 24000 + 134400, burst_of(rate, 500.0, 0.999), [&](std::size_t i, level_t y) {
             at_stop = i == 24000 - 1 ? y : at_stop;
             later   = i == 24000 - 1 + 134400 ? y : later;
         });
-        using meter_t      = catenae::basic_ppm_meter<S, 1, 1>;
+        using meter_t      = catenae::basic_ppm_meter<format, 1, 1>;
         const double fall  = static_cast<double>(meter_t::dbfs(later) - meter_t::dbfs(at_stop));
-        const double slack = std::is_same<S, catenae::q4_27>::value ? 0.03 : 0.002;
+        const double slack = std::is_same<format, catenae::q4_27>::value ? 0.03 : 0.002;
         EXPECT_LT(fall, -24.0);
         EXPECT_GT(fall, -24.0 - slack);
     }
@@ -380,10 +385,10 @@ namespace {
         // LSB of the level (-92.9 dBFS in q15 and q31, whose levels are Q0.31; -68.8 in Q4.27,
         // whose level is its own): from there y falls exactly one LSB a frame, so it is 0 after
         // as many frames as it held LSB.
-        using S             = TypeParam;
-        using meter_t       = catenae::basic_ppm_meter<S, 1, 1>;
-        using raw           = catenae::storage_t<S>;
-        const auto   design = *catenae::ppm_design<S>::make(catenae::ebu_ppm(48000.0));
+        using format        = TypeParam;
+        using meter_t       = catenae::basic_ppm_meter<format, 1, 1>;
+        using raw           = catenae::storage_t<format>;
+        const auto   design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
         const double step   = 2147483648.0 / (2147483648.0 - static_cast<double>(design.numbers().release));
         EXPECT_NEAR(step, 48641.0, 1.0);
         const meter_t           meter{design};
@@ -399,7 +404,7 @@ namespace {
         }
         EXPECT_EQ(st.level[0], 0);
         const double below = static_cast<double>(meter_t::dbfs(48641));
-        const double want  = std::is_same<S, catenae::q4_27>::value ? -68.8 : -92.9;
+        const double want  = std::is_same<format, catenae::q4_27>::value ? -68.8 : -92.9;
         EXPECT_NEAR(below, want, 0.05);
     }
 

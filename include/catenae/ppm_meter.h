@@ -110,27 +110,8 @@ namespace catenae {
                     const std::size_t n = frames - done < Hop - st.frames ? frames - done : Hop - st.frames;
                     for (std::size_t c = 0; c < Ch; ++c) {
                         level_type y = st.level[c];
-                        if constexpr (k_fixed) {
-                            for (std::size_t f = done; f < done + n; ++f) {
-                                y = fixed_step(y, x[f * Ch + c], attack, release);
-                            }
-                        }
-                        else {
-                            for (std::size_t f = done; f < done + n; ++f) {
-                                const level_type a = std::fabs(x[f * Ch + c]);
-                                if (a > y) {
-                                    y += attack * (a - y);
-                                }
-                                else if (std::isnan(a)) {
-                                    y = a;
-                                }
-                                else {
-                                    y *= release;
-                                }
-                                // Either branch can leave a subnormal where nothing flushes it (a
-                                // software double, or a host without flush-to-zero): it reads as 0.
-                                y = y < std::numeric_limits<level_type>::min() ? level_type{} : y;
-                            }
+                        for (std::size_t f = done; f < done + n; ++f) {
+                            y = step(y, x[f * Ch + c], attack, release);
                         }
                         st.level[c] = y;
                     }
@@ -160,6 +141,28 @@ namespace catenae {
             }
 
           private:
+            /// One frame of the detector, in the format's arithmetic.
+            static level_type step(level_type y, value_type x, level_type attack, level_type release) noexcept {
+                if constexpr (k_fixed) {
+                    return fixed_step(y, x, attack, release);
+                }
+                else {
+                    const level_type a = std::fabs(x);
+                    if (a > y) {
+                        y += attack * (a - y);
+                    }
+                    else if (std::isnan(a)) {
+                        y = a;
+                    }
+                    else {
+                        y *= release;
+                    }
+                    // Either branch can leave a subnormal where nothing flushes it (a software
+                    // double, or a host without flush-to-zero): it reads as 0.
+                    return y < std::numeric_limits<level_type>::min() ? level_type{} : y;
+                }
+            }
+
             /// One frame of the fixed-point detector: |x| saturated and widened to the level's
             /// format; above y, y += floor(attack (|x| - y) / 2^31), else y = floor(y release / 2^31),
             /// which falls at least one LSB a frame, so a level always drains to 0.

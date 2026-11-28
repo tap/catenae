@@ -9,8 +9,8 @@
 // Each polynomial interpolates its function at the Chebyshev points of the first kind on [0, 1]
 // (Trefethen, "Approximation Theory and Approximation Practice", SIAM, 2013), its monomial
 // coefficients solved in long double and rounded half away from zero to Q2.30; each line's
-// comment is the coefficient before rounding. The battery measures what log2 and exp2 make of
-// them (test_log_domain.cpp).
+// comment is the coefficient before rounding, in Q2.30's LSBs. The battery measures what log2 and
+// exp2 make of them (test_log_domain.cpp).
 #ifndef CATENAE_DETAIL_LOG_DOMAIN_TABLES_H
 #define CATENAE_DETAIL_LOG_DOMAIN_TABLES_H
 
@@ -25,25 +25,25 @@ namespace catenae {
 
             /// q, c[0] first, in Q2.30: log2(1 + f) = f q(f), degree 8.
             inline constexpr std::array<std::int32_t, 9> k_log2_quotient = {{
-                1549081952, // q[0]: +1.442694991730e+00
-                -774532405, // q[1]: -7.213395131457e-01
-                516125028,  // q[2]: +4.806788895919e-01
-                -384720697, // q[3]: -3.582990695923e-01
-                295516527,  // q[4]: +2.752212123309e-01
-                -210709970, // q[5]: -1.962389518990e-01
-                120078775,  // q[6]: +1.118320739295e-01
-                -45038110,  // q[7]: -4.194500892871e-02
-                7940753,    // q[8]: +7.395402137864e-03
+                1549081952, // q[0]: 1549081951.896
+                -774532405, // q[1]: -774532404.568
+                516125028,  // q[2]: 516125027.669
+                -384720697, // q[3]: -384720696.522
+                295516527,  // q[4]: 295516526.532
+                -210709970, // q[5]: -210709970.152
+                120078775,  // q[6]: 120078775.043
+                -45038110,  // q[7]: -45038110.395
+                7940753,    // q[8]: 7940752.581
             }};
 
             /// r, c[0] first, in Q2.30: 2^f = 1 + f r(f), degree 5.
             inline constexpr std::array<std::int32_t, 6> k_exp2_quotient = {{
-                744261108, // r[0]: +6.931471708650e-01
-                257941996, // r[1]: +2.402272041811e-01
-                59588402,  // r[2]: +5.549602356402e-02
-                10363966,  // r[3]: +9.652195056015e-03
-                1362811,   // r[4]: +1.269216606914e-03
-                223531,    // r[5]: +2.081791504354e-04
+                744261108, // r[0]: 744261107.545
+                257941996, // r[1]: 257941996.392
+                59588402,  // r[2]: 59588401.566
+                10363966,  // r[3]: 10363965.525
+                1362811,   // r[4]: 1362810.955
+                223531,    // r[5]: 223530.661
             }};
 
         } // namespace detail

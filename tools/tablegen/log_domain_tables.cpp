@@ -13,6 +13,9 @@
 // Vandermonde system's solution, in long double, rounded half away from zero to Q2.30. The
 // factor f keeps log2(1) and 2^0 exact. CTest runs this on the hosted Linux legs and fails when
 // the committed header is not what it writes (tablegen.LogDomainTablesAreTheGeneratorsOutput).
+// long double is the x87's 64-bit significand on x86-64 and IEEE quad on aarch64, and their
+// solves differ in a coefficient's 13th digit, a ten-thousandth of Q2.30's LSB: each comment is
+// the coefficient in LSBs to three decimals, which both print alike.
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -93,8 +96,8 @@ namespace {
         std::string s;
         char        line[160];
         for (std::size_t j = 0; j < N; ++j) {
-            std::snprintf(line, sizeof line, "                %-*s // %s[%zu]: %+.12Le\n", static_cast<int>(widest),
-                          values[j].c_str(), name, j, c[j]);
+            std::snprintf(line, sizeof line, "                %-*s // %s[%zu]: %.3Lf\n", static_cast<int>(widest),
+                          values[j].c_str(), name, j, c[j] * k_q2_30);
             s += line;
         }
         return s;
@@ -111,8 +114,8 @@ namespace {
 // Each polynomial interpolates its function at the Chebyshev points of the first kind on [0, 1]
 // (Trefethen, "Approximation Theory and Approximation Practice", SIAM, 2013), its monomial
 // coefficients solved in long double and rounded half away from zero to Q2.30; each line's
-// comment is the coefficient before rounding. The battery measures what log2 and exp2 make of
-// them (test_log_domain.cpp).
+// comment is the coefficient before rounding, in Q2.30's LSBs. The battery measures what log2 and
+// exp2 make of them (test_log_domain.cpp).
 #ifndef CATENAE_DETAIL_LOG_DOMAIN_TABLES_H
 #define CATENAE_DETAIL_LOG_DOMAIN_TABLES_H
 

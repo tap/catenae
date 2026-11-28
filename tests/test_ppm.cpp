@@ -410,14 +410,23 @@ namespace {
             const auto exact = catenae::detail::ppm_numbers_of(catenae::ebu_ppm(rate));
             const auto made  = d::make(catenae::ebu_ppm(rate));
             ASSERT_TRUE(exact.has_value() && made.has_value()) << rate;
-            EXPECT_EQ(made->numbers().attack, static_cast<std::int32_t>(std::lround(exact->attack * 2147483648.0)));
-            EXPECT_EQ(made->numbers().release, static_cast<std::int32_t>(std::lround(exact->release * 2147483648.0)));
+            EXPECT_EQ(static_cast<long long>(made->numbers().attack), std::llround(exact->attack * 2147483648.0));
+            EXPECT_EQ(static_cast<long long>(made->numbers().release), std::llround(exact->release * 2147483648.0));
         }
         EXPECT_EQ(catenae::detail::ppm_coefficient<std::int32_t>(1.0), 2147483647); // 1 held at the largest
         const auto again = d::from_table(d::make(catenae::ebu_ppm(48000.0))->numbers());
         EXPECT_GT(again.numbers().attack, 0);
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table({0, 1000})));
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table({1000, 0})));
+    }
+
+    // Verifies CAT-PPM-DESIGN-004.
+    TEST(ppm_design, ExampleQ31TableIsWhatMakeGives) {
+        const auto made = *catenae::ppm_design<catenae::q31>::make(catenae::ebu_ppm(48000.0));
+        EXPECT_LE(std::abs(static_cast<long long>(example::ebu_ppm_48k_q31.numbers().attack) - made.numbers().attack),
+                  1);
+        EXPECT_LE(std::abs(static_cast<long long>(example::ebu_ppm_48k_q31.numbers().release) - made.numbers().release),
+                  1);
     }
 
 } // namespace

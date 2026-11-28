@@ -9,6 +9,7 @@
 //                                  (K-weighting from its table, 20 ms hops) and true peak
 //   catenae_icount_true_peak_q15   1: true peak in Q15
 //   catenae_icount_true_peak_q31   2: true peak in Q31
+//   catenae_icount_loudness_q31    3: loudness in Q31, its K-weighting from its table
 //
 // Each runs 1000 callbacks of 64 stereo frames of noise, a result every 960 frames (the
 // integrated value's histogram passes once a step from the fourth), and folds every result into
@@ -53,8 +54,14 @@ namespace {
     using value_type      = catenae::storage_t<format>;
     constexpr auto k_path = catenae::chain(catenae::tap<2, catenae::basic_true_peak_meter<format, 2, 960, 48000>>{});
     constexpr std::size_t k_stages = 1;
+#elif CATENAE_LOUDNESS_KIND == 3
+    using value_type      = std::int32_t;
+    using loudness_q31_t  = catenae::loudness_meter_q31<2, 960, 5>;
+    constexpr auto k_path = catenae::chain(
+        catenae::tap<2, loudness_q31_t>{loudness_q31_t::from_table(example::k_weighting_48k_q31, {1.0f, 1.0f})});
+    constexpr std::size_t k_stages = 1;
 #else
-#error "CATENAE_LOUDNESS_KIND: 0 the float programme meters, 1 Q15 or 2 Q31 true peak"
+#error "CATENAE_LOUDNESS_KIND: 0 the float programme meters, 1 Q15 or 2 Q31 true peak, 3 Q31 loudness"
 #endif
     using path_t = std::remove_cv_t<decltype(k_path)>;
 

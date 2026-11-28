@@ -28,6 +28,14 @@ namespace example {
         {-0x1.4e85b2p+0f, 0x1.259ddcp+1f, 36967, 4578, 0x1p-118f});
     // ANCHOR_END: k_weighting
 
+    /// k_weighting_design<q31>::make(48000.0): the two sections scaled by the L-infinity rule and
+    /// rounded to Q2.30, the high-pass's numerator halved by a gain shift of 1 (printed by make() as
+    /// the float table was; test_loudness.cpp checks them).
+    inline constexpr auto k_weighting_48k_q31 = catenae::biquad_design<catenae::q31, 2>::from_table(
+        {{{1040043207, -1823617356, 811908096, -1815331593, 786495243},
+          {850867757, -1701735515, 850867757, -2136797184, 1063081984}}},
+        {-0x1.4e85b2p+0f, 0x1.259ddcp+1f, 10474, 4578, 0.0f}, 1);
+
     // ANCHOR: meters
     /// A result every 20 ms (960 frames, five to BS.1770-4's 100 ms step): loudness momentary,
     /// short-term and integrated, left and right weighed 1; true peak over the last second.

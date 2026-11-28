@@ -8,7 +8,8 @@
 // scripts/icount.py). It makes the K-weighting in float at 44.1, 48 and 96 kHz: the inversion,
 // the two sections made again, the latency's two scans of 1,025 points and the tails' searches,
 // in double; the sections go through an FNV-1a-64 fold, so the checksum is a fingerprint of what
-// make() returned.
+// make() returned. catenae_icount_callmax_design_k_weighting_q31 (CATENAE_K_T=catenae::q31) makes it
+// in q31: the same, then the L-infinity scaling, the Q2.30 rounding and the gain shift.
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -18,6 +19,10 @@
 
 #include "call_marker.h"
 #include "catenae/loudness_design.h"
+
+#ifndef CATENAE_K_T
+#define CATENAE_K_T float
+#endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
@@ -31,7 +36,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     std::uint64_t hash = k_fnv_basis;
     for (const double rate : {44100.0, 48000.0, 96000.0}) {
         catenae_call_begin();
-        const auto d = catenae::k_weighting_design<float>::make(rate);
+        const auto d = catenae::k_weighting_design<CATENAE_K_T>::make(rate);
         catenae_call_end();
         if (d) {
             std::array<unsigned char, sizeof(d->table())> bytes{};

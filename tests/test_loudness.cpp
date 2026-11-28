@@ -696,4 +696,18 @@ namespace {
         }
     }
 
+    // Verifies CAT-K-WEIGHTING-002.
+    TEST(k_weighting, ExampleQ31TableIsWhatMakeGives) {
+        const auto& table = example::k_weighting_48k_q31;
+        const auto  made  = *catenae::k_weighting_design<catenae::q31>::make(48000.0);
+        for (std::size_t s = 0; s < 2; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                EXPECT_LE(std::abs(static_cast<long long>(table.table()[s][j]) - made.table()[s][j]), 1) << s << j;
+            }
+        }
+        EXPECT_EQ(table.gain_shift(), 1);
+        EXPECT_EQ(table.gain_shift(), made.gain_shift());
+        EXPECT_EQ(table.tail_frames(), made.tail_frames());
+    }
+
 } // namespace

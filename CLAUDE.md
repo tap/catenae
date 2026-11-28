@@ -54,7 +54,10 @@ forward through a caller's scratch, q31's inverse block floating), the windows a
 their fixed-point profiles (`stft` in q15 for analysis only, `istft` in q31), and the FFT FIR its
 q31 and Q4.27 profile; the second runs `biquad`, `butterworth`, K-weighting, the loudness meter and
 the PPM in q15, q31 and Q4.27, DspTap's integer recursion ported (`detail/iir_fixed.h`), `make()`
-scaling the sections by the L-infinity rule with a gain shift for a numerator past Q2.30.
+scaling the sections by the L-infinity rule with a gain shift for a numerator past Q2.30; the
+third runs `gain` and `mix` in q15, q31 and Q4.27, a Q4.27 level and linear ramps, and the
+compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q8.24,
+log2 and exp2 by polynomials that `tools/tablegen` writes).
 
 ## How to work here
 
@@ -212,8 +215,10 @@ junction's producer); `fit/` CF's skeletons, which nothing under `include/` or `
 includes and C7 and C8 replace; `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
-`include/catenae/nyquist_tables.h` and `examples/fft_fir_tables.h` are and CTest checks
-(`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`);
+`include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
+`include/catenae/detail/log_domain_tables.h` are and CTest checks
+(`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
+`tablegen.LogDomainTablesAreTheGeneratorsOutput`);
 `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and `@req` conventions),

@@ -28,7 +28,7 @@ Nyquist design generated as a constant, `up2` and `down2` are its pinned half-ba
 number of frames, so a dry path lines up with it by type. `compressor`, `limiter` and
 `expander` follow a level taken across the channels: a soft-knee compressor, a look-ahead
 limiter whose output never exceeds its ceiling, and a downward expander, a gate at a ratio of
-infinity. `fft_fir` runs a long FIR by fast convolution a block at a time, its output's bits the
+infinity, in every format. `fft_fir` runs a long FIR by fast convolution a block at a time, its output's bits the
 same on every target, from a spectrum made in double or held in ROM, in `float`, `double`, `q31`
 and Q4.27. `tap` puts an analyzer in a chain and passes the audio through, in every format: `peak_meter`
 and `rms_meter` read each channel over a window of whole hops, `ppm_meter` follows the EBU's peak programme meter,

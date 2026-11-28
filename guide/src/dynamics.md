@@ -223,8 +223,9 @@ recursions.
 A NaN sample passes through, and is not read as a level. An infinite one holds the
 compressor's gain at 0 until a reset, so a caller who cannot vouch for its input puts
 [`sanitize`](edges.md) first. At a ratio of infinity the expander's curve is a step, and a
-level within rounding of the step may fall on either side. `q31` declares its contract,
-and its arithmetic arrives with a later milestone (C6).
+level within rounding of the step may fall on either side. The compressor, expander
+and limiter also run in `q15`, `q31` and Q4.27, in integers with no libm. Their
+reductions are within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order.
 
 The cards are on the pages of [`compressor.h`](api/compressor_8h.html),
 [`expander.h`](api/expander_8h.html), [`limiter.h`](api/limiter_8h.html) and

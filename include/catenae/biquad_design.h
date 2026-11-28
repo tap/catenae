@@ -24,20 +24,11 @@
 /// |             | over the points of 1,025 from 0 to 1/2 within 3 dB of the largest gain (all of |
 /// |             | them for peaking, shelving and all-pass); a Butterworth's over 1,025 points  |
 /// |             | from 0 to its cutoff, DspTap's definition                                     |
-/// | Tails       | of the coefficients in S, plus one frame per section: exact, where DspTap's    |
-/// |             | binary search over A^(2^j) finds ln(S's largest) + ln ||A^n|| below ln(S's    |
-/// |             | smallest normal); practical, where it finds ln ||A^n|| below ln 1e-6 (120 dB)  |
-/// | Limits      | ||A^n|| rises and falls within the slowest pole's period: the search's n lies   |
-/// |             | between the first frame the bound holds and the last it fails (18 frames short |
-/// |             | at order 8, 0.01, float); from full scale a state decays far sooner than that  |
-/// | Residue     | 256 times S's smallest normal after the exact tail (DspTap's bound), pinned at |
-/// |             | the battery's designs under either flush-to-zero setting                      |
-/// | Cost        | `make()` runs in the caller's frame, outside the audio path. Cortex-M33, worst |
-/// |             | call (Bench run 45837885047; order 4's stack 46089381559): a cookbook section   |
-/// |             | 28.2 M, 1,380 B; order 2, 4, 8, 16: 9.8, 16.8, 33.0, 74.8 M, 1,300, 2,168, 6,120, 22,008 B |
+/// | Numbers     | the tails, the residue and `make()`'s cost: the class's card               |
 /// | Table       | `from_table(rows, numbers)` checks, exactly in S, each row's poles inside the |
 /// |             | unit circle and its coefficients finite: a failing table does not initialise a |
-/// |             | constant, and one met at run time reaches `check::table_rejected`              |
+/// |             | constant, and one met at run time reaches `check::table_rejected`; in fixed   |
+/// |             | point `from_table(rows, numbers, k)`, a gain shift of 0 to 3                   |
 /// | Formats     | float, double, q15, q31 and Q4.27, the fixed-point ones on the class's card  |
 /// | Rationale   | D24, D37, D47, D54, PLAN.md 3.3                                               |
 ///
@@ -56,6 +47,15 @@
 /// @req{CAT-BIQUAD-DESIGN-005} `from_table` accepts a stable table bit for bit and refuses a
 /// pole on or outside the unit circle or a coefficient that is not finite: in a constant it does
 /// not compile (`compile_fail/biquad_table_unstable.cpp`), at run time `check::table_rejected`.
+/// @req{CAT-BIQUAD-DESIGN-006} In fixed point every inner joint of a design `make()` gives peaks
+/// at 1 and the last at the design's peak, within the rows' rounding, and the rounded design is the
+/// double one within the class card's bound at the lowest frequency.
+/// @req{CAT-BIQUAD-DESIGN-007} In fixed point `make()` refuses a peak gain of 4 or more and
+/// coefficients outside Q2.30 for every gain shift, choosing the least shift that fits.
+/// @req{CAT-BIQUAD-DESIGN-008} The peak search finds each partial cascade's peak within 1e-8 of a
+/// dense search, a resonance narrower than its uniform scan included; scaled, each peaks at 1.
+/// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and none
+/// in floating point, any other refused as `check::table_rejected`; the examples' tables are make()'s.
 
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_BIQUAD_DESIGN_H
@@ -281,9 +281,9 @@ namespace catenae {
         /// @brief `Sections` biquad sections in S's kernel type, with the numbers its stage
         /// reports. A class, not an aggregate: only `make()` and `from_table()` produce one.
         ///
-        /// | Fixed point |                                                                    |
+        /// | Numbers, and fixed point |                                                       |
         /// |-------------|--------------------------------------------------------------------|
-        /// | Rows        | Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half away |
+        /// | Rows        | in fixed point Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half away |
         /// |             | from zero; the stability check holds in them                       |
         /// | Scaling     | `make()` scales the sections by the L-infinity rule (Jackson 1970), |
         /// |             | each inner joint's peak gain 1 and the last carrying the design's   |
@@ -299,25 +299,20 @@ namespace catenae {
         /// | Lowest      | 1e-4 in q31 and Q4.27: Q2.30's numerator keeps the response within  |
         /// |             | 0.0060 dB (order 2) to 0.0448 (16) of the double design there, 1.7 dB |
         /// |             | at 3e-5. 1e-3 in q15: its joints' noise (`biquad.h`) keeps 12 bits   |
-        /// | Tails       | exact: from joints of 4 full scales to an LSB of one (2^-29, 2^-60),|
-        /// |             | plus a frame a section; practical as floating. Residue 0: after the |
-        /// |             | exact tail the output is zero (`biquad.h`'s limit for the joints)    |
-        /// | Table       | `from_table(rows, numbers, k)`, k 0 to 3; a floating table takes 0  |
-        /// | Cost        | outside the audio path, in double; Cortex-M33, worst call (Bench run |
-        /// |             | FILL): cookbook FILL; order 2, 4, 8, 16: FILL                        |
-        ///
-        /// @req{CAT-BIQUAD-DESIGN-006} In fixed point every inner joint of a design `make()` gives
-        /// peaks at 1 and the last at the design's peak, within the rows' rounding, and the rounded
-        /// design is the double one within the card's bound at the lowest frequency.
-        /// @req{CAT-BIQUAD-DESIGN-007} In fixed point `make()` refuses a peak gain of 4 or more and
-        /// coefficients outside Q2.30 for every gain shift, choosing the least shift that fits, and
-        /// refuses a frequency below the format's lowest.
-        /// @req{CAT-BIQUAD-DESIGN-008} The peak search finds each partial cascade's peak within
-        /// 1e-8 of a dense search, never below it by more, a resonance far narrower than its uniform
-        /// scan included; scaled, every inner partial peaks at 1.
-        /// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and
-        /// none in floating point: any other does not initialise a constant and at run time reaches
-        /// `check::table_rejected`; the examples' tables are `make()`'s.
+        /// | Tails       | of the rounded coefficients, plus a frame a section: exact, where     |
+        /// |             | DspTap's binary search over A^(2^j) finds ln(the largest state) +   |
+        /// |             | ln of A^n's infinity norm below ln(the smallest), S's largest and smallest normal |
+        /// |             | floating and 4 full scales and a joint's LSB (2^-29, 2^-60) fixed;   |
+        /// |             | practical, below ln 1e-6 (120 dB) from full scale                    |
+        /// | Limits      | that norm rises and falls within the slowest pole's period: the      |
+        /// |             | search's n lies between the first frame the bound holds and the last |
+        /// |             | it fails (18 frames short at order 8, 0.01, float)                   |
+        /// | Residue     | 256 times S's smallest normal after the exact tail floating (DspTap's |
+        /// |             | bound); 0 fixed, the output zero after it (`biquad.h`'s one cycle)   |
+        /// | Cost        | `make()` runs in the caller's frame, outside the audio path. Cortex-M33, |
+        /// |             | worst call (Bench run 45837885047; order 4's stack 46089381559): a   |
+        /// |             | cookbook section 28.2 M, 1,380 B; order 2, 4, 8, 16: 9.8, 16.8, 33.0, |
+        /// |             | 74.8 M, 1,300, 2,168, 6,120, 22,008 B; in q31 (Bench run FILL): FILL |
         template <typename S, std::size_t Sections = 1>
         class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {
             static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");

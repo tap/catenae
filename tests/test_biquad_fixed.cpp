@@ -176,9 +176,9 @@ namespace {
             const auto x = static_cast<raw>(std::lround(level * static_cast<double>(noise.next<float>()) * fs));
             raw        y = 0;
             static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
-            const long double want = m.step(static_cast<long double>(x) / fs);
+            const long double want = m.step(static_cast<long double>(x) / static_cast<long double>(fs));
             if (i >= frames / 4) {
-                const long double e = static_cast<long double>(y) / fs - want;
+                const long double e = static_cast<long double>(y) / static_cast<long double>(fs) - want;
                 e2 += e * e;
                 ++n;
             }

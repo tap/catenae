@@ -1,12 +1,13 @@
 /* Copyright 2026 Timothy Place and the catenae contributors
- * Carried from DspTap's platform/mps3_an547.ld (NOTICE.md): .rodata in its own output section. */
+ * Carried from DspTap's platform/mps3_an547.ld (NOTICE.md): .rodata in its own output section,
+ * placed in ITCM. */
 /* Linker script for the Arm MPS3 AN547 FPGA image (Cortex-M55) as modeled
  * by QEMU's mps3-an547 machine. The ELF is loaded directly into RAM by
  * QEMU's -kernel loader, so .data needs no load-time copy (VMA == LMA).
  *
  * Memory map (QEMU model):
- *   ITCM   512 KB @ 0x00000000  - vector table (VTOR resets to 0)
- *   SRAM     2 MB @ 0x01000000  - code + read-only data
+ *   ITCM   512 KB @ 0x00000000  - vector table (VTOR resets to 0) + read-only data
+ *   SRAM     2 MB @ 0x01000000  - code
  *   DTCM   512 KB @ 0x20000000  - stack
  *   ISRAM    2 MB @ 0x21000000  - data + bss + heap
  */
@@ -37,10 +38,11 @@ SECTIONS
         KEEP(*(.fini))
     } > CODE
 
-    /* Its own output section, so the size probes read .text and .rodata apart. */
+    /* Its own output section, so the size probes read .text and .rodata apart; in ITCM, beside
+     * the vectors, so the battery's code has the 2 MB of SRAM to itself. */
     .rodata : {
         *(.rodata*)
-    } > CODE
+    } > ITCM
 
     .ARM.extab : {
         *(.ARM.extab* .gnu.linkonce.armextab.*)

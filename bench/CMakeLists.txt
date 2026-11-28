@@ -140,7 +140,7 @@ endforeach()
 
 # The dynamics family (C3): each stage of examples/dynamics_tables.h alone and the strip, in
 # float; and what one dynamics make() costs, the worst single call (QEMU keys only).
-foreach(_kind IN ITEMS compressor_f32:0 expander_f32:1 limiter_f32:2 dynamics:3)
+foreach(_kind IN ITEMS compressor_f32:0 expander_f32:1 limiter_f32:2 dynamics:3 dynamics_q31:4)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -153,7 +153,12 @@ foreach(_design IN ITEMS compressor:0 limiter:1 expander:2)
     list(GET _parts 1 _did)
     catenae_add_icount(callmax_design_${_dname} icount/dynamics_design_main.cpp
                        DEFINITIONS CATENAE_DYNAMICS_DESIGN=${_did})
+    # C6's: the same designs in q31, converted to the fixed-point numbers.
+    catenae_add_icount(callmax_design_q31_${_dname} icount/dynamics_design_main.cpp
+                       DEFINITIONS CATENAE_DYNAMICS_DESIGN=${_did} CATENAE_DYNAMICS_T=catenae::q31)
 endforeach()
+# C6's: gain and mix in q31, each ramping when it changes.
+catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
 
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
@@ -243,6 +248,8 @@ catenae_add_probe(recursive probe/recursive_probe.cpp)
 # C6's: the fixed-point recursion from its tables, the gate's image; and its designers' cost.
 catenae_add_probe(recursive_fixed probe/recursive_fixed_probe.cpp)
 catenae_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
+# C6's: gain, mix and the dynamics in fixed point from their tables, the gate's image.
+catenae_add_probe(dynamics_fixed probe/dynamics_fixed_probe.cpp)
 catenae_add_probe(fir probe/fir_probe.cpp)
 catenae_add_probe(overdrive probe/overdrive_probe.cpp)
 catenae_add_probe(dynamics probe/dynamics_probe.cpp)
@@ -254,7 +261,8 @@ catenae_add_probe(designers probe/designers_probe.cpp)
 foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_recursive catenae_stack_recursive
                         catenae_probe_recursive_fixed catenae_stack_recursive_fixed
                         catenae_probe_fir catenae_stack_fir catenae_probe_overdrive catenae_stack_overdrive
-                        catenae_probe_dynamics catenae_stack_dynamics catenae_probe_fft_fir catenae_stack_fft_fir
+                        catenae_probe_dynamics catenae_stack_dynamics catenae_probe_dynamics_fixed
+                        catenae_stack_dynamics_fixed catenae_probe_fft_fir catenae_stack_fft_fir
                         catenae_probe_designers catenae_stack_designers catenae_probe_meters catenae_stack_meters
                         catenae_probe_loudness catenae_stack_loudness catenae_probe_denoise catenae_stack_denoise)
     target_include_directories(${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -309,6 +317,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.DynamicsImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_dynamics>)
+    add_test(NAME link_gate.DynamicsFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_dynamics_fixed>)
     add_test(NAME link_gate.FftFirImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_fft_fir>)

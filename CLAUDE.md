@@ -47,7 +47,12 @@ K-weighting carried to any rate, the gated integrated value from a histogram, th
 programme-meters example); then `stft` and `istft` (Griffin and Lim's least-squares synthesis,
 a hop that divides the frame and is at most half of it) with their windows (five named ones
 constant in the core up to 8192 samples, `make()` beyond and for Kaiser's), and the spectral
-gate of PLAN.md 9.5, an example, bare at its hop and inside `steady`.
+gate of PLAN.md 9.5, an example, bare at its hop and inside `steady`. **C6** is under way, in
+five pull requests (its row in `PLAN.md` lists them and the maintainer's choices): the first
+gives the FFT its q15 and q31 plans, DspTap's integer engine ported (`src/fft_fixed.h`, q15's
+forward through a caller's scratch, q31's inverse block floating), the windows and the STFT
+their fixed-point profiles (`stft` in q15 for analysis only, `istft` in q31), and the FFT FIR its
+q31 and Q4.27 profile.
 
 ## How to work here
 

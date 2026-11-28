@@ -220,8 +220,8 @@ power is left, which is 16.7 dB down. The battery's comment in
 - **An even load.** The callback that completes a hop does the work of two.
 - **A geometry chosen at run time.** The frame, the hop and the channel count are in the
   type.
-- **Fixed point, for now.** The region runs in `float` and `double`. Fixed-point spectra
-  wait for milestone C6.
+- **Resynthesis from Q15.** In fixed point `stft` takes `q15` and `q31`, but `istft`
+  only `q31`. The gate stays `float`.
 
 The cards are on the pages of [`stft.h`](api/stft_8h.html) and
 [`window.h`](api/window_8h.html).

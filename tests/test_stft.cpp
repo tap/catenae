@@ -345,6 +345,9 @@ namespace {
         static_assert(catenae::istft_q31<512, 128, 1>::guard_bits == 2
                           && catenae::istft_q31<512, 256, 1>::guard_bits == 1,
                       "log2(N / Hop) guard bits");
+        // The floating state holds only its sums and divisors; q31's a shift for each divisor too.
+        static_assert(sizeof(catenae::istft<512, 128, 1>::state) == (512 + 128) * sizeof(float), "");
+        static_assert(sizeof(catenae::istft_q31<512, 128, 1>::state) == (512 + 128 + 128) * sizeof(std::int32_t), "");
     }
 
     /// The rms of y[m] - x[m - delay] of a q31 pair over full-scale noise, in dBFS, past its first

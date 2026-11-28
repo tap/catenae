@@ -32,7 +32,8 @@
 /// | Cost        | `make()` runs in the caller's frame, outside the audio path: a few `exp` and   |
 /// |             | `expm1` in double. Cortex-M33, worst call (Bench run 46001165800): the         |
 /// |             | compressor's 11,225 instructions, the limiter's 6,617, the expander's 11,262;  |
-/// |             | 452, 300 and 476 B of stack                                                    |
+/// |             | 452, 300 and 476 B of stack; in q31 (Bench run FILL) FILL, FILL and FILL,      |
+/// |             | FILL, FILL and FILL B                                                          |
 /// | Fixed point | q15, q31 and Q4.27 hold their numbers in int32s: levels, knees and make-up in |
 /// |             | bits as Q8.24 (the integer log domain, `detail/log_domain.h`), the compressor's |
 /// |             | slope 1 - 1/R in Q1.30, the expander's R - 1 in Q16.16 (32,768 or more, or an |

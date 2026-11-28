@@ -28,6 +28,9 @@ namespace example {
     inline constexpr auto ebu_ppm_48k = catenae::ppm_design<float>::from_table({0x1.ec524p-8f, 0x1.fffd4ep-1f});
     // ANCHOR_END: ppm
 
+    /// The same meter in q31: its numbers rounded to Q0.31 by make(ebu_ppm(48000.0)).
+    inline constexpr auto ebu_ppm_48k_q31 = catenae::ppm_design<catenae::q31>::from_table({16132384, 2147439499});
+
     // ANCHOR: meters
     /// A result every 10 ms (480 frames); peak, RMS and correlation over the last 100 ms.
     using peak_t        = catenae::peak_meter<2, 480, 4800>;

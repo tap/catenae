@@ -87,12 +87,28 @@ catenae_add_icount(callmax_fft_q31_512 icount/fft_main.cpp
                    DEFINITIONS CATENAE_FFT_T=catenae::q31 CATENAE_FFT_N=512 CATENAE_ICOUNT_BRACKET=1)
 catenae_add_icount(recursive icount/recursive_main.cpp)
 target_include_directories(catenae_icount_recursive PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+# C6's: the same cascade in q15 and q31, from their tables (examples/lowpass_table.h).
+foreach(_kind IN ITEMS recursive_q15:1 recursive_q31:2)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/recursive_main.cpp DEFINITIONS CATENAE_RECURSIVE_KIND=${_kid})
+    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+endforeach()
 # What one recursive make() costs, the worst single call (QEMU keys only): its card's numbers.
 catenae_add_icount(callmax_design_cookbook icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SECTIONS=0)
 foreach(_order IN ITEMS 2 4 8 16)
     math(EXPR _sections "${_order} / 2")
     catenae_add_icount(callmax_design_butterworth_${_order} icount/design_main.cpp
                        DEFINITIONS CATENAE_DESIGN_SECTIONS=${_sections})
+endforeach()
+# C6's: the same designs in q31, their L-infinity scaling and Q2.30 rounding included.
+catenae_add_icount(callmax_design_q31_cookbook icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SECTIONS=0 CATENAE_DESIGN_T=catenae::q31)
+foreach(_order IN ITEMS 2 4 8 16)
+    math(EXPR _sections "${_order} / 2")
+    catenae_add_icount(callmax_design_q31_butterworth_${_order} icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_SECTIONS=${_sections} CATENAE_DESIGN_T=catenae::q31)
 endforeach()
 
 # The FIR family (C3): the 63-tap low-pass of examples/fir_tables.h in float, double, Q15 and
@@ -155,7 +171,7 @@ endforeach()
 
 # The analyzers (C5): the stereo bus's meters of examples/meters.h in float, and peak, RMS and
 # correlation in Q15 and Q31; and what the peak programme meter's make() costs (QEMU keys only).
-foreach(_kind IN ITEMS meters_f32:0 meters_q15:1 meters_q31:2)
+foreach(_kind IN ITEMS meters_f32:0 meters_q15:1 meters_q31:2 ppm_q31:3)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -165,7 +181,7 @@ endforeach()
 catenae_add_icount(callmax_design_ppm icount/ppm_design_main.cpp)
 # Loudness and true peak (C5): the programme meters of examples/loudness.h in float, and true peak
 # in Q15 and Q31; and what the K-weighting's make() costs (QEMU keys only).
-foreach(_kind IN ITEMS loudness_f32:0 true_peak_q15:1 true_peak_q31:2)
+foreach(_kind IN ITEMS loudness_f32:0 true_peak_q15:1 true_peak_q31:2 loudness_q31:3)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -173,6 +189,8 @@ foreach(_kind IN ITEMS loudness_f32:0 true_peak_q15:1 true_peak_q31:2)
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 catenae_add_icount(callmax_design_k_weighting icount/k_weighting_design_main.cpp)
+catenae_add_icount(callmax_design_k_weighting_q31 icount/k_weighting_design_main.cpp
+                   DEFINITIONS CATENAE_K_T=catenae::q31)
 # The transform domain (C5): PLAN.md 9.5's region of examples/spectral_gate.h in steady, and its
 # worst single callback, one that completes a hop (QEMU keys only).
 foreach(_kind IN ITEMS denoise_f32:0 callmax_denoise_f32:1)
@@ -222,6 +240,9 @@ catenae_add_probe(fft probe/fft_probe.cpp)
 # time; the fixed-point FFT's image for the link-stage gate.
 catenae_add_probe(fft_fixed probe/fft_fixed_probe.cpp)
 catenae_add_probe(recursive probe/recursive_probe.cpp)
+# C6's: the fixed-point recursion from its tables, the gate's image; and its designers' cost.
+catenae_add_probe(recursive_fixed probe/recursive_fixed_probe.cpp)
+catenae_add_probe(designers_fixed probe/designers_fixed_probe.cpp)
 catenae_add_probe(fir probe/fir_probe.cpp)
 catenae_add_probe(overdrive probe/overdrive_probe.cpp)
 catenae_add_probe(dynamics probe/dynamics_probe.cpp)
@@ -231,6 +252,7 @@ catenae_add_probe(loudness probe/loudness_probe.cpp)
 catenae_add_probe(denoise probe/denoise_probe.cpp)
 catenae_add_probe(designers probe/designers_probe.cpp)
 foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_recursive catenae_stack_recursive
+                        catenae_probe_recursive_fixed catenae_stack_recursive_fixed
                         catenae_probe_fir catenae_stack_fir catenae_probe_overdrive catenae_stack_overdrive
                         catenae_probe_dynamics catenae_stack_dynamics catenae_probe_fft_fir catenae_stack_fft_fir
                         catenae_probe_designers catenae_stack_designers catenae_probe_meters catenae_stack_meters
@@ -275,6 +297,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.RecursiveImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_recursive>)
+    add_test(NAME link_gate.RecursiveFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_recursive_fixed>)
     add_test(NAME link_gate.FirImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_fir>)

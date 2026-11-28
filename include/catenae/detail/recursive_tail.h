@@ -190,6 +190,15 @@ namespace catenae {
                                        std::log(static_cast<double>(std::numeric_limits<S>::min())));
             }
 
+            /// The exact tail of a fixed-point cascade: zero frames after which, from joints at
+            /// their largest, 4 times full scale, the state has decayed below one LSB of a joint,
+            /// 2^-frac_bits, plus a frame a section.
+            template <std::size_t K>
+            std::size_t fixed_exact_tail_frames(const std::array<biquad_row<double>, K>& sections,
+                                                int                                      frac_bits) noexcept {
+                return decay_frames<K>(sections, std::log(4.0), -static_cast<double>(frac_bits) * std::log(2.0));
+            }
+
             /// The practical tail: zero frames after which a state at full scale has decayed by
             /// 120 dB.
             template <std::size_t K>

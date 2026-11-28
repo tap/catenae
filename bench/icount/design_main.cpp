@@ -12,8 +12,11 @@
 //   catenae_icount_callmax_design_butterworth_<N> CATENAE_DESIGN_SECTIONS=N/2: the order-N
 //                                                 Butterworth at 0.45 / 2, 4, 8 and 16
 //
-// All in float. Each design's rows go through an FNV-1a-64 fold, so the checksum is a bit-exact
-// fingerprint of what make() returned on the target.
+// In float, or in the format CATENAE_DESIGN_T names: catenae_icount_callmax_design_q31_cookbook
+// and catenae_icount_callmax_design_q31_butterworth_<N> make the same designs in q31, their
+// L-infinity scaling, Q2.30 rounding and gain shift included. Each design's rows go through an
+// FNV-1a-64 fold (a fixed-point design's shift too), so the checksum is a bit-exact fingerprint
+// of what make() returned on the target.
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -27,6 +30,9 @@
 #ifndef CATENAE_DESIGN_SECTIONS
 #define CATENAE_DESIGN_SECTIONS 0
 #endif
+#ifndef CATENAE_DESIGN_T
+#define CATENAE_DESIGN_T float
+#endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
@@ -35,17 +41,24 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
+    using design_format = CATENAE_DESIGN_T;
+
     template <std::size_t K>
-    std::uint64_t fold(std::uint64_t hash, const catenae::biquad_design<float, K>& d) noexcept {
+    std::uint64_t fold(std::uint64_t hash, const catenae::biquad_design<design_format, K>& d) noexcept {
         for (const auto& row : d.table()) {
-            for (const float c : row) {
+            for (const auto c : row) {
+                static_assert(sizeof c == 4, "a coefficient of 32 bits");
                 std::uint32_t bits = 0;
                 std::memcpy(&bits, &c, sizeof bits);
                 hash ^= bits;
                 hash *= k_fnv_prime;
             }
         }
-        return (hash ^ d.tail_frames()) * k_fnv_prime;
+        hash = (hash ^ d.tail_frames()) * k_fnv_prime;
+        if constexpr (catenae::format_traits<design_format>::is_fixed_point) {
+            hash = (hash ^ static_cast<std::uint64_t>(d.gain_shift())) * k_fnv_prime;
+        }
+        return hash;
     }
 
 } // namespace
@@ -63,7 +76,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     for (const catenae::biquad_response r : responses) {
         for (const double f0 : {0.05, 0.2}) {
             catenae_call_begin();
-            const auto d = catenae::biquad_design<float>::make({r, f0, 2.0, 6.0});
+            const auto d = catenae::biquad_design<design_format>::make({r, f0, 2.0, 6.0});
             catenae_call_end();
             hash = d ? fold(hash, *d) : hash;
         }
@@ -71,7 +84,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #else
     for (const double divisor : {2.0, 4.0, 8.0, 16.0}) {
         catenae_call_begin();
-        const auto d = catenae::butterworth_design<float, 2 * CATENAE_DESIGN_SECTIONS>::make(0.45 / divisor);
+        const auto d = catenae::butterworth_design<design_format, 2 * CATENAE_DESIGN_SECTIONS>::make(0.45 / divisor);
         catenae_call_end();
         hash = d ? fold(hash, *d) : hash;
     }

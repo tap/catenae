@@ -5,6 +5,7 @@
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
+//   catenae_icount_ppm_q31      CATENAE_METERS_KIND=3: the EBU PPM in Q31, from its table
 //   catenae_icount_meters_f32   CATENAE_METERS_KIND=0: the bus's four taps (peak, RMS, the EBU
 //                               PPM from its table, cross-correlation at +-16 frames)
 //   catenae_icount_meters_q15   1: peak, RMS and cross-correlation in Q15
@@ -57,8 +58,13 @@ namespace {
                             | catenae::tap<2, catenae::basic_rms_meter<format, 2, 480, 4800>>{}
                             | catenae::tap<2, catenae::basic_cross_correlation<format, 2, 0, 1, 16, 480, 4800>>{};
     constexpr std::size_t k_stages = 3;
+#elif CATENAE_METERS_KIND == 3
+    using value_type               = std::int32_t;
+    using ppm_q31_t                = catenae::ppm_meter_q31<2, 480>;
+    constexpr auto        k_path   = catenae::chain(catenae::tap<2, ppm_q31_t>{ppm_q31_t{example::ebu_ppm_48k_q31}});
+    constexpr std::size_t k_stages = 1;
 #else
-#error "CATENAE_METERS_KIND: 0 the float bus, 1 Q15 or 2 Q31"
+#error "CATENAE_METERS_KIND: 0 the float bus, 1 Q15 or 2 Q31, 3 the EBU PPM in Q31"
 #endif
     using path_t = std::remove_cv_t<decltype(k_path)>;
 

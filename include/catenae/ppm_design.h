@@ -21,17 +21,19 @@
 /// |             | not above 0; `status::out_of_range`: a rate not above 10 kHz (the burst's   |
 /// |             | tone would not be below Nyquist), an integration above 1 s, a burst no      |
 /// |             | attack reads 2 dB low (one too short, or a tone too near Nyquist, to hold a |
-/// |             | sample within 2 dB of its peak), or a coefficient that rounds to 0 or 1 in S |
-/// | Table       | `from_table(numbers)` checks attack in (0, 1] and release in (0, 1): a table |
-/// |             | that fails does not initialise a constant, and at run time reaches          |
-/// |             | `check::table_rejected`                                                     |
+/// |             | sample within 2 dB of its peak), or a coefficient that rounds to 0 in S, or |
+/// |             | a release to 1 in a floating S                                              |
+/// | Table       | `from_table(numbers)` checks attack in (0, 1] and release in (0, 1), in Q0.31 |
+/// |             | each at least an LSB: a table that fails does not initialise a constant, and |
+/// |             | at run time reaches `check::table_rejected`                                  |
 /// | Cost        | `make()` runs outside the audio path, in double: about ten simulations of   |
 /// |             | 25 bursts. Worst of 44.1, 48 and 96 kHz (Bench run 46060474080): 81.5 M      |
 /// |             | instructions on the Cortex-M33, whose double is software, and 4.5 M on the   |
 /// |             | M55; 1,108 B of stack static on the M33, 424 painted. A target that cannot   |
 /// |             | afford it takes numbers made on a host, as `examples/meters.h` does          |
-/// | Formats     | float and double; q31 declares its contract, its numbers held in float until |
-/// |             | its profile arrives at C6 (D47)                                              |
+/// | Formats     | float, double, q15, q31 and Q4.27: in fixed point the numbers are Q0.31 in an |
+/// |             | int32, the double ones rounded half away from zero, 1 held at the largest;  |
+/// |             | `make()` is the same simulation, whatever the format                         |
 /// | Rationale   | D12, D24, D37, D47                                                          |
 ///
 /// @req{CAT-PPM-DESIGN-001} `make()`'s attack makes the integration's 5 kHz burst read 2 dB below
@@ -40,10 +42,14 @@
 /// @req{CAT-PPM-DESIGN-002} `make()` rejects what its card names with the status it names.
 /// @req{CAT-PPM-DESIGN-003} `from_table` accepts a design's own numbers bit for bit and refuses
 /// one out of range: in a constant it does not compile, at run time `check::table_rejected`.
+/// @req{CAT-PPM-DESIGN-004} In fixed point `make()` rounds the double attack and release to Q0.31,
+/// 1 held at the largest value, `from_table` refuses a number of 0, and the examples' q31 table is
+/// `make()`'s.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_PPM_DESIGN_H
 #define CATENAE_PPM_DESIGN_H
 
+#include <cstdint>
 #include <type_traits>
 
 #include "catenae/check.h"
@@ -77,26 +83,45 @@ namespace catenae {
 
         namespace detail {
             /// What a meter's design holds its numbers in: the sample's own type when it floats,
-            /// float for a fixed-point format until its profile arrives (C6).
+            /// Q0.31 in an int32 for a fixed-point format.
             template <typename S>
-            using ppm_value_t = std::conditional_t<format_traits<S>::is_fixed_point, float, storage_t<S>>;
+            using ppm_value_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
 
             /// The numbers in double, or why there are none (src/ppm_design.cpp).
             expected<ppm_numbers<double>, status> ppm_numbers_of(const ppm_spec& spec) noexcept;
 
-            /// Whether the numbers are a peak meter's: attack in (0, 1], release in (0, 1).
+            /// Whether the numbers are a peak meter's: attack in (0, 1], release in (0, 1); in Q0.31
+            /// each at least one LSB, every int32 being below 1.
             template <typename T>
             constexpr bool valid_ppm(const ppm_numbers<T>& n) noexcept {
-                return n.attack > T{0} && n.attack <= T{1} && n.release > T{0} && n.release < T{1};
+                if constexpr (std::is_integral<T>::value) {
+                    return n.attack > T{0} && n.release > T{0};
+                }
+                else {
+                    return n.attack > T{0} && n.attack <= T{1} && n.release > T{0} && n.release < T{1};
+                }
+            }
+
+            /// A coefficient of (0, 1] in S's numbers: S's own rounding when it floats; in Q0.31
+            /// rounded half away from zero, 1 held at the largest value.
+            template <typename T>
+            constexpr T ppm_coefficient(double c) noexcept {
+                if constexpr (std::is_integral<T>::value) {
+                    const double r = c * 2147483648.0 + 0.5; // c is not negative
+                    return r >= 2147483647.0 ? T{2147483647} : static_cast<T>(r);
+                }
+                else {
+                    return static_cast<T>(c);
+                }
             }
         } // namespace detail
 
         /// @brief A peak programme meter's design in S.
         template <typename S>
         class ppm_design {
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value
-                              || std::is_same<S, q31>::value,
-                          "catenae: a peak programme meter's design is float, double or q31");
+            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                              || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                          "catenae: a peak programme meter's design is float, double, q15, q31 or Q4.27");
 
           public:
             using value_type   = detail::ppm_value_t<S>;  ///< what its numbers are held in
@@ -104,14 +129,12 @@ namespace catenae {
 
             /// The design for `spec` (the card's statuses). Outside the audio path.
             static expected<ppm_design, status> make(const ppm_spec& spec) noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point peak programme meter is new design and arrives with its "
-                              "profile at C6 (D47)");
                 const expected<ppm_numbers<double>, status> exact = detail::ppm_numbers_of(spec);
                 if (!exact) {
                     return unexpected(exact.error());
                 }
-                const numbers_type n{static_cast<value_type>(exact->attack), static_cast<value_type>(exact->release)};
+                const numbers_type n{detail::ppm_coefficient<value_type>(exact->attack),
+                                     detail::ppm_coefficient<value_type>(exact->release)};
                 if (!detail::valid_ppm(n)) {
                     return unexpected(status::out_of_range);
                 }

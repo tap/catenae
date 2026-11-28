@@ -17,6 +17,7 @@
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"
 #include "catenae_test/check_trap.h"
+#include "catenae_test/harness.h"
 #include "meters.h"
 
 namespace {
@@ -252,6 +253,185 @@ namespace {
         constexpr auto table = d::from_table({TypeParam{0.25}, TypeParam{0.5}});
         static_assert(table.numbers().attack >= TypeParam{0.25} && table.numbers().attack <= TypeParam{0.25},
                       "a constant design from a table");
+    }
+
+    // ---- The fixed-point profiles ----
+
+    template <typename T>
+    class ppm_fixed : public ::testing::Test {};
+    using fixed_formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
+    TYPED_TEST_SUITE(ppm_fixed, fixed_formats, );
+
+    /// A value of full scale v in format S, rounded and saturated.
+    template <typename S>
+    catenae::storage_t<S> in_format(double v) {
+        using raw        = catenae::storage_t<S>;
+        const double fs  = std::ldexp(1.0, catenae::format_traits<S>::fraction_bits);
+        const double r   = std::round(v * fs);
+        const double top = static_cast<double>(std::numeric_limits<raw>::max());
+        const double low = static_cast<double>(std::numeric_limits<raw>::min());
+        return static_cast<raw>(r > top ? top : (r < low ? low : r));
+    }
+
+    /// The fixed meter's readings over `frames` of `signal(i)` (full-scale doubles), in dB.
+    template <typename S, typename Signal, typename At>
+    void stream_fixed(const catenae::ppm_design<S>& design, std::size_t frames, Signal signal, At at) {
+        using meter_t = catenae::basic_ppm_meter<S, 1, 1>;
+        using raw     = catenae::storage_t<S>;
+        const meter_t           meter{design};
+        typename meter_t::state st{};
+        for (std::size_t i = 0; i < frames; ++i) {
+            const raw x = in_format<S>(signal(i));
+            meter.analyze(st, catenae::span<const raw>(&x, 1));
+            at(i, meter.result(st)[0]);
+        }
+    }
+
+    template <typename S, typename Signal>
+    double largest_fixed_db(const catenae::ppm_design<S>& design, double rate, double ms, Signal signal) {
+        using level_t = typename catenae::basic_ppm_meter<S, 1, 1>::level_type;
+        level_t top   = 0;
+        stream_fixed(design, static_cast<std::size_t>(std::lround(ms * rate / 1000.0)), signal,
+                     [&top](std::size_t, level_t y) { top = y > top ? y : top; });
+        return static_cast<double>(catenae::basic_ppm_meter<S, 1, 1>::dbfs(top));
+    }
+
+    /// A burst of 5 kHz at full scale from phase 0, `ms` long, then silence, as doubles.
+    auto burst_of(double rate, double ms, double level = 1.0) {
+        const auto n = static_cast<std::size_t>(std::lround(ms * rate / 1000.0));
+        return [rate, n, level](std::size_t i) {
+            return i < n ? level * std::sin(6.283185307179586 * 5000.0 * double(i) / rate) : 0.0;
+        };
+    }
+
+    /// The card's fixed-point detector, written again: |x| saturated, widened to Q0.31 for q15,
+    /// then the rise or the release, each a floor of a value that is not negative.
+    template <typename S>
+    std::int64_t detector_step(std::int64_t y, catenae::storage_t<S> x, std::int64_t attack, std::int64_t release) {
+        using raw      = catenae::storage_t<S>;
+        std::int64_t a = x;
+        a              = a < 0 ? -a : a;
+        a              = a > std::numeric_limits<raw>::max() ? std::numeric_limits<raw>::max() : a;
+        a              = std::is_same<S, catenae::q15>::value ? a * 65536 : a;
+        return a > y ? y + attack * (a - y) / 2147483648 : y * release / 2147483648;
+    }
+
+    // Verifies CAT-PPM-003.
+    TYPED_TEST(ppm_fixed, EachFrameFollowsTheFixedDetector) {
+        using format                       = TypeParam;
+        using raw                          = catenae::storage_t<format>;
+        using meter_t                      = catenae::basic_ppm_meter<format, 2, 7>;
+        const auto                  design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
+        const meter_t               meter{design};
+        typename meter_t::state     st{};
+        catenae_test::signal        noise(21);
+        const std::int64_t          attack  = design.numbers().attack;
+        const std::int64_t          release = design.numbers().release;
+        std::array<std::int64_t, 2> y{};
+        for (std::size_t chunk = 1; chunk < 60; ++chunk) {
+            std::vector<raw> x(2 * chunk);
+            for (raw& v : x) {
+                v = noise.next<raw>();
+                v = chunk % 5 == 0 ? static_cast<raw>(0) : v; // stretches of silence, so it releases
+            }
+            meter.analyze(st, catenae::span<const raw>(x));
+            for (std::size_t i = 0; i < x.size(); ++i) {
+                y[i % 2] = detector_step<format>(y[i % 2], x[i], attack, release);
+            }
+            EXPECT_EQ(st.level[0], y[0]) << chunk;
+            EXPECT_EQ(st.level[1], y[1]) << chunk;
+        }
+    }
+
+    // Verifies CAT-PPM-003.
+    TYPED_TEST(ppm_fixed, EbuBurstTableReadsAsFloatDoes) {
+        // The float detector's numbers (CAT-PPM-002), within 0.05 dB in every fixed format.
+        using format        = TypeParam;
+        const double rate   = 48000.0;
+        const auto   design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(rate));
+        const double steady = largest_fixed_db(design, rate, 500.0, burst_of(rate, 500.0, 0.999));
+        const std::array<std::array<double, 2>, 5> rows{
+            {{100.0, -0.01}, {10.0, -2.00}, {5.0, -4.37}, {1.5, -11.13}, {0.5, -19.31}}};
+        for (const auto& r : rows) {
+            const double reads = largest_fixed_db(design, rate, r[0] + 50.0, burst_of(rate, r[0], 0.999)) - steady;
+            EXPECT_NEAR(reads, r[1], 0.05) << r[0] << " ms";
+        }
+        const double sine_1k =
+            largest_fixed_db(
+                design, rate, 500.0,
+                [rate](std::size_t i) { return 0.5 * std::sin(6.283185307179586 * 1000.0 * double(i) / rate); })
+            - 20.0 * std::log10(0.5);
+        EXPECT_NEAR(sine_1k, -0.21, 0.01);
+        // The fall: 24 dB in 2.8 s, each frame's floor taking up to an LSB more, so it reads a little
+        // fast, by the level's integers: measured 0.0014 dB in q15 and q31, whose levels are Q0.31,
+        // and 0.024 in Q4.27, whose levels are 16 times smaller integers.
+        using level_t   = typename catenae::basic_ppm_meter<format, 1, 1>::level_type;
+        level_t at_stop = 0;
+        level_t later   = 0;
+        stream_fixed(design, 24000 + 134400, burst_of(rate, 500.0, 0.999), [&](std::size_t i, level_t y) {
+            at_stop = i == 24000 - 1 ? y : at_stop;
+            later   = i == 24000 - 1 + 134400 ? y : later;
+        });
+        using meter_t      = catenae::basic_ppm_meter<format, 1, 1>;
+        const double fall  = static_cast<double>(meter_t::dbfs(later) - meter_t::dbfs(at_stop));
+        const double slack = std::is_same<format, catenae::q4_27>::value ? 0.03 : 0.002;
+        EXPECT_LT(fall, -24.0);
+        EXPECT_GT(fall, -24.0 - slack);
+    }
+
+    // Verifies CAT-PPM-003.
+    TYPED_TEST(ppm_fixed, BelowItsStepTheLevelFallsAnLsbAFrame) {
+        // At 48 kHz the release takes less than one LSB a frame below 1 / (1 - release) = 48,641
+        // LSB of the level (-92.9 dBFS in q15 and q31, whose levels are Q0.31; -68.8 in Q4.27,
+        // whose level is its own): from there y falls exactly one LSB a frame, so it is 0 after
+        // as many frames as it held LSB.
+        using format        = TypeParam;
+        using meter_t       = catenae::basic_ppm_meter<format, 1, 1>;
+        using raw           = catenae::storage_t<format>;
+        const auto   design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
+        const double step   = 2147483648.0 / (2147483648.0 - static_cast<double>(design.numbers().release));
+        EXPECT_NEAR(step, 48641.0, 1.0);
+        const meter_t           meter{design};
+        typename meter_t::state st{};
+        st.level[0]    = 40000;
+        const raw zero = 0;
+        for (std::size_t i = 0; i < 40000; ++i) {
+            EXPECT_EQ(st.level[0], static_cast<std::int32_t>(40000 - i)) << i;
+            if (st.level[0] != static_cast<std::int32_t>(40000 - i)) {
+                break;
+            }
+            meter.analyze(st, catenae::span<const raw>(&zero, 1));
+        }
+        EXPECT_EQ(st.level[0], 0);
+        const double below = static_cast<double>(meter_t::dbfs(48641));
+        const double want  = std::is_same<format, catenae::q4_27>::value ? -68.8 : -92.9;
+        EXPECT_NEAR(below, want, 0.05);
+    }
+
+    // Verifies CAT-PPM-DESIGN-004.
+    TYPED_TEST(ppm_fixed, MakeRoundsItsNumbersToQ0_31) {
+        using d = catenae::ppm_design<TypeParam>;
+        for (const double rate : {44100.0, 48000.0, 96000.0}) {
+            const auto exact = catenae::detail::ppm_numbers_of(catenae::ebu_ppm(rate));
+            const auto made  = d::make(catenae::ebu_ppm(rate));
+            ASSERT_TRUE(exact.has_value() && made.has_value()) << rate;
+            EXPECT_EQ(static_cast<long long>(made->numbers().attack), std::llround(exact->attack * 2147483648.0));
+            EXPECT_EQ(static_cast<long long>(made->numbers().release), std::llround(exact->release * 2147483648.0));
+        }
+        EXPECT_EQ(catenae::detail::ppm_coefficient<std::int32_t>(1.0), 2147483647); // 1 held at the largest
+        const auto again = d::from_table(d::make(catenae::ebu_ppm(48000.0))->numbers());
+        EXPECT_GT(again.numbers().attack, 0);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table({0, 1000})));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table({1000, 0})));
+    }
+
+    // Verifies CAT-PPM-DESIGN-004.
+    TEST(ppm_design, ExampleQ31TableIsWhatMakeGives) {
+        const auto made = *catenae::ppm_design<catenae::q31>::make(catenae::ebu_ppm(48000.0));
+        EXPECT_LE(std::abs(static_cast<long long>(example::ebu_ppm_48k_q31.numbers().attack) - made.numbers().attack),
+                  1);
+        EXPECT_LE(std::abs(static_cast<long long>(example::ebu_ppm_48k_q31.numbers().release) - made.numbers().release),
+                  1);
     }
 
 } // namespace

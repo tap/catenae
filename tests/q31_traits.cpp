@@ -70,8 +70,12 @@ namespace {
     static_assert(contract<catenae::parallel<catenae::deinterleave_q31<2>, catenae::deinterleave_q31<1>,
                                              catenae::align::by_caller>>(),
                   "parallel in q31, planar out, aligned by the caller");
-    static_assert(contract<catenae::biquad_q31<2>>(), "biquad in q31: its contract");
-    static_assert(contract<catenae::biquad_q31<1, 4>>(), "a cascade of four in q31: its contract");
+    static_assert(contract<catenae::biquad_q31<2>>(), "biquad in q31");
+    static_assert(contract<catenae::biquad_q31<1, 4>>(), "a cascade of four in q31");
+    static_assert(contract<catenae::biquad_q15<2, 2>>(), "biquad in q15, its joints Q2.29");
+    static_assert(contract<catenae::butterworth_q4_27<2, 8>>(), "a Butterworth in Q4.27: q31's integers");
+    static_assert(contract<catenae::chain<catenae::butterworth_q31<2, 4>, catenae::delay_q31<2, 4>>>(),
+                  "a Butterworth in a q31 chain");
     static_assert(contract<catenae::dither_q31<2, 24>>(), "dither in q31");
     static_assert(contract<catenae::fir_q31<2, 63>>(), "fir in q31, its taps by value");
     static_assert(contract<catenae::fir_q31<1, 255>>(), "fir in q31, its taps viewed");
@@ -101,18 +105,22 @@ namespace {
     static_assert(catenae::junction_traits<catenae::handoff<catenae::q31, 2, 256, 64, 64>>::opted_in,
                   "a handoff of q31 frames: the junction's contract");
     // The analyzers: meters and correlation run in q31 at C5 (D47); the peak programme meter's
-    // recursion arrives at C6, its contract here.
+    // recursion at C6, its level Q0.31.
     static_assert(contract<catenae::tap<2, catenae::peak_meter_q31<2, 64>>>(), "a q31 peak meter's tap");
     static_assert(contract<catenae::tap<2, catenae::rms_meter_q31<2, 64, 256>>>(), "a q31 RMS meter's tap");
-    static_assert(contract<catenae::tap<2, catenae::ppm_meter_q31<2, 64>>>(), "a q31 PPM's tap: its contract");
+    static_assert(contract<catenae::tap<2, catenae::ppm_meter_q31<2, 64>>>(), "a q31 PPM's tap");
+    static_assert(contract<catenae::tap<2, catenae::ppm_meter_q15<2, 64>>>(), "a q15 PPM's tap");
+    static_assert(std::is_same<catenae::ppm_meter_q15<1, 32>::level_type, std::int32_t>::value,
+                  "a q15 PPM's level, Q0.31");
     static_assert(contract<catenae::tap<2, catenae::autocorrelation_q31<2, 8, 64>>>(), "q31 autocorrelation");
     static_assert(contract<catenae::tap<2, catenae::cross_correlation_q31<2, 0, 1, 8, 64>>>(), "q31 cross-correlation");
     static_assert(catenae::analyzer_traits<catenae::ppm_meter_q31<1, 32>>::opted_in, "the q31 PPM, an analyzer");
-    // True peak runs in q31 at C5, its sums exact; loudness's K-weighting arrives at C6, its
-    // contract here (a Q2.30 table).
+    // True peak runs in q31 at C5, its sums exact; loudness's K-weighting at C6, a Q2.30 table and
+    // a gain shift on Q31's ladder.
     static_assert(contract<catenae::tap<2, catenae::true_peak_meter_q31<2, 64>>>(), "a q31 true-peak meter's tap");
-    static_assert(contract<catenae::tap<2, catenae::loudness_meter_q31<2, 960, 5>>>(),
-                  "a q31 loudness meter's tap: its contract");
+    static_assert(contract<catenae::tap<2, catenae::loudness_meter_q31<2, 960, 5>>>(), "a q31 loudness meter's tap");
+    static_assert(contract<catenae::tap<2, catenae::loudness_meter_q4_27<2, 960, 5>>>(),
+                  "a Q4.27 loudness meter's tap");
     static_assert(catenae::analyzer_traits<catenae::loudness_meter_q31<1, 96, 1>>::opted_in,
                   "the q31 loudness meter, an analyzer");
     static_assert(

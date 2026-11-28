@@ -188,9 +188,10 @@ With the design a table and the decibels the reader's, the bus's image links no 
   burst -19.3 where it asks for -17 ± 2. A test pins all five rows.
 - **The peak of a steady tone.** The PPM falls between a sine's peaks, so it reads below
   them: 0.21 dB for 1 kHz at 48 kHz. That is the -6.23 beside the -6.02 above.
-- **The PPM in fixed point, for now.** Peak, RMS and correlation run in `float`,
-  `double`, Q15, Q31 and Q4.27. The PPM runs in `float` and `double`, and its fixed-point
-  recursion waits for milestone C6.
+- **The PPM's last LSBs, in fixed point.** Every meter here runs in `float`, `double`,
+  Q15, Q31 and Q4.27. A fixed-point PPM truncates, so a level always drains; below 48,641
+  LSB at 48 kHz (-92.9 dBFS in Q15 and Q31, -68.8 in Q4.27) it falls one LSB a frame,
+  faster than designed. The burst table reads within 0.05 dB of `float`'s.
 
 The cards are on the pages of [`tap.h`](api/tap_8h.html),
 [`peak_meter.h`](api/peak__meter_8h.html), [`rms_meter.h`](api/rms__meter_8h.html),

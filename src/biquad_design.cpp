@@ -15,6 +15,7 @@
 #include <cmath>
 #include <complex>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 
 #include "catenae/expected.h"
@@ -176,6 +177,180 @@ namespace catenae {
                     }
                 }
                 return {static_cast<float>(nominal), static_cast<float>(dev)};
+            }
+
+            namespace {
+                /// The uniform scan's intervals over [0, 1/2], each pole's scan's intervals about its
+                /// angle, and the golden-section steps that refine a scan's largest point.
+                constexpr std::size_t k_peak_grid   = 256;
+                constexpr std::size_t k_pole_points = 64;
+                constexpr int         k_golden      = 32;
+
+                /// |H(f)|^2 of one section: |b0 + b1 z^-1 + b2 z^-2|^2 / |1 + a1 z^-1 + a2 z^-2|^2 at
+                /// z^-1 = cos - i sin, z^-2 = cos2 - i sin2, as real squares: no complex division.
+                double section_power(const biquad_row<double>& c, double cs, double sn, double cs2,
+                                     double sn2) noexcept {
+                    const double br = c[0] + c[1] * cs + c[2] * cs2;
+                    const double bi = c[1] * sn + c[2] * sn2;
+                    const double ar = 1.0 + c[3] * cs + c[4] * cs2;
+                    const double ai = c[3] * sn + c[4] * sn2;
+                    return (br * br + bi * bi) / (ar * ar + ai * ai);
+                }
+
+                /// |the cascade of sections 0 to i| at f, for every i at once into m.
+                void partial_magnitudes(span<const biquad_row<double>> s, double f, span<double> m) noexcept {
+                    const double w  = 2.0 * k_pi * f;
+                    const double cs = std::cos(w);
+                    const double sn = std::sin(w);
+                    const double c2 = cs * cs - sn * sn; // cos 2w
+                    const double s2 = 2.0 * sn * cs;     // sin 2w
+                    double       p  = 1.0;
+                    for (std::size_t i = 0; i < s.size(); ++i) {
+                        p *= section_power(s[i], cs, sn, c2, s2);
+                        m[i] = std::sqrt(p);
+                    }
+                }
+
+                /// |the cascade of sections 0 to i| at f.
+                double partial_magnitude(span<const biquad_row<double>> s, std::size_t i, double f) noexcept {
+                    const double w  = 2.0 * k_pi * f;
+                    const double cs = std::cos(w);
+                    const double sn = std::sin(w);
+                    const double c2 = cs * cs - sn * sn;
+                    const double s2 = 2.0 * sn * cs;
+                    double       p  = 1.0;
+                    for (std::size_t j = 0; j <= i; ++j) {
+                        p *= section_power(s[j], cs, sn, c2, s2);
+                    }
+                    return std::sqrt(p);
+                }
+
+                /// The largest |partial i| found by golden section in [lo, hi], its ends included.
+                double refine(span<const biquad_row<double>> s, std::size_t i, double lo, double hi) noexcept {
+                    constexpr double inv_phi = 0.6180339887498949;
+                    double           best    = std::fmax(partial_magnitude(s, i, lo), partial_magnitude(s, i, hi));
+                    for (int step = 0; step < k_golden; ++step) {
+                        const double m1 = hi - inv_phi * (hi - lo);
+                        const double m2 = lo + inv_phi * (hi - lo);
+                        if (partial_magnitude(s, i, m1) < partial_magnitude(s, i, m2)) {
+                            lo = m1;
+                        }
+                        else {
+                            hi = m2;
+                        }
+                    }
+                    return std::fmax(best, partial_magnitude(s, i, 0.5 * (lo + hi)));
+                }
+
+                /// n + 1 points from f0 to f1: each partial's largest, refined about its point, raises
+                /// its peak. A largest below 0.98 of the peak found so far is not refined: a pole's scan
+                /// samples its resonance within 0.8 % of its top (a step of a quarter of its bandwidth),
+                /// so such a scan cannot hold the peak, and the refinements are most of make()'s cost.
+                void scan(span<const biquad_row<double>> s, double f0, double f1, std::size_t n,
+                          span<double> peaks) noexcept {
+                    std::array<double, 8>        m{};
+                    std::array<double, 8>        top{};
+                    std::array<std::uint16_t, 8> at{}; // n is at most 1,024
+                    for (std::size_t g = 0; g <= n; ++g) {
+                        partial_magnitudes(s, f0 + (f1 - f0) * static_cast<double>(g) / static_cast<double>(n),
+                                           span<double>(m.data(), s.size()));
+                        for (std::size_t i = 0; i < s.size(); ++i) {
+                            if (m[i] > top[i]) {
+                                top[i] = m[i];
+                                at[i]  = static_cast<std::uint16_t>(g);
+                            }
+                        }
+                    }
+                    const double step = (f1 - f0) / static_cast<double>(n);
+                    for (std::size_t i = 0; i < s.size(); ++i) {
+                        const double c         = f0 + step * static_cast<double>(at[i]);
+                        const double lo        = at[i] > 0 ? c - step : f0;
+                        const double hi        = at[i] < n ? c + step : f1;
+                        const bool   contender = top[i] >= 0.98 * peaks[i];
+                        peaks[i] = std::fmax(peaks[i], contender ? std::fmax(top[i], refine(s, i, lo, hi)) : top[i]);
+                    }
+                }
+            } // namespace
+
+            void cascade_partial_peaks(span<const biquad_row<double>> sections, span<double> peaks) noexcept {
+                for (double& p : peaks) {
+                    p = 0.0;
+                }
+                scan(sections, 0.0, 0.5, k_peak_grid, peaks);
+                // A resonance can be narrower than the uniform scan's step: each complex pole pair's
+                // angle is scanned again over 8 of its bandwidths, 1 - r, either side.
+                for (const biquad_row<double>& c : sections) {
+                    if (!(c[4] > 0.0)) {
+                        continue;
+                    }
+                    const double r  = std::sqrt(c[4]);
+                    const double cs = -c[3] / (2.0 * r);
+                    if (!(cs > -1.0 && cs < 1.0)) {
+                        continue;
+                    }
+                    const double fp   = std::acos(cs) / (2.0 * k_pi);
+                    const double half = 8.0 * (1.0 - r) / (2.0 * k_pi);
+                    const double lo   = std::fmax(0.0, fp - half);
+                    const double hi   = std::fmin(0.5, fp + half);
+                    if (hi > lo) {
+                        scan(sections, lo, hi, k_pole_points, peaks);
+                    }
+                }
+            }
+
+            double linf_scale(span<biquad_row<double>> sections) noexcept {
+                std::array<double, 8> peaks{};
+                const std::size_t     k = sections.size();
+                cascade_partial_peaks(span<const biquad_row<double>>(sections.data(), k),
+                                      span<double>(peaks.data(), k));
+                double before = 1.0; // the peak of the partial cascade ahead of the section, unscaled
+                for (std::size_t i = 0; i + 1 < k; ++i) {
+                    const double g = before / peaks[i];
+                    for (std::size_t j = 0; j < 3; ++j) {
+                        sections[i][j] *= g;
+                    }
+                    before = peaks[i];
+                }
+                // The last section carries the rest, so the whole cascade is the design's: the
+                // product of the gains telescopes to 1 / (the peak ahead of it).
+                for (std::size_t j = 0; j < 3; ++j) {
+                    sections[k - 1][j] *= before;
+                }
+                return peaks[k - 1];
+            }
+
+            int to_q2_30(span<const biquad_row<double>> exact, span<biquad_row<std::int32_t>> rows) noexcept {
+                constexpr double k_one = 1073741824.0; // 2^30
+                const auto       fits  = [](double v, std::int32_t& out) noexcept {
+                    constexpr double k_lo = -2147483648.0;                           // -2^31
+                    constexpr double k_hi = 2147483648.0;                            // 2^31
+                    const double     r    = std::trunc(v < 0.0 ? v - 0.5 : v + 0.5); // half away from zero
+                    const bool       ok   = r >= k_lo && r < k_hi;
+                    out                   = ok ? static_cast<std::int32_t>(r) : 0;
+                    return ok;
+                };
+                const std::size_t last = exact.size() - 1;
+                bool              ok   = true;
+                for (std::size_t s = 0; s < exact.size(); ++s) {
+                    for (std::size_t j = s == last ? 3 : 0; j < 5; ++j) {
+                        ok = fits(exact[s][j] * k_one, rows[s][j]) && ok;
+                    }
+                }
+                if (!ok) {
+                    return -1;
+                }
+                // The last numerator times 2^-k, exact in double, for the least k that fits.
+                for (int k = 0; k <= k_max_gain_shift; ++k) {
+                    const double scale = std::ldexp(k_one, -k);
+                    bool         all   = true;
+                    for (std::size_t j = 0; j < 3; ++j) {
+                        all = fits(exact[last][j] * scale, rows[last][j]) && all;
+                    }
+                    if (all) {
+                        return k;
+                    }
+                }
+                return -1;
             }
 
             stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept {

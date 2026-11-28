@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 #include <type_traits>
@@ -14,6 +15,7 @@
 
 #include "analyzer_support.h"
 #include "catenae/chain.h"
+#include "catenae/detail/shift.h"
 #include "catenae/fft.h"
 #include "catenae/steady.h"
 #include "catenae/stft.h"
@@ -227,6 +229,198 @@ namespace {
         const std::size_t quiet = 128 * 6 + tail;
         for (std::size_t m = quiet; m < out.size(); ++m) {
             ASSERT_EQ(out[m], sample{0}) << m;
+        }
+    }
+
+    // ---- the fixed-point profiles (D38, D47) ----
+
+    /// Full-scale noise in a fixed format's raw integers.
+    template <typename I>
+    std::vector<I> fixed_noise(std::size_t n, std::uint32_t seed) {
+        std::vector<I> x(n);
+        std::uint32_t  s = seed;
+        for (I& v : x) {
+            s ^= s << 13u;
+            s ^= s >> 17u;
+            s ^= s << 5u;
+            v = static_cast<I>(static_cast<std::int32_t>(sizeof(I) == 2u ? (s >> 16u) - 32768u : s - 2147483648u));
+        }
+        return x;
+    }
+
+    /// x w rounded once, half up, in the format: the card's product, written out.
+    template <typename I>
+    I rounded_product(I x, I w) {
+        const int          f    = sizeof(I) == 2u ? 15 : 31;
+        const std::int64_t half = sizeof(I) == 2u ? 16384 : 1073741824;
+        return static_cast<I>(catenae::detail::shift_right(std::int64_t{x} * std::int64_t{w} + half, f));
+    }
+
+    /// The forward of each hop's window in a fixed format, written out.
+    template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
+    std::vector<catenae::complex<catenae::storage_t<S>>>
+    expected_fixed_frames(const std::vector<catenae::storage_t<S>>& x, const catenae::window_design<S, N>& w) {
+        using I                                                  = catenae::storage_t<S>;
+        constexpr std::size_t                             bins   = N / 2 + 1;
+        const std::size_t                                 frames = x.size() / Ch;
+        std::vector<catenae::complex<I>>                  out;
+        std::array<catenae::complex<I>, bins>             f{};
+        std::array<catenae::complex<std::int32_t>, N / 2> scratch{};
+        for (std::size_t end = Hop; end <= frames; end += Hop) {
+            for (std::size_t c = 0; c < Ch; ++c) {
+                const auto at = [&](std::size_t n) {
+                    const auto i = static_cast<std::ptrdiff_t>(end) - static_cast<std::ptrdiff_t>(N)
+                                   + static_cast<std::ptrdiff_t>(n);
+                    return i < 0 ? I{0} : x[std::size_t(i) * Ch + c];
+                };
+                for (std::size_t n = 0; n < N / 2; ++n) {
+                    f[n] = {rounded_product(at(2 * n), w[2 * n]), rounded_product(at(2 * n + 1), w[2 * n + 1])};
+                }
+                f[N / 2] = {I{0}, I{0}};
+                if constexpr (std::is_same<S, catenae::q15>::value) {
+                    catenae::fft_plan<S>::template of<N>().forward(f, scratch);
+                }
+                else {
+                    catenae::fft_plan<S>::template of<N>().forward(f);
+                }
+                out.insert(out.end(), f.begin(), f.end());
+            }
+        }
+        return out;
+    }
+
+    template <typename S>
+    void expect_fixed_frames() {
+        constexpr std::size_t n  = 64;
+        constexpr std::size_t hp = 16;
+        constexpr std::size_t ch = 2;
+        using stage_t            = catenae::basic_stft<S, n, hp, ch>;
+        const stage_t stage{catenae::window::hann};
+        const auto    in       = fixed_noise<catenae::storage_t<S>>(ch * (hp * 23 + 5), 3);
+        const auto    expected = expected_fixed_frames<S, n, hp, ch>(in, stage.window());
+        for (const std::size_t largest : {std::size_t{0}, std::size_t{1}, std::size_t{7}, hp, 3 * hp}) {
+            const auto got = run_chunked(stage, in, largest, 9);
+            ASSERT_EQ(got.size(), expected.size()) << largest;
+            EXPECT_EQ(std::memcmp(got.data(), expected.data(), got.size() * sizeof(got[0])), 0) << largest;
+        }
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 400));
+        EXPECT_TRUE(catenae_test::counts_are_exact(stage, 400));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 400));
+    }
+
+    // Verifies CAT-STFT-001, CAT-STFT-005: in q15 and q31 each frame is the forward of its window's
+    // samples times w, each product rounded once, bit for bit in any chunking.
+    TEST(stft_fixed, FramesAreTheWindowsForward) {
+        expect_fixed_frames<catenae::q15>();
+        expect_fixed_frames<catenae::q31>();
+        // q15's forward has its scratch in the stage's workspace; q31 transforms in place.
+        static_assert(sizeof(catenae::stft_q15<512, 128, 1>::workspace) == 256 * 8, "N/2 complex<int32_t>");
+        static_assert(std::is_same<catenae::stft_q31<512, 128, 1>::workspace, catenae::no_workspace>::value, "");
+    }
+
+    // Verifies CAT-STFT-002, CAT-STFT-005: istft in q31 is bit for bit in any chunking.
+    TEST(stft_fixed, Q31SamplesAreBitExactInAnyChunking) {
+        constexpr std::size_t                       n  = 64;
+        constexpr std::size_t                       hp = 16;
+        const catenae::istft_q31<n, hp, 2>          stage{catenae::window::hann};
+        std::vector<catenae::complex<std::int32_t>> in(2 * (n / 2 + 1) * 19);
+        const auto                                  raw = fixed_noise<std::int32_t>(2 * in.size(), 5);
+        std::memcpy(in.data(), raw.data(), raw.size() * sizeof(raw[0]));
+        const auto whole = run_chunked(stage, in, 0, 0);
+        for (const std::size_t largest : {std::size_t{1}, std::size_t{4}}) {
+            const auto got = run_chunked(stage, in, largest, 11);
+            ASSERT_EQ(got.size(), whole.size()) << largest;
+            EXPECT_EQ(std::memcmp(got.data(), whole.data(), got.size() * sizeof(got[0])), 0) << largest;
+        }
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 200));
+        EXPECT_TRUE(catenae_test::counts_are_exact(stage, 200));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 200));
+        static_assert(catenae::istft_q31<512, 128, 1>::guard_bits == 2
+                          && catenae::istft_q31<512, 256, 1>::guard_bits == 1,
+                      "log2(N / Hop) guard bits");
+    }
+
+    /// The rms of y[m] - x[m - delay] of a q31 pair over full-scale noise, in dBFS, past its first
+    /// frame of output; and the largest, in LSB.
+    struct fixed_floor {
+        double dbfs;
+        double max_lsb;
+    };
+
+    template <std::size_t N, std::size_t Hop>
+    fixed_floor q31_pair_floor(const catenae::window_design<catenae::q31, N>& w) {
+        const auto        pair  = catenae::stft_q31<N, Hop, 1>{w} | catenae::istft_q31<N, Hop, 1>{w};
+        const std::size_t delay = N - Hop;
+        const auto        in    = fixed_noise<std::int32_t>(N * 8 + delay, 29);
+        const auto        out   = run_chunked(pair, in, 0, 0);
+        double            sum   = 0.0;
+        double            worst = 0.0;
+        for (std::size_t m = N + delay; m < out.size(); ++m) {
+            const double d = static_cast<double>(out[m]) - static_cast<double>(in[m - delay]);
+            sum += d * d;
+            worst = std::fmax(worst, std::fabs(d));
+        }
+        const double count = static_cast<double>(out.size() - N - delay);
+        return {10.0 * std::log10(sum / count) - 20.0 * std::log10(2147483648.0), worst};
+    }
+
+    template <std::size_t N, std::size_t Hop>
+    void expect_q31_floor(double bound) {
+        using d             = catenae::window_design<catenae::q31, N>;
+        const char* names[] = {"hann", "sqrt-hann", "hamming", "blackman", "blackman-harris", "kaiser 8.6"};
+        std::array<std::int32_t, N / 2 + 1> table{};
+        const d                             windows[] = {d(catenae::window::hann),
+                                                         d(catenae::window::sqrt_hann),
+                                                         d(catenae::window::hamming),
+                                                         d(catenae::window::blackman),
+                                                         d(catenae::window::blackman_harris),
+                                                         *d::make(catenae::window::kaiser{8.6}, catenae::span<std::int32_t, N / 2 + 1>(table))};
+        for (std::size_t i = 0; i < 6; ++i) {
+            const fixed_floor f = q31_pair_floor<N, Hop>(windows[i]);
+            std::printf("[ floor ] q31 stft | istft N=%u Hop=%u %s %.1f dBFS rms, %.0f LSB at most\n",
+                        static_cast<unsigned>(N), static_cast<unsigned>(Hop), names[i], f.dbfs, f.max_lsb);
+            EXPECT_LT(f.dbfs, bound) << names[i] << " " << N << "/" << Hop;
+        }
+    }
+
+    // Verifies CAT-STFT-003, CAT-STFT-005: the q31 pair reproduces its input N - Hop frames later
+    // within its floor per length, every window and hop alike.
+    TEST(stft_fixed, Q31PairFloorPerLength) {
+        // x86-64 measures -163.2 to -168.5, -156.2 to -159.3, -147.7 to -153.1, -153.2 to -156.0,
+        // -156.1 to -158.9, -150.5 to -153.0 and -144.4 to -147.2 dBFS over the six windows: the
+        // bounds are each geometry's worst less 6 dB, twice its noise amplitude. Integer
+        // arithmetic, so every target measures the same.
+        expect_q31_floor<16, 8>(-157.0);
+        expect_q31_floor<256, 64>(-150.0);
+        expect_q31_floor<512, 256>(-141.5);
+        expect_q31_floor<512, 128>(-147.0);
+        expect_q31_floor<512, 64>(-150.0);
+        expect_q31_floor<1024, 256>(-144.5);
+        expect_q31_floor<4096, 1024>(-138.0);
+    }
+
+    // Verifies CAT-STFT-005 (the card's limit): a phase whose sum of squared windows is below
+    // 2^(g - 31), which only a caller's table can make, is not reconstructed: its samples come out
+    // zero, or at full scale where the overlap-add holds anything.
+    TEST(stft_fixed, Q31PhaseOfTinyWindowsSaturatesOrVanishes) {
+        using d = catenae::window_design<catenae::q31, 16>;
+        constexpr std::array<std::int32_t, 9> half{0,       1,       1 << 30, 1 << 30,   32768,
+                                                   1 << 30, 1 << 30, 1 << 30, 2147483647};
+        const d                               w = d::from_table(catenae::table_view<std::int32_t, 9>(half));
+        // Hop 8: phase 4 holds w[4] and w[12], both 32768 = 2^-16; the sum of squares 2^-31 is below
+        // 2^(1 - 31).
+        const auto pair = catenae::stft_q31<16, 8, 1>{w} | catenae::istft_q31<16, 8, 1>{w};
+        const auto in   = fixed_noise<std::int32_t>(16 * 20, 31);
+        const auto out  = run_chunked(pair, in, 0, 0);
+        for (std::size_t m = 8 + 8 + 4; m < out.size(); m += 8) { // phase 4, past the first frame
+            const std::int32_t y = out[m];
+            EXPECT_TRUE(y == 0 || y == 2147483647 || y == -2147483647) << m << ": " << y;
+            EXPECT_GT(std::abs(static_cast<double>(in[m - 8])), 65536.0) << "the input there is not silence";
+        }
+        // Its neighbours, whose windows are 2^-1, reconstruct.
+        for (std::size_t m = 8 + 8 + 3; m < out.size(); m += 8) {
+            EXPECT_LT(std::abs(static_cast<double>(out[m]) - static_cast<double>(in[m - 8])), 64.0) << m;
         }
     }
 

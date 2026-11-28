@@ -20,20 +20,30 @@
 /// | Pair       | `stft | istft` is 1:1, its input group Hop, and its output the input N -     |
 /// |            | Hop frames later: for noise within [-1, 1], at most 4.2e-7 apart in float and |
 /// |            | 8.9e-16 in double over every window at 512 by hops of 256, 128 and 64 and   |
-/// |            | 4096 by 1024 (the battery pins 6e-7 and 1.2e-15)                             |
+/// |            | 4096 by 1024 (the battery pins 6e-7 and 1.2e-15); in q31 within the floor   |
+/// |            | per length the battery states in dBFS                                        |
 /// | Ratio      | `stft`: 1/Hop, input group Hop, up to (Hop - 1) / Hop of a frame behind, a  |
 /// |            | frame at a time; `istft`: Hop/1, frame by frame, Hop frames at a time        |
 /// | Configured | a `window_design<S, N>`, which views its table, so both hold a view (D54);  |
 /// |            | `stft{window::hann}` takes a named window's constant                        |
 /// | State      | `stft`: per channel the window's samples and the hop's count, at rest all   |
 /// |            | zero; `istft`: per channel the overlap-add, and the Hop divisors, scaled by |
-/// |            | 2/N, that its `reset` computes in S from the window                         |
-/// | Workspace  | `stft`: none, each channel transformed in its own place in the output;      |
-/// |            | `istft`: one frame of N/2 + 1 bins                                           |
+/// |            | 2/N, that its `reset` computes in S from the window (q31: each a mantissa    |
+/// |            | and a shift, in integer arithmetic)                                         |
+/// | Workspace  | `stft`: none, each channel transformed in its own place in the output (q15: |
+/// |            | the forward's scratch, N/2 complex<int32_t>); `istft`: one frame of N/2 + 1  |
+/// |            | bins                                                                        |
 /// | Tail       | `stft` N - 1 frames, `istft` N/Hop - 1 frames; exact, no residue: zeros in   |
 /// |            | transform to zeros                                                           |
-/// | Formats    | float and double; q31 declares its contract, and fixed-point spectra arrive |
-/// |            | at C6 (D38, D47)                                                             |
+/// | Formats    | float, double, q31; q15 `stft` only: a Q15 spectrum is for analysis (D38)   |
+/// | Fixed point| a sample times its window, one rounding half up; the spectrum is the FFT's, |
+/// |            | x 2^-log2 N in Q0.15 and x 2^-(log2 N + 1) in Q0.31. `istft` in q31 runs the |
+/// |            | block-floating inverse and applies its exponent e as a shift of the product |
+/// |            | with the window before the overlap-add, one rounding half up, held in        |
+/// |            | Q(g).(31 - g), g = log2(N / Hop) guard bits for the N / Hop frames' sum, and |
+/// |            | saturating; each sample times its divisor, one rounding, saturating. A phase |
+/// |            | whose sum of squared windows is below 2^(g - 31) (only a caller's table can  |
+/// |            | make one) is not reconstructed: its samples come out zero, or at full scale |
 /// | Contraction| pinned at contraction off: the transforms are the core's, and the windowing |
 /// |            | and overlap-add are header templates under the caller's flags               |
 /// | Rationale  | D24, D25, D35, D37, D38, D47, D49, D54, PLAN.md 5.2, 9.5                    |
@@ -46,8 +56,12 @@
 /// for any chunking, exact latency 0.
 /// @req{CAT-STFT-003} `stft | istft` reproduces its input N - Hop frames later within the floor its
 /// battery states, for every window and both formats, and its tails are exact with no residue.
-/// @req{CAT-STFT-004} A geometry whose hop does not divide N, or is above N/2, does not compile;
-/// in q31 the contract is instantiated and a run does not compile until C6 (D47).
+/// @req{CAT-STFT-004} A geometry whose hop does not divide N, or is above N/2, does not compile,
+/// and neither does an `istft` in q15 (D38).
+/// @req{CAT-STFT-005} In q15 and q31, `stft` writes each frame's forward of its window's samples
+/// times the window, each product rounded once; `istft` in q31 writes the overlap-add of each
+/// block-floating inverse, shifted by its exponent before the sum and divided by the sum of
+/// squared windows, bit for bit for any chunking and within the floor its battery states.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_STFT_H
 #define CATENAE_STFT_H
@@ -56,16 +70,19 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <type_traits>
 
 #include "catenae/chain.h" // so that a | b composes what this header declares
 #include "catenae/check.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/shift.h"
 #include "catenae/fft.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
+#include "catenae/sample_traits.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
 #include "catenae/table_view.h"
@@ -78,6 +95,86 @@ namespace catenae {
             template <std::size_t N, std::size_t Hop>
             constexpr bool stft_geometry() noexcept {
                 return fft_has_tables(N) && N >= window_min_size && Hop >= 1 && N % Hop == 0 && 2 * Hop <= N;
+            }
+
+            /// log2 of a power of two.
+            constexpr int stft_log2(std::size_t n) noexcept {
+                int l = 0;
+                while ((std::size_t{1} << static_cast<unsigned>(l)) < n) {
+                    ++l;
+                }
+                return l;
+            }
+
+            /// A sample times a window value: in float and double the product; in Q0.15 and Q0.31
+            /// the exact product rounded once, half up (a window value is from 0 to the largest, so
+            /// nothing saturates).
+            template <typename T>
+            constexpr T window_product(T x, T w) noexcept {
+                if constexpr (std::is_floating_point<T>::value) {
+                    return x * w;
+                }
+                else {
+                    constexpr int          f    = sizeof(T) == 2u ? 15 : 31;
+                    constexpr std::int64_t half = sizeof(T) == 2u ? 16384 : 1073741824;
+                    return narrow<T>(
+                        shift_right(static_cast<std::int64_t>(x) * static_cast<std::int64_t>(w) + half, f));
+                }
+            }
+
+            /// x 2^-k rounded half up and saturated to int32: k from 0 to 62.
+            constexpr std::int32_t stft_shr_sat(std::int64_t x, int k) noexcept {
+                if (k == 0) {
+                    return clamp_sat<std::int32_t>(x);
+                }
+                const std::int64_t r = shift_left(std::int64_t{1}, k - 1);
+                // x + r cannot overflow: |x| is below 2^62 wherever this is called.
+                return clamp_sat<std::int32_t>(shift_right(x + r, k));
+            }
+
+            /// q15's forward needs its scratch; the other formats' none.
+            template <typename S, std::size_t N>
+            struct stft_workspace {
+                using type = no_workspace;
+            };
+            /// q15's: the forward's scratch, its block widened to Q2.29.
+            template <std::size_t N>
+            struct stft_scratch {
+                std::array<complex<std::int32_t>, N / 2> scratch; ///< fft_scratch_size<q15>(N)
+            };
+            template <std::size_t N>
+            struct stft_workspace<q15, N> {
+                using type = stft_scratch<N>;
+            };
+
+            /// The reciprocal of a phase's sum of squared q31 windows, scaled for an overlap-add
+            /// in Q(g).(31 - g): the out = (sum x mantissa) 2^-shift that is sum 2^g / sum w^2.
+            struct istft_divisor {
+                std::int32_t mantissa;
+                std::int32_t shift;
+            };
+            /// From s, the sum of each square in Q0.62 times 2^-g, rounded: at most 2^62.
+            constexpr istft_divisor istft_divisor_of(std::uint64_t s) noexcept {
+                if (s == 0u) {
+                    return {std::numeric_limits<std::int32_t>::max(), 0}; // only a zero window: saturates
+                }
+                int l = 63;
+                while ((s >> static_cast<unsigned>(l)) == 0u) {
+                    --l;
+                }
+                // t is s normalized to [2^31, 2^32); 2^62 / t is in (2^30, 2^31].
+                const std::uint64_t t =
+                    l >= 31 ? s >> static_cast<unsigned>(l - 31) : s << static_cast<unsigned>(31 - l);
+                std::uint64_t m = ((std::uint64_t{1} << 62u) + t / 2u) / t;
+                int           k = l - 31;
+                if (m == (std::uint64_t{1} << 31u)) {
+                    m = std::uint64_t{1} << 30u;
+                    k -= 1;
+                }
+                if (k < 0) {
+                    return {std::numeric_limits<std::int32_t>::max(), 0}; // a gain of 2^31 or more: saturates
+                }
+                return {static_cast<std::int32_t>(m), k};
             }
         } // namespace detail
 
@@ -118,7 +215,8 @@ namespace catenae {
                 std::array<value_type, Ch * N> history; ///< each channel's window, oldest first
                 std::uint32_t                  count;   ///< the hop's frames so far, below Hop
             };
-            using workspace = no_workspace; ///< each channel transforms in its place in the output
+            /// Each channel transforms in its place in the output; q15's forward has its scratch.
+            using workspace = typename detail::stft_workspace<S, N>::type;
 
             /// An STFT windowing with `window`.
             explicit constexpr basic_stft(const window_type& window) noexcept
@@ -132,9 +230,8 @@ namespace catenae {
             constexpr const window_type& window() const noexcept { return m_window; }
 
             /// The frames into the hop; each hop, when its last frame arrives, a spectrum frame.
-            std::size_t run(state& st, workspace&, span<const value_type> in, span<complex_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: fixed-point spectra arrive with their profile at C6 (D38, D47)");
+            std::size_t run(state& st, workspace& ws, span<const value_type> in,
+                            span<complex_type> out) const noexcept {
                 const std::size_t frames = in.size() / Ch;
                 if constexpr (detail::k_audit_level) {
                     detail::check_audit(st.count < Hop, check::invariant);
@@ -155,7 +252,7 @@ namespace catenae {
                     left -= take;
                     count += take;
                     if (count == Hop) {
-                        frame(st, out.data() + written * Ch * bins);
+                        frame(st, ws, out.data() + written * Ch * bins);
                         ++written;
                         count = 0;
                     }
@@ -190,7 +287,7 @@ namespace catenae {
           private:
             /// Every channel's window, times w, through the forward into its place in `to`; then
             /// the window moves on by a hop.
-            void frame(state& st, complex_type* to) const noexcept {
+            void frame(state& st, workspace& ws, complex_type* to) const noexcept {
                 constexpr auto        plan    = fft_plan<S>::template of<N>();
                 constexpr std::size_t quarter = N / 4;
                 const auto&           w       = m_window.half();
@@ -198,12 +295,20 @@ namespace catenae {
                     value_type* const   h = st.history.data() + c * N;
                     complex_type* const f = to + c * bins;
                     for (std::size_t n = 0; n < quarter; ++n) { // {x[2n], x[2n + 1]}: the half before N/2
-                        f[n] = complex_type{h[2 * n] * w[2 * n], h[2 * n + 1] * w[2 * n + 1]};
+                        f[n] = complex_type{detail::window_product(h[2 * n], w[2 * n]),
+                                            detail::window_product(h[2 * n + 1], w[2 * n + 1])};
                     }
                     for (std::size_t n = quarter; n < N / 2; ++n) { // and after it, w mirrored
-                        f[n] = complex_type{h[2 * n] * w[N - 2 * n], h[2 * n + 1] * w[N - 2 * n - 1]};
+                        f[n] = complex_type{detail::window_product(h[2 * n], w[N - 2 * n]),
+                                            detail::window_product(h[2 * n + 1], w[N - 2 * n - 1])};
                     }
-                    plan.forward(span<complex_type, bins>(f, bins));
+                    if constexpr (std::is_same<S, q15>::value) {
+                        plan.forward(span<complex_type, bins>(f, bins), span<complex<std::int32_t>, N / 2>(ws.scratch));
+                    }
+                    else {
+                        static_cast<void>(ws);
+                        plan.forward(span<complex_type, bins>(f, bins));
+                    }
                     std::copy(h + Hop, h + N, h);
                 }
             }
@@ -216,6 +321,8 @@ namespace catenae {
         template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
         class basic_istft {
             static_assert(Ch >= 1, "catenae: an inverse STFT has at least one channel");
+            static_assert(!std::is_same<S, q15>::value,
+                          "catenae: a q15 spectrum is for analysis only: there is no istft in q15 (D38)");
             static_assert(
                 detail::stft_geometry<N, Hop>(),
                 "catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it and at most "
@@ -241,10 +348,14 @@ namespace catenae {
             static constexpr bool        has_exact_latency = true;                       ///< every frequency alike
             static constexpr ratio       exact_latency{0, 1}; ///< a frame's first Hop samples, when it arrives
 
+            /// The overlap-add's guard bits in q31: log2(N / Hop), for the sum of N / Hop frames.
+            static constexpr int guard_bits = detail::stft_log2(N / Hop);
+
             /// What one instance remembers.
             struct state {
-                std::array<value_type, Ch * N> sum;   ///< each channel's overlap-add, its next N samples
-                std::array<value_type, Hop>    scale; ///< 2/N over each phase's sum of squared windows
+                std::array<value_type, Ch * N> sum; ///< each channel's overlap-add (q31: in Q(g).(31 - g))
+                std::array<value_type, Hop> scale;  ///< 2/N over each phase's sum of squared windows (q31: a mantissa)
+                std::array<std::int32_t, format_traits<S>::is_fixed_point ? Hop : 0> shift; ///< q31: each one's shift
             };
             /// What a call needs: one channel's frame at a time.
             struct workspace {
@@ -262,25 +373,35 @@ namespace catenae {
             /// The window.
             constexpr const window_type& window() const noexcept { return m_window; }
 
-            /// Silence in the overlap-add, and each phase's divisor from the window, in S.
+            /// Silence in the overlap-add, and each phase's divisor from the window, in S: in q31 a
+            /// mantissa and a shift from the exact squares, in integer arithmetic.
             void reset(state& st) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: fixed-point spectra arrive with their profile at C6 (D38, D47)");
                 st.sum = {};
                 for (std::size_t r = 0; r < Hop; ++r) {
-                    value_type squares = value_type{0};
-                    for (std::size_t n = r; n < N; n += Hop) {
-                        squares += m_window[n] * m_window[n];
+                    if constexpr (format_traits<S>::is_fixed_point) {
+                        std::uint64_t squares = 0u; // each Q0.62 square times 2^-g, rounded: at most 2^62
+                        for (std::size_t n = r; n < N; n += Hop) {
+                            const auto w = static_cast<std::uint64_t>(m_window[n]);
+                            squares += (w * w + (std::uint64_t{1} << static_cast<unsigned>(guard_bits - 1)))
+                                       >> static_cast<unsigned>(guard_bits);
+                        }
+                        const detail::istft_divisor d = detail::istft_divisor_of(squares);
+                        st.scale[r]                   = d.mantissa;
+                        st.shift[r]                   = d.shift;
                     }
-                    st.scale[r] = (value_type{2} / static_cast<value_type>(N)) / squares;
+                    else {
+                        value_type squares = value_type{0};
+                        for (std::size_t n = r; n < N; n += Hop) {
+                            squares += m_window[n] * m_window[n];
+                        }
+                        st.scale[r] = (value_type{2} / static_cast<value_type>(N)) / squares;
+                    }
                 }
             }
 
             /// Each frame's Hop samples per channel, interleaved.
             std::size_t run(state& st, workspace& ws, span<const complex_type> in,
                             span<value_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: fixed-point spectra arrive with their profile at C6 (D38, D47)");
                 const std::size_t frames = in.size() / (Ch * bins);
                 if constexpr (detail::k_audit_level) {
                     detail::check_audit(out.size() >= frames * Hop * Ch, check::index_out_of_range);
@@ -309,6 +430,14 @@ namespace catenae {
             float flush_residue() const noexcept { return 0.0f; }
 
           private:
+            /// q31: the sum and one term, the inverse's sample x times w shifted by s rounded
+            /// half up, saturated.
+            static std::int32_t add_term(std::int32_t sum, std::int32_t x, std::int32_t w, int s) noexcept {
+                const std::int32_t t =
+                    detail::stft_shr_sat(static_cast<std::int64_t>(x) * static_cast<std::int64_t>(w), s);
+                return detail::clamp_sat<std::int32_t>(static_cast<std::int64_t>(sum) + static_cast<std::int64_t>(t));
+            }
+
             /// One frame: per channel its inverse times w into the overlap-add, its first Hop
             /// samples out, divided; then the overlap-add moves on by a hop.
             void frame(state& st, workspace& ws, const complex_type* bins_in, value_type* to) const noexcept {
@@ -317,19 +446,39 @@ namespace catenae {
                 const auto&         w    = m_window.half();
                 for (std::size_t c = 0; c < Ch; ++c) {
                     std::copy(bins_in + c * bins, bins_in + (c + 1) * bins, f);
-                    const int e = plan.inverse(ws.frame); // 2/N, so 2^-e, is in the divisor
-                    detail::check_audit(e == 1, check::invariant);
+                    const int         e = plan.inverse(ws.frame);
                     value_type* const a = st.sum.data() + c * N;
-                    for (std::size_t n = 0; n < N / 4; ++n) {
-                        a[2 * n] += f[n].re * w[2 * n];
-                        a[2 * n + 1] += f[n].im * w[2 * n + 1];
+                    if constexpr (format_traits<S>::is_fixed_point) {
+                        // The inverse times 2^(e + 1) is the windowed frame (the forward's 2^-(log2 N
+                        // + 1) against the sum's N): the product with w, Q0.62, shifted to the
+                        // overlap-add's Q(g).(31 - g) in one rounding.
+                        const int s = 30 + guard_bits - e;
+                        for (std::size_t n = 0; n < N / 4; ++n) {
+                            a[2 * n]     = add_term(a[2 * n], f[n].re, w[2 * n], s);
+                            a[2 * n + 1] = add_term(a[2 * n + 1], f[n].im, w[2 * n + 1], s);
+                        }
+                        for (std::size_t n = N / 4; n < N / 2; ++n) {
+                            a[2 * n]     = add_term(a[2 * n], f[n].re, w[N - 2 * n], s);
+                            a[2 * n + 1] = add_term(a[2 * n + 1], f[n].im, w[N - 2 * n - 1], s);
+                        }
+                        for (std::size_t i = 0; i < Hop; ++i) {
+                            to[i * Ch + c] = detail::stft_shr_sat(
+                                static_cast<std::int64_t>(a[i]) * static_cast<std::int64_t>(st.scale[i]), st.shift[i]);
+                        }
                     }
-                    for (std::size_t n = N / 4; n < N / 2; ++n) {
-                        a[2 * n] += f[n].re * w[N - 2 * n];
-                        a[2 * n + 1] += f[n].im * w[N - 2 * n - 1];
-                    }
-                    for (std::size_t i = 0; i < Hop; ++i) {
-                        to[i * Ch + c] = a[i] * st.scale[i];
+                    else {
+                        detail::check_audit(e == 1, check::invariant); // 2/N, so 2^-e, is in the divisor
+                        for (std::size_t n = 0; n < N / 4; ++n) {
+                            a[2 * n] += f[n].re * w[2 * n];
+                            a[2 * n + 1] += f[n].im * w[2 * n + 1];
+                        }
+                        for (std::size_t n = N / 4; n < N / 2; ++n) {
+                            a[2 * n] += f[n].re * w[N - 2 * n];
+                            a[2 * n + 1] += f[n].im * w[N - 2 * n - 1];
+                        }
+                        for (std::size_t i = 0; i < Hop; ++i) {
+                            to[i * Ch + c] = a[i] * st.scale[i];
+                        }
                     }
                     std::copy(a + Hop, a + N, a);
                     std::fill(a + N - Hop, a + N, value_type{0});
@@ -344,13 +493,15 @@ namespace catenae {
         template <std::size_t N, std::size_t Hop, std::size_t Ch>
         using stft_f64 = basic_stft<double, N, Hop, Ch>; ///< in double
         template <std::size_t N, std::size_t Hop, std::size_t Ch>
-        using stft_q31 = basic_stft<q31, N, Hop, Ch>; ///< in Q31: the contract now, the arithmetic at C6
+        using stft_q15 = basic_stft<q15, N, Hop, Ch>; ///< in Q15: analysis only (D38)
+        template <std::size_t N, std::size_t Hop, std::size_t Ch>
+        using stft_q31 = basic_stft<q31, N, Hop, Ch>; ///< in Q31
         template <std::size_t N, std::size_t Hop, std::size_t Ch>
         using istft = basic_istft<float, N, Hop, Ch>; ///< in float (D24)
         template <std::size_t N, std::size_t Hop, std::size_t Ch>
         using istft_f64 = basic_istft<double, N, Hop, Ch>; ///< in double
         template <std::size_t N, std::size_t Hop, std::size_t Ch>
-        using istft_q31 = basic_istft<q31, N, Hop, Ch>; ///< in Q31: the contract now, the arithmetic at C6
+        using istft_q31 = basic_istft<q31, N, Hop, Ch>; ///< in Q31, over the block-floating inverse
 
         template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
         struct is_stage<basic_stft<S, N, Hop, Ch>> : std::true_type {};

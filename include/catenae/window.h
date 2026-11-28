@@ -19,11 +19,15 @@
 /// |             | the same bits on every target, from a table or from `make()`. Kaiser's I0 is |
 /// |             | its power series in double (the FIR designer's), and its argument a square  |
 /// |             | root: IEEE arithmetic only                                                  |
+/// | Fixed point | q15 in Q0.15, q31 in Q0.31: the double rounded half away from zero, 1.0 held |
+/// |             | at the largest value (32767, 2^31 - 1), and a value past w[0] below one LSB  |
+/// |             | held at one LSB (Hann's first 10 at 8192 in Q15, a large beta's tails), so a |
+/// |             | made window is one `from_table` takes                                        |
 /// | Constants   | `window::hann`, `sqrt_hann`, `hamming`, `blackman`, `blackman_harris` name a |
 /// |             | table of the core, `window_tables<S, Shape, N>`, at each power of two N from |
 /// |             | 16 to 8192 (`window_max_table_size`): constant, one section per table, so an |
 /// |             | image linked with section garbage collection (`--gc-sections`, as every     |
-/// |             | bare-metal leg is) keeps only those it names; without, all 100: 491,640 B    |
+/// |             | bare-metal leg is) keeps only those it names; without, all 200: 737,460 B    |
 /// | Make        | `make(shape, table)` builds a named window at any FFT length into the       |
 /// |             | caller's N/2 + 1 values, the constants' bits; `make(window::kaiser{beta},     |
 /// |             | table)` a Kaiser                                                            |
@@ -33,19 +37,19 @@
 /// |             | reaches `check::table_rejected`                                            |
 /// | Rejects     | `make`: `status::invalid_argument` for a beta that is NaN, infinite or       |
 /// |             | negative; `status::out_of_range` for a beta above 50                        |
-/// | Formats     | float and double; q31 declares its contract, its windows arriving with the  |
-/// |             | fixed-point spectra at C6 (D38, D47)                                        |
+/// | Formats     | float, double, q15 and q31 (D38, D47)                                        |
 /// | Rationale   | D12, D24, D37, D38, D47, D54                                                |
 ///
 /// @req{CAT-WINDOW-001} Each named window, from its table or from `make()`, is its formula at
 /// every n from 0 to N/2, within the rounding to S of a double computed from exact cosines, and
-/// the table's bits are `make()`'s; Kaiser's is its formula within float's or double's rounding.
+/// the table's bits are `make()`'s; Kaiser's is its formula within float's or double's rounding,
+/// and in q15 and q31 within half an LSB, 1.0 held at the largest value and a value past w[0]
+/// below one LSB held at one.
 /// @req{CAT-WINDOW-002} `make()` rejects what its card names with the status it names, and
 /// `from_table` accepts a window of finite values positive past n = 0 and refuses any other: in
 /// a constant it does not compile, at run time `check::table_rejected`.
-/// @req{CAT-WINDOW-003} A named window has a constant only at a power of two from 16 to 8192;
-/// another length does not compile. In q31 the contract is instantiated and a window does not
-/// compile until C6 (D47).
+/// @req{CAT-WINDOW-003} A named window has a constant only at a power of two from 16 to 8192, in
+/// float, double, q15 and q31; another length does not compile.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_WINDOW_H
 #define CATENAE_WINDOW_H
@@ -109,8 +113,9 @@ namespace catenae {
         /// The constant half of a named window, N/2 + 1 values, from the compiled core.
         template <typename S, window_shape Shape, std::size_t N>
         struct window_tables {
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value,
-                          "catenae: a window's constant is float or double; fixed-point windows arrive at C6 (D47)");
+            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                              || std::is_same<S, q31>::value,
+                          "catenae: a window's constant is float, double, q15 or q31");
             static_assert(window_has_table(N),
                           "catenae: a named window's constant is a power of two from 16 to 8192; make() builds "
                           "another");
@@ -140,6 +145,8 @@ namespace catenae {
     CATENAE_WINDOW_EXTERN_SHAPES(S, 8192)
         CATENAE_WINDOW_EXTERN_LENGTHS(float)
         CATENAE_WINDOW_EXTERN_LENGTHS(double)
+        CATENAE_WINDOW_EXTERN_LENGTHS(q15)
+        CATENAE_WINDOW_EXTERN_LENGTHS(q31)
 #undef CATENAE_WINDOW_EXTERN_LENGTHS
 #undef CATENAE_WINDOW_EXTERN_SHAPES
 
@@ -151,10 +158,18 @@ namespace catenae {
             void fill_window(window_shape shape, std::size_t n, span<float> half) noexcept;
             /// A named window's w[0] to w[n/2].
             void fill_window(window_shape shape, std::size_t n, span<double> half) noexcept;
+            /// A named window's w[0] to w[n/2] in Q0.15.
+            void fill_window(window_shape shape, std::size_t n, span<std::int16_t> half) noexcept;
+            /// A named window's w[0] to w[n/2] in Q0.31.
+            void fill_window(window_shape shape, std::size_t n, span<std::int32_t> half) noexcept;
             /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50.
             void fill_kaiser(double beta, std::size_t n, span<float> half) noexcept;
             /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50.
             void fill_kaiser(double beta, std::size_t n, span<double> half) noexcept;
+            /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50, in Q0.15.
+            void fill_kaiser(double beta, std::size_t n, span<std::int16_t> half) noexcept;
+            /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50, in Q0.31.
+            void fill_kaiser(double beta, std::size_t n, span<std::int32_t> half) noexcept;
 
             /// Whether a window's half is one `from_table` takes: finite, w[0] not negative and
             /// every other value above 0 (false for a NaN).
@@ -181,9 +196,9 @@ namespace catenae {
         /// window's constant, `make()` or a checked table.
         template <typename S, std::size_t N>
         class window_design {
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value
+            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
                               || std::is_same<S, q31>::value,
-                          "catenae: a window is float, double or q31");
+                          "catenae: a window is float, double, q15 or q31");
             static_assert(fft_has_tables(N) && N >= window_min_size,
                           "catenae: a window's length is a power of two from 16 to 65536, an FFT's with tables");
 
@@ -201,8 +216,6 @@ namespace catenae {
             /// A named window at any length into the caller's table: the constant's bits.
             /// Outside the audio path.
             static window_design make(window_shape shape, span<value_type, half_size> table) noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: fixed-point windows arrive with the fixed-point spectra at C6 (D47)");
                 detail::fill_window(shape, N, span<value_type>(table));
                 return window_design(table_type(table));
             }
@@ -210,8 +223,6 @@ namespace catenae {
             /// Kaiser's window into the caller's table (the card's statuses). Outside the audio path.
             static expected<window_design, status> make(window::kaiser              kaiser,
                                                         span<value_type, half_size> table) noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: fixed-point windows arrive with the fixed-point spectra at C6 (D47)");
                 const double beta = kaiser.beta;
                 if (!(beta >= 0.0 && beta <= std::numeric_limits<double>::max())) {
                     return unexpected(status::invalid_argument);
@@ -226,8 +237,6 @@ namespace catenae {
             /// A window from the caller's table of w[0] to w[N/2], checked: a table that fails does
             /// not initialise a constant; at run time it reaches the handler.
             static constexpr window_design from_table(const table_type& half) noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: fixed-point windows arrive with the fixed-point spectra at C6 (D47)");
                 detail::check_always(detail::valid_window(half), check::table_rejected);
                 return window_design(half);
             }
@@ -245,8 +254,6 @@ namespace catenae {
 
             template <window_shape Shape>
             static constexpr table_type table_of() noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: fixed-point windows arrive with the fixed-point spectra at C6 (D47)");
                 static_assert(window_has_table(N),
                               "catenae: a named window's constant is a power of two from 16 to 8192; make() builds "
                               "another");

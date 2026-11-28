@@ -10,7 +10,8 @@
 // function of its shape and length alone, and this file's constant evaluation and a run-time
 // make() write the same bits. The constants take each first-octant angle once per length from a
 // table, and make() computes each where it needs it: the same values, so the same bits, at a
-// sixth of the compile time a value-by-value evaluation took. Kaiser's window is Kaiser's
+// sixth of the compile time a value-by-value evaluation took; and each shape and length's double
+// values are evaluated once, every format's constant rounding them. Kaiser's window is Kaiser's
 // (1974), its I0 the FIR designer's.
 // Each table is constant-initialized, one section per shape, length and format, so an image
 // keeps only the tables it names.
@@ -20,10 +21,13 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 #include "bessel_i0.h"
 #include "catenae/compiler.h"
 #include "catenae/detail/convert.h"
+#include "catenae/sample_format.h"
+#include "catenae/sample_traits.h"
 #include "catenae/span.h"
 #include "fft_trig.h"
 
@@ -135,26 +139,65 @@ namespace catenae {
 
             } // namespace
 
-            /// One named window's constant: w[0] to w[N/2], rounded to T once, its angles from the
-            /// tables of its length.
+            /// A window's double value w[n] as a T: float and double round once; q15 and q31
+            /// round half away from zero to Q0.15 or Q0.31, 1.0 held at the largest value, and a
+            /// value past w[0] below one LSB held at one LSB, so every value past w[0] is above 0.
+            template <typename T>
+            constexpr T window_sample(double v, std::size_t n) noexcept {
+                if constexpr (std::is_floating_point<T>::value) {
+                    static_cast<void>(n);
+                    return static_cast<T>(v);
+                }
+                else {
+                    constexpr double scale = std::is_same<T, std::int16_t>::value ? 32768.0 : 2147483648.0;
+                    const T          q     = round_sat<T>(v * scale);
+                    return n > 0u && q < T{1} ? T{1} : q;
+                }
+            }
+
+            /// One named window's values in double: w[0] to w[N/2], its angles from the tables of
+            /// its length, evaluated once for every format.
+            template <window_shape Shape, std::size_t N>
+            constexpr std::array<double, N / 2 + 1> make_window_values() noexcept {
+                std::array<double, N / 2 + 1> t{};
+                for (std::size_t n = 0; n <= N / 2; ++n) {
+                    t[n] = window_value<tabled_octants<window_log2(N)>>(Shape, n, N);
+                }
+                return t;
+            }
+            template <window_shape Shape, std::size_t N>
+            inline constexpr std::array<double, N / 2 + 1> k_window_values = make_window_values<Shape, N>();
+
+            /// One named window's constant: its double values, each rounded to T once.
             template <typename T, window_shape Shape, std::size_t N>
             constexpr std::array<T, N / 2 + 1> make_window_table() noexcept {
                 std::array<T, N / 2 + 1> t{};
                 for (std::size_t n = 0; n <= N / 2; ++n) {
-                    t[n] = static_cast<T>(window_value<tabled_octants<window_log2(N)>>(Shape, n, N));
+                    t[n] = window_sample<T>(k_window_values<Shape, N>[n], n);
                 }
                 return t;
             }
 
-            void fill_window(window_shape shape, std::size_t n, span<float> half) noexcept {
-                for (std::size_t i = 0; i < half.size(); ++i) {
-                    half[i] = static_cast<float>(window_value<direct_octants>(shape, i, n));
+            namespace {
+                template <typename T>
+                void fill_named(window_shape shape, std::size_t n, span<T> half) noexcept {
+                    for (std::size_t i = 0; i < half.size(); ++i) {
+                        half[i] = window_sample<T>(window_value<direct_octants>(shape, i, n), i);
+                    }
                 }
+            } // namespace
+
+            void fill_window(window_shape shape, std::size_t n, span<float> half) noexcept {
+                fill_named(shape, n, half);
             }
             void fill_window(window_shape shape, std::size_t n, span<double> half) noexcept {
-                for (std::size_t i = 0; i < half.size(); ++i) {
-                    half[i] = window_value<direct_octants>(shape, i, n);
-                }
+                fill_named(shape, n, half);
+            }
+            void fill_window(window_shape shape, std::size_t n, span<std::int16_t> half) noexcept {
+                fill_named(shape, n, half);
+            }
+            void fill_window(window_shape shape, std::size_t n, span<std::int32_t> half) noexcept {
+                fill_named(shape, n, half);
             }
 
             namespace {
@@ -167,17 +210,27 @@ namespace catenae {
                 }
             } // namespace
 
-            void fill_kaiser(double beta, std::size_t n, span<float> half) noexcept {
-                const double i0_beta = bessel_i0(beta);
-                for (std::size_t i = 0; i < half.size(); ++i) {
-                    half[i] = static_cast<float>(kaiser_value(beta, i0_beta, i, n));
+            namespace {
+                template <typename T>
+                void fill_kaiser_of(double beta, std::size_t n, span<T> half) noexcept {
+                    const double i0_beta = bessel_i0(beta);
+                    for (std::size_t i = 0; i < half.size(); ++i) {
+                        half[i] = window_sample<T>(kaiser_value(beta, i0_beta, i, n), i);
+                    }
                 }
+            } // namespace
+
+            void fill_kaiser(double beta, std::size_t n, span<float> half) noexcept {
+                fill_kaiser_of(beta, n, half);
             }
             void fill_kaiser(double beta, std::size_t n, span<double> half) noexcept {
-                const double i0_beta = bessel_i0(beta);
-                for (std::size_t i = 0; i < half.size(); ++i) {
-                    half[i] = kaiser_value(beta, i0_beta, i, n);
-                }
+                fill_kaiser_of(beta, n, half);
+            }
+            void fill_kaiser(double beta, std::size_t n, span<std::int16_t> half) noexcept {
+                fill_kaiser_of(beta, n, half);
+            }
+            void fill_kaiser(double beta, std::size_t n, span<std::int32_t> half) noexcept {
+                fill_kaiser_of(beta, n, half);
             }
 
         } // namespace detail
@@ -186,7 +239,7 @@ namespace catenae {
         CATENAE_CONSTINIT const std::array<storage_t<S>, N / 2 + 1> window_tables<S, Shape, N>::values =
             detail::make_window_table<storage_t<S>, Shape, N>();
 
-        // Every shape at every length from 16 to 8192, in float and double.
+        // Every shape at every length from 16 to 8192, in float, double, q15 and q31.
 #define CATENAE_WINDOW_SHAPES(S, N)                                                                                    \
     template struct window_tables<S, window_shape::hann, N>;                                                           \
     template struct window_tables<S, window_shape::sqrt_hann, N>;                                                      \
@@ -206,6 +259,8 @@ namespace catenae {
     CATENAE_WINDOW_SHAPES(S, 8192)
         CATENAE_WINDOW_LENGTHS(float)
         CATENAE_WINDOW_LENGTHS(double)
+        CATENAE_WINDOW_LENGTHS(q15)
+        CATENAE_WINDOW_LENGTHS(q31)
 #undef CATENAE_WINDOW_LENGTHS
 #undef CATENAE_WINDOW_SHAPES
 

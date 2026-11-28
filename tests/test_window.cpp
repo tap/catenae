@@ -211,19 +211,20 @@ namespace {
     /// rule, and make()'s bits against the constant's; returns how many values were held.
     template <typename S, std::size_t N>
     std::size_t expect_fixed_tables() {
-        using I          = catenae::storage_t<S>;
+        using raw        = catenae::storage_t<S>;
         std::size_t held = 0;
         for (const catenae::window_shape shape : k_shapes) {
             const auto constant = named<S, N>(shape);
             const auto golden   = named<double, N>(shape);
             for (std::size_t n = 0; n <= N / 2; ++n) {
-                const I want = fixed_of<I>(golden.half()[n], n);
+                const raw want = fixed_of<raw>(golden.half()[n], n);
                 EXPECT_EQ(constant.half()[n], want) << "shape " << int(shape) << ", n " << n << " of " << N;
-                held += n > 0u && want == I{1} && golden.half()[n] * (sizeof(I) == 2u ? 32768.0 : 2147483648.0) < 0.5;
+                held +=
+                    n > 0u && want == raw{1} && golden.half()[n] * (sizeof(raw) == 2u ? 32768.0 : 2147483648.0) < 0.5;
             }
-            EXPECT_EQ(constant.half()[N / 2], std::numeric_limits<I>::max()) << "1.0 held at the largest";
-            std::array<I, N / 2 + 1> made{};
-            static_cast<void>(catenae::window_design<S, N>::make(shape, catenae::span<I, N / 2 + 1>(made)));
+            EXPECT_EQ(constant.half()[N / 2], std::numeric_limits<raw>::max()) << "1.0 held at the largest";
+            std::array<raw, N / 2 + 1> made{};
+            static_cast<void>(catenae::window_design<S, N>::make(shape, catenae::span<raw, N / 2 + 1>(made)));
             EXPECT_EQ(std::memcmp(made.data(), constant.half().data(), sizeof made), 0) << int(shape) << " of " << N;
         }
         return held;

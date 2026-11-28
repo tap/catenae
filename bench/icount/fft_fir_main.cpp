@@ -52,6 +52,20 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
+#if CATENAE_FFT_FIR_KIND != 2 // the make() reads no noise
+    /// Noise from a 32-bit word: within [-0.5, 0.5) in float, within half of full scale in Q31 (a
+    /// template, so that each format compiles only its own branch).
+    template <typename V>
+    V noise_of(std::uint32_t seed) noexcept {
+        if constexpr (std::is_floating_point<V>::value) {
+            return static_cast<V>(seed / 256u) / 16777216.0f - 0.5f;
+        }
+        else {
+            return static_cast<V>(seed / 2u) - 1073741824;
+        }
+    }
+#endif
+
     /// The hash and one 32-bit value's bits, a float's or an integer's.
     template <typename V>
     std::uint64_t fold(std::uint64_t hash, V value) noexcept {
@@ -86,8 +100,8 @@ namespace {
         return t;
     }
     constexpr std::array<catenae::complex<std::int32_t>, 257> k_q31_table = q31_spectrum();
-    constexpr auto                                            k_q31_design =
-        catenae::fft_fir_design<catenae::q31, 255, 256>::from_table(catenae::table_view(k_q31_table));
+    constexpr auto k_q31_design = catenae::fft_fir_design<catenae::q31, 255, 256>::from_table(
+        catenae::table_view<catenae::complex<std::int32_t>, 257>(k_q31_table));
     constexpr auto k_path =
         catenae::chain(catenae::steady<catenae::fft_fir_q31<2, 255>>{catenae::fft_fir_q31<2, 255>{k_q31_design}});
 #else
@@ -123,12 +137,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             seed ^= seed << 13u;
             seed ^= seed >> 17u;
             seed ^= seed << 5u;
-            if constexpr (CATENAE_FFT_FIR_KIND == 3) {
-                v = static_cast<std::int32_t>(seed / 2u) - 1073741824; // within half of full scale
-            }
-            else {
-                v = static_cast<float>(seed / 256u) / 16777216.0f - 0.5f;
-            }
+            v = noise_of<value>(seed);
         }
 #if CATENAE_ICOUNT_BRACKET
         catenae_call_begin();

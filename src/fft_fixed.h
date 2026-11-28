@@ -123,6 +123,35 @@ namespace catenae {
                     return static_cast<std::int32_t>(kept + half);
                 }
 
+                /// The twiddles' other octants from the first, by the circle's exact symmetries
+                /// (exp(+i), Q1.30): the values fill_tables computes first, reflected.
+                template <typename Table>
+                static constexpr void fill_twiddle_octants(const Table& t, std::size_t n) noexcept {
+                    const std::size_t m  = n / 2u;
+                    const std::size_t tw = twiddle_count(n);
+                    if (tw == 0u) {
+                        return;
+                    }
+                    const std::size_t m_octant  = m / 8u;
+                    const std::size_t m_quarter = m / 4u;
+                    const std::size_t m_half    = m / 2u;
+                    for (std::size_t k = m_octant + 1u; k <= m_quarter; ++k) { // i conj(W^(M/4 - k))
+                        const std::size_t j = m_quarter - k;
+                        t.set(2u * k, t.get(2u * j + 1u));
+                        t.set(2u * k + 1u, t.get(2u * j));
+                    }
+                    for (std::size_t k = m_quarter + 1u; k <= m_half && k < tw; ++k) { // -conj(W^(M/2 - k))
+                        const std::size_t j = m_half - k;
+                        t.set(2u * k, -t.get(2u * j));
+                        t.set(2u * k + 1u, t.get(2u * j + 1u));
+                    }
+                    for (std::size_t k = m_half + 1u; k < tw; ++k) { // conj(W^(M - k))
+                        const std::size_t j = m - k;
+                        t.set(2u * k, t.get(2u * j));
+                        t.set(2u * k + 1u, -t.get(2u * j + 1u));
+                    }
+                }
+
                 /// Builds the length-n table into t (table_size(n) values, through its get and
                 /// set): DspTap's make_twiddle_table for k < 3M/4 and make_real_post_pass_table,
                 /// from fft_trig's first octant. Constexpr: the same statements make a constant
@@ -156,27 +185,7 @@ namespace catenae {
                         t.set(c, 0);         // sin 0 / 2
                         t.set(c + 1u, half); // cos 0 / 2
                     }
-                    // The twiddles' other octants, by the circle's exact symmetries (exp(+i), Q1.30).
-                    if (tw > 0u) {
-                        const std::size_t m_octant  = m / 8u;
-                        const std::size_t m_quarter = m / 4u;
-                        const std::size_t m_half    = m / 2u;
-                        for (std::size_t k = m_octant + 1u; k <= m_quarter; ++k) { // i conj(W^(M/4 - k))
-                            const std::size_t j = m_quarter - k;
-                            t.set(2u * k, t.get(2u * j + 1u));
-                            t.set(2u * k + 1u, t.get(2u * j));
-                        }
-                        for (std::size_t k = m_quarter + 1u; k <= m_half && k < tw; ++k) { // -conj(W^(M/2 - k))
-                            const std::size_t j = m_half - k;
-                            t.set(2u * k, -t.get(2u * j));
-                            t.set(2u * k + 1u, t.get(2u * j + 1u));
-                        }
-                        for (std::size_t k = m_half + 1u; k < tw; ++k) { // conj(W^(M - k))
-                            const std::size_t j = m - k;
-                            t.set(2u * k, t.get(2u * j));
-                            t.set(2u * k + 1u, -t.get(2u * j + 1u));
-                        }
-                    }
+                    fill_twiddle_octants(t, n);
                     // The post-pass's second octant, sin and cos exchanged, then its real parts.
                     for (std::size_t k = octant + 1u; k < quarter; ++k) {
                         const std::size_t j = quarter - k;

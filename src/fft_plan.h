@@ -61,8 +61,10 @@ namespace catenae {
                     return k_fixed_fft_values<N>;
                 }
                 else if constexpr (std::is_same<S, q15>::value) {
-                    std::array<std::int16_t, fft_table_size<q15>(N)> t{};
-                    const table_q15                                  halves{t.data()};
+                    // fft_table_size<S>, not <q15>: Clang instantiates a constexpr function named
+                    // with no dependent argument at once, where q15 may be left out of the build.
+                    std::array<storage_t<S>, fft_table_size<S>(N)> t{};
+                    const table_q15                                halves{t.data()};
                     for (std::size_t i = 0u; i < k_fixed_fft_values<N>.size(); ++i) {
                         halves.set(i, k_fixed_fft_values<N>[i]);
                     }

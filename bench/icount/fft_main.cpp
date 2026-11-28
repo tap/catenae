@@ -65,8 +65,6 @@ namespace {
 
     // The frame: static, as a workspace would be; a stack this size is not an audio thread's.
     CATENAE_CONSTINIT catenae::complex<sample> s_frame[k_n / 2u + 1u]{};
-    // q15's forward widens its block into this scratch (catenae::fft_scratch_size).
-    CATENAE_CONSTINIT catenae::complex<std::int32_t> s_scratch[k_n / 2u]{};
 
     /// A 16-bit half in [-1, 1): a float, a double, or the integer at the format's full scale (a
     /// template, so that each format compiles only its own branch).
@@ -81,6 +79,20 @@ namespace {
         }
         else {
             return T{centred * 65536};
+        }
+    }
+
+    /// The forward over the frame: q15's widens its block into a static scratch of its own
+    /// (catenae::fft_scratch_size), the others transform in place (a template, so that each
+    /// format compiles only its own branch).
+    template <typename F, typename Plan>
+    void forward_of(const Plan& plan) noexcept {
+        if constexpr (std::is_same<F, catenae::q15>::value) {
+            CATENAE_CONSTINIT static catenae::complex<std::int32_t> scratch[k_n / 2u]{};
+            plan.forward(s_frame, scratch);
+        }
+        else {
+            plan.forward(s_frame);
         }
     }
 
@@ -102,12 +114,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #if CATENAE_ICOUNT_BRACKET
         catenae_call_begin();
 #endif
-        if constexpr (k_q15) {
-            plan.forward(s_frame, s_scratch);
-        }
-        else {
-            plan.forward(s_frame);
-        }
+        forward_of<format>(plan);
 #if CATENAE_ICOUNT_BRACKET
         catenae_call_end();
 #endif

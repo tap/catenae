@@ -361,8 +361,8 @@ namespace {
     /// q15: the forward's N/2 + 1 bins of the fixed input. q31: those, then the inverse's N/2.
     template <typename S>
     std::uint64_t fingerprint(std::size_t n) {
-        using I         = catenae::storage_t<S>;
-        auto       a    = frame_of(noise<I>(n, pins::seed));
+        using raw       = catenae::storage_t<S>;
+        auto       a    = frame_of(noise<raw>(n, pins::seed));
         const auto held = plan_of<S>(n);
         if constexpr (std::is_same<S, catenae::q15>::value) {
             forward_q15(held.plan, a);

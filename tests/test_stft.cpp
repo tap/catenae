@@ -266,23 +266,23 @@ namespace {
     template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
     std::vector<catenae::complex<catenae::storage_t<S>>>
     expected_fixed_frames(const std::vector<catenae::storage_t<S>>& x, const catenae::window_design<S, N>& w) {
-        using I                                                  = catenae::storage_t<S>;
+        using raw                                                = catenae::storage_t<S>;
         constexpr std::size_t                             bins   = N / 2 + 1;
         const std::size_t                                 frames = x.size() / Ch;
-        std::vector<catenae::complex<I>>                  out;
-        std::array<catenae::complex<I>, bins>             f{};
+        std::vector<catenae::complex<raw>>                out;
+        std::array<catenae::complex<raw>, bins>           f{};
         std::array<catenae::complex<std::int32_t>, N / 2> scratch{};
         for (std::size_t end = Hop; end <= frames; end += Hop) {
             for (std::size_t c = 0; c < Ch; ++c) {
                 const auto at = [&](std::size_t n) {
                     const auto i = static_cast<std::ptrdiff_t>(end) - static_cast<std::ptrdiff_t>(N)
                                    + static_cast<std::ptrdiff_t>(n);
-                    return i < 0 ? I{0} : x[std::size_t(i) * Ch + c];
+                    return i < 0 ? raw{0} : x[std::size_t(i) * Ch + c];
                 };
                 for (std::size_t n = 0; n < N / 2; ++n) {
                     f[n] = {rounded_product(at(2 * n), w[2 * n]), rounded_product(at(2 * n + 1), w[2 * n + 1])};
                 }
-                f[N / 2] = {I{0}, I{0}};
+                f[N / 2] = {raw{0}, raw{0}};
                 if constexpr (std::is_same<S, catenae::q15>::value) {
                     catenae::fft_plan<S>::template of<N>().forward(f, scratch);
                 }

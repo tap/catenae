@@ -64,17 +64,25 @@ namespace {
     /// In q31, as divisors of full-scale noise: -72, -30, -12 and 0 dBFS.
     constexpr std::array<std::int32_t, 4> k_divisors = {4096, 32, 4, 1};
 
-    /// The next noise sample at block `block`'s level. A template, so the branch of the other
-    /// format is discarded and never converts.
+    /// Block `block`'s level: an amplitude in float, a divisor in q31. Templates, so the branch
+    /// of the other format is discarded and never converts.
     template <typename T>
-    T next(std::uint32_t& seed, int block) noexcept {
-        seed = seed * 1664525u + 1013904223u;
+    auto level_at(int block) noexcept {
         if constexpr (std::is_same_v<T, std::int32_t>) {
-            return static_cast<std::int32_t>(seed)
-                   / k_divisors[static_cast<std::size_t>(block / 8) % k_divisors.size()];
+            return k_divisors[static_cast<std::size_t>(block / 8) % k_divisors.size()];
         }
         else {
-            const float level = k_levels[static_cast<std::size_t>(block / 8) % k_levels.size()];
+            return k_levels[static_cast<std::size_t>(block / 8) % k_levels.size()];
+        }
+    }
+
+    /// The noise sample of `seed` at `level`.
+    template <typename T, typename L>
+    T noise(std::uint32_t seed, L level) noexcept {
+        if constexpr (std::is_same_v<T, std::int32_t>) {
+            return static_cast<std::int32_t>(seed) / level;
+        }
+        else {
             return level * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
         }
     }
@@ -89,8 +97,10 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     std::uint32_t                  seed = 1;
     k_path.reset(s_memory.state);
     for (int block = 0; block < k_blocks; ++block) {
+        const auto level = level_at<value_type>(block);
         for (value_type& v : in) {
-            v = next<value_type>(seed, block);
+            seed = seed * 1664525u + 1013904223u;
+            v    = noise<value_type>(seed, level);
         }
         static_cast<void>(k_path.process(s_memory, in, out));
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {

@@ -579,54 +579,54 @@ namespace catenae {
 
         // The compiled members alone: the checked transforms stay inline in the caller's file. On
         // the own engines the constant tables of every length too; a back end has none.
+#if CATENAE_FFT_F32 != CATENAE_FFT_NONE
 #if CATENAE_FFT_F32 == CATENAE_FFT_OWN
 #define CATENAE_FFT_DECLARE_F32(n) extern template struct fft_tables<float, n>;
         CATENAE_FFT_LENGTHS(CATENAE_FFT_DECLARE_F32)
 #undef CATENAE_FFT_DECLARE_F32
         extern template void fft_plan<float>::run_forward(complex<float>*) const noexcept;
         extern template int  fft_plan<float>::run_inverse(complex<float>*) const noexcept;
-#elif CATENAE_FFT_F32 != CATENAE_FFT_NONE
+#else
         extern template void fft_plan<float>::run_forward(complex<float>*, complex<float>*) const noexcept;
         extern template int  fft_plan<float>::run_inverse(complex<float>*, complex<float>*) const noexcept;
 #endif
-#if CATENAE_FFT_F32 != CATENAE_FFT_NONE
         extern template expected<fft_plan<float>, status> fft_plan<float>::make(std::size_t, span<float>) noexcept;
 #endif
+#if CATENAE_FFT_F64 != CATENAE_FFT_NONE
 #if CATENAE_FFT_F64 == CATENAE_FFT_OWN
 #define CATENAE_FFT_DECLARE_F64(n) extern template struct fft_tables<double, n>;
         CATENAE_FFT_LENGTHS(CATENAE_FFT_DECLARE_F64)
 #undef CATENAE_FFT_DECLARE_F64
         extern template void fft_plan<double>::run_forward(complex<double>*) const noexcept;
         extern template int  fft_plan<double>::run_inverse(complex<double>*) const noexcept;
-#elif CATENAE_FFT_F64 != CATENAE_FFT_NONE
+#else
         extern template void fft_plan<double>::run_forward(complex<double>*, complex<double>*) const noexcept;
         extern template int  fft_plan<double>::run_inverse(complex<double>*, complex<double>*) const noexcept;
 #endif
-#if CATENAE_FFT_F64 != CATENAE_FFT_NONE
         extern template expected<fft_plan<double>, status> fft_plan<double>::make(std::size_t, span<double>) noexcept;
 #endif
+#if CATENAE_FFT_Q15 != CATENAE_FFT_NONE
 #if CATENAE_FFT_Q15 == CATENAE_FFT_OWN
 #define CATENAE_FFT_DECLARE_Q15(n) extern template struct fft_tables<q15, n>;
         CATENAE_FFT_LENGTHS(CATENAE_FFT_DECLARE_Q15)
 #undef CATENAE_FFT_DECLARE_Q15
         extern template void fft_plan<q15>::run_forward(complex<std::int16_t>*, complex<std::int32_t>*) const noexcept;
-#elif CATENAE_FFT_Q15 != CATENAE_FFT_NONE
+#else
         extern template void fft_plan<q15>::run_forward(complex<std::int16_t>*, complex<std::int16_t>*) const noexcept;
 #endif
-#if CATENAE_FFT_Q15 != CATENAE_FFT_NONE
         extern template expected<fft_plan<q15>, status> fft_plan<q15>::make(std::size_t, span<std::int16_t>) noexcept;
 #endif
+#if CATENAE_FFT_Q31 != CATENAE_FFT_NONE
 #if CATENAE_FFT_Q31 == CATENAE_FFT_OWN
 #define CATENAE_FFT_DECLARE_Q31(n) extern template struct fft_tables<q31, n>;
         CATENAE_FFT_LENGTHS(CATENAE_FFT_DECLARE_Q31)
 #undef CATENAE_FFT_DECLARE_Q31
         extern template void fft_plan<q31>::run_forward(complex<std::int32_t>*) const noexcept;
         extern template int  fft_plan<q31>::run_inverse(complex<std::int32_t>*) const noexcept;
-#elif CATENAE_FFT_Q31 != CATENAE_FFT_NONE
+#else
         extern template void fft_plan<q31>::run_forward(complex<std::int32_t>*, complex<std::int32_t>*) const noexcept;
         extern template int  fft_plan<q31>::run_inverse(complex<std::int32_t>*, complex<std::int32_t>*) const noexcept;
 #endif
-#if CATENAE_FFT_Q31 != CATENAE_FFT_NONE
         extern template expected<fft_plan<q31>, status> fft_plan<q31>::make(std::size_t, span<std::int32_t>) noexcept;
 #endif
 

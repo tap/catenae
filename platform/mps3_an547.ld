@@ -10,6 +10,7 @@
  *   SRAM     2 MB @ 0x01000000  - code
  *   DTCM   512 KB @ 0x20000000  - stack
  *   ISRAM    2 MB @ 0x21000000  - data + bss + heap
+ *   DDR     16 MB @ 0x60000000  - CMSIS-DSP's tables, on the legs that link it (of the board's 2 GB)
  */
 MEMORY
 {
@@ -17,6 +18,7 @@ MEMORY
     CODE (rx)  : ORIGIN = 0x01000000, LENGTH = 2M
     DTCM (rw)  : ORIGIN = 0x20000000, LENGTH = 512K
     DATA (rw)  : ORIGIN = 0x21000000, LENGTH = 2M
+    DDR (r)    : ORIGIN = 0x60000000, LENGTH = 16M
 }
 
 __stack_top = ORIGIN(DTCM) + LENGTH(DTCM);
@@ -37,6 +39,14 @@ SECTIONS
         KEEP(*(.init))
         KEEP(*(.fini))
     } > CODE
+
+    /* CMSIS-DSP's tables, on the legs whose FFT back end it is (PLAN.md section 7.2): its inits
+     * name every length's, so the link keeps them all, more than ITCM holds beside the battery's
+     * constants, and ISRAM's heap is the battery's. In DDR, where QEMU's loader puts them as it
+     * puts the rest. Named before .rodata, so this rule claims them first. */
+    .rodata_cmsis : {
+        *libCMSISDSP.a:*(.rodata*)
+    } > DDR
 
     /* Its own output section, so the size probes read .text and .rodata apart; in ITCM, beside
      * the vectors, so the battery's code has the 2 MB of SRAM to itself. */

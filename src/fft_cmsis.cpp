@@ -8,8 +8,8 @@
 // here are laid out as the consumer's library lays them out (its headers arrive as system headers:
 // CMakeLists.txt). No instance is stored: each transform makes its own on the stack by the
 // library's init, which only points it at the library's constant tables, so a plan stays a
-// constant view and a transform re-entrant. Tested with CMSIS-DSP v1.18.0, which declares no
-// version macro to assert; its non-Neon API from v1.10 is what these calls compile against.
+// constant view and a transform re-entrant. Tested with CMSIS-DSP v1.18.0, whose instance sizes
+// are asserted below; it declares no version macro.
 //
 // What each produces, and so what its adapter does (PLAN.md 7.2's table):
 //   float  arm_rfft_fast_f32 is out of place and overwrites its input. Its forward writes N values,
@@ -39,6 +39,26 @@ namespace catenae {
     inline namespace CATENAE_ABI {
         namespace detail {
             namespace {
+                // The instance structures of the tested window, v1.18.0 (PLAN.md 7.2): they change
+                // layout with the library's configuration, Helium's carrying its reordered twiddles,
+                // and with its version, so a library outside the window fails here rather than at a
+                // transform. The library declares no version macro to assert beside them.
+                static_assert(sizeof(void*) == 4u, "catenae: the CMSIS-DSP adapters are for 32-bit Arm");
+#if defined(ARM_MATH_MVEF) && !defined(ARM_MATH_AUTOVECTORIZE)
+                static_assert(sizeof(arm_rfft_fast_instance_f32) == 48u,
+                              "catenae: CMSIS-DSP's float instance is not v1.18.0's (Helium)");
+#else
+                static_assert(sizeof(arm_rfft_fast_instance_f32) == 24u,
+                              "catenae: CMSIS-DSP's float instance is not v1.18.0's");
+#endif
+#if defined(ARM_MATH_MVEI) && !defined(ARM_MATH_AUTOVECTORIZE)
+                static_assert(sizeof(arm_rfft_instance_q15) == 60u && sizeof(arm_rfft_instance_q31) == 60u,
+                              "catenae: CMSIS-DSP's q15 and q31 instances are not v1.18.0's (Helium)");
+#else
+                static_assert(sizeof(arm_rfft_instance_q15) == 24u && sizeof(arm_rfft_instance_q31) == 24u,
+                              "catenae: CMSIS-DSP's q15 and q31 instances are not v1.18.0's");
+#endif
+
                 // The library's buffers are its scalar types; a frame's and a scratch's bins are pairs
                 // of them, laid out as two of the type with nothing between (DEV-016).
                 static_assert(sizeof(complex<float>) == 2u * sizeof(float32_t), "");

@@ -138,9 +138,14 @@ target_compile_features(catenae PUBLIC cxx_std_17)
 target_link_libraries(catenae PRIVATE catenae_library_warnings catenae_no_exceptions catenae_contraction
                                       catenae_constexpr)
 # The back ends: CMSIS-DSP's headers and configuration for the adapters in the core, and its objects
-# at link time; Accelerate for vDSP.
+# at link time; Accelerate for vDSP. CMSIS-DSP's headers are the consumer's and arrive as system
+# headers: the warning sets are catenae's, not its (PLAN.md section 7.3).
 if(_catenae_fft_cmsis)
-    target_link_libraries(catenae PRIVATE ${CATENAE_CMSIS_DSP_TARGET})
+    target_link_libraries(catenae PRIVATE "$<LINK_ONLY:${CATENAE_CMSIS_DSP_TARGET}>")
+    target_include_directories(
+        catenae SYSTEM PRIVATE "$<TARGET_PROPERTY:${CATENAE_CMSIS_DSP_TARGET},INTERFACE_INCLUDE_DIRECTORIES>")
+    target_compile_definitions(catenae
+                               PRIVATE "$<TARGET_PROPERTY:${CATENAE_CMSIS_DSP_TARGET},INTERFACE_COMPILE_DEFINITIONS>")
 endif()
 if(_catenae_fft_vdsp)
     target_link_libraries(catenae PUBLIC "-framework Accelerate")

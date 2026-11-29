@@ -16,5 +16,10 @@ constexpr std::size_t cf_bins = 256;
 
 void cf_fft_frame(std::array<catenae::complex<float>, cf_bins>& frame);
 void cf_fft_frame(std::array<catenae::complex<float>, cf_bins>& frame) {
+#if CATENAE_FFT_F32 == CATENAE_FFT_OWN
     catenae::fft_plan<float>::of<512>().forward(frame);
+#else // a back end's forward takes its scratch, and checks the frame first
+    std::array<catenae::fft_plan<float>::scratch_type, catenae::fft_scratch_size<float>(512)> scratch{};
+    catenae::fft_plan<float>::of<512>().forward(frame, scratch);
+#endif
 }

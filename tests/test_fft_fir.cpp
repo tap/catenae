@@ -20,6 +20,7 @@
 #include "catenae/fft_fir.h"
 #include "catenae/fir.h"
 #include "catenae/steady.h"
+#include "catenae_test/fft_engines.h"
 #include "catenae_test/harness.h"
 #include "fft_fir_tables.h"
 
@@ -118,7 +119,6 @@ namespace {
         constexpr std::size_t b      = D::block;
         const std::size_t     blocks = in.size() / ch / b;
         std::vector<V>        out(blocks * b * ch);
-        constexpr auto        plan = catenae::fft_plan<V>::template of<2 * b>();
         for (std::size_t c = 0; c < ch; ++c) {
             for (std::size_t j = 0; j < blocks; ++j) {
                 std::array<catenae::complex<V>, b + 1> f{};
@@ -126,7 +126,7 @@ namespace {
                     const V x                                = j == 0 && i < b ? V{0} : in[((j * b + i) - b) * ch + c];
                     (i % 2 == 0 ? f[i / 2].re : f[i / 2].im) = x;
                 }
-                plan.forward(f);
+                catenae_test::fft_forward<V, 2 * b>(f);
                 for (std::size_t k = 0; k <= b; ++k) {
                     const V p = f[k].re;
                     const V q = f[k].im;
@@ -134,7 +134,7 @@ namespace {
                     const V s = d.table()[k].im;
                     f[k]      = catenae::complex<V>{p * r - q * s, p * s + q * r};
                 }
-                static_cast<void>(plan.inverse(f));
+                static_cast<void>(catenae_test::fft_inverse<V, 2 * b>(f));
                 for (std::size_t i = 0; i < b; ++i) {
                     const std::size_t at      = b + i;
                     out[(j * b + i) * ch + c] = at % 2 == 0 ? f[at / 2].re : f[at / 2].im;
@@ -195,6 +195,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(longest));
     }
 
+#if CATENAE_TEST_OWN_FFT_F32 // the own engine's bits; a back end's are its own
     // Verifies CAT-FFT-FIR-001.
     TEST(fft_fir, ItsBitsAreTheSameOnEveryTarget) {
         // The ROM low-pass of examples/fft_fir_tables.h over 16 blocks of stereo noise: every
@@ -209,6 +210,7 @@ namespace {
         }
         EXPECT_EQ(h, 0x85133308a8108cc1ull) << std::hex << h;
     }
+#endif
 
     // Verifies CAT-FFT-FIR-002.
     TYPED_TEST(fft_fir_formats, ItIsTheDirectConvolutionWithinItsFloor) {
@@ -447,12 +449,22 @@ namespace {
     // Verifies CAT-FFT-FIR-002 and CAT-FFT-FIR-006: in q31 the FFT FIR is the direct convolution by
     // its Q1.30 taps within its floor per block, over full-scale noise, against long double.
     TEST(fft_fir_fixed, ItIsTheDirectConvolutionWithinItsFloorPerBlock) {
+#if CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
+        // The floor is the back end's (PLAN.md section 5.2): CMSIS-DSP's inverse halves at every
+        // stage, with no block floating, and its kernels are the core's. The M55's Helium build
+        // measures -163.6, -152.7 and -148.2 dBFS at blocks of 16, 64 and 256, the M33's scalar
+        // build -153.4, -147.9 and -145.4; each bound is the worse less 6 dB.
+        expect_q31_floor<15, 16>(-147.0);
+        expect_q31_floor<63, 64>(-141.5);
+        expect_q31_floor<255, 256>(-139.0);
+#else
         // x86-64 measures -173.3, -165.9, -161.6, -156.2 and -150.0 dBFS at blocks of 16, 64, 256,
         // 1024 and 4096: the FFT's floor, its noise rising 3 dB a doubling. Each bound is its
         // measure less 6 dB, twice the noise amplitude; integer arithmetic, so every target alike.
         expect_q31_floor<15, 16>(-167.0);
         expect_q31_floor<63, 64>(-159.5);
         expect_q31_floor<255, 256>(-155.5);
+#endif
 #if CATENAE_TEST_MAX_FFT_N >= 8192 // the M55's code region has no room for longer q31 tables
         expect_q31_floor<1023, 1024>(-150.0);
         expect_q31_floor<4095, 4096>(-144.0);
@@ -491,9 +503,12 @@ namespace {
         std::vector<std::int32_t>              in(32 * 8, 0);
         in[32]                              = 1073741824; // 0.5
         const std::vector<std::int32_t> out = run_in(stage, in, 32);
+        // CMSIS-DSP's fixed-scaling inverse: at most 15 LSB off on the M55 and 50 on the M33,
+        // bounded at twice the worse.
+        const double within = CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS ? 100.0 : 8.0;
         for (std::size_t k = 0; k < 31; ++k) {
             // 0.5 h[k], in Q0.31: h's Q1.30 integer itself, within the floor.
-            EXPECT_NEAR(static_cast<double>(out[32 + k]), static_cast<double>(m.raw[k]), 8.0) << k;
+            EXPECT_NEAR(static_cast<double>(out[32 + k]), static_cast<double>(m.raw[k]), within) << k;
         }
         static_assert(catenae::fft_fir_q31<1, 31, 32>::exact_latency == (catenae::ratio{15, 1}), "(Taps - 1) / 2");
         for (std::size_t i = 32 + 2 * 32 - 1 + 31; i < out.size(); ++i) {

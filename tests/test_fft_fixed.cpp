@@ -21,6 +21,7 @@
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae_test/check_trap.h"
+#include "catenae_test/fft_engines.h"
 #include "fft_fingerprints.h"
 
 #ifndef CATENAE_TEST_MAX_FFT_N
@@ -29,6 +30,9 @@
 
 namespace {
 
+    // Every test here transforms q31 on the own engine, and all but two q15 too
+    // (catenae_test/fft_engines.h).
+#if CATENAE_TEST_OWN_FFT_Q31
     namespace pins = catenae_test::fft_fingerprints;
 
     constexpr std::size_t max_n = CATENAE_TEST_MAX_FFT_N;
@@ -130,7 +134,10 @@ namespace {
         }
         auto       a    = frame_of(d);
         const auto held = plan_of<double>(x.size());
-        held.plan.forward(catenae::span<cxd>(a.data(), a.size()));
+        // Through the scratch the double engine takes: none on the own engine, vDSP's on its leg.
+        std::vector<catenae::fft_plan<double>::scratch_type> scratch(catenae::fft_scratch_size<double>(x.size()));
+        held.plan.forward(catenae::span<cxd>(a.data(), a.size()),
+                          catenae::span<catenae::fft_plan<double>::scratch_type>(scratch.data(), scratch.size()));
         return a;
     }
 
@@ -141,9 +148,12 @@ namespace {
         for (std::size_t k = 0; k < bins.size(); ++k) {
             a[k] = {fraction(bins[k].re), fraction(bins[k].im)};
         }
-        const std::size_t n    = 2u * (bins.size() - 1u);
-        const auto        held = plan_of<double>(n);
-        const int         e    = held.plan.inverse(catenae::span<cxd>(a.data(), a.size()));
+        const std::size_t                                    n    = 2u * (bins.size() - 1u);
+        const auto                                           held = plan_of<double>(n);
+        std::vector<catenae::fft_plan<double>::scratch_type> scratch(catenae::fft_scratch_size<double>(n));
+        const int                                            e =
+            held.plan.inverse(catenae::span<cxd>(a.data(), a.size()),
+                              catenae::span<catenae::fft_plan<double>::scratch_type>(scratch.data(), scratch.size()));
         for (cxd& v : a) {
             v = {std::ldexp(v.re, e), std::ldexp(v.im, e)};
         }
@@ -174,6 +184,7 @@ namespace {
         return {std::sqrt(sum / static_cast<double>(2u * count)), big};
     }
 
+#if CATENAE_TEST_OWN_FFT_Q15
     /// The q15 forward in place, through scratch of its own.
     void forward_q15(const catenae::fft_plan<catenae::q15>& plan, std::vector<cx16>& frame) {
         std::vector<cx32> scratch(catenae::fft_scratch_size<catenae::q15>(plan.size()));
@@ -254,6 +265,8 @@ namespace {
             }
         }
     }
+
+#endif
 
     // Verifies CAT-FFT-002: the q31 inverse is block floating, its exponent the larger the louder
     // the spectrum, from 1 to log2 N + 2, and the frame x 2^e is the exp(+i) sum.
@@ -345,6 +358,7 @@ namespace {
         }
     }
 
+#if CATENAE_TEST_OWN_FFT_Q15
     /// FNV-1a-64 over each value's bits, one word per step.
     template <typename I>
     std::uint64_t fold(std::uint64_t h, const std::vector<catenae::complex<I>>& v, std::size_t count) {
@@ -442,7 +456,9 @@ namespace {
         static_assert(std::is_trivially_copyable<catenae::fft_plan<catenae::q31>>::value, "");
         static_assert(catenae::fft_scratch_size<catenae::q15>(512) == 256u, "");
         static_assert(catenae::fft_scratch_size<catenae::q31>(512) == 0u, "");
+#if CATENAE_TEST_OWN_FFT_F32
         static_assert(catenae::fft_scratch_size<float>(512) == 0u, "");
+#endif
         constexpr auto    plan = catenae::fft_plan<catenae::q15>::of<256>();
         auto              a    = frame_of(noise<std::int16_t>(256, 9u));
         auto              b    = frame_of(noise<std::int16_t>(256, 10u));
@@ -554,5 +570,8 @@ namespace {
         EXPECT_EQ(short15.error(), catenae::status::size_mismatch);
         EXPECT_EQ(short31.error(), catenae::status::size_mismatch);
     }
+
+#endif
+#endif
 
 } // namespace

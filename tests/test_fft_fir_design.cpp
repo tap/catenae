@@ -19,6 +19,7 @@
 #include "catenae/sample_format.h"
 #include "catenae/table_view.h"
 #include "catenae_test/check_trap.h"
+#include "catenae_test/fft_engines.h"
 #include "fft_fir_tables.h"
 
 namespace {
@@ -93,7 +94,7 @@ namespace {
         for (std::size_t k = 0; k < taps; ++k) {
             (k % 2 == 0 ? want[k / 2].re : want[k / 2].im) = static_cast<double>(h.table()[k]);
         }
-        catenae::fft_plan<double>::of<128>().forward(want);
+        catenae_test::fft_forward<double, 128>(want);
         for (std::size_t k = 0; k < d::bins; ++k) {
             EXPECT_TRUE(same_bits(made->table()[k].re, as<v>(want[k].re / 64.0))) << "bin " << k;
             EXPECT_TRUE(same_bits(made->table()[k].im, as<v>(want[k].im / 64.0))) << "bin " << k;
@@ -199,7 +200,9 @@ namespace {
                       "a power of two from 2 to 32,768, at least taps - 1");
         static_assert(catenae::max_fft_fir_block == 32768, "the longest transform with tables, halved");
         using d = catenae::fft_fir_design<double, 33, 32>;
-        static_assert(d::length == 64 && d::bins == 33 && d::workspace_size == 33, "N = 2 Block, Block + 1 bins");
+        static_assert(d::length == 64 && d::bins == 33, "N = 2 Block, Block + 1 bins");
+        static_assert(d::workspace_size == 33 + catenae::fft_scratch_size<double>(64),
+                      "the bins, and the scratch the double engine takes");
         SUCCEED();
     }
 

@@ -83,6 +83,19 @@
 
 namespace catenae {
     inline namespace CATENAE_ABI {
+        namespace detail {
+            /// An FFT FIR's workspace: the frame, and the transforms' scratch where the engine takes
+            /// some (a zero-length array is no plain member on every library).
+            template <typename C, std::size_t Frame, typename Scratch, std::size_t ScratchSize>
+            struct fft_fir_workspace {
+                std::array<C, Frame>             frame;   ///< the window, then its bins, then its samples
+                std::array<Scratch, ScratchSize> scratch; ///< the transforms' (`fft_scratch_size`)
+            };
+            template <typename C, std::size_t Frame, typename Scratch>
+            struct fft_fir_workspace<C, Frame, Scratch, 0> {
+                std::array<C, Frame> frame; ///< the window, then its bins, then its samples
+            };
+        } // namespace detail
 
         /// @brief An FIR of `Taps` taps by overlap-save in blocks of `Block` frames over a
         /// `port<S, Ch>`, from the spectrum its design holds.
@@ -99,6 +112,10 @@ namespace catenae {
           private:
             using value_type   = storage_t<S>;
             using complex_type = complex<value_type>;
+            /// The format of its transforms: q31's for Q4.27 too, the same integers.
+            using fft_format = std::conditional_t<std::is_same<S, q4_27>::value, q31, S>;
+            /// The transforms' scratch entries: none on the own engines.
+            static constexpr std::size_t k_scratch = fft_scratch_size<fft_format>(2 * Block);
 
           public:
             static constexpr ratio       rate_ratio{1, 1};                                        ///< 1:1
@@ -119,10 +136,10 @@ namespace catenae {
                 std::array<value_type, Ch * Block> previous; ///< the block before, channel after channel
                 std::uint32_t                      count;    ///< the frames in `held`, below Block
             };
-            /// What a call needs: one channel's frame at a time.
-            struct workspace {
-                std::array<complex_type, Block + 1> frame; ///< the window, then its bins, then its samples
-            };
+            /// What a call needs: one channel's frame at a time, and the transforms' scratch where the
+            /// engine takes some.
+            using workspace = detail::fft_fir_workspace<complex_type, Block + 1,
+                                                        typename fft_plan<fft_format>::scratch_type, k_scratch>;
 
             /// An FFT FIR running `design`.
             explicit constexpr basic_fft_fir(const design_type& design) noexcept
@@ -186,8 +203,27 @@ namespace catenae {
             float flush_residue() const noexcept { return 0.0f; }
 
           private:
-            /// The format of its transforms: q31's for Q4.27 too, the same integers.
-            using fft_format = std::conditional_t<std::is_same<S, q4_27>::value, q31, S>;
+            /// The forward over the workspace's frame, with its scratch where the engine takes some.
+            template <typename Plan>
+            static void forward(const Plan& plan, workspace& ws) noexcept {
+                if constexpr (k_scratch > 0) {
+                    plan.forward(ws.frame, ws.scratch);
+                }
+                else {
+                    plan.forward(ws.frame);
+                }
+            }
+
+            /// The inverse, likewise. @return its exponent.
+            template <typename Plan>
+            static int inverse(const Plan& plan, workspace& ws) noexcept {
+                if constexpr (k_scratch > 0) {
+                    return plan.inverse(ws.frame, ws.scratch);
+                }
+                else {
+                    return plan.inverse(ws.frame);
+                }
+            }
 
             /// The block just completed, each channel through its window, out interleaved.
             void block(state& st, workspace& ws, value_type* to) const noexcept {
@@ -204,12 +240,12 @@ namespace catenae {
                     for (std::size_t i = 0; i < Block; ++i) {
                         before[i] = now[i * Ch];
                     }
-                    plan.forward(ws.frame);
+                    forward(plan, ws);
                     if constexpr (format_traits<S>::is_fixed_point) {
                         // The forward's 2^-(log2 N + 1), the spectrum's Q2.29, the product's 2^-s
                         // and the inverse's 2^e: the output is the inverse's frame x 2^(e + s - 28).
                         const int s = detail::fft_fir_product(f, m_design.data(), Block + 1);
-                        const int e = plan.inverse(ws.frame);
+                        const int e = inverse(plan, ws);
                         const int k = e + s - 28;
                         for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
                             to[2 * n * Ch + c]       = detail::fft_fir_out(f[half + n].re, k);
@@ -218,7 +254,7 @@ namespace catenae {
                     }
                     else {
                         detail::fft_fir_product(f, m_design.data(), Block + 1);
-                        const int e = plan.inverse(ws.frame); // 2/N, so 2^-e, is in the spectrum
+                        const int e = inverse(plan, ws); // 2/N, so 2^-e, is in the spectrum
                         detail::check_audit(e == 1, check::invariant);
                         for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
                             to[2 * n * Ch + c]       = f[half + n].re;

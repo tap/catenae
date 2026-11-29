@@ -60,8 +60,9 @@ set(CATENAE_CONFIG_WRITER "CMake")
 
 # The FFT back end of each sample type (D28, PLAN.md section 7.2), each a choice from its own list
 # and `own` by default, written into catenae/config.h and spelled into the inline namespace.
-# `none` leaves that type's FFT out. CMSIS-DSP and vDSP arrive at C6: until then choosing one
-# fails here, since there is no silent fallback.
+# `none` leaves that type's FFT out. vDSP is Apple's; CMSIS-DSP is the consumer's copy, a CMake
+# target (CATENAE_CMSIS_DSP_TARGET) that carries its include directories and its configuration
+# macros, never vendored here.
 foreach(_catenae_fft IN ITEMS "F32;own|cmsis|vdsp|none" "F64;own|vdsp|none" "Q15;own|cmsis|none"
                               "Q31;own|cmsis|none")
     list(GET _catenae_fft 0 _catenae_type)
@@ -73,12 +74,32 @@ foreach(_catenae_fft IN ITEMS "F32;own|cmsis|vdsp|none" "F64;own|vdsp|none" "Q15
         message(FATAL_ERROR "CATENAE_FFT_${_catenae_type} is one of ${_catenae_choices} "
                             "(got '${CATENAE_FFT_${_catenae_type}}')")
     endif()
-    if(CATENAE_FFT_${_catenae_type} MATCHES "^(cmsis|vdsp)$")
-        message(FATAL_ERROR "CATENAE_FFT_${_catenae_type}=${CATENAE_FFT_${_catenae_type}}: that back end "
-                            "arrives at C6 (PLAN.md section 10); choose own or none")
+    if(CATENAE_FFT_${_catenae_type} STREQUAL "vdsp")
+        set(_catenae_fft_vdsp TRUE)
+        if(NOT APPLE)
+            message(FATAL_ERROR "CATENAE_FFT_${_catenae_type}=vdsp: vDSP is Apple's Accelerate framework")
+        endif()
+    elseif(CATENAE_FFT_${_catenae_type} STREQUAL "cmsis")
+        set(_catenae_fft_cmsis TRUE)
     endif()
     string(TOUPPER "CATENAE_FFT_${CATENAE_FFT_${_catenae_type}}" CATENAE_FFT_${_catenae_type}_VALUE)
 endforeach()
+
+# CMSIS-DSP: the consumer's target. Where none is defined yet and CATENAE_CMSIS_DSP_SOURCE names a
+# checkout (CI fetches one pinned release, scripts/fetch_cmsis.sh), it is added here, its
+# configuration from its own options (HELIUM, FASTBUILD) and CMSIS-Core from CATENAE_CMSIS_CORE.
+set(CATENAE_CMSIS_DSP_TARGET CMSISDSP CACHE STRING "the CMake target of the consumer's CMSIS-DSP")
+set(CATENAE_CMSIS_DSP_SOURCE "" CACHE PATH "a CMSIS-DSP checkout to add when its target is not defined")
+set(CATENAE_CMSIS_CORE "" CACHE PATH "CMSIS-Core (CMSIS_6/CMSIS/Core) for CATENAE_CMSIS_DSP_SOURCE")
+if(_catenae_fft_cmsis AND NOT TARGET ${CATENAE_CMSIS_DSP_TARGET})
+    if(NOT CATENAE_CMSIS_DSP_SOURCE)
+        message(FATAL_ERROR "an FFT back end is cmsis, and there is no target ${CATENAE_CMSIS_DSP_TARGET}: define "
+                            "the consumer's CMSIS-DSP target before catenae, or set CATENAE_CMSIS_DSP_SOURCE "
+                            "and CATENAE_CMSIS_CORE to a checkout of each")
+    endif()
+    set(CMSISCORE "${CATENAE_CMSIS_CORE}")
+    add_subdirectory("${CATENAE_CMSIS_DSP_SOURCE}/Source" "${PROJECT_BINARY_DIR}/cmsis-dsp" EXCLUDE_FROM_ALL)
+endif()
 
 if(CATENAE_COVERAGE)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -116,6 +137,14 @@ target_include_directories(catenae PUBLIC "$<BUILD_INTERFACE:${_catenae_include}
 target_compile_features(catenae PUBLIC cxx_std_17)
 target_link_libraries(catenae PRIVATE catenae_library_warnings catenae_no_exceptions catenae_contraction
                                       catenae_constexpr)
+# The back ends: CMSIS-DSP's headers and configuration for the adapters in the core, and its objects
+# at link time; Accelerate for vDSP.
+if(_catenae_fft_cmsis)
+    target_link_libraries(catenae PRIVATE ${CATENAE_CMSIS_DSP_TARGET})
+endif()
+if(_catenae_fft_vdsp)
+    target_link_libraries(catenae PUBLIC "-framework Accelerate")
+endif()
 # One copy of the compiled code, dropped when unused (PLAN.md section 7.1).
 if(NOT MSVC)
     target_compile_options(catenae PRIVATE -ffunction-sections -fdata-sections)

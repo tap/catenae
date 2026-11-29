@@ -17,7 +17,8 @@
 /// |             | q31 and Q4.27), the double engine's forward over N, times 2/N (exact: N is a |
 /// |             | power of two) or in Q2.29, each part rounded once (half away from zero in   |
 /// |             | Q2.29) into `table`, which the design then views, through `workspace_size`  |
-/// |             | complex doubles of the caller's; `status::out_of_range` when a bin does not |
+/// |             | complex doubles of the caller's (the frame, and the double FFT's scratch on |
+/// |             | a back end); `status::out_of_range` when a bin does not                     |
 /// |             | fit: in Q2.29 a part of 4 or more. It needs the double FFT (`CATENAE_FFT_F64`) |
 /// | Table       | `from_table` checks in S: every part finite, and the DC and Nyquist bins    |
 /// |             | real, as a real filter's are. That a spectrum is of linear-phase taps is its |
@@ -134,8 +135,9 @@ namespace catenae {
             static constexpr std::size_t bins      = Block + 1;                  ///< N/2 + 1, DC to Nyquist
             static constexpr fir_phase   phase     = Phase;                      ///< linear or any
             using table_type                       = std::array<bin_type, bins>; ///< the spectrum
-            /// The complex doubles of the caller's make() works in.
-            static constexpr std::size_t workspace_size = bins;
+            /// The complex doubles of the caller's make() works in: the frame, and the double
+            /// transform's scratch where its engine takes some (`fft_scratch_size<double>`).
+            static constexpr std::size_t workspace_size = bins + fft_scratch_size<double>(length);
 
             /// The spectrum of `taps`, written into `table`, which the design views, through
             /// `workspace`: `status::out_of_range` if a bin does not fit S. Outside the audio path.
@@ -156,7 +158,13 @@ namespace catenae {
                         workspace[k / 2].im = v;
                     }
                 }
-                fft_plan<double>::of<length>().forward(workspace);
+                if constexpr (workspace_size > bins) {
+                    fft_plan<double>::of<length>().forward(workspace.template first<bins>(),
+                                                           workspace.template subspan<bins>());
+                }
+                else {
+                    fft_plan<double>::of<length>().forward(workspace);
+                }
                 bool fits = true;
                 if constexpr (format_traits<S>::is_fixed_point) {
                     constexpr double q229 = 536870912.0; // Q2.29: 2^29 a unit, each part below 4

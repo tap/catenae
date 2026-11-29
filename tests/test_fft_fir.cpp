@@ -228,7 +228,15 @@ namespace {
         // float and 3.2e-16 in double (x86-64, GCC 13; the bits are the same on every target).
         // The bounds are about twice that, and three times in double, whose reference is itself
         // double where long double is (the Arm legs).
+#if CATENAE_FFT_F64 == CATENAE_FFT_VDSP
+        // In double the floor is the back end's (PLAN.md section 5.2): provisional, until the
+        // vDSP leg has measured it.
+        const long double bound = std::is_same<v, float>::value ? 4e-7L : 3e-15L;
+#else
         const long double bound = std::is_same<v, float>::value ? 4e-7L : 1e-15L;
+#endif
+        std::printf("[ floor ] %s direct convolution, worst %.3g\n", std::is_same<v, float>::value ? "float" : "double",
+                    static_cast<double>(worst));
         EXPECT_LT(worst, bound) << static_cast<double>(worst);
         char measured[32];
         std::snprintf(measured, sizeof measured, "%.3g", static_cast<double>(worst));

@@ -188,25 +188,40 @@ namespace {
         return worst;
     }
 
+    /// One window's pair within the floor, its measure printed.
+    template <typename T, std::size_t N, std::size_t Hop>
+    void expect_reconstructs_by(const catenae::window_design<T, N>& w, const char* name, double floor) {
+        const double error = reconstruction_error<T, N, Hop>(w);
+        std::printf("[ floor ] %s %s %u/%u pair, worst %.3g\n", std::is_same<T, float>::value ? "float" : "double",
+                    name, static_cast<unsigned>(N), static_cast<unsigned>(Hop), error);
+        EXPECT_LE(error, floor) << name << " " << N << "/" << Hop;
+    }
+
     template <typename T, std::size_t N, std::size_t Hop>
     void expect_reconstructs(double floor) {
         using d = catenae::window_design<T, N>;
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::hann))), floor) << "hann " << N << "/" << Hop;
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::sqrt_hann))), floor) << "sqrt-hann";
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::hamming))), floor) << "hamming";
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::blackman))), floor) << "blackman";
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::blackman_harris))), floor) << "blackman-harris";
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::hann), "hann", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::sqrt_hann), "sqrt-hann", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::hamming), "hamming", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::blackman), "blackman", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::blackman_harris), "blackman-harris", floor);
         std::vector<T> table(N / 2 + 1);
         const auto k = d::make(catenae::window::kaiser{8.6}, catenae::span<T, N / 2 + 1>(table.data(), table.size()));
         ASSERT_TRUE(k.has_value());
-        EXPECT_LE((reconstruction_error<T, N, Hop>(*k)), floor) << "kaiser";
+        expect_reconstructs_by<T, N, Hop>(*k, "kaiser", floor);
     }
 
     // Verifies CAT-STFT-003.
     TYPED_TEST(stft, PairReproducesItsInput) {
-        using sample       = TypeParam;
+        using sample = TypeParam;
+#if CATENAE_FFT_F64 == CATENAE_FFT_VDSP
+        // In double the floor is the back end's (PLAN.md section 5.2): provisional, until the
+        // vDSP leg has measured it.
+        const double bound = std::is_same<sample, float>::value ? 6e-7 : 3e-15;
+#else
         const double bound = std::is_same<sample, float>::value ? 6e-7 : 1.2e-15; // the card's, with margin
-        if constexpr (catenae::fft_accepts_constant<sample>(16)) {                // CMSIS-DSP's shortest is 32
+#endif
+        if constexpr (catenae::fft_accepts_constant<sample>(16)) { // CMSIS-DSP's shortest is 32
             expect_reconstructs<sample, 16, 8>(bound);
         }
         expect_reconstructs<sample, 512, 256>(bound);

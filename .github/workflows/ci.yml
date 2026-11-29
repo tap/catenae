@@ -365,6 +365,14 @@ jobs:
             cmake -S . -B "build-$level" -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=$level \
               -DCATENAE_FFT_F32=vdsp -DCATENAE_FFT_F64=vdsp
             cmake --build "build-$level" --config Release -j 4
+            if [ "$level" = boundary ]; then
+              # The back end's measurements, which CTest prints only for a test that fails: the
+              # parity battery's and the double floors that are vDSP's own (PLAN.md section 5.2).
+              echo "The measurements:"
+              "build-$level/tests/catenae_tests" --gtest_brief=1 \
+                --gtest_filter='fft_backend*:stft/*.PairReproducesItsInput:fft_fir_formats/*.ItIsTheDirectConvolutionWithinItsFloor' \
+                | grep -E '^\[ (parity|floor) \]' || true
+            fi
             ctest --test-dir "build-$level" -C Release ${{ env.CTEST_COMMON }}
             echo "::endgroup::"
           done

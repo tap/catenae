@@ -134,6 +134,30 @@
     R(programme_meters, loudness, float, 3) \
     R(programme_meters, true_peak, float, 1)
 
+/* notebooks/transform_domain.ipynb: the spectral gate's region of examples/spectral_gate.h, and the STFT pair
+   at 512 by three hops in float and double, under a named window or Kaiser's. */
+#define CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R) \
+    X(gate, float, 1, float, 1, 64, 16, 5696, 16, 4416, 16, gate) \
+    X(denoise, float, 1, float, 1, 64, 16, 6720, 16, 5184, 16, denoise) \
+    X(pair_256, float, 1, float, 1, 64, 16, 5184, 16, 4416, 16, pair_256) \
+    X(pair_256_f64, double, 1, double, 1, 64, 16, 10304, 16, 8768, 16, pair_256_f64) \
+    X(pair_128, float, 1, float, 1, 64, 16, 4672, 16, 4416, 16, pair_128) \
+    X(pair_128_f64, double, 1, double, 1, 64, 16, 9280, 16, 8768, 16, pair_128_f64) \
+    X(pair_64, float, 1, float, 1, 64, 16, 4416, 16, 4416, 16, pair_64) \
+    X(pair_64_f64, double, 1, double, 1, 64, 16, 8768, 16, 8768, 16, pair_64_f64) \
+    M(pair_256, window, (uint8_t shape), (shape)) \
+    M(pair_256_f64, window, (uint8_t shape), (shape)) \
+    M(pair_128, window, (uint8_t shape), (shape)) \
+    M(pair_128_f64, window, (uint8_t shape), (shape)) \
+    M(pair_64, window, (uint8_t shape), (shape)) \
+    M(pair_64_f64, window, (uint8_t shape), (shape)) \
+    D(pair_256, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
+    D(pair_256_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
+    D(pair_128, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
+    D(pair_128_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
+    D(pair_64, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
+    D(pair_64_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta))
+
 /* clang-format on */
 
 /* Every section. */
@@ -149,6 +173,7 @@
     CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R)                                                                       \
     CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)                                                                        \
     CATENAE_C_METERS(X, J, M, D, P, R)                                                                                 \
-    CATENAE_C_LOUDNESS(X, J, M, D, P, R)
+    CATENAE_C_LOUDNESS(X, J, M, D, P, R)                                                                               \
+    CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

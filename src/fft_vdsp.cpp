@@ -9,8 +9,8 @@
 // real parts in the first pair; its inverse of twice a spectrum, times 1/4, is (N/2) x, e = 1.
 //
 // The setup. vDSP's FFT setup allocates its tables (DEV-010), so one per format, of the longest
-// length, 65536, which serves every shorter one, is made at load, before main, by the constructor
-// function below, and is shared read-only by every plan and transform from then on
+// length, 65536, which serves every shorter one, is made at load, before main, by the initializer
+// of s_made_at_load below, and is shared read-only by every plan and transform from then on
 // (AOU-015). A transform that finds no setup, because the system could not allocate one, fails
 // check::fft_backend_setup.
 //
@@ -63,12 +63,17 @@ namespace catenae {
                     return made;
                 }
 
-                /// The setups are made here, at load, so no transform's first call allocates: a
-                /// constructor function (DEV-017), since a static's initializer would be a global
-                /// constructor, which the warning sets refuse.
-                __attribute__((constructor)) void make_setups_at_load() noexcept {
-                    static_cast<void>(setups());
-                }
+                // The setups are made here, at load, so no transform's first call allocates. The
+                // initializer is a global constructor, which the warning sets refuse elsewhere
+                // (DEV-017); Clang 20 reports a constructor function the same way.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wglobal-constructors" // DEV-017
+#endif
+                [[maybe_unused]] const bool s_made_at_load = (static_cast<void>(setups()), true);
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
                 constexpr std::uintptr_t k_vdsp_boundary = 64u; ///< the alignment vDSP dispatches on
                 constexpr std::uintptr_t k_vdsp_skew     = 32u; ///< past it: 32-byte aligned, not 64

@@ -1350,6 +1350,43 @@ from the constant tables: on the M33 the transforms reach 280, 304 and 272 bytes
 and the link-stage gate finds no software `double` in it
 (`link_gate.FftFixedImageHasNoSoftwareDouble`).
 
+### The FFT back ends (informational, never a gate)
+
+On the M55 and M33 keys the ratchet builds the FFT workloads again over CMSIS-DSP (PLAN.md section
+7.2), fetched at its pinned release by `scripts/fetch_cmsis.sh` (v1.18.0, with CMSIS_6 v6.4.0):
+float, q15 and q31 on the M55, built for Helium, and q15 and q31 on the M33, its scalar build. They
+are counted at C++17 as the ratchet counts its own (`scripts/icount.py --report-only`, the "CMSIS-DSP
+counts" step of `bench.yml`), printed and uploaded as `cmsis-<key>.json`, and gate nothing; vDSP is
+not counted. From Bench run [46277752424](https://github.com/tap/catenae/actions/runs/46277752424)
+at `d197344`, 2026-11-29, beside the same run's gated counts of the own engines:
+
+| Workload | M55, CMSIS-DSP | M55, own | M33, CMSIS-DSP | M33, own |
+|---|--:|--:|--:|--:|
+| `fft_f32_512` | 43,493,077 | 82,942,533 | (own) | 79,768,128 |
+| `fft_f32_2048` | 45,858,645 | 98,849,221 | (own) | 95,909,313 |
+| `callmax_fft_f32_512` | 8,787 | 18,046 | (own) | 17,151 |
+| `fft_q15_512` | 28,367,641 | 319,861,530 | 45,982,485 | 331,027,221 |
+| `fft_q31_512` | 41,628,627 | 701,243,502 | 174,910,415 | 745,699,006 |
+| `callmax_fft_q31_512` | 9,084 | 176,397 | 41,283 | 186,536 |
+| `stft_q31` | 26,906,586 | 186,023,160 | 61,098,059 | 196,941,002 |
+| `callmax_stft_q31` | 52,090 | 370,327 | 119,967 | 391,914 |
+| `fft_fir_f32` | 14,506,104 | 24,136,464 | (own) | 24,912,209 |
+| `callmax_fft_fir_f32` | 49,070 | 87,603 | (own) | 89,817 |
+| `fft_fir_q31` | 21,003,946 | 187,375,390 | 56,785,688 | 205,938,111 |
+| `callmax_fft_fir_q31` | 77,146 | 745,806 | 218,657 | 822,559 |
+| `denoise_f32` | 18,270,376 | 27,938,592 | (own) | 29,475,064 |
+| `callmax_denoise_f32` | 33,781 | 53,117 | (own) | 55,814 |
+
+On the M55, Helium's kernels take a q31 transform of 512 in about a nineteenth of the own integer
+engine's instructions at worst (9,084 against 176,397) and a float one in under half (8,787 against
+18,046); on the M33, without vector instructions, CMSIS-DSP's q31 is about 4.5 times cheaper at
+worst (41,283 against 186,536). A count is not a time, and CMSIS-DSP's fixed-point floors are higher
+than the own engines' (`tests/test_fft_backend.cpp`, PLAN.md 5.2). The M33's float and double stay
+on the own engines in its CMSIS-DSP build and count as their baselines; the M55's double, on the own
+engine in both builds, counts 85,548,126 in the CMSIS-DSP one against 89,437,278, GCC's inlining
+choices in a unit without the float engine. CMSIS-DSP's tables are linked whole, since its inits
+name every length's: 329,792 bytes of the M55 battery's image.
+
 ### The fixed-point recursion
 
 `recursive_q15` and `recursive_q31` run the `recursive` workload's order-4 Butterworth at 0.1 in

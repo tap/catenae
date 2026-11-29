@@ -232,6 +232,7 @@ def build(bld):
         "bursts_and_buffering": ["examples/bursts_and_buffering.cpp"],
         "denoise": ["examples/denoise.cpp"],
         "edges": ["examples/edges.cpp"],
+        "fixed_point": ["examples/fixed_point.cpp"],
         "long_filter": ["examples/long_filter.cpp"],
         "loudness": ["examples/loudness.cpp"],
         "meters": ["examples/meters.cpp"],

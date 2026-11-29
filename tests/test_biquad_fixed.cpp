@@ -21,6 +21,7 @@
 #include "catenae/detail/iir_fixed.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
+#include "fixed_point.h"
 #include "lowpass_table.h"
 
 namespace {
@@ -838,6 +839,36 @@ namespace {
         };
         check(example::lowpass_at_0_1_q31, butterworth_at<catenae::q31, 4>(0.1));
         check(example::lowpass_at_0_1_q15, butterworth_at<catenae::q15, 4>(0.1));
+    }
+
+    // Verifies CAT-BIQUAD-DESIGN-007.
+    TEST(biquad_fixed, TheFixedPointExampleTablesAreWhatMakeGives) {
+        // examples/fixed_point.h: the 20 Hz high-pass at 48 kHz, its float row within a float ulp
+        // and its q31 row within an LSB where another libm rounds the double design otherwise.
+        const catenae::biquad_spec spec{biquad_response::highpass, 20.0 / 48000.0, 0.7071067811865476, 0.0};
+        const auto                 f = catenae::biquad_design<float, 1>::make(spec);
+        const auto                 q = catenae::biquad_design<catenae::q31, 1>::make(spec);
+        ASSERT_TRUE(f.has_value() && q.has_value());
+        for (std::size_t j = 0; j < 5; ++j) {
+            const float t = example::rumble.table()[0][j];
+            const float m = f->table()[0][j];
+            EXPECT_LE(std::fabs(double(t) - double(m)), std::fabs(double(std::nextafter(t, m)) - double(t))) << j;
+            EXPECT_LE(std::abs(static_cast<long long>(example::rumble_q31.table()[0][j]) - q->table()[0][j]), 1) << j;
+        }
+        EXPECT_EQ(example::rumble_q31.gain_shift(), q->gain_shift());
+        for (const auto* pair : {&example::rumble.numbers(), &example::rumble_q31.numbers()}) {
+            const auto& made = pair == &example::rumble.numbers() ? f->numbers() : q->numbers();
+            EXPECT_NEAR(static_cast<double>(pair->tail_frames), static_cast<double>(made.tail_frames), 1.0);
+            EXPECT_NEAR(static_cast<double>(pair->practical_tail_frames),
+                        static_cast<double>(made.practical_tail_frames), 1.0);
+            EXPECT_EQ(pair->flush_residue, made.flush_residue);
+            EXPECT_NEAR(pair->nominal_latency, made.nominal_latency, 1e-5f);
+            EXPECT_NEAR(pair->latency_deviation, made.latency_deviation, 1e-3f);
+        }
+        // In q15 the same spec is below its lowest frequency.
+        const auto h = catenae::biquad_design<catenae::q15, 1>::make(spec);
+        ASSERT_FALSE(h.has_value());
+        EXPECT_EQ(h.error(), catenae::status::out_of_range);
     }
 
 } // namespace

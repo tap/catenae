@@ -158,6 +158,23 @@
     D(pair_64, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
     D(pair_64_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta))
 
+/* notebooks/fixed_point.ipynb: the codec path of examples/fixed_point.h in q31 and in float, and one
+   high-pass section in float, q15 and q31 made at any frequency, beside its double model. */
+#define CATENAE_C_FIXED_POINT(X, J, M, D, P, R) \
+    X(codec_path_q31, uint8_t, 8, uint8_t, 8, 192, 16, 1152, 16, 1088, 16, codec_path_q31) \
+    X(codec_path, uint8_t, 8, uint8_t, 8, 192, 16, 1088, 16, 2112, 16, codec_path) \
+    X(highpass, float, 1, float, 1, 64, 16, 64, 16, 320, 16, highpass) \
+    X(highpass_q15, int16_t, 1, int16_t, 1, 64, 16, 64, 16, 192, 16, highpass_q15) \
+    X(highpass_q31, int32_t, 1, int32_t, 1, 64, 16, 64, 16, 320, 16, highpass_q31) \
+    X(highpass_f64, double, 1, double, 1, 128, 16, 64, 16, 576, 16, highpass_f64) \
+    M(highpass, make, (double frequency), (frequency)) \
+    M(highpass_q15, make, (double frequency), (frequency)) \
+    M(highpass_q31, make, (double frequency), (frequency)) \
+    M(highpass_f64, rows_of, (double b0, double b1, double b2, double a1, double a2), (b0, b1, b2, a1, a2)) \
+    R(highpass, rows, double, 5) \
+    R(highpass_q15, rows, double, 5) \
+    R(highpass_q31, rows, double, 5)
+
 /* clang-format on */
 
 /* Every section. */
@@ -174,6 +191,7 @@
     CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)                                                                        \
     CATENAE_C_METERS(X, J, M, D, P, R)                                                                                 \
     CATENAE_C_LOUDNESS(X, J, M, D, P, R)                                                                               \
-    CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R)
+    CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R)                                                                       \
+    CATENAE_C_FIXED_POINT(X, J, M, D, P, R)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

@@ -45,9 +45,37 @@
     X(lowpass, float, 2, float, 2, 128, 16, 64, 16, 576, 16, lowpass)                               \
     M(lowpass, make, (double cutoff), (cutoff))
 
+/* notebooks/what_arithmetic_costs.ipynb: the 63-tap low-pass of examples/arithmetic_costs.cpp. */
+#define CATENAE_C_WHAT_ARITHMETIC_COSTS(X, J, M, D, P, R)                                           \
+    X(fir_double, double, 1, double, 1, 512, 16, 1024, 16, 576, 16, fir_double)                \
+    X(fir_float, float, 1, float, 1, 256, 16, 576, 16, 320, 16, fir_float)                    \
+    X(fir_q15, float, 1, float, 1, 192, 16, 320, 16, 448, 16, fir_q15)                        \
+    X(fir_q31, float, 1, float, 1, 320, 16, 576, 16, 576, 16, fir_q31)                        \
+    X(fir_q4_27, float, 1, float, 1, 320, 16, 576, 16, 576, 16, fir_q4_27)
+
+/* notebooks/stages_and_chains.ipynb: the strip of examples/strip.h. */
+#define CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R)                                               \
+    X(strip, float, 2, float, 2, 64, 16, 320, 16, 576, 16, strip)                            \
+    P(strip, level, float)
+
+/* notebooks/rate_and_latency.ipynb: the overdrive of examples/overdrive.cpp and its half-bands. */
+#define CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R)                                                \
+    X(overdrive, float, 2, float, 2, 64, 16, 3904, 16, 4672, 16, overdrive)                    \
+    X(soft_clip, float, 2, float, 2, 64, 16, 64, 16, 576, 16, soft_clip)                    \
+    X(overdrive_bare, float, 2, float, 2, 64, 16, 3904, 16, 4672, 16, overdrive_bare)          \
+    X(half_bands, float, 2, float, 2, 64, 16, 3904, 16, 4672, 16, half_bands)                  \
+    X(oversampled_pass, float, 2, float, 2, 64, 16, 3904, 16, 4672, 16, oversampled_pass)      \
+    X(wet_and_dry, float, 4, float, 2, 64, 16, 4224, 16, 8768, 16, wet_and_dry)                \
+    X(up2_outer, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_outer)                    \
+    X(up2_inner, float, 1, float, 1, 64, 16, 320, 16, 320, 16, up2_inner)
+
 /* clang-format on */
 
 /* Every section. */
-#define CATENAE_C_MANIFEST(X, J, M, D, P, R) CATENAE_C_AUDIO_CALLBACK(X, J, M, D, P, R)
+#define CATENAE_C_MANIFEST(X, J, M, D, P, R)                                                                           \
+    CATENAE_C_AUDIO_CALLBACK(X, J, M, D, P, R)                                                                         \
+    CATENAE_C_WHAT_ARITHMETIC_COSTS(X, J, M, D, P, R)                                                                  \
+    CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R)                                                                      \
+    CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

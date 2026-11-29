@@ -323,12 +323,11 @@ class Junction(_Entry):
         return out.reshape(-1, self.values)
 
 
-def agrees(label: str, measured: float, page: float, within: float, fmt: str = "{:.2f}") -> float:
+def agrees(label: str, measured: float, page: float, within: float, fmt: str = "{:.2f}") -> None:
     """Prints a measurement beside the number its guide page quotes, and asserts that they agree
     within `within`: a re-execution that no longer measures the page's number fails here."""
     print(f"{label}: {fmt.format(measured)} (the page: {fmt.format(page)})")
     assert abs(measured - page) <= within, f"{label}: {measured!r} is not the page's {page!r} within {within!r}"
-    return measured
 
 
 _loaded: Library | None = None

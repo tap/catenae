@@ -65,7 +65,7 @@ namespace catenae {
 
                 // The setups are made here, at load, so no transform's first call allocates. The
                 // initializer is a global constructor, which the warning sets refuse elsewhere
-                // (DEV-017); Clang 20 reports a constructor function the same way.
+                // (DEV-017); AppleClang 21 reports a constructor function the same way.
 #if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wglobal-constructors" // DEV-017

@@ -32,3 +32,42 @@ if(NOT CMAKE_CROSSCOMPILING)
         set_property(TARGET catenae_c APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
     endif()
 endif()
+
+# The C ABI's battery, on a host: its own tests against the shared target, a C11 consumer, and
+# the symbol pin on Linux, where `nm -D` reads the dynamic symbols.
+if(NOT CMAKE_CROSSCOMPILING AND CATENAE_BUILD_TESTS)
+    include(GoogleTest) # gtest_discover_tests' script is a variable of the directory that includes it
+    catenae_add_gtest_executable(catenae_capi_tests SOURCES "${PROJECT_SOURCE_DIR}/tests/capi/test_capi.cpp" LABELS capi)
+    target_include_directories(catenae_capi_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
+                                                          "${PROJECT_SOURCE_DIR}/examples")
+    target_link_libraries(catenae_capi_tests PRIVATE catenae_c)
+    target_compile_definitions(catenae_capi_tests PRIVATE CATENAE_C_USING_SHARED
+                               "CATENAE_C_EXPORTS_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/exports.txt\"")
+    add_executable(catenae_capi_consumer "${PROJECT_SOURCE_DIR}/tests/capi/consumer.c")
+    set_target_properties(catenae_capi_consumer PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_include_directories(catenae_capi_consumer PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_definitions(catenae_capi_consumer PRIVATE CATENAE_C_USING_SHARED)
+    target_link_libraries(catenae_capi_consumer PRIVATE catenae_c)
+    if(MSVC)
+        target_compile_options(catenae_capi_consumer PRIVATE /W4 /WX)
+    else()
+        target_compile_options(catenae_capi_consumer PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    add_test(NAME capi.AC11ConsumerRunsAnEntry COMMAND catenae_capi_consumer)
+    set_tests_properties(capi.AC11ConsumerRunsAnEntry PROPERTIES PASS_REGULAR_EXPRESSION "CATENAE_C_CONSUMER ok=1"
+                                                                 LABELS capi)
+    if(WIN32)
+        # The tests find the DLL beside them: discovery runs them at build time.
+        foreach(_t catenae_capi_tests catenae_capi_consumer)
+            add_custom_command(TARGET ${_t} PRE_LINK COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                               "$<TARGET_FILE:catenae_c>" "$<TARGET_FILE_DIR:${_t}>")
+        endforeach()
+    endif()
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_NM)
+        add_test(NAME capi.TheSharedTargetExportsTheManifest
+                 COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}" "-DLIBRARY=$<TARGET_FILE:catenae_c>"
+                         "-DEXPORTS=${CMAKE_CURRENT_SOURCE_DIR}/exports.txt" -P
+                         "${PROJECT_SOURCE_DIR}/tests/capi/exports_check.cmake")
+        set_tests_properties(capi.TheSharedTargetExportsTheManifest PROPERTIES LABELS capi)
+    endif()
+endif()

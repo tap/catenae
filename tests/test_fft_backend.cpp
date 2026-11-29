@@ -228,19 +228,36 @@ namespace {
         return std::is_same<T, float>::value ? "float" : "double";
     }
 
-    /// The tolerances of this build's back ends, peak-normalized (forward) and absolute on the
-    /// round trip's samples.
+    /// The tolerances of this build's back ends: peak-normalized on a forward's and an inverse's
+    /// values, absolute on the round trip's samples (inputs within 1), and the median on an on-bin
+    /// tone, DspTap's gate, at 1e-5 for every float engine.
     template <typename T>
     struct tolerance;
+#if CATENAE_FFT_F32 == CATENAE_FFT_CMSIS
+    // The M55's Helium build measures at most 1.59e-7 forward, 1.65e-7 inverse and 3.58e-7 on the
+    // round trip, and an on-bin tone's median 1.91e-7, from 32 to 4096; each bound is twice it.
     template <>
     struct tolerance<float> {
-        static constexpr double forward    = 5e-6; // DspTap's band for vDSP, about 25 times its measure
+        static constexpr double forward    = 3.2e-7;
+        static constexpr double inverse    = 3.3e-7;
+        static constexpr double round_trip = 7.2e-7;
+        static constexpr double tonal      = 1e-5;
+    };
+#else
+    // vDSP: DspTap's band, 5e-6 of the peak, about 25 times what it measured at 512 and 2048 on
+    // Apple Silicon, and its 2e-5 on the round trip.
+    template <>
+    struct tolerance<float> {
+        static constexpr double forward    = 5e-6;
+        static constexpr double inverse    = 5e-6;
         static constexpr double round_trip = 2e-5;
         static constexpr double tonal      = 1e-5;
     };
+#endif
     template <>
     struct tolerance<double> {
         static constexpr double forward    = 1e-13;
+        static constexpr double inverse    = 1e-13;
         static constexpr double round_trip = 1e-13;
         static constexpr double tonal      = 1e-10;
     };
@@ -369,7 +386,7 @@ namespace {
             const double err = peak_relative(got, want, want.size());
             std::printf("[ parity ] %s N=%u inverse %.3g of the peak\n", name_of<sample>(), static_cast<unsigned>(m),
                         err);
-            EXPECT_LT(err, tolerance<sample>::forward) << m;
+            EXPECT_LT(err, tolerance<sample>::inverse) << m;
         }
     }
 
@@ -623,7 +640,8 @@ namespace {
         using raw          = catenae::storage_t<S>;
         constexpr int bits = 8 * static_cast<int>(sizeof(raw)) - 1;
         for (std::size_t n = 32; n <= max_n && catenae::fft_accepts<S>(n); n *= 2u) {
-            std::uint32_t s = 3u;
+            std::uint32_t s     = 3u;
+            double        worst = 0.0;
             for (int pattern = 0; pattern < 5; ++pattern) {
                 std::vector<raw> x(n);
                 for (std::size_t i = 0; i < n; ++i) {
@@ -639,7 +657,10 @@ namespace {
                 const distance d = lsb_distance(a, golden_forward(fractions(x)), bits,
                                                 catenae::fft_forward_exponent<S>(n), n / 2u + 1u);
                 EXPECT_LE(d.max, max_bound) << n << " pattern " << pattern;
+                worst = std::max(worst, d.max);
             }
+            std::printf("[ parity ] %s N=%u full scale, %.1f LSB at most\n", bits == 15 ? "q15" : "q31",
+                        static_cast<unsigned>(n), worst);
         }
     }
 
@@ -720,12 +741,16 @@ namespace {
     // Verifies CAT-FFT-001 and CAT-FFT-007 on CMSIS-DSP's q15: the forward is the exp(-i) spectrum
     // times 2^-log2 N, every bin stored, within its floor of the double engine.
     TEST(fft_backend_q15, ForwardIsTheScaledDftWithinItsFloor) {
-        expect_fixed_forward<catenae::q15>(2.0, 8.0);
+        // From 32 to 4096 the M55's Helium build, its input halved and its output doubled,
+        // measures 1.82 to 2.54 LSB rms and 13.4 at most; the M33's scalar build 0.73 to 1.26 and
+        // 10.4. Each bound is twice the worse.
+        expect_fixed_forward<catenae::q15>(5.1, 27.0);
     }
 
     // Verifies CAT-FFT-007 on CMSIS-DSP's q15: full-scale inputs do not saturate.
     TEST(fft_backend_q15, FullScaleForwardDoesNotSaturate) {
-        expect_full_scale_holds<catenae::q15>(8.0);
+        // At most 10.7 LSB on the M55 and 15.4 on the M33: bounded at twice the worse.
+        expect_full_scale_holds<catenae::q15>(31.0);
     }
 
     // Verifies CAT-FFT-004, CAT-FFT-009 and CAT-FFT-010 on CMSIS-DSP's q15.
@@ -740,21 +765,32 @@ namespace {
     // Verifies CAT-FFT-001 and CAT-FFT-007 on CMSIS-DSP's q31: the forward is the exp(-i) spectrum
     // times 2^-(log2 N + 1), the own engine's format, within its floor of the double engine.
     TEST(fft_backend_q31, ForwardIsTheScaledDftWithinItsFloor) {
-        expect_fixed_forward<catenae::q31>(64.0, 512.0);
+        // Its input halved: the M55 measures 0.79 to 1.21 LSB rms and 6.0 at most, the M33 1.02 to
+        // 3.77 and 26.0, from 32 to 4096. Each bound is twice the worse.
+        expect_fixed_forward<catenae::q31>(7.6, 52.0);
     }
 
     // Verifies CAT-FFT-007 on CMSIS-DSP's q31: full-scale inputs do not saturate.
     TEST(fft_backend_q31, FullScaleForwardDoesNotSaturate) {
-        expect_full_scale_holds<catenae::q31>(512.0);
+        // At most 4.9 LSB on the M55 and 31.7 on the M33: bounded at twice the worse.
+        expect_full_scale_holds<catenae::q31>(64.0);
     }
 
-    // Verifies CAT-FFT-002 on CMSIS-DSP's q31: its inverse is fixed scaling, its exponent log2 N
-    // whatever the spectrum, and the frame times 2^e is the exp(+i) sum (PLAN.md 5.2: no block
-    // floating on this back end).
-    TEST(fft_backend_q31, InverseIsFixedScalingAtLog2N) {
+    // Verifies CAT-FFT-002 on CMSIS-DSP's q31: its inverse is fixed scaling, its exponent a
+    // constant of the length whatever the spectrum (log2 N, and log2 N + 1 where the library is
+    // built for Helium, whose spectrum is halved first), and the frame times 2^e is the exp(+i)
+    // sum (PLAN.md 5.2: no block floating on this back end).
+    TEST(fft_backend_q31, InverseIsFixedScaling) {
+        // The battery builds CMSIS-DSP with Helium wherever the core has it (cmake/, ci.yml).
+#if defined(__ARM_FEATURE_MVE) && (__ARM_FEATURE_MVE & 1)
+        constexpr int halved = 1;
+#else
+        constexpr int halved = 0;
+#endif
         for (std::size_t n = 32; n <= max_n && catenae::fft_accepts<catenae::q31>(n); n *= 2u) {
-            const auto plan = plan_of<catenae::q31>(n);
-            auto       bins = frame_of(raw_noise<std::int32_t>(n, 17u));
+            const int  fixed = catenae::detail::fft_log2(n) + halved;
+            const auto plan  = plan_of<catenae::q31>(n);
+            auto       bins  = frame_of(raw_noise<std::int32_t>(n, 17u));
             forward<catenae::q31>(plan, bins);
             std::vector<cx32> loud(n / 2u + 1u);
             std::vector<cx32> quiet(n / 2u + 1u);
@@ -765,10 +801,11 @@ namespace {
                 loud[k]       = {re, k == 0u || k == n / 2u ? 0 : im};
                 quiet[k]      = {loud[k].re / 1048576, loud[k].im / 1048576};
             }
+            double loud_snr = 0.0;
             for (const std::vector<cx32>* source : {&bins, &loud, &quiet}) {
                 auto      frame = *source;
                 const int e     = inverse<catenae::q31>(plan, frame);
-                EXPECT_EQ(e, catenae::detail::fft_log2(n)) << n;
+                EXPECT_EQ(e, fixed) << n;
                 std::vector<cxd> golden_in(source->size());
                 for (std::size_t k = 0; k < source->size(); ++k) {
                     golden_in[k] = {fraction((*source)[k].re), fraction((*source)[k].im)};
@@ -786,10 +823,25 @@ namespace {
                 std::printf("[ parity ] q31 N=%u inverse of %s e=%d SNR %.1f dB\n", static_cast<unsigned>(n),
                             source == &bins ? "a forward's bins" : (source == &loud ? "full-scale bins" : "quiet bins"),
                             e, snr);
-                EXPECT_GT(snr, source == &quiet ? 20.0 : 60.0) << n;
+                if (source == &bins) {
+                    // A forward's bins: the M55 measures 86.7 dB at 4096 and the M33 87.3, the
+                    // least of every length; the bound is the worse less 6 dB.
+                    EXPECT_GT(snr, 80.5) << n;
+                }
+                else if (source == &loud) {
+                    // Full-scale bins hold: at least 131.9 dB on the M55 and 132.5 on the M33.
+                    EXPECT_GT(snr, 125.5) << n;
+                    loud_snr = snr;
+                }
+                else {
+                    // Fixed scaling keeps no precision for a quiet spectrum: 2^-20 down, its SNR
+                    // is the full-scale one's less 118.6 to 120.9 dB on both cores (20 bits are
+                    // 120.4); the bound is the worse less 5.5 dB.
+                    EXPECT_GT(snr, loud_snr - 126.4) << n;
+                }
             }
             std::vector<cx32> zero(n / 2u + 1u, cx32{0, 0});
-            EXPECT_EQ(inverse<catenae::q31>(plan, zero), catenae::detail::fft_log2(n)) << n;
+            EXPECT_EQ(inverse<catenae::q31>(plan, zero), fixed) << n;
             for (std::size_t k = 0; k < n / 2u; ++k) {
                 EXPECT_EQ(zero[k].re, 0);
                 EXPECT_EQ(zero[k].im, 0);
@@ -798,9 +850,13 @@ namespace {
     }
 
     // Verifies CAT-FFT-002 on CMSIS-DSP's q31: a forward then an inverse returns x 2^-(e + 1); its
-    // floor per length is this back end's, fixed scaling both ways (PLAN.md 5.2).
+    // floor per length is this back end's, fixed scaling both ways (PLAN.md 5.2). From 32 to 4096
+    // the M55 measures -140.7, -126.9, -127.3, -115.5, -115.6, -103.2, -103.2 and -91.4 dBFS, the
+    // M33 -133.7, -121.7, -124.9, -112.8, -115.2, -103.1, -104.0 and -92.0: about 6 dB a doubling,
+    // in steps of two. Each bound is the worse less 6 dB.
     TEST(fft_backend_q31, RoundTripFloorPerLength) {
-        for (std::size_t n = 32; n <= max_n && catenae::fft_accepts<catenae::q31>(n); n *= 2u) {
+        constexpr std::array<double, 8> bound = {-127.5, -115.5, -118.5, -106.5, -109.0, -97.0, -97.0, -85.0};
+        for (std::size_t n = 32; n <= max_n && n <= 4096u; n *= 2u) {
             const auto plan = plan_of<catenae::q31>(n);
             const auto x    = raw_noise<std::int32_t>(n, 23u);
             auto       a    = frame_of(x);
@@ -814,7 +870,7 @@ namespace {
             }
             const double dbfs = 10.0 * std::log10(sum / static_cast<double>(n));
             std::printf("[ parity ] q31 N=%u round trip e=%d %.1f dBFS\n", static_cast<unsigned>(n), e, dbfs);
-            EXPECT_LT(dbfs, -60.0) << n;
+            EXPECT_LT(dbfs, bound[static_cast<std::size_t>(catenae::detail::fft_log2(n) - 5)]) << n;
         }
     }
 

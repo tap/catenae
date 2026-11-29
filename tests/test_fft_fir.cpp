@@ -452,11 +452,11 @@ namespace {
 #if CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
         // The floor is the back end's (PLAN.md section 5.2): CMSIS-DSP's inverse halves at every
         // stage, with no block floating, and its kernels are the core's. The M55's Helium build
-        // measures -163.6, -152.7 and -148.2 dBFS at blocks of 16, 64 and 256, the M33's scalar
-        // build -153.4, -147.9 and -145.4; each bound is the worse less 6 dB.
-        expect_q31_floor<15, 16>(-147.0);
-        expect_q31_floor<63, 64>(-141.5);
-        expect_q31_floor<255, 256>(-139.0);
+        // measures -157.9, -146.5 and -142.2 dBFS at blocks of 16, 64 and 256, the M33's scalar
+        // build -152.7, -147.7 and -145.0; each bound is the worse less 6 dB.
+        expect_q31_floor<15, 16>(-146.5);
+        expect_q31_floor<63, 64>(-140.5);
+        expect_q31_floor<255, 256>(-136.0);
 #else
         // x86-64 measures -173.3, -165.9, -161.6, -156.2 and -150.0 dBFS at blocks of 16, 64, 256,
         // 1024 and 4096: the FFT's floor, its noise rising 3 dB a doubling. Each bound is its
@@ -503,13 +503,16 @@ namespace {
         std::vector<std::int32_t>              in(32 * 8, 0);
         in[32]                              = 1073741824; // 0.5
         const std::vector<std::int32_t> out = run_in(stage, in, 32);
-        // CMSIS-DSP's fixed-scaling inverse: at most 15 LSB off on the M55 and 50 on the M33,
+        // CMSIS-DSP's fixed-scaling inverse: at most 20 LSB off on the M55 and 50 on the M33,
         // bounded at twice the worse.
         const double within = CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS ? 100.0 : 8.0;
+        double       worst  = 0.0;
         for (std::size_t k = 0; k < 31; ++k) {
             // 0.5 h[k], in Q0.31: h's Q1.30 integer itself, within the floor.
             EXPECT_NEAR(static_cast<double>(out[32 + k]), static_cast<double>(m.raw[k]), within) << k;
+            worst = std::fmax(worst, std::fabs(static_cast<double>(out[32 + k]) - static_cast<double>(m.raw[k])));
         }
+        std::printf("[ floor ] q31 fft_fir impulse, %.0f LSB at most\n", worst);
         static_assert(catenae::fft_fir_q31<1, 31, 32>::exact_latency == (catenae::ratio{15, 1}), "(Taps - 1) / 2");
         for (std::size_t i = 32 + 2 * 32 - 1 + 31; i < out.size(); ++i) {
             ASSERT_EQ(out[i], 0) << i;

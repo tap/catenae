@@ -407,14 +407,15 @@ namespace {
 #if CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
         // The floor is the back end's (PLAN.md section 5.2): CMSIS-DSP has no block-floating
         // inverse, so the pair is fixed scaling both ways, and its kernels are the core's. Over the
-        // six windows the M55's Helium build measures -123.0 to -123.6, -118.2 to -122.7, -123.4 to
-        // -123.5 and -123.8 to -124.2 dBFS at 256/64, 512/256, 512/128 and 512/64, the M33's scalar
-        // build -118.3 to -120.4, -114.7 to -120.0, -121.2 to -122.7 and -123.7 to -124.6; each
-        // bound is the worse less 6 dB. Both legs stop at N = 4096, so no longer frame is measured.
-        expect_q31_floor<256, 64>(-112.0);
-        expect_q31_floor<512, 256>(-108.5);
-        expect_q31_floor<512, 128>(-115.0);
-        expect_q31_floor<512, 64>(-117.5);
+        // six windows the M55's Helium build, its inverse's spectrum halved first, measures -117.3
+        // to -117.7, -112.0 to -116.8, -117.2 to -117.6 and -117.7 to -118.3 dBFS at 256/64,
+        // 512/256, 512/128 and 512/64, the M33's scalar build -118.4 to -120.5, -114.6 to -120.0,
+        // -121.1 to -122.6 and -123.4 to -124.6; each bound is the worse less 6 dB. Both legs
+        // stop at N = 4096, so no longer frame is measured.
+        expect_q31_floor<256, 64>(-111.0);
+        expect_q31_floor<512, 256>(-106.0);
+        expect_q31_floor<512, 128>(-111.0);
+        expect_q31_floor<512, 64>(-111.5);
 #else
         // x86-64 measures -163.2 to -168.5, -156.2 to -159.3, -147.7 to -153.1, -153.2 to -156.0,
         // -156.1 to -158.9, -150.5 to -153.0 and -144.4 to -147.2 dBFS over the six windows: the

@@ -101,6 +101,23 @@ if(_catenae_fft_cmsis AND NOT TARGET ${CATENAE_CMSIS_DSP_TARGET})
     add_subdirectory("${CATENAE_CMSIS_DSP_SOURCE}/Source" "${PROJECT_BINARY_DIR}/cmsis-dsp" EXCLUDE_FROM_ALL)
 endif()
 
+# The back ends a target that compiles the core uses (catenae, and the link tests' cores): CMSIS-DSP's
+# headers and configuration for the adapters, and its objects at link time; Accelerate for vDSP.
+# CMSIS-DSP's headers are the consumer's and arrive as system headers: the warning sets are
+# catenae's, not its (PLAN.md section 7.3).
+function(catenae_use_fft_backends target)
+    if(_catenae_fft_cmsis)
+        target_link_libraries(${target} PRIVATE "$<LINK_ONLY:${CATENAE_CMSIS_DSP_TARGET}>")
+        target_include_directories(
+            ${target} SYSTEM PRIVATE "$<TARGET_PROPERTY:${CATENAE_CMSIS_DSP_TARGET},INTERFACE_INCLUDE_DIRECTORIES>")
+        target_compile_definitions(
+            ${target} PRIVATE "$<TARGET_PROPERTY:${CATENAE_CMSIS_DSP_TARGET},INTERFACE_COMPILE_DEFINITIONS>")
+    endif()
+    if(_catenae_fft_vdsp)
+        target_link_libraries(${target} PUBLIC "-framework Accelerate")
+    endif()
+endfunction()
+
 if(CATENAE_COVERAGE)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         message(FATAL_ERROR "CATENAE_COVERAGE needs Clang (source-based coverage)")
@@ -137,19 +154,7 @@ target_include_directories(catenae PUBLIC "$<BUILD_INTERFACE:${_catenae_include}
 target_compile_features(catenae PUBLIC cxx_std_17)
 target_link_libraries(catenae PRIVATE catenae_library_warnings catenae_no_exceptions catenae_contraction
                                       catenae_constexpr)
-# The back ends: CMSIS-DSP's headers and configuration for the adapters in the core, and its objects
-# at link time; Accelerate for vDSP. CMSIS-DSP's headers are the consumer's and arrive as system
-# headers: the warning sets are catenae's, not its (PLAN.md section 7.3).
-if(_catenae_fft_cmsis)
-    target_link_libraries(catenae PRIVATE "$<LINK_ONLY:${CATENAE_CMSIS_DSP_TARGET}>")
-    target_include_directories(
-        catenae SYSTEM PRIVATE "$<TARGET_PROPERTY:${CATENAE_CMSIS_DSP_TARGET},INTERFACE_INCLUDE_DIRECTORIES>")
-    target_compile_definitions(catenae
-                               PRIVATE "$<TARGET_PROPERTY:${CATENAE_CMSIS_DSP_TARGET},INTERFACE_COMPILE_DEFINITIONS>")
-endif()
-if(_catenae_fft_vdsp)
-    target_link_libraries(catenae PUBLIC "-framework Accelerate")
-endif()
+catenae_use_fft_backends(catenae)
 # One copy of the compiled code, dropped when unused (PLAN.md section 7.1).
 if(NOT MSVC)
     target_compile_options(catenae PRIVATE -ffunction-sections -fdata-sections)

@@ -191,9 +191,11 @@ namespace {
     /// One window's pair within the floor, its measure printed.
     template <typename T, std::size_t N, std::size_t Hop>
     void expect_reconstructs_by(const catenae::window_design<T, N>& w, const char* name, double floor) {
-        const double error = reconstruction_error<T, N, Hop>(w);
+        const double      error  = reconstruction_error<T, N, Hop>(w);
+        const std::size_t length = N;   // a variable: a cast of the parameter itself is useless where
+        const std::size_t hop    = Hop; // size_t is unsigned int
         std::printf("[ floor ] %s %s %u/%u pair, worst %.3g\n", std::is_same<T, float>::value ? "float" : "double",
-                    name, static_cast<unsigned>(N), static_cast<unsigned>(Hop), error);
+                    name, static_cast<unsigned>(length), static_cast<unsigned>(hop), error);
         EXPECT_LE(error, floor) << name << " " << N << "/" << Hop;
     }
 

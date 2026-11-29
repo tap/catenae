@@ -330,6 +330,13 @@ def agrees(label: str, measured: float, page: float, within: float, fmt: str = "
     assert abs(measured - page) <= within, f"{label}: {measured!r} is not the page's {page!r} within {within!r}"
 
 
+
+def bounded(label: str, measured: float, page: float, fmt: str = "{:.2f}") -> None:
+    """Prints a measurement beside the bound its guide page quotes ("at most"), and asserts that the
+    measurement is within it."""
+    print(f"{label}: {fmt.format(measured)} (the page: at most {fmt.format(page)})")
+    assert measured <= page, f"{label}: {measured!r} is past the page's bound {page!r}"
+
 _loaded: Library | None = None
 
 

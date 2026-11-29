@@ -117,6 +117,23 @@
 #define CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R) \
     X(difference_chain, float, 2, float, 2, 64, 16, 64, 16, 576, 16, difference_chain)
 
+/* notebooks/meters.ipynb: the bus meters of examples/meters.h, and the EBU PPM read every frame. */
+#define CATENAE_C_METERS(X, J, M, D, P, R) \
+    X(bus_meters, float, 2, float, 2, 64, 16, 2240, 16, 576, 16, bus_meters) \
+    X(ppm_meter, float, 2, float, 2, 64, 16, 64, 16, 576, 16, ppm_meter) \
+    X(ppm_meter_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, ppm_meter_q31) \
+    R(bus_meters, left, float, 4) \
+    R(ppm_meter, level, float, 2) \
+    R(ppm_meter_q31, level, float, 2)
+
+/* notebooks/loudness.ipynb: the programme meters of examples/loudness.h and the K-weighting. */
+#define CATENAE_C_LOUDNESS(X, J, M, D, P, R) \
+    X(programme_meters, float, 2, float, 2, 128, 16, 5312, 16, 576, 16, programme_meters) \
+    X(k_weighting, double, 1, double, 1, 128, 16, 64, 16, 576, 16, k_weighting) \
+    M(k_weighting, make, (double rate), (rate)) \
+    R(programme_meters, loudness, float, 3) \
+    R(programme_meters, true_peak, float, 1)
+
 /* clang-format on */
 
 /* Every section. */
@@ -130,6 +147,8 @@
     CATENAE_C_DYNAMICS(X, J, M, D, P, R)                                                                               \
     CATENAE_C_LONG_FILTERS(X, J, M, D, P, R)                                                                           \
     CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R)                                                                       \
-    CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)
+    CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)                                                                        \
+    CATENAE_C_METERS(X, J, M, D, P, R)                                                                                 \
+    CATENAE_C_LOUDNESS(X, J, M, D, P, R)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

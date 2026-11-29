@@ -1,0 +1,349 @@
+# Copyright 2026 Timothy Place and the catenae contributors
+"""The notebooks' bridge to the shipping C++: its C ABI (capi/catenae_c.h), loaded with ctypes.
+
+Nothing here re-implements catenae. Each entry of capi/catenae_manifest.h is bound by the
+description the library gives of itself (catenae_c_manifest()), its storage held in numpy
+buffers aligned as the entry's layout says, and every call checked: a status that says the C ABI
+was misused raises CatenaeError, and a design's refusal comes back by name.
+
+    import catenae_py as catenae
+    lib = catenae.load()                 # build/capi/libcatenae_c.so, built here if it is missing
+    lowpass = lib.chain("lowpass")       # its shipped configuration, reset
+    y = lowpass.process(x, block=64)     # x: frames x channels, in calls of 64 frames
+    lowpass.make(0.02)                   # "ok", or the design's reason ("out_of_range")
+
+CATENAE_C_LIBRARY names another build of the shared target.
+"""
+from __future__ import annotations
+
+import ctypes
+import os
+import pathlib
+import platform
+import re
+import subprocess
+import sys
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+# The C types the manifest names, as ctypes and numpy types.
+TYPES = {
+    "float": (ctypes.c_float, np.float32),
+    "double": (ctypes.c_double, np.float64),
+    "int16_t": (ctypes.c_int16, np.int16),
+    "int32_t": (ctypes.c_int32, np.int32),
+    "uint8_t": (ctypes.c_uint8, np.uint8),
+    "uint32_t": (ctypes.c_uint32, np.uint32),
+    "uint64_t": (ctypes.c_uint64, np.uint64),
+    "int": (ctypes.c_int, np.intc),
+    "unsigned": (ctypes.c_uint, np.uintc),
+}
+
+# catenae_c_status, by name (capi/catenae_c.h).
+STATUS = {
+    0: "ok",
+    1: "invalid_argument",
+    2: "out_of_range",
+    3: "unsupported",
+    4: "wrong_size",
+    5: "misaligned",
+    6: "not_whole_frames",
+    7: "output_too_small",
+    8: "null",
+    9: "too_long",
+}
+DESIGN_REASONS = {"invalid_argument", "out_of_range", "unsupported"}
+
+
+class CatenaeError(RuntimeError):
+    """A call the C ABI refused: storage, sizes or pointers that are not the entry's."""
+
+    def __init__(self, call: str, status: int):
+        super().__init__(f"{call}: {STATUS.get(status, status)}")
+        self.status = STATUS.get(status, status)
+
+
+class _Layout(ctypes.Structure):
+    _fields_ = [
+        (n, ctypes.c_size_t)
+        for n in (
+            "configuration_size",
+            "configuration_align",
+            "state_size",
+            "state_align",
+            "workspace_size",
+            "workspace_align",
+            "report_size",
+            "report_align",
+        )
+    ]
+
+
+class _DesignLayout(ctypes.Structure):
+    _fields_ = [(n, ctypes.c_size_t) for n in ("table_size", "table_align", "scratch_size", "scratch_align")]
+
+
+def _aligned(size: int, alignment: int) -> np.ndarray:
+    """Zeroed bytes of `size`, starting on a multiple of `alignment`."""
+    raw = np.zeros(size + alignment, dtype=np.uint8)
+    offset = (-raw.ctypes.data) % alignment
+    return raw[offset : offset + size]
+
+
+def _pointer(buffer: np.ndarray | None) -> ctypes.c_void_p:
+    return ctypes.c_void_p(None if buffer is None or buffer.size == 0 else buffer.ctypes.data)
+
+
+def _parameters(declarations: str) -> list[tuple[str, str]]:
+    """'(double cutoff, float q)' as [('double', 'cutoff'), ('float', 'q')]."""
+    inner = declarations.strip()[1:-1].strip()
+    if not inner:
+        return []
+    return [tuple(p.strip().rsplit(" ", 1)) for p in inner.split(",")]
+
+
+def library_path() -> pathlib.Path:
+    """The shared target: CATENAE_C_LIBRARY, or this tree's build/capi, built here if missing."""
+    named = os.environ.get("CATENAE_C_LIBRARY")
+    if named:
+        return pathlib.Path(named)
+    suffix = {"Darwin": ".dylib", "Windows": ".dll"}.get(platform.system(), ".so")
+    path = ROOT / "build" / "capi" / f"libcatenae_c{suffix}"
+    if not path.exists():
+        subprocess.run(
+            ["cmake", "-S", str(ROOT), "-B", str(ROOT / "build"), "-DCMAKE_BUILD_TYPE=Release"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+        subprocess.run(["cmake", "--build", str(ROOT / "build"), "--target", "catenae_c", "-j"], check=True)
+    return path
+
+
+class Library:
+    """The shared target, its entries bound from its own description of them."""
+
+    def __init__(self, path: os.PathLike | str | None = None):
+        self.path = pathlib.Path(path) if path else library_path()
+        self.c = ctypes.CDLL(str(self.path))
+        for fn, restype in (("catenae_c_manifest", ctypes.c_char_p), ("catenae_c_build", ctypes.c_char_p)):
+            getattr(self.c, fn).restype = restype
+            getattr(self.c, fn).argtypes = []
+        self.c.catenae_c_entries.restype = ctypes.c_size_t
+        self.c.catenae_c_functions.restype = ctypes.c_size_t
+        self.c.catenae_c_set_flush_to_zero.restype = ctypes.c_int
+        self.c.catenae_c_set_flush_to_zero.argtypes = [ctypes.c_int]
+        self.build = self.c.catenae_c_build().decode()
+        self.rows = [line.split(" ", 2) for line in self.c.catenae_c_manifest().decode().splitlines() if line]
+        self.chains = {}
+        self.junctions = {}
+        self.makers = {}
+        self.designs = {}
+        self.setters = {}
+        self.readers = {}
+        for kind, name, rest in self.rows:
+            if kind == "chain":
+                it, iv, ot, ov = rest.split()
+                self.chains[name] = (it, int(iv), ot, int(ov))
+            elif kind == "junction":
+                vt, vv = rest.split()
+                self.junctions[name] = (vt, int(vv))
+            elif kind in ("maker", "design"):
+                maker, declarations = rest.split(" ", 1)
+                (self.makers if kind == "maker" else self.designs).setdefault(name, {})[maker] = _parameters(
+                    declarations
+                )
+            elif kind == "setter":
+                parameter, vt = rest.split()
+                self.setters.setdefault(name, {})[parameter] = vt
+            elif kind == "reader":
+                reader, vt, count = rest.split()
+                self.readers.setdefault(name, {})[reader] = (vt, int(count))
+        # The battery's host setting: subnormal results flushed where the build says so.
+        self.c.catenae_c_set_flush_to_zero(1 if self.build.endswith("ftz=1") else 0)
+
+    def function(self, name: str, restype, argtypes):
+        f = getattr(self.c, name)
+        f.restype = restype
+        f.argtypes = argtypes
+        return f
+
+    def chain(self, name: str) -> "Chain":
+        return Chain(self, name)
+
+    def junction(self, name: str) -> "Junction":
+        return Junction(self, name)
+
+    def __repr__(self) -> str:
+        return f"<{self.build}: {len(self.chains)} chains, {len(self.junctions)} junctions, {self.path.name}>"
+
+
+class _Entry:
+    """What a chain and a junction share: their storage, makers, setters and readers."""
+
+    def __init__(self, lib: Library, name: str):
+        self.lib = lib
+        self.name = name
+        layout = _Layout()
+        lib.function(f"catenae_c_{name}_layout", None, [ctypes.POINTER(_Layout)])(ctypes.byref(layout))
+        self.layout = {f: getattr(layout, f) for f, _ in _Layout._fields_}
+        self.configuration = _aligned(layout.configuration_size, layout.configuration_align)
+        self.state = _aligned(layout.state_size, layout.state_align)
+        self.tables = []  # the tables configurations view, kept alive as long as the entry
+        self._check("configuration_copy", self.call("configuration_copy", *self._storage(self.configuration)))
+        self.reset()
+
+    def call(self, suffix: str, *args):
+        f = getattr(self.lib.c, f"catenae_c_{self.name}_{suffix}")
+        f.restype = ctypes.c_int
+        return f(*args)
+
+    @staticmethod
+    def _storage(buffer: np.ndarray):
+        return (_pointer(buffer), ctypes.c_size_t(buffer.size))
+
+    def _check(self, call: str, status: int) -> None:
+        if status != 0:
+            raise CatenaeError(f"catenae_c_{self.name}_{call}", status)
+
+    def _cs(self):
+        return (*self._storage(self.configuration), *self._storage(self.state))
+
+    def reset(self) -> None:
+        """init: the configuration resets the state (D49)."""
+        self._check("init", self.call("init", *self._cs()))
+
+    def make(self, *args, maker: str = "make") -> str:
+        """A configuration made from numbers in place of this one: "ok", or the design's reason."""
+        declared = self.lib.makers[self.name][maker]
+        values = [TYPES[t][0](a) for (t, _), a in zip(declared, args, strict=True)]
+        status = self.call(maker, *self._storage(self.configuration), *values)
+        if STATUS.get(status) in DESIGN_REASONS:
+            return STATUS[status]
+        self._check(maker, status)
+        return "ok"
+
+    def design(self, maker: str, *args) -> str:
+        """A table design made into storage this entry keeps: "ok", or the design's reason."""
+        declared = self.lib.designs[self.name][maker]
+        layout = _DesignLayout()
+        self.lib.function(f"catenae_c_{self.name}_{maker}_layout", None, [ctypes.POINTER(_DesignLayout)])(
+            ctypes.byref(layout)
+        )
+        table = _aligned(layout.table_size, layout.table_align)
+        scratch = _aligned(layout.scratch_size, max(layout.scratch_align, 1))
+        values = [TYPES[t][0](a) for (t, _), a in zip(declared, args, strict=True)]
+        status = self.call(
+            maker, *self._storage(table), *self._storage(scratch), *self._storage(self.configuration), *values
+        )
+        if STATUS.get(status) in DESIGN_REASONS:
+            return STATUS[status]
+        self._check(maker, status)
+        self.tables.append(table)
+        return "ok"
+
+    def set(self, parameter: str, value) -> None:
+        """A parameter, between calls."""
+        vt = self.lib.setters[self.name][parameter]
+        self._check(f"set_{parameter}", self.call(f"set_{parameter}", *self._storage(self.configuration), TYPES[vt][0](value)))
+
+    def read(self, reader: str) -> np.ndarray:
+        """`count` values of the entry's state, as its reader gives them."""
+        vt, count = self.lib.readers[self.name][reader]
+        out = np.zeros(count, dtype=TYPES[vt][1])
+        self._check(reader, self.call(reader, *self._cs(), _pointer(out), ctypes.c_size_t(count)))
+        return out
+
+
+class Chain(_Entry):
+    """A chain entry: process over interleaved frames."""
+
+    def __init__(self, lib: Library, name: str):
+        self.in_type, self.in_values, self.out_type, self.out_values = lib.chains[name]
+        super().__init__(lib, name)
+        self.workspace = _aligned(self.layout["workspace_size"], max(self.layout["workspace_align"], 1))
+
+    def outputs_for(self, frames: int) -> int:
+        """Exactly the frames the next call of `frames` frames writes."""
+        n = ctypes.c_size_t()
+        self._check("outputs_for", self.call("outputs_for", *self._cs(), ctypes.c_size_t(frames), ctypes.byref(n)))
+        return n.value
+
+    def call_once(self, frames: np.ndarray) -> np.ndarray:
+        """One call of process: `frames` (frames x in values) in, what it writes out."""
+        x = np.ascontiguousarray(frames, dtype=TYPES[self.in_type][1]).reshape(-1)
+        n = x.size // self.in_values
+        out = np.zeros(self.outputs_for(n) * self.out_values, dtype=TYPES[self.out_type][1])
+        written = ctypes.c_size_t()
+        self._check(
+            "process",
+            self.call(
+                "process",
+                *self._cs(),
+                *self._storage(self.workspace),
+                _pointer(x),
+                ctypes.c_size_t(x.size),
+                _pointer(out),
+                ctypes.c_size_t(out.size),
+                ctypes.byref(written),
+            ),
+        )
+        return out[: written.value].reshape(-1, self.out_values)
+
+    def process(self, frames, block: int | None = None) -> np.ndarray:
+        """The chain over `frames` (frames x in values, or one value a frame), in calls of
+        `block` frames (one call when None), its output as frames x out values."""
+        x = np.asarray(frames, dtype=TYPES[self.in_type][1]).reshape(-1, self.in_values)
+        if block is None:
+            return self.call_once(x)
+        parts = [self.call_once(x[i : i + block]) for i in range(0, len(x), block)]
+        return np.concatenate(parts) if parts else np.zeros((0, self.out_values), dtype=TYPES[self.out_type][1])
+
+
+class Junction(_Entry):
+    """A junction entry: pushed on one side, pulled on the other."""
+
+    def __init__(self, lib: Library, name: str):
+        self.value_type, self.values = lib.junctions[name]
+        super().__init__(lib, name)
+
+    def push(self, frames) -> int:
+        """Frames pushed; how many it accepted."""
+        x = np.ascontiguousarray(frames, dtype=TYPES[self.value_type][1]).reshape(-1)
+        accepted = ctypes.c_size_t()
+        self._check("push", self.call("push", *self._cs(), _pointer(x), ctypes.c_size_t(x.size), ctypes.byref(accepted)))
+        return accepted.value // self.values
+
+    def pull(self, frames: int) -> np.ndarray:
+        """A request of `frames` frames; what it gave."""
+        out = np.zeros(frames * self.values, dtype=TYPES[self.value_type][1])
+        real = ctypes.c_size_t()
+        self._check("pull", self.call("pull", *self._cs(), _pointer(out), ctypes.c_size_t(out.size), ctypes.byref(real)))
+        return out.reshape(-1, self.values)
+
+
+def agrees(label: str, measured: float, page: float, within: float, fmt: str = "{:.2f}") -> float:
+    """Prints a measurement beside the number its guide page quotes, and asserts that they agree
+    within `within`: a re-execution that no longer measures the page's number fails here."""
+    print(f"{label}: {fmt.format(measured)} (the page: {fmt.format(page)})")
+    assert abs(measured - page) <= within, f"{label}: {measured!r} is not the page's {page!r} within {within!r}"
+    return measured
+
+
+_loaded: Library | None = None
+
+
+def load(path: os.PathLike | str | None = None) -> Library:
+    """The shared target, loaded once."""
+    global _loaded
+    if _loaded is None or path is not None:
+        _loaded = Library(path)
+    return _loaded
+
+
+if __name__ == "__main__":
+    lib = load(sys.argv[1] if len(sys.argv) > 1 else None)
+    print(lib)
+    for kind, name, rest in lib.rows:
+        print(f"  {kind:9} {name:24} {rest}")

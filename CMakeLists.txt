@@ -85,6 +85,17 @@ foreach(_catenae_fft IN ITEMS "F32;own|cmsis|vdsp|none" "F64;own|vdsp|none" "Q15
     string(TOUPPER "CATENAE_FFT_${CATENAE_FFT_${_catenae_type}}" CATENAE_FFT_${_catenae_type}_VALUE)
 endforeach()
 
+# The C ABI and its shared target (PLAN.md section 7.5): the notebooks measure the own engines, so
+# by default it is built where every format's FFT is the own engine's.
+if(CATENAE_FFT_F32 STREQUAL "own" AND CATENAE_FFT_F64 STREQUAL "own" AND CATENAE_FFT_Q15 STREQUAL "own"
+   AND CATENAE_FFT_Q31 STREQUAL "own")
+    set(_catenae_capi_default ${PROJECT_IS_TOP_LEVEL})
+else()
+    set(_catenae_capi_default OFF)
+endif()
+option(CATENAE_BUILD_CAPI "Build the C ABI from capi/catenae_manifest.h, and its shared target on a host"
+       ${_catenae_capi_default})
+
 # CMSIS-DSP: the consumer's target. Where none is defined yet and CATENAE_CMSIS_DSP_SOURCE names a
 # checkout (CI fetches one pinned release, scripts/fetch_cmsis.sh), it is added here, its
 # configuration from its own options (HELIUM, FASTBUILD) and CMSIS-Core from CATENAE_CMSIS_CORE.
@@ -181,6 +192,9 @@ if(CATENAE_BUILD_EXAMPLES)
 endif()
 if(CATENAE_BUILD_BENCH)
     add_subdirectory(bench)
+endif()
+if(CATENAE_BUILD_CAPI)
+    add_subdirectory(capi)
 endif()
 if(CATENAE_BUILD_FIT)
     if(NOT CATENAE_BUILD_TESTS)

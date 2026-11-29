@@ -133,8 +133,9 @@ if(CATENAE_COVERAGE)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         message(FATAL_ERROR "CATENAE_COVERAGE needs Clang (source-based coverage)")
     endif()
-    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
-    add_link_options(-fprofile-instr-generate)
+    # C++ only: the C ABI's C11 consumer may be compiled by another C compiler (CC).
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fprofile-instr-generate;-fcoverage-mapping>")
+    add_link_options("$<$<LINK_LANGUAGE:CXX>:-fprofile-instr-generate>")
 endif()
 
 # The compiled core (D4). From the amalgamation it is the one generated file; otherwise every

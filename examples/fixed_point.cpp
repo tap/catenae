@@ -18,6 +18,7 @@
 #include "catenae/compiler.h"
 #include "catenae/expected.h"
 #include "catenae/sample_format.h"
+#include "flush_to_zero.h"
 
 namespace {
 
@@ -121,6 +122,8 @@ namespace {
 } // namespace
 
 int main() {
+    example::flush_subnormals_on_this_thread(); // the float floor runs a float biquad (AOU-008)
+
     // ANCHOR: refused
     // The same high-pass in q15: 20 Hz is below the lowest frequency its joints keep.
     const catenae::biquad_spec rumble_spec{catenae::biquad_response::highpass, 20.0 / 48000.0, 0.7071067811865476, 0.0};

@@ -275,8 +275,9 @@ namespace {
         EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size, std::numeric_limits<double>::quiet_NaN()),
                   CATENAE_C_INVALID_ARGUMENT);
         EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
-        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size - 1, 0.1), CATENAE_C_WRONG_SIZE);
-        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size, 0.1), CATENAE_C_OK);
+        // The shipped design is the cutoff 0.1's (examples/lowpass_table.h); another is made in place.
+        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size - 1, 0.2), CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size, 0.2), CATENAE_C_OK);
         EXPECT_NE(std::memcmp(before.data(), c.get(), before.size()), 0);
     }
 

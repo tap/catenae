@@ -40,7 +40,8 @@ if(NOT CMAKE_CROSSCOMPILING AND CATENAE_BUILD_TESTS)
     catenae_add_gtest_executable(catenae_capi_tests SOURCES "${PROJECT_SOURCE_DIR}/tests/capi/test_capi.cpp" LABELS capi)
     target_include_directories(catenae_capi_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}"
                                                           "${PROJECT_SOURCE_DIR}/examples")
-    target_link_libraries(catenae_capi_tests PRIVATE catenae_c)
+    # The battery runs a chain itself beside the shared target, so it links a handler of its own.
+    target_link_libraries(catenae_capi_tests PRIVATE catenae_c catenae::trap_handler)
     target_compile_definitions(catenae_capi_tests PRIVATE CATENAE_C_USING_SHARED
                                "CATENAE_C_EXPORTS_FILE=\"${CMAKE_CURRENT_SOURCE_DIR}/exports.txt\"")
     add_executable(catenae_capi_consumer "${PROJECT_SOURCE_DIR}/tests/capi/consumer.c")

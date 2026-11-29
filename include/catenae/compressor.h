@@ -25,8 +25,13 @@
 /// | Tail       | 0 frames: silence in is silence out                                          |
 /// | Limits     | a NaN sample is passed through and not read as a level; an infinite one holds |
 /// |            | the gain at 0 until the stage is reset (PLAN.md 3.4: `sanitize` first)       |
-/// | Formats    | float and double; q31 declares its contract and its arithmetic arrives with  |
-/// |            | its profile at C6 (D47)                                                      |
+/// | Fixed point| q15, q31 and Q4.27 run the same equations in integers: the level is log2 of |
+/// |            | the largest magnitude in bits as Q8.24 against full scale (silence -32 bits), |
+/// |            | each one-pole y += (2^31 - alpha)(x - y) / 2^31 floored, toward less         |
+/// |            | reduction; the gain 2^(M - y) is exp2's Q4.27 (`detail/log_domain.h`), each  |
+/// |            | sample one rounding of its product, saturated; no FPU and no libm. Below the |
+/// |            | knee with no make-up the output is the input, bit for bit                    |
+/// | Formats    | float, double, q15, q31 and Q4.27                                            |
 /// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
 /// |            | flags, where a fused multiply-add moves the detector's last bits             |
 /// | Rationale  | D12, D24, D37, D47, D49, PLAN.md 2                                           |
@@ -42,13 +47,15 @@
 /// @req{CAT-COMPRESSOR-004} A design set between calls applies from the next call to the state
 /// as it stands.
 /// @req{CAT-COMPRESSOR-005} The float stage follows the double one within the bound its battery
-/// states; in q31 the contract is instantiated and a run does not compile until C6 (D47).
+/// states; in q15, q31 and Q4.27 the stage runs the card's integer equations, and follows the
+/// double stage within the bounds its battery states.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_COMPRESSOR_H
 #define CATENAE_COMPRESSOR_H
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <type_traits>
 
 #include "catenae/chain.h" // so that a | b composes what this header declares
@@ -77,8 +84,9 @@ namespace catenae {
             using design_type = compressor_design<S>; ///< what it runs
 
           private:
-            using value_type = storage_t<S>;
-            using level_type = typename design_type::value_type;
+            using value_type                 = storage_t<S>;
+            using level_type                 = typename design_type::value_type;
+            static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
           public:
             static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
@@ -110,9 +118,6 @@ namespace catenae {
 
             /// Every frame times its gain.
             std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                static_assert(!format_traits<S>::is_fixed_point || detail::k_never<S>,
-                              "catenae: a fixed-point compressor is new design and arrives with its profile at C6 "
-                              "(D47)");
                 detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
                 const typename design_type::numbers_type& n      = m_design.numbers();
                 const std::size_t                         frames = in.size() / Ch;
@@ -121,11 +126,22 @@ namespace catenae {
                 const value_type* const                   from   = in.data();
                 value_type* const                         to     = out.data();
                 for (std::size_t f = 0; f < frames; ++f) {
-                    const level_type x = detail::frame_level<value_type, Ch>(from + f * Ch);
-                    detail::detect_rise(detail::compressor_reduction(x, n), held, y, n);
-                    const level_type g = std::exp(n.makeup - y);
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        to[f * Ch + c] = from[f * Ch + c] * g;
+                    if constexpr (k_is_fixed) {
+                        const std::int32_t x =
+                            detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from + f * Ch);
+                        detail::detect_rise(detail::compressor_reduction(x, n), held, y, n);
+                        const std::int32_t g = detail::exp2_q4_27(n.makeup - y);
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], g);
+                        }
+                    }
+                    else {
+                        const level_type x = detail::frame_level<value_type, Ch>(from + f * Ch);
+                        detail::detect_rise(detail::compressor_reduction(x, n), held, y, n);
+                        const level_type g = std::exp(n.makeup - y);
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            to[f * Ch + c] = from[f * Ch + c] * g;
+                        }
                     }
                 }
                 st.held    = held;
@@ -157,7 +173,11 @@ namespace catenae {
         template <std::size_t Ch>
         using compressor_f64 = basic_compressor<double, Ch>; ///< in double
         template <std::size_t Ch>
-        using compressor_q31 = basic_compressor<q31, Ch>; ///< in Q31: the contract now, the arithmetic at C6
+        using compressor_q15 = basic_compressor<q15, Ch>; ///< in Q15
+        template <std::size_t Ch>
+        using compressor_q31 = basic_compressor<q31, Ch>; ///< in Q31
+        template <std::size_t Ch>
+        using compressor_q4_27 = basic_compressor<q4_27, Ch>; ///< in Q4.27
 
         template <typename S, std::size_t Ch>
         struct is_stage<basic_compressor<S, Ch>> : std::true_type {};

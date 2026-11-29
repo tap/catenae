@@ -202,7 +202,7 @@ Probe `c2`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `image.bss` | 3,540 / 3,648 | 3,540 / 3,648 | 3,540 / 3,648 | 3,540 / 3,648 | 2,812 / 2,944 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 128 / 192 | 128 / 192 | 128 / 192 | 128 / 192 | 80 / 128 |
-| `image.text` | 9,560 / 9,856 | 8,344 / 8,640 | 8,196 / 8,448 | 8,224 / 8,512 | 9,348 / 9,664 |
+| `image.text` | 9,560 / 9,856 | 8,344 / 8,640 | 8,192 / 8,448 | 8,220 / 8,512 | 9,348 / 9,664 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -210,7 +210,7 @@ Probe `c2`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `unit.bss` | 2,524 / 2,624 | 2,524 / 2,624 | 2,524 / 2,624 | 2,524 / 2,624 | 2,524 / 2,624 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 40 / 64 | 40 / 64 | 40 / 64 | 40 / 64 | 40 / 64 |
-| `unit.text` | 734 / 768 | 730 / 768 | 726 / 768 | 742 / 768 | 1,744 / 1,856 |
+| `unit.text` | 738 / 768 | 726 / 768 | 722 / 768 | 738 / 768 | 1,752 / 1,856 |
 | `sizeof.state` | 84 / 128 | 84 / 128 | 84 / 128 | 84 / 128 |  |
 | `sizeof.workspace` | 2,440 / 2,560 | 2,440 / 2,560 | 2,440 / 2,560 | 2,440 / 2,560 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -219,7 +219,7 @@ Probe `c2`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `stack.process.static` | 80 / 88 | 32 / 40 | 32 / 40 | 40 / 48 |  |
 | `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
 | `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
-| `code.process` | 2,202 / 2,304 | 784 / 832 | 780 / 832 | 798 / 832 |  |
+| `code.process` | 2,206 / 2,304 | 780 / 832 | 776 / 832 | 794 / 832 |  |
 | `code.reset` | 258 / 320 | 258 / 320 | 258 / 320 | 262 / 320 |  |
 
 Probe `fft`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
@@ -350,30 +350,72 @@ Probe `designers_fixed`: each cell is the recorded figure / its ceiling, in byte
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 1,016 / 1,088 | 284 / 320 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 840 / 896 | 840 / 896 | 840 / 896 | 9,296 / 9,600 | 11,496 / 11,904 |
-| `image.text` | 44,184 / 45,568 | 45,976 / 47,360 | 45,832 / 47,232 | 29,456 / 30,400 | 63,476 / 65,408 |
+| `image.rodata` | 960 / 1,024 | 960 / 1,024 | 960 / 1,024 | 9,416 / 9,728 | 11,496 / 11,904 |
+| `image.text` | 47,064 / 48,512 | 49,048 / 50,560 | 48,876 / 50,368 | 32,612 / 33,600 | 69,908 / 72,064 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 80 / 128 | 80 / 128 | 80 / 128 | 80 / 128 | 36 / 64 |
-| `core.text` | 8,762 / 9,088 | 9,460 / 9,792 | 9,460 / 9,792 | 5,888 / 6,080 | 11,768 / 12,160 |
+| `core.text` | 10,746 / 11,072 | 11,580 / 11,968 | 11,580 / 11,968 | 7,686 / 7,936 | 15,028 / 15,488 |
 | `unit.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `unit.rodata` | 64 / 128 | 64 / 128 | 64 / 128 | 64 / 128 | 0 / 0 |
-| `unit.text` | 5,648 / 5,824 | 5,580 / 5,760 | 5,580 / 5,760 | 4,874 / 5,056 | 7,032 / 7,296 |
+| `unit.rodata` | 184 / 192 | 184 / 192 | 184 / 192 | 184 / 192 | 0 / 0 |
+| `unit.text` | 6,128 / 6,336 | 6,060 / 6,272 | 6,060 / 6,272 | 5,362 / 5,568 | 7,960 / 8,256 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.butterworth_16_q31.measured` | 22,592 / 23,272 | 22,584 / 23,264 | 22,584 / 23,264 | 22,416 / 23,096 |  |
 | `stack.butterworth_16_q31.static` | 22,600 / 23,280 | 22,592 / 23,272 | 22,592 / 23,272 | 22,440 / 23,120 |  |
+| `stack.compressor_q31.measured` | 456 / 472 | 464 / 480 | 464 / 480 | 392 / 408 |  |
+| `stack.compressor_q31.static` | 476 / 496 | 484 / 504 | 484 / 504 | 416 / 432 |  |
 | `stack.cookbook_q31.measured` | 1,176 / 1,216 | 1,224 / 1,264 | 1,224 / 1,264 | 936 / 968 |  |
 | `stack.cookbook_q31.static` | 1,868 / 1,928 | 1,908 / 1,968 | 1,908 / 1,968 | 1,632 / 1,688 |  |
+| `stack.expander_q31.measured` | 480 / 496 | 488 / 504 | 488 / 504 | 424 / 440 |  |
+| `stack.expander_q31.static` | 500 / 520 | 508 / 528 | 508 / 528 | 448 / 464 |  |
 | `stack.k_weighting_q31.measured` | 2,312 / 2,384 | 2,296 / 2,368 | 2,296 / 2,368 | 2,120 / 2,184 |  |
 | `stack.k_weighting_q31.static` | 2,320 / 2,392 | 2,304 / 2,376 | 2,304 / 2,376 | 2,144 / 2,216 |  |
+| `stack.limiter_q31.measured` | 336 / 352 | 336 / 352 | 336 / 352 | 264 / 272 |  |
+| `stack.limiter_q31.static` | 380 / 392 | 380 / 392 | 380 / 392 | 288 / 304 |  |
 | `stack.ppm_q31.measured` | 408 / 424 | 416 / 432 | 424 / 440 | 296 / 312 |  |
 | `stack.ppm_q31.static` | 1,116 / 1,152 | 1,108 / 1,144 | 1,108 / 1,144 | 952 / 984 |  |
 | `code.butterworth_16_q31` | 21,486 / 22,144 | 22,566 / 23,296 | 22,524 / 23,232 | 12,112 / 12,480 |  |
+| `code.compressor_q31` | 7,446 / 7,680 | 7,784 / 8,064 | 7,718 / 8,000 | 3,706 / 3,840 |  |
 | `code.cookbook_q31` | 25,378 / 26,176 | 26,696 / 27,520 | 26,688 / 27,520 | 13,904 / 14,336 |  |
+| `code.expander_q31` | 7,486 / 7,744 | 7,836 / 8,128 | 7,770 / 8,064 | 3,746 / 3,904 |  |
 | `code.k_weighting_q31` | 23,374 / 24,128 | 24,442 / 25,216 | 24,392 / 25,152 | 13,288 / 13,696 |  |
+| `code.limiter_q31` | 10,370 / 10,688 | 10,954 / 11,328 | 10,924 / 11,264 | 3,262 / 3,392 |  |
 | `code.ppm_q31` | 12,856 / 13,248 | 13,388 / 13,824 | 13,412 / 13,824 | 6,730 / 6,976 |  |
+
+Probe `dynamics_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,656 / 2,752 | 2,656 / 2,752 | 2,656 / 2,752 | 2,656 / 2,752 | 1,924 / 1,984 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 176 / 192 | 176 / 192 | 176 / 192 | 176 / 192 | 208 / 256 |
+| `image.text` | 9,624 / 9,920 | 9,624 / 9,920 | 9,516 / 9,856 | 9,556 / 9,856 | 11,716 / 12,096 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,640 / 1,728 | 1,640 / 1,728 | 1,640 / 1,728 | 1,640 / 1,728 | 1,640 / 1,728 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 88 / 128 | 88 / 128 | 88 / 128 | 88 / 128 | 168 / 192 |
+| `unit.text` | 2,144 / 2,240 | 2,144 / 2,240 | 2,152 / 2,240 | 2,190 / 2,304 | 4,236 / 4,416 |
+| `sizeof.state` | 1,124 / 1,216 | 1,124 / 1,216 | 1,124 / 1,216 | 1,124 / 1,216 |  |
+| `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.gain_q31.measured` | 56 / 64 | 56 / 64 | 56 / 64 | 60 / 64 |  |
+| `stack.gain_q31.static` | 56 / 64 | 56 / 64 | 56 / 64 | 60 / 64 |  |
+| `stack.mix_q31.measured` | 40 / 48 | 40 / 48 | 40 / 48 | 40 / 48 |  |
+| `stack.mix_q31.static` | 40 / 48 | 40 / 48 | 40 / 48 | 40 / 48 |  |
+| `stack.process_q31.measured` | 72 / 80 | 72 / 80 | 72 / 80 | 92 / 96 |  |
+| `stack.process_q31.static` | 72 / 80 | 72 / 80 | 72 / 80 | 92 / 96 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `code.gain_q31` | 470 / 512 | 470 / 512 | 470 / 512 | 470 / 512 |  |
+| `code.mix_q31` | 388 / 448 | 388 / 448 | 388 / 448 | 380 / 448 |  |
+| `code.process_q31` | 1,314 / 1,408 | 1,314 / 1,408 | 1,322 / 1,408 | 1,358 / 1,408 |  |
+| `code.reset` | 290 / 320 | 290 / 320 | 290 / 320 | 298 / 320 |  |
 
 Probe `fir`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -497,7 +539,7 @@ Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (star
 | `image.bss` | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 2,560 / 2,688 | 1,828 / 1,920 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 116 / 128 | 116 / 128 | 116 / 128 | 708 / 768 | 744 / 768 |
-| `image.text` | 11,992 / 12,352 | 10,264 / 10,624 | 9,960 / 10,304 | 9,184 / 9,472 | 12,644 / 13,056 |
+| `image.text` | 11,992 / 12,352 | 10,264 / 10,624 | 9,960 / 10,304 | 9,184 / 9,472 | 12,676 / 13,120 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -505,7 +547,7 @@ Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (star
 | `unit.bss` | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 | 1,544 / 1,600 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 92 / 128 |
-| `unit.text` | 1,320 / 1,408 | 1,334 / 1,408 | 1,334 / 1,408 | 1,324 / 1,408 | 1,900 / 1,984 |
+| `unit.text` | 1,320 / 1,408 | 1,334 / 1,408 | 1,334 / 1,408 | 1,324 / 1,408 | 1,916 / 1,984 |
 | `sizeof.state` | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 | 1,028 / 1,088 |  |
 | `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -875,6 +917,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `denoise_f32`, every key, and `callmax_denoise_f32`, every key but `host` | Bench run [46102211148](https://github.com/tap/catenae/actions/runs/46102211148) at `08b2f63`, 2026-11-28: its `measured-<key>.json` artifacts, copied unchanged. The run before counted the workload with its tone from `sinf` at start-up, each target's libm shaping its input and checksum; with the tone a table of constants it counted within the tolerance of that run (at most 0.23 %, Hexagon's `denoise_f32`), and these counts are this workload's. The run green against every other record |
 | `baselines.json`: `fft_q15_512`, `fft_q31_512`, `stft_q31` and `fft_fir_q31`, every key, and `callmax_fft_q31_512`, `callmax_stft_q31` and `callmax_fft_fir_q31`, every key but `host`; `ceilings.json`: the probe set `fft_fixed`, and the probe set `denoise` re-recorded, every key but `host` | Bench run [46154668754](https://github.com/tap/catenae/actions/runs/46154668754) at `63c40bd`, 2026-11-28 (`workflow_dispatch` on `claude/catenae-c6-profiles`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The fixed-point profiles' first figures. The `denoise` probe's code moved by a few bytes on four keys as the STFT's floating code was restructured beside its fixed-point arithmetic (on the M33 `code.process` from 8,798 to 8,774 B; on Hexagon `image.text` from 20,404 to 20,436 B), every figure below its ceiling, and is recorded as measured; its state is 6,684 B as before, and `denoise_f32` counted and printed as its record on every key. Every other count and figure in that run equal to its record, but the host's `meters_q31` at +0.6 %, within the tolerance as in C5's runs, its record kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FftFixedImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: `recursive_q15`, `recursive_q31`, `ppm_q31` and `loudness_q31`, every key, and the five `callmax_design_q31_` workloads and `callmax_design_k_weighting_q31`, every key but `host`; `ceilings.json`: the probe sets `recursive_fixed` and `designers_fixed`, and the probe set `meters` re-recorded, every key but `host` | Bench run [46172876014](https://github.com/tap/catenae/actions/runs/46172876014) at `0c7b177`, 2026-11-28 (`workflow_dispatch` on `claude/catenae-c6-recursive`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The fixed-point recursion's first figures. The `meters` probe's code moved by a few bytes on two keys as the programme meter's `analyze` came to run one step function a frame (on the M55 `code.process` from 1,992 to 1,996 B; on the soft-float M4 from 3,370 to 3,320 B), every figure below its ceiling, and is recorded as measured; its state is 2,200 B as before. Every other count and figure in that run equal to its record, but the host's `meters_q31` at +0.6 %, within the tolerance as in the runs before it, its record kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.RecursiveFixedImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: `dynamics_q31` and `gain_mix_q31`, every key, and the three `callmax_design_q31_` workloads of the dynamics family, every key but `host`; `ceilings.json`: the probe set `dynamics_fixed`, and the probe sets `designers_fixed`, `c2` and `dynamics` re-recorded, every key but `host` | Bench run [46196851470](https://github.com/tap/catenae/actions/runs/46196851470) at `a442d07`, 2026-11-28 (`workflow_dispatch` on `claude/catenae-c6-dynamics`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The fixed-point gain, mix and dynamics' first figures; the `designers_fixed` probe gained the three dynamics `make()` calls, so its image, core and unit figures rose (on the M33 `core.text` from 9,460 to 11,580 B) and are recorded as measured. `c2`'s code moved by 4 B on each Arm key and 8 B on Hexagon as `gain` and `mix` took their fixed-point ramps beside the float ones (on the M33 `code.process` from 780 to 776 B; on Hexagon `unit.text` from 1,744 to 1,752 B), and `dynamics`'s on Hexagon alone as the limiter's frame was split for its fixed-point arithmetic (`image.text` from 12,644 to 12,676 B), every figure below its ceiling, and both are recorded as measured. The run before, [46194972890](https://github.com/tap/catenae/actions/runs/46194972890) at `f38b2cb`, counted the float `limiter_f32` 1.2 % and the strip 0.6 % above their records on the M33 and M4F; `a442d07` restored the frame's order and the workload's per-block level, and this run counts both equal to their records on the M33, M4F and M55 and within 0.03 % on the other keys, the records kept. Every other count and figure in that run equal to its record, but the float designs' `make()`, within 3 instructions, and the host's `meters_q31` at +0.6 %, within the tolerance as in the runs before it, their records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.DynamicsFixedImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `fft`, every key but `host` | Bench run [45821938097](https://github.com/tap/catenae/actions/runs/45821938097) at `4989d0e`, 2026-11-26: its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. Plans made at run time to 2^20 (Q1) widened the kernel's 29 pending entries from 16 to 32 bits, so `forward` and `inverse` reach 56 B more stack on each Arm key (480 B static on the M33, M4F and M55, 568 B on the soft-float M4), and the code figures moved by under 70 B, inside their ceilings, recorded too; every other figure in that run equal to its record (C2's `c2` probe among them), and the link-stage gate's tests passing on each Arm key. The run before, [45771572341](https://github.com/tap/catenae/actions/runs/45771572341) at `e7bf0d2`, recorded the 16-bit list. Run [45834933446](https://github.com/tap/catenae/actions/runs/45834933446) at `a23f18f`, after the merge of `main`, measured every figure of every probe set equal to its record, `c2` among them: the two `scripts/ceilings.py` fixes leave C2's bounds where they were recorded |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
@@ -1362,3 +1405,55 @@ cascades, the q31 programme meter and the q31 loudness meter, stereo. On the M33
 reaches 276 bytes of stack in q31, 144 in q15, 48 in the programme meter and 348 static, 308
 painted, in the loudness meter. The link-stage gate finds no software `double` in the image
 (`link_gate.RecursiveFixedImageHasNoSoftwareDouble`), on every Arm key.
+
+### Gain, mix and dynamics in fixed point
+
+`dynamics_q31` runs the strip of `examples/dynamics_tables.h` in q31 from its tables over the
+float strip's 1000 callbacks of 64 stereo frames (`bench/icount/dynamics_main.cpp`); its noise
+is integers whose level steps between -72, -30, -12 and 0 dBFS, so the counted region holds no
+floating arithmetic. `gain_mix_q31` runs a q31 gain into a q31 mid/side matrix over as many
+callbacks, both set anew every 16 callbacks and ramping over 64 frames, so a quarter of the
+frames ramp (`bench/icount/gain_mix_main.cpp`). The `callmax_design_q31_` workloads of the
+family make the floating rows' four designs in q31 and count the worst `make()`
+(`bench/icount/dynamics_design_main.cpp`), QEMU keys only. Each prints one checksum on every
+key: `6f0db84ed1490a06` for the strip and `2b3bb1b7a49654ea` for the gain and the matrix, and
+the designs' the same on every QEMU key. The integer log domain takes nothing from a runtime's
+libm, so where the float strip's checksum is its runtime's, the q31 strip's bits are the same on
+every target. From Bench run [46196851470](https://github.com/tap/catenae/actions/runs/46196851470),
+with the float strip from the same run beside it:
+
+| Key | `dynamics_q31` | `gain_mix_q31` | `dynamics` (float) |
+|---|--:|--:|--:|
+| `m4-softfp` | 46,920,596 | 7,343,318 | 510,812,898 |
+| `m4f` | 46,921,607 | 7,343,329 | 41,814,042 |
+| `m33` | 47,067,406 | 7,266,834 | 41,866,374 |
+| `m55` | 50,679,011 | 7,386,099 | 28,863,894 |
+| `hexagon` | 25,427,409 packets | 2,843,168 packets | 107,404,921 packets |
+| `host` | 36,556,008 | 5,250,051 | 31,629,835 |
+
+A run writes 128,000 samples, so on the M33 the strip costs 368 instructions a sample in q31
+against float's 327, 1.12 times: on a core with a single-precision unit the integer log domain
+buys the same bits on every target, not speed. On the M55, whose `logf` and `expf` take the
+double path in hardware, q31 costs 1.76 times float. On the soft-float M4, which has no float
+unit, float costs 10.9 times as much as q31, and on Hexagon 4.2 times (839 packets a sample
+against 199). The gain and the matrix cost 57 instructions a sample on the M33, a quarter of
+their frames ramping, and 22 packets on Hexagon.
+
+| `make()` in q31 | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | stack, `m33` |
+|---|--:|--:|--:|--:|--:|--:|
+| `compressor_design` | 14,071 | 14,089 | 14,103 | 1,000 | 3,301 packets | 484 / 464 |
+| `limiter_design` | 12,163 | 12,194 | 12,204 | 489 | 2,258 packets | 380 / 336 |
+| `expander_design` | 14,157 | 14,176 | 14,193 | 1,017 | 3,176 packets | 508 / 488 |
+
+In q31 `make()` makes the double design and rounds it to the card's fixed numbers, each knee's
+mantissa and shift among them: on the M33 the compressor's and the expander's cost 1.26 times
+float's and the limiter's 1.84 times, its ceiling 2^T made in double and rounded down besides.
+The stack is the `designers_fixed` probe's (`bench/probe/designers_fixed_probe.cpp`), static
+then painted.
+
+The `dynamics_fixed` probe set (`bench/probe/dynamics_fixed_probe.cpp`) holds the q31 strip, a
+q31 gain and a q31 mid/side matrix, stereo, every design a table. On the M33 their state is
+1,124 bytes together and the strip's workspace 516, as float's; the strip's `process` reaches 72
+bytes of stack, static and painted, against float's 96 and 84, the gain's 56 and the matrix's
+40, and its code is 1,322 bytes against float's 2,518. The link-stage gate finds no software
+`double` in the image (`link_gate.DynamicsFixedImageHasNoSoftwareDouble`), on every Arm key.

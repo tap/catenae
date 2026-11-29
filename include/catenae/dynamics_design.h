@@ -23,16 +23,25 @@
 /// | Rejects     | `status::invalid_argument`: a NaN, an infinite threshold, gain, knee, range or |
 /// |             | time, a ratio below 1, a negative knee or time, a range not above 0;          |
 /// |             | `status::out_of_range`: a threshold, make-up gain, knee or range beyond 200 dB |
-/// |             | in magnitude, or a time constant whose coefficient rounds to 1 in S            |
+/// |             | in magnitude, or a time constant whose coefficient rounds to 1 in S; in fixed |
+/// |             | point also a make-up gain of 4 bits (+24.08 dB) or more, which Q4.27 cannot   |
+/// |             | apply, and a limiter's ceiling below the sample's LSB                         |
 /// | Table       | `from_table(numbers)` checks the numbers' ranges and finiteness in S: a table |
 /// |             | that fails does not initialise a constant, and at run time reaches             |
 /// |             | `check::table_rejected`                                                       |
 /// | Cost        | `make()` runs in the caller's frame, outside the audio path: a few `exp` and   |
 /// |             | `expm1` in double. Cortex-M33, worst call (Bench run 46001165800): the         |
 /// |             | compressor's 11,225 instructions, the limiter's 6,617, the expander's 11,262;  |
-/// |             | 452, 300 and 476 B of stack                                                    |
-/// | Formats     | float and double; q31 declares its contract, its numbers held in float until   |
-/// |             | its profile arrives at C6 (D47)                                                |
+/// |             | 452, 300 and 476 B of stack; in q31 (Bench run 46196851470) 14,103, 12,204     |
+/// |             | and 14,193 instructions and 484, 380 and 508 B                                 |
+/// | Fixed point | q15, q31 and Q4.27 hold their numbers in int32s: levels, knees and make-up in |
+/// |             | bits as Q8.24 (the integer log domain, `detail/log_domain.h`), the compressor's |
+/// |             | slope 1 - 1/R in Q1.30, the expander's R - 1 in Q16.16 (32,768 or more, or an |
+/// |             | infinite ratio, a gate), each knee's 1 / (2W) as a 31-bit mantissa and a shift, |
+/// |             | each time constant's coefficient in Q0.31 with its complement 2^31 less it,  |
+/// |             | and the limiter's ceiling in the sample's own units, rounded down; levels are |
+/// |             | read against full scale, 1.0, in every format                                |
+/// | Formats     | float, double, q15, q31 and Q4.27                                              |
 /// | Rationale   | D12, D24, D37, D47, D54, PLAN.md 2                                             |
 ///
 /// @req{CAT-DYNAMICS-DESIGN-001} Each design's numbers are its spec's: the threshold, knee,
@@ -43,8 +52,9 @@
 /// @req{CAT-DYNAMICS-DESIGN-003} `from_table` accepts a design's own numbers bit for bit and
 /// refuses one out of its range: in a constant it does not compile
 /// (`compile_fail/dynamics_table_out_of_range.cpp`), at run time `check::table_rejected`.
-/// @req{CAT-DYNAMICS-DESIGN-004} In q31 the designs' contracts are instantiated; `make()` does
-/// not compile until the profile arrives at C6 (D47).
+/// @req{CAT-DYNAMICS-DESIGN-004} In q15, q31 and Q4.27 each design's numbers are its double
+/// design's in the card's fixed-point formats, rounded half away from zero, and `make()` refuses
+/// a make-up gain of 4 bits or more and a ceiling below an LSB.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_DYNAMICS_DESIGN_H
 #define CATENAE_DYNAMICS_DESIGN_H
@@ -56,6 +66,7 @@
 #include "catenae/check.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/log_domain.h"
 #include "catenae/expected.h"
 #include "catenae/sample_format.h"
 
@@ -127,11 +138,55 @@ namespace catenae {
             std::uint32_t hold;               ///< frames
         };
 
+        /// A compressor's numbers in fixed point (the card's formats).
+        template <>
+        struct compressor_numbers<std::int32_t> {
+            std::int32_t threshold;    ///< T, bits in Q8.24
+            std::int32_t half_knee;    ///< W / 2, bits in Q8.24
+            std::int32_t above;        ///< 1 - 1 / R in Q1.30
+            std::int32_t knee_inverse; ///< 1 / (2W) a bit, its mantissa in [2^30, 2^31); 0 for a hard knee
+            std::int32_t knee_shift;   ///< t x knee_inverse >> knee_shift is t / (2W) in Q0.31
+            std::int32_t makeup;       ///< M, bits in Q8.24, below 4 bits
+            std::int32_t attack;       ///< exp(-1 / tau) in Q0.31; its complement is 2^31 less it
+            std::int32_t release;      ///< the release's
+        };
+
+        /// A limiter's numbers in fixed point.
+        template <>
+        struct limiter_numbers<std::int32_t> {
+            std::int32_t threshold; ///< T, bits in Q8.24
+            std::int32_t ceiling;   ///< 2^T in the sample's units, rounded down, at least 1
+            std::int32_t release;   ///< the release's coefficient in Q0.31
+        };
+
+        /// An expander's numbers in fixed point.
+        template <>
+        struct expander_numbers<std::int32_t> {
+            std::int32_t  threshold;    ///< T, bits in Q8.24
+            std::int32_t  half_knee;    ///< W / 2, bits in Q8.24
+            std::int32_t  below;        ///< R - 1 in Q16.16; its largest value a gate
+            std::int32_t  knee_inverse; ///< 1 / (2W) a bit, its mantissa; 0 for a hard knee
+            std::int32_t  knee_shift;   ///< t x knee_inverse >> knee_shift is t / (2W) in Q0.31
+            std::int32_t  range;        ///< the most it cuts, bits in Q8.24
+            std::int32_t  attack;       ///< the opening's coefficient in Q0.31
+            std::int32_t  release;      ///< the closing's coefficient in Q0.31
+            std::uint32_t hold;         ///< frames
+        };
+
         namespace detail {
             /// What a dynamics design holds its numbers in: the sample's own type when it
-            /// floats, float for a fixed-point format until its profile arrives (C6).
+            /// floats, an int32 of the card's fixed-point formats otherwise.
             template <typename S>
-            using dynamics_value_t = std::conditional_t<format_traits<S>::is_fixed_point, float, storage_t<S>>;
+            using dynamics_value_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
+
+            /// 200 dB in bits, Q8.24 (10 log2 10 bits): the card's largest level.
+            inline constexpr std::int32_t k_dynamics_fixed_bound = 557327052;
+            /// 100 dB in Q8.24: the largest half knee.
+            inline constexpr std::int32_t k_dynamics_fixed_half_bound = 278663526;
+            /// 4 bits in Q8.24 (+24.08 dB): the make-up gain Q4.27 cannot apply.
+            inline constexpr std::int32_t k_dynamics_fixed_makeup = 4 * k_log_one;
+            /// A gate's slope: R - 1 at its largest.
+            inline constexpr std::int32_t k_dynamics_gate = 2147483647;
 
             // The compiled designers (src/dynamics_design.cpp): design-time arithmetic in double,
             // the spec's checks of the card. `make()` rounds to S and checks what rounding can break.
@@ -142,6 +197,17 @@ namespace catenae {
             expected<limiter_numbers<double>, status> limiter_numbers_of(const limiter_spec& spec) noexcept;
             /// An expander's numbers in double, or why there are none.
             expected<expander_numbers<double>, status> expander_numbers_of(const expander_spec& spec) noexcept;
+
+            /// A compressor's numbers in fixed point, from its double ones (the card's formats).
+            expected<compressor_numbers<std::int32_t>, status>
+            fixed_numbers_of(const compressor_numbers<double>& n) noexcept;
+            /// A limiter's numbers in fixed point, its ceiling in units of 2^-`fraction_bits`
+            /// at most `largest`.
+            expected<limiter_numbers<std::int32_t>, status>
+            fixed_numbers_of(const limiter_numbers<double>& n, int fraction_bits, std::int32_t largest) noexcept;
+            /// An expander's numbers in fixed point.
+            expected<expander_numbers<std::int32_t>, status>
+            fixed_numbers_of(const expander_numbers<double>& n) noexcept;
 
             /// Whether x is finite (false for a NaN).
             template <typename T>
@@ -178,6 +244,36 @@ namespace catenae {
                        && dynamics_not_negative(n.below) && dynamics_not_negative(n.knee_scale)
                        && dynamics_finite(n.range) && n.range > T{0} && one_pole(n.attack, n.attack_complement)
                        && one_pole(n.release, n.release_complement);
+            }
+
+            /// Whether a level in Q8.24 is within the card's 200 dB.
+            constexpr bool fixed_level(std::int32_t x) noexcept {
+                return x >= -k_dynamics_fixed_bound && x <= k_dynamics_fixed_bound;
+            }
+            /// Whether a knee's numbers are a hard knee's or a mantissa and shift for its width.
+            constexpr bool fixed_knee(std::int32_t half, std::int32_t inverse, std::int32_t shift) noexcept {
+                const bool hard = half == 0 && inverse == 0;
+                return hard
+                       || (half > 0 && half <= k_dynamics_fixed_half_bound && inverse >= k_log_one * 64 && shift >= 0
+                           && shift <= 31);
+            }
+            /// Whether a Q0.31 one-pole coefficient is below 1.
+            constexpr bool fixed_pole(std::int32_t alpha) noexcept {
+                return alpha >= 0;
+            }
+
+            constexpr bool valid_fixed(const compressor_numbers<std::int32_t>& n, std::int32_t) noexcept {
+                return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift) && n.above >= 0
+                       && n.above <= k_log_one * 64 && n.makeup >= -k_dynamics_fixed_bound
+                       && n.makeup < k_dynamics_fixed_makeup && fixed_pole(n.attack) && fixed_pole(n.release);
+            }
+            constexpr bool valid_fixed(const limiter_numbers<std::int32_t>& n, std::int32_t largest) noexcept {
+                return fixed_level(n.threshold) && n.ceiling >= 1 && n.ceiling <= largest && fixed_pole(n.release);
+            }
+            constexpr bool valid_fixed(const expander_numbers<std::int32_t>& n, std::int32_t) noexcept {
+                return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift) && n.below >= 0
+                       && n.range > 0 && n.range <= k_dynamics_fixed_bound && fixed_pole(n.attack)
+                       && fixed_pole(n.release);
             }
 
             /// Every number of a design in double, rounded to T.
@@ -218,8 +314,10 @@ namespace catenae {
                       expected<Numbers<double>, status> (*Of)(const Spec&) noexcept>
             class dynamics_design {
                 static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value
-                                  || std::is_same<S, q31>::value,
-                              "catenae: a dynamics design is float, double or q31");
+                                  || std::is_same<S, q15>::value || std::is_same<S, q31>::value
+                                  || std::is_same<S, q4_27>::value,
+                              "catenae: a dynamics design is float, double, q15, q31 or Q4.27");
+                static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
               public:
                 using value_type   = dynamics_value_t<S>; ///< what its numbers are held in
@@ -228,24 +326,36 @@ namespace catenae {
 
                 /// The design for `spec` (the card's statuses). Outside the audio path.
                 static expected<dynamics_design, status> make(const spec_type& spec) noexcept {
-                    static_assert(!format_traits<S>::is_fixed_point || k_never<S>,
-                                  "catenae: a fixed-point dynamics design is new design and arrives with its "
-                                  "profile at C6 (D47)");
                     const expected<Numbers<double>, status> exact = Of(spec);
                     if (!exact) {
                         return unexpected(exact.error());
                     }
-                    const numbers_type n = rounded<value_type>(*exact);
-                    if (!valid_numbers(n)) {
-                        return unexpected(status::out_of_range);
+                    if constexpr (k_is_fixed) {
+                        const expected<numbers_type, status> n = fixed(*exact);
+                        if (!n) {
+                            return unexpected(n.error());
+                        }
+                        // Read once, where the check above proves it: a second read after the
+                        // out-of-line valid() keeps the check, and a handler, in the image.
+                        const numbers_type& made = *n;
+                        if (!valid(made)) {
+                            return unexpected(status::out_of_range);
+                        }
+                        return dynamics_design(made);
                     }
-                    return dynamics_design(n);
+                    else {
+                        const numbers_type n = rounded<value_type>(*exact);
+                        if (!valid(n)) {
+                            return unexpected(status::out_of_range);
+                        }
+                        return dynamics_design(n);
+                    }
                 }
 
                 /// A design from its numbers, checked: the card's ranges, in S. A table that fails
                 /// does not initialise a constant; at run time it reaches the handler.
                 static constexpr dynamics_design from_table(const numbers_type& numbers) noexcept {
-                    check_always(valid_numbers(numbers), check::table_rejected);
+                    check_always(valid(numbers), check::table_rejected);
                     return dynamics_design(numbers);
                 }
 
@@ -253,6 +363,30 @@ namespace catenae {
                 constexpr const numbers_type& numbers() const noexcept { return m_numbers; }
 
               private:
+                /// The largest sample of S, in its storage.
+                static constexpr std::int32_t k_largest =
+                    static_cast<std::int32_t>(std::numeric_limits<storage_t<S>>::max());
+
+                /// Whether numbers are within the card's ranges, in S.
+                static constexpr bool valid(const numbers_type& n) noexcept {
+                    if constexpr (k_is_fixed) {
+                        return valid_fixed(n, k_largest);
+                    }
+                    else {
+                        return valid_numbers(n);
+                    }
+                }
+
+                /// The double design's numbers in fixed point; the limiter's ceiling in S's units.
+                static expected<numbers_type, status> fixed(const Numbers<double>& exact) noexcept {
+                    if constexpr (std::is_same<Numbers<double>, limiter_numbers<double>>::value) {
+                        return fixed_numbers_of(exact, format_traits<S>::fraction_bits, k_largest);
+                    }
+                    else {
+                        return fixed_numbers_of(exact);
+                    }
+                }
+
                 constexpr explicit dynamics_design(const numbers_type& numbers) noexcept
                     : m_numbers(numbers) {}
 

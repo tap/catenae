@@ -280,7 +280,9 @@ jobs:
           ctest --test-dir build-audit --no-tests=error -V
 
   # Hexagon (Linux/musl) under qemu-hexagon user-mode emulation: the CodeLinaro toolchain
-  # (clang 19), pinned by digest, and the distribution's qemu-user.
+  # (clang 19), pinned by digest, and the distribution's qemu-user. CTest runs four tests at a
+  # time, one emulator each: serially the battery took 28 of the job's 30 minutes after C6's
+  # second part, and in parallel it runs in a quarter of the time.
   hexagon:
     name: Hexagon (QEMU)
     runs-on: ubuntu-24.04
@@ -314,14 +316,14 @@ jobs:
           cmake -S . -B build-boundary -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=boundary \
             -DCMAKE_TOOLCHAIN_FILE=cmake/hexagon-linux-musl.cmake
           cmake --build build-boundary -j 4
-          ctest --test-dir build-boundary ${{ env.CTEST_COMMON }}
+          ctest --test-dir build-boundary -j 4 ${{ env.CTEST_COMMON }}
 
       - name: Configure, build and test under emulation (audit)
         run: |
           cmake -S . -B build-audit -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=audit \
             -DCMAKE_TOOLCHAIN_FILE=cmake/hexagon-linux-musl.cmake
           cmake --build build-audit -j 4
-          ctest --test-dir build-audit ${{ env.CTEST_COMMON }}
+          ctest --test-dir build-audit -j 4 ${{ env.CTEST_COMMON }}
 
   # The amalgamation (D26, PLAN.md section 7.4): catenae.cpp generated, compiled alone as a
   # consumer of no build system would, and the battery run against it. Contraction off is the

@@ -13,6 +13,8 @@
 //
 // Each makes four float designs, their time constants from 1 to 48,000 frames; the numbers go
 // through an FNV-1a-64 fold, so the checksum is a bit-exact fingerprint of what make() returned.
+// In the format CATENAE_DYNAMICS_T names: catenae_icount_callmax_design_q31_<design> make the
+// same designs in q31, their conversion to the fixed-point numbers included.
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -25,6 +27,9 @@
 
 #ifndef CATENAE_DYNAMICS_DESIGN
 #define CATENAE_DYNAMICS_DESIGN 0
+#endif
+#ifndef CATENAE_DYNAMICS_T
+#define CATENAE_DYNAMICS_T float
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
@@ -53,11 +58,13 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     for (const double frames : {1.0, 48.0, 2400.0, 48000.0}) {
         catenae_call_begin();
 #if CATENAE_DYNAMICS_DESIGN == 0
-        const auto d = catenae::compressor_design<float>::make({-18.0, 4.0, 6.0, frames, 2.0 * frames, 6.0});
+        const auto d =
+            catenae::compressor_design<CATENAE_DYNAMICS_T>::make({-18.0, 4.0, 6.0, frames, 2.0 * frames, 6.0});
 #elif CATENAE_DYNAMICS_DESIGN == 1
-        const auto d = catenae::limiter_design<float>::make({-1.0, frames});
+        const auto d = catenae::limiter_design<CATENAE_DYNAMICS_T>::make({-1.0, frames});
 #elif CATENAE_DYNAMICS_DESIGN == 2
-        const auto d = catenae::expander_design<float>::make({-50.0, 4.0, 6.0, 40.0, frames, 2400, 2.0 * frames});
+        const auto d =
+            catenae::expander_design<CATENAE_DYNAMICS_T>::make({-50.0, 4.0, 6.0, 40.0, frames, 2400, 2.0 * frames});
 #else
 #error "CATENAE_DYNAMICS_DESIGN: 0 compressor, 1 limiter or 2 expander"
 #endif

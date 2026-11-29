@@ -20,6 +20,14 @@ if(NOT MSVC)
     target_compile_options(catenae_c_objects PRIVATE -ffunction-sections -fdata-sections)
 endif()
 
+# Hexagon: CodeLinaro clang 19.1.5 asserts in its software pipeliner at -O3 on the run of a chain
+# holding a mono q31 FFT FIR (long_filters.cpp's long_blocks_q31; CI run 46312138825), and does
+# not with the pipeliner off. These objects are built so there until the library's own answer, a
+# follow-up recorded with the pull request that found it.
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "Hexagon")
+    target_compile_options(catenae_c_objects PRIVATE "SHELL:-mllvm -enable-pipeliner=false")
+endif()
+
 if(NOT CMAKE_CROSSCOMPILING)
     add_library(catenae_c SHARED)
     target_link_libraries(catenae_c PRIVATE catenae_c_objects catenae::catenae catenae::trap_handler)

@@ -87,10 +87,11 @@
 namespace catenae {
     inline namespace CATENAE_ABI {
         namespace detail {
-            /// What a frame geometry must be, asserted where a stage is formed.
-            template <std::size_t N, std::size_t Hop>
+            /// What a frame geometry must be, asserted where a stage is formed: a length the format's
+            /// FFT engine takes as a constant plan (`fft_accepts_constant`).
+            template <typename S, std::size_t N, std::size_t Hop>
             constexpr bool stft_geometry() noexcept {
-                return fft_has_tables(N) && N >= window_min_size && Hop >= 1 && N % Hop == 0 && 2 * Hop <= N;
+                return fft_accepts_constant<S>(N) && N >= window_min_size && Hop >= 1 && N % Hop == 0 && 2 * Hop <= N;
             }
 
             /// log2 of a power of two.
@@ -128,19 +129,27 @@ namespace catenae {
                 return clamp_sat<std::int32_t>(shift_right(x + r, k));
             }
 
-            /// q15's forward needs its scratch; the other formats' none.
+            /// The forward's scratch, where the format's engine takes some: on the own engines q15's,
+            /// its block widened to Q2.29, and on a back end its output (`fft_scratch_size`).
+            template <typename S, std::size_t N>
+            struct stft_scratch {
+                std::array<typename fft_plan<S>::scratch_type, fft_scratch_size<S>(N)> scratch; ///< the forward's
+            };
+            /// No workspace where the engine takes no scratch.
             template <typename S, std::size_t N>
             struct stft_workspace {
-                using type = no_workspace;
+                using type = std::conditional_t<(fft_scratch_size<S>(N) > 0), stft_scratch<S, N>, no_workspace>;
             };
-            /// q15's: the forward's scratch, its block widened to Q2.29.
-            template <std::size_t N>
-            struct stft_scratch {
-                std::array<complex<std::int32_t>, N / 2> scratch; ///< fft_scratch_size<q15>(N)
+
+            /// An inverse's workspace: the frame, and the scratch where the engine takes some.
+            template <typename C, std::size_t Bins, typename Scratch, std::size_t ScratchSize>
+            struct istft_workspace {
+                std::array<C, Bins>              frame;   ///< the bins, then the samples
+                std::array<Scratch, ScratchSize> scratch; ///< the inverse's (`fft_scratch_size`)
             };
-            template <std::size_t N>
-            struct stft_workspace<q15, N> {
-                using type = stft_scratch<N>;
+            template <typename C, std::size_t Bins, typename Scratch>
+            struct istft_workspace<C, Bins, Scratch, 0> {
+                std::array<C, Bins> frame; ///< the bins, then the samples
             };
 
             /// What an `istft` remembers: each channel's overlap-add and each phase's divisor.
@@ -194,7 +203,7 @@ namespace catenae {
         class basic_stft {
             static_assert(Ch >= 1, "catenae: an STFT has at least one channel");
             static_assert(
-                detail::stft_geometry<N, Hop>(),
+                detail::stft_geometry<S, N, Hop>(),
                 "catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it and at most "
                 "half of it");
 
@@ -313,8 +322,10 @@ namespace catenae {
                         f[n] = complex_type{detail::window_product(h[2 * n], w[N - 2 * n]),
                                             detail::window_product(h[2 * n + 1], w[N - 2 * n - 1])};
                     }
-                    if constexpr (std::is_same<S, q15>::value) {
-                        plan.forward(span<complex_type, bins>(f, bins), span<complex<std::int32_t>, N / 2>(ws.scratch));
+                    if constexpr (fft_scratch_size<S>(N) > 0) {
+                        using scratch_type = typename fft_plan<S>::scratch_type;
+                        plan.forward(span<complex_type, bins>(f, bins),
+                                     span<scratch_type, fft_scratch_size<S>(N)>(ws.scratch));
                     }
                     else {
                         static_cast<void>(ws);
@@ -335,7 +346,7 @@ namespace catenae {
             static_assert(!std::is_same<S, q15>::value,
                           "catenae: a q15 spectrum is for analysis only: there is no istft in q15 (D38)");
             static_assert(
-                detail::stft_geometry<N, Hop>(),
+                detail::stft_geometry<S, N, Hop>(),
                 "catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it and at most "
                 "half of it");
 
@@ -364,10 +375,10 @@ namespace catenae {
 
             /// What one instance remembers.
             using state = detail::istft_state<value_type, Ch * N, Hop, format_traits<S>::is_fixed_point>;
-            /// What a call needs: one channel's frame at a time.
-            struct workspace {
-                std::array<complex_type, bins> frame; ///< the bins, then the samples
-            };
+            /// What a call needs: one channel's frame at a time, and the inverse's scratch where the
+            /// engine takes some.
+            using workspace =
+                detail::istft_workspace<complex_type, bins, typename fft_plan<S>::scratch_type, fft_scratch_size<S>(N)>;
 
             /// An inverse STFT windowing with `window`.
             explicit constexpr basic_istft(const window_type& window) noexcept
@@ -437,6 +448,18 @@ namespace catenae {
             float flush_residue() const noexcept { return 0.0f; }
 
           private:
+            /// The inverse over the workspace's frame, with its scratch where the engine takes some.
+            /// @return its exponent.
+            template <typename Plan>
+            static int inverse(const Plan& plan, workspace& ws) noexcept {
+                if constexpr (fft_scratch_size<S>(N) > 0) {
+                    return plan.inverse(ws.frame, ws.scratch);
+                }
+                else {
+                    return plan.inverse(ws.frame);
+                }
+            }
+
             /// q31: the sum and one term, the inverse's sample x times w shifted by s rounded
             /// half up, saturated.
             static std::int32_t add_term(std::int32_t sum, std::int32_t x, std::int32_t w, int s) noexcept {
@@ -453,7 +476,7 @@ namespace catenae {
                 const auto&         w    = m_window.half();
                 for (std::size_t c = 0; c < Ch; ++c) {
                     std::copy(bins_in + c * bins, bins_in + (c + 1) * bins, f);
-                    const int         e = plan.inverse(ws.frame);
+                    const int         e = inverse(plan, ws);
                     value_type* const a = st.sum.data() + c * N;
                     if constexpr (format_traits<S>::is_fixed_point) {
                         // The inverse times 2^(e + 1) is the windowed frame (the forward's 2^-(log2 N

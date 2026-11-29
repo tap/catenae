@@ -1,6 +1,7 @@
 // Copyright 2026 Timothy Place and the catenae contributors
 // The constant tables of 131072, one length above the range, against those of 65536.
 // Verifies CAT-FFT-004.
+// Requires: CATENAE_FFT_F64=own
 // Expect: catenae: an FFT's constant tables are a power of two from 4 to 65536
 #include <cstddef>
 

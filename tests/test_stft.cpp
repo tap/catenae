@@ -20,6 +20,7 @@
 #include "catenae/steady.h"
 #include "catenae/stft.h"
 #include "catenae/window.h"
+#include "catenae_test/fft_engines.h"
 #include "catenae_test/harness.h"
 
 // The longest FFT the battery runs: 2^20 hosted, 65536 under Hexagon's emulator, 4096 on the
@@ -74,7 +75,7 @@ namespace {
                     f[n] = catenae::complex<T>{at(2 * n) * w[2 * n], at(2 * n + 1) * w[2 * n + 1]};
                 }
                 f[N / 2] = catenae::complex<T>{T{0}, T{0}};
-                catenae::fft_plan<T>::template of<N>().forward(f);
+                catenae_test::fft_forward<T, N>(f);
                 out.insert(out.end(), f.begin(), f.end());
             }
         }
@@ -128,7 +129,7 @@ namespace {
             for (std::size_t c = 0; c < Ch; ++c) {
                 std::copy(spectra.begin() + std::ptrdiff_t((k * Ch + c) * bins),
                           spectra.begin() + std::ptrdiff_t((k * Ch + c + 1) * bins), f.begin());
-                static_cast<void>(catenae::fft_plan<T>::template of<N>().inverse(f));
+                static_cast<void>(catenae_test::fft_inverse<T, N>(f));
                 T* const a = sum.data() + c * (frames * Hop + N) + k * Hop;
                 for (std::size_t n = 0; n < N / 2; ++n) {
                     a[2 * n] += f[n].re * w[2 * n];
@@ -187,25 +188,46 @@ namespace {
         return worst;
     }
 
+    /// One window's pair within the floor, its measure printed.
+    template <typename T, std::size_t N, std::size_t Hop>
+    void expect_reconstructs_by(const catenae::window_design<T, N>& w, const char* name, double floor) {
+        const double      error  = reconstruction_error<T, N, Hop>(w);
+        const std::size_t length = N;   // a variable: a cast of the parameter itself is useless where
+        const std::size_t hop    = Hop; // size_t is unsigned int
+        std::printf("[ floor ] %s %s %u/%u pair, worst %.3g\n", std::is_same<T, float>::value ? "float" : "double",
+                    name, static_cast<unsigned>(length), static_cast<unsigned>(hop), error);
+        EXPECT_LE(error, floor) << name << " " << N << "/" << Hop;
+    }
+
     template <typename T, std::size_t N, std::size_t Hop>
     void expect_reconstructs(double floor) {
         using d = catenae::window_design<T, N>;
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::hann))), floor) << "hann " << N << "/" << Hop;
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::sqrt_hann))), floor) << "sqrt-hann";
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::hamming))), floor) << "hamming";
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::blackman))), floor) << "blackman";
-        EXPECT_LE((reconstruction_error<T, N, Hop>(d(catenae::window::blackman_harris))), floor) << "blackman-harris";
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::hann), "hann", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::sqrt_hann), "sqrt-hann", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::hamming), "hamming", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::blackman), "blackman", floor);
+        expect_reconstructs_by<T, N, Hop>(d(catenae::window::blackman_harris), "blackman-harris", floor);
         std::vector<T> table(N / 2 + 1);
         const auto k = d::make(catenae::window::kaiser{8.6}, catenae::span<T, N / 2 + 1>(table.data(), table.size()));
         ASSERT_TRUE(k.has_value());
-        EXPECT_LE((reconstruction_error<T, N, Hop>(*k)), floor) << "kaiser";
+        expect_reconstructs_by<T, N, Hop>(*k, "kaiser", floor);
     }
 
     // Verifies CAT-STFT-003.
     TYPED_TEST(stft, PairReproducesItsInput) {
-        using sample       = TypeParam;
+        using sample = TypeParam;
+#if CATENAE_FFT_F64 == CATENAE_FFT_VDSP
+        // In double the floor is the back end's (PLAN.md section 5.2): vDSP measures at most
+        // 4.64e-7 in float and 1.44e-15 in double, both Blackman-Harris at 512/256, on Apple
+        // Silicon (CI run 46282687831); float keeps the card's bound, and double's is its measure
+        // with the card's margin.
+        const double bound = std::is_same<sample, float>::value ? 6e-7 : 2e-15;
+#else
         const double bound = std::is_same<sample, float>::value ? 6e-7 : 1.2e-15; // the card's, with margin
-        expect_reconstructs<sample, 16, 8>(bound);
+#endif
+        if constexpr (catenae::fft_accepts_constant<sample>(16)) { // CMSIS-DSP's shortest is 32
+            expect_reconstructs<sample, 16, 8>(bound);
+        }
         expect_reconstructs<sample, 512, 256>(bound);
         expect_reconstructs<sample, 512, 128>(bound);
         expect_reconstructs<sample, 512, 64>(bound);
@@ -266,12 +288,11 @@ namespace {
     template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
     std::vector<catenae::complex<catenae::storage_t<S>>>
     expected_fixed_frames(const std::vector<catenae::storage_t<S>>& x, const catenae::window_design<S, N>& w) {
-        using raw                                                = catenae::storage_t<S>;
-        constexpr std::size_t                             bins   = N / 2 + 1;
-        const std::size_t                                 frames = x.size() / Ch;
-        std::vector<catenae::complex<raw>>                out;
-        std::array<catenae::complex<raw>, bins>           f{};
-        std::array<catenae::complex<std::int32_t>, N / 2> scratch{};
+        using raw                                      = catenae::storage_t<S>;
+        constexpr std::size_t                   bins   = N / 2 + 1;
+        const std::size_t                       frames = x.size() / Ch;
+        std::vector<catenae::complex<raw>>      out;
+        std::array<catenae::complex<raw>, bins> f{};
         for (std::size_t end = Hop; end <= frames; end += Hop) {
             for (std::size_t c = 0; c < Ch; ++c) {
                 const auto at = [&](std::size_t n) {
@@ -283,12 +304,7 @@ namespace {
                     f[n] = {rounded_product(at(2 * n), w[2 * n]), rounded_product(at(2 * n + 1), w[2 * n + 1])};
                 }
                 f[N / 2] = {raw{0}, raw{0}};
-                if constexpr (std::is_same<S, catenae::q15>::value) {
-                    catenae::fft_plan<S>::template of<N>().forward(f, scratch);
-                }
-                else {
-                    catenae::fft_plan<S>::template of<N>().forward(f);
-                }
+                catenae_test::fft_forward<S, N>(f);
                 out.insert(out.end(), f.begin(), f.end());
             }
         }
@@ -320,9 +336,18 @@ namespace {
     TEST(stft_fixed, FramesAreTheWindowsForward) {
         expect_fixed_frames<catenae::q15>();
         expect_fixed_frames<catenae::q31>();
-        // q15's forward has its scratch in the stage's workspace; q31 transforms in place.
-        static_assert(sizeof(catenae::stft_q15<512, 128, 1>::workspace) == 256 * 8, "N/2 complex<int32_t>");
-        static_assert(std::is_same<catenae::stft_q31<512, 128, 1>::workspace, catenae::no_workspace>::value, "");
+        // The forward's scratch is in the stage's workspace: on the own engines q15's, N/2
+        // complex<int32_t>, while q31 transforms in place; on a back end what it names.
+        using scratch15 = catenae::fft_plan<catenae::q15>::scratch_type;
+        static_assert(sizeof(catenae::stft_q15<512, 128, 1>::workspace)
+                          == catenae::fft_scratch_size<catenae::q15>(512) * sizeof(scratch15),
+                      "");
+        static_assert(std::is_same<catenae::stft_q31<512, 128, 1>::workspace, catenae::no_workspace>::value
+                          == (catenae::fft_scratch_size<catenae::q31>(512) == 0u),
+                      "");
+#if CATENAE_TEST_OWN_FFT_Q15
+        static_assert(catenae::fft_scratch_size<catenae::q15>(512) * sizeof(scratch15) == 256 * 8, "");
+#endif
     }
 
     // Verifies CAT-STFT-002, CAT-STFT-005: istft in q31 is bit for bit in any chunking.
@@ -398,6 +423,19 @@ namespace {
     // Verifies CAT-STFT-003, CAT-STFT-005: the q31 pair reproduces its input N - Hop frames later
     // within its floor per length, every window and hop alike.
     TEST(stft_fixed, Q31PairFloorPerLength) {
+#if CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
+        // The floor is the back end's (PLAN.md section 5.2): CMSIS-DSP has no block-floating
+        // inverse, so the pair is fixed scaling both ways, and its kernels are the core's. Over the
+        // six windows the M55's Helium build, its inverse's spectrum halved first, measures -117.3
+        // to -117.7, -112.0 to -116.8, -117.2 to -117.6 and -117.7 to -118.3 dBFS at 256/64,
+        // 512/256, 512/128 and 512/64, the M33's scalar build -118.4 to -120.5, -114.6 to -120.0,
+        // -121.1 to -122.6 and -123.4 to -124.6; each bound is the worse less 6 dB. Both legs
+        // stop at N = 4096, so no longer frame is measured.
+        expect_q31_floor<256, 64>(-111.0);
+        expect_q31_floor<512, 256>(-106.0);
+        expect_q31_floor<512, 128>(-111.0);
+        expect_q31_floor<512, 64>(-111.5);
+#else
         // x86-64 measures -163.2 to -168.5, -156.2 to -159.3, -147.7 to -153.1, -153.2 to -156.0,
         // -156.1 to -158.9, -150.5 to -153.0 and -144.4 to -147.2 dBFS over the six windows: the
         // bounds are each geometry's worst less 6 dB, twice its noise amplitude. Integer
@@ -411,8 +449,10 @@ namespace {
         expect_q31_floor<1024, 256>(-144.5);
         expect_q31_floor<4096, 1024>(-138.0);
 #endif
+#endif
     }
 
+#if CATENAE_FFT_Q31 != CATENAE_FFT_CMSIS // its frame of 16 is shorter than CMSIS-DSP's shortest FFT
     // Verifies CAT-STFT-005 (the card's limit): a phase whose sum of squared windows is below
     // 2^(g - 31), which only a caller's table can make, is not reconstructed: its samples come out
     // zero, or at full scale where the overlap-add holds anything.
@@ -436,5 +476,7 @@ namespace {
             EXPECT_LT(std::abs(static_cast<double>(out[m]) - static_cast<double>(in[m - 8])), 64.0) << m;
         }
     }
+
+#endif
 
 } // namespace

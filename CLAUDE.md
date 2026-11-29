@@ -57,7 +57,12 @@ the PPM in q15, q31 and Q4.27, DspTap's integer recursion ported (`detail/iir_fi
 scaling the sections by the L-infinity rule with a gain shift for a numerator past Q2.30; the
 third runs `gain` and `mix` in q15, q31 and Q4.27, a Q4.27 level and linear ramps, and the
 compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q8.24,
-log2 and exp2 by polynomials that `tools/tablegen` writes).
+log2 and exp2 by polynomials that `tools/tablegen` writes); the fourth gives every format the
+scratch its engine takes (`fft_scratch_size`, carried in `stft`, `istft` and the FFT FIR's
+workspace), the CMSIS-DSP adapters for float, q15 and q31 (`src/fft_cmsis.cpp`, each holding
+full scale as the maintainer chose) and the vDSP adapter for float and double
+(`src/fft_vdsp.cpp`, its setup made at load), the parity battery
+(`tests/test_fft_backend.cpp`) and the three CI legs that run the battery over them.
 
 ## How to work here
 
@@ -177,6 +182,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
 | Linux arm64, native and under TSan | the runner's GCC | 17 | CMake | both |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both |
+| The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
 | Hexagon, under qemu-hexagon | CodeLinaro clang 19 | 17 | CMake, Release | both |
 | The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
@@ -184,7 +190,10 @@ and the header checks each time; the measurements are of the shipping level, `bo
 
 macOS builds its three standards one after another in one job: hosted macOS runners are scarce,
 and a job queued for one too long is cancelled without running.
-The `constinit_dynamic` case is GCC's and Clang's only: on MSVC the macro is empty (DEV-001).
+The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
+(`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
+and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the
+board's DDR. The `constinit_dynamic` case is GCC's and Clang's only: on MSVC the macro is empty (DEV-001).
 The battery is built with contraction off (`catenae_contraction`), as the compiled core is: the
 numeric contracts are pinned there, and a header template under a consumer's flags may differ
 by what a fused multiply-add moves. Two stages of another namespace join through

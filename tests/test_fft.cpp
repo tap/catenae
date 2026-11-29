@@ -17,6 +17,7 @@
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae_test/check_trap.h"
+#include "catenae_test/fft_engines.h"
 #include "fft_fingerprints.h"
 
 // The fingerprints assume every float and double operation rounds to its own format.
@@ -24,14 +25,14 @@
 static_assert(FLT_EVAL_METHOD == 0, "catenae: evaluation in wider precision (x87) moves the FFT's output bits");
 #endif
 
+namespace {
+
+#if CATENAE_TEST_OWN_FFT_F32 || CATENAE_TEST_OWN_FFT_F64
 // The longest length the battery transforms: 2^20 hosted, 65536 under Hexagon's emulator, 4096 on
 // the bare-metal legs, whose RAM holds no 65536-point double frame (tests/CMakeLists.txt).
 #ifndef CATENAE_TEST_MAX_FFT_N
 #define CATENAE_TEST_MAX_FFT_N 1048576
 #endif
-
-namespace {
-
     namespace pins = catenae_test::fft_fingerprints;
 
     constexpr std::size_t max_n = CATENAE_TEST_MAX_FFT_N;
@@ -154,7 +155,14 @@ namespace {
 
     template <typename T>
     class fft_formats : public ::testing::Test {};
+    // The formats this build gives the own engines (catenae_test/fft_engines.h).
+#if CATENAE_TEST_OWN_FFT_F32 && CATENAE_TEST_OWN_FFT_F64
     using formats = ::testing::Types<float, double>;
+#elif CATENAE_TEST_OWN_FFT_F32
+    using formats = ::testing::Types<float>;
+#else
+    using formats = ::testing::Types<double>;
+#endif
     TYPED_TEST_SUITE(fft_formats, formats, ); // the empty name generator: Clang asks for the third argument
 
     // Verifies CAT-FFT-001.
@@ -242,6 +250,7 @@ namespace {
         }
     }
 
+#if CATENAE_TEST_OWN_FFT_F32 && CATENAE_TEST_OWN_FFT_F64
     // Verifies CAT-FFT-001.
     TEST(fft_floor, FloatTracksDouble) {
         constexpr std::size_t n  = 512;
@@ -256,7 +265,9 @@ namespace {
         EXPECT_LT(err, 2.25e-7);
     }
 
-#if CATENAE_TEST_MAX_FFT_N > 65536
+#endif
+
+#if CATENAE_TEST_MAX_FFT_N > 65536 && CATENAE_TEST_OWN_FFT_F32 && CATENAE_TEST_OWN_FFT_F64
     /// Bin k of the DFT of real x, in double, as reference_dft computes it: within an ulp or two.
     catenae::complex<double> reference_bin(const std::vector<double>& x, std::size_t k) {
         const std::size_t n       = x.size();
@@ -353,6 +364,7 @@ namespace {
         EXPECT_TRUE(max_n < 1048576u || i == 19u) << "the hosted sweep reaches N = 2^20";
     }
 
+#if CATENAE_TEST_OWN_FFT_F32
     // Verifies CAT-FFT-004.
     TEST(fft_lengths, MakeTakes4To2Pow20AndTheTables4To65536) {
         static_assert(catenae::fft_min_size == 4u && catenae::fft_max_size == 1048576u, "");
@@ -385,6 +397,7 @@ namespace {
         EXPECT_EQ(top->size(), 1048576u);
 #endif
     }
+#endif
 
     // Verifies CAT-FFT-005.
     TYPED_TEST(fft_formats, APlanMadeAtRunTimeHoldsTheConstantTables) {
@@ -413,6 +426,7 @@ namespace {
         EXPECT_EQ(std::memcmp(constant.data(), storage.data(), storage.size() * sizeof(sample)), 0);
     }
 
+#if CATENAE_TEST_OWN_FFT_F32
     // Verifies CAT-FFT-006.
     TEST(fft_plan, IsATriviallyCopyableConstant) {
         static_assert(std::is_trivially_copyable<catenae::fft_plan<float>>::value, "");
@@ -431,6 +445,7 @@ namespace {
         copy.forward(catenae::span<catenae::complex<float>>(c.data(), c.size()));
         EXPECT_EQ(std::memcmp(a.data(), c.data(), a.size() * sizeof a[0]), 0);
     }
+#endif
 
     // Verifies CAT-FFT-007.
     TEST(fft_formats_fixed, TheForwardsGrowthIsAConstantOfTheLength) {
@@ -498,5 +513,7 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::fft_frame_size, made->forward(catenae::span<cx>(frame.data(), 1)));
         CATENAE_EXPECT_NO_CHECK(made->forward(catenae::span<cx>(frame.data(), 129)));
     }
+
+#endif
 
 } // namespace

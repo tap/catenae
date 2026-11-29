@@ -16,6 +16,7 @@
 #include "catenae/compiler.h"
 #include "catenae/detail/convert.h"
 #include "catenae/fft.h"
+#include "fft_backends.h"
 #include "fft_fixed.h"
 #include "fft_srdif.h"
 
@@ -83,14 +84,19 @@ namespace catenae {
 
         template <typename S>
         expected<fft_plan<S>, status> fft_plan<S>::make(std::size_t n, span<value_type> workspace) noexcept {
-            if (!fft_supports(n)) {
+            if (!fft_accepts<S>(n)) {
                 return unexpected(status::out_of_range);
             }
             if (workspace.size() < fft_workspace_size<S>(n)) {
                 return unexpected(status::size_mismatch);
             }
-            detail::fill_fft_tables<S>(workspace.data(), n);
-            return fft_plan(workspace.data(), n);
+            if constexpr (detail::fft_engine_traits<S>::k_own) {
+                detail::fill_fft_tables<S>(workspace.data(), n);
+                return fft_plan(workspace.data(), n);
+            }
+            else { // a back end's tables are its own
+                return fft_plan(nullptr, n);
+            }
         }
 
         template <typename S>
@@ -106,8 +112,18 @@ namespace catenae {
 
         template <typename S>
         void fft_plan<S>::run_forward(complex_type* frame, scratch_type* scratch) const noexcept {
-            static_assert(std::is_same<S, q15>::value, "catenae: only a q15 forward takes scratch");
-            detail::fixed_forward_q15(m_tables, m_size, frame, scratch);
+            constexpr detail::fft_engine engine = detail::fft_engine_traits<S>::k_engine;
+            if constexpr (engine == detail::fft_engine::cmsis) {
+                detail::cmsis_forward(m_size, frame, scratch);
+            }
+            else if constexpr (engine == detail::fft_engine::vdsp) {
+                detail::vdsp_forward(m_size, frame, scratch);
+            }
+            else {
+                static_assert(std::is_same<S, q15>::value,
+                              "catenae: of the own engines only q15's forward takes scratch");
+                detail::fixed_forward_q15(m_tables, m_size, frame, scratch);
+            }
         }
 
         template <typename S>
@@ -119,6 +135,18 @@ namespace catenae {
                 static_assert(!detail::k_fft_fixed<S>, "catenae: a q15 spectrum has no inverse (D38)");
                 detail::srdif<value_type>::inverse(m_tables, m_size, frame);
                 return 1;
+            }
+        }
+
+        template <typename S>
+        int fft_plan<S>::run_inverse(complex_type* frame, scratch_type* scratch) const noexcept {
+            constexpr detail::fft_engine engine = detail::fft_engine_traits<S>::k_engine;
+            if constexpr (engine == detail::fft_engine::cmsis) {
+                return detail::cmsis_inverse(m_size, frame, scratch);
+            }
+            else {
+                static_assert(engine == detail::fft_engine::vdsp, "catenae: the own engines' inverse takes no scratch");
+                return detail::vdsp_inverse(m_size, frame, scratch);
             }
         }
 

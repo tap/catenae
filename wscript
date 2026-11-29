@@ -75,8 +75,13 @@ def configure(conf):
     env.CATENAE_FLUSH_TO_ZERO = conf.options.flush_to_zero
     for fft in FFT_CHOICES:
         choice = getattr(conf.options, "fft_" + fft)
-        if choice in ("cmsis", "vdsp"):
-            conf.fatal("--fft-%s=%s: that back end arrives at C6 (PLAN.md section 10)" % (fft, choice))
+        if choice == "cmsis":
+            conf.fatal("--fft-%s=cmsis: CMSIS-DSP arrives as the consumer's CMake target (PLAN.md section 7.2); "
+                       "build with CMake" % fft)
+        if choice == "vdsp":
+            if Utils.unversioned_sys_platform() != "darwin":
+                conf.fatal("--fft-%s=vdsp: vDSP is Apple's Accelerate framework" % fft)
+            env.FRAMEWORK_ACCELERATE = ["Accelerate"]
         env["CATENAE_FFT_" + fft.upper()] = choice
     if name == "msvc":
         env.CATENAE_WARNINGS = read_flags(conf, "msvc.txt")
@@ -161,6 +166,7 @@ def build(bld):
         source=bld.path.ant_glob("src/*.cpp"),
         includes=includes,
         export_includes=includes,
+        use=["ACCELERATE"] if env.FRAMEWORK_ACCELERATE else [],
         cxxflags=warnings(env, "library") + list(env.CATENAE_CONTRACTION) + list(env.CATENAE_SECTIONS)
         + list(env.CATENAE_CONSTEXPR),
     )

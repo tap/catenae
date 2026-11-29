@@ -44,6 +44,9 @@ foreach(_config IN LISTS _catenae_link_configs)
     target_include_directories(catenae_link_core_${_config} PRIVATE ${_include})
     target_link_libraries(catenae_link_core_${_config} PRIVATE catenae_library_warnings catenae_no_exceptions
                                                           catenae_constexpr)
+    if(NOT _config STREQUAL "fftnone")
+        catenae_use_fft_backends(catenae_link_core_${_config})
+    endif()
     add_library(catenae_link_handler_${_config} OBJECT EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/src/handler/trap.cpp")
     target_include_directories(catenae_link_handler_${_config} PRIVATE ${_include})
     target_link_libraries(catenae_link_handler_${_config} PRIVATE catenae_library_warnings catenae_no_exceptions)
@@ -90,5 +93,7 @@ endforeach()
 
 # Across the FFT choices: the core-calling probe links only against a core with the same ones.
 catenae_link_case(calls_core fftnone fftnone "")
-catenae_link_case(calls_core boundary fftnone "catenae::boundary_own_own_own_own::version|version@boundary_own_own_own_own@catenae")
+# The boundary core's tag names this build's back ends (detail/abi.h).
+set(_tag "boundary_${CATENAE_FFT_F32}_${CATENAE_FFT_F64}_${CATENAE_FFT_Q15}_${CATENAE_FFT_Q31}")
+catenae_link_case(calls_core boundary fftnone "catenae::${_tag}::version|version@${_tag}@catenae")
 catenae_link_case(calls_core fftnone boundary "catenae::boundary_none_none_none_none::version|version@boundary_none_none_none_none@catenae")

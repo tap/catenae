@@ -28,7 +28,9 @@ CPU-dispatched routines held to their x86-64 baseline. callmax_* scenarios are Q
 --prefix catenae_layout_ --report-only counts the layout benchmark (bench/layout/) and gates
 nothing: each workload's count inside the brackets its DONE line declares (brackets=<n>), and
 planar over interleaved per pair, with whether the pair's outputs are bit-identical. It fails
-only when a binary yields no count. Carried from DspTap's --report-only.
+only when a binary yields no count. Carried from DspTap's --report-only. A workload that declares
+no brackets is counted as the ratchet counts it, so --report-only over the ratchet's own
+workloads counts a build the baselines do not cover (the FFT back ends' builds, bench.yml).
 
 --record writes {key: {scenario: {insns, checksum}}} whatever the verdict, so a run that
 fails for want of a baseline still hands back the numbers to commit. --compare-json gates
@@ -147,9 +149,20 @@ def report(args, binaries: list[str]) -> int:
         scenario = os.path.basename(binary)[len(args.prefix):]
         out, count = execute(args.key, args.plugin, binary)
         done, brackets = DONE.search(out), BRACKETS.search(out)
-        if not done or not brackets:
+        if done and not brackets:
+            # One of the ratchet's workloads: the whole run, or the worst call for callmax_*.
+            if scenario.startswith(CALL_MAX_PREFIX):
+                c = CALL_MAX.search(out)
+                if not c:
+                    print(out, file=sys.stderr)
+                    raise SystemExit(f"{scenario}: no CATENAE_CALL_MAX (markers not found?)")
+                count = int(c.group(1))
+            measured[scenario] = {"insns": count, "checksum": done.group(1)}
+            print(f"{scenario}: {count} insns, checksum {done.group(1)}")
+            continue
+        if not done:
             print(out, file=sys.stderr)
-            raise SystemExit(f"{scenario}: the workload did not complete cleanly, or declared no brackets")
+            raise SystemExit(f"{scenario}: the workload did not complete cleanly")
         if args.key != "host":
             c = CALL_MAX.search(out)
             if not c or c.group(3) != brackets.group(1):

@@ -80,10 +80,11 @@ PLAN.md 7.5's form, tried: `capi/catenae_manifest.h` is one plain-C X-macro list
 `catenae_c.cpp` (the definitions, each capacity `static_assert`ed where it is compiled). Every
 size, alignment, frame count and pointer is checked, and every failure is a status. Five
 entries (C1's strip in stereo and mono, rational's 3/2 converter, bridge's stage, async's
-junction), **54 functions**, which the shared target `catenae_c` exports exactly
-(`nm -D --defined-only build/fit/libcatenae_c.so | grep -c " T catenae_c_"`). Its compile and
+junction), **54 functions**, which the shared target `catenae_c` exports exactly (named
+`catenae_fit_c` since C6 gave `catenae_c` to the shipped C ABI in `capi/`;
+`nm -D --defined-only build/fit/libcatenae_fit_c.so | grep -c " T catenae_c_"`). Its compile and
 link takes **about 1.5 s** with GCC 13 or Clang 18, one job, on a four-core x86-64 container
-(`rm build/fit/CMakeFiles/catenae_c.dir/capi/catenae_c.cpp.o; time cmake --build build --target catenae_c -j1`;
+(`rm build/fit/CMakeFiles/catenae_fit_c.dir/capi/catenae_c.cpp.o; time cmake --build build --target catenae_fit_c -j1`;
 a wall-clock time, so a range, not a pin).
 
 What the skeletons added to 7.5's form: a junction list (push, pull, the report copied out); a

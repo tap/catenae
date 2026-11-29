@@ -36,6 +36,7 @@ catenae_add_example(denoise)
 target_include_directories(catenae_example_denoise PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(catenae_example_arithmetic_costs PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 catenae_add_example(fixed_point)
+catenae_add_example(fft_back_end)
 target_include_directories(catenae_example_fixed_point PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 # Its floors are pinned at contraction off, as the battery's are: a fused multiply-add moves float's.
 target_link_libraries(catenae_example_fixed_point PRIVATE catenae_contraction)

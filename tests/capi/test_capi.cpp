@@ -37,8 +37,7 @@ namespace {
             at      = (at + align - 1) / align * align + (misaligned ? 1u : 0u);
             m_at    = m_bytes.data() + (at - reinterpret_cast<std::uintptr_t>(m_bytes.data()));
         }
-        void*       get() noexcept { return m_at; }
-        const void* get() const noexcept { return m_at; }
+        void* get() noexcept { return m_at; }
 
       private:
         std::vector<unsigned char> m_bytes;

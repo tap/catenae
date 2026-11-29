@@ -217,9 +217,11 @@ namespace {
     TYPED_TEST(stft, PairReproducesItsInput) {
         using sample = TypeParam;
 #if CATENAE_FFT_F64 == CATENAE_FFT_VDSP
-        // In double the floor is the back end's (PLAN.md section 5.2): provisional, until the
-        // vDSP leg has measured it.
-        const double bound = std::is_same<sample, float>::value ? 6e-7 : 3e-15;
+        // In double the floor is the back end's (PLAN.md section 5.2): vDSP measures at most
+        // 4.64e-7 in float and 1.44e-15 in double, both Blackman-Harris at 512/256, on Apple
+        // Silicon (CI run 46282687831); float keeps the card's bound, and double's is its measure
+        // with the card's margin.
+        const double bound = std::is_same<sample, float>::value ? 6e-7 : 2e-15;
 #else
         const double bound = std::is_same<sample, float>::value ? 6e-7 : 1.2e-15; // the card's, with margin
 #endif

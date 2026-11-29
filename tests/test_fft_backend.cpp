@@ -244,7 +244,9 @@ namespace {
     };
 #else
     // vDSP: DspTap's band, 5e-6 of the peak, about 25 times what it measured at 512 and 2048 on
-    // Apple Silicon, and its 2e-5 on the round trip.
+    // Apple Silicon, and its 2e-5 on the round trip. Here it measures at most 2.31e-7 forward,
+    // 1.47e-7 inverse and 4.77e-7 on the round trip, and an on-bin tone's median 1.86e-7, over
+    // the lengths each test takes (CI run 46282687831).
     template <>
     struct tolerance<float> {
         static constexpr double forward    = 5e-6;
@@ -253,12 +255,16 @@ namespace {
         static constexpr double tonal      = 1e-5;
     };
 #endif
+    // vDSP, the one double back end, on Apple Silicon, where the reference's long double is
+    // double: at most 9.84e-16 forward, 5.49e-16 inverse and 1.11e-15 on the round trip, and an
+    // on-bin tone's median 1.03e-15 (CI run 46282687831); each bound is twice it. Accelerate is
+    // the runner's, not pinned: a macOS that moves these is a measurement to record.
     template <>
     struct tolerance<double> {
-        static constexpr double forward    = 1e-13;
-        static constexpr double inverse    = 1e-13;
-        static constexpr double round_trip = 1e-13;
-        static constexpr double tonal      = 1e-10;
+        static constexpr double forward    = 2e-15;
+        static constexpr double inverse    = 1.1e-15;
+        static constexpr double round_trip = 2.2e-15;
+        static constexpr double tonal      = 2.1e-15;
     };
 
     template <typename T>

@@ -229,9 +229,10 @@ namespace {
         // The bounds are about twice that, and three times in double, whose reference is itself
         // double where long double is (the Arm legs).
 #if CATENAE_FFT_F64 == CATENAE_FFT_VDSP
-        // In double the floor is the back end's (PLAN.md section 5.2): provisional, until the
-        // vDSP leg has measured it.
-        const long double bound = std::is_same<v, float>::value ? 4e-7L : 3e-15L;
+        // In double the floor is the back end's (PLAN.md section 5.2): vDSP measures 1.53e-7 in
+        // float and 1.11e-15 in double on Apple Silicon (CI run 46282687831), so float keeps its
+        // bound and double's is three times its measure.
+        const long double bound = std::is_same<v, float>::value ? 4e-7L : 3.3e-15L;
 #else
         const long double bound = std::is_same<v, float>::value ? 4e-7L : 1e-15L;
 #endif

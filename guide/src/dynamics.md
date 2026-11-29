@@ -33,7 +33,7 @@ back with `pow`. catenae can say the same thing, as a mono stage for each channe
   channel is cut more. The 12.0 dB between them comes out as 3.0 dB.
 - **`log10` and `pow` are `double` unless you say otherwise.** On a core whose
   floating-point unit is single precision, each is a library routine that works with
-  integers, and two channels call each twice a frame. No number is claimed here: none
+  integers, and two channels call each twice a frame. No number is claimed: none
   was measured. [What arithmetic costs](what_arithmetic_costs.md) has what `double` costs
   on these cores.
 - **A design needs arithmetic.** A coefficient made from a time is an `exp`, in `double`.
@@ -78,7 +78,7 @@ section.
 {{#include ../../examples/dynamics_tables.h:strip}}
 ```
 
-It goes in a callback like any other chain. A voice's state and the thread's workspace
+It goes in a callback. A voice's state and the thread's workspace
 are plain storage in `.bss`.
 
 ```cpp
@@ -134,8 +134,7 @@ You would use the compressor you have, with a ratio of infinity and a short atta
 ### What it costs on the target
 
 The example plays a quiet tone, then 480 frames at +6 dBFS. That compressor lets the
-burst out 5.6 dB over the ceiling. It is the second line of the output above, from the
-same commands.
+burst out 5.6 dB over the ceiling. It is the second line of the output above.
 
 The reason is the order of events. The gain follows the level, and the level is known
 only when the loud sample has arrived. An attack of 1 ms is 48 frames in which the gain
@@ -186,7 +185,7 @@ design is a table. The counts are instructions executed, or packets on Hexagon.
 | `host` | 11,244,041 | 8,048,683 | 16,380,395 | 31,630,736 |
 
 The numbers are from
-[bench run 46001165800](https://github.com/tap/catenae/actions/runs/46001165800), and are
+[bench run 46001165800](https://github.com/tap/catenae/actions/runs/46001165800),
 recorded in `bench/README.md`. These reproduce the M33's counts and then its sizes:
 
 ```sh
@@ -230,3 +229,5 @@ reductions are within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that ord
 The cards are on the pages of [`compressor.h`](api/compressor_8h.html),
 [`expander.h`](api/expander_8h.html), [`limiter.h`](api/limiter_8h.html) and
 [`dynamics_design.h`](api/dynamics__design_8h.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/dynamics.ipynb) measures this page's numbers again, on the shipping code.

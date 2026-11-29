@@ -1,0 +1,202 @@
+<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+
+# Fixed point
+
+When does fixed point pay, and what does a fixed-point path give up? On a core without a
+floating-point unit it is the only fast arithmetic: about eleven times cheaper than
+emulated `float` for the same strip. On a core with one it costs a little more than
+`float`. What it buys there is precision in recursions near the unit circle, and the
+same bits on every target. Its formats have limits `make()` states: q15 cannot
+make a 20 Hz high-pass at 48 kHz.
+
+The example is a codec's path. Stereo words of 24 bits come in, a 20 Hz high-pass takes
+out the rumble, the strip of [Dynamics](dynamics.md) follows (an expander, a compressor
+and a look-ahead limiter), and words of 24 bits go out.
+[What arithmetic costs](what_arithmetic_costs.md) has the Q formats and where the binary
+point is. This page takes them as read.
+
+## What you would naturally write
+
+You would keep the `float` code. It compiles for a Cortex-M4 without an FPU as it
+stands: the compiler emulates each operation with a library call, and the output is
+right. The codec's integers are converted to `float` on the way in and back on the way
+out, and nothing between them changes.
+
+If that proved slow, you would convert the filter by hand. Design the high-pass in
+`float`, multiply its five coefficients by a power of two, round them to integers, and
+shift each product back down. For the dynamics you would keep `logf` and `expf`, since a
+level in decibels is a logarithm, and a logarithm of an integer is not obvious.
+
+## What it costs on the target
+
+**Emulated float is slow.** The harness runs the dynamics strip in `float` and in q31:
+stereo, 1000 blocks of 64 frames, 128,000 samples. The counts are instructions executed,
+and on Hexagon packets.
+
+| Key | `dynamics` (float) | `dynamics_q31` |
+|---|--:|--:|
+| `m4-softfp` | 510,812,898 | 46,920,596 |
+| `m4f` | 41,814,042 | 46,921,607 |
+| `m33` | 41,866,374 | 47,067,406 |
+| `m55` | 28,863,894 | 50,679,011 |
+| `hexagon` | 107,404,921 | 25,427,409 |
+
+On the M4 without an FPU, `float` costs 10.9 times q31. On Hexagon it costs 4.2 times:
+839 packets a sample against 199. Where there is an FPU the order turns. On the M33, q31
+costs 1.12 times `float`, 368 instructions a sample against 327. On the M55, whose
+`logf` and `expf` take the double path in hardware, it costs 1.76 times.
+
+Both columns are from
+[bench run 46196851470](https://github.com/tap/catenae/actions/runs/46196851470), and
+are recorded in `bench/README.md`. This reproduces the soft-float M4's row;
+[Measuring](measuring.md) explains the script and the plugin.
+
+```sh
+cmake -S . -B build-17 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake \
+      -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
+cmake --build build-17
+scripts/icount.py --key m4-softfp --build-dir build-17 --plugin /tmp/libinsncount.so
+```
+
+**Float is noisy at 20 Hz.** A high-pass that low has its poles very near the unit
+circle. Its recursion adds large numbers that almost cancel, and `float` rounds each sum
+to 24 bits. The notebook measures the error of the high-pass section, Q 0.7071, by
+frequency: half-scale noise through the filter, against the same coefficients run in
+`double`. So the figure is the arithmetic's, not the design's rounding. Frequencies are
+in cycles per sample, the floors in dBFS rms.
+
+| Cycles per sample | float | q15 | q31 |
+|--:|--:|--:|--:|
+| 0.0001 | -67.0 | refused | -197.4 |
+| 0.0002 | -72.9 | refused | -197.4 |
+| 0.000417 (20 Hz) | -82.6 | refused | -197.5 |
+| 0.001 | -92.9 | -101.0 | -197.5 |
+| 0.002 | -102.2 | -101.0 | -197.4 |
+| 0.01 | -123.7 | -101.1 | -197.5 |
+| 0.1 | -151.5 | -101.1 | -197.4 |
+| 0.2 | -158.4 | -101.1 | -197.5 |
+
+At 20 Hz the `float` filter's floor is -82.6 dBFS. The codec's words are 24 bits, and
+the filter in front of everything else has thrown some of them away. The example prints
+the 20 Hz row itself; its command is at the end of the page.
+
+**The hand conversion has no check.** The library's own designer refuses this filter in
+q15: `make()` returns `out_of_range`, because 20 Hz is below q15's lowest frequency, 1e-3
+of the rate. A conversion by hand comes with no such check. How far it is from the
+design is its author's to measure.
+
+**The bits are the target's.** `logf` and `expf` belong to the runtime, so the `float`
+strip's output differs from one C library to the next. A test cannot pin it with one
+constant.
+
+## What catenae does instead
+
+### The format is in the type
+
+q15, q31 and Q4.27 are tags over raw integers. A stage of a fixed format holds integers
+and takes them; the tag only says where the binary point is. The path in q31 is the
+same stages as the path in `float`, each in another format:
+
+```cpp
+{{#include ../../examples/fixed_point.h:path_q31}}
+```
+
+```cpp
+{{#include ../../examples/fixed_point.h:path_float}}
+```
+
+The `float` path needs two `convert` stages, because the codec speaks integers. The q31
+path needs none. The words are unpacked into q31, and stay q31 until they are packed.
+
+### make() scales, checks and refuses
+
+A fixed-point design is not a `float` design with its coefficients rounded. `make()`
+scales each section's numerator by the L-infinity rule, so that a full-scale sine, at
+any frequency, peaks at one full scale at every joint between sections
+(`tests/test_biquad_fixed.cpp`, `EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns`). It
+rounds the rows to Q2.30, and where a numerator will not fit it takes a gain shift out
+and has the kernel put it back. It refuses a design whose peak gain is 4 or more, or
+whose coefficients do not fit Q2.30 even with a gain shift of 3. The example's tables
+are what it gave:
+
+```cpp
+{{#include ../../examples/fixed_point.h:rumble}}
+```
+
+Each format has a lowest frequency: 1e-4 of the rate in `float`, q31 and Q4.27, and
+1e-3 in q15, which is 48 Hz at 48 kHz. Below it `make()` returns `out_of_range`. That is
+the "refused" of the table.
+
+```cpp
+{{#include ../../examples/fixed_point.cpp:refused}}
+```
+
+A conversion by hand has no such check. This one stops, outside the audio path, with a
+status the caller reads.
+
+### The joints are wider than the samples
+
+`float`'s biquad is a transposed direct form II, whose sums are rounded inside the
+recursion. The q31 kernel is direct form I. Its coefficients are Q2.30, its sums are
+kept in 64 bits as Q2.60, and its output is rounded once. So the only error is the
+output's own rounding, and the floor is the same at every frequency, the q31 column
+above. q15's floor is its output's rounding too, -101 dBFS for this section down to its
+lowest frequency. A q15 low-pass does rise there: the card's Butterworth floors at 1e-3
+are -93.8 dB at order 2 and -71.6 at order 16.
+
+### The dynamics need no libm
+
+In fixed point the compressor, the limiter and the expander work in an integer log
+domain. A level is in bits, not decibels, held as Q8.24, and `log2` and `exp2` are
+polynomials over integers. No call leaves for `logf`, and no FPU is used. The designs
+are tables of integers that `make()` wrote:
+
+```cpp
+{{#include ../../examples/dynamics_tables.h:q31}}
+```
+
+### The callback, and the same bits everywhere
+
+```cpp
+{{#include ../../examples/fixed_point.cpp:callback}}
+```
+
+The q31 path is integers from end to end: unpack, the biquad, the three dynamics
+stages, pack. So its output bits do not depend on the target. The example runs half a
+second of a programme through the callback, hashes the words, and checks the hash
+against one constant on every CI leg.
+
+```text
+the 20 Hz high-pass in q15: out_of_range
+its arithmetic against a double model of its rows: float -82.6 dBFS rms, q31 -197.5
+the codec path in q31, half a second: checksum 67cf11069b7e5d7c, every target's
+CATENAE_EXAMPLE_DONE ok=1
+```
+
+This is the output of the hosted Linux build under GCC 13, and of the Cortex-M4 without
+an FPU and the Cortex-M33 under QEMU, line for line.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target catenae_example_fixed_point
+build/examples/catenae_example_fixed_point
+```
+
+### What was given up
+
+- **Speed where there is an FPU.** q31 costs 1.12 times `float` on the M33 and 1.76
+  times on the M55. There it is chosen for its floor or for its bits, not its speed.
+- **q15's low end.** Nothing below 1e-3 of the rate can be made in q15. The 20 Hz
+  high-pass needs q31.
+- **Float's words.** The two paths are two roundings of the same designs. Over the
+  example's programme the notebook finds 47,525 of 48,000 words different, by at most
+  1,144 LSB of the 24 bits. A test that pins one path does not pin the other.
+- **A flag.** The format is in every type along the path. Changing it is an edit to
+  each stage and each table, and the designs are made again.
+
+The cards are on the pages of [`biquad.h`](api/biquad_8h.html),
+[`biquad_design.h`](api/biquad__design_8h.html),
+[`dynamics_design.h`](api/dynamics__design_8h.html) and
+[`sample_format.h`](api/sample__format_8h.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/fixed_point.ipynb) measures this page's numbers again, on the shipping code.

@@ -200,3 +200,5 @@ does not ramp between designs.
 The cards are on the pages of [`biquad.h`](api/biquad_8h.html) and
 [`biquad_design.h`](api/biquad__design_8h.html), with `make()`'s cost at orders 2, 4, 8 and 16,
 and `expected` is on [`expected.h`'s](api/expected_8h.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/audio_callback.ipynb) measures this page's numbers again, on the shipping code.

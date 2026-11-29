@@ -196,3 +196,5 @@ is an edit, not a flag.
 The cards are on the pages of [`fir.h`](api/fir_8h.html),
 [`sample_traits.h`](api/sample__traits_8h.html) and
 [`sample_format.h`](api/sample__format_8h.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/what_arithmetic_costs.ipynb) measures this page's numbers again, on the shipping code.

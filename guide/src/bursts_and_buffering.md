@@ -10,7 +10,7 @@ around a stage that works in blocks.
 
 The example is a block stage of 128 frames, standing in for a transform-domain region (an
 `stft`, a spectral gain and an `istft`, which arrive at a later milestone). It gathers 128
-frames, then writes all 128 at once, halved. The host calls with 64 frames, half of that.
+frames, then writes all 128 at once, halved. The host calls with 64 frames.
 
 ## What you would naturally write
 
@@ -62,8 +62,7 @@ CATENAE_EXAMPLE_DONE ok=1
 
 Read the `bare_out` column: 0, 128, 0, 128. Every second call writes nothing. A callback
 that must return 64 frames has none, and the listener hears whatever is in the output
-buffer. On the other calls the stage has 128 frames for a callback that can hand back 64:
-twice what the host's buffer holds.
+buffer. On the other calls the stage has 128 frames for a callback that can hand back 64.
 
 Nothing here is slow, and nothing is wrong with the stage. The total is right: 512 frames
 in, 512 out. The cost is in when the frames arrive, and a ratio cannot show that.
@@ -91,7 +90,7 @@ Each is defined on [the stage contract's page](api/stage_contract.html). A stage
 keeps pace frame by frame has a group of 1, and catenae calls it frame-synchronous. That
 property is derived from the group, never declared.
 
-A chain composes these numbers, like everything else, when its type is formed.
+A chain composes these numbers when its type is formed.
 
 ```cpp
 {{#include ../../examples/bursts_and_buffering.cpp:bare}}
@@ -217,3 +216,5 @@ shortfall is caught by an audit build, and by the generic tests in
 The cards and the requirements are on [`steady`'s page](api/steady_8h.html) and
 [`fed_by`'s](api/fed__by_8h.html). How a chain composes the four numbers is on
 [the chain contract's page](api/chain_contract.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/bursts_and_buffering.ipynb) measures this page's numbers again, on the shipping code.

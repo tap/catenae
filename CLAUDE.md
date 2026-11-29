@@ -47,7 +47,7 @@ K-weighting carried to any rate, the gated integrated value from a histogram, th
 programme-meters example); then `stft` and `istft` (Griffin and Lim's least-squares synthesis,
 a hop that divides the frame and is at most half of it) with their windows (five named ones
 constant in the core up to 8192 samples, `make()` beyond and for Kaiser's), and the spectral
-gate of PLAN.md 9.5, an example, bare at its hop and inside `steady`. **C6** is under way, in
+gate of PLAN.md 9.5, an example, bare at its hop and inside `steady`. **C6** is done too, in
 five pull requests (its row in `PLAN.md` lists them and the maintainer's choices): the first
 gives the FFT its q15 and q31 plans, DspTap's integer engine ported (`src/fft_fixed.h`, q15's
 forward through a caller's scratch, q31's inverse block floating), the windows and the STFT
@@ -62,7 +62,12 @@ scratch its engine takes (`fft_scratch_size`, carried in `stft`, `istft` and the
 workspace), the CMSIS-DSP adapters for float, q15 and q31 (`src/fft_cmsis.cpp`, each holding
 full scale as the maintainer chose) and the vDSP adapter for float and double
 (`src/fft_vdsp.cpp`, its setup made at load), the parity battery
-(`tests/test_fft_backend.cpp`) and the three CI legs that run the battery over them.
+(`tests/test_fft_backend.cpp`) and the three CI legs that run the battery over them; the fifth
+fixes the C ABI from its manifest (`capi/`: a section of rows per notebook, the shared target
+`catenae_c` whose exports `capi/exports.txt` pins, its battery and C11 consumer in `tests/capi/`,
+its reference `docs/contracts/c_abi.md`), puts an executed notebook beside each guide page with
+measured numbers (`notebooks/`, through the bridge `notebooks/catenae_py.py`, each page linking
+its own), and adds the pages on fixed point and on the FFT back ends with their examples.
 
 ## How to work here
 
@@ -151,6 +156,9 @@ python3 scripts/check_suppressions.py                        # D31, against docs
 python3 scripts/check_requirements.py                        # the @req trace
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # Doxygen + mdBook, links checked
+pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
+python3 scripts/notebooks.py check                           # each re-executed against build/capi
+python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -185,6 +193,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
 | Hexagon, under qemu-hexagon | CodeLinaro clang 19 | 17 | CMake, Release | both |
 | The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both |
+| The notebooks, re-executed in `notebooks/requirements.txt`'s environment | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
 | The ratchet and the ceilings (`bench.yml`, six keys) | each key's | 17, 20, 23 (counts); 17 (sizes) | Release; MinSizeRel | boundary |
 
@@ -211,7 +220,8 @@ against `bench/ceilings.json`. A number is never typed in: it is copied from the
 measured it, and the run is named in `bench/README.md`.
 
 Where things are: `include/catenae/` and `src/` are the library (`src/handler/` the default
-handler); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
+handler); `capi/` the C ABI (the manifest, the C header, a definitions file per notebook) and
+`notebooks/` the executed notebooks and their bridge; `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
 `examples/` what the guide includes (its strip, a stage of the reader's own with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in

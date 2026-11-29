@@ -429,12 +429,46 @@ namespace catenae {
                     }
                 }
 
+#if defined(__GNUC__) && !defined(__clang__) && !defined(__OPTIMIZE_SIZE__)
+                /// Under GCC, optimizing for speed, a compile-time block in double calls its table
+                /// groups as functions of their own. GCC chose so in every build until one held no
+                /// float engine (CATENAE_FFT_F32=cmsis or none): with the smaller unit it inlined them
+                /// into the 32- and 64-value blocks, and the M55's 64-value block took a 632-byte frame
+                /// at -O3, past the library's 512. These keep the choice it made, whatever the unit;
+                /// at -Os it made the same one unprompted.
+                static constexpr bool k_groups_apart = sizeof(T) == 8u;
+#else
+                static constexpr bool k_groups_apart = false;
+#endif
+
+                /// group_low, out of line.
+                template <bool Inverse>
+                CATENAE_SRDIF_BLOCK static void group_low_apart(cx* a, std::size_t e, const T* w) noexcept {
+                    group<Inverse, tw::general, tw::general, tw::general>(
+                        a, e, {w[0], w[1]}, {w[2], w[3]}, {w[4], w[5]}, {w[6], w[7]}, {w[8], w[9]}, {w[10], w[11]});
+                }
+
+                /// group_high, out of line.
+                template <bool Inverse>
+                CATENAE_SRDIF_BLOCK static void group_high_apart(cx* a, std::size_t e, const T* w) noexcept {
+                    group<Inverse, tw::general, tw::general, tw::general>(a, e, {w[5], w[4]}, {-w[7], -w[6]},
+                                                                          {w[1], w[0]}, {-w[3], -w[2]}, {w[9], w[8]},
+                                                                          {-w[11], -w[10]});
+                }
+
                 /// The groups of a compile-time block, low and high, from the small table.
                 template <bool Inverse, std::size_t E, std::size_t... J>
                 CATENAE_SRDIF_INLINE static void block_groups(cx* a, const T* w, std::index_sequence<J...>) noexcept {
                     using expand = int[];
-                    static_cast<void>(expand{0, (group_low<Inverse>(a + (J + 1u), E, w + 12u * J), 0)...});
-                    static_cast<void>(expand{0, (group_high<Inverse>(a + (E - 1u - J), E, w + 12u * J), 0)...});
+                    if constexpr (k_groups_apart) {
+                        static_cast<void>(expand{0, (group_low_apart<Inverse>(a + (J + 1u), E, w + 12u * J), 0)...});
+                        static_cast<void>(
+                            expand{0, (group_high_apart<Inverse>(a + (E - 1u - J), E, w + 12u * J), 0)...});
+                    }
+                    else {
+                        static_cast<void>(expand{0, (group_low<Inverse>(a + (J + 1u), E, w + 12u * J), 0)...});
+                        static_cast<void>(expand{0, (group_high<Inverse>(a + (E - 1u - J), E, w + 12u * J), 0)...});
+                    }
                 }
 
                 /// A block of L <= 64 values, everything known at compile time: the fused pass

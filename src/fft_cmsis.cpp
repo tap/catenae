@@ -102,9 +102,10 @@ namespace catenae {
                     return static_cast<std::int16_t>(twice > 32767 ? 32767 : (twice < -32768 ? -32768 : twice));
                 }
 
-                /// The library's init reports a length outside its table, which `fft_accepts` excludes.
+                /// The library's init reports a length outside its table, which `fft_accepts` has
+                /// excluded already: the library's own promise, checked at audit (D27).
                 void initialized(arm_status s) noexcept {
-                    check_always(s == ARM_MATH_SUCCESS, check::fft_backend_setup);
+                    check_audit(s == ARM_MATH_SUCCESS, check::invariant);
                 }
             } // namespace
 

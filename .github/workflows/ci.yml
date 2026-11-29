@@ -279,6 +279,114 @@ jobs:
           cmake --build build-audit -j 4
           ctest --test-dir build-audit --no-tests=error -V
 
+  # The FFT back ends of D28 (PLAN.md section 7.2), each on the leg that has its hardware: CMSIS-DSP
+  # on the M55, Helium (float, q15 and q31), and on the M33, scalar (q15 and q31), fetched at a
+  # pinned release (scripts/fetch_cmsis.sh) and added as its own CMake target; vDSP on the macOS
+  # runner (float and double). The whole battery runs over each, at both check levels: the own
+  # engines' batteries take the formats left to them, and tests/test_fft_backend.cpp holds the
+  # back end's to the contract (catenae_test/fft_engines.h).
+  cortex-m-cmsis:
+    name: ${{ matrix.name }} with CMSIS-DSP (QEMU)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Cortex-M55
+            toolchain: cmake/arm-cortex-m55-mps3.cmake
+            backends: -DCATENAE_FFT_F32=cmsis -DCATENAE_FFT_Q15=cmsis -DCATENAE_FFT_Q31=cmsis -DHELIUM=ON
+          - name: Cortex-M33
+            toolchain: cmake/arm-cortex-m33-mps2.cmake
+            backends: -DCATENAE_FFT_Q15=cmsis -DCATENAE_FFT_Q31=cmsis
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Runner image (for the package cache key)
+        id: apt-image
+        run: |
+          echo "os=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "family=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
+      - name: Cache the Arm toolchain packages
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ~/apt-archives
+          key: apt-arm-toolchain-${{ steps.apt-image.outputs.os }}-1
+          restore-keys: apt-arm-toolchain-${{ steps.apt-image.outputs.family }}-
+      - name: Install the Arm GNU toolchain and QEMU
+        run: >
+          scripts/apt_install.sh --archives "$HOME/apt-archives" --no-install-recommends
+          gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib qemu-system-arm
+
+      - name: Toolchain versions
+        run: |
+          arm-none-eabi-gcc --version | head -1
+          qemu-system-arm --version | head -1
+
+      - name: Fetch CMSIS-DSP and CMSIS-Core (pinned)
+        id: cmsis
+        run: scripts/fetch_cmsis.sh "$RUNNER_TEMP/cmsis" | tail -2 >> "$GITHUB_OUTPUT"
+
+      - name: Configure, build and test under emulation (boundary)
+        run: |
+          cmake -S . -B build-boundary -DCMAKE_BUILD_TYPE=MinSizeRel -DCATENAE_CHECKS=boundary \
+            -DCMAKE_TOOLCHAIN_FILE=${{ matrix.toolchain }} ${{ matrix.backends }} -DFASTBUILD=ON \
+            -DCATENAE_CMSIS_DSP_SOURCE=${{ steps.cmsis.outputs.CATENAE_CMSIS_DSP_SOURCE }} \
+            -DCATENAE_CMSIS_CORE=${{ steps.cmsis.outputs.CATENAE_CMSIS_CORE }}
+          cmake --build build-boundary -j 4
+          ctest --test-dir build-boundary --no-tests=error -V
+
+      - name: Configure, build and test under emulation (audit)
+        run: |
+          cmake -S . -B build-audit -DCMAKE_BUILD_TYPE=MinSizeRel -DCATENAE_CHECKS=audit \
+            -DCMAKE_TOOLCHAIN_FILE=${{ matrix.toolchain }} ${{ matrix.backends }} -DFASTBUILD=ON \
+            -DCATENAE_CMSIS_DSP_SOURCE=${{ steps.cmsis.outputs.CATENAE_CMSIS_DSP_SOURCE }} \
+            -DCATENAE_CMSIS_CORE=${{ steps.cmsis.outputs.CATENAE_CMSIS_CORE }}
+          cmake --build build-audit -j 4
+          ctest --test-dir build-audit --no-tests=error -V
+
+  macos-vdsp:
+    name: macOS AppleClang with vDSP, C++17
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Compiler
+        run: |
+          clang++ --version | head -1
+          cmake --version | head -1
+          sw_vers
+
+      - name: Configure, build and test (CMake, boundary then audit)
+        run: |
+          for level in boundary audit; do
+            echo "::group::CMake, $level"
+            cmake -S . -B "build-$level" -DCMAKE_BUILD_TYPE=Release -DCATENAE_CHECKS=$level \
+              -DCATENAE_FFT_F32=vdsp -DCATENAE_FFT_F64=vdsp
+            cmake --build "build-$level" --config Release -j 4
+            ctest --test-dir "build-$level" -C Release ${{ env.CTEST_COMMON }}
+            echo "::endgroup::"
+          done
+
+      - name: Fetch waf and GoogleTest (pinned)
+        run: |
+          curl -sfLo waf "$WAF_URL"
+          echo "$WAF_SHA256  waf" | shasum -a 256 -c -
+          git init -q "$RUNNER_TEMP/googletest"
+          git -C "$RUNNER_TEMP/googletest" fetch -q --depth 1 https://github.com/google/googletest.git "$GTEST_COMMIT"
+          git -C "$RUNNER_TEMP/googletest" checkout -q FETCH_HEAD
+
+      - name: Configure, build and test (waf, boundary then audit)
+        run: |
+          for level in boundary audit; do
+            echo "::group::waf, $level"
+            python3 waf configure --std=17 --checks=$level --fft-f32=vdsp --fft-f64=vdsp \
+              --gtest="$RUNNER_TEMP/googletest"
+            python3 waf build --alltests
+            echo "::endgroup::"
+          done
+
   # Hexagon (Linux/musl) under qemu-hexagon user-mode emulation: the CodeLinaro toolchain
   # (clang 19), pinned by digest, and the distribution's qemu-user. CTest runs four tests at a
   # time, one emulator each: serially the battery took 28 of the job's 30 minutes after C6's

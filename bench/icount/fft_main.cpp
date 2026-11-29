@@ -81,14 +81,19 @@ namespace {
         }
     }
 
-    /// The forward over the frame: q15's widens its block into a static scratch of its own
-    /// (catenae::fft_scratch_size), the others transform in place (a template, so that each
-    /// format compiles only its own branch).
+    /// The scratch the build's engine takes for the format: q15's own forward widens its block
+    /// into it, and a back end works in it (catenae::fft_scratch_size); none otherwise.
+    template <typename F>
+    constexpr std::size_t k_scratch = catenae::fft_scratch_size<F>(k_n);
+    template <typename F>
+    CATENAE_CONSTINIT typename catenae::fft_plan<F>::scratch_type s_scratch[k_scratch<F> > 0u ? k_scratch<F> : 1u]{};
+
+    /// The forward over the frame, through the static scratch where the engine takes one, in
+    /// place otherwise (a template, so that each format compiles only its own branch).
     template <typename F, typename Plan>
     void forward_of(const Plan& plan) noexcept {
-        if constexpr (std::is_same<F, catenae::q15>::value) {
-            CATENAE_CONSTINIT static catenae::complex<std::int32_t> scratch[k_n / 2u]{};
-            plan.forward(s_frame, scratch);
+        if constexpr (k_scratch<F> > 0u) {
+            plan.forward(s_frame, s_scratch<F>);
         }
         else {
             plan.forward(s_frame);
@@ -107,7 +112,13 @@ namespace {
 #if CATENAE_ICOUNT_BRACKET
             catenae_call_begin();
 #endif
-            const int e = plan.inverse(s_frame);
+            int e = 0;
+            if constexpr (k_scratch<F> > 0u) {
+                e = plan.inverse(s_frame, s_scratch<F>);
+            }
+            else {
+                e = plan.inverse(s_frame);
+            }
 #if CATENAE_ICOUNT_BRACKET
             catenae_call_end();
 #endif

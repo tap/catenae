@@ -192,6 +192,36 @@ jobs:
           python3 scripts/icount.py --key "$KEY" --build-dir build-17 $plugin --prefix catenae_layout_ --report-only \
             --record "layout-$KEY.json" | tee layout.txt
 
+      # The FFT workloads over CMSIS-DSP (PLAN.md section 7.2), on the cores the CMSIS-DSP test legs
+      # run: float, q15 and q31 on the M55's Helium, q15 and q31 on the M33. Counted at C++17 and
+      # printed, never gated (bench/README.md, "The FFT back ends"); vDSP is not counted.
+      - name: Fetch CMSIS-DSP and CMSIS-Core (pinned)
+        if: ${{ !cancelled() && (matrix.key == 'm55' || matrix.key == 'm33') }}
+        id: cmsis
+        run: scripts/fetch_cmsis.sh "$RUNNER_TEMP/cmsis" | tail -2 >> "$GITHUB_OUTPUT"
+      - name: CMSIS-DSP counts (informational, never a gate)
+        if: ${{ !cancelled() && (matrix.key == 'm55' || matrix.key == 'm33') }}
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          case "$KEY" in
+            m55) backends="-DCATENAE_FFT_F32=cmsis -DCATENAE_FFT_Q15=cmsis -DCATENAE_FFT_Q31=cmsis -DHELIUM=ON" ;;
+            m33) backends="-DCATENAE_FFT_Q15=cmsis -DCATENAE_FFT_Q31=cmsis" ;;
+          esac
+          cmake -S . -B build-cmsis -DCMAKE_BUILD_TYPE=Release ${{ matrix.toolchain }} $backends -DFASTBUILD=ON \
+            -DCATENAE_CMSIS_DSP_SOURCE=${{ steps.cmsis.outputs.CATENAE_CMSIS_DSP_SOURCE }} \
+            -DCATENAE_CMSIS_CORE=${{ steps.cmsis.outputs.CATENAE_CMSIS_CORE }} \
+            -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
+          targets=""
+          for w in fft_f32_512 fft_f32_2048 fft_f64_512 fft_q15_512 fft_q31_512 callmax_fft_f32_512 \
+                   callmax_fft_q31_512 stft_q31 callmax_stft_q31 fft_fir_f32 fft_fir_q31 callmax_fft_fir_f32 \
+                   callmax_fft_fir_q31 denoise_f32 callmax_denoise_f32; do
+            targets="$targets catenae_icount_$w"
+          done
+          cmake --build build-cmsis -j 4 --target $targets
+          python3 scripts/icount.py --key "$KEY" --build-dir build-cmsis --plugin "$PLUGIN" --report-only \
+            --record "cmsis-$KEY.json" | tee cmsis.txt
+
       - name: Build the probes (MinSizeRel)
         if: ${{ !cancelled() && matrix.key != 'host' }}
         run: |
@@ -212,7 +242,7 @@ jobs:
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
-          { echo "### $KEY"; echo '```'; for f in icount.txt layout.txt ceilings.txt; do if [ -f "$f" ]; then cat "$f"; fi; done
+          { echo "### $KEY"; echo '```'; for f in icount.txt layout.txt cmsis.txt ceilings.txt; do if [ -f "$f" ]; then cat "$f"; fi; done
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload what was measured
         if: ${{ !cancelled() }}
@@ -223,4 +253,5 @@ jobs:
             measured-${{ matrix.key }}.json
             ceilings-measured-${{ matrix.key }}.json
             layout-${{ matrix.key }}.json
+            cmsis-${{ matrix.key }}.json
           if-no-files-found: ignore

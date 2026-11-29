@@ -69,6 +69,54 @@
     X(up2_outer, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_outer)                    \
     X(up2_inner, float, 1, float, 1, 64, 16, 320, 16, 320, 16, up2_inner)
 
+/* notebooks/bursts_and_buffering.ipynb: the block region of examples/bursts_and_buffering.cpp. */
+#define CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R) \
+    X(region, float, 1, float, 1, 64, 16, 576, 16, 320, 16, region) \
+    X(smooth, float, 1, float, 1, 64, 16, 1600, 16, 832, 16, smooth) \
+    J(region_feed, float, 1, 64, 16, 6464, 16, 64, 16) \
+    R(smooth, held, uint64_t, 1) \
+    R(region_feed, fill, uint32_t, 1)
+
+/* notebooks/edges.ipynb: the byte paths of examples/edges.cpp. */
+#define CATENAE_C_EDGES(X, J, M, D, P, R) \
+    X(edge_path, uint8_t, 8, uint8_t, 6, 64, 16, 64, 16, 2112, 16, edge_path) \
+    X(to_sixteen, float, 2, uint8_t, 2, 64, 16, 64, 16, 1472, 16, to_sixteen) \
+    X(undithered, float, 2, uint8_t, 2, 64, 16, 64, 16, 1472, 16, undithered) \
+    X(swap24, uint8_t, 3, uint8_t, 3, 64, 16, 64, 16, 512, 16, swap24)
+
+/* notebooks/dynamics.ipynb: the compressor, limiter and expander of examples/dynamics.cpp. */
+#define CATENAE_C_DYNAMICS(X, J, M, D, P, R) \
+    X(bus_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, bus_compressor) \
+    X(unlinked, float, 2, float, 2, 128, 16, 64, 16, 1600, 16, unlinked) \
+    X(fast_compressor, float, 2, float, 2, 64, 16, 64, 16, 576, 16, fast_compressor) \
+    X(ceiling_limiter, float, 2, float, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter) \
+    X(floor_gate, float, 2, float, 2, 64, 16, 64, 16, 576, 16, floor_gate) \
+    X(bus_compressor_f64, double, 2, double, 2, 128, 16, 64, 16, 1088, 16, bus_compressor_f64) \
+    X(ceiling_limiter_f64, double, 2, double, 2, 64, 16, 1408, 16, 1088, 16, ceiling_limiter_f64) \
+    X(floor_gate_f64, double, 2, double, 2, 128, 16, 64, 16, 1088, 16, floor_gate_f64) \
+    X(bus_compressor_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, bus_compressor_q31) \
+    X(ceiling_limiter_q31, int32_t, 2, int32_t, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter_q31) \
+    X(floor_gate_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, floor_gate_q31)
+
+/* notebooks/long_filters.ipynb: the 255-tap low-pass of examples/long_filter.h. */
+#define CATENAE_C_LONG_FILTERS(X, J, M, D, P, R) \
+    X(long_direct, float, 2, float, 2, 64, 16, 4096, 16, 576, 16, long_direct) \
+    X(long_blocks, float, 2, float, 2, 64, 16, 4160, 16, 2624, 16, long_blocks) \
+    X(long_filter, float, 2, float, 2, 64, 16, 8256, 16, 4672, 16, long_filter) \
+    X(long_blocks_f64, double, 2, double, 2, 64, 16, 8256, 16, 5184, 16, long_blocks_f64) \
+    X(long_blocks_q31, int32_t, 1, int32_t, 1, 64, 16, 2112, 16, 2368, 16, long_blocks_q31) \
+    R(long_blocks_f64, taps, double, 255) \
+    R(long_blocks_q31, taps, int32_t, 255)
+
+/* notebooks/one_channel_many.ipynb: the planar strip of examples/planar.cpp. */
+#define CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R) \
+    X(six_from_mono, float, 6, float, 6, 64, 16, 960, 16, 4928, 16, six_from_mono) \
+    X(six_interleaved, float, 6, float, 6, 64, 16, 832, 16, 1600, 16, six_interleaved)
+
+/* notebooks/writing_a_stage.ipynb: the difference stage of examples/difference.h. */
+#define CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R) \
+    X(difference_chain, float, 2, float, 2, 64, 16, 64, 16, 576, 16, difference_chain)
+
 /* clang-format on */
 
 /* Every section. */
@@ -76,6 +124,12 @@
     CATENAE_C_AUDIO_CALLBACK(X, J, M, D, P, R)                                                                         \
     CATENAE_C_WHAT_ARITHMETIC_COSTS(X, J, M, D, P, R)                                                                  \
     CATENAE_C_STAGES_AND_CHAINS(X, J, M, D, P, R)                                                                      \
-    CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R)
+    CATENAE_C_RATE_AND_LATENCY(X, J, M, D, P, R)                                                                       \
+    CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R)                                                                   \
+    CATENAE_C_EDGES(X, J, M, D, P, R)                                                                                  \
+    CATENAE_C_DYNAMICS(X, J, M, D, P, R)                                                                               \
+    CATENAE_C_LONG_FILTERS(X, J, M, D, P, R)                                                                           \
+    CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R)                                                                       \
+    CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

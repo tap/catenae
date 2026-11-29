@@ -25,15 +25,14 @@
 static_assert(FLT_EVAL_METHOD == 0, "catenae: evaluation in wider precision (x87) moves the FFT's output bits");
 #endif
 
+namespace {
+
+#if CATENAE_TEST_OWN_FFT_F32 || CATENAE_TEST_OWN_FFT_F64
 // The longest length the battery transforms: 2^20 hosted, 65536 under Hexagon's emulator, 4096 on
 // the bare-metal legs, whose RAM holds no 65536-point double frame (tests/CMakeLists.txt).
 #ifndef CATENAE_TEST_MAX_FFT_N
 #define CATENAE_TEST_MAX_FFT_N 1048576
 #endif
-
-namespace {
-
-#if CATENAE_TEST_OWN_FFT_F32 || CATENAE_TEST_OWN_FFT_F64
     namespace pins = catenae_test::fft_fingerprints;
 
     constexpr std::size_t max_n = CATENAE_TEST_MAX_FFT_N;

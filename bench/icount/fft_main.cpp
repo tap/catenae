@@ -85,15 +85,14 @@ namespace {
     /// into it, and a back end works in it (catenae::fft_scratch_size); none otherwise.
     template <typename F>
     constexpr std::size_t k_scratch = catenae::fft_scratch_size<F>(k_n);
-    template <typename F>
-    CATENAE_CONSTINIT typename catenae::fft_plan<F>::scratch_type s_scratch[k_scratch<F> > 0u ? k_scratch<F> : 1u]{};
 
-    /// The forward over the frame, through the static scratch where the engine takes one, in
+    /// The forward over the frame, through a static scratch where the engine takes one, in
     /// place otherwise (a template, so that each format compiles only its own branch).
     template <typename F, typename Plan>
     void forward_of(const Plan& plan) noexcept {
         if constexpr (k_scratch<F> > 0u) {
-            plan.forward(s_frame, s_scratch<F>);
+            CATENAE_CONSTINIT static typename Plan::scratch_type scratch[k_scratch<F>]{};
+            plan.forward(s_frame, scratch);
         }
         else {
             plan.forward(s_frame);
@@ -114,7 +113,8 @@ namespace {
 #endif
             int e = 0;
             if constexpr (k_scratch<F> > 0u) {
-                e = plan.inverse(s_frame, s_scratch<F>);
+                CATENAE_CONSTINIT static typename Plan::scratch_type scratch[k_scratch<F>]{};
+                e = plan.inverse(s_frame, scratch);
             }
             else {
                 e = plan.inverse(s_frame);

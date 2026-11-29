@@ -7,44 +7,43 @@
 /// | Forward   | X[k] = sum x[n] exp(-i 2 pi k n / N), unscaled in float and double               |
 /// | Input     | the N real samples as N/2 complex values: entry n holds {x[2n], x[2n + 1]}       |
 /// | Inverse   | in place; returns e: the frame x 2^e is sum X[k] exp(+i 2 pi k n / N), = N x     |
-/// |           | (float, double: e = 1; q31: block floating, 1 <= e <= log2 N + 2; q15: none, D38) |
-/// | Lengths   | a power of two from 4 (`fft_min_size`) to 2^20 (`fft_max_size`)                  |
-/// | Tables    | `fft_tables<S, N>`: constant, in ROM, to 65536 (`fft_max_table_size`), from the core |
+/// |           | (float, double: e = 1; q31: block floating, CMSIS-DSP's fixed; q15: none, D38)   |
+/// | Lengths   | `fft_accepts<S>`: a power of two, 4 to 2^20 own, 4 to 65536 vDSP, 32 to 4096   |
+/// |           | (float) or 8192 (q15, q31) CMSIS-DSP; constant plans to 65536 own              |
+/// | Tables    | the own engines': `fft_tables<S, N>`, constant, in ROM, from the core           |
 /// | Fixed     | `fft_plan<S>::of<N>()`: an `fft_fixed_plan<S, N>`, whose frames have static extent |
-/// | Run time  | `fft_plan<S>::make(n, workspace)`: the same tables built into a caller's storage |
-/// | Checked   | a frame of dynamic extent at every transform, in every build (`fft_frame_size`)  |
-/// | Back end  | `CATENAE_FFT_F32`, `_F64`, `_Q15`, `_Q31`; own by default; `none` leaves it out  |
+/// | Run time  | `fft_plan<S>::make(n, workspace)`: the own tables built into a caller's storage |
+/// | Checked   | a frame or scratch of dynamic extent at every transform, in every build          |
+/// | Back end  | `CATENAE_FFT_F32`, `_F64`, `_Q15`, `_Q31`: own, cmsis, vdsp or none (PLAN.md 7.2) |
 /// | Formats   | float and double; q15 and q31 in Q0.15 and Q0.31, their spectrum x 2^-log2 N    |
 /// |           | and x 2^-(log2 N + 1) (`fft_forward_exponent`), the forward fixed scaling (D38)  |
-/// | Scratch   | q15's forward only: N/2 values of complex<int32_t> (`fft_scratch_size`), its     |
-/// |           | block widened to Q2.29 while it transforms; checked as `fft_scratch_size`        |
+/// | Scratch   | `fft_scratch_size<S>(n)` of `scratch_type`, the engine's: the own q15 forward's |
+/// |           | N/2 complex<int32_t>, CMSIS-DSP's output, vDSP's split halves; else none       |
 /// | Limits    | no heap, no exceptions; a transform is noexcept, allocation-free, re-entrant     |
-/// | Method    | float, double: split-radix DIF of length N/2 and the real post-pass             |
-/// |           | (src/fft_srdif.h); q15, q31: radix-4 DIF of length N/2 in int32, Q1.30          |
-/// |           | twiddles, shift before each butterfly (src/fft_fixed.h), each cited              |
+/// | Method    | own: split-radix DIF in float and double (src/fft_srdif.h), radix-4 in int32 for |
+/// |           | q15 and q31 (src/fft_fixed.h); back ends: src/fft_cmsis.cpp, src/fft_vdsp.cpp    |
 /// | Rationale | D25, D28, D38, D47, D48, D4, D22                                                 |
 ///
 /// @req{CAT-FFT-001} The forward writes, for N real samples, the N/2 + 1 bins of
 /// sum x[n] exp(-i 2 pi k n / N) x 2^-`fft_forward_exponent<S>(N)`, DC to Nyquist, with the
 /// imaginary parts of DC and Nyquist zero, within the floor its battery pins against a
 /// double-length reference (in q15 and q31, the samples and the bins read as fractions of full
-/// scale).
+/// scale), and on a back end within the tolerance its parity battery pins against the double one.
 /// @req{CAT-FFT-002} The inverse returns e, and the frame it writes times 2^e is
 /// sum X[k] exp(+i 2 pi k n / N) over the full spectrum: a forward then an inverse gives
-/// N x 2^-e = (N/2) x in float and double, where e is 1 at every length. In q31 the inverse is
-/// block floating: e is from 1 to log2 N + 2, the larger the louder the spectrum, and a forward
-/// then an inverse gives x 2^-(e + 1), within the floor its battery pins.
-/// @req{CAT-FFT-003} The output bits of a forward and an inverse are a function of the input
-/// and the length alone, pinned per length from 4 to 2^20 in float, double, q15 and q31.
-/// @req{CAT-FFT-004} `make()` accepts a length exactly when it is a power of two from 4 to 2^20,
-/// and returns `status::out_of_range` otherwise and `status::size_mismatch` for a workspace below
-/// `fft_workspace_size<S>(n)`; `fft_tables<S, N>` and `of<N>()` compile exactly for a power of
-/// two from 4 to 65536.
-/// @req{CAT-FFT-005} A plan made at run time holds the same tables, bit for bit, as
+/// N x 2^-e = (N/2) x in float and double, where e is 1 at every length. The own q31 inverse is
+/// block floating, e from 1 to log2 N + 2, the larger the louder the spectrum; CMSIS-DSP's is fixed,
+/// e log2 N, or log2 N + 1 built for Helium; a forward then an inverse gives x 2^-(e + 1).
+/// @req{CAT-FFT-003} The own engines' output bits are a function of the input and the length
+/// alone, pinned per length from 4 to 2^20 in float, double, q15 and q31.
+/// @req{CAT-FFT-004} `make()` accepts a length exactly when `fft_accepts<S>(n)` and returns
+/// `status::out_of_range` otherwise and `status::size_mismatch` for a workspace below
+/// `fft_workspace_size<S>(n)`; `of<N>()` compiles exactly when `fft_accepts_constant<S>(N)`.
+/// @req{CAT-FFT-005} An own plan made at run time holds the same tables, bit for bit, as
 /// `fft_tables<S, N>`, and transforms to the same bits.
 /// @req{CAT-FFT-006} A plan is a trivially copyable constant: a view of its tables and its
-/// length. A transform writes only the frame it is given and, in q15, the scratch it is given,
-/// so plans and tables are shared by any number of threads at once.
+/// length. A transform writes only the frame and the scratch it is given, so plans and tables
+/// are shared by any number of threads at once.
 /// @req{CAT-FFT-007} The fixed-point formats' forward grows the output by a constant of the
 /// length: `fft_forward_exponent<q15>(n)` is log2 n, `<q31>` log2 n + 1, and 0 for float and
 /// double. Its bound: no forward saturates, whatever its input.
@@ -53,9 +52,9 @@
 /// explicitly to the `fft_plan<S>` of the same length and tables.
 /// @req{CAT-FFT-009} A transform given a frame of dynamic extent other than N/2 + 1 fails the
 /// boundary check `check::fft_frame_size`, in every build, before it writes anything.
-/// @req{CAT-FFT-010} A q15 forward takes its scratch, `fft_scratch_size<q15>(n)` values of
-/// complex<int32_t>; scratch of another size fails `check::fft_scratch_size` before anything is
-/// written, a q15 forward without scratch does not compile, and neither does a q15 inverse (D38).
+/// @req{CAT-FFT-010} Where the engine takes scratch, a transform takes `fft_scratch_size<S>(n)`
+/// entries; scratch of another size fails `check::fft_scratch_size` before anything is written,
+/// the form without scratch does not compile, and neither does a q15 inverse (D38).
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_FFT_H
 #define CATENAE_FFT_H

@@ -11,7 +11,7 @@
 // The setup. vDSP's FFT setup allocates its tables (DEV-010), so one per format, of the longest
 // length, 65536, which serves every shorter one, is made at load, before main, by the initializer
 // of s_made_at_load below, and is shared read-only by every plan and transform from then on
-// (AOU-012). A transform that finds no setup, because the system could not allocate one, fails
+// (AOU-015). A transform that finds no setup, because the system could not allocate one, fails
 // check::fft_backend_setup.
 //
 // The scratch. vDSP dispatches on the alignment of the split halves, and its two paths neither

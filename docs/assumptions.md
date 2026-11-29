@@ -20,3 +20,5 @@ level (PLAN.md section 8). An identifier is never reused.
 | AOU-011 | The amalgamation is built with floating-point contraction off. | no |
 | AOU-012 | The amalgamation is built with the compiler's constant-evaluation limit raised for the FFT's tables where its default is short: Clang `-fconstexpr-steps=2000000000`, MSVC `/constexpr:steps2000000000` (GCC's defaults suffice). | the compiler: a table it cannot finish does not compile |
 | AOU-013 | The storage a run-time FFT plan is made into outlives the plan and is not written while the plan is in use. | no |
+| AOU-014 | A build that gives a format to CMSIS-DSP (D28) links a CMSIS-DSP of the tested window, v1.18.0, built with the configuration macros its CMake target hands catenae's adapters. | the instance structures' sizes, when the adapters compile (`src/fft_cmsis.cpp`) |
+| AOU-015 | vDSP's transforms may share one FFT setup from any number of threads at once: a setup is only read once it is made. | no |

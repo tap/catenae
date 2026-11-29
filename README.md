@@ -48,7 +48,10 @@ a fill policy stated as
 numbers, `feeding` and `fed_by` run a chain on either side of it, and a `mailbox` carries a
 value from one thread to another; none of them waits. The example chain's memory, start-up
 and stack are pinned numbers ([`bench/README.md`](bench/README.md)), and on the Cortex-M the
-link-stage gate finds no software `double` in a `float` image of these stages.
+link-stage gate finds no software `double` in a `float` image of these stages. The FFT under
+the transform-domain stages is catenae's own, or, chosen per format when the library is built,
+Arm's CMSIS-DSP (`float`, `q15`, `q31`) or Apple's vDSP (`float`, `double`), held to the same
+contract by a parity battery on the hardware each runs on.
 The design, its decisions and the milestones are in [`PLAN.md`](PLAN.md); the guide and the
 reference are published at <https://tap.github.io/catenae/>.
 
@@ -70,6 +73,13 @@ one ships apart, as `catenae::trap_handler` (CMake), `catenae_trap_handler` (waf
 build; the library's checks of its own promises run when you build with
 `-DCATENAE_CHECKS=audit` (`waf configure --checks=audit`, `amalgamate.py --checks audit`),
 and code built at one level does not link with code built at the other.
+
+Each format's FFT is catenae's own unless you choose a back end when you build it (PLAN.md
+section 7.2): `-DCATENAE_FFT_F32=cmsis`, `-DCATENAE_FFT_Q15=cmsis` or `-DCATENAE_FFT_Q31=cmsis`
+runs it on your CMSIS-DSP, the CMake target `CATENAE_CMSIS_DSP_TARGET` names (`CMSISDSP` by
+default; tested with v1.18.0), and `-DCATENAE_FFT_F32=vdsp` or `-DCATENAE_FFT_F64=vdsp` on
+Apple's vDSP. A transform then takes the scratch `fft_scratch_size<S>(n)` names, and the stages
+that transform carry it in their workspace.
 
 ```cpp
 #include <array>

@@ -35,10 +35,6 @@
 #include "catenae_test/check_trap.h"
 #include "catenae_test/fft_engines.h"
 
-#ifndef CATENAE_TEST_MAX_FFT_N
-#define CATENAE_TEST_MAX_FFT_N 1048576
-#endif
-
 #define CATENAE_TEST_BACKEND_F32 (CATENAE_FFT_F32 == CATENAE_FFT_CMSIS || CATENAE_FFT_F32 == CATENAE_FFT_VDSP)
 #define CATENAE_TEST_BACKEND_F64 (CATENAE_FFT_F64 == CATENAE_FFT_VDSP)
 #define CATENAE_TEST_BACKEND_Q15 (CATENAE_FFT_Q15 == CATENAE_FFT_CMSIS)
@@ -47,6 +43,9 @@
 namespace {
 
 #if CATENAE_TEST_BACKEND_F32 || CATENAE_TEST_BACKEND_F64 || CATENAE_TEST_BACKEND_Q15 || CATENAE_TEST_BACKEND_Q31
+#ifndef CATENAE_TEST_MAX_FFT_N
+#define CATENAE_TEST_MAX_FFT_N 1048576
+#endif
     constexpr std::size_t max_n = CATENAE_TEST_MAX_FFT_N;
 
     using cxd = catenae::complex<double>;

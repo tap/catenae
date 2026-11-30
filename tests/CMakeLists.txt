@@ -245,7 +245,8 @@ catenae_add_gtest_executable(catenae_tests_bridge
         test_bridge_chain_reference_economy.cpp
         test_bridge_chain_reference_super_economy.cpp
         test_bridge_matrix.cpp
-        test_bridge_reference.cpp)
+        test_bridge_reference.cpp
+        test_bridge_scipy.cpp)
 target_include_directories(catenae_tests_bridge PRIVATE support fixtures)
 catenae_add_gtest_executable(catenae_tests_bridge_chains
     SOURCES

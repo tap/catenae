@@ -534,6 +534,8 @@ jobs:
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_rational_vectors.py --check'
       - name: The recursive stages' scipy reference is its generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_vectors.py --check'
+      - name: bridge's scipy reference is its generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_bridge_vectors.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

@@ -59,6 +59,7 @@
 #include <cstring>
 #include <limits>
 #include <type_traits>
+#include <utility>
 
 #include "catenae/bridge_tables.h"
 #include "catenae/chain.h" // so that a | b composes what this header declares
@@ -137,25 +138,39 @@ namespace catenae {
                 std::array<coeff, Design::stored_rows * k_row_len> rows; ///< oldest tap first
             };
 
-            /// SampleRateTap's phase table at compile time: each stored row by DspTap's row-sum-
-            /// preserving quantization (the floating formats round each tap once).
-            template <typename V, typename Design>
-            constexpr bridge_table<V, Design> make_bridge_table() noexcept {
-                using table               = bridge_table<V, Design>;
-                using coeff               = typename table::coeff;
-                constexpr std::size_t len = table::k_row_len;
-                table                 t{};
-                for (std::size_t r = 0; r < Design::stored_rows; ++r) {
-                    std::array<double, len> row{};
-                    std::array<coeff, len>  q{};
-                    for (std::size_t k = 0; k < len; ++k) {
-                        row[k] = Design::rows[r * len + k];
+            /// One stored row in the storage word V by DspTap's row-sum-preserving quantization (the
+            /// floating formats round each tap once): a constant of its own, so that no one constant
+            /// evaluation quantizes a whole table (Clang's limit is about a million steps).
+            template <typename V, typename Design, std::size_t Row>
+            struct bridge_row {
+                using coeff                                             = typename sample_traits<V>::coeff;
+                static constexpr std::size_t                  k_row_len = Design::taps_per_phase;
+                static constexpr std::array<coeff, k_row_len> make() noexcept {
+                    std::array<double, k_row_len> row{};
+                    std::array<coeff, k_row_len>  q{};
+                    for (std::size_t k = 0; k < k_row_len; ++k) {
+                        row[k] = Design::rows[Row * k_row_len + k];
                     }
-                    quantize_row<typename table::value_type, len>(row, len, q);
-                    for (std::size_t k = 0; k < len; ++k) {
-                        t.rows[r * len + k] = q[k];
-                    }
+                    quantize_row<V, k_row_len>(row, k_row_len, q);
+                    return q;
                 }
+                static constexpr std::array<coeff, k_row_len> k_value = make(); ///< the row
+            };
+
+            /// Copies one quantized row into its place in the table.
+            template <typename V, typename Design, std::size_t Row>
+            constexpr void place_bridge_row(bridge_table<V, Design>& t) noexcept {
+                constexpr std::size_t len = Design::taps_per_phase;
+                for (std::size_t k = 0; k < len; ++k) {
+                    t.rows[Row * len + k] = bridge_row<V, Design, Row>::k_value[k];
+                }
+            }
+
+            /// SampleRateTap's phase table at compile time, its rows gathered.
+            template <typename V, typename Design, std::size_t... Row>
+            constexpr bridge_table<V, Design> make_bridge_table(std::index_sequence<Row...>) noexcept {
+                bridge_table<V, Design> t{};
+                (place_bridge_row<V, Design, Row>(t), ...);
                 return t;
             }
 
@@ -163,7 +178,8 @@ namespace catenae {
             /// and Q31 share theirs).
             template <typename V, typename Design>
             struct bridge_rows {
-                static constexpr bridge_table<V, Design> k_value = make_bridge_table<V, Design>();
+                static constexpr bridge_table<V, Design> k_value =
+                    make_bridge_table<V, Design>(std::make_index_sequence<Design::stored_rows>{});
             };
 
             /// acc and the mac chain of a row read backward against a window (DspTap's

@@ -41,7 +41,10 @@ jobs:
   hosted:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # At C7's third part MSVC took up to 55 minutes and macOS, its three standards in turn, up to
+    # 60; bridge's two images (C7's fourth part, the coverage matrix's 360 chains in five formats)
+    # add some five CPU-minutes to each of a job's builds, four on Windows and twelve on macOS.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

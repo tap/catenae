@@ -105,6 +105,12 @@ namespace catenae {
                     lo += static_cast<std::uint64_t>(pl) & 0xffffffffu;
                 }
 
+                /// += v 2^30, exactly (DspTap's add_shifted30).
+                constexpr void add_shifted30(std::int64_t v) noexcept {
+                    hi += static_cast<std::uint64_t>(shift_right(v, 2));
+                    lo += (static_cast<std::uint64_t>(v) & 3u) << 30u;
+                }
+
                 /// The value / 2^shift for shift 1 to 32, toward zero, modulo 2^64.
                 constexpr std::int64_t toward_zero(int shift) const noexcept {
                     const std::uint64_t h    = hi + (lo >> 32u);

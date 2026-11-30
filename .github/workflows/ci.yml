@@ -41,7 +41,9 @@ jobs:
   hosted:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # At C7's third part MSVC took up to 55 minutes and macOS, its three standards in turn, up to
+    # 60 (runs 46425466078 and 46465157970), and the converters' images grow with each part.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -180,7 +182,9 @@ jobs:
   arm64:
     name: Linux arm64 (native), GCC and TSan
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    # Four trees (two levels, natively and under TSan) of every image: 22 minutes at C7's second
+    # part, and the arm runners' speed varies by up to four times on one test.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -221,6 +225,8 @@ jobs:
   cortex-m:
     name: ${{ matrix.name }} (QEMU)
     runs-on: ubuntu-24.04
+    # Every image at two levels, each run under emulation: 17 minutes on the M33 at C7's second
+    # part, and C7's recursive stages add an image that runs about two minutes there a level.
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -530,6 +536,8 @@ jobs:
       # is committed.
       - name: The scipy reference is its generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_rational_vectors.py --check'
+      - name: The recursive stages' scipy reference is its generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_vectors.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

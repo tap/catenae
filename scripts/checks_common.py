@@ -70,6 +70,10 @@ def find_clang_query() -> str:
 NOTE = re.compile(r'^(?P<file>.+?):(?P<line>\d+):(?P<col>\d+): note: "(?P<bind>\w+)" binds here$')
 
 
+# Files a clang-query run parses at once.
+BATCH = 8
+
+
 def clang_query(build: pathlib.Path, files: list[str], matchers: list[str]) -> list[tuple[str, int, str, str]]:
     """Runs each matcher over each file; returns (file, line, binding, source line) for every
     binding other than "root", each location once."""
@@ -79,9 +83,10 @@ def clang_query(build: pathlib.Path, files: list[str], matchers: list[str]) -> l
     for matcher in matchers:
         args += ["-c", "set output diag", "-c", f"match {matcher}"]
     found = {}
-    # A batch at a time keeps the command line short.
-    for start in range(0, len(files), 40):
-        proc = subprocess.run(args + files[start:start + 40], capture_output=True, text=True)
+    # A batch at a time keeps the command line short and the memory bounded: clang-query holds
+    # every AST of a batch at once, and one of the converters' reference batteries is 854 MB.
+    for start in range(0, len(files), BATCH):
+        proc = subprocess.run(args + files[start:start + BATCH], capture_output=True, text=True)
         if proc.returncode != 0 and "binds here" not in proc.stdout:
             sys.stderr.write(proc.stdout + proc.stderr)
             raise SystemExit("clang-query failed (see above)")

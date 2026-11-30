@@ -124,9 +124,9 @@ namespace catenae {
                 using ratio_traits                               = bridge_ratio<Ratio>;
                 static constexpr const bridge_profile_pins& pins = bridge_pins_of<Profile>::value;
                 /// T, the profile's taps per phase in this direction.
-                static constexpr std::size_t taps = ratio_traits::k_is_up ? pins.taps_up : pins.taps_down;
+                static constexpr std::size_t k_taps = ratio_traits::k_is_up ? pins.taps_up : pins.taps_down;
                 /// The design.
-                using type = bridge_design<ratio_traits::k_up, ratio_traits::k_down, taps, pins.attenuation_db>;
+                using type = bridge_design<ratio_traits::k_up, ratio_traits::k_down, k_taps, pins.attenuation_db>;
             };
 
             /// A bridge's stored rows in the storage word V: each the design's row, quantized alone.

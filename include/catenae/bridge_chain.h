@@ -132,13 +132,14 @@ namespace catenae {
             template <typename Profile, std::size_t Band>
             struct nyquist_bridge_rate_pin {
                 /// m, the taps per branch the profile pins there; 0 when it pins none.
-                static constexpr std::size_t taps_per_branch =
+                static constexpr std::size_t k_taps_per_branch =
                     rational_bridge_rate_m(profile_pins<Profile>::value, Band);
-                static_assert(taps_per_branch != 0, "catenae: the profile pins no design at this band at 147/160: the "
-                                                    "bands are 2, 3, 4, 6 and 8");
+                static_assert(k_taps_per_branch != 0,
+                              "catenae: the profile pins no design at this band at 147/160: the "
+                              "bands are 2, 3, 4, 6 and 8");
                 /// The design.
-                using type =
-                    typename pinned_design<taps_per_branch != 0, Band, taps_per_branch, Profile::attenuation_db>::type;
+                using type = typename pinned_design<k_taps_per_branch != 0, Band, k_taps_per_branch,
+                                                    Profile::attenuation_db>::type;
             };
 
             template <bridge_chain_kind Kind, typename S, std::size_t Ch, typename Profile, typename R,

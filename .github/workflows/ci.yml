@@ -402,11 +402,13 @@ jobs:
   # Hexagon (Linux/musl) under qemu-hexagon user-mode emulation: the CodeLinaro toolchain
   # (clang 19), pinned by digest, and the distribution's qemu-user. CTest runs four tests at a
   # time, one emulator each: serially the battery took 28 of the job's 30 minutes after C6's
-  # second part, and in parallel it runs in a quarter of the time.
+  # second part, and in parallel it runs in a quarter of the time. With C7's reference image and
+  # C8's two each level takes about 17 minutes (9 building, 8 testing; run 46418412240), so the
+  # two no longer fit 30 and the job has 45, as the CMSIS-DSP legs do.
   hexagon:
     name: Hexagon (QEMU)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/19.1.5/clang+llvm-19.1.5-cross-hexagon-unknown-linux-musl.tar.zst
       HEXAGON_TOOLCHAIN_SHA256: "55b41922318f6331590ab7baa7f5dbdd99c109327a9c44a52c5e9878fab148c1"

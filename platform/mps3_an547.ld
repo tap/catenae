@@ -10,7 +10,8 @@
  *   SRAM     2 MB @ 0x01000000  - code
  *   DTCM   512 KB @ 0x20000000  - stack
  *   ISRAM    2 MB @ 0x21000000  - data + bss + heap
- *   DDR     16 MB @ 0x60000000  - CMSIS-DSP's tables, on the legs that link it (of the board's 2 GB)
+ *   DDR     16 MB @ 0x60000000  - CMSIS-DSP's tables, on the legs that link it, and the asynchronous
+ *                                 converter's banks (of the board's 2 GB)
  */
 MEMORY
 {
@@ -46,6 +47,13 @@ SECTIONS
      * puts the rest. Named before .rodata, so this rule claims them first. */
     .rodata_cmsis : {
         *libCMSISDSP.a:*(.rodata*)
+    } > DDR
+
+    /* The asynchronous converter's banks (catenae/async_bank.h): 1 MB in four formats in the image
+     * of the two large banks, more than ITCM holds. In DDR as CMSIS-DSP's, each table its own
+     * section under -fdata-sections, named for its k_async_ constant. */
+    .rodata_async : {
+        *(.rodata.*k_async_*)
     } > DDR
 
     /* Its own output section, so the size probes read .text and .rodata apart; in ITCM, beside

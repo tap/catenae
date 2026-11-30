@@ -86,6 +86,31 @@ namespace {
         check<ratio_t<160, 147>, catenae::transparent>(3, 2.9e-07);
     }
 
+    /// The design's stored rows in double against SampleRateTap's phase table's, by fingerprint.
+    template <typename Ratio, typename Profile>
+    void rows_are_sample_rate_taps(std::size_t profile) {
+        using design       = typename catenae::basic_bridge<double, 1, Ratio, Profile>::design;
+        const fp::row* pin = find(Ratio::up, Ratio::down, profile);
+        ASSERT_NE(pin, nullptr);
+        const std::vector<double> rows(design::rows.begin(), design::rows.end());
+        EXPECT_EQ(rows.size(), design::stored_rows * design::taps_per_phase);
+        EXPECT_EQ(rr::fingerprint(rows), pin->rows) << Ratio::up << "/" << Ratio::down << " at profile " << profile;
+    }
+
+    // Verifies CAT-BRIDGE-TABLES-001.
+    TEST(bridge_reference, TheTablesAreSampleRateTaps) {
+        using up   = ratio_t<160, 147>;
+        using down = ratio_t<147, 160>;
+        rows_are_sample_rate_taps<up, catenae::super_economy>(0);
+        rows_are_sample_rate_taps<up, catenae::economy>(1);
+        rows_are_sample_rate_taps<up, catenae::balanced>(2);
+        rows_are_sample_rate_taps<up, catenae::transparent>(3);
+        rows_are_sample_rate_taps<down, catenae::super_economy>(0);
+        rows_are_sample_rate_taps<down, catenae::economy>(1);
+        rows_are_sample_rate_taps<down, catenae::balanced>(2);
+        rows_are_sample_rate_taps<down, catenae::transparent>(3);
+    }
+
     // Verifies CAT-BRIDGE-005.
     TEST(bridge_reference, DownIsSampleRateTaps) {
         check<ratio_t<147, 160>, catenae::super_economy>(0, 3.2e-07);

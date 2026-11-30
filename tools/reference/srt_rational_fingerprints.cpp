@@ -611,10 +611,13 @@ namespace catenae_test {
         if (a.frames != d.frames || b.frames != d.frames) {
             std::fprintf(stderr, "the formats wrote different counts\n");
         }
-        const bool up = D == sb::direction::up_to_48k;
-        std::printf("            {%u, %u, %zu, %zu, 0x%016llxu, 0x%016llxu, 0x%016llxu},\n", up ? 160u : 147u,
-                    up ? 147u : 160u, prof, d.frames, static_cast<unsigned long long>(d.hash),
-                    static_cast<unsigned long long>(a.hash), static_cast<unsigned long long>(b.hash));
+        const bool                             up = D == sb::direction::up_to_48k;
+        const sb::basic_phase_table<double, D> table(bridge_profile(prof));
+        const std::uint64_t                    rows = fnv1a64(table.stored_row(0), table.k_stored * table.taps());
+        std::printf("            {%u, %u, %zu, %zu, 0x%016llxu, 0x%016llxu, 0x%016llxu, 0x%016llxu},\n",
+                    up ? 160u : 147u, up ? 147u : 160u, prof, d.frames, static_cast<unsigned long long>(d.hash),
+                    static_cast<unsigned long long>(a.hash), static_cast<unsigned long long>(b.hash),
+                    static_cast<unsigned long long>(rows));
     }
 
     /// tests/support/bridge_fingerprints.h.
@@ -629,7 +632,8 @@ namespace catenae_test {
 // never edited by hand. Each row is bridge in a direction at a profile, run from rest over 480
 // frames of the input the generator and the battery share in one call of process(), then
 // flushed (its taps' worth of zeros): the frames it wrote and FNV-1a-64 of them in double, Q15
-// and Q31, one sample word per step.
+// and Q31, one sample word per step; and FNV-1a-64 of its phase table's stored half in double,
+// row by row, the rows SampleRateTap designs at construction.
 #ifndef CATENAE_TESTS_SUPPORT_BRIDGE_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_BRIDGE_FINGERPRINTS_H
 
@@ -648,6 +652,7 @@ namespace catenae_test {
             std::uint64_t f64;     ///< FNV-1a-64 of its double output
             std::uint64_t q15;     ///< of its Q15 output
             std::uint64_t q31;     ///< of its Q31 output
+            std::uint64_t rows;    ///< of its stored rows in double
         };
 
         /// Up, then down, at each profile in turn.

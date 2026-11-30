@@ -209,14 +209,24 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_chain_reference_economy.cpp
         test_rational_chain_reference_super_economy.cpp
         test_rational_chain_reference_transparent.cpp
-        test_guard_band_reference.cpp
-        test_iir_chain_reference.cpp
-        test_iir_reference.cpp
-        test_iir_tables.cpp
         test_rational_matrix.cpp
         test_rational_reference_transparent.cpp
         test_rational_scipy.cpp)
 target_include_directories(catenae_tests_reference PRIVATE support fixtures)
+
+# The recursive converters (C7's third part): the half-bands, their cascades and the guard band
+# filter, their contracts and their references. An image of their own, as the references are.
+catenae_add_gtest_executable(catenae_tests_iir
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_guard_band.cpp
+        test_guard_band_reference.cpp
+        test_iir_chain_reference.cpp
+        test_iir_halfband.cpp
+        test_iir_reference.cpp
+        test_iir_tables.cpp)
+target_include_directories(catenae_tests_iir PRIVATE support fixtures)
 
 # Every stage a template on its sample format, its contract (not its arithmetic) instantiated
 # for q31 (D47): an object built on every leg.

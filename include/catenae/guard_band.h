@@ -112,15 +112,6 @@ namespace catenae {
                 }
             }
 
-            /// The exact latency of the linear form, (N - 1) / 2; none for the nonlinear one.
-            template <bool Linear, std::size_t Taps>
-            struct guard_band_exact {};
-            template <std::size_t Taps>
-            struct guard_band_exact<true, Taps> {
-                /// (N - 1) / 2 frames.
-                static constexpr ratio exact_latency = reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2});
-            };
-
             /// The Chebyshev II's rows in storage V: S's conversion floating, Q2.30 fixed.
             template <typename V, typename Design>
             struct guard_band_cheby2_rows {
@@ -195,14 +186,40 @@ namespace catenae {
                 }
             }
 
+            /// A form's storage: the Chebyshev II's histories, or the FIR's lines of N - 1 + Slack + 1.
+            template <typename S, typename Design, bool Linear, std::size_t Taps, std::size_t Slack>
+            struct guard_band_shape {
+                using rows                         = guard_band_cheby2_rows<storage_t<S>, Design>;
+                static constexpr std::size_t k_k   = rows::k_sections;
+                static constexpr std::size_t k_per = format_traits<S>::is_fixed_point ? k_fixed_joints<k_k> : 2 * k_k;
+                static constexpr std::size_t k_cap = 0;
+            };
+            template <typename S, typename Design, std::size_t Taps, std::size_t Slack>
+            struct guard_band_shape<S, Design, true, Taps, Slack> {
+                using rows                         = guard_band_fir_rows<storage_t<S>, Design>;
+                static constexpr std::size_t k_k   = 0;
+                static constexpr std::size_t k_per = 0;
+                static constexpr std::size_t k_cap = Taps - 1 + Slack + 1; ///< a line's frames
+            };
+
         } // namespace detail
+
+        /// @brief The linear guard band filter's exact latency, (N - 1) / 2 frames: a base of
+        /// `basic_guard_band`, empty for the Chebyshev II, which has none.
+        template <bool Linear, std::size_t Taps>
+        struct guard_band_exact_latency {};
+        template <std::size_t Taps>
+        struct guard_band_exact_latency<true, Taps> {
+            /// (N - 1) / 2 frames.
+            static constexpr ratio exact_latency = reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2});
+        };
 
         /// @brief The guard band filter over `port<S, Ch>` at `Profile`'s numbers, its order chosen
         /// by the half-band `Kind` it serves, in `Form`; `Slack`, the linear form's spare history.
         template <typename S, std::size_t Ch, half_band_kind Kind, typename Profile = economy,
                   guard_phase Form = guard_phase::nonlinear, std::size_t Slack = 64>
         class basic_guard_band
-            : public detail::guard_band_exact<
+            : public guard_band_exact_latency<
                   Form == guard_phase::linear,
                   detail::guard_band_taps<
                       typename detail::guard_band_design_of<storage_t<S>, Profile,
@@ -221,23 +238,7 @@ namespace catenae {
             static constexpr std::size_t k_taps   = detail::guard_band_taps<design_type, Form>();
             using history_type                    = typename detail::biquad_history<S>::type;
 
-            template <bool Linear, typename D>
-            struct shape;
-            template <typename D>
-            struct shape<false, D> {
-                using rows                         = detail::guard_band_cheby2_rows<value_type, D>;
-                static constexpr std::size_t k_k   = rows::k_sections;
-                static constexpr std::size_t k_per = k_fixed ? detail::k_fixed_joints<k_k> : 2 * k_k;
-                static constexpr std::size_t k_cap = 0;
-            };
-            template <typename D>
-            struct shape<true, D> {
-                using rows                         = detail::guard_band_fir_rows<value_type, D>;
-                static constexpr std::size_t k_k   = 0;
-                static constexpr std::size_t k_per = 0;
-                static constexpr std::size_t k_cap = k_taps - 1 + Slack + 1; ///< a line's frames
-            };
-            using form_shape                   = shape<k_linear, design_type>;
+            using form_shape                   = detail::guard_band_shape<S, design_type, k_linear, k_taps, Slack>;
             using rows                         = typename form_shape::rows;
             static constexpr std::size_t k_cap = form_shape::k_cap;
             static_assert(k_cap <= std::numeric_limits<std::uint32_t>::max(),

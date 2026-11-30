@@ -22,7 +22,9 @@
 #include "catenae/fft_fir.h"
 #include "catenae/fir.h"
 #include "catenae/gain.h"
+#include "catenae/guard_band.h"
 #include "catenae/handoff.h"
+#include "catenae/iir_halfband.h"
 #include "catenae/interleave.h"
 #include "catenae/junction_traits.h"
 #include "catenae/limiter.h"
@@ -87,6 +89,15 @@ namespace {
     static_assert(contract<catenae::chain<catenae::up2_q31<2>, catenae::down2_q31<2>>>(), "a q31 round trip");
     static_assert(contract<catenae::up2_up3_q31<2>>(), "a named rational chain in q31");
     static_assert(contract<catenae::down_by16_transparent_q4_27<2>>(), "a chain by intent in Q4.27");
+    static_assert(contract<catenae::iir_up2_q31<2>>(), "a recursive half-band up in q31");
+    static_assert(contract<catenae::iir_down2_q31<2, catenae::transparent, 8, catenae::iir_phase::near_linear>>(),
+                  "a near-linear recursive half-band down in q31, relaxed");
+    static_assert(contract<catenae::iir_down_by_q4_27<2, 16>>(), "a recursive cascade in Q4.27");
+    static_assert(contract<catenae::guard_band_q31<2, catenae::half_band_kind::nonlinear>>(),
+                  "the Chebyshev II guard band filter in q31");
+    static_assert(contract<catenae::guard_band_q31<2, catenae::half_band_kind::fir, catenae::transparent,
+                                                   catenae::guard_phase::linear>>(),
+                  "the FIR guard band filter in q31");
     static_assert(contract<catenae::chain<catenae::fir_q31<2, 31>, catenae::delay_q31<2, 4>>>(), "fir in a q31 chain");
     static_assert(contract<catenae::mix_q31<2, 1>>(), "mix in q31, Q1.30 coefficients");
     static_assert(contract<catenae::compressor_q31<2>>(), "compressor in q31");

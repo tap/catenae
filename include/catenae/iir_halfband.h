@@ -236,44 +236,12 @@ namespace catenae {
                         detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
                     }
                 }
-                const value_type* x        = in.data();
-                value_type*       y        = out.data();
-                std::size_t       produced = 0;
-                std::uint32_t     at       = st.at;
                 if constexpr (k_is_decimator) {
-                    std::uint32_t dphase = st.dphase;
-                    for (std::size_t i = 0; i < frames; ++i) {
-                        const value_type* f = x + i * Ch;
-                        if (dphase == 0) {
-                            for (std::size_t c = 0; c < Ch; ++c) {
-                                y[produced * Ch + c] = decimate(st, c, at, f[c]);
-                            }
-                            at = advance(at);
-                            ++produced;
-                            dphase = 1;
-                        }
-                        else {
-                            for (std::size_t c = 0; c < Ch; ++c) {
-                                st.latch[c] = f[c];
-                            }
-                            dphase = 0;
-                        }
-                    }
-                    st.dphase = dphase;
+                    return run_down(st, in.data(), frames, out.data());
                 }
                 else {
-                    for (std::size_t i = 0; i < frames; ++i) {
-                        const value_type* f  = x + i * Ch;
-                        value_type*       y0 = y + 2 * i * Ch;
-                        for (std::size_t c = 0; c < Ch; ++c) {
-                            interpolate(st, c, at, f[c], y0 + c, y0 + Ch + c);
-                        }
-                        at = advance(at);
-                    }
-                    produced = 2 * frames;
+                    return run_up(st, in.data(), frames, out.data());
                 }
-                st.at = at;
-                return produced;
             }
 
             /// Exactly what the next n frames write, from the decimator's phase.
@@ -345,6 +313,48 @@ namespace catenae {
             static constexpr std::size_t multiplies() noexcept { return rows::k_mults; }
 
           private:
+            /// The decimator's frames: an output at each even input, the odd one latched.
+            static std::size_t run_down(state& st, const value_type* x, std::size_t frames, value_type* y) noexcept {
+                std::size_t   produced = 0;
+                std::uint32_t at       = st.at;
+                std::uint32_t dphase   = st.dphase;
+                for (std::size_t i = 0; i < frames; ++i) {
+                    const value_type* f = x + i * Ch;
+                    if (dphase == 0) {
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            y[produced * Ch + c] = decimate(st, c, at, f[c]);
+                        }
+                        at = advance(at);
+                        ++produced;
+                        dphase = 1;
+                    }
+                    else {
+                        for (std::size_t c = 0; c < Ch; ++c) {
+                            st.latch[c] = f[c];
+                        }
+                        dphase = 0;
+                    }
+                }
+                st.at     = at;
+                st.dphase = dphase;
+                return produced;
+            }
+
+            /// The interpolator's frames: two outputs each.
+            static std::size_t run_up(state& st, const value_type* x, std::size_t frames, value_type* y) noexcept {
+                std::uint32_t at = st.at;
+                for (std::size_t i = 0; i < frames; ++i) {
+                    const value_type* f  = x + i * Ch;
+                    value_type*       y0 = y + 2 * i * Ch;
+                    for (std::size_t c = 0; c < Ch; ++c) {
+                        interpolate(st, c, at, f[c], y0 + c, y0 + Ch + c);
+                    }
+                    at = advance(at);
+                }
+                st.at = at;
+                return 2 * frames;
+            }
+
             static constexpr std::size_t input_frames(std::size_t path) noexcept {
                 const std::size_t p = path + k_delay;
                 return k_is_decimator ? k_down * (p + 1) : p;

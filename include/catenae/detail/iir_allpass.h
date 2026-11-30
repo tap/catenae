@@ -99,7 +99,7 @@ namespace catenae {
                 /// (a + b) / 2 to Q0.15, round half up, saturating.
                 static constexpr std::int16_t output_mean2(state a, state b) noexcept {
                     const std::int64_t s = static_cast<std::int64_t>(a) + b;
-                    const std::int64_t r = shift_right(s + (std::int64_t{1} << 14u), 15);
+                    const std::int64_t r = shift_right(s + shift_left(std::int64_t{1}, 14), 15);
                     return r > 32767 ? std::int16_t{32767}
                                      : (r < -32768 ? std::int16_t{-32768} : static_cast<std::int16_t>(r));
                 }
@@ -145,7 +145,8 @@ namespace catenae {
                     const std::int64_t high = shift_right(a, 1) + shift_right(b, 1);
                     const auto         low  = static_cast<std::int64_t>((static_cast<std::uint64_t>(a) & 1u)
                                                                         + (static_cast<std::uint64_t>(b) & 1u));
-                    const std::int64_t r    = shift_right(high + (std::int64_t{1} << 28u) + shift_right(low, 1), 29);
+                    const std::int64_t r =
+                        shift_right(high + shift_left(std::int64_t{1}, 28) + shift_right(low, 1), 29);
                     return r > std::numeric_limits<std::int32_t>::max()
                                ? std::numeric_limits<std::int32_t>::max()
                                : (r < std::numeric_limits<std::int32_t>::min()

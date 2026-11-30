@@ -102,6 +102,15 @@ generator's `bridge` and `bridge_chains` modes), the coverage matrix's 90 rows t
 in two images of their own, `catenae_tests_bridge` and `catenae_tests_bridge_chains`; on the M55
 bridge's tables are placed in DDR, beside CMSIS-DSP's.
 
+**C8**, the asynchronous converter, is under way beside C7, in three pull requests (its row in
+`PLAN.md` lists them and the maintainer's choices). The first gives it its banks
+(`catenae/async_bank.h`: SampleRateTap's four profiles as `async_fast`, `async_balanced`,
+`async_program` and `async_transparent`, tables in ROM that `tools/tablegen/async_bank_tables.cpp`
+writes into `src/async_bank_*.cpp`, and any other made by `make()`) and its fractional resampler
+(`detail/async_resampler.h`), checked against SampleRateTap through
+`tools/reference/srt_async_fingerprints.cpp` in the images `catenae_tests_async` and
+`catenae_tests_async_banks`.
+
 ## How to work here
 
 - **The decisions in `PLAN.md` section 1 are the maintainer's, and settled.** Do not reopen
@@ -274,7 +283,8 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h` and
 `include/catenae/bridge_tables.h` are and CTest checks (`tablegen.TablesAreTheGeneratorsOutput`,
 `tablegen.FftFirTablesAreTheGeneratorsOutput`, `tablegen.LogDomainTablesAreTheGeneratorsOutput`,
-`tablegen.IirTablesAreTheGeneratorsOutput`, `tablegen.BridgeTablesAreTheGeneratorsOutput`);
+`tablegen.IirTablesAreTheGeneratorsOutput`, `tablegen.BridgeTablesAreTheGeneratorsOutput`; the
+asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' references (scipy's, and the out-of-tree
 one that fingerprints SampleRateTap's stages); `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,

@@ -18,9 +18,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include "catenae/detail/rational_pins.h"
 
 namespace {
 
@@ -31,14 +35,19 @@ namespace {
         std::size_t band;
         std::size_t taps_per_branch;
         unsigned    attenuation_db;
-        const char* why; ///< the comment above it
+        std::string why; ///< the comment above it
     };
 
-    /// The designs resample's pins name (catenae/resample.h): economy's half-bands at the design
-    /// divisors 1 and 2 (SampleRateTap's k_economy_relaxations, band 2: m = 10 and 5).
-    const std::vector<key> k_library = {
-        {2, 10, 70, "economy's half-band at design divisor 1 (SampleRateTap's pin, m = 10)"},
-        {2, 5, 70, "economy's half-band at design divisor 2, relaxed (SampleRateTap's pin, m = 5)"},
+    /// A profile's name and pins (catenae/detail/rational_pins.h).
+    struct profile_ref {
+        const char*                                   name;
+        const catenae::detail::rational_profile_pins* pins;
+    };
+    const std::vector<profile_ref> k_profiles = {
+        {"super_economy", &catenae::detail::k_super_economy_pins},
+        {"economy", &catenae::detail::k_economy_pins},
+        {"balanced", &catenae::detail::k_balanced_pins},
+        {"transparent", &catenae::detail::k_transparent_pins},
     };
 
     /// The battery's: short designs at each band the vocabulary has, for the machine's other ratios.
@@ -140,8 +149,24 @@ namespace {
         const std::vector<double> h    = design_nyquist(k.band, k.taps_per_branch, beta);
         std::string               s;
         char                      line[160];
-        std::snprintf(line, sizeof line, "        /// %s: %zu taps.\n", k.why, h.size());
-        s += line;
+        // The comment, wrapped within the column limit as clang-format leaves it.
+        char tail[32];
+        std::snprintf(tail, sizeof tail, ": %zu taps.", h.size());
+        const std::string comment = k.why + tail;
+        std::string       text    = "        ///";
+        std::size_t       at      = 0;
+        while (at < comment.size()) {
+            std::size_t next       = comment.find(' ', at);
+            next                   = next == std::string::npos ? comment.size() : next;
+            const std::string word = comment.substr(at, next - at);
+            if (text.size() + 1 + word.size() > 104 && text.size() > 11) {
+                s += text + "\n";
+                text = "        ///";
+            }
+            text += " " + word;
+            at = next + 1;
+        }
+        s += text + "\n";
         s += "        template <>\n";
         std::snprintf(line, sizeof line, "        struct nyquist_design<%zu, %zu, %u> {\n", k.band, k.taps_per_branch,
                       k.attenuation_db);
@@ -259,6 +284,140 @@ namespace catenae {
 #endif // CATENAE_TESTS_SUPPORT_CATENAE_TEST_NYQUIST_TEST_TABLES_H
 )";
 
+    /// DspTap's nyquist_response_db: |H| in dB at f, a fraction of the filter's own rate, over the
+    /// band (0 dB at DC); a direct DFT by rotator.
+    double response_db(const std::vector<double>& h, std::size_t band, double f) {
+        const double th   = -2.0 * k_pi * f;
+        const double th_c = std::cos(th);
+        const double th_s = std::sin(th);
+        double       rc   = 1.0;
+        double       rs   = 0.0;
+        double       re   = 0.0;
+        double       im   = 0.0;
+        for (const double v : h) {
+            re += v * rc;
+            im += v * rs;
+            const double nrc = rc * th_c - rs * th_s;
+            rs               = rs * th_c + rc * th_s;
+            rc               = nrc;
+        }
+        const double mag = std::sqrt(re * re + im * im) / static_cast<double>(band);
+        return 20.0 * std::log10(std::max(mag, 1e-300));
+    }
+
+    /// DspTap's nyquist_worst_stopband_db: the worst response from the stopband edge, (1 - p) / band
+    /// of the filter's rate for a passband p of the lower rate, to half the filter's rate.
+    double worst_stopband_db(const std::vector<double>& h, std::size_t band, double p, std::size_t grid) {
+        const double f_stop = (1.0 - p) / static_cast<double>(band);
+        double       worst  = -1e9;
+        for (std::size_t g = 0; g < grid; ++g) {
+            const double f = f_stop + (0.5 - f_stop) * static_cast<double>(g) / static_cast<double>(grid - 1);
+            worst          = std::max(worst, response_db(h, band, f));
+        }
+        return worst;
+    }
+
+    /// SampleRateTap's search for a pin (design.h, taps_per_branch_for, over DspTap's
+    /// search_nyquist_m): the smallest m whose design with Kaiser's beta for A + 4 dB has its worst
+    /// stopband at or below -(A + 1) dB on 16384 points; 0 when none up to 128 does.
+    std::size_t search_m(std::size_t band, double p, unsigned attenuation_db) {
+        const double design_db = static_cast<double>(attenuation_db) + 4.0;
+        const double beta      = kaiser_beta(design_db);
+        for (std::size_t m = 1; m <= 128; ++m) {
+            if (worst_stopband_db(design_nyquist(band, m, beta), band, p, 16384) <= -(design_db + (1.0 - 4.0))) {
+                return m;
+            }
+        }
+        return 0;
+    }
+
+    /// One distinct design and who pins it: each profile's name with its design divisors.
+    struct design_use {
+        std::size_t                                                band;
+        std::size_t                                                m;
+        unsigned                                                   a;
+        std::vector<std::pair<std::string, std::vector<unsigned>>> by;
+    };
+
+    /// Every distinct design the profiles pin, in the order the profiles and their rows name them.
+    std::vector<design_use> design_uses() {
+        std::vector<design_use> uses;
+        for (const profile_ref& p : k_profiles) {
+            for (const catenae::detail::rational_pin_row& row : p.pins->rows) {
+                for (std::size_t b = 0; b < catenae::detail::k_rational_bands.size(); ++b) {
+                    const std::size_t band = catenae::detail::k_rational_bands[b];
+                    const std::size_t m    = row.taps_per_branch[b];
+                    const unsigned    a    = p.pins->attenuation_db;
+                    auto              u    = std::find_if(uses.begin(), uses.end(),
+                                                          [&](const design_use& x) { return x.band == band && x.m == m && x.a == a; });
+                    if (u == uses.end()) {
+                        uses.push_back({band, m, a, {}});
+                        u = uses.end() - 1;
+                    }
+                    if (u->by.empty() || u->by.back().first != p.name) {
+                        u->by.emplace_back(p.name, std::vector<unsigned>{});
+                    }
+                    u->by.back().second.push_back(static_cast<unsigned>(row.divisor));
+                }
+            }
+        }
+        return uses;
+    }
+
+    /// The comment a design's table carries: what it is and who pins it at which divisors.
+    std::string described(const design_use& u) {
+        std::string why = "The " + std::to_string(u.band) + "-band design for " + std::to_string(u.a)
+                          + " dB, m = " + std::to_string(u.m) + ": ";
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < u.by.size(); ++i) {
+            why += (i == 0 ? "" : "; ") + u.by[i].first + " at ";
+            for (std::size_t j = 0; j < u.by[i].second.size(); ++j) {
+                why += (j == 0 ? "" : ", ") + std::to_string(u.by[i].second[j]);
+                ++count;
+            }
+        }
+        return why + (count == 1 ? " (its design divisor)" : " (their design divisors)");
+    }
+
+    /// Every distinct design the profiles pin, with the profiles and divisors that use it, ordered
+    /// by attenuation, band and length.
+    std::vector<key> library_keys() {
+        std::vector<design_use> uses = design_uses();
+        std::sort(uses.begin(), uses.end(), [](const design_use& x, const design_use& y) {
+            return x.a != y.a ? x.a < y.a : (x.band != y.band ? x.band < y.band : x.m > y.m);
+        });
+        std::vector<key> keys;
+        for (const design_use& u : uses) {
+            keys.push_back({u.band, u.m, u.a, described(u)});
+        }
+        return keys;
+    }
+
+    /// Whether every pin is the search's: a pin the designer no longer reaches is reported.
+    bool pins_are_the_search() {
+        bool ok = true;
+        for (const profile_ref& p : k_profiles) {
+            for (const catenae::detail::rational_pin_row& row : p.pins->rows) {
+                for (std::size_t b = 0; b < catenae::detail::k_rational_bands.size(); ++b) {
+                    const std::size_t band = catenae::detail::k_rational_bands[b];
+                    const double      passband =
+                        static_cast<double>(p.pins->passband_num)
+                        / (static_cast<double>(p.pins->passband_den) * static_cast<double>(row.divisor));
+                    const std::size_t found = search_m(band, passband, p.pins->attenuation_db);
+                    if (found != row.taps_per_branch[b]) {
+                        std::fprintf(
+                            stderr,
+                            "catenae_tablegen: %s at divisor %u, band %zu: pinned m = %u, the search finds %zu\n",
+                            p.name, static_cast<unsigned>(row.divisor), band,
+                            static_cast<unsigned>(row.taps_per_branch[b]), found);
+                        ok = false;
+                    }
+                }
+            }
+        }
+        return ok;
+    }
+
     bool write(const char* path, const char* head, const std::vector<key>& keys, const char* tail) {
         std::FILE* f = std::fopen(path, "wb");
         if (f == nullptr) {
@@ -282,7 +441,10 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: catenae_tablegen LIBRARY_HEADER TEST_HEADER\n");
         return 2;
     }
-    const bool ok =
-        write(argv[1], k_library_head, k_library, k_library_tail) && write(argv[2], k_test_head, k_tests, k_test_tail);
+    if (!pins_are_the_search()) {
+        return 1;
+    }
+    const bool ok = write(argv[1], k_library_head, library_keys(), k_library_tail)
+                    && write(argv[2], k_test_head, k_tests, k_test_tail);
     return ok ? 0 : 1;
 }

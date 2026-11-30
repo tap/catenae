@@ -523,6 +523,12 @@ jobs:
       - name: Execute every notebook again and compare
         run: '"$RUNNER_TEMP/notebooks/bin/python" scripts/notebooks.py check'
 
+      # The reference independent of both libraries C7 checks the converters against (PLAN.md
+      # section 10): scipy's output, written again in the same environment and compared with what
+      # is committed.
+      - name: The scipy reference is its generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_rational_vectors.py --check'
+
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):
   # measured and reported, never gated.

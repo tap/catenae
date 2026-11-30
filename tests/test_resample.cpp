@@ -79,23 +79,83 @@ namespace {
         }
     }
 
+    /// One pin: its design is Nyquist, and meets the profile's stopband with 1 dB to spare from
+    /// its relaxed passband's stopband edge, (1 - p / d) / B of the composite rate.
+    template <typename Profile, std::size_t Band, std::uint32_t Divisor>
+    void pin_meets_its_stopband() {
+        using design = catenae::nyquist_at<Profile, Band, Divisor>;
+        static_assert(design::band == Band && design::attenuation_db == Profile::attenuation_db, "the pin's key");
+        is_a_nyquist_design<design>();
+        const double p =
+            static_cast<double>(Profile::passband.up) / (static_cast<double>(Profile::passband.down) * Divisor);
+        const double f_stop = (1.0 - p) / static_cast<double>(Band);
+        const double limit  = -(static_cast<double>(Profile::attenuation_db) + 1.0);
+        EXPECT_LT(worst_stopband_db<design>(f_stop), limit) << "band " << Band << " divisor " << Divisor;
+        EXPECT_NEAR(response_db<design>(0.0), 0.0, 1e-12) << "band " << Band << " divisor " << Divisor;
+    }
+
+    template <typename Profile, std::uint32_t Divisor>
+    void row_meets_its_stopbands() {
+        pin_meets_its_stopband<Profile, 2, Divisor>();
+        pin_meets_its_stopband<Profile, 3, Divisor>();
+        pin_meets_its_stopband<Profile, 4, Divisor>();
+        pin_meets_its_stopband<Profile, 6, Divisor>();
+        pin_meets_its_stopband<Profile, 8, Divisor>();
+    }
+
+    template <typename Profile>
+    void profile_meets_its_stopbands() {
+        row_meets_its_stopbands<Profile, 1>();
+        row_meets_its_stopbands<Profile, 2>();
+#if !defined(CATENAE_TEST_EMULATED) // under an emulator in software double, the first two rows alone
+        row_meets_its_stopbands<Profile, 3>();
+        row_meets_its_stopbands<Profile, 4>();
+        row_meets_its_stopbands<Profile, 6>();
+        row_meets_its_stopbands<Profile, 8>();
+        row_meets_its_stopbands<Profile, 12>();
+#endif
+    }
+
     // Verifies CAT-RESAMPLE-002.
-    TEST(nyquist_tables, EveryDesignIsNyquistAndThePinsMeetTheirStopband) {
-        is_a_nyquist_design<catenae::half_band<1>>();
-        is_a_nyquist_design<catenae::half_band<2>>();
+    TEST(nyquist_tables, TheShortDesignsAreNyquist) {
         is_a_nyquist_design<short_design<2>>();
         is_a_nyquist_design<short_design<3>>();
         is_a_nyquist_design<short_design<4>>();
         is_a_nyquist_design<short_design<6>>();
         is_a_nyquist_design<short_design<8>>();
-        static_assert(catenae::half_band<1>::taps == 39 && catenae::half_band<2>::taps == 19, "m = 10 and 5");
-        // Economy: the passband 3/8 of the chain's lowest rate at 70 dB, pinned with SampleRateTap's
-        // 1 dB of margin. At divisor 1 the stopband is from 5/8 of the stage's lower rate, 5/16 of
-        // the composite; relaxed at divisor 2 the passband is 3/16 of its own and the stopband from
-        // 13/32.
-        EXPECT_LT(worst_stopband_db<catenae::half_band<1>>(5.0 / 16.0), -71.0);
-        EXPECT_LT(worst_stopband_db<catenae::half_band<2>>(13.0 / 32.0), -71.0);
-        EXPECT_NEAR(response_db<catenae::half_band<1>>(0.0), 0.0, 1e-12);
+    }
+
+    // Verifies CAT-PROFILE-001.
+    TEST(profiles, TheirNumbersAreTheCards) {
+        static_assert(catenae::super_economy::attenuation_db == 70
+                          && catenae::super_economy::passband == catenae::ratio{1, 3},
+                      "super_economy");
+        static_assert(catenae::economy::attenuation_db == 70 && catenae::economy::passband == catenae::ratio{3, 8},
+                      "economy");
+        static_assert(catenae::balanced::attenuation_db == 70 && catenae::balanced::passband == catenae::ratio{19, 48},
+                      "balanced");
+        static_assert(catenae::transparent::attenuation_db == 120
+                          && catenae::transparent::passband == catenae::ratio{5, 12},
+                      "transparent");
+        // SampleRateTap's design.h table at divisor 1: N = 2 m B - 1 for the bands 2, 3, 4, 6, 8.
+        static_assert(catenae::nyquist_at<catenae::super_economy, 8>::taps == 111, "31/47/63/83/111");
+        static_assert(catenae::nyquist_at<catenae::economy, 2>::taps == 39, "39/59/79/119/159");
+        static_assert(catenae::nyquist_at<catenae::economy, 8>::taps == 159, "economy by 8");
+        static_assert(catenae::nyquist_at<catenae::balanced, 6>::taps == 143, "47/71/95/143/191");
+        static_assert(catenae::nyquist_at<catenae::transparent, 8>::taps == 399, "99/149/199/299/399");
+        static_assert(catenae::nyquist_at<catenae::economy, 2, 2>::taps == 19, "economy relaxed at 2: m = 5");
+        static_assert(catenae::is_profile_v<catenae::economy> && !catenae::is_profile_v<float>, "the four alone");
+    }
+
+    // Verifies CAT-PROFILE-001.
+    TEST(profiles, EveryPinMeetsItsStopband) {
+        // 140 pins over 46 tables: each the profile's attenuation with 1 dB to spare at its
+        // relaxed passband. That each is also the shortest that does is the table generator's
+        // check (tablegen.TablesAreTheGeneratorsOutput), which searches every pin again.
+        profile_meets_its_stopbands<catenae::super_economy>();
+        profile_meets_its_stopbands<catenae::economy>();
+        profile_meets_its_stopbands<catenae::balanced>();
+        profile_meets_its_stopbands<catenae::transparent>();
     }
 
     // ---- The reference, summed in the card's order ----------------------------------------------
@@ -232,10 +292,10 @@ namespace {
 
     // Verifies CAT-RESAMPLE-001.
     TYPED_TEST(resample_formats, EachMachineIsTheCardsFormula) {
-        machine_is_the_formula<TypeParam, 2, r<2, 1>, catenae::half_band<1>>();
-        machine_is_the_formula<TypeParam, 2, r<2, 1>, catenae::half_band<2>>();
-        machine_is_the_formula<TypeParam, 2, r<1, 2>, catenae::half_band<1>>();
-        machine_is_the_formula<TypeParam, 3, r<1, 2>, catenae::half_band<2>>();
+        machine_is_the_formula<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
+        machine_is_the_formula<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 2>>();
+        machine_is_the_formula<TypeParam, 2, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>();
+        machine_is_the_formula<TypeParam, 3, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 2>>();
         machine_is_the_formula<TypeParam, 1, r<3, 1>, short_design<3>>();
         machine_is_the_formula<TypeParam, 2, r<1, 3>, short_design<3>>();
         machine_is_the_formula<TypeParam, 2, r<3, 2>, short_design<3>>();
@@ -261,7 +321,7 @@ namespace {
 
     // Verifies CAT-RESAMPLE-002.
     TEST(resample, TheRowsAreTheCards) {
-        using h1 = catenae::half_band<1>;
+        using h1 = catenae::nyquist_at<catenae::economy, 2, 1>;
         // Going up the rows are the design's branches, tap-reversed.
         using up = catenae::up2_f64<1>;
         for (std::size_t p = 0; p < 2; ++p) {
@@ -296,7 +356,7 @@ namespace {
         static_assert(catenae::resample_q15<1, r<3, 8>, short_design<8>>::table_gain() == 4, "3/8: G = 4");
         EXPECT_EQ(row_sum<catenae::up2_q15<1>>(0), 16384);
         EXPECT_EQ(row_sum<catenae::up2_q15<1>>(1), 16384);
-        EXPECT_EQ((row_sum<catenae::up2_q31<1, 2>>(0)), std::int64_t{1} << 30);
+        EXPECT_EQ((row_sum<catenae::up2_q31<1, catenae::economy, 2>>(0)), std::int64_t{1} << 30);
         EXPECT_EQ(row_sum<catenae::down2_q15<1>>(0), 16384);
         EXPECT_EQ(row_sum<catenae::down2_q15<1>>(1), 16384);
         EXPECT_EQ(row_sum<catenae::down2_q31<1>>(0) + row_sum<catenae::down2_q31<1>>(1), std::int64_t{1} << 30);
@@ -326,13 +386,13 @@ namespace {
 
     // Verifies CAT-RESAMPLE-002.
     TEST(resample, FixedPointDcIsExactAtFullScale) {
-        full_scale_dc_is_full_scale<catenae::q15, r<2, 1>, catenae::half_band<1>>();
-        full_scale_dc_is_full_scale<catenae::q15, r<1, 2>, catenae::half_band<1>>();
+        full_scale_dc_is_full_scale<catenae::q15, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
+        full_scale_dc_is_full_scale<catenae::q15, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>();
         full_scale_dc_is_full_scale<catenae::q15, r<1, 3>, short_design<3>>();
         full_scale_dc_is_full_scale<catenae::q15, r<2, 3>, short_design<3>>();
         full_scale_dc_is_full_scale<catenae::q15, r<3, 8>, short_design<8>>();
-        full_scale_dc_is_full_scale<catenae::q31, r<2, 1>, catenae::half_band<2>>();
-        full_scale_dc_is_full_scale<catenae::q31, r<1, 2>, catenae::half_band<1>>();
+        full_scale_dc_is_full_scale<catenae::q31, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 2>>();
+        full_scale_dc_is_full_scale<catenae::q31, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>();
         full_scale_dc_is_full_scale<catenae::q31, r<3, 4>, short_design<4>>();
     }
 
@@ -381,8 +441,8 @@ namespace {
     TEST(resample, DoubleIsUpfirdn) {
         // The rows' scaling is the formula's (h going up, h / M down, each mixed phase at unity),
         // so double meets scipy's upfirdn within its rounding wherever a phase sums to its gain.
-        EXPECT_LT((largest_departure<r<2, 1>, catenae::half_band<1>>()), 1e-14);
-        EXPECT_LT((largest_departure<r<1, 2>, catenae::half_band<1>>()), 1e-14);
+        EXPECT_LT((largest_departure<r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>()), 1e-14);
+        EXPECT_LT((largest_departure<r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>()), 1e-14);
         EXPECT_LT((largest_departure<r<3, 1>, short_design<3>>()), 1e-14);
         EXPECT_LT((largest_departure<r<1, 3>, short_design<3>>()), 1e-14);
         EXPECT_LT((largest_departure<r<3, 2>, short_design<3>>()), 1e-14);
@@ -419,12 +479,12 @@ namespace {
         // Measured on the hosted legs at contraction off, noise at -6 dBFS, at divisor 1: float
         // 7.5e-8 up and 3.2e-8 down; Q31 2.5 and 1.9 LSB; Q15 2.1 and 1.2 LSB, its taps' Q1.14
         // rounding the format's limit.
-        EXPECT_LT((floor_of<float, r<2, 1>, catenae::half_band<1>>()), 1e-7);
-        EXPECT_LT((floor_of<float, r<1, 2>, catenae::half_band<1>>()), 5e-8);
-        EXPECT_LT((floor_of<catenae::q31, r<2, 1>, catenae::half_band<1>>()) * 2147483648.0, 3.0);
-        EXPECT_LT((floor_of<catenae::q31, r<1, 2>, catenae::half_band<1>>()) * 2147483648.0, 3.0);
-        EXPECT_LT((floor_of<catenae::q15, r<2, 1>, catenae::half_band<1>>()) * 32768.0, 3.0);
-        EXPECT_LT((floor_of<catenae::q15, r<1, 2>, catenae::half_band<1>>()) * 32768.0, 3.0);
+        EXPECT_LT((floor_of<float, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>()), 1e-7);
+        EXPECT_LT((floor_of<float, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>()), 5e-8);
+        EXPECT_LT((floor_of<catenae::q31, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>()) * 2147483648.0, 3.0);
+        EXPECT_LT((floor_of<catenae::q31, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>()) * 2147483648.0, 3.0);
+        EXPECT_LT((floor_of<catenae::q15, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>()) * 32768.0, 3.0);
+        EXPECT_LT((floor_of<catenae::q15, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>()) * 32768.0, 3.0);
     }
 
     // ---- The contract ------------------------------------------------------------------------
@@ -440,8 +500,8 @@ namespace {
 
     // Verifies CAT-RESAMPLE-003.
     TYPED_TEST(resample_formats, ItKeepsTheStageContract) {
-        the_generic_tests_pass<TypeParam, 2, r<2, 1>, catenae::half_band<1>>();
-        the_generic_tests_pass<TypeParam, 2, r<1, 2>, catenae::half_band<2>>();
+        the_generic_tests_pass<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
+        the_generic_tests_pass<TypeParam, 2, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 2>>();
         the_generic_tests_pass<TypeParam, 1, r<3, 2>, short_design<3>>();
         the_generic_tests_pass<TypeParam, 2, r<2, 3>, short_design<3>>();
         the_generic_tests_pass<TypeParam, 1, r<1, 6>, short_design<6>>();
@@ -456,7 +516,7 @@ namespace {
                       "down2: a lead of 1/2, (N - 1) / 4 frames");
         static_assert(mix::input_group == 2 && mix::output_quantum == 1 && mix::exact_latency == (catenae::ratio{5, 2}),
                       "3/2: N = 11, 5/2 frames");
-        static_assert(catenae::stage_traits<catenae::basic_up2<TypeParam, 1, 2>>::exact_latency
+        static_assert(catenae::stage_traits<catenae::basic_up2<TypeParam, 1, catenae::economy, 2>>::exact_latency
                           == (catenae::ratio{9, 1}),
                       "relaxed: N = 19");
     }
@@ -501,10 +561,46 @@ namespace {
 
     // Verifies CAT-RESAMPLE-003.
     TYPED_TEST(resample_formats, AfterItsTailTheOutputIsSilence) {
-        silent_after_the_tail<TypeParam, 2, r<2, 1>, catenae::half_band<1>>();
-        silent_after_the_tail<TypeParam, 2, r<1, 2>, catenae::half_band<1>>();
+        silent_after_the_tail<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
+        silent_after_the_tail<TypeParam, 2, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>();
         silent_after_the_tail<TypeParam, 1, r<2, 3>, short_design<3>>();
         silent_after_the_tail<TypeParam, 1, r<1, 8>, short_design<8>>();
+    }
+
+    template <typename S, std::size_t Ch, typename Ratio, typename Design>
+    void any_slack_is_the_same() {
+        using v                      = catenae::storage_t<S>;
+        using shipped                = catenae::basic_resample<S, Ch, Ratio, Design>;
+        using none                   = catenae::basic_resample<S, Ch, Ratio, Design, 0>;
+        using one                    = catenae::basic_resample<S, Ch, Ratio, Design, 1>;
+        using wide                   = catenae::basic_resample<S, Ch, Ratio, Design, 300>;
+        constexpr std::size_t frames = 700;
+        const std::vector<v>  x      = noise<S>(frames * Ch, 11u + Ratio::up + Ratio::down);
+        const std::vector<v>  want   = run_stage<shipped>(x, frames);
+        for (const std::size_t chunk : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
+            EXPECT_EQ(run_stage<none>(x, chunk), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 0, chunks of " << chunk;
+            EXPECT_EQ(run_stage<one>(x, chunk), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 1, chunks of " << chunk;
+            EXPECT_EQ(run_stage<wide>(x, chunk), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 300, chunks of " << chunk;
+        }
+        // The slack is the state's only difference: 64 frames a line, every line of every channel.
+        constexpr std::size_t lines = Ratio::up == 1 ? Ratio::down : 1;
+        static_assert(sizeof(typename shipped::state) - sizeof(typename none::state) >= 64 * lines * Ch * sizeof(v),
+                      "the slack's frames are in the state");
+        static_assert(sizeof(typename shipped::state) - sizeof(typename none::state) < 64 * lines * Ch * sizeof(v) + 8,
+                      "and nothing else is");
+    }
+
+    // F14: SampleRateTap's 64 spare frames a line are the stage's Slack argument; any gives the
+    // same bits.
+    // Verifies CAT-RESAMPLE-005.
+    TYPED_TEST(resample_formats, AnySlackGivesTheSameBits) {
+        any_slack_is_the_same<TypeParam, 2, r<3, 1>, catenae::nyquist_at<catenae::economy, 3, 1>>();
+        any_slack_is_the_same<TypeParam, 2, r<1, 3>, catenae::nyquist_at<catenae::economy, 3, 1>>();
+        any_slack_is_the_same<TypeParam, 1, r<2, 3>, short_design<3>>();
+        any_slack_is_the_same<TypeParam, 3, r<8, 3>, short_design<8>>();
     }
 
 } // namespace

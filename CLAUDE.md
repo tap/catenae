@@ -82,7 +82,15 @@ gives `rational` its chains (`rational_chain.h`): `basic_rational_chain<S, Ch, P
 each stage at its design divisor, the 25 named chains as families and the eight by intent,
 checked against SampleRateTap's chains by fingerprint and its scipy legs, and the coverage
 matrix's 92 rows within a family, carried as data (`tests/support/rational_matrix_rows.h`, by
-`tools/reference/carry_matrix_rows.py`) and pinned with catenae's own types.
+`tools/reference/carry_matrix_rows.py`) and pinned with catenae's own types. The third gives the
+recursive stages (`iir_halfband.h`): the two-path allpass half-bands by 2, nonlinear and
+near-linear, at the four profiles and the divisors 1, 2, 4 and 8, their designs and numbers
+written by `tools/tablegen/iir_tables.cpp` into `iir_tables.h` (DspTap's closed forms over its
+libm-free math, carried, and its committed rows), their cascades by 4, 8 and 16, and the guard
+band filter (`guard_band.h`), a Chebyshev II or a type II FIR chosen by the half-band it serves;
+checked against SampleRateTap's fingerprints (the generator's `iir`, `iir_chains` and `guard`
+modes) and its scipy legs (`tools/reference/make_iir_vectors.py`), in an image of their own,
+`catenae_tests_iir`.
 
 ## How to work here
 
@@ -175,6 +183,7 @@ pip install -r notebooks/requirements.txt                    # the notebooks' pi
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
+python3 tools/reference/make_iir_vectors.py --check         # the recursive stages' scipy reference
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -251,9 +260,9 @@ includes and C7 and C8 replace; `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
-`include/catenae/detail/log_domain_tables.h` are and CTest checks
-(`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
-`tablegen.LogDomainTablesAreTheGeneratorsOutput`);
+`include/catenae/detail/log_domain_tables.h` and `include/catenae/iir_tables.h` are and CTest
+checks (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
+`tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' references (scipy's, and the out-of-tree
 one that fingerprints SampleRateTap's stages); `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,

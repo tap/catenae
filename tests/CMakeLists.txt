@@ -195,6 +195,26 @@ target_compile_definitions(catenae_tests PRIVATE
     CATENAE_TEST_PROJECT_VERSION_MINOR=${PROJECT_VERSION_MINOR}
     CATENAE_TEST_PROJECT_VERSION_PATCH=${PROJECT_VERSION_PATCH})
 
+# The asynchronous converter (C8): its banks and resampler against SampleRateTap's, in images of
+# their own, on every leg as the battery is. The two large banks' tables (1 MB in four formats)
+# are an image apart from the two small ones', so that each fits the M55's 2 MB of code.
+catenae_add_gtest_executable(catenae_tests_async
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_async_balanced.cpp
+        test_async_bank.cpp
+        test_async_fast.cpp
+        test_async_resampler.cpp)
+target_include_directories(catenae_tests_async PRIVATE support fixtures)
+catenae_add_gtest_executable(catenae_tests_async_banks
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_async_program.cpp
+        test_async_transparent.cpp)
+target_include_directories(catenae_tests_async_banks PRIVATE support fixtures)
+
 # Every stage a template on its sample format, its contract (not its arithmetic) instantiated
 # for q31 (D47): an object built on every leg.
 add_library(catenae_q31_traits OBJECT q31_traits.cpp)
@@ -227,6 +247,14 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_log_domain>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/log_domain_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_log_domain.cmake")
+    # The asynchronous converter's banks (C8): the library's own make(), so the generator links the core.
+    add_executable(catenae_tablegen_async_banks "${PROJECT_SOURCE_DIR}/tools/tablegen/async_bank_tables.cpp")
+    target_link_libraries(catenae_tablegen_async_banks PRIVATE catenae::catenae catenae::trap_handler
+                                                               catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.AsyncBanksAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_async_banks>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/src"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_async_banks.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

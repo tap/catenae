@@ -69,6 +69,15 @@ its reference `docs/contracts/c_abi.md`), puts an executed notebook beside each 
 measured numbers (`notebooks/`, through the bridge `notebooks/catenae_py.py`, each page linking
 its own), and adds the pages on fixed point and on the FFT back ends with their examples.
 
+**C8**, the asynchronous converter, is under way beside C7, in three pull requests (its row in
+`PLAN.md` lists them and the maintainer's choices). The first gives it its banks
+(`catenae/async_bank.h`: SampleRateTap's four profiles as `async_fast`, `async_balanced`,
+`async_program` and `async_transparent`, tables in ROM that `tools/tablegen/async_bank_tables.cpp`
+writes into `src/async_bank_*.cpp`, and any other made by `make()`) and its fractional resampler
+(`detail/async_resampler.h`), checked against SampleRateTap through
+`tools/reference/srt_async_fingerprints.cpp` in the images `catenae_tests_async` and
+`catenae_tests_async_banks`.
+
 ## How to work here
 
 - **The decisions in `PLAN.md` section 1 are the maintainer's, and settled.** Do not reopen
@@ -237,7 +246,8 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
 `include/catenae/detail/log_domain_tables.h` are and CTest checks
 (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
-`tablegen.LogDomainTablesAreTheGeneratorsOutput`);
+`tablegen.LogDomainTablesAreTheGeneratorsOutput`; the asynchronous converter's banks, `src/async_bank_*.cpp`,
+`tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and `@req` conventions),

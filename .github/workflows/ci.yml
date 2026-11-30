@@ -459,7 +459,10 @@ jobs:
   amalgamation:
     name: Amalgamation (Linux GCC 13)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # With bridge's two images (C7's fourth part) the battery's two builds took 13.5 and 19.3
+    # minutes on two runners at the same commit (runs 46502404703 and 46530555519), the second
+    # out of 20.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 

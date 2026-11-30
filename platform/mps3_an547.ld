@@ -10,7 +10,8 @@
  *   SRAM     2 MB @ 0x01000000  - code
  *   DTCM   512 KB @ 0x20000000  - stack
  *   ISRAM    2 MB @ 0x21000000  - data + bss + heap
- *   DDR     16 MB @ 0x60000000  - CMSIS-DSP's tables, on the legs that link it (of the board's 2 GB)
+ *   DDR     16 MB @ 0x60000000  - CMSIS-DSP's tables, on the legs that link it, and bridge's
+ *                                  (of the board's 2 GB)
  */
 MEMORY
 {
@@ -46,6 +47,13 @@ SECTIONS
      * puts the rest. Named before .rodata, so this rule claims them first. */
     .rodata_cmsis : {
         *libCMSISDSP.a:*(.rodata*)
+    } > DDR
+
+    /* bridge's tables (catenae/bridge.h): a battery that runs every design in every format holds
+     * them all, more than ITCM holds beside the rest of its constants. In DDR beside CMSIS-DSP's;
+     * an image that runs one design in one format holds a few kilobytes of them. */
+    .rodata_bridge : {
+        *(.rodata.*bridge_rows*)
     } > DDR
 
     /* Its own output section, so the size probes read .text and .rodata apart; in ITCM, beside

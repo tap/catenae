@@ -128,10 +128,10 @@ namespace catenae {
                 using type = bridge_design<ratio_traits::k_up, ratio_traits::k_down, taps, pins.attenuation_db>;
             };
 
-            /// A bridge's stored rows in the format: each the design's row, quantized alone.
-            template <typename S, typename Design>
+            /// A bridge's stored rows in the storage word V: each the design's row, quantized alone.
+            template <typename V, typename Design>
             struct bridge_table {
-                using value_type = storage_t<S>;
+                using value_type = V;
                 using coeff      = typename sample_traits<value_type>::coeff;
                 static constexpr std::size_t                       k_row_len = Design::taps_per_phase;
                 std::array<coeff, Design::stored_rows * k_row_len> rows; ///< oldest tap first
@@ -139,9 +139,9 @@ namespace catenae {
 
             /// SampleRateTap's phase table at compile time: each stored row by DspTap's row-sum-
             /// preserving quantization (the floating formats round each tap once).
-            template <typename S, typename Design>
-            constexpr bridge_table<S, Design> make_bridge_table() noexcept {
-                using table               = bridge_table<S, Design>;
+            template <typename V, typename Design>
+            constexpr bridge_table<V, Design> make_bridge_table() noexcept {
+                using table               = bridge_table<V, Design>;
                 using coeff               = typename table::coeff;
                 constexpr std::size_t len = table::k_row_len;
                 table                 t{};
@@ -159,10 +159,11 @@ namespace catenae {
                 return t;
             }
 
-            /// A bridge's rows, a constant of its type: in ROM once per format and design.
-            template <typename S, typename Design>
+            /// A bridge's rows, a constant of its type: in ROM once per storage word and design (Q4.27
+            /// and Q31 share theirs).
+            template <typename V, typename Design>
             struct bridge_rows {
-                static constexpr bridge_table<S, Design> k_value = make_bridge_table<S, Design>();
+                static constexpr bridge_table<V, Design> k_value = make_bridge_table<V, Design>();
             };
 
             /// acc and the mac chain of a row read backward against a window (DspTap's
@@ -205,12 +206,12 @@ namespace catenae {
                           "catenae: a bridge is float, double, q15, q31 or q4_27");
             static_assert(is_profile_v<Profile>,
                           "catenae: a profile is super_economy, economy, balanced or transparent");
-            using ratio_traits                     = detail::bridge_ratio<Ratio>;
-            using design_of                        = detail::bridge_design_of<Ratio, Profile>;
-            using value_type                       = storage_t<S>;
-            using traits                           = sample_traits<value_type>;
-            using coeff                            = typename traits::coeff;
-            using rows                             = detail::bridge_rows<S, typename design_of::type>;
+            using ratio_traits = detail::bridge_ratio<Ratio>;
+            using design_of    = detail::bridge_design_of<Ratio, Profile>;
+            using value_type   = storage_t<S>;
+            using traits       = sample_traits<value_type>;
+            using coeff        = typename traits::coeff;
+            using rows         = detail::bridge_rows<storage_t<S>, typename design_of::type>; ///< Q4.27 shares Q31's
             static constexpr std::size_t k_up      = ratio_traits::k_up;
             static constexpr std::size_t k_down    = ratio_traits::k_down;
             static constexpr std::size_t k_row_len = design_of::type::taps_per_phase;

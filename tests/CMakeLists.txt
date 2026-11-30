@@ -233,6 +233,27 @@ catenae_add_gtest_executable(catenae_tests_iir
         test_iir_tables.cpp)
 target_include_directories(catenae_tests_iir PRIVATE support fixtures)
 
+# bridge (C7's fourth part): the stage, its contracts and its references, and the coverage
+# matrix's chains through it. Two images of their own, as the references are: the 360 chains in
+# five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run
+# in the second.
+catenae_add_gtest_executable(catenae_tests_bridge
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_bridge_chain_reference_economy.cpp
+        test_bridge_chain_reference_super_economy.cpp
+        test_bridge_matrix.cpp
+        test_bridge_reference.cpp)
+target_include_directories(catenae_tests_bridge PRIVATE support fixtures)
+catenae_add_gtest_executable(catenae_tests_bridge_chains
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_bridge_chain_reference_balanced.cpp
+        test_bridge_chain_reference_transparent.cpp)
+target_include_directories(catenae_tests_bridge_chains PRIVATE support fixtures)
+
 # Every stage a template on its sample format, its contract (not its arithmetic) instantiated
 # for q31 (D47): an object built on every leg.
 add_library(catenae_q31_traits OBJECT q31_traits.cpp)

@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 
 #if defined(CATENAE_TEST_THREADS)
@@ -60,21 +61,22 @@ namespace {
     // rises by 1 + the estimate, never by less than a half or more than one and a half.
     TEST(async_threads, TwoThreadsMoveEveryFrameUntornAndInOrder) {
         using link = catenae::async_f64<2, 1024, 200, 64>;
-        const link               j{};
-        auto                     st     = std::make_unique<link::state>();
-        constexpr std::size_t    frames = 2000000;
-        std::atomic<bool>        done{false};
-        std::atomic<bool>        produced{false};
-        std::atomic<std::size_t> taken{0}; // the test's own: the frames the consumer has read, and
-                                           // the frames it was short, so frames the converter
-                                           // dropped (a resync's, a start's) never stall the two
+        const link                  j{};
+        auto                        st     = std::make_unique<link::state>();
+        constexpr std::size_t       frames = 2000000;
+        std::atomic<bool>           done{false};
+        std::atomic<bool>           produced{false};
         std::thread                 producer([&] {
             std::array<double, 64 * 2> block{};
             std::size_t                next = 1;
             while (next < frames && !done.load()) {
-                // Paced by what the consumer has read, so the two run near the target rather
-                // than at the high water, where every pull would resync.
-                if (next > taken.load() + 400) {
+                // Paced by what the ring holds, so the two run near the target rather than at the
+                // high water, where every pull would resync. The producer's own head, and the
+                // consumer's tail as the converter reads it: frames dropped at a start or a resync
+                // leave the ring, so they never hold the producer back.
+                const std::uint32_t held =
+                    catenae::detail::atomic_load_relaxed(st->head) - catenae::detail::atomic_load_acquire(st->tail);
+                if (held > 400u) {
                     std::this_thread::yield();
                     continue;
                 }
@@ -97,16 +99,13 @@ namespace {
         });
         std::array<double, 128 * 2> out{};
         ramp_check                  check;
-        std::size_t                 real   = 0;
-        std::size_t                 missed = 0;
+        std::size_t                 real = 0;
         while (real < frames / 2) {
             const bool                  last_round = produced.load();
             const std::size_t           got        = j.pull(*st, catenae::span<double>(out));
             const catenae::async_report r          = j.report(*st);
             check.take(out.data(), got, 128, r.underruns + r.resyncs);
             real += got;
-            missed += 128 - got;
-            taken.store(real + missed);
             if (last_round && got == 0) {
                 break; // the producer is done and the ring dry
             }
@@ -115,6 +114,7 @@ namespace {
         done.store(true);
         producer.join();
         watcher.join();
+        std::printf("[ measured ] %zu frames out\n", real);
         EXPECT_GT(real, frames / 4);
         EXPECT_EQ(check.torn(), 0u);
         EXPECT_EQ(check.broken(), 0u);

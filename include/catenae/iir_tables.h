@@ -100,6 +100,16 @@ namespace catenae {
                 0x1.d36da7e8c8dc2p-2, // a[2]
                 0x1.91fb37eab193p-1,  // a[3]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.443f6e22cba96p+1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.ae6994a8d5dacp-1;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.ae6994a8d5dacp+0;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{732, 5867, 108, 210}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 62;
         };
 
         /// super_economy at design divisor 2: order 5, 2 allpass coefficients.
@@ -118,6 +128,16 @@ namespace catenae {
                 0x1.e4c4eee49a4p-4,  // a[0]
                 0x1.1a51eeb07b4ep-1, // a[1]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.93d6f671d4613p+0;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.58bbe286746f8p-4;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.58bbe286746f8p-3;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{298, 2385, 40, 76}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 26;
         };
 
         /// super_economy at design divisor 4: order 5, 2 allpass coefficients.
@@ -136,6 +156,16 @@ namespace catenae {
                 0x1.bcac0e52c6874p-4, // a[0]
                 0x1.112a22a9593dep-1, // a[1]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.9bbb145095b08p+0;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.40fec2760cfcp-6;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.40fec2760cfcp-5;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{283, 2260, 38, 72}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 24;
         };
 
         /// super_economy at design divisor 8: order 3, 1 allpass coefficients.
@@ -153,6 +183,16 @@ namespace catenae {
             static constexpr std::array<double, 1> coefficients = {{
                 0x1.56cd1f8cb4ddfp-2, // a[0]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.ff2cd85ef2bc6p-1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.a7acb70b3f5p-9;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.a7acb70b3f5p-8;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{162, 1297, 23, 42}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 14;
         };
 
         /// economy at design divisor 1: order 9, 4 allpass coefficients.
@@ -173,6 +213,16 @@ namespace catenae {
                 0x1.03120884e1709p-1, // a[2]
                 0x1.a0754407a2d58p-1, // a[3]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.331bf8aa81bdep+1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.47bffcb662d68p+0;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.47bffcb662d68p+1;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{857, 6871, 124, 244}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 71;
         };
 
         /// economy at design divisor 2: order 5, 2 allpass coefficients.
@@ -191,6 +241,16 @@ namespace catenae {
                 0x1.f451b395f1e9dp-4, // a[0]
                 0x1.1dbdf481cd74fp-1, // a[1]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.90e00cec0a6a1p+0;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.c03031f643c3p-4;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.c03031f643c3p-3;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{304, 2434, 40, 77}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 26;
         };
 
         /// economy at design divisor 4: order 5, 2 allpass coefficients.
@@ -209,6 +269,16 @@ namespace catenae {
                 0x1.c0037bb7de503p-4, // a[0]
                 0x1.11f261873ea85p-1, // a[1]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.9b0f11684f09dp+0;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.98bb65013348p-6;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.98bb65013348p-5;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{284, 2270, 38, 72}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 25;
         };
 
         /// economy at design divisor 8: order 3, 1 allpass coefficients.
@@ -226,6 +296,16 @@ namespace catenae {
             static constexpr std::array<double, 1> coefficients = {{
                 0x1.573170f905256p-2, // a[0]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.fef48db6ef17p-1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.0c8ad5c051p-8;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.0c8ad5c051p-7;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{163, 1299, 23, 42}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 14;
         };
 
         /// balanced at design divisor 1: order 9, 4 allpass coefficients.
@@ -246,6 +326,16 @@ namespace catenae {
                 0x1.13846252fa9b9p-1, // a[2]
                 0x1.a94b150347c89p-1, // a[3]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.28227409f454ep+1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.9d0281f2c8baep+0;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.9d0281f2c8baep+1;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{953, 7648, 136, 268}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 79;
         };
 
         /// balanced at design divisor 2: order 5, 2 allpass coefficients.
@@ -264,6 +354,16 @@ namespace catenae {
                 0x1.fd1bcf57d6acep-4, // a[0]
                 0x1.1fa57bfb7c8bp-1,  // a[1]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.8f38c46471e22p+0;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.faec67f3f909p-4;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.faec67f3f909p-3;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{308, 2462, 41, 78}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 26;
         };
 
         /// balanced at design divisor 4: order 5, 2 allpass coefficients.
@@ -282,6 +382,16 @@ namespace catenae {
                 0x1.c1d90f3f205eep-4, // a[0]
                 0x1.125fe89e51354p-1, // a[1]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.9ab0f02526b78p+0;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.c8ec4be18684p-6;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.c8ec4be18684p-5;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{285, 2276, 38, 73}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 25;
         };
 
         /// balanced at design divisor 8: order 3, 1 allpass coefficients.
@@ -299,6 +409,16 @@ namespace catenae {
             static constexpr std::array<double, 1> coefficients = {{
                 0x1.57681d5795275p-2, // a[0]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.fed5e36343206p-1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.2b795977a578p-8;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.2b795977a578p-7;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{163, 1300, 23, 42}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 14;
         };
 
         /// transparent at design divisor 1: order 17, 8 allpass coefficients.
@@ -323,6 +443,16 @@ namespace catenae {
                 0x1.8991bb014d29fp-1, // a[6]
                 0x1.d67058392e5f4p-1, // a[7]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.0a8d7fc5cbbadp+2;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.f02d364ea8b35p+1;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.f02d364ea8b35p+2;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{2088, 16760, 329, 658}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 172;
         };
 
         /// transparent at design divisor 2: order 9, 4 allpass coefficients.
@@ -343,6 +473,16 @@ namespace catenae {
                 0x1.7de6b0886264bp-2, // a[2]
                 0x1.76d3c811f9405p-1, // a[3]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.61fc17dd2b9ap+1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.ede9dc5b50b38p-3;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.ede9dc5b50b38p-2;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{569, 4552, 85, 166}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 49;
         };
 
         /// transparent at design divisor 4: order 7, 3 allpass coefficients.
@@ -362,6 +502,16 @@ namespace catenae {
                 0x1.eb4578e4df55fp-3, // a[1]
                 0x1.498fa1807d4a2p-1, // a[2]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.1cf18a002968cp+1;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.5a3eb60c9524p-5;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.5a3eb60c9524p-4;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{403, 3223, 61, 117}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 35;
         };
 
         /// transparent at design divisor 8: order 5, 2 allpass coefficients.
@@ -380,6 +530,16 @@ namespace catenae {
                 0x1.b525e95c8fe16p-4, // a[0]
                 0x1.0f63cd603c0ap-1,  // a[1]
             }};
+            /// The group delay at DC, in high-rate samples.
+            static constexpr double group_delay_dc = 0x1.9d40f4acb2486p+0;
+            /// Its largest stray over the passband, in a decimator's output frames.
+            static constexpr double deviation_down = 0x1.eeb4bb033958p-8;
+            /// The same in an interpolator's output frames.
+            static constexpr double deviation_up = 0x1.eeb4bb033958p-7;
+            /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{280, 2237, 38, 71}};
+            /// Path frames from full scale to 120 dB below.
+            static constexpr std::size_t practical_path = 24;
         };
 
         // ---- The near-linear two-path half-bands: DspTap's committed designs ----
@@ -405,6 +565,10 @@ namespace catenae {
                 0x1.10615b9946294p-4,  // c[3]
                 0x1.6b4190923ca34p-1,  // c[4]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{516, 4136, 196, 382}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 44;
         };
 
         /// super_economy at design divisor 2: order 2, a delay of 2 path samples.
@@ -425,6 +589,10 @@ namespace catenae {
                 0x1.a7c3b56fec252p-2,  // c[0]
                 -0x1.20de6d47da627p-5, // c[1]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{246, 1969, 64, 124}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 21;
         };
 
         /// super_economy at design divisor 4: order 2, a delay of 2 path samples.
@@ -445,6 +613,10 @@ namespace catenae {
                 0x1.9d1e424a29a7p-2,   // c[0]
                 -0x1.ecf2adb9ca101p-6, // c[1]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{233, 1868, 62, 118}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 20;
         };
 
         /// super_economy at design divisor 8: order 1, a delay of 1 path samples.
@@ -464,6 +636,10 @@ namespace catenae {
             static constexpr std::array<double, 1> sections = {{
                 0x1.56cd1f8e138bbp-2, // c[0]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{162, 1297, 44, 84}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 14;
         };
 
         /// economy at design divisor 1: order 7, a delay of 7 path samples.
@@ -489,6 +665,10 @@ namespace catenae {
                 0x1.15089759c98acp-3,  // c[5]
                 0x1.8dbf4d308bed6p-1,  // c[6]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{702, 5621, 300, 586}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 59;
         };
 
         /// economy at design divisor 2: order 3, a delay of 3 path samples.
@@ -510,6 +690,10 @@ namespace catenae {
                 0x1.8954ddce694d1p-7,  // c[1]
                 0x1.202c3e1ebaa88p-1,  // c[2]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{309, 2470, 102, 196}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 27;
         };
 
         /// economy at design divisor 4: order 2, a delay of 2 path samples.
@@ -530,6 +714,10 @@ namespace catenae {
                 0x1.9e0e3cdda1d9cp-2,  // c[0]
                 -0x1.f3cfe604ba101p-6, // c[1]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{234, 1876, 62, 118}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 20;
         };
 
         /// economy at design divisor 8: order 1, a delay of 1 path samples.
@@ -549,6 +737,10 @@ namespace catenae {
             static constexpr std::array<double, 1> sections = {{
                 0x1.573170fd4351fp-2, // c[0]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{163, 1299, 44, 84}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 14;
         };
 
         /// balanced at design divisor 1: order 8, a delay of 8 path samples.
@@ -575,6 +767,10 @@ namespace catenae {
                 0x1.d076a34aef967p-2,  // c[6]
                 -0x1.22bf507e2d119p-2, // c[7]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{820, 6576, 348, 684}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 69;
         };
 
         /// balanced at design divisor 2: order 3, a delay of 3 path samples.
@@ -596,6 +792,10 @@ namespace catenae {
                 0x1.9bd8d9b03aca2p-7,  // c[1]
                 0x1.220523410296ep-1,  // c[2]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{312, 2498, 102, 198}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 27;
         };
 
         /// balanced at design divisor 4: order 2, a delay of 2 path samples.
@@ -616,6 +816,10 @@ namespace catenae {
                 0x1.9e90f02e07445p-2,  // c[0]
                 -0x1.f79890b5f4d06p-6, // c[1]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{235, 1881, 62, 118}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 20;
         };
 
         /// balanced at design divisor 8: order 1, a delay of 1 path samples.
@@ -635,6 +839,10 @@ namespace catenae {
             static constexpr std::array<double, 1> sections = {{
                 0x1.57681d5a4712ep-2, // c[0]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{163, 1300, 44, 84}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 14;
         };
 
         /// transparent at design divisor 1: order 19, a delay of 19 path samples.
@@ -672,6 +880,10 @@ namespace catenae {
                 0x1.797cb54b9d84dp-2,  // c[17]
                 0x1.c392900cf7b22p-1,  // c[18]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{1412, 11303, 962, 1894}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 121;
         };
 
         /// transparent at design divisor 2: order 5, a delay of 5 path samples.
@@ -695,6 +907,10 @@ namespace catenae {
                 0x1.0dc2895dbe9f6p-5,  // c[3]
                 0x1.4beb4769a235bp-1,  // c[4]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{410, 3275, 156, 304}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 35;
         };
 
         /// transparent at design divisor 4: order 3, a delay of 3 path samples.
@@ -716,6 +932,10 @@ namespace catenae {
                 0x1.2b8b2436b1f16p-7,  // c[1]
                 0x1.157b53dc14202p-1,  // c[2]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{290, 2318, 98, 186}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 25;
         };
 
         /// transparent at design divisor 8: order 2, a delay of 2 path samples.
@@ -736,6 +956,10 @@ namespace catenae {
                 0x1.9af8e0d53ab7fp-2,  // c[0]
                 -0x1.dda13113d55adp-6, // c[1]
             }};
+            /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_path = {{231, 1849, 60, 116}};
+            /// Path frames from full scale to 120 dB below, the delay path's aside.
+            static constexpr std::size_t practical_path = 19;
         };
 
         // ---- The guard band filter's odd-order Chebyshev II ----
@@ -773,6 +997,14 @@ namespace catenae {
                 0x1.3cad337d51e14p-1, // r[1]
                 0x1.af6d84fc5cf9dp-1, // r[2]
             }};
+            /// The group delay at DC, in frames.
+            static constexpr double group_delay_dc = 0x1.f4fb2d07559ap-2;
+            /// Its largest stray over the passband, in frames.
+            static constexpr double deviation = 0x1.d7fb0c8371154p+0;
+            /// Frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_frames = {{1032, 8286, 420, 828}};
+            /// Frames from full scale to 120 dB below, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> practical_frames = {{95, 95, 95, 95}};
         };
 
         /// Order 7 at 70 dB, passband 1/3 of its rate: 4 sections by pole radius.
@@ -814,6 +1046,14 @@ namespace catenae {
                 0x1.5d7d87e8576c5p-1, // r[2]
                 0x1.c1fea81ac93a9p-1, // r[3]
             }};
+            /// The group delay at DC, in frames.
+            static constexpr double group_delay_dc = 0x1.7dfc42c4a22f5p-1;
+            /// Its largest stray over the passband, in frames.
+            static constexpr double deviation = 0x1.af8f10d992cdfp+1;
+            /// Frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_frames = {{1368, 10991, 594, 1172}};
+            /// Frames from full scale to 120 dB below, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> practical_frames = {{127, 127, 127, 127}};
         };
 
         /// Order 7 at 70 dB, passband 3/8 of its rate: 4 sections by pole radius.
@@ -855,6 +1095,14 @@ namespace catenae {
                 0x1.8105d54418e16p-1, // r[2]
                 0x1.cfe2da3d6118ep-1, // r[3]
             }};
+            /// The group delay at DC, in frames.
+            static constexpr double group_delay_dc = 0x1.120d1b1013954p-1;
+            /// Its largest stray over the passband, in frames.
+            static constexpr double deviation = 0x1.207f67c063cfcp+2;
+            /// Frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_frames = {{1789, 14375, 790, 1564}};
+            /// Frames from full scale to 120 dB below, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> practical_frames = {{167, 167, 167, 167}};
         };
 
         /// Order 7 at 70 dB, passband 19/48 of its rate: 4 sections by pole radius.
@@ -896,6 +1144,14 @@ namespace catenae {
                 0x1.940c07d3db732p-1, // r[2]
                 0x1.d7558f991d1dcp-1, // r[3]
             }};
+            /// The group delay at DC, in frames.
+            static constexpr double group_delay_dc = 0x1.c12d9c907ce3dp-2;
+            /// Its largest stray over the passband, in frames.
+            static constexpr double deviation = 0x1.5ad242c74c103p+2;
+            /// Frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_frames = {{2132, 17141, 946, 1878}};
+            /// Frames from full scale to 120 dB below, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> practical_frames = {{201, 201, 201, 201}};
         };
 
         /// Order 7 at 120 dB, passband 5/12 of its rate: 4 sections by pole radius.
@@ -937,6 +1193,14 @@ namespace catenae {
                 0x1.9fa35fd44fab4p-1, // r[2]
                 0x1.dbbebf3c5b143p-1, // r[3]
             }};
+            /// The group delay at DC, in frames.
+            static constexpr double group_delay_dc = 0x1.86a0479f7abb5p-2;
+            /// Its largest stray over the passband, in frames.
+            static constexpr double deviation = 0x1.b05e5d910054bp+2;
+            /// Frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_frames = {{2402, 19315, 1072, 2130}};
+            /// Frames from full scale to 120 dB below, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> practical_frames = {{230, 230, 230, 230}};
         };
 
         /// Order 11 at 120 dB, passband 5/12 of its rate: 6 sections by pole radius.
@@ -990,6 +1254,14 @@ namespace catenae {
                 0x1.ba9fd0e86ab68p-1, // r[4]
                 0x1.e746b6e4016b7p-1, // r[5]
             }};
+            /// The group delay at DC, in frames.
+            static constexpr double group_delay_dc = 0x1.462716dfa5f7ep-1;
+            /// Its largest stray over the passband, in frames.
+            static constexpr double deviation = 0x1.c2445298ff21cp+3;
+            /// Frames to an exactly zero state, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> flush_frames = {{3564, 28660, 1750, 3480}};
+            /// Frames from full scale to 120 dB below, in float, double, Q15 and Q31.
+            static constexpr std::array<std::size_t, 4> practical_frames = {{347, 347, 347, 347}};
         };
 
         // ---- The guard band filter's type II FIRs, in double ----

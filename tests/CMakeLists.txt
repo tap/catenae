@@ -209,6 +209,7 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_chain_reference_economy.cpp
         test_rational_chain_reference_super_economy.cpp
         test_rational_chain_reference_transparent.cpp
+        test_iir_reference.cpp
         test_iir_tables.cpp
         test_rational_matrix.cpp
         test_rational_reference_transparent.cpp
@@ -248,10 +249,11 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_log_domain>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/log_domain_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_log_domain.cmake")
-    # The recursive designs: DspTap's closed forms over its libm-free math (carried), and its
-    # committed rows, so the generator links nothing of the library's either.
+    # The recursive designs: DspTap's closed forms over its libm-free math (carried) and its
+    # committed rows; beside them the numbers glibc computes (the delays, the windows, the tails),
+    # the Chebyshev II's practical tail by the library's own search (catenae/detail/recursive_tail.h).
     add_executable(catenae_tablegen_iir "${PROJECT_SOURCE_DIR}/tools/tablegen/iir_tables.cpp")
-    target_link_libraries(catenae_tablegen_iir PRIVATE catenae_test_warnings catenae_contraction)
+    target_link_libraries(catenae_tablegen_iir PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
     add_test(NAME tablegen.IirTablesAreTheGeneratorsOutput
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_iir>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h"

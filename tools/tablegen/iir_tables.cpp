@@ -9,11 +9,13 @@
 //   catenae_tablegen_iir include/catenae/iir_tables.h
 #include <cstddef>
 #include <cstdio>
+#include <limits>
 #include <string>
 
 #include "cx_math.h"
 #include "iir_carried.h"
 #include "iir_design.h"
+#include "iir_numbers.h"
 
 namespace {
 
@@ -59,6 +61,20 @@ namespace {
         }
     }
 
+    /// A std::array<std::size_t, 4> member on one line: float, double, Q15 and Q31.
+    void per_format(std::FILE* f, const char* doc, const char* name, const std::size_t (&v)[4]) {
+        std::fprintf(f,
+                     "            /// %s\n"
+                     "            static constexpr std::array<std::size_t, 4> %s = {{%zu, %zu, %zu, %zu}};\n",
+                     doc, name, v[0], v[1], v[2], v[3]);
+    }
+
+    /// A double member, in hexadecimal.
+    void number(std::FILE* f, const char* doc, const char* name, double v) {
+        std::fprintf(f, "            /// %s\n            static constexpr double %s = %s;\n", doc, name,
+                     hex(v).c_str());
+    }
+
     void nonlinear(std::FILE* f) {
         std::fprintf(f, "        // ---- The nonlinear (elliptic) two-path half-bands: Gazsi's closed form ----\n\n");
         for (const spec& s : k_specs) {
@@ -82,7 +98,27 @@ namespace {
                              s.profile, d, x.order, x.count, s.stop_db, s.pass_num, s.pass_den, d, x.order, x.count,
                              hex(x.f_pass).c_str(), hex(x.stopband_db).c_str(), x.count);
                 values(f, x.coefficients.data(), x.count, "a");
-                std::fprintf(f, "            }};\n        };\n\n");
+                std::fprintf(f, "            }};\n");
+                // SampleRateTap's numbers: the passband p / d of the lower rate; a decimator's delay
+                // at f (cycles per output frame) is tau(f / 2) / 2, an interpolator's tau(f).
+                const double pass =
+                    static_cast<double>(s.pass_num) / static_cast<double>(s.pass_den) / static_cast<double>(d);
+                const auto tau = [&x](double fh) { return tg::nonlinear_group_delay(x, fh); };
+                number(f, "The group delay at DC, in high-rate samples.", "group_delay_dc", tau(0.0));
+                number(f, "Its largest stray over the passband, in a decimator's output frames.", "deviation_down",
+                       tg::deviation_from_dc([&tau](double fo) { return tau(fo / 2.0) / 2.0; }, pass, 256));
+                number(f, "The same in an interpolator's output frames.", "deviation_up",
+                       tg::deviation_from_dc(tau, pass / 2.0, 256));
+                const double      r        = x.coefficients[x.count - 1];
+                const std::size_t flush[4] = {
+                    tg::floating_flush_frames<float>(r, x.count), tg::floating_flush_frames<double>(r, x.count),
+                    tg::fixed_first_order_frames<tg::q15>(x), tg::fixed_first_order_frames<tg::q31>(x)};
+                per_format(f, "Path frames to an exactly zero state, in float, double, Q15 and Q31.", "flush_path",
+                           flush);
+                std::fprintf(f,
+                             "            /// Path frames from full scale to 120 dB below.\n"
+                             "            static constexpr std::size_t practical_path = %zu;\n        };\n\n",
+                             tg::radius_practical_frames(r, x.count));
             }
         }
     }
@@ -116,7 +152,20 @@ namespace {
                 hex(r.stopband_db).c_str(), hex(r.delay_deviation).c_str(), hex(r.pole_radius).c_str(),
                 r.section_values);
             values(f, r.sections, r.section_values, "c");
-            std::fprintf(f, "            }};\n        };\n\n");
+            std::fprintf(f, "            }};\n");
+            const auto        sections = static_cast<std::size_t>(r.order / 2 + r.order % 2);
+            const std::size_t flush[4] = {
+                tg::floating_flush_frames<float>(r.pole_radius, sections),
+                tg::floating_flush_frames<double>(r.pole_radius, sections),
+                2 * tg::fixed_near_linear_decay(r.sections, r.order, tg::k_state_frac_bits[tg::q15]),
+                2 * tg::fixed_near_linear_decay(r.sections, r.order, tg::k_state_frac_bits[tg::q31])};
+            per_format(f,
+                       "Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.",
+                       "flush_path", flush);
+            std::fprintf(f,
+                         "            /// Path frames from full scale to 120 dB below, the delay path's aside.\n"
+                         "            static constexpr std::size_t practical_path = %zu;\n        };\n\n",
+                         tg::radius_practical_frames(r.pole_radius, sections));
         }
     }
 
@@ -156,7 +205,27 @@ namespace {
                          "            static constexpr std::array<double, %zu> pole_radius = {{\n",
                          d.count);
             values(f, d.pole_radius.data(), d.count, "r");
-            std::fprintf(f, "            }};\n        };\n\n");
+            std::fprintf(f, "            }};\n");
+            const double pass = static_cast<double>(g.pass_num) / static_cast<double>(g.pass_den);
+            const auto   tau  = [&d](double fr) { return tg::sections_group_delay(d, fr); };
+            number(f, "The group delay at DC, in frames.", "group_delay_dc", tau(0.0));
+            number(f, "Its largest stray over the passband, in frames.", "deviation",
+                   tg::deviation_from_dc(tau, pass, 1024));
+            const double      r        = d.pole_radius[d.count - 1];
+            const std::size_t flush[4] = {tg::floating_flush_frames<float>(r, d.count),
+                                          tg::floating_flush_frames<double>(r, d.count),
+                                          tg::fixed_cheby2_frames(d, tg::k_state_frac_bits[tg::q15]),
+                                          tg::fixed_cheby2_frames(d, tg::k_state_frac_bits[tg::q31])};
+            per_format(f, "Frames to an exactly zero state, in float, double, Q15 and Q31.", "flush_frames", flush);
+            std::size_t practical[4] = {};
+            for (std::size_t k = 0; k < 4; ++k) {
+                practical[k] = d.count == 3   ? tg::cheby2_practical_frames<3>(d, k)
+                               : d.count == 4 ? tg::cheby2_practical_frames<4>(d, k)
+                                              : tg::cheby2_practical_frames<6>(d, k);
+            }
+            per_format(f, "Frames from full scale to 120 dB below, in float, double, Q15 and Q31.", "practical_frames",
+                       practical);
+            std::fprintf(f, "        };\n\n");
         }
     }
 

@@ -202,3 +202,5 @@ The cards are on the pages of [`loudness_meter.h`](api/loudness__meter_8h.html),
 [`loudness_design.h`](api/loudness__design_8h.html) and
 [`true_peak_meter.h`](api/true__peak__meter_8h.html). The analyzer contract is
 [its own page](api/analyzer_contract.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/loudness.ipynb) measures this page's numbers again, on the shipping code.

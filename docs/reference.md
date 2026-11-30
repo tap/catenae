@@ -11,6 +11,7 @@ The contracts a type of yours meets, their members documented once:
 - @ref junction_contract
 - @ref mailbox_contract
 - @ref analyzer_contract
+- @ref c_abi_contract, how something that is not C++ runs a chain
 
 How they are written down is @ref conventions, in the words of the @ref glossary. What the
 library assumes of its integrator is the register of @ref assumptions, and what knowingly

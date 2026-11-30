@@ -466,6 +466,18 @@ jobs:
           ./print_version | tee print_version.txt
           grep -q "CATENAE_EXAMPLE_DONE ok=1" print_version.txt
 
+      # The C ABI's sections over it (PLAN.md section 7.5): the files the shared target is built
+      # from, as a static library, and the C11 consumer linked against it.
+      - name: The C ABI over it, with nothing but the compiler
+        run: |
+          ls capi/*.cpp | xargs -P 4 -I{} sh -c 'g++-13 -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off \
+            -Idist/catenae/include -Icapi -Iexamples -c {} -o "capi_$(basename {} .cpp).o"'
+          ar rcs libcatenae_c.a capi_*.o
+          gcc-13 -std=c11 -Wall -Wextra -Wpedantic -Werror -Icapi -c tests/capi/consumer.c -o consumer.o
+          g++-13 consumer.o libcatenae_c.a catenae.o check_failed_trap.o -o consumer
+          ./consumer | tee consumer.txt
+          grep -q "CATENAE_C_CONSUMER ok=1" consumer.txt
+
       - name: The battery against the amalgamation (boundary, then audit)
         env:
           CXX: g++-13
@@ -484,6 +496,32 @@ jobs:
           name: catenae-amalgamation
           path: dist/catenae
           if-no-files-found: error
+
+  # The notebooks (PLAN.md section 11.1, D45): each executed again against the shipping C++
+  # through the shared target, in the environment notebooks/requirements.txt pins, on the
+  # runner's Python; a failed assertion, or any text that is not what is committed, fails it.
+  notebooks:
+    name: Notebooks (Linux GCC 13, Python 3.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Build the shared target
+        env:
+          CXX: g++-13
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF
+          cmake --build build --target catenae_c -j 4
+
+      - name: The pinned environment
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/notebooks"
+          "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r notebooks/requirements.txt
+
+      - name: Execute every notebook again and compare
+        run: '"$RUNNER_TEMP/notebooks/bin/python" scripts/notebooks.py check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

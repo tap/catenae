@@ -4,7 +4,7 @@
 
 Some processing is easier on a signal's spectrum than on its samples. The signal is cut
 into overlapping windowed frames, each frame is transformed, its bins are changed, and
-the frames are transformed back and added together. This page is about what that region
+the frames are transformed back and added. This page is about what that region
 does to a callback, and the numbers it should state.
 
 The example is a mono spectral gate in `float`: frames of 512 samples every 128, under
@@ -77,7 +77,7 @@ transforms are 34,302 of it. A deadline is met by the worst callback, so 55,814 
 number to budget.
 
 The numbers are from
-[bench run 46102211148](https://github.com/tap/catenae/actions/runs/46102211148), and are
+[bench run 46102211148](https://github.com/tap/catenae/actions/runs/46102211148),
 recorded in `bench/README.md`. These reproduce the M33's counts;
 [Measuring](measuring.md) explains the script.
 
@@ -94,7 +94,7 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 `stft<512, 128, 1>` takes a port of samples and writes a `spectrum<float, 1, 257>`: one
 frame of 257 complex bins for every 128 samples. `istft` is the reverse. A stage between
-them reads and writes spectra, and is otherwise a stage like any other. The gate is one,
+them reads and writes spectra, and is otherwise an ordinary stage. The gate is one,
 written outside the library, as [Writing a stage](writing_a_stage.md) describes.
 
 ```cpp
@@ -133,7 +133,7 @@ runs the region inside `steady`, which returns n frames for n.
 `steady` costs 127 frames, the hop less one, and the type says that too: 511 in all.
 Because both latencies are `exact_latency`, `parallel` can delay a dry arm to match, as
 [Rate and latency](rate_and_latency.md) shows. `steady` evens out the frames, not the
-work. The worst callback in the table above is this chain's.
+work. The worst callback in the table is this chain's.
 
 ### The synthesis fits any window
 
@@ -141,7 +141,7 @@ work. The worst callback in the table above is this chain's.
 divides each sample by the sum of the squared windows that cover it. That is Griffin
 and Lim's rule: the least-squares signal of a changed spectrum, and the input itself of
 an unchanged one. Its `reset` computes the divisors from whichever window it holds, one
-for each sample of a hop. No constant is typed in.
+for each sample of a hop.
 
 So every window reconstructs at every legal hop. For noise within [-1, 1], `stft | istft`
 returns its input within 4.2e-7 in `float` and 8.9e-16 in `double`, over every window at
@@ -225,3 +225,5 @@ power is left, which is 16.7 dB down. The battery's comment in
 
 The cards are on the pages of [`stft.h`](api/stft_8h.html) and
 [`window.h`](api/window_8h.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/transform_domain.ipynb) measures this page's numbers again, on the shipping code.

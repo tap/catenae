@@ -1,0 +1,337 @@
+/// @file test_capi.cpp
+/// @brief The C ABI's battery (PLAN.md section 7.5): its statuses, its capacities, its counts,
+/// the checks at its edge, and that an entry is its chain, bit for bit.
+// Copyright 2026 Timothy Place and the catenae contributors
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <limits>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "catenae/chain.h"
+#include "catenae/config.h"
+#include "catenae/detail/abi.h"
+#include "catenae/expected.h"
+#include "catenae_c.h"
+#include "strip.h"
+
+namespace {
+
+#define CATENAE_C_TEST_STRINGIFY2(x) #x
+#define CATENAE_C_TEST_STRINGIFY(x) CATENAE_C_TEST_STRINGIFY2(x)
+
+    /// Storage of `size` bytes at `align`, or one byte past it.
+    class storage {
+      public:
+        storage(std::size_t size, std::size_t align, bool misaligned = false)
+            : m_bytes(size + align + 1) {
+            auto at = reinterpret_cast<std::uintptr_t>(m_bytes.data());
+            at      = (at + align - 1) / align * align + (misaligned ? 1u : 0u);
+            m_at    = m_bytes.data() + (at - reinterpret_cast<std::uintptr_t>(m_bytes.data()));
+        }
+        void* get() noexcept { return m_at; }
+
+      private:
+        std::vector<unsigned char> m_bytes;
+        unsigned char*             m_at = nullptr;
+    };
+
+    // Verifies CAT-CAPI-001.
+    TEST(capi, ItsStatusesPastOkBeginWithTheLibrarys) {
+        EXPECT_EQ(CATENAE_C_OK, 0);
+        EXPECT_EQ(CATENAE_C_INVALID_ARGUMENT, static_cast<int>(catenae::status::invalid_argument));
+        EXPECT_EQ(CATENAE_C_OUT_OF_RANGE, static_cast<int>(catenae::status::out_of_range));
+        EXPECT_EQ(CATENAE_C_UNSUPPORTED, static_cast<int>(catenae::status::unsupported));
+        EXPECT_EQ(CATENAE_C_WRONG_SIZE, static_cast<int>(catenae::status::size_mismatch));
+    }
+
+    // Verifies CAT-CAPI-002.
+    TEST(capi, EveryEntryFitsItsManifestCapacities) {
+        // The capacities are static_asserts where the definitions compile, on every leg that builds
+        // them; here each is read back through its layout, and is whole 64-byte lines.
+        catenae_c_layout        l{};
+        catenae_c_design_layout d{};
+#define CATENAE_C_TEST_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,       \
+                             share)                                                                                    \
+    catenae_c_##name##_layout(&l);                                                                                     \
+    EXPECT_LE(l.configuration_size, std::size_t{ccap}) << #name;                                                       \
+    EXPECT_LE(l.configuration_align, std::size_t{calign}) << #name;                                                    \
+    EXPECT_LE(l.state_size, std::size_t{scap}) << #name;                                                               \
+    EXPECT_LE(l.state_align, std::size_t{salign}) << #name;                                                            \
+    EXPECT_LE(l.workspace_size, std::size_t{wcap}) << #name;                                                           \
+    EXPECT_LE(l.workspace_align, std::size_t{walign}) << #name;                                                        \
+    EXPECT_EQ(l.report_size, 0u) << #name;                                                                             \
+    EXPECT_TRUE((ccap) % 64 == 0 && (scap) % 64 == 0 && (wcap) % 64 == 0) << #name;
+#define CATENAE_C_TEST_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                       \
+    catenae_c_##name##_layout(&l);                                                                                     \
+    EXPECT_LE(l.configuration_size, std::size_t{ccap}) << #name;                                                       \
+    EXPECT_LE(l.state_size, std::size_t{scap}) << #name;                                                               \
+    EXPECT_LE(l.report_size, std::size_t{rcap}) << #name;                                                              \
+    EXPECT_EQ(l.workspace_size, 0u) << #name;
+#define CATENAE_C_TEST_DESIGN(name, maker, tcap, talign, wcap, walign, params, args)                                   \
+    catenae_c_##name##_##maker##_layout(&d);                                                                           \
+    EXPECT_LE(d.table_size, std::size_t{tcap}) << #name;                                                               \
+    EXPECT_LE(d.table_align, std::size_t{talign}) << #name;                                                            \
+    EXPECT_LE(d.scratch_size, std::size_t{wcap}) << #name;
+        CATENAE_C_MANIFEST(CATENAE_C_TEST_CHAIN, CATENAE_C_TEST_JUNCTION, CATENAE_C_SKIP, CATENAE_C_TEST_DESIGN,
+                           CATENAE_C_SKIP, CATENAE_C_SKIP)
+#undef CATENAE_C_TEST_CHAIN
+#undef CATENAE_C_TEST_JUNCTION
+#undef CATENAE_C_TEST_DESIGN
+    }
+
+    /// The manifest's names for every function it exports, and the five of catenae_c.cpp.
+    std::vector<std::string> manifest_names() {
+        std::vector<std::string> v = {"catenae_c_build", "catenae_c_entries", "catenae_c_functions",
+                                      "catenae_c_manifest", "catenae_c_set_flush_to_zero"};
+#define CATENAE_C_NAMES_CHAIN(name, ...)                                                                               \
+    for (const char* f : {"_layout", "_configuration_copy", "_init", "_outputs_for", "_process"}) {                    \
+        v.push_back(std::string("catenae_c_" #name) + f);                                                              \
+    }
+#define CATENAE_C_NAMES_JUNCTION(name, ...)                                                                            \
+    for (const char* f : {"_layout", "_configuration_copy", "_init", "_push", "_pull", "_report"}) {                   \
+        v.push_back(std::string("catenae_c_" #name) + f);                                                              \
+    }
+#define CATENAE_C_NAMES_MAKER(name, maker, params, args) v.push_back("catenae_c_" #name "_" #maker);
+#define CATENAE_C_NAMES_DESIGN(name, maker, ...)                                                                       \
+    v.push_back("catenae_c_" #name "_" #maker);                                                                        \
+    v.push_back("catenae_c_" #name "_" #maker "_layout");
+#define CATENAE_C_NAMES_SETTER(name, parameter, value_type) v.push_back("catenae_c_" #name "_set_" #parameter);
+#define CATENAE_C_NAMES_READER(name, reader, value_type, count) v.push_back("catenae_c_" #name "_" #reader);
+        CATENAE_C_MANIFEST(CATENAE_C_NAMES_CHAIN, CATENAE_C_NAMES_JUNCTION, CATENAE_C_NAMES_MAKER,
+                           CATENAE_C_NAMES_DESIGN, CATENAE_C_NAMES_SETTER, CATENAE_C_NAMES_READER)
+#undef CATENAE_C_NAMES_CHAIN
+#undef CATENAE_C_NAMES_JUNCTION
+#undef CATENAE_C_NAMES_MAKER
+#undef CATENAE_C_NAMES_DESIGN
+#undef CATENAE_C_NAMES_SETTER
+#undef CATENAE_C_NAMES_READER
+        std::sort(v.begin(), v.end());
+        return v;
+    }
+
+    // Verifies CAT-CAPI-003.
+    TEST(capi, TheCountsAreTheManifests) {
+        const std::vector<std::string> names = manifest_names();
+        EXPECT_EQ(catenae_c_functions(), names.size());
+        EXPECT_TRUE(std::adjacent_find(names.begin(), names.end()) == names.end()) << "a name twice";
+        std::istringstream lines(catenae_c_manifest());
+        std::string        line;
+        std::size_t        entries = 0;
+        std::size_t        rows    = 0;
+        while (std::getline(lines, line)) {
+            ++rows;
+            entries += line.rfind("chain ", 0) == 0 || line.rfind("junction ", 0) == 0 ? 1u : 0u;
+        }
+        EXPECT_EQ(catenae_c_entries(), entries);
+        EXPECT_GT(rows, entries);
+    }
+
+    // Verifies CAT-CAPI-003.
+    TEST(capi, TheExportListIsTheManifests) {
+        // capi/exports.txt, the list capi.TheSharedTargetExportsTheManifest holds the library to.
+        std::ifstream            file(CATENAE_C_EXPORTS_FILE);
+        std::vector<std::string> listed;
+        std::string              line;
+        while (std::getline(file, line)) {
+            if (!line.empty() && line[0] != '#') {
+                listed.push_back(line);
+            }
+        }
+        ASSERT_FALSE(listed.empty()) << CATENAE_C_EXPORTS_FILE;
+        EXPECT_TRUE(std::is_sorted(listed.begin(), listed.end()));
+        EXPECT_EQ(listed, manifest_names());
+    }
+
+    // Verifies CAT-CAPI-004.
+    TEST(capi, TheBuildNamesItsVersionLevelAndBackEnds) {
+        const std::string build = catenae_c_build();
+        EXPECT_EQ(build.rfind("catenae ", 0), 0u) << build;
+        EXPECT_NE(build.find(CATENAE_C_TEST_STRINGIFY(CATENAE_ABI)), std::string::npos) << build;
+        EXPECT_NE(build.find(CATENAE_FLUSH_TO_ZERO ? " ftz=1" : " ftz=0"), std::string::npos) << build;
+    }
+
+    struct strip_memory {
+        catenae_c_layout l{};
+        storage          configuration;
+        storage          state;
+        storage          workspace;
+        strip_memory()
+            : configuration(0, 1)
+            , state(0, 1)
+            , workspace(0, 1) {
+            catenae_c_strip_layout(&l);
+            configuration = storage(l.configuration_size, l.configuration_align);
+            state         = storage(l.state_size, l.state_align);
+            workspace     = storage(l.workspace_size, l.workspace_align);
+        }
+    };
+
+    // Verifies CAT-CAPI-005.
+    TEST(capi, StorageThatIsNotTheEntrysIsAStatus) {
+        strip_memory m;
+        const auto&  l = m.l;
+        // Storage the copy is made into, and the state, at least their sizes, aligned; the
+        // configuration a call is given exactly its size.
+        EXPECT_EQ(catenae_c_strip_configuration_copy(m.configuration.get(), l.configuration_size - 1),
+                  CATENAE_C_WRONG_SIZE);
+        storage roomy(l.configuration_size + 64, l.configuration_align);
+        ASSERT_EQ(catenae_c_strip_configuration_copy(roomy.get(), l.configuration_size + 64), CATENAE_C_OK);
+        EXPECT_EQ(catenae_c_strip_init(roomy.get(), l.configuration_size + 64, m.state.get(), l.state_size),
+                  CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(catenae_c_strip_configuration_copy(nullptr, l.configuration_size), CATENAE_C_NULL);
+        storage odd(l.configuration_size, l.configuration_align, true);
+        if (l.configuration_align > 1) {
+            EXPECT_EQ(catenae_c_strip_configuration_copy(odd.get(), l.configuration_size), CATENAE_C_MISALIGNED);
+        }
+        ASSERT_EQ(catenae_c_strip_configuration_copy(m.configuration.get(), l.configuration_size), CATENAE_C_OK);
+        EXPECT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size - 1),
+                  CATENAE_C_WRONG_SIZE);
+        storage larger(l.state_size + 64, l.state_align);
+        EXPECT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, larger.get(), l.state_size + 64),
+                  CATENAE_C_OK);
+        storage odd_state(l.state_size, l.state_align, true);
+        EXPECT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, odd_state.get(), l.state_size),
+                  CATENAE_C_MISALIGNED);
+        EXPECT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size),
+                  CATENAE_C_OK);
+    }
+
+    // Verifies CAT-CAPI-005.
+    TEST(capi, ACallersBuffersThatCannotBeRunAreAStatus) {
+        strip_memory m;
+        const auto&  l = m.l;
+        ASSERT_EQ(catenae_c_strip_configuration_copy(m.configuration.get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size),
+                  CATENAE_C_OK);
+        std::array<float, 2 * 64> in{};
+        std::array<float, 2 * 64> out{};
+        std::size_t               written = 99;
+        const auto                run     = [&](const float* x, std::size_t nx, float* y, std::size_t ny) {
+            return catenae_c_strip_process(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size,
+                                                              m.workspace.get(), l.workspace_size, x, nx, y, ny, &written);
+        };
+        EXPECT_EQ(run(in.data(), 3, out.data(), out.size()), CATENAE_C_NOT_WHOLE_FRAMES);
+        EXPECT_EQ(run(in.data(), in.size(), out.data(), out.size() - 2), CATENAE_C_OUTPUT_TOO_SMALL);
+        EXPECT_EQ(run(nullptr, in.size(), out.data(), out.size()), CATENAE_C_NULL);
+        EXPECT_EQ(run(in.data(), in.size(), out.data(), out.size()), CATENAE_C_OK);
+        EXPECT_EQ(written, out.size());
+        std::size_t frames = 0;
+        EXPECT_EQ(catenae_c_strip_outputs_for(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size,
+                                              64, &frames),
+                  CATENAE_C_OK);
+        EXPECT_EQ(frames, 64u);
+    }
+
+    // Verifies CAT-CAPI-006.
+    TEST(capi, AnEntryIsItsChainBitForBit) {
+        strip_memory m;
+        const auto&  l = m.l;
+        ASSERT_EQ(catenae_c_strip_configuration_copy(m.configuration.get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_strip_set_level(m.configuration.get(), l.configuration_size, 0.25f), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size),
+                  CATENAE_C_OK);
+        auto chain = example::strip;
+        chain.stage<0>().set_level(0.25f);
+        static catenae::memory_of<example::strip_t> s_memory{};
+        chain.reset(s_memory.state);
+        std::uint32_t seed = 7;
+        for (int call = 0; call < 40; ++call) {
+            std::array<float, 2 * 64> in{};
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<float>(seed >> 8) / 16777216.0f - 0.5f;
+            }
+            std::array<float, 2 * 64> via_c{};
+            std::array<float, 2 * 64> direct{};
+            std::size_t               written = 0;
+            ASSERT_EQ(catenae_c_strip_process(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size,
+                                              m.workspace.get(), l.workspace_size, in.data(), in.size(), via_c.data(),
+                                              via_c.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            static_cast<void>(chain.process(s_memory, in, direct));
+            ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
+        }
+    }
+
+    // Verifies CAT-CAPI-007.
+    TEST(capi, AMakerReturnsTheDesignsReasonAndKeepsTheConfiguration) {
+        catenae_c_layout l{};
+        catenae_c_lowpass_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        ASSERT_EQ(catenae_c_lowpass_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        std::vector<unsigned char> before(l.configuration_size);
+        std::memcpy(before.data(), c.get(), before.size());
+        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size, 0.75), CATENAE_C_OUT_OF_RANGE);
+        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size, std::numeric_limits<double>::quiet_NaN()),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
+        // The shipped design is the cutoff 0.1's (examples/lowpass_table.h); another is made in place.
+        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size - 1, 0.2), CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size, 0.2), CATENAE_C_OK);
+        EXPECT_NE(std::memcmp(before.data(), c.get(), before.size()), 0);
+    }
+
+    // Verifies CAT-CAPI-007.
+    TEST(capi, ADesignIsMadeIntoTheCallersTable) {
+        catenae_c_layout        l{};
+        catenae_c_design_layout d{};
+        catenae_c_pair_128_layout(&l);
+        catenae_c_pair_128_kaiser_layout(&d);
+        storage c(l.configuration_size, l.configuration_align);
+        storage table(d.table_size, d.table_align);
+        storage odd_table(d.table_size, d.table_align, true);
+        EXPECT_EQ(
+            catenae_c_pair_128_kaiser(table.get(), d.table_size - 1, nullptr, 0, c.get(), l.configuration_size, 8.6),
+            CATENAE_C_WRONG_SIZE);
+        EXPECT_EQ(
+            catenae_c_pair_128_kaiser(odd_table.get(), d.table_size, nullptr, 0, c.get(), l.configuration_size, 8.6),
+            CATENAE_C_MISALIGNED);
+        EXPECT_EQ(catenae_c_pair_128_kaiser(table.get(), d.table_size, nullptr, 0, c.get(), l.configuration_size, 60.0),
+                  CATENAE_C_OUT_OF_RANGE);
+        EXPECT_EQ(catenae_c_pair_128_kaiser(table.get(), d.table_size, nullptr, 0, c.get(), l.configuration_size, -1.0),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(catenae_c_pair_128_kaiser(table.get(), d.table_size, nullptr, 0, c.get(), l.configuration_size, 8.6),
+                  CATENAE_C_OK);
+        // Kaiser's w[0] is 1 / I0(beta) and its centre 1, in the caller's table.
+        double i0   = 0.0;
+        double term = 1.0;
+        for (int k = 1; k < 60; ++k) {
+            i0 += term * term;
+            term *= 4.3 / k; // (beta / 2)^k / k!
+        }
+        const float* w = static_cast<const float*>(table.get());
+        EXPECT_FLOAT_EQ(w[256], 1.0f);
+        EXPECT_NEAR(w[0], 1.0 / i0, 1e-7);
+    }
+
+    // Verifies CAT-CAPI-008.
+    TEST(capi, AJunctionRefusesAPushOrPullPastItsLargest) {
+        catenae_c_layout l{};
+        catenae_c_region_feed_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        ASSERT_EQ(catenae_c_region_feed_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_region_feed_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+        std::array<float, 65> in{};
+        std::array<float, 65> out{};
+        std::size_t           n = 0;
+        EXPECT_EQ(catenae_c_region_feed_push(c.get(), l.configuration_size, s.get(), l.state_size, in.data(), 65, &n),
+                  CATENAE_C_TOO_LONG);
+        EXPECT_EQ(catenae_c_region_feed_pull(c.get(), l.configuration_size, s.get(), l.state_size, out.data(), 65, &n),
+                  CATENAE_C_TOO_LONG);
+        EXPECT_EQ(catenae_c_region_feed_push(c.get(), l.configuration_size, s.get(), l.state_size, in.data(), 64, &n),
+                  CATENAE_C_OK);
+        EXPECT_EQ(n, 64u);
+    }
+
+} // namespace

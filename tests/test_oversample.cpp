@@ -80,9 +80,9 @@ namespace {
             EXPECT_NEAR(y[24 - k], y[24 + k], 1e-15) << k;
         }
         // The bare chain is half a frame short of it: its two largest samples are 23 and 24.
-        const auto bare = catenae::basic_up2<double, 1>{} | catenae::basic_up2<double, 1, 2>{}
-                          | catenae::basic_map<double, 1, identity>{identity{}} | catenae::basic_down2<double, 1, 2>{}
-                          | catenae::basic_down2<double, 1>{};
+        const auto bare = catenae::basic_up2<double, 1>{} | catenae::basic_up2<double, 1, catenae::economy, 2>{}
+                          | catenae::basic_map<double, 1, identity>{identity{}}
+                          | catenae::basic_down2<double, 1, catenae::economy, 2>{} | catenae::basic_down2<double, 1>{};
         const std::vector<double> b = run_chain(bare, x);
         EXPECT_NEAR(b[23], b[24], 1e-15);
         EXPECT_GT(b[23], 0.5);

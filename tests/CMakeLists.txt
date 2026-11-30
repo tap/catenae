@@ -150,6 +150,11 @@ catenae_add_gtest_executable(catenae_tests
         test_port.cpp
         test_ppm.cpp
         test_ratio.cpp
+        test_rational_reference_balanced.cpp
+        test_rational_reference_economy.cpp
+        test_rational_reference_super_economy.cpp
+        test_rational_reference_transparent.cpp
+        test_rational_scipy.cpp
         test_resample.cpp
         test_sample_format.cpp
         test_sample_traits.cpp
@@ -205,7 +210,8 @@ target_link_libraries(catenae_q31_traits PRIVATE catenae::catenae catenae_test_w
 # committed tables must be what it writes. Another libm may round the sine otherwise.
 if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(catenae_tablegen "${PROJECT_SOURCE_DIR}/tools/tablegen/nyquist_tables.cpp")
-    target_link_libraries(catenae_tablegen PRIVATE catenae_test_warnings catenae_contraction)
+    # The pins are the library's (catenae/detail/rational_pins.h): the generator reads its headers.
+    target_link_libraries(catenae_tablegen PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
     add_test(NAME tablegen.TablesAreTheGeneratorsOutput
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen>
                      "-DLIBRARY=${PROJECT_SOURCE_DIR}/include/catenae/nyquist_tables.h"

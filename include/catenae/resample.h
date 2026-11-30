@@ -1,6 +1,6 @@
 /// @file resample.h
 /// @brief `resample`: one Nyquist stage at a compile-time L/M, its filter a generated design
-/// (PLAN.md 3.3); `up2` and `down2` are its half-bands, pinned at each design divisor.
+/// (PLAN.md 3.3); `basic_rational` and `up2` to `down8` name a profile's pin at a design divisor.
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
@@ -27,8 +27,10 @@
 /// |            | else 1; n frames from rest write ceil(n L / M)                               |
 /// | Latency    | exactly (N - 1) / (2 M) output frames, a constant of the type (D39)          |
 /// | Tail       | N - 1 frames decimating, T otherwise (SampleRateTap's window); no residue    |
-/// | Pins       | `up2<Ch, Divisor>` and `down2<Ch, Divisor>`: SampleRateTap's economy (70 dB,  |
-/// |            | the passband 3/8 of the chain's lowest rate) at divisors 1 and 2, 39 and 19 taps |
+/// | Pins       | `nyquist_at<Profile, Band, Divisor>`: a profile's design for a band at a     |
+/// |            | design divisor (`profile.h`), 46 tables over 140 pins; `basic_rational<S, Ch, |
+/// |            | Ratio, Profile, Divisor>` and `up2` to `down8` over them, economy at 1 unless |
+/// |            | named                                                                         |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)           |
 /// | Method     | SampleRateTap's rational/stage.h at 4496888 (NOTICE.md): the schedule, both   |
 /// |            | machines, build_table and its gains, as a stage with a plain state           |
@@ -62,6 +64,7 @@
 #include "catenae/detail/convert.h"
 #include "catenae/nyquist_tables.h"
 #include "catenae/port.h"
+#include "catenae/profile.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
@@ -633,32 +636,37 @@ namespace catenae {
         };
 
         namespace detail {
-            template <std::uint32_t Divisor>
-            inline constexpr bool k_no_half_band_pin = false;
+            template <bool Pinned, std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
+            struct pinned_design {
+                using type = void; ///< no design: nyquist_pin's assertion says why
+            };
+            template <std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
+            struct pinned_design<true, Band, TapsPerBranch, AttenuationDb> {
+                using type = nyquist_design<Band, TapsPerBranch, AttenuationDb>; ///< the generated table
+            };
         } // namespace detail
 
-        /// The half-band an up2 or down2 at design divisor Divisor runs: SampleRateTap's economy
-        /// pins (rational/design.h, k_economy_relaxations, band 2), the passband 3/8 of the chain's
-        /// lowest rate at 70 dB. Divisors 1 and 2 now; the rest arrive with C7's profiles.
-        template <std::uint32_t Divisor>
-        struct half_band_pin {
-            static_assert(detail::k_no_half_band_pin<Divisor>,
-                          "catenae: no half-band is pinned at this design divisor: 1 and 2 are, the rest arrive with "
-                          "the profiles at C7");
+        /// The design a profile pins for a band at a design divisor (`catenae/profile.h`, its pins
+        /// SampleRateTap's): the passband is the profile's over the divisor times the stage's own
+        /// lower rate, so a stage further up a chain is shorter. The divisors within a family are 1,
+        /// 2, 3, 4, 6, 8 and 12; another does not compile.
+        template <typename Profile, std::size_t Band, std::uint32_t Divisor>
+        struct nyquist_pin {
+            static_assert(is_profile_v<Profile>,
+                          "catenae: a profile is super_economy, economy, balanced or transparent");
+            /// m, the taps per branch the profile pins here; 0 when it pins none.
+            static constexpr std::size_t taps_per_branch =
+                detail::rational_pinned_m(detail::profile_pins<Profile>::value, Band, Divisor);
+            static_assert(taps_per_branch != 0,
+                          "catenae: the profile pins no design at this band and design divisor: the bands are 2, 3, 4, "
+                          "6 and 8, and the divisors within a family 1, 2, 3, 4, 6, 8 and 12");
+            /// The design.
+            using type = typename detail::pinned_design<taps_per_branch != 0, Band, taps_per_branch,
+                                                        Profile::attenuation_db>::type;
         };
-        /// At divisor 1: m = 10, 39 taps.
-        template <>
-        struct half_band_pin<1> {
-            using type = nyquist_design<2, 10, 70>; ///< the design
-        };
-        /// At divisor 2, relaxed: m = 5, 19 taps.
-        template <>
-        struct half_band_pin<2> {
-            using type = nyquist_design<2, 5, 70>; ///< the design
-        };
-        /// The pinned half-band at a design divisor.
-        template <std::uint32_t Divisor>
-        using half_band = typename half_band_pin<Divisor>::type;
+        /// The pinned design of a profile, band and design divisor.
+        template <typename Profile, std::size_t Band, std::uint32_t Divisor = 1>
+        using nyquist_at = typename nyquist_pin<Profile, Band, Divisor>::type;
 
         template <std::size_t Ch, typename Ratio, typename Design>
         using resample = basic_resample<float, Ch, Ratio, Design>; ///< in float (D24)
@@ -671,31 +679,151 @@ namespace catenae {
         template <std::size_t Ch, typename Ratio, typename Design>
         using resample_q4_27 = basic_resample<q4_27, Ch, Ratio, Design>; ///< in Q4.27
 
-        template <typename S, std::size_t Ch, std::uint32_t Divisor = 1>
-        using basic_up2 = basic_resample<S, Ch, ratio_t<2, 1>, half_band<Divisor>>; ///< up by 2
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using up2 = basic_up2<float, Ch, Divisor>; ///< up by 2, in float
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using up2_f64 = basic_up2<double, Ch, Divisor>; ///< up by 2, in double
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using up2_q15 = basic_up2<q15, Ch, Divisor>; ///< up by 2, in Q15
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using up2_q31 = basic_up2<q31, Ch, Divisor>; ///< up by 2, in Q31
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using up2_q4_27 = basic_up2<q4_27, Ch, Divisor>; ///< up by 2, in Q4.27
+        /// @brief One stage at a compile-time L/M of the charter, its design the profile's pin at a
+        /// design divisor: the general form, a mixed ratio's (`ratio_t<3, 2>`, `ratio_t<8, 3>`, ...).
+        template <typename S, std::size_t Ch, typename Ratio, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_rational =
+            basic_resample<S, Ch, Ratio, nyquist_at<Profile, detail::resample_ratio<Ratio>::k_band, Divisor>>;
+        template <std::size_t Ch, typename Ratio, typename Profile = economy, std::uint32_t Divisor = 1>
+        using rational = basic_rational<float, Ch, Ratio, Profile, Divisor>; ///< in float (D24)
+        template <std::size_t Ch, typename Ratio, typename Profile = economy, std::uint32_t Divisor = 1>
+        using rational_f64 = basic_rational<double, Ch, Ratio, Profile, Divisor>; ///< in double
+        template <std::size_t Ch, typename Ratio, typename Profile = economy, std::uint32_t Divisor = 1>
+        using rational_q15 = basic_rational<q15, Ch, Ratio, Profile, Divisor>; ///< in Q15
+        template <std::size_t Ch, typename Ratio, typename Profile = economy, std::uint32_t Divisor = 1>
+        using rational_q31 = basic_rational<q31, Ch, Ratio, Profile, Divisor>; ///< in Q31
+        template <std::size_t Ch, typename Ratio, typename Profile = economy, std::uint32_t Divisor = 1>
+        using rational_q4_27 = basic_rational<q4_27, Ch, Ratio, Profile, Divisor>; ///< in Q4.27
 
-        template <typename S, std::size_t Ch, std::uint32_t Divisor = 1>
-        using basic_down2 = basic_resample<S, Ch, ratio_t<1, 2>, half_band<Divisor>>; ///< down by 2
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using down2 = basic_down2<float, Ch, Divisor>; ///< down by 2, in float
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using down2_f64 = basic_down2<double, Ch, Divisor>; ///< down by 2, in double
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using down2_q15 = basic_down2<q15, Ch, Divisor>; ///< down by 2, in Q15
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using down2_q31 = basic_down2<q31, Ch, Divisor>; ///< down by 2, in Q31
-        template <std::size_t Ch, std::uint32_t Divisor = 1>
-        using down2_q4_27 = basic_down2<q4_27, Ch, Divisor>; ///< down by 2, in Q4.27
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_up2 = basic_rational<S, Ch, ratio_t<2, 1>, Profile, Divisor>; ///< up by 2
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up2 = basic_up2<float, Ch, Profile, Divisor>; ///< up by 2, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up2_f64 = basic_up2<double, Ch, Profile, Divisor>; ///< up by 2, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up2_q15 = basic_up2<q15, Ch, Profile, Divisor>; ///< up by 2, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up2_q31 = basic_up2<q31, Ch, Profile, Divisor>; ///< up by 2, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up2_q4_27 = basic_up2<q4_27, Ch, Profile, Divisor>; ///< up by 2, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_down2 = basic_rational<S, Ch, ratio_t<1, 2>, Profile, Divisor>; ///< down by 2
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down2 = basic_down2<float, Ch, Profile, Divisor>; ///< down by 2, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down2_f64 = basic_down2<double, Ch, Profile, Divisor>; ///< down by 2, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down2_q15 = basic_down2<q15, Ch, Profile, Divisor>; ///< down by 2, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down2_q31 = basic_down2<q31, Ch, Profile, Divisor>; ///< down by 2, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down2_q4_27 = basic_down2<q4_27, Ch, Profile, Divisor>; ///< down by 2, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_up3 = basic_rational<S, Ch, ratio_t<3, 1>, Profile, Divisor>; ///< up by 3
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up3 = basic_up3<float, Ch, Profile, Divisor>; ///< up by 3, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up3_f64 = basic_up3<double, Ch, Profile, Divisor>; ///< up by 3, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up3_q15 = basic_up3<q15, Ch, Profile, Divisor>; ///< up by 3, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up3_q31 = basic_up3<q31, Ch, Profile, Divisor>; ///< up by 3, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up3_q4_27 = basic_up3<q4_27, Ch, Profile, Divisor>; ///< up by 3, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_down3 = basic_rational<S, Ch, ratio_t<1, 3>, Profile, Divisor>; ///< down by 3
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down3 = basic_down3<float, Ch, Profile, Divisor>; ///< down by 3, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down3_f64 = basic_down3<double, Ch, Profile, Divisor>; ///< down by 3, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down3_q15 = basic_down3<q15, Ch, Profile, Divisor>; ///< down by 3, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down3_q31 = basic_down3<q31, Ch, Profile, Divisor>; ///< down by 3, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down3_q4_27 = basic_down3<q4_27, Ch, Profile, Divisor>; ///< down by 3, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_up4 = basic_rational<S, Ch, ratio_t<4, 1>, Profile, Divisor>; ///< up by 4
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up4 = basic_up4<float, Ch, Profile, Divisor>; ///< up by 4, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up4_f64 = basic_up4<double, Ch, Profile, Divisor>; ///< up by 4, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up4_q15 = basic_up4<q15, Ch, Profile, Divisor>; ///< up by 4, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up4_q31 = basic_up4<q31, Ch, Profile, Divisor>; ///< up by 4, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up4_q4_27 = basic_up4<q4_27, Ch, Profile, Divisor>; ///< up by 4, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_down4 = basic_rational<S, Ch, ratio_t<1, 4>, Profile, Divisor>; ///< down by 4
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down4 = basic_down4<float, Ch, Profile, Divisor>; ///< down by 4, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down4_f64 = basic_down4<double, Ch, Profile, Divisor>; ///< down by 4, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down4_q15 = basic_down4<q15, Ch, Profile, Divisor>; ///< down by 4, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down4_q31 = basic_down4<q31, Ch, Profile, Divisor>; ///< down by 4, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down4_q4_27 = basic_down4<q4_27, Ch, Profile, Divisor>; ///< down by 4, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_up6 = basic_rational<S, Ch, ratio_t<6, 1>, Profile, Divisor>; ///< up by 6
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up6 = basic_up6<float, Ch, Profile, Divisor>; ///< up by 6, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up6_f64 = basic_up6<double, Ch, Profile, Divisor>; ///< up by 6, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up6_q15 = basic_up6<q15, Ch, Profile, Divisor>; ///< up by 6, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up6_q31 = basic_up6<q31, Ch, Profile, Divisor>; ///< up by 6, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up6_q4_27 = basic_up6<q4_27, Ch, Profile, Divisor>; ///< up by 6, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_down6 = basic_rational<S, Ch, ratio_t<1, 6>, Profile, Divisor>; ///< down by 6
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down6 = basic_down6<float, Ch, Profile, Divisor>; ///< down by 6, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down6_f64 = basic_down6<double, Ch, Profile, Divisor>; ///< down by 6, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down6_q15 = basic_down6<q15, Ch, Profile, Divisor>; ///< down by 6, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down6_q31 = basic_down6<q31, Ch, Profile, Divisor>; ///< down by 6, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down6_q4_27 = basic_down6<q4_27, Ch, Profile, Divisor>; ///< down by 6, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_up8 = basic_rational<S, Ch, ratio_t<8, 1>, Profile, Divisor>; ///< up by 8
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up8 = basic_up8<float, Ch, Profile, Divisor>; ///< up by 8, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up8_f64 = basic_up8<double, Ch, Profile, Divisor>; ///< up by 8, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up8_q15 = basic_up8<q15, Ch, Profile, Divisor>; ///< up by 8, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up8_q31 = basic_up8<q31, Ch, Profile, Divisor>; ///< up by 8, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using up8_q4_27 = basic_up8<q4_27, Ch, Profile, Divisor>; ///< up by 8, in Q4.27
+
+        template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using basic_down8 = basic_rational<S, Ch, ratio_t<1, 8>, Profile, Divisor>; ///< down by 8
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down8 = basic_down8<float, Ch, Profile, Divisor>; ///< down by 8, in float
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down8_f64 = basic_down8<double, Ch, Profile, Divisor>; ///< down by 8, in double
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down8_q15 = basic_down8<q15, Ch, Profile, Divisor>; ///< down by 8, in Q15
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down8_q31 = basic_down8<q31, Ch, Profile, Divisor>; ///< down by 8, in Q31
+        template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
+        using down8_q4_27 = basic_down8<q4_27, Ch, Profile, Divisor>; ///< down by 8, in Q4.27
 
         template <typename S, std::size_t Ch, typename Ratio, typename Design>
         struct is_stage<basic_resample<S, Ch, Ratio, Design>> : std::true_type {};

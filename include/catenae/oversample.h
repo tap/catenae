@@ -6,8 +6,8 @@
 /// |------------|------------------------------------------------------------------------------|
 /// | Ports      | the stage's `port<S, Ch>`, in and out                                        |
 /// | Stage      | 1:1 and frame-synchronous, one port in and out, in a resample format          |
-/// | Factor     | 2: `up2<Ch>`, the stage, `down2<Ch>`; 4: `up2<Ch>`, `up2<Ch, 2>`, the stage, |
-/// |            | `down2<Ch, 2>`, `down2<Ch>`: the inner pair relaxed at design divisor 2      |
+/// | Factor     | 2: `up2<Ch>`, the stage, `down2<Ch>`; 4: `up2<Ch>`, `up2<Ch, economy, 2>`,  |
+/// |            | the stage, `down2<Ch, economy, 2>`, `down2<Ch>`: the inner pair at divisor 2 |
 /// | Delay      | the fewest frames at an inner rate that make the latency whole, from the parts' |
 /// |            | exact latencies (the stage's taken as 0 when it has none): none at 2 times    |
 /// |            | around a stage whose latency is even, one frame at the doubled rate at 4 times |
@@ -82,10 +82,10 @@ namespace catenae {
                 static constexpr std::size_t k_ch = port_t::channels;
                 static_assert(port_t::arrangement == layout::interleaved, "catenae: oversample is interleaved");
 
-                using up_outer   = basic_up2<s_t, k_ch, 1>;
-                using up_inner   = basic_up2<s_t, k_ch, 2>;
-                using down_inner = basic_down2<s_t, k_ch, 2>;
-                using down_outer = basic_down2<s_t, k_ch, 1>;
+                using up_outer   = basic_up2<s_t, k_ch, economy, 1>;
+                using up_inner   = basic_up2<s_t, k_ch, economy, 2>;
+                using down_inner = basic_down2<s_t, k_ch, economy, 2>;
+                using down_outer = basic_down2<s_t, k_ch, economy, 1>;
 
                 /// Part P's exact latency in base-rate frames, P writing at `rate` times the base.
                 template <typename P>

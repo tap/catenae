@@ -43,8 +43,9 @@ namespace {
 
     // ANCHOR: bare
     // The same parts without oversample: the inner pair relaxed, and half a frame short of whole.
-    constexpr auto bare = catenae::up2<2>{} | catenae::up2<2, 2>{} | catenae::map<2, soft_clip>{soft_clip{4.0f}}
-                          | catenae::down2<2, 2>{} | catenae::down2<2>{};
+    constexpr auto bare = catenae::up2<2>{} | catenae::up2<2, catenae::economy, 2>{}
+                          | catenae::map<2, soft_clip>{soft_clip{4.0f}} | catenae::down2<2, catenae::economy, 2>{}
+                          | catenae::down2<2>{};
     static_assert(std::remove_cv_t<decltype(bare)>::exact_latency == (catenae::ratio{47, 2}));
     // ANCHOR_END: bare
 

@@ -331,16 +331,17 @@ namespace catenae {
         return 0;
     }
 
-    /// Every distinct design the profiles pin, with the profiles and divisors that use it, ordered
-    /// by attenuation, band and length.
-    std::vector<key> library_keys() {
-        struct use {
-            std::size_t                                                band;
-            std::size_t                                                m;
-            unsigned                                                   a;
-            std::vector<std::pair<std::string, std::vector<unsigned>>> by;
-        };
-        std::vector<use> uses;
+    /// One distinct design and who pins it: each profile's name with its design divisors.
+    struct design_use {
+        std::size_t                                                band;
+        std::size_t                                                m;
+        unsigned                                                   a;
+        std::vector<std::pair<std::string, std::vector<unsigned>>> by;
+    };
+
+    /// Every distinct design the profiles pin, in the order the profiles and their rows name them.
+    std::vector<design_use> design_uses() {
+        std::vector<design_use> uses;
         for (const profile_ref& p : k_profiles) {
             for (const catenae::detail::rational_pin_row& row : p.pins->rows) {
                 for (std::size_t b = 0; b < catenae::detail::k_rational_bands.size(); ++b) {
@@ -348,7 +349,7 @@ namespace catenae {
                     const std::size_t m    = row.taps_per_branch[b];
                     const unsigned    a    = p.pins->attenuation_db;
                     auto              u    = std::find_if(uses.begin(), uses.end(),
-                                                          [&](const use& x) { return x.band == band && x.m == m && x.a == a; });
+                                                          [&](const design_use& x) { return x.band == band && x.m == m && x.a == a; });
                     if (u == uses.end()) {
                         uses.push_back({band, m, a, {}});
                         u = uses.end() - 1;
@@ -360,23 +361,34 @@ namespace catenae {
                 }
             }
         }
-        std::sort(uses.begin(), uses.end(), [](const use& x, const use& y) {
+        return uses;
+    }
+
+    /// The comment a design's table carries: what it is and who pins it at which divisors.
+    std::string described(const design_use& u) {
+        std::string why = "The " + std::to_string(u.band) + "-band design for " + std::to_string(u.a)
+                          + " dB, m = " + std::to_string(u.m) + ": ";
+        std::size_t count = 0;
+        for (std::size_t i = 0; i < u.by.size(); ++i) {
+            why += (i == 0 ? "" : "; ") + u.by[i].first + " at ";
+            for (std::size_t j = 0; j < u.by[i].second.size(); ++j) {
+                why += (j == 0 ? "" : ", ") + std::to_string(u.by[i].second[j]);
+                ++count;
+            }
+        }
+        return why + (count == 1 ? " (its design divisor)" : " (their design divisors)");
+    }
+
+    /// Every distinct design the profiles pin, with the profiles and divisors that use it, ordered
+    /// by attenuation, band and length.
+    std::vector<key> library_keys() {
+        std::vector<design_use> uses = design_uses();
+        std::sort(uses.begin(), uses.end(), [](const design_use& x, const design_use& y) {
             return x.a != y.a ? x.a < y.a : (x.band != y.band ? x.band < y.band : x.m > y.m);
         });
         std::vector<key> keys;
-        for (const use& u : uses) {
-            std::string why = "The " + std::to_string(u.band) + "-band design for " + std::to_string(u.a)
-                              + " dB, m = " + std::to_string(u.m) + ": ";
-            std::size_t count = 0;
-            for (std::size_t i = 0; i < u.by.size(); ++i) {
-                why += (i == 0 ? "" : "; ") + u.by[i].first + " at ";
-                for (std::size_t j = 0; j < u.by[i].second.size(); ++j) {
-                    why += (j == 0 ? "" : ", ") + std::to_string(u.by[i].second[j]);
-                    ++count;
-                }
-            }
-            why += count == 1 ? " (its design divisor)" : " (their design divisors)";
-            keys.push_back({u.band, u.m, u.a, why});
+        for (const design_use& u : uses) {
+            keys.push_back({u.band, u.m, u.a, described(u)});
         }
         return keys;
     }

@@ -567,4 +567,40 @@ namespace {
         silent_after_the_tail<TypeParam, 1, r<1, 8>, short_design<8>>();
     }
 
+    template <typename S, std::size_t Ch, typename Ratio, typename Design>
+    void any_slack_is_the_same() {
+        using v                      = catenae::storage_t<S>;
+        using shipped                = catenae::basic_resample<S, Ch, Ratio, Design>;
+        using none                   = catenae::basic_resample<S, Ch, Ratio, Design, 0>;
+        using one                    = catenae::basic_resample<S, Ch, Ratio, Design, 1>;
+        using wide                   = catenae::basic_resample<S, Ch, Ratio, Design, 300>;
+        constexpr std::size_t frames = 700;
+        const std::vector<v>  x      = noise<S>(frames * Ch, 11u + Ratio::up + Ratio::down);
+        const std::vector<v>  want   = run_stage<shipped>(x, frames);
+        for (const std::size_t chunk : {std::size_t{1}, std::size_t{7}, std::size_t{64}, frames}) {
+            EXPECT_EQ(run_stage<none>(x, chunk), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 0, chunks of " << chunk;
+            EXPECT_EQ(run_stage<one>(x, chunk), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 1, chunks of " << chunk;
+            EXPECT_EQ(run_stage<wide>(x, chunk), want)
+                << Ratio::up << "/" << Ratio::down << ", slack 300, chunks of " << chunk;
+        }
+        // The slack is the state's only difference: 64 frames a line, every line of every channel.
+        constexpr std::size_t lines = Ratio::up == 1 ? Ratio::down : 1;
+        static_assert(sizeof(typename shipped::state) - sizeof(typename none::state) >= 64 * lines * Ch * sizeof(v),
+                      "the slack's frames are in the state");
+        static_assert(sizeof(typename shipped::state) - sizeof(typename none::state) < 64 * lines * Ch * sizeof(v) + 8,
+                      "and nothing else is");
+    }
+
+    // F14: SampleRateTap's 64 spare frames a line are the stage's Slack argument; any gives the
+    // same bits.
+    // Verifies CAT-RESAMPLE-005.
+    TYPED_TEST(resample_formats, AnySlackGivesTheSameBits) {
+        any_slack_is_the_same<TypeParam, 2, r<3, 1>, catenae::nyquist_at<catenae::economy, 3, 1>>();
+        any_slack_is_the_same<TypeParam, 2, r<1, 3>, catenae::nyquist_at<catenae::economy, 3, 1>>();
+        any_slack_is_the_same<TypeParam, 1, r<2, 3>, short_design<3>>();
+        any_slack_is_the_same<TypeParam, 3, r<8, 3>, short_design<8>>();
+    }
+
 } // namespace

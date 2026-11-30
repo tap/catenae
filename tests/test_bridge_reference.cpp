@@ -23,7 +23,7 @@ namespace {
     using catenae::ratio_t;
 
     /// The generator's bridge input: the first 480 frames of the shared stream.
-    constexpr std::size_t frames = 480;
+    constexpr std::size_t input_frames = 480;
 
     /// The stage from rest over the input in one call, then its tail of zeros in another: the run
     /// and SampleRateTap's flush (taps() zeros).
@@ -31,12 +31,13 @@ namespace {
     std::vector<catenae::storage_t<S>> flushed() {
         using stage              = catenae::basic_bridge<S, rr::channels, Ratio, Profile, Slack>;
         using v                  = catenae::storage_t<S>;
-        const std::vector<v>  in = rr::input<v>(frames);
+        const std::vector<v>  in = rr::input<v>(input_frames);
         const stage           s{};
         const auto            st = std::make_unique<typename stage::state>();
         catenae::no_workspace ws{};
         s.reset(*st);
-        std::vector<v> out((stage::outputs_from_rest(frames) + stage::max_outputs_for(s.tail_frames())) * rr::channels);
+        std::vector<v>    out((stage::outputs_from_rest(input_frames) + stage::max_outputs_for(s.tail_frames()))
+                              * rr::channels);
         const std::size_t ran =
             s.run(*st, ws, catenae::span<const v>(in.data(), in.size()), catenae::span<v>(out.data(), out.size()));
         const std::vector<v> zeros(s.tail_frames() * rr::channels, v{0});

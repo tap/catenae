@@ -106,7 +106,10 @@ namespace {
         ASSERT_EQ(got.size(), want.size());
         EXPECT_EQ(std::memcmp(got.data(), want.data(), got.size() * sizeof(double)), 0)
             << Ratio::up << "/" << Ratio::down << " in double";
-        const std::vector<float> xf(x.begin(), x.end());
+        std::vector<float> xf(x.size());
+        for (std::size_t i = 0; i < x.size(); ++i) {
+            xf[i] = static_cast<float>(x[i]);
+        }
         const std::vector<float> yf = run_stage<f32>(xf, 41);
         double                   e  = 0.0;
         for (std::size_t i = 0; i < yf.size(); ++i) {

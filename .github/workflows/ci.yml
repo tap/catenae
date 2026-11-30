@@ -136,7 +136,9 @@ jobs:
   sanitizers:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Both levels of every image under instrumentation: TSan took 20 minutes at C7's third part
+    # (run 46425466078) and ran out of 30 with bridge's two images (run 46481528185).
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

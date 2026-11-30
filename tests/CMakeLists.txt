@@ -214,6 +214,25 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_scipy.cpp)
 target_include_directories(catenae_tests_reference PRIVATE support fixtures)
 
+# The recursive converters (C7's third part): the half-bands, their cascades and the guard band
+# filter, their contracts and their references. An image of their own, as the references are.
+catenae_add_gtest_executable(catenae_tests_iir
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_guard_band.cpp
+        test_guard_band_reference.cpp
+        test_iir_chain_reference_balanced.cpp
+        test_iir_chain_reference_economy.cpp
+        test_iir_chain_reference_super_economy.cpp
+        test_iir_chain_reference_transparent.cpp
+        test_iir_halfband.cpp
+        test_iir_reference_near_linear.cpp
+        test_iir_reference_nonlinear.cpp
+        test_iir_scipy.cpp
+        test_iir_tables.cpp)
+target_include_directories(catenae_tests_iir PRIVATE support fixtures)
+
 # The asynchronous converter (C8): its banks and resampler against SampleRateTap's, in images of
 # their own, on every leg as the battery is. The two large banks' tables (1 MB in four formats)
 # are an image apart from the two small ones', so that each fits the M55's 2 MB of code.
@@ -267,6 +286,19 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_log_domain>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/log_domain_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_log_domain.cmake")
+    # The recursive designs: DspTap's closed forms over its libm-free math (carried) and its
+    # committed rows; beside them the numbers glibc computes (the delays, the windows, the tails),
+    # the Chebyshev II's practical tail by the library's own search (catenae/detail/recursive_tail.h).
+    add_executable(catenae_tablegen_iir "${PROJECT_SOURCE_DIR}/tools/tablegen/iir_tables.cpp")
+    target_link_libraries(catenae_tablegen_iir PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
+    # Its delays and deviations are glibc's x86-64 libm's last bits, where the header was written; on
+    # another processor the generator runs but is not compared.
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+    add_test(NAME tablegen.IirTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_iir>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
+    endif()
     # The asynchronous converter's banks (C8): the library's own make(), so the generator links the core.
     add_executable(catenae_tablegen_async_banks "${PROJECT_SOURCE_DIR}/tools/tablegen/async_bank_tables.cpp")
     target_link_libraries(catenae_tablegen_async_banks PRIVATE catenae::catenae catenae::trap_handler

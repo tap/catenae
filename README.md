@@ -23,7 +23,7 @@ or from a table in ROM checked as it compiles, in every format. A direct-form `f
 by its type and so of exact latency, runs a Kaiser-windowed low-pass, high-pass, band-pass or
 band-stop, or a checked table, in `float`, `double`, `q15`, `q31` and Q4.27; `fir_any` runs
 any table. `resample` changes the rate by a compile-time L/M of the form 2^a 3^b through a
-Nyquist design generated as a constant, `up2` and `down2` are its pinned half-bands, and
+Nyquist design generated as a constant, `up2` to `down8` name a profile's pins, and
 `oversample` runs a stage at two or four times the rate between them, its latency made a whole
 number of frames, so a dry path lines up with it by type. `compressor`, `limiter` and
 `expander` follow a level taken across the channels: a soft-knee compressor, a look-ahead

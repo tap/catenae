@@ -68,6 +68,21 @@ fixes the C ABI from its manifest (`capi/`: a section of rows per notebook, the 
 its reference `docs/contracts/c_abi.md`), puts an executed notebook beside each guide page with
 measured numbers (`notebooks/`, through the bridge `notebooks/catenae_py.py`, each page linking
 its own), and adds the pages on fixed point and on the FFT back ends with their examples.
+**C7** is under way, in five pull requests (its row in `PLAN.md` lists them and the
+maintainer's choices): the first gives `rational`'s FIR stages the four profiles, types in
+`profile.h` over SampleRateTap's pins (`detail/rational_pins.h`, which the table generator
+searches again), each design `nyquist_at<Profile, Band, Divisor>` and the stages
+`basic_rational` and `up2` to `down8` over them, with the history's slack a template argument
+(F14); they are checked against fingerprints of SampleRateTap's own stages
+(`tests/support/rational_fingerprints.h`, written by `tools/reference/srt_rational_fingerprints.cpp`,
+built out of tree) and against scipy (`tests/support/rational_vectors.h`, written by
+`tools/reference/make_rational_vectors.py`), in an image of their own on every leg
+(`catenae_tests_reference`), since with the battery they pass the M55's code and ITCM. The second
+gives `rational` its chains (`rational_chain.h`): `basic_rational_chain<S, Ch, Profile, Ratios...>`,
+each stage at its design divisor, the 25 named chains as families and the eight by intent,
+checked against SampleRateTap's chains by fingerprint and its scipy legs, and the coverage
+matrix's 92 rows within a family, carried as data (`tests/support/rational_matrix_rows.h`, by
+`tools/reference/carry_matrix_rows.py`) and pinned with catenae's own types.
 
 **C8**, the asynchronous converter, is under way beside C7, in three pull requests (its row in
 `PLAN.md` lists them and the maintainer's choices). The first gives it its banks
@@ -168,6 +183,7 @@ scripts/build_site.sh                                        # Doxygen + mdBook,
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
+python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -202,7 +218,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
 | Hexagon, under qemu-hexagon | CodeLinaro clang 19 | 17 | CMake, Release | both |
 | The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both |
-| The notebooks, re-executed in `notebooks/requirements.txt`'s environment | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
+| The notebooks, re-executed in `notebooks/requirements.txt`'s environment, and the scipy reference written again | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
 | The ratchet and the ceilings (`bench.yml`, six keys) | each key's | 17, 20, 23 (counts); 17 (sizes) | Release; MinSizeRel | boundary |
 
@@ -248,7 +264,8 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
 `tablegen.LogDomainTablesAreTheGeneratorsOutput`; the asynchronous converter's banks, `src/async_bank_*.cpp`,
 `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`scripts/` the checks and the harness; `guide/` the mdBook source and
+`tools/reference/` the generators of the converters' references (scipy's, and the out-of-tree
+one that fingerprints SampleRateTap's stages); `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and `@req` conventions),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI

@@ -195,6 +195,25 @@ target_compile_definitions(catenae_tests PRIVATE
     CATENAE_TEST_PROJECT_VERSION_MINOR=${PROJECT_VERSION_MINOR}
     CATENAE_TEST_PROJECT_VERSION_PATCH=${PROJECT_VERSION_PATCH})
 
+# The converters' references (C7): SampleRateTap's fingerprints and scipy's vectors, every stage
+# of each in every format they pin. An image of their own, on every leg as the battery is: with
+# the battery they pass the M55's 2 MB of code and 512 KB of ITCM, and Hexagon's 8 MB branch reach.
+catenae_add_gtest_executable(catenae_tests_reference
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_rational_reference_balanced.cpp
+        test_rational_reference_economy.cpp
+        test_rational_reference_super_economy.cpp
+        test_rational_chain_reference_balanced.cpp
+        test_rational_chain_reference_economy.cpp
+        test_rational_chain_reference_super_economy.cpp
+        test_rational_chain_reference_transparent.cpp
+        test_rational_matrix.cpp
+        test_rational_reference_transparent.cpp
+        test_rational_scipy.cpp)
+target_include_directories(catenae_tests_reference PRIVATE support fixtures)
+
 # The asynchronous converter (C8): its banks and resampler against SampleRateTap's, in images of
 # their own, on every leg as the battery is. The two large banks' tables (1 MB in four formats)
 # are an image apart from the two small ones', so that each fits the M55's 2 MB of code.
@@ -225,7 +244,8 @@ target_link_libraries(catenae_q31_traits PRIVATE catenae::catenae catenae_test_w
 # committed tables must be what it writes. Another libm may round the sine otherwise.
 if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_executable(catenae_tablegen "${PROJECT_SOURCE_DIR}/tools/tablegen/nyquist_tables.cpp")
-    target_link_libraries(catenae_tablegen PRIVATE catenae_test_warnings catenae_contraction)
+    # The pins are the library's (catenae/detail/rational_pins.h): the generator reads its headers.
+    target_link_libraries(catenae_tablegen PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
     add_test(NAME tablegen.TablesAreTheGeneratorsOutput
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen>
                      "-DLIBRARY=${PROJECT_SOURCE_DIR}/include/catenae/nyquist_tables.h"

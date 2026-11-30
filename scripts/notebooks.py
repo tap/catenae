@@ -46,18 +46,34 @@ def execute(nb):
 
 
 def text_of(cell) -> list[str]:
-    """A code cell's text outputs, line by line."""
+    """A code cell's text outputs, line by line. Consecutive stream outputs of one name are one text:
+    the kernel may send a print's text and its newline as two messages, which is no difference."""
     lines = []
+    stream, pending = None, ""
+
+    def end_stream():
+        nonlocal stream, pending
+        if stream is not None:
+            lines.extend(f"[{stream}] {line}" for line in pending.splitlines())
+        stream, pending = None, ""
+
     for output in cell.get("outputs", []):
         kind = output.get("output_type")
         if kind == "stream":
-            lines += [f"[{output.get('name')}] {line}" for line in output.get("text", "").splitlines()]
-        elif kind in ("execute_result", "display_data"):
+            if output.get("name") != stream:
+                end_stream()
+                stream = output.get("name")
+            text = output.get("text", "")
+            pending += "".join(text) if isinstance(text, list) else text
+            continue
+        end_stream()
+        if kind in ("execute_result", "display_data"):
             text = output.get("data", {}).get("text/plain")
             if text is not None and "image/png" not in output.get("data", {}):
                 lines += [f"[result] {line}" for line in "".join(text).splitlines()]
         elif kind == "error":
             lines += [f"[error] {output.get('ename')}: {output.get('evalue')}"]
+    end_stream()
     return lines
 
 

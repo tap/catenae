@@ -9,7 +9,7 @@ namespace cf {
 #ifdef CATENAE_CF_CONTROL
     using stage = catenae::resample<1, catenae::ratio_t<1, 3>, catenae::nyquist_design<3, 2, 70>>;
 #else
-    using stage = catenae::resample<1, catenae::ratio_t<1, 3>, catenae::half_band<1>>;
+    using stage = catenae::resample<1, catenae::ratio_t<1, 3>, catenae::nyquist_at<catenae::economy, 2>>;
 #endif
     static_assert(catenae::stage_traits<stage>::opted_in, "a stage");
 } // namespace cf

@@ -77,7 +77,12 @@ searches again), each design `nyquist_at<Profile, Band, Divisor>` and the stages
 (`tests/support/rational_fingerprints.h`, written by `tools/reference/srt_rational_fingerprints.cpp`,
 built out of tree) and against scipy (`tests/support/rational_vectors.h`, written by
 `tools/reference/make_rational_vectors.py`), in an image of their own on every leg
-(`catenae_tests_reference`), since with the battery they pass the M55's code and ITCM.
+(`catenae_tests_reference`), since with the battery they pass the M55's code and ITCM. The second
+gives `rational` its chains (`rational_chain.h`): `basic_rational_chain<S, Ch, Profile, Ratios...>`,
+each stage at its design divisor, the 25 named chains as families and the eight by intent,
+checked against SampleRateTap's chains by fingerprint and its scipy legs, and the coverage
+matrix's 92 rows within a family, carried as data (`tests/support/rational_matrix_rows.h`, by
+`tools/reference/carry_matrix_rows.py`) and pinned with catenae's own types.
 
 ## How to work here
 

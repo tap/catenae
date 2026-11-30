@@ -205,6 +205,11 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_reference_balanced.cpp
         test_rational_reference_economy.cpp
         test_rational_reference_super_economy.cpp
+        test_rational_chain_reference_balanced.cpp
+        test_rational_chain_reference_economy.cpp
+        test_rational_chain_reference_super_economy.cpp
+        test_rational_chain_reference_transparent.cpp
+        test_rational_matrix.cpp
         test_rational_reference_transparent.cpp
         test_rational_scipy.cpp)
 target_include_directories(catenae_tests_reference PRIVATE support fixtures)

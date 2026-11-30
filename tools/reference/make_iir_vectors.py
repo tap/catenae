@@ -34,13 +34,20 @@ for the guard band, seed 0x2E3D4C5B. The outputs are stored in double.
 with numpy, scipy and mpmath at notebooks/requirements.txt's pins.
 """
 import argparse
+import os
 import pathlib
 import re
 import sys
 
-import mpmath
-import numpy as np
-from scipy import signal
+# OpenBLAS, under numpy, picks its kernels by the processor, and scipy's Chebyshev II design
+# finds its roots through LAPACK, so its last bits followed the runner (SkylakeX's kernels and
+# Haswell's differ). The header is written over one kernel set that every x86-64 processor runs,
+# whatever this one is; numpy's own dispatch does not move it. Set before numpy loads OpenBLAS.
+os.environ["OPENBLAS_CORETYPE"] = "Prescott"
+
+import mpmath  # noqa: E402 (after the pin)
+import numpy as np  # noqa: E402
+from scipy import signal  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "support" / "iir_vectors.h"

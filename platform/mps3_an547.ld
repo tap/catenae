@@ -49,11 +49,12 @@ SECTIONS
         *libCMSISDSP.a:*(.rodata*)
     } > DDR
 
-    /* bridge's tables (catenae/bridge.h): a battery that runs every design in every format holds
-     * them all, more than ITCM holds beside the rest of its constants. In DDR beside CMSIS-DSP's;
-     * an image that runs one design in one format holds a few kilobytes of them. */
+    /* bridge's tables (catenae/bridge.h), its rows in each format and the designs in double they
+     * are made from (bridge_tables.h): a battery that runs every design in every format holds them
+     * all, more than ITCM holds beside the rest of its constants. In DDR beside CMSIS-DSP's; an
+     * image that runs one design in one format holds a few kilobytes of them. */
     .rodata_bridge : {
-        *(.rodata.*bridge_rows*)
+        *(.rodata.*bridge_rows* .rodata.*bridge_design*)
     } > DDR
 
     /* The asynchronous converter's banks (catenae/async_bank.h): 1 MB in four formats in the image

@@ -49,6 +49,9 @@
 /// float within its measured floor of double; and any slack gives the same bits as its 64.
 /// @req{CAT-BRIDGE-006} In each direction at every profile the stage is scipy's upfirdn over the
 /// design written from the published math, in float and double within their measured floors.
+/// @req{CAT-BRIDGE-007} At economy, in each direction, the stage agrees on every phase of its
+/// superblock with the asynchronous converter's resampler at the pinned rate M / L over the same
+/// prototype (SampleRateTap's cross-validation): within 3e-5 going down and 8e-5 going up.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_BRIDGE_H
 #define CATENAE_BRIDGE_H

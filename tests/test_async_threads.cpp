@@ -25,7 +25,7 @@ namespace {
       public:
         /// The frames of one pull, and the converter's count of underruns and resyncs after it.
         void take(const double* out, std::size_t got, std::size_t asked, std::uint32_t events) noexcept {
-            if (events != m_events || got < asked) { // frames were dropped or will be: the ramp jumps
+            if (events != m_events) { // a resync or an underrun in this pull: the ramp jumps
                 m_events = events;
                 m_since  = 0;
             }
@@ -37,6 +37,9 @@ namespace {
                 }
                 m_last = out[2 * i];
                 ++m_since;
+            }
+            if (got < asked) { // it fills again, and the frames after the next start fade in
+                m_since = 0;
             }
         }
         std::size_t torn() const noexcept { return m_torn; }
@@ -57,12 +60,14 @@ namespace {
     // rises by 1 + the estimate, never by less than a half or more than one and a half.
     TEST(async_threads, TwoThreadsMoveEveryFrameUntornAndInOrder) {
         using link = catenae::async_f64<2, 1024, 200, 64>;
-        const link                  j{};
-        auto                        st     = std::make_unique<link::state>();
-        constexpr std::size_t       frames = 2000000;
-        std::atomic<bool>           done{false};
-        std::atomic<bool>           produced{false};
-        std::atomic<std::size_t>    taken{0}; // the test's own: the frames the consumer has read
+        const link               j{};
+        auto                     st     = std::make_unique<link::state>();
+        constexpr std::size_t    frames = 2000000;
+        std::atomic<bool>        done{false};
+        std::atomic<bool>        produced{false};
+        std::atomic<std::size_t> taken{0}; // the test's own: the frames the consumer has read, and
+                                           // the frames it was short, so frames the converter
+                                           // dropped (a resync's, a start's) never stall the two
         std::thread                 producer([&] {
             std::array<double, 64 * 2> block{};
             std::size_t                next = 1;
@@ -92,14 +97,16 @@ namespace {
         });
         std::array<double, 128 * 2> out{};
         ramp_check                  check;
-        std::size_t                 real = 0;
+        std::size_t                 real   = 0;
+        std::size_t                 missed = 0;
         while (real < frames / 2) {
             const bool                  last_round = produced.load();
             const std::size_t           got        = j.pull(*st, catenae::span<double>(out));
             const catenae::async_report r          = j.report(*st);
             check.take(out.data(), got, 128, r.underruns + r.resyncs);
             real += got;
-            taken.store(real);
+            missed += 128 - got;
+            taken.store(real + missed);
             if (last_round && got == 0) {
                 break; // the producer is done and the ring dry
             }

@@ -220,13 +220,15 @@ namespace catenae {
             static constexpr bool        has_exact_latency = false; ///< a recursion delays each frequency its own way
             static constexpr bool        rests_at_zero     = true;  ///< joints, latch and ring silent, at the start
 
-            /// Everything one instance remembers, channel after channel in each array.
+            /// Everything one instance remembers, channel after channel in each array; an array a
+            /// stage does not use holds one unused value, since a zero-length one is not plain storage on
+            /// every standard library.
             struct state {
-                std::array<joint, Ch * k_joints>                joints; ///< the paths' joints
-                std::array<value_type, k_is_decimator ? Ch : 0> latch;  ///< x[2k - 1], decimating
-                std::array<value_type, Ch * k_delay>            ring;   ///< near-linear: path 0's delay
-                std::uint32_t                                   at;     ///< the ring's oldest entry
-                std::uint32_t                                   dphase; ///< inputs since the last output
+                std::array<joint, Ch * k_joints>                        joints; ///< the paths' joints
+                std::array<value_type, k_is_decimator ? Ch : 1>         latch;  ///< x[2k - 1], decimating
+                std::array<value_type, k_delay == 0 ? 1 : Ch * k_delay> ring;   ///< near-linear: path 0's delay
+                std::uint32_t                                           at;     ///< the ring's oldest entry
+                std::uint32_t                                           dphase; ///< inputs since the last output
             };
             using workspace = no_workspace; ///< nothing
 
@@ -464,7 +466,11 @@ namespace catenae {
 
             /// log2 of a cascade's factor: 1 to 4 for 2 to 16, else 0.
             constexpr std::size_t iir_cascade_stages(std::size_t factor) noexcept {
-                return factor == 2 ? 1 : (factor == 4 ? 2 : (factor == 8 ? 3 : (factor == 16 ? 4 : 0)));
+                return factor == 2    ? std::size_t{1}
+                       : factor == 4  ? std::size_t{2}
+                       : factor == 8  ? std::size_t{3}
+                       : factor == 16 ? std::size_t{4}
+                                      : std::size_t{0};
             }
 
             template <typename S, std::size_t Ch, std::size_t Factor, typename Profile, iir_phase Phase, bool Up,

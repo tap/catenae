@@ -267,10 +267,14 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # the Chebyshev II's practical tail by the library's own search (catenae/detail/recursive_tail.h).
     add_executable(catenae_tablegen_iir "${PROJECT_SOURCE_DIR}/tools/tablegen/iir_tables.cpp")
     target_link_libraries(catenae_tablegen_iir PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
+    # Its delays and deviations are glibc's x86-64 libm's last bits, where the header was written; on
+    # another processor the generator runs but is not compared.
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     add_test(NAME tablegen.IirTablesAreTheGeneratorsOutput
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_iir>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
+    endif()
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

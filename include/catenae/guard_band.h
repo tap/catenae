@@ -266,9 +266,9 @@ namespace catenae {
 
             /// Everything one instance remembers: the cascade's histories, or the FIR's lines.
             struct state {
-                std::array<history_type, Ch * form_shape::k_per> z;    ///< nonlinear: per channel
-                std::array<value_type, Ch * k_cap>               line; ///< linear: per channel, planar
-                std::uint32_t                                    fill; ///< linear: frames past a line's first N - 1
+                std::array<history_type, k_linear ? 1 : Ch * form_shape::k_per> z;    ///< nonlinear: per channel
+                std::array<value_type, k_linear ? Ch * k_cap : 1>               line; ///< linear: per channel, planar
+                std::uint32_t fill; ///< linear: frames past a line's first N - 1
             };
             using workspace = no_workspace; ///< nothing
 

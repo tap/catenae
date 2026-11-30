@@ -330,7 +330,9 @@ namespace {
             const double         f = stop_edge + (0.5 - stop_edge) * static_cast<double>(g) / 16384.0;
             std::complex<double> h{};
             for (std::size_t t = 0; t < taps.size(); ++t) {
-                h += std::polar(static_cast<double>(taps[t]) / unity, -2.0 * k_pi * f * static_cast<double>(t));
+                // A tap times e^(-i 2 pi f t): std::polar's magnitude must not be negative (libc++).
+                const double a = -2.0 * k_pi * f * static_cast<double>(t);
+                h += (static_cast<double>(taps[t]) / unity) * std::complex<double>(std::cos(a), std::sin(a));
             }
             worst = std::max(worst, std::abs(h));
         }

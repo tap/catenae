@@ -12,7 +12,8 @@
 //   git -C DspTap worktree add ../dsptap-4b30a02 4b30a02
 //   g++-13 -std=c++20 -O2 -ffp-contract=off -I SampleRateTap/rational/include
 //          -I dsptap-4b30a02/include tools/reference/srt_rational_fingerprints.cpp -o fingerprints
-//   ./fingerprints > tests/support/rational_fingerprints.h
+//   ./fingerprints stages > tests/support/rational_fingerprints.h
+//   ./fingerprints chains > tests/support/rational_chain_fingerprints.h
 //
 // The input is tests/test_rational_reference.h's: two channels of 240 frames from xorshift32,
 // interleaved, at half of full scale; in double each value a multiple of 2^-24, so float holds it
@@ -24,14 +25,16 @@
 #include <type_traits>
 #include <vector>
 
+#include "tap/sr/rational/chain.h"
 #include "tap/sr/rational/stage.h"
 
 namespace {
 
     namespace rt = tap::sr::rational;
 
-    constexpr std::size_t k_frames   = 240;
-    constexpr std::size_t k_channels = 2;
+    constexpr std::size_t k_frames       = 240; // a stage's input
+    constexpr std::size_t k_chain_frames = 480; // a chain's
+    constexpr std::size_t k_channels     = 2;
 
     /// FNV-1a-64 over the output, one sample word per step (tests/test_fft.cpp's fold).
     template <typename S>
@@ -56,8 +59,8 @@ namespace {
     }
 
     template <typename S>
-    std::vector<S> input() {
-        std::vector<S> v(k_frames * k_channels);
+    std::vector<S> input(std::size_t frames) {
+        std::vector<S> v(frames * k_channels);
         std::uint32_t  s = 0x2545F491u;
         for (S& x : v) {
             const std::uint32_t r = next(s);
@@ -82,7 +85,7 @@ namespace {
     template <typename S, typename R>
     result run(const rt::profile& p) {
         rt::basic_stage<S, k_channels, R> stage(p);
-        const std::vector<S>              in = input<S>();
+        const std::vector<S>              in = input<S>(k_frames);
         std::vector<S>                    out(stage.outputs_for(k_frames) * k_channels);
         const std::size_t                 n = stage.process(in.data(), k_frames, out.data());
         return {fnv1a64(out.data(), n * k_channels), n};
@@ -121,9 +124,120 @@ namespace {
         row<rt::ratio3over8>(name, p);
     }
 
+    /// A chain from rest over k_chain_frames of the input in one call of process(), then its flush.
+    template <typename S, typename C>
+    result run_chain(const rt::profile& p) {
+        C                    chain(p);
+        const std::vector<S> in = input<S>(k_chain_frames);
+        std::vector<S>       out(chain.outputs_for(k_chain_frames) * k_channels);
+        const std::size_t    n = chain.process(in.data(), k_chain_frames, out.data());
+        out.resize((n + chain.flush_output_frames()) * k_channels);
+        const std::size_t f = chain.flush(out.data() + n * k_channels);
+        return {fnv1a64(out.data(), (n + f) * k_channels), n + f};
+    }
+
+    template <template <typename, std::size_t> class C>
+    void chain_row(const char* name, std::size_t profile_index, const rt::profile& p) {
+        const result d = run_chain<double, C<double, k_channels>>(p);
+        const result a = run_chain<std::int16_t, C<std::int16_t, k_channels>>(p);
+        const result b = run_chain<std::int32_t, C<std::int32_t, k_channels>>(p);
+        if (a.frames != d.frames || b.frames != d.frames) {
+            std::fprintf(stderr, "the formats wrote different counts\n");
+        }
+        std::printf("            {\"%s\", %zu, %zu, 0x%016llxu, 0x%016llxu, 0x%016llxu},\n", name, profile_index,
+                    d.frames, static_cast<unsigned long long>(d.hash), static_cast<unsigned long long>(a.hash),
+                    static_cast<unsigned long long>(b.hash));
+    }
+
+    void chain_rows(std::size_t profile_index, const rt::profile& p) {
+#define CATENAE_CHAIN_ROW(name) chain_row<rt::name>(#name, profile_index, p)
+        CATENAE_CHAIN_ROW(up2_ratio3over2);
+        CATENAE_CHAIN_ROW(up2_up2);
+        CATENAE_CHAIN_ROW(up2_up3);
+        CATENAE_CHAIN_ROW(up2_up4);
+        CATENAE_CHAIN_ROW(up3_up4);
+        CATENAE_CHAIN_ROW(up2_up6);
+        CATENAE_CHAIN_ROW(up2_up4_up2);
+        CATENAE_CHAIN_ROW(up2_up8);
+        CATENAE_CHAIN_ROW(up2_up3_up4);
+        CATENAE_CHAIN_ROW(up2_up4_up4);
+        CATENAE_CHAIN_ROW(up3_up4_up4);
+        CATENAE_CHAIN_ROW(up2_up6_up4);
+        CATENAE_CHAIN_ROW(up2_ratio4over3);
+        CATENAE_CHAIN_ROW(ratio3over4_down2);
+        CATENAE_CHAIN_ROW(down2_down2);
+        CATENAE_CHAIN_ROW(down3_down2);
+        CATENAE_CHAIN_ROW(down4_down2);
+        CATENAE_CHAIN_ROW(down4_down3);
+        CATENAE_CHAIN_ROW(down6_down2);
+        CATENAE_CHAIN_ROW(down2_down4_down2);
+        CATENAE_CHAIN_ROW(down8_down2);
+        CATENAE_CHAIN_ROW(down4_down3_down2);
+        CATENAE_CHAIN_ROW(down4_down4_down2);
+        CATENAE_CHAIN_ROW(down4_down4_down3);
+        CATENAE_CHAIN_ROW(down4_down6_down2);
+#undef CATENAE_CHAIN_ROW
+    }
+
+    /// tests/support/rational_chain_fingerprints.h.
+    void print_chains() {
+        std::printf("%s", R"(/// @file rational_chain_fingerprints.h
+/// @brief SampleRateTap's named chains, fingerprinted (tests/test_rational_chain_reference.h,
+/// CAT-RATIONAL-CHAIN-003).
+// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Generated by tools/reference/srt_rational_fingerprints.cpp chains, out of tree, against
+// SampleRateTap at 4496888 with DspTap at 4b30a02 (GCC 13, glibc 2.39, x86-64, contraction off);
+// never edited by hand. Each row is one of the 25 named chains at a profile, run from rest over
+// 480 frames of the input the generator and the battery share in one call of process(), then
+// flushed: the frames it wrote and FNV-1a-64 of them in double, Q15 and Q31, one sample word per
+// step. Its flush is the zero-padded stream's prefix (DspTap's chain.h).
+#ifndef CATENAE_TESTS_SUPPORT_RATIONAL_CHAIN_FINGERPRINTS_H
+#define CATENAE_TESTS_SUPPORT_RATIONAL_CHAIN_FINGERPRINTS_H
+
+#include <cstddef>
+#include <cstdint>
+
+namespace catenae_test {
+    namespace rational_chain_fingerprints {
+
+        /// One chain's pins.
+        struct row {
+            const char*   name;    ///< the chain's name
+            std::size_t   profile; ///< 0 super_economy, 1 economy, 2 balanced, 3 transparent
+            std::size_t   frames;  ///< the frames process() and flush() wrote
+            std::uint64_t f64;     ///< FNV-1a-64 of its double output
+            std::uint64_t q15;     ///< of its Q15 output
+            std::uint64_t q31;     ///< of its Q31 output
+        };
+
+        /// The 25 chains at each profile in turn.
+        constexpr row rows[100] = {
+)");
+        chain_rows(0, rt::profile::super_economy());
+        chain_rows(1, rt::profile::economy());
+        chain_rows(2, rt::profile::balanced());
+        chain_rows(3, rt::profile::transparent());
+        std::printf("%s", R"(        };
+
+    } // namespace rational_chain_fingerprints
+} // namespace catenae_test
+
+#endif // CATENAE_TESTS_SUPPORT_RATIONAL_CHAIN_FINGERPRINTS_H
+)");
+    }
+
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && std::strcmp(argv[1], "chains") == 0) {
+        print_chains();
+        return 0;
+    }
+    if (argc != 2 || std::strcmp(argv[1], "stages") != 0) {
+        std::fprintf(stderr, "usage: fingerprints stages | chains\n");
+        return 1;
+    }
     std::printf("%s", R"(/// @file rational_fingerprints.h
 /// @brief SampleRateTap's rational stages, fingerprinted (tests/test_rational_reference.h,
 /// CAT-RESAMPLE-005).

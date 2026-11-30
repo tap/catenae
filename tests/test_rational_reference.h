@@ -41,8 +41,8 @@ namespace catenae_test {
         /// of 2^-24 (float holds them exactly), Q31's the top 31 bits less 2^30, Q15's the top 15
         /// less 2^14.
         template <typename V>
-        std::vector<V> input() {
-            std::vector<V> v(frames * channels);
+        std::vector<V> input(std::size_t count = frames) {
+            std::vector<V> v(count * channels);
             std::uint32_t  s = 0x2545f491u;
             for (V& x : v) {
                 const std::uint32_t r = next(s);

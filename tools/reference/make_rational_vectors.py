@@ -5,7 +5,8 @@ C7 checks rational's stages against (PLAN.md section 10, C7; CAT-RESAMPLE-006).
 
 A port of SampleRateTap's scipy leg (rational/tools/reference/make_reference_vectors.py at
 4496888, NOTICE.md), the single stages of its M3 battery: for each of the sixteen ratios at
-economy and the pair by 2 at transparent, every one at design divisor 1, the expected output is
+economy and the pair by 2 at transparent, every one at design divisor 1, and its eight chains at
+economy, each stage at its design divisor, the expected output is
 scipy.signal.upfirdn(h, x, up=L, down=M) in float64 over the stage's rows, cast to float32. The
 design is written here from the published math, not read from either library: the Kaiser-windowed
 sinc of cutoff pi / B, its beta for A + 4 dB (Kaiser's formula), the centre exactly 1, every B-th
@@ -49,6 +50,25 @@ CASES = [  # name, L, M, profile
     ("ratio4over3", 4, 3, "economy"), ("ratio3over4", 3, 4, "economy"),
     ("ratio8over3", 8, 3, "economy"), ("ratio3over8", 3, 8, "economy"),
     ("up2_transparent", 2, 1, "transparent"), ("down2_transparent", 1, 2, "transparent"),
+]
+
+# economy's pins at the design divisors the chains run (detail/rational_pins.h): m by band.
+ECONOMY_AT = {1: {2: 10, 3: 10, 4: 10, 6: 10, 8: 10}, 2: {2: 5, 3: 4, 4: 4, 6: 5, 8: 5},
+              3: {2: 4, 3: 4, 4: 4, 6: 5, 8: 5}, 12: {2: 4, 3: 3, 4: 3, 6: 3, 8: 3}}
+
+# SampleRateTap's chain legs: the stages' upfirdn in sequence at economy, each stage at its design
+# divisor and its output cut to its streaming prefix before the next, which is what a chain feeds
+# forward, so the leg is independent of the chain's bookkeeping. The up chains run on the first 96
+# input frames.
+CHAINS = [  # name, input frames, [(L, M, design divisor), ...]
+    ("up2_up2", 96, [(2, 1, 1), (2, 1, 2)]),
+    ("down3_down2", 480, [(1, 3, 2), (1, 2, 1)]),
+    ("ratio3over4_down2", 480, [(3, 4, 2), (1, 2, 1)]),
+    ("up2_ratio4over3", 96, [(2, 1, 1), (4, 3, 2)]),
+    ("up3_up4_up4", 96, [(3, 1, 1), (4, 1, 3), (4, 1, 12)]),
+    ("down4_down4_down3", 480, [(1, 4, 12), (1, 4, 3), (1, 3, 1)]),
+    ("down4_down2", 480, [(1, 4, 2), (1, 2, 1)]),
+    ("up2_up4", 96, [(2, 1, 1), (4, 1, 2)]),
 ]
 
 N_IN = 480  # every M of the vocabulary divides it: whole superblocks
@@ -110,11 +130,14 @@ def streaming(n_in, L, M):
 
 def array(name, values, doc):
     lines = [f"        /// {doc}", f"        constexpr float {name}[{len(values)}] = {{"]
-    # clang-format's columns: each left-aligned at the widest entry of its column.
+    # clang-format's columns: the fewest lines, then the fewest columns that make them, each column
+    # left-aligned at its widest entry.
     words = [f"{float(v):.8e}f," for v in values]
-    widths = [max(len(w) for w in words[j::PER_LINE]) for j in range(PER_LINE)]
-    for i in range(0, len(words), PER_LINE):
-        row = words[i:i + PER_LINE]
+    rows = -(-len(words) // PER_LINE)
+    per = min(c for c in range(1, PER_LINE + 1) if -(-len(words) // c) == rows)
+    widths = [max(len(w) for w in words[j::per]) for j in range(per)]
+    for i in range(0, len(words), per):
+        row = words[i:i + per]
         cells = [w.ljust(widths[j] + 1) for j, w in enumerate(row[:-1])] + [row[-1]]
         lines.append("            " + "".join(cells))
     lines.append("        };")
@@ -144,6 +167,14 @@ def render():
         y = signal.upfirdn(h, x.astype(np.float64), up=L, down=M)[: streaming(N_IN, L, M)]
         out.append("")
         out += array(name, y.astype(np.float32), f"{L}/{M} at {prof}, design divisor 1.")
+    for name, n_in, stages in CHAINS:
+        y = x[:n_in].astype(np.float64)
+        for L, M, d in stages:
+            h = stage_rows(L, M, ECONOMY_AT[d][max(L, M)], kaiser_beta(ATTEN["economy"] + BETA_OFFSET_DB))
+            y = signal.upfirdn(h, y, up=L, down=M)[: streaming(len(y), L, M)]
+        out.append("")
+        out += array(f"chain_{name}", y.astype(np.float32),
+                     f"{name} at economy over the first {n_in} input frames.")
     out += [
         "",
         "    } // namespace rational_vectors",

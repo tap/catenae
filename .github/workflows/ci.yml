@@ -42,7 +42,6 @@ jobs:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
     # At C7's third part MSVC took up to 55 minutes and macOS, its three standards in turn, up to
-    # At C7's third part MSVC took up to 55 minutes and macOS, its three standards in turn, up to
     # 60 (runs 46425466078 and 46465157970); bridge's two images (C7's fourth part, the coverage
     # matrix's 360 chains in five formats) add some five CPU-minutes to each of a job's builds,
     # four on Windows and twelve on macOS.

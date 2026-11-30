@@ -847,8 +847,8 @@ namespace catenae {
         template <std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1>
         using down8_q4_27 = basic_down8<q4_27, Ch, Profile, Divisor>; ///< down by 8, in Q4.27
 
-        template <typename S, std::size_t Ch, typename Ratio, typename Design>
-        struct is_stage<basic_resample<S, Ch, Ratio, Design>> : std::true_type {};
+        template <typename S, std::size_t Ch, typename Ratio, typename Design, std::size_t Slack>
+        struct is_stage<basic_resample<S, Ch, Ratio, Design, Slack>> : std::true_type {};
 
     } // namespace CATENAE_ABI
 } // namespace catenae

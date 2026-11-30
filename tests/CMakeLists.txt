@@ -279,6 +279,14 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
     endif()
+    # bridge's designs: SampleRateTap's prototype over DspTap's Kaiser designer, glibc's sine as
+    # the Nyquist designs'; the profiles' numbers are the library's (catenae/detail/bridge_pins.h).
+    add_executable(catenae_tablegen_bridge "${PROJECT_SOURCE_DIR}/tools/tablegen/bridge_tables.cpp")
+    target_link_libraries(catenae_tablegen_bridge PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.BridgeTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_bridge>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/bridge_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_bridge.cmake")
 endif()
 
 # What must not compile (tests/compile_fail) and what must and must not link (tests/link).

@@ -225,6 +225,7 @@ catenae_add_gtest_executable(catenae_tests_iir
         test_iir_chain_reference.cpp
         test_iir_halfband.cpp
         test_iir_reference.cpp
+        test_iir_scipy.cpp
         test_iir_tables.cpp)
 target_include_directories(catenae_tests_iir PRIVATE support fixtures)
 

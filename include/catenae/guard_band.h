@@ -48,6 +48,9 @@
 /// its measured floor of double; and their latency and tail are SampleRateTap's.
 /// @req{CAT-GUARD-BAND-004} The linear form's taps in each fixed format are symmetric and sum to
 /// the design's, rounded; Q15's attain the tier at 70 dB and its stated limit at 120 dB.
+/// @req{CAT-GUARD-BAND-005} At its six settings the Chebyshev II is scipy's own design and the FIR
+/// its row through scipy, float and double within their measured floors and Q15's own rows within
+/// theirs of the reference clamped to Q15; the Chebyshev II's latency holds scipy's group delay.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_GUARD_BAND_H
 #define CATENAE_GUARD_BAND_H

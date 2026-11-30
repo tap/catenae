@@ -49,8 +49,12 @@
 /// Q4.27 Q31's words, float within its measured floor of double; and their latency and tail are
 /// SampleRateTap's.
 /// @req{CAT-IIR-HALFBAND-005} Every cascade, both variants and directions, at every profile, is
-/// SampleRateTap's through a run and the chain's flush: double, Q15 and Q31 bit for bit, Q4.27
-/// Q31's words, float within its measured floor of double.
+/// SampleRateTap's through a run and DspTap's flush, a stage at a time: double, Q15 and Q31 bit for
+/// bit, Q4.27 Q31's words, float within its floor of double; its own flush, zero padding, gives the
+/// same frames but within the residue of a stage that cycles.
+/// @req{CAT-IIR-HALFBAND-006} Every stage of the battery is scipy's direct form of its transfer
+/// function, float and double within their measured floors, and its latency and deviation hold
+/// scipy's group delay at DC and at the passband edge.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_IIR_HALFBAND_H
 #define CATENAE_IIR_HALFBAND_H

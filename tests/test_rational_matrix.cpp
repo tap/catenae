@@ -56,7 +56,7 @@ namespace {
         return Tier120 ? m::rows[Row].tier120_stages : m::rows[Row].tier70_stages;
     }
 
-    /// Stage K of a row's chain at a tier as catenae's ratio, and its divisor: variable templates,
+    /// Stage K of a row's chain at a tier as catenae's ratio: variable templates,
     /// so a pack of K expands in a template argument list on every compiler (MSVC expands no pack
     /// inside a function call there).
     template <std::size_t Row, bool Tier120, std::size_t K>
@@ -64,18 +64,15 @@ namespace {
     template <std::size_t Row, bool Tier120, std::size_t K>
     constexpr std::uint32_t stage_down = stage_at<Row, Tier120>(K).down;
     template <std::size_t Row, bool Tier120, std::size_t K>
-    constexpr std::uint32_t stage_divisor = stage_at<Row, Tier120>(K).divisor;
-    template <std::size_t Row, bool Tier120, std::size_t K>
     using stage_ratio = ratio_t<stage_up<Row, Tier120, K>, stage_down<Row, Tier120, K>>;
 
-    /// A row's chain at a tier, built from its ratios in catenae's types; and the row's divisors.
+    /// A row's chain at a tier, built from its ratios in catenae's types.
     template <std::size_t Row, bool Tier120, typename Profile, typename Index>
     struct row_chain;
     template <std::size_t Row, bool Tier120, typename Profile, std::size_t... K>
     struct row_chain<Row, Tier120, Profile, std::index_sequence<K...>> {
         using rates = catenae::detail::rational_chain_rates<stage_ratio<Row, Tier120, K>...>;
         using type  = catenae::basic_rational_chain<double, 1, Profile, stage_ratio<Row, Tier120, K>...>;
-        static constexpr std::array<std::uint32_t, sizeof...(K)> divisors = {{stage_divisor<Row, Tier120, K>...}};
     };
     template <std::size_t Row, bool Tier120, typename Profile>
     using row_chain_at = row_chain<Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>()>>;

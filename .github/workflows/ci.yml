@@ -41,7 +41,9 @@ jobs:
   hosted:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    # At C7's third part MSVC took up to 55 minutes and macOS, its three standards in turn, up to
+    # 60 (runs 46425466078 and 46465157970), and the converters' images grow with each part.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

@@ -25,12 +25,12 @@ namespace catenae_c_types {
         inline constexpr example::soft_clip k_clip{4.0f};
 
         /// The example's bare chain: the soft clip between the four half-bands, no oversample.
-        inline constexpr auto bare = catenae::up2<2>{} | catenae::up2<2, 2>{}
-                                     | catenae::map<2, example::soft_clip>{k_clip} | catenae::down2<2, 2>{}
-                                     | catenae::down2<2>{};
+        inline constexpr auto bare = catenae::up2<2>{} | catenae::up2<2, catenae::economy, 2>{}
+                                     | catenae::map<2, example::soft_clip>{k_clip}
+                                     | catenae::down2<2, catenae::economy, 2>{} | catenae::down2<2>{};
         /// The same with the clip taken out: the half-bands alone.
-        inline constexpr auto half_bands =
-            catenae::up2<2>{} | catenae::up2<2, 2>{} | catenae::down2<2, 2>{} | catenae::down2<2>{};
+        inline constexpr auto half_bands = catenae::up2<2>{} | catenae::up2<2, catenae::economy, 2>{}
+                                           | catenae::down2<2, catenae::economy, 2>{} | catenae::down2<2>{};
         /// The example's wet and dry paths, aligned by parallel and mixed half and half.
         inline constexpr auto wet_and_dry =
             catenae::parallel<example::overdrive_t, catenae::gain<2>>(example::overdrive, catenae::gain<2>{1.0f, 0})
@@ -78,8 +78,8 @@ namespace catenae_c_types {
 
     /// The inner half-band up, at twice the base rate.
     struct up2_inner {
-        using type = std::remove_cv_t<decltype(catenae::chain(catenae::up2<1, 2>{}))>;
-        static type shipped() noexcept { return catenae::chain(catenae::up2<1, 2>{}); }
+        using type = std::remove_cv_t<decltype(catenae::chain(catenae::up2<1, catenae::economy, 2>{}))>;
+        static type shipped() noexcept { return catenae::chain(catenae::up2<1, catenae::economy, 2>{}); }
     };
 
 } // namespace catenae_c_types

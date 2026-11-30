@@ -60,7 +60,8 @@ int main() {
     const std::size_t pull = catenae_probe::high_water([&out] { catenae_probe::probe_pull(out); });
     std::printf("CATENAE_STACK push %lu\n", static_cast<unsigned long>(push));
     std::printf("CATENAE_STACK pull %lu\n", static_cast<unsigned long>(pull));
-    std::printf("CATENAE_SIZEOF state %lu\n", static_cast<unsigned long>(sizeof(catenae_probe::link_t::state)));
+    const std::size_t state = sizeof(catenae_probe::link_t::state);
+    std::printf("CATENAE_SIZEOF state %lu\n", static_cast<unsigned long>(state));
     const bool ok = push < catenae_probe::paint_bytes && pull < catenae_probe::paint_bytes;
     std::printf("CATENAE_PROBE_DONE ok=%d\n", ok ? 1 : 0);
 #else

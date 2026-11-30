@@ -209,6 +209,7 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_chain_reference_economy.cpp
         test_rational_chain_reference_super_economy.cpp
         test_rational_chain_reference_transparent.cpp
+        test_guard_band_reference.cpp
         test_iir_chain_reference.cpp
         test_iir_reference.cpp
         test_iir_tables.cpp

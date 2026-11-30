@@ -205,7 +205,7 @@ namespace catenae_tablegen {
             if (!(x > 0.0)) {
                 return 0.0;
             }
-            if (x == std::numeric_limits<double>::infinity()) {
+            if (!(x < std::numeric_limits<double>::infinity())) { // x > 0 here, so: x is +infinity
                 return x;
             }
             // Normalize: x = m 4^j with m in [1/4, 1), exactly. A subnormal x is
@@ -402,7 +402,7 @@ namespace catenae_tablegen {
             if (!(x > 0.0)) {
                 return -std::numeric_limits<double>::infinity();
             }
-            if (x == std::numeric_limits<double>::infinity()) {
+            if (!(x < std::numeric_limits<double>::infinity())) { // x > 0 here, so: x is +infinity
                 return x;
             }
             int lift = 0;

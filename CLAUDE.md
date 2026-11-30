@@ -76,7 +76,8 @@ searches again), each design `nyquist_at<Profile, Band, Divisor>` and the stages
 (F14); they are checked against fingerprints of SampleRateTap's own stages
 (`tests/support/rational_fingerprints.h`, written by `tools/reference/srt_rational_fingerprints.cpp`,
 built out of tree) and against scipy (`tests/support/rational_vectors.h`, written by
-`tools/reference/make_rational_vectors.py`).
+`tools/reference/make_rational_vectors.py`), in an image of their own on every leg
+(`catenae_tests_reference`), since with the battery they pass the M55's code and ITCM.
 
 ## How to work here
 

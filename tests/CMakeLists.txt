@@ -150,11 +150,6 @@ catenae_add_gtest_executable(catenae_tests
         test_port.cpp
         test_ppm.cpp
         test_ratio.cpp
-        test_rational_reference_balanced.cpp
-        test_rational_reference_economy.cpp
-        test_rational_reference_super_economy.cpp
-        test_rational_reference_transparent.cpp
-        test_rational_scipy.cpp
         test_resample.cpp
         test_sample_format.cpp
         test_sample_traits.cpp
@@ -199,6 +194,20 @@ target_compile_definitions(catenae_tests PRIVATE
     CATENAE_TEST_PROJECT_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
     CATENAE_TEST_PROJECT_VERSION_MINOR=${PROJECT_VERSION_MINOR}
     CATENAE_TEST_PROJECT_VERSION_PATCH=${PROJECT_VERSION_PATCH})
+
+# The converters' references (C7): SampleRateTap's fingerprints and scipy's vectors, every stage
+# of each in every format they pin. An image of their own, on every leg as the battery is: with
+# the battery they pass the M55's 2 MB of code and 512 KB of ITCM, and Hexagon's 8 MB branch reach.
+catenae_add_gtest_executable(catenae_tests_reference
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_rational_reference_balanced.cpp
+        test_rational_reference_economy.cpp
+        test_rational_reference_super_economy.cpp
+        test_rational_reference_transparent.cpp
+        test_rational_scipy.cpp)
+target_include_directories(catenae_tests_reference PRIVATE support fixtures)
 
 # Every stage a template on its sample format, its contract (not its arithmetic) instantiated
 # for q31 (D47): an object built on every leg.

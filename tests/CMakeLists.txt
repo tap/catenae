@@ -241,6 +241,7 @@ catenae_add_gtest_executable(catenae_tests_bridge
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
+        test_bridge.cpp
         test_bridge_chain_reference_economy.cpp
         test_bridge_chain_reference_super_economy.cpp
         test_bridge_matrix.cpp

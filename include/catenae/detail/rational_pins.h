@@ -104,7 +104,7 @@ namespace catenae {
             /// The pinned m of a band at the divisor 147/160, or 0 when the band is not one.
             constexpr std::size_t rational_bridge_rate_m(const rational_profile_pins& p, std::size_t band) noexcept {
                 const std::size_t index = rational_band_index(band);
-                return index == k_rational_bands.size() ? 0 : p.bridge_rate[index];
+                return index == k_rational_bands.size() ? std::size_t{0} : std::size_t{p.bridge_rate[index]};
             }
 
             /// The pinned m of a band at a design divisor, or 0 when the profile pins none there.

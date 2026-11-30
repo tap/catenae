@@ -1,0 +1,525 @@
+/// @file catenae_c_definitions.h
+/// @brief The C ABI's definitions (PLAN.md section 7.5): what each kind of manifest row exports,
+/// for the files that define a notebook's section.
+// Copyright 2026 Timothy Place and the catenae contributors
+//
+// A notebook's file (capi/<notebook>.cpp) describes each entry of its section in namespace
+// catenae_c_types, as a struct named for the entry:
+//
+//   using type = ...;                      the chain or junction
+//   static type shipped() noexcept;        its configuration as the library ships it
+//   static catenae::expected<type, catenae::status> <maker>(parameters...) noexcept;     (M rows)
+//   static constexpr catenae_c_design_layout <maker>_layout() noexcept;                  (D rows)
+//   static catenae::expected<type, catenae::status> <maker>(void* table, std::size_t table_size,
+//       void* scratch, std::size_t scratch_size, parameters...) noexcept;                (D rows)
+//   static void set_<parameter>(type&, value) noexcept;                                 (P rows)
+//   static void <reader>(const type&, const catenae::state_of<type>&, value*) noexcept;  (R rows)
+//
+// then expands its section with the CATENAE_C_DEFINE_ macros below. Each check is a status, and
+// the library's own checks then hold, so its handler is never reached from C.
+#ifndef CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
+#define CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
+
+#include <cstddef>
+#include <cstdint>
+#include <new>
+#include <type_traits>
+
+#include "catenae/chain.h"
+#include "catenae/expected.h"
+#include "catenae/span.h"
+#include "catenae_c.h"
+
+namespace catenae_c_detail {
+
+    // catenae::status is the C ABI's first four codes.
+    static_assert(static_cast<int>(catenae::status::invalid_argument) == CATENAE_C_INVALID_ARGUMENT
+                      && static_cast<int>(catenae::status::out_of_range) == CATENAE_C_OUT_OF_RANGE
+                      && static_cast<int>(catenae::status::unsupported) == CATENAE_C_UNSUPPORTED
+                      && static_cast<int>(catenae::status::size_mismatch) == CATENAE_C_WRONG_SIZE,
+                  "catenae_c: the first four codes are catenae::status's");
+
+    /// The C type of a port's values: a wire format's bytes are uint8_t in C.
+    template <typename V>
+    struct c_value {
+        using type = V;
+    };
+    template <>
+    struct c_value<std::byte> {
+        using type = std::uint8_t;
+    };
+    template <typename V>
+    using c_value_t = typename c_value<V>::type;
+
+    template <typename T>
+    bool aligned(const void* p) noexcept {
+        return reinterpret_cast<std::uintptr_t>(p) % alignof(T) == 0; // an address's alignment (DEV-016)
+    }
+
+    /// Storage of at least sizeof(T), aligned for it.
+    inline catenae_c_status storage_for(const void* p, std::size_t size, std::size_t need,
+                                        std::size_t alignment) noexcept {
+        if (p == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        if (size < need) {
+            return CATENAE_C_WRONG_SIZE;
+        }
+        if (reinterpret_cast<std::uintptr_t>(p) % alignment != 0) { // DEV-016
+            return CATENAE_C_MISALIGNED;
+        }
+        return CATENAE_C_OK;
+    }
+
+    /// A configuration the caller holds: one made in its storage by configuration_copy or a
+    /// maker, passed with the exact size this target gives it.
+    template <typename T>
+    catenae_c_status configuration(const void* p, std::size_t size, const T*& out) noexcept {
+        if (p == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        if (size != sizeof(T)) {
+            return CATENAE_C_WRONG_SIZE;
+        }
+        if (!aligned<T>(p)) {
+            return CATENAE_C_MISALIGNED;
+        }
+        out = std::launder(static_cast<const T*>(p));
+        return CATENAE_C_OK;
+    }
+    template <typename T>
+    catenae_c_status configuration(void* p, std::size_t size, T*& out) noexcept {
+        const T*               c = nullptr;
+        const catenae_c_status r = configuration(static_cast<const void*>(p), size, c);
+        out                      = r == CATENAE_C_OK ? std::launder(static_cast<T*>(p)) : nullptr;
+        return r;
+    }
+
+    /// A state or workspace in the caller's storage: at least its size, aligned for it.
+    template <typename T>
+    catenae_c_status storage(void* p, std::size_t size, T*& out) noexcept {
+        const catenae_c_status r = storage_for(p, size, sizeof(T), alignof(T));
+        out                      = r == CATENAE_C_OK ? static_cast<T*>(p) : nullptr;
+        return r;
+    }
+    template <typename T>
+    catenae_c_status storage(const void* p, std::size_t size, const T*& out) noexcept {
+        const catenae_c_status r = storage_for(p, size, sizeof(T), alignof(T));
+        out                      = r == CATENAE_C_OK ? static_cast<const T*>(p) : nullptr;
+        return r;
+    }
+
+    /// A made configuration constructed in the caller's storage, or the reason it was not made.
+    template <typename T>
+    catenae_c_status emplace(void* dst, std::size_t size, const catenae::expected<T, catenae::status>& made) noexcept {
+        const catenae_c_status r = storage_for(dst, size, sizeof(T), alignof(T));
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if (!made) {
+            return static_cast<catenae_c_status>(made.error());
+        }
+        ::new (dst) T(*made);
+        return CATENAE_C_OK;
+    }
+
+    // Chains.
+
+    template <typename E>
+    void chain_layout(catenae_c_layout* layout) noexcept {
+        using T = typename E::type;
+        if (layout != nullptr) {
+            *layout = catenae_c_layout{sizeof(T),
+                                       alignof(T),
+                                       sizeof(catenae::state_of<T>),
+                                       alignof(catenae::state_of<T>),
+                                       sizeof(catenae::workspace_of<T>),
+                                       alignof(catenae::workspace_of<T>),
+                                       0,
+                                       0};
+        }
+    }
+
+    template <typename E>
+    catenae_c_status configuration_copy(void* dst, std::size_t size) noexcept {
+        using T                  = typename E::type;
+        const catenae_c_status r = storage_for(dst, size, sizeof(T), alignof(T));
+        if (r == CATENAE_C_OK) {
+            ::new (dst) T(E::shipped());
+        }
+        return r;
+    }
+
+    template <typename E>
+    catenae_c_status chain_init(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                                std::size_t state_size) noexcept {
+        using T                  = typename E::type;
+        const T*              c  = nullptr;
+        catenae::state_of<T>* st = nullptr;
+        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            c->reset(*st);
+        }
+        return r;
+    }
+
+    template <typename E>
+    catenae_c_status outputs_for(const void* configuration_p, std::size_t configuration_size, const void* state_p,
+                                 std::size_t state_size, std::size_t frames, std::size_t* outputs) noexcept {
+        using T                        = typename E::type;
+        const T*                    c  = nullptr;
+        const catenae::state_of<T>* st = nullptr;
+        catenae_c_status            r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK && outputs == nullptr) {
+            r = CATENAE_C_NULL;
+        }
+        if (r == CATENAE_C_OK) {
+            *outputs = c->outputs_for(*st, frames);
+        }
+        return r;
+    }
+
+    template <typename E>
+    catenae_c_status process(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                             std::size_t state_size, void* workspace_p, std::size_t workspace_size, const void* in,
+                             std::size_t in_values, void* out, std::size_t out_values, std::size_t* written) noexcept {
+        using T                          = typename E::type;
+        using in_value                   = typename T::input_port::value_type;
+        using out_value                  = typename T::output_port::value_type;
+        constexpr std::size_t     in_ch  = T::input_port::values_per_frame;
+        constexpr std::size_t     out_ch = T::output_port::values_per_frame;
+        const T*                  c      = nullptr;
+        catenae::state_of<T>*     st     = nullptr;
+        catenae::workspace_of<T>* ws     = nullptr;
+        catenae_c_status          r      = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            r = storage(workspace_p, workspace_size, ws);
+        }
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if ((in == nullptr && in_values != 0) || (out == nullptr && out_values != 0) || written == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        if (in_values % in_ch != 0) {
+            return CATENAE_C_NOT_WHOLE_FRAMES;
+        }
+        if (out_values / out_ch < c->outputs_for(*st, in_values / in_ch)) {
+            return CATENAE_C_OUTPUT_TOO_SMALL;
+        }
+        const catenae::span<const in_value> in_view(static_cast<const in_value*>(in), in_values);
+        const catenae::span<out_value>      out_view(static_cast<out_value*>(out), out_values);
+        *written = c->process(*st, *ws, in_view, out_view) * out_ch;
+        return CATENAE_C_OK;
+    }
+
+    /// Whether a chain entry's types and sizes are its manifest row's.
+    template <typename E, typename In, std::size_t InValues, typename Out, std::size_t OutValues, std::size_t Ccap,
+              std::size_t Calign, std::size_t Scap, std::size_t Salign, std::size_t Wcap, std::size_t Walign>
+    constexpr bool chain_row() noexcept {
+        using T = typename E::type;
+        static_assert(std::is_same<c_value_t<typename T::input_port::value_type>, In>::value,
+                      "catenae_c: a chain's input type is its manifest row's");
+        static_assert(std::is_same<c_value_t<typename T::output_port::value_type>, Out>::value,
+                      "catenae_c: a chain's output type is its manifest row's");
+        static_assert(T::input_port::values_per_frame == InValues && T::output_port::values_per_frame == OutValues,
+                      "catenae_c: a chain's values a frame are its manifest row's");
+        static_assert(sizeof(T) <= Ccap && alignof(T) <= Calign,
+                      "catenae_c: a configuration fits its manifest capacity and alignment");
+        static_assert(sizeof(catenae::state_of<T>) <= Scap && alignof(catenae::state_of<T>) <= Salign,
+                      "catenae_c: a state fits its manifest capacity and alignment");
+        static_assert(sizeof(catenae::workspace_of<T>) <= Wcap && alignof(catenae::workspace_of<T>) <= Walign,
+                      "catenae_c: a workspace fits its manifest capacity and alignment");
+        return true;
+    }
+
+    // Junctions.
+
+    template <typename E>
+    void junction_layout(catenae_c_layout* layout) noexcept {
+        using T = typename E::type;
+        if (layout != nullptr) {
+            *layout = catenae_c_layout{
+                sizeof(T), alignof(T), sizeof(catenae::state_of<T>),    alignof(catenae::state_of<T>),
+                0,         0,          sizeof(typename T::report_type), alignof(typename T::report_type)};
+        }
+    }
+
+    template <typename E>
+    catenae_c_status push(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                          std::size_t state_size, const void* in, std::size_t in_values,
+                          std::size_t* accepted) noexcept {
+        using T                  = typename E::type;
+        using value              = typename T::sink_port::value_type;
+        constexpr std::size_t ch = T::sink_port::values_per_frame;
+        const T*              c  = nullptr;
+        catenae::state_of<T>* st = nullptr;
+        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if ((in == nullptr && in_values != 0) || accepted == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        if (in_values % ch != 0) {
+            return CATENAE_C_NOT_WHOLE_FRAMES;
+        }
+        if (in_values / ch > T::largest_push) {
+            return CATENAE_C_TOO_LONG;
+        }
+        *accepted = c->push(*st, catenae::span<const value>(static_cast<const value*>(in), in_values)) * ch;
+        return CATENAE_C_OK;
+    }
+
+    template <typename E>
+    catenae_c_status pull(const void* configuration_p, std::size_t configuration_size, void* state_p,
+                          std::size_t state_size, void* out, std::size_t out_values, std::size_t* real) noexcept {
+        using T                  = typename E::type;
+        using value              = typename T::source_port::value_type;
+        constexpr std::size_t ch = T::source_port::values_per_frame;
+        const T*              c  = nullptr;
+        catenae::state_of<T>* st = nullptr;
+        catenae_c_status      r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r != CATENAE_C_OK) {
+            return r;
+        }
+        if ((out == nullptr && out_values != 0) || real == nullptr) {
+            return CATENAE_C_NULL;
+        }
+        if (out_values % ch != 0) {
+            return CATENAE_C_NOT_WHOLE_FRAMES;
+        }
+        if (out_values / ch > T::largest_pull) {
+            return CATENAE_C_TOO_LONG;
+        }
+        *real = c->pull(*st, catenae::span<value>(static_cast<value*>(out), out_values)) * ch;
+        return CATENAE_C_OK;
+    }
+
+    template <typename E>
+    catenae_c_status report(const void* configuration_p, std::size_t configuration_size, const void* state_p,
+                            std::size_t state_size, void* out, std::size_t out_size) noexcept {
+        using T                        = typename E::type;
+        using report_t                 = typename T::report_type;
+        const T*                    c  = nullptr;
+        const catenae::state_of<T>* st = nullptr;
+        catenae_c_status            r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK) {
+            r = storage_for(out, out_size, sizeof(report_t), alignof(report_t));
+        }
+        if (r == CATENAE_C_OK) {
+            ::new (out) report_t(c->report(*st));
+        }
+        return r;
+    }
+
+    /// Whether a junction entry's types and sizes are its manifest row's.
+    template <typename E, typename V, std::size_t Values, std::size_t Ccap, std::size_t Calign, std::size_t Scap,
+              std::size_t Salign, std::size_t Rcap, std::size_t Ralign>
+    constexpr bool junction_row() noexcept {
+        using T = typename E::type;
+        static_assert(std::is_same<c_value_t<typename T::sink_port::value_type>, V>::value
+                          && std::is_same<c_value_t<typename T::source_port::value_type>, V>::value,
+                      "catenae_c: a junction's value type is its manifest row's");
+        static_assert(T::sink_port::values_per_frame == Values && T::source_port::values_per_frame == Values,
+                      "catenae_c: a junction's values a frame are its manifest row's");
+        static_assert(sizeof(T) <= Ccap && alignof(T) <= Calign,
+                      "catenae_c: a configuration fits its manifest capacity and alignment");
+        static_assert(sizeof(catenae::state_of<T>) <= Scap && alignof(catenae::state_of<T>) <= Salign,
+                      "catenae_c: a state fits its manifest capacity and alignment");
+        static_assert(sizeof(typename T::report_type) <= Rcap && alignof(typename T::report_type) <= Ralign,
+                      "catenae_c: a report fits its manifest capacity and alignment");
+        return true;
+    }
+
+    // Setters, readers and table designs.
+
+    template <typename E, typename V, void (*Set)(typename E::type&, V) noexcept>
+    catenae_c_status set(void* configuration_p, std::size_t configuration_size, V value) noexcept {
+        typename E::type*      c = nullptr;
+        const catenae_c_status r = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            Set(*c, value);
+        }
+        return r;
+    }
+
+    template <typename E, typename V, std::size_t Count,
+              void (*Read)(const typename E::type&, const catenae::state_of<typename E::type>&, V*) noexcept>
+    catenae_c_status read(const void* configuration_p, std::size_t configuration_size, const void* state_p,
+                          std::size_t state_size, V* out, std::size_t out_count) noexcept {
+        using T                        = typename E::type;
+        const T*                    c  = nullptr;
+        const catenae::state_of<T>* st = nullptr;
+        catenae_c_status            r  = configuration(configuration_p, configuration_size, c);
+        if (r == CATENAE_C_OK) {
+            r = storage(state_p, state_size, st);
+        }
+        if (r == CATENAE_C_OK && out == nullptr) {
+            r = CATENAE_C_NULL;
+        }
+        if (r == CATENAE_C_OK && out_count != Count) {
+            r = CATENAE_C_WRONG_SIZE;
+        }
+        if (r == CATENAE_C_OK) {
+            Read(*c, *st, out);
+        }
+        return r;
+    }
+
+    /// Whether a table design's caller storage is its layout's: present, as large, as aligned.
+    inline catenae_c_status design_storage(const catenae_c_design_layout& layout, const void* table,
+                                           std::size_t table_size, const void* scratch,
+                                           std::size_t scratch_size) noexcept {
+        catenae_c_status r = storage_for(table, table_size, layout.table_size, layout.table_align);
+        if (r == CATENAE_C_OK && layout.scratch_size != 0) {
+            r = storage_for(scratch, scratch_size, layout.scratch_size, layout.scratch_align);
+        }
+        return r;
+    }
+
+} // namespace catenae_c_detail
+
+/// The functions of one chain row, and the checks that its entry is the row's.
+#define CATENAE_C_DEFINE_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \
+                               share)                                                                                  \
+    static_assert(catenae_c_detail::chain_row<catenae_c_types::name, in_type, in_vpf, out_type, out_vpf, ccap, calign, \
+                                              scap, salign, wcap, walign>(),                                           \
+                  #name);                                                                                              \
+    static_assert(std::is_same<catenae::workspace_of<catenae_c_types::name::type>,                                     \
+                               catenae::workspace_of<catenae_c_types::share::type>>::value,                            \
+                  "catenae_c: " #name " shares a workspace only with an entry of its workspace type");                 \
+    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+        catenae_c_detail::chain_layout<catenae_c_types::name>(layout);                                                 \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+        return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size) {                                                      \
+        return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
+                                                                   state_size);                                        \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_outputs_for(const void* configuration, size_t configuration_size,              \
+                                                    const void* state, size_t state_size, size_t frames,               \
+                                                    size_t* outputs) {                                                 \
+        return catenae_c_detail::outputs_for<catenae_c_types::name>(configuration, configuration_size, state,          \
+                                                                    state_size, frames, outputs);                      \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_process(const void* configuration, size_t configuration_size, void* state,     \
+                                                size_t state_size, void* workspace, size_t workspace_size,             \
+                                                const in_type* in, size_t in_values, out_type* out, size_t out_values, \
+                                                size_t* written) {                                                     \
+        return catenae_c_detail::process<catenae_c_types::name>(configuration, configuration_size, state, state_size,  \
+                                                                workspace, workspace_size, in, in_values, out,         \
+                                                                out_values, written);                                  \
+    }
+
+/// The functions of one junction row, and the checks that its entry is the row's.
+#define CATENAE_C_DEFINE_JUNCTION(name, value_type, vpf, ccap, calign, scap, salign, rcap, ralign)                     \
+    static_assert(catenae_c_detail::junction_row<catenae_c_types::name, value_type, vpf, ccap, calign, scap, salign,   \
+                                                 rcap, ralign>(),                                                      \
+                  #name);                                                                                              \
+    void catenae_c_##name##_layout(catenae_c_layout* layout) {                                                         \
+        catenae_c_detail::junction_layout<catenae_c_types::name>(layout);                                              \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
+        return catenae_c_detail::configuration_copy<catenae_c_types::name>(dst, dst_size);                             \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size) {                                                      \
+        return catenae_c_detail::chain_init<catenae_c_types::name>(configuration, configuration_size, state,           \
+                                                                   state_size);                                        \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_push(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size, const value_type* in, size_t in_values,                \
+                                             size_t* accepted) {                                                       \
+        return catenae_c_detail::push<catenae_c_types::name>(configuration, configuration_size, state, state_size, in, \
+                                                             in_values, accepted);                                     \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_pull(const void* configuration, size_t configuration_size, void* state,        \
+                                             size_t state_size, value_type* out, size_t out_values, size_t* real) {    \
+        return catenae_c_detail::pull<catenae_c_types::name>(configuration, configuration_size, state, state_size,     \
+                                                             out, out_values, real);                                   \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_report(const void* configuration, size_t configuration_size,                   \
+                                               const void* state, size_t state_size, void* report,                     \
+                                               size_t report_size) {                                                   \
+        return catenae_c_detail::report<catenae_c_types::name>(configuration, configuration_size, state, state_size,   \
+                                                               report, report_size);                                   \
+    }
+
+/// A configuration made from numbers, in the caller's storage.
+#define CATENAE_C_DEFINE_MAKER(name, maker, params, args)                                                              \
+    catenae_c_status catenae_c_##name##_##maker(void* configuration, size_t configuration_size,                        \
+                                                CATENAE_C_UNWRAP params) {                                             \
+        return catenae_c_detail::emplace(configuration, configuration_size,                                            \
+                                         catenae_c_types::name::maker(CATENAE_C_UNWRAP args));                         \
+    }
+
+/// A table design: its storage's layout, and the configuration made over the caller's table.
+#define CATENAE_C_DEFINE_DESIGN(name, maker, tcap, talign, wcap, walign, params, args)                                 \
+    static_assert(catenae_c_types::name::maker##_layout().table_size <= (tcap)                                         \
+                      && catenae_c_types::name::maker##_layout().table_align <= (talign)                               \
+                      && catenae_c_types::name::maker##_layout().scratch_size <= (wcap)                                \
+                      && catenae_c_types::name::maker##_layout().scratch_align <= (walign),                            \
+                  "catenae_c: " #name "'s " #maker " table and scratch fit their manifest capacities");                \
+    void catenae_c_##name##_##maker##_layout(catenae_c_design_layout* layout) {                                        \
+        if (layout != nullptr) {                                                                                       \
+            *layout = catenae_c_types::name::maker##_layout();                                                         \
+        }                                                                                                              \
+    }                                                                                                                  \
+    catenae_c_status catenae_c_##name##_##maker(void* table, size_t table_size, void* scratch, size_t scratch_size,    \
+                                                void* configuration, size_t configuration_size,                        \
+                                                CATENAE_C_UNWRAP params) {                                             \
+        const catenae_c_status checked = catenae_c_detail::design_storage(catenae_c_types::name::maker##_layout(),     \
+                                                                          table, table_size, scratch, scratch_size);   \
+        if (checked != CATENAE_C_OK) {                                                                                 \
+            return checked;                                                                                            \
+        }                                                                                                              \
+        return catenae_c_detail::emplace(                                                                              \
+            configuration, configuration_size,                                                                         \
+            catenae_c_types::name::maker(table, table_size, scratch, scratch_size, CATENAE_C_UNWRAP args));            \
+    }
+
+/// A parameter, set between calls.
+#define CATENAE_C_DEFINE_SETTER(name, parameter, value_type)                                                           \
+    catenae_c_status catenae_c_##name##_set_##parameter(void* configuration, size_t configuration_size,                \
+                                                        value_type value) {                                            \
+        return catenae_c_detail::set<catenae_c_types::name, value_type, &catenae_c_types::name::set_##parameter>(      \
+            configuration, configuration_size, value);                                                                 \
+    }
+
+/// A result read from the entry's state.
+#define CATENAE_C_DEFINE_READER(name, reader, value_type, count)                                                       \
+    catenae_c_status catenae_c_##name##_##reader(const void* configuration, size_t configuration_size,                 \
+                                                 const void* state, size_t state_size, value_type* out,                \
+                                                 size_t out_count) {                                                   \
+        return catenae_c_detail::read<catenae_c_types::name, value_type, count, &catenae_c_types::name::reader>(       \
+            configuration, configuration_size, state, state_size, out, out_count);                                     \
+    }
+
+/// Every row of a notebook's section.
+#define CATENAE_C_DEFINE_SECTION(section)                                                                              \
+    section(CATENAE_C_DEFINE_CHAIN, CATENAE_C_DEFINE_JUNCTION, CATENAE_C_DEFINE_MAKER, CATENAE_C_DEFINE_DESIGN,        \
+            CATENAE_C_DEFINE_SETTER, CATENAE_C_DEFINE_READER)
+
+#endif // CATENAE_CAPI_CATENAE_C_DEFINITIONS_H

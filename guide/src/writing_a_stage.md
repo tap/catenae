@@ -66,7 +66,7 @@ frames to -120 dB re full scale.
 
 ### What the compiler does for you
 
-`catenae::stage_traits` reads every one of these members. A member that is missing, or of
+`catenae::stage_traits` reads each of these members. A member that is missing, or of
 the wrong type, fails to compile with one `static_assert` whose message names it. So do the
 rules between members: a state with a constructor, a stage that declares both ways to rest
 or neither, an in-place stage whose counts do not allow it.
@@ -117,8 +117,7 @@ method. `Limits` lists each known failure mode, and each is pinned by a test. Th
 difference has two. At the Nyquist frequency it doubles the signal, so a full-scale input
 comes out at twice full scale. A NaN or an infinity spoils its own frame and the next.
 `Rationale` names the decisions the stage rests on, by number. A card states the present.
-[The conventions page](api/conventions.html) gives the full list of fields and their
-order.
+[The conventions page](api/conventions.html) lists the fields and their order.
 
 Below a library stage's card come its requirements. A requirement is one promise with one
 identifier, written `@req{CAT-<AREA>-<nnn>}`, and it names its boundary values rather than
@@ -135,7 +134,7 @@ the card they pin, as every test is: `PeaksAtTwiceItsInputAtNyquist`,
 ## The battery
 
 The compiler proves the members exist and have the right types. It cannot prove they are
-true. That is what the battery is for.
+true.
 
 ```cpp
 {{#include ../../examples/difference_battery.cpp:battery}}
@@ -167,3 +166,5 @@ and so is held to the same contract.
 The generic tests know nothing about what a stage computes. A stage that wrote silence
 could pass all four. So the battery ends with the stage's arithmetic and its two limits,
 each a known input and a known output. This is the part only you can write.
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/writing_a_stage.ipynb) measures this page's numbers again, on the shipping code.

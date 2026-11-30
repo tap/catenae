@@ -133,3 +133,5 @@ With `planar_section`:
 
 So use the interleaved stage where one exists. Use `planar_section` for a stage that
 is written for one channel, or one heavy enough that the copies do not show.
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/one_channel_many.ipynb) measures this page's numbers again, on the shipping code.

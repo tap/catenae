@@ -206,3 +206,5 @@ and Q4.27 the noise is whole raw units, and the sum saturates.
 
 The cards are on the pages of [`sanitize`](api/sanitize_8h.html),
 [`mix`](api/mix_8h.html) and [`dither`](api/dither_8h.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/edges.ipynb) measures this page's numbers again, on the shipping code.

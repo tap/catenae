@@ -224,6 +224,22 @@ def build(bld):
         # The battery pins the numeric contracts at contraction off, as CMake's does.
         cxxflags=system + warnings(env, "test") + list(env.CATENAE_CONTRACTION),
     )
+    # The C ABI (PLAN.md section 7.5) where every format's FFT is the own engine's, as CMake builds
+    # it by default: its sections as a static library, CMake's shared target being CMake's alone,
+    # and its battery against it.
+    if all(env["CATENAE_FFT_" + name.upper()] == "own" for name in FFT_CHOICES):
+        bld.stlib(target="catenae_c", source=bld.path.ant_glob("capi/*.cpp"), includes=includes + ["capi", "examples"],
+                  export_includes=["capi"], use=["catenae"],
+                  cxxflags=warnings(env, "test") + list(env.CATENAE_CONTRACTION))
+        bld.program(
+            target="catenae_capi_tests",
+            features="cxx cxxprogram test",
+            source=["tests/capi/test_capi.cpp"],
+            includes=includes + ["capi", "examples"],
+            use=["catenae_c", "catenae", "catenae_trap_handler", "catenae_gtest_main", "catenae_gtest"],
+            defines=['CATENAE_C_EXPORTS_FILE="%s"' % bld.path.find_node("capi/exports.txt").abspath().replace("\\", "/")],
+            cxxflags=system + warnings(env, "test") + list(env.CATENAE_CONTRACTION),
+        )
     # The examples the guide includes, as examples/CMakeLists.txt builds them: each a program
     # that the test step runs, the strawman graph with its nodes' source beside it.
     examples = {
@@ -232,6 +248,8 @@ def build(bld):
         "bursts_and_buffering": ["examples/bursts_and_buffering.cpp"],
         "denoise": ["examples/denoise.cpp"],
         "edges": ["examples/edges.cpp"],
+        "fft_back_end": ["examples/fft_back_end.cpp"],
+        "fixed_point": ["examples/fixed_point.cpp"],
         "long_filter": ["examples/long_filter.cpp"],
         "loudness": ["examples/loudness.cpp"],
         "meters": ["examples/meters.cpp"],
@@ -251,7 +269,8 @@ def build(bld):
             source=sources,
             includes=includes + ["examples"],
             use=["catenae", "catenae_trap_handler"],
-            cxxflags=warnings(env, "test"),
+            # fixed_point's floors are pinned at contraction off, as CMake builds it.
+            cxxflags=warnings(env, "test") + (list(env.CATENAE_CONTRACTION) if name == "fixed_point" else []),
         )
     bld.add_post_fun(waf_unit_test.summary)
     bld.add_post_fun(fail_on_test_failure)

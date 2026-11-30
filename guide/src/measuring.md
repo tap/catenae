@@ -110,7 +110,7 @@ is its own ceiling. The gate is one-sided, so a change that moves a figure past 
 ceiling fails.
 
 The example strip is one of the probes. On the M33 its unit has 804 bytes of `.bss` and 0
-of `.data`, catenae adds no start-up function, and `process` uses 32 bytes of stack,
+of `.data`, catenae adds no start-up function, and `process` uses 40 bytes of stack,
 measured and static alike. [Where memory lives](where_memory_lives.md) explains what
 those four numbers mean. This chapter's point is that each is a ceiling in
 `bench/ceilings.json`, and a change that adds a start-up function or a byte of `.data`

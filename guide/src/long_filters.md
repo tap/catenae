@@ -169,3 +169,5 @@ designer.
   No exponent leaves the stage and the product is block floating, so the floor stays the
   FFT's: -161.6 dBFS at a block of 256, against long double (the `[ floor ]` lines of
   `build/tests/catenae_tests --gtest_filter='fft_fir_fixed.*'`).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/long_filters.ipynb) measures this page's numbers again, on the shipping code.

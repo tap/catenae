@@ -211,3 +211,5 @@ whole number of its steps. [Bursts and buffering](bursts_and_buffering.md) is ab
 
 The cards are on the pages of [`resample.h`](api/resample_8h.html),
 [`oversample.h`](api/oversample_8h.html) and [`parallel.h`](api/parallel_8h.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/rate_and_latency.ipynb) measures this page's numbers again, on the shipping code.

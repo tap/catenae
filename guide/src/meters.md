@@ -35,7 +35,7 @@ the end of each block, and calls a function the display registered.
 - **A `log10` on the audio thread.** The metering callback moves the conversion into the
   deadline. `log10` is `double` unless you say otherwise, and on a core whose
   floating-point unit is single precision it is a library routine that works with
-  integers. No number is claimed for it here: none was measured.
+  integers. No number is claimed for it: none was measured.
   [What arithmetic costs](what_arithmetic_costs.md) has what `double` costs on these
   cores.
 
@@ -55,7 +55,7 @@ print one checksum on all six keys the bench runs, because their sums are intege
 
 The numbers are from
 [bench run 46060474080](https://github.com/tap/catenae/actions/runs/46060474080), the bus's
-from [46072902024](https://github.com/tap/catenae/actions/runs/46072902024), and are
+from [46072902024](https://github.com/tap/catenae/actions/runs/46072902024), and
 recorded in `bench/README.md`, which says how the plugin is built. These reproduce the
 M33's counts; [Measuring](measuring.md) explains the script.
 
@@ -177,7 +177,7 @@ With the design a table and the decibels the reader's, the bus's image links no 
 ## What was given up
 
 - **A reading on demand.** A result arrives every hop, and it is up to one hop old, 10 ms
-  here. Between hops there is nothing newer to ask for.
+  here.
 - **A history.** The mailbox carries the newest reading. A reader that sleeps through
   ten hops sees one result, so a peak that must be held on a display is held by the
   display.
@@ -198,3 +198,5 @@ The cards are on the pages of [`tap.h`](api/tap_8h.html),
 [`ppm_meter.h`](api/ppm__meter_8h.html), [`ppm_design.h`](api/ppm__design_8h.html) and
 [`cross_correlation.h`](api/cross__correlation_8h.html). The analyzer contract is
 [its own page](api/analyzer_contract.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/meters.ipynb) measures this page's numbers again, on the shipping code.

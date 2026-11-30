@@ -189,3 +189,5 @@ and changing it means compiling again.
 In return, a strip that does not join is not a state the program can be in. The
 composition rules, and the requirements that pin them, are on
 [the chain contract's page](api/chain_contract.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/stages_and_chains.ipynb) measures this page's numbers again, on the shipping code.

@@ -10,7 +10,7 @@
 // rational headers and DspTap's on the include path:
 //
 //   git -C DspTap worktree add ../dsptap-4b30a02 4b30a02
-//   g++-13 -std=c++20 -O2 -ffp-contract=off -I SampleRateTap/rational/include
+//   g++-13 -std=c++20 -O2 -DNDEBUG -ffp-contract=off -I SampleRateTap/rational/include
 //          -I dsptap-4b30a02/include tools/reference/srt_rational_fingerprints.cpp -o fingerprints
 //   ./fingerprints stages > tests/support/rational_fingerprints.h
 //   ./fingerprints chains > tests/support/rational_chain_fingerprints.h
@@ -250,6 +250,21 @@ namespace catenae_test {
 #endif
     }
 
+    /// Runs f with flush-to-zero off, IEEE's gradual underflow, as a target computes where no
+    /// control bit governs double (the soft-float M4, double on the M4F and M33, Hexagon).
+    template <typename F>
+    auto gradually(F f) {
+#if defined(__x86_64__) || defined(_M_X64)
+        const unsigned saved = _mm_getcsr();
+        _mm_setcsr(saved & ~0x8040u);
+        const auto r = f();
+        _mm_setcsr(saved);
+        return r;
+#else
+        return f();
+#endif
+    }
+
     /// A stage or cascade from rest over `frames` of the input, then its flush.
     template <typename S, typename T, typename... A>
     result run_flushed(std::size_t frames, const A&... args) {
@@ -267,22 +282,23 @@ namespace catenae_test {
 
     template <rt::rational_ratio R, rt::iir_phase P>
     void iir_row(std::size_t profile_index, const rt::profile& named, std::size_t divisor) {
-        const rt::profile                p = named.relaxed({divisor, 1});
-        const result                     d = run_flushed<double, iir_at<double, R, P>>(k_frames, p);
-        const result                     a = run_flushed<std::int16_t, iir_at<std::int16_t, R, P>>(k_frames, p);
-        const result                     b = run_flushed<std::int32_t, iir_at<std::int32_t, R, P>>(k_frames, p);
+        const rt::profile p = named.relaxed({divisor, 1});
+        const result      d = run_flushed<double, iir_at<double, R, P>>(k_frames, p);
+        const result      g = gradually([&p] { return run_flushed<double, iir_at<double, R, P>>(k_frames, p); });
+        const result      a = run_flushed<std::int16_t, iir_at<std::int16_t, R, P>>(k_frames, p);
+        const result      b = run_flushed<std::int32_t, iir_at<std::int32_t, R, P>>(k_frames, p);
         const iir_at<float, R, P>        f32(p);
         const iir_at<double, R, P>       f64(p);
         const iir_at<std::int16_t, R, P> q15(p);
         const iir_at<std::int32_t, R, P> q31(p);
         std::printf("            {%d, %u, %u, %zu, %zu, %zu, %zu, %zu, %zu, %zu, %zu, %a, %a, 0x%016llxu, 0x%016llxu, "
-                    "0x%016llxu},\n",
+                    "0x%016llxu, 0x%016llxu},\n",
                     P == rt::iir_phase::near_linear ? 1 : 0, static_cast<unsigned>(R::k_up),
                     static_cast<unsigned>(R::k_down), profile_index, divisor, f64.outputs_for(k_frames), d.frames,
                     f32.window_frames(), f64.window_frames(), q15.window_frames(), q31.window_frames(),
                     f64.nominal_latency_output_frames(), f64.latency_deviation_output_frames(),
-                    static_cast<unsigned long long>(d.hash), static_cast<unsigned long long>(a.hash),
-                    static_cast<unsigned long long>(b.hash));
+                    static_cast<unsigned long long>(d.hash), static_cast<unsigned long long>(g.hash),
+                    static_cast<unsigned long long>(a.hash), static_cast<unsigned long long>(b.hash));
     }
 
     template <rt::iir_phase P>
@@ -330,6 +346,7 @@ namespace catenae_test {
             double        nominal;   ///< nominal_latency_output_frames()
             double        deviation; ///< latency_deviation_output_frames()
             std::uint64_t f64;       ///< FNV-1a-64 of its double output, the flush's included
+            std::uint64_t f64_gradual; ///< the same with flush-to-zero off, IEEE's gradual underflow
             std::uint64_t q15;       ///< of its Q15 output
             std::uint64_t q31;       ///< of its Q31 output
         };
@@ -360,14 +377,17 @@ namespace catenae_test {
     template <rt::iir_phase P, std::size_t D, bool Up>
     void iir_chain_row(std::size_t profile_index, const rt::profile& p) {
         const result d = run_flushed<double, cascade_at<double, P, D, Up>>(k_chain_frames, p);
+        const result g =
+            gradually([&p] { return run_flushed<double, cascade_at<double, P, D, Up>>(k_chain_frames, p); });
         const result a = run_flushed<std::int16_t, cascade_at<std::int16_t, P, D, Up>>(k_chain_frames, p);
         const result b = run_flushed<std::int32_t, cascade_at<std::int32_t, P, D, Up>>(k_chain_frames, p);
         const cascade_at<double, P, D, Up> f64(p);
-        std::printf("            {%d, %d, %zu, %zu, %zu, %zu, %zu, %a, %a, 0x%016llxu, 0x%016llxu, 0x%016llxu},\n",
-                    P == rt::iir_phase::near_linear ? 1 : 0, Up ? 1 : 0, D, profile_index, d.frames, a.frames, b.frames,
-                    f64.nominal_latency_output_frames(), f64.latency_deviation_output_frames(),
-                    static_cast<unsigned long long>(d.hash), static_cast<unsigned long long>(a.hash),
-                    static_cast<unsigned long long>(b.hash));
+        std::printf("            {%d, %d, %zu, %zu, %zu, %zu, %zu, %zu, %a, %a, 0x%016llxu, 0x%016llxu, 0x%016llxu, "
+                    "0x%016llxu},\n",
+                    P == rt::iir_phase::near_linear ? 1 : 0, Up ? 1 : 0, D, profile_index, d.frames, g.frames, a.frames,
+                    b.frames, f64.nominal_latency_output_frames(), f64.latency_deviation_output_frames(),
+                    static_cast<unsigned long long>(d.hash), static_cast<unsigned long long>(g.hash),
+                    static_cast<unsigned long long>(a.hash), static_cast<unsigned long long>(b.hash));
     }
 
     template <rt::iir_phase P>
@@ -409,11 +429,13 @@ namespace catenae_test {
             std::size_t   factor;    ///< 4, 8 or 16
             std::size_t   profile;   ///< 0 super_economy, 1 economy, 2 balanced, 3 transparent
             std::size_t   frames_f64; ///< process() and flush() wrote in double
+            std::size_t   frames_f64_gradual; ///< with flush-to-zero off: the same frames
             std::size_t   frames_q15; ///< in Q15
             std::size_t   frames_q31; ///< in Q31
             double        nominal;   ///< nominal_latency_output_frames()
             double        deviation; ///< latency_deviation_output_frames()
             std::uint64_t f64;       ///< FNV-1a-64 of its double output, the flush's included
+            std::uint64_t f64_gradual; ///< the same with flush-to-zero off, IEEE's gradual underflow
             std::uint64_t q15;       ///< of its Q15 output
             std::uint64_t q31;       ///< of its Q31 output
         };
@@ -443,10 +465,11 @@ namespace catenae_test {
 
     template <rt::guard_phase P>
     void guard_row(std::size_t setting, const rt::guard_band_settings& g) {
-        const result                    d = run_flushed<double, guard_at<double, P>>(k_frames, g);
-        const result                    a = run_flushed<std::int16_t, guard_at<std::int16_t, P>>(k_frames, g);
-        const result                    b = run_flushed<std::int32_t, guard_at<std::int32_t, P>>(k_frames, g);
-        const guard_at<float, P>        f32(g);
+        const result             d  = run_flushed<double, guard_at<double, P>>(k_frames, g);
+        const result             gr = gradually([&g] { return run_flushed<double, guard_at<double, P>>(k_frames, g); });
+        const result             a  = run_flushed<std::int16_t, guard_at<std::int16_t, P>>(k_frames, g);
+        const result             b  = run_flushed<std::int32_t, guard_at<std::int32_t, P>>(k_frames, g);
+        const guard_at<float, P> f32(g);
         const guard_at<double, P>       f64(g);
         const guard_at<std::int16_t, P> q15(g);
         const guard_at<std::int32_t, P> q31(g);
@@ -456,11 +479,12 @@ namespace catenae_test {
             nominal   = f64.nominal_latency_output_frames();
             deviation = f64.latency_deviation_output_frames();
         }
-        std::printf("            {%d, %zu, %zu, %zu, %zu, %zu, %a, %a, 0x%016llxu, 0x%016llxu, 0x%016llxu},\n",
-                    P == rt::guard_phase::linear ? 1 : 0, setting, f32.window_frames(), f64.window_frames(),
-                    q15.window_frames(), q31.window_frames(), nominal, deviation,
-                    static_cast<unsigned long long>(d.hash), static_cast<unsigned long long>(a.hash),
-                    static_cast<unsigned long long>(b.hash));
+        std::printf(
+            "            {%d, %zu, %zu, %zu, %zu, %zu, %a, %a, 0x%016llxu, 0x%016llxu, 0x%016llxu, 0x%016llxu},\n",
+            P == rt::guard_phase::linear ? 1 : 0, setting, f32.window_frames(), f64.window_frames(),
+            q15.window_frames(), q31.window_frames(), nominal, deviation, static_cast<unsigned long long>(d.hash),
+            static_cast<unsigned long long>(gr.hash), static_cast<unsigned long long>(a.hash),
+            static_cast<unsigned long long>(b.hash));
     }
 
     /// tests/support/guard_band_fingerprints.h.
@@ -497,6 +521,7 @@ namespace catenae_test {
             double        nominal;   ///< the Chebyshev's nominal latency; 0 for the FIR, whose is exact
             double        deviation; ///< its deviation; 0 for the FIR
             std::uint64_t f64;       ///< FNV-1a-64 of its double output, the flush's included
+            std::uint64_t f64_gradual; ///< the same with flush-to-zero off, IEEE's gradual underflow
             std::uint64_t q15;       ///< of its Q15 output
             std::uint64_t q31;       ///< of its Q31 output
         };

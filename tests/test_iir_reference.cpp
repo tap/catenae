@@ -26,6 +26,11 @@ namespace {
     namespace rr = catenae_test::rational_reference;
     using catenae::iir_phase;
 
+    /// Whether this build flushes double's subnormals (the host's flush-to-zero, where a control bit
+    /// governs double): SampleRateTap's double pins under it, else those with it off, IEEE's gradual
+    /// underflow, as the soft-float M4, double on the M4F and M33, and Hexagon compute.
+    constexpr bool k_double_flushes = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<double>;
+
     /// The pin of a stage.
     const fp::row* find(iir_phase phase, std::uint32_t up, std::size_t profile, std::size_t divisor) {
         for (const fp::row& r : fp::rows) {
@@ -84,7 +89,8 @@ namespace {
 
         const std::vector<double> d = flushed<d_stage>();
         EXPECT_EQ(d.size(), pin->frames * rr::channels) << what << " " << Up << " d" << Divisor;
-        EXPECT_EQ(rr::fingerprint(d), pin->f64) << what << " " << Up << " d" << Divisor << " in double";
+        EXPECT_EQ(rr::fingerprint(d), k_double_flushes ? pin->f64 : pin->f64_gradual)
+            << what << " " << Up << " d" << Divisor << " in double";
         EXPECT_EQ(rr::fingerprint(flushed<a_stage>()), pin->q15) << what << " " << Up << " d" << Divisor << " in Q15";
         EXPECT_EQ(rr::fingerprint(flushed<b_stage>()), pin->q31) << what << " " << Up << " d" << Divisor << " in Q31";
         EXPECT_EQ(rr::fingerprint(flushed<c_stage>()), pin->q31) << what << " " << Up << " d" << Divisor << " in Q4.27";
@@ -93,10 +99,11 @@ namespace {
         ASSERT_GE(f.size(), n);
         const double e = rr::error_of_peak(f, d.data(), n);
         EXPECT_LE(e, float_bound) << what << " " << Up << " d" << Divisor << " in float";
-        worst = e > worst ? e : worst;
-        std::printf("[ floor ] %s up %" PRIu32 " down %u at profile %u, divisor %" PRIu32
+        worst                        = e > worst ? e : worst;
+        constexpr std::uint32_t down = Up == 2 ? 1 : 2;
+        std::printf("[ floor ] %s up %" PRIu32 " down %" PRIu32 " at profile %u, divisor %" PRIu32
                     ": float within %.3g of the peak from double\n",
-                    what, Up == 2 ? 2u : 1u, Up == 2 ? 1u : 2u, static_cast<unsigned>(profile), Divisor, e);
+                    what, Up, down, static_cast<unsigned>(profile), Divisor, e);
     }
 
     /// A profile's eight stages in a variant: up and down at the divisors 1, 2, 4 and 8.

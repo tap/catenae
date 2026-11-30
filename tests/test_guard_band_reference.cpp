@@ -21,6 +21,11 @@ namespace {
     using catenae::guard_phase;
     using catenae::half_band_kind;
 
+    /// Whether this build flushes double's subnormals (the host's flush-to-zero, where a control bit
+    /// governs double): SampleRateTap's double pins under it, else those with it off, IEEE's gradual
+    /// underflow, as the soft-float M4, double on the M4F and M33, and Hexagon compute.
+    constexpr bool k_double_flushes = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<double>;
+
     /// The stage from rest over the input in one call, then its tail of zeros in another.
     template <typename Stage>
     std::vector<typename Stage::input_port::value_type> flushed() {
@@ -64,7 +69,8 @@ namespace {
             EXPECT_EQ(l.deviation, static_cast<float>(pin.deviation)) << what << " " << setting;
         }
         const std::vector<double> d = flushed<d_stage>();
-        EXPECT_EQ(rr::fingerprint(d), pin.f64) << what << " " << setting << " in double";
+        EXPECT_EQ(rr::fingerprint(d), k_double_flushes ? pin.f64 : pin.f64_gradual)
+            << what << " " << setting << " in double";
         EXPECT_EQ(rr::fingerprint(flushed<a_stage>()), pin.q15) << what << " " << setting << " in Q15";
         EXPECT_EQ(rr::fingerprint(flushed<b_stage>()), pin.q31) << what << " " << setting << " in Q31";
         EXPECT_EQ(rr::fingerprint(flushed<c_stage>()), pin.q31) << what << " " << setting << " in Q4.27";

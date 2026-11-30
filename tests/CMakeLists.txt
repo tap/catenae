@@ -222,9 +222,13 @@ catenae_add_gtest_executable(catenae_tests_iir
         support/catenae_test/floating_point.cpp
         test_guard_band.cpp
         test_guard_band_reference.cpp
-        test_iir_chain_reference.cpp
+        test_iir_chain_reference_balanced.cpp
+        test_iir_chain_reference_economy.cpp
+        test_iir_chain_reference_super_economy.cpp
+        test_iir_chain_reference_transparent.cpp
         test_iir_halfband.cpp
-        test_iir_reference.cpp
+        test_iir_reference_near_linear.cpp
+        test_iir_reference_nonlinear.cpp
         test_iir_scipy.cpp
         test_iir_tables.cpp)
 target_include_directories(catenae_tests_iir PRIVATE support fixtures)

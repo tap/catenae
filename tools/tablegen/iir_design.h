@@ -5,7 +5,9 @@
 //
 // Carried from DspTap's include/tap/dsp/iir_design.h at 4b30a02 (NOTICE.md): Gazsi's closed form
 // (Gazsi, "Explicit formulas for lattice wave digital filters", IEEE Trans. CAS 32(1), 1985), with
-// DspTap's rewrites that remove its cancellations. Unchanged but for C++17: the functions are inline
+// DspTap's rewrites that remove its cancellations; and the guard band filter's odd-order Chebyshev II
+// (the bilinear transform of the analogue prototype, every section at unity DC gain, then the L-inf
+// gains, Jackson 1970). Unchanged but for C++17: the functions are inline
 // rather than constexpr, over the carried cx_math.h, and run on the host at contraction off.
 #ifndef CATENAE_TOOLS_TABLEGEN_IIR_DESIGN_H
 #define CATENAE_TOOLS_TABLEGEN_IIR_DESIGN_H
@@ -171,6 +173,143 @@ namespace catenae_tablegen {
             return {};
         }
         return design_nonlinear_halfband_order(order, f_pass);
+    }
+
+    /// The most sections a Chebyshev II design holds: orders up to 15 (DspTap's iir_tables.h).
+    inline constexpr std::size_t k_max_cheby2_sections = 8;
+
+    /// One second-order section (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2
+    /// z^-2); a first-order section has b2 == a2 == 0.
+    struct iir_section {
+        double b0 = 0.0;
+        double b1 = 0.0;
+        double b2 = 0.0;
+        double a1 = 0.0;
+        double a2 = 0.0;
+    };
+
+    /// An odd-order Chebyshev II low-pass as sections ordered by increasing
+    /// pole radius (the first-order section among them, where its radius
+    /// falls).
+    struct cheby2_design {
+        std::array<iir_section, k_max_cheby2_sections> sections{};
+        std::array<double, k_max_cheby2_sections>      pole_radius{};
+        std::size_t                                    count     = 0; ///< (order + 1) / 2
+        int                                            order     = 0; ///< odd; 0: no design
+        double                                         stop_edge = 0; ///< where it reaches A, a fraction of its rate
+    };
+
+    namespace detail {
+
+        struct cplx {
+            double re = 0.0;
+            double im = 0.0;
+        };
+        inline cplx operator+(cplx a, cplx b) noexcept {
+            return {a.re + b.re, a.im + b.im};
+        }
+        inline cplx operator-(cplx a, cplx b) noexcept {
+            return {a.re - b.re, a.im - b.im};
+        }
+        inline cplx operator/(cplx a, cplx b) noexcept {
+            const double d = b.re * b.re + b.im * b.im;
+            return {(a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d};
+        }
+        inline double norm(cplx a) noexcept {
+            return a.re * a.re + a.im * a.im;
+        }
+
+    } // namespace detail
+
+    /// The order-n Chebyshev II low-pass flat within ripple_db to passband p
+    /// (a fraction of its rate) and stop_db down from its stopband edge, every
+    /// section at unity DC gain (the L-inf gains apply on top:
+    /// apply_section_gains). @pre order odd, 3 <= order <= 2
+    /// k_max_cheby2_sections - 1, 0 < p < 1/2, stop_db > ripple_db > 0.
+    inline cheby2_design design_cheby2_lowpass(int order, double passband, double stop_db,
+                                               double ripple_db = 0.01) noexcept {
+        cheby2_design out{};
+        if (order < 3 || order % 2 == 0 || order > 2 * static_cast<int>(k_max_cheby2_sections) - 1
+            || !(passband > 0.0 && passband < 0.5) || !(stop_db > ripple_db && ripple_db > 0.0)) {
+            return out;
+        }
+        const double      n    = static_cast<double>(order);
+        const std::size_t m    = static_cast<std::size_t>((order - 1) / 2);
+        const double      a10  = cx::exp10m1(stop_db / 10.0);   // 10^(A/10) - 1 = 1 / eps^2
+        const double      r10  = cx::exp10m1(ripple_db / 10.0); // 10^(rp/10) - 1
+        const double      op   = cx::tan_pi(passband);          // prewarped passband edge
+        const double      dd   = cx::sqrt(a10 / r10);
+        const double      os   = op * cx::cosh(cx::acosh(dd) / n); // stopband edge
+        const double      mu   = cx::asinh(cx::sqrt(a10)) / n;     // asinh(1 / eps) / n
+        const double      sh   = cx::sinh(mu);
+        const double      ch   = cx::cosh(mu);
+        out.order              = order;
+        out.count              = m + 1;
+        out.stop_edge          = cx::atan_pi(os);
+        const detail::cplx one = {1.0, 0.0};
+        for (std::size_t k = 1; k <= m; ++k) {
+            const double       th = static_cast<double>(2 * k - 1) / (2.0 * n); // theta_k / pi
+            const double       st = cx::sin_pi(th);
+            const double       ct = cx::cos_pi(th);
+            const detail::cplx cheb{-sh * st, ch * ct};                 // Chebyshev I pole
+            const detail::cplx pz  = detail::cplx{os, 0.0} / cheb;      // the analogue pole
+            const detail::cplx zp  = (one + pz) / (one - pz);           // bilinear
+            const double       oz  = os / ct;                           // the analogue zero j oz
+            const double       cz  = (1.0 - oz * oz) / (1.0 + oz * oz); // Re of its image on |z| = 1
+            iir_section&       s   = out.sections[k - 1];
+            const double       g   = detail::norm(one - zp) / (2.0 * (1.0 - cz)); // unity DC
+            s.b0                   = g;
+            s.b1                   = -2.0 * cz * g;
+            s.b2                   = g;
+            s.a1                   = -2.0 * zp.re;
+            s.a2                   = detail::norm(zp);
+            out.pole_radius[k - 1] = cx::sqrt(s.a2);
+        }
+        {
+            const double pr    = -os / sh; // the real pole, theta = pi / 2
+            const double zr    = (1.0 + pr) / (1.0 - pr);
+            iir_section& s     = out.sections[m];
+            const double g     = 0.5 * (1.0 - zr);
+            s.b0               = g;
+            s.b1               = g;
+            s.b2               = 0.0;
+            s.a1               = -zr;
+            s.a2               = 0.0;
+            out.pole_radius[m] = cx::abs(zr);
+        }
+        for (std::size_t i = 1; i < out.count; ++i) {
+            for (std::size_t j = i; j > 0 && out.pole_radius[j] < out.pole_radius[j - 1]; --j) {
+                const iir_section ts   = out.sections[j];
+                out.sections[j]        = out.sections[j - 1];
+                out.sections[j - 1]    = ts;
+                const double tr        = out.pole_radius[j];
+                out.pole_radius[j]     = out.pole_radius[j - 1];
+                out.pole_radius[j - 1] = tr;
+            }
+        }
+        return out;
+    }
+
+    /// Scales section i's numerator by gains[i] for i < count - 1 and the
+    /// last section's by 1 / prod(gains): the L-inf distribution (Jackson
+    /// 1970) when gains are each partial cascade's 1 / peak; the DC gain of
+    /// the whole cascade is unchanged.
+    inline cheby2_design apply_section_gains(cheby2_design d, const double* gains, std::size_t gain_count) noexcept {
+        if (d.count == 0) {
+            return d;
+        }
+        double carried = 1.0;
+        for (std::size_t i = 0; i + 1 < d.count && i < gain_count; ++i) {
+            d.sections[i].b0 *= gains[i];
+            d.sections[i].b1 *= gains[i];
+            d.sections[i].b2 *= gains[i];
+            carried *= gains[i];
+        }
+        iir_section& last = d.sections[d.count - 1];
+        last.b0 /= carried;
+        last.b1 /= carried;
+        last.b2 /= carried;
+        return d;
     }
 
 } // namespace catenae_tablegen

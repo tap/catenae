@@ -10,12 +10,14 @@
 #include <cstring>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "catenae/async.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
 #include "catenae/detail/abi.h"
@@ -261,6 +263,62 @@ namespace {
             static_cast<void>(chain.process(s_memory, in, direct));
             ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
         }
+    }
+
+    // Verifies CAT-CAPI-006.
+    TEST(capi, AJunctionEntryIsItsJunctionBitForBit) {
+        // The converter of examples/two_clocks.cpp, pushed 48 frames and pulled 64 at two clocks
+        // 200 ppm apart, through the C ABI and directly: the same frames, and its readers its report.
+        using converter_t = catenae::async<2, 1024, 128, 48>;
+        catenae_c_layout l{};
+        catenae_c_converter_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        ASSERT_EQ(catenae_c_converter_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_converter_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+        constexpr converter_t direct{};
+        auto                  st = std::make_unique<catenae::state_of<converter_t>>();
+        direct.reset(*st);
+        std::array<float, 2 * 48> in{};
+        std::array<float, 2 * 64> via_c{};
+        std::array<float, 2 * 64> out{};
+        std::uint32_t             seed  = 11;
+        double                    t_in  = 0.0;
+        double                    t_out = 0.0;
+        std::size_t               n     = 0;
+        while (t_out < 4.0) {
+            if (t_in <= t_out) {
+                for (float& v : in) {
+                    seed = seed * 1664525u + 1013904223u;
+                    v    = static_cast<float>(seed >> 8) / 16777216.0f - 0.5f;
+                }
+                ASSERT_EQ(catenae_c_converter_push(c.get(), l.configuration_size, s.get(), l.state_size, in.data(),
+                                                   in.size(), &n),
+                          CATENAE_C_OK);
+                ASSERT_EQ(n, direct.push(*st, in) * 2);
+                t_in += 48.0 / (48000.0 * (1.0 + 200e-6));
+                continue;
+            }
+            ASSERT_EQ(catenae_c_converter_pull(c.get(), l.configuration_size, s.get(), l.state_size, via_c.data(),
+                                               via_c.size(), &n),
+                      CATENAE_C_OK);
+            ASSERT_EQ(n, direct.pull(*st, out) * 2);
+            ASSERT_EQ(std::memcmp(via_c.data(), out.data(), sizeof out), 0) << t_out;
+            t_out += 64.0 / 48000.0;
+        }
+        const catenae::async_report  r = direct.report(*st);
+        std::array<std::uint32_t, 4> events{};
+        std::array<float, 2>         estimate{};
+        ASSERT_EQ(catenae_c_converter_events(c.get(), l.configuration_size, s.get(), l.state_size, events.data(), 4),
+                  CATENAE_C_OK);
+        ASSERT_EQ(
+            catenae_c_converter_estimate(c.get(), l.configuration_size, s.get(), l.state_size, estimate.data(), 2),
+            CATENAE_C_OK);
+        EXPECT_EQ(events[0], static_cast<std::uint32_t>(r.phase));
+        EXPECT_NE(events[0], static_cast<std::uint32_t>(catenae::async_phase::filling));
+        EXPECT_EQ(events[1] + events[2] + events[3], 0u);
+        EXPECT_EQ(std::memcmp(&estimate[0], &r.ppm, sizeof(float)), 0);
+        EXPECT_EQ(std::memcmp(&estimate[1], &r.fill_frames, sizeof(float)), 0);
     }
 
     // Verifies CAT-CAPI-007.

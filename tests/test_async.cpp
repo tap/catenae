@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <memory>
@@ -144,6 +145,31 @@ namespace {
             EXPECT_NEAR(far.mean_ppm, ppm, 5.0) << ppm;
         }
     }
+
+#ifndef CATENAE_TEST_EMULATED
+    // The card's last limit, pinned where a run is long enough to reach the quiet stage (hosted):
+    // where a push and a pull are whole blocks that beat slowly, the backlog a pull sees steps by
+    // the largest block that divides both, once a beat, and the estimate follows the step. 48 beside
+    // 64 at 200 ppm (16 frames every 1.67 s) swings it by tens of ppm, and 32 beside 32 (32 frames
+    // every 3.33 s) by over a hundred; locked, served, and right over whole beats all the same.
+    // Verifies CAT-ASYNC-001.
+    TEST(async, WholeBlocksThatBeatSlowlyMoveTheEstimate) {
+        for (const double ppm : {200.0, -200.0}) {
+            const sim::outcome usb = run<64, 48>({64}, ppm);
+            EXPECT_TRUE(sim::locks(usb, ppm, 5.0, k_within, 48.0 + 8.0)) << "48 beside 64, " << ppm;
+            std::printf("[ measured ] 48 beside 64 at %+.0f ppm: estimate %+.2f to %+.2f ppm\n", ppm, usb.low_ppm,
+                        usb.high_ppm);
+            EXPECT_LE(std::fabs(usb.low_ppm - ppm), 25.0) << ppm;
+            EXPECT_LE(std::fabs(usb.high_ppm - ppm), 25.0) << ppm;
+            const sim::outcome even = run<32, 32>({32}, ppm);
+            std::printf("[ measured ] 32 beside 32 at %+.0f ppm: estimate %+.2f to %+.2f ppm\n", ppm, even.low_ppm,
+                        even.high_ppm);
+            EXPECT_LE(std::fabs(even.low_ppm - ppm), 150.0) << ppm;
+            EXPECT_LE(std::fabs(even.high_ppm - ppm), 150.0) << ppm;
+            EXPECT_GE(even.high_ppm - even.low_ppm, 50.0) << ppm; // it does follow the beat
+        }
+    }
+#endif
 
     constexpr auto block_128 = catenae::chain(catenae_fixtures::block_stage<2, 128>{});
     constexpr auto up_by_4   = catenae_fixtures::up2_toy<2>{} | catenae_fixtures::up2_toy<2>{};

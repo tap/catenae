@@ -54,6 +54,13 @@ if(NOT CMAKE_CROSSCOMPILING)
     endif()
 endif()
 
+# Two clocks: a minute or two of two clocks on one thread, the converter's every frame resampled;
+# hosted only, since under emulation a soft-float core takes hours over it. The bare-metal legs
+# run the converter in the battery, with a timer interrupt as its producer.
+if(NOT CATENAE_BARE_METAL)
+    catenae_add_example(two_clocks)
+endif()
+
 # Threads and clocks: a mailbox and a junction across threads, on a host that has them.
 if(NOT CATENAE_BARE_METAL)
     find_package(Threads QUIET)

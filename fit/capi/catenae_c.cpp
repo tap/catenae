@@ -9,7 +9,6 @@
 #include <new>
 #include <type_traits>
 
-#include "async/junction.h"
 #include "bridge/bridge.h"
 #include "bridge/design.h"
 #include "catenae/chain.h"
@@ -64,10 +63,6 @@ namespace catenae_c_types {
     inline constexpr auto bridge_48k_configuration                = catenae::chain(bridge_stage{bridge_placeholder});
     using bridge_48k = std::remove_cv_t<decltype(bridge_48k_configuration)>;
 
-    /// The async skeleton, stereo, a 1024-frame ring fed 64 frames at a time.
-    using async_2 = catenae_fit::async::junction<2, 1024, 64>;
-    inline constexpr async_2 async_2_configuration{};
-
     /// Each entry's configuration as the library ships it, which configuration_copy constructs.
     template <typename T>
     struct shipped;
@@ -78,10 +73,6 @@ namespace catenae_c_types {
     template <>
     struct shipped<bridge_48k> {
         static constexpr const bridge_48k& value = bridge_48k_configuration;
-    };
-    template <>
-    struct shipped<async_2> {
-        static constexpr const async_2& value = async_2_configuration;
     };
     template <>
     struct shipped<strip> {
@@ -331,29 +322,6 @@ namespace {
             return rejected(made.error());
         }
         ::new (configuration) catenae_c_types::bridge_48k(catenae::chain(catenae_c_types::bridge_stage{*made}));
-        return CATENAE_C_OK;
-    }
-
-    /// The async entry's configuration from its target, the rest as configured by default.
-    catenae_c_status make_async_2(void* configuration, std::size_t configuration_size,
-                                  unsigned target_latency_frames) noexcept {
-        using junction_t = catenae_c_types::async_2;
-        if (configuration == nullptr) {
-            return CATENAE_C_NULL;
-        }
-        if (configuration_size < sizeof(junction_t)) {
-            return CATENAE_C_WRONG_SIZE;
-        }
-        if (!aligned<junction_t>(configuration)) {
-            return CATENAE_C_MISALIGNED;
-        }
-        junction_t::config wanted{};
-        wanted.target_latency_frames = target_latency_frames;
-        const auto made              = junction_t::make(wanted);
-        if (!made) {
-            return rejected(made.error());
-        }
-        ::new (configuration) junction_t(*made);
         return CATENAE_C_OK;
     }
 

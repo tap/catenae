@@ -61,6 +61,9 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets:
 | `denoise` | PLAN.md 9.5's region, `examples/spectral_gate.h`: an STFT of 512 every 128 with the periodic Hann window, the spectral gate and the inverse, mono, inside `steady`; the transform domain's image for the link-stage gate | `reset`, `process` (the larger of two callbacks of 64 frames, the second of which completes a hop) |
 | `overdrive` | PLAN.md 9.4's chain, `examples/overdrive.h`: a tanh soft clip at four times the rate between `up2` and `down2`, two voices of state and one workspace they share; the rate family's image for the link-stage gate | `reset` (both voices), `process` (one callback of 64 stereo frames) |
 | `async` | The asynchronous converter, `include/catenae/async.h`: a stereo float converter on the balanced bank from its table in ROM, a target of 200 frames and pushes of 64, its servo compiled in float (`src/async_servo.cpp`); the converter's image for the link-stage gate | `push`, `pull` (64 frames each) |
+| `rational` | rational's three rate changes from 48 kHz, `examples/rate_within_a_family.h`: up by 2, 2/3 in one stage and up by 4 as a chain, stereo, in float, at economy, their designs' tables in ROM; the FIR converters' image for the link-stage gate | `reset` (all three), `up2` (64 frames in), `two_thirds` (96 frames in), `up_by4` (64 frames in) |
+| `iir` | The monitor path of `examples/rate_within_a_family.h`: the recursive half-band down, nonlinear in phase, and its guard band filter, stereo, in float, at economy, their coefficients constants; the recursive converters' image for the link-stage gate | `reset`, `process` (128 frames in at 96 kHz) |
+| `bridge` | bridge each way, `examples/between_44k1_and_48k.h`: 44.1 kHz to 48 kHz and back, stereo, in float, at economy, their tables in ROM; bridge's image for the link-stage gate | `reset` (both), `up` (147 frames into 160), `down` (160 frames into 147) |
 
 `scripts/ceilings.py` reads, per key:
 

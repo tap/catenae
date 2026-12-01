@@ -18,5 +18,6 @@
 - [The transform domain](transform_domain.md)
 - [Fixed point](fixed_point.md)
 - [FFT back ends](fft_back_ends.md)
+- [Moving from SampleRateTap](moving_from_samplerate_tap.md)
 - [Measuring](measuring.md)
 - [Writing a stage](writing_a_stage.md)

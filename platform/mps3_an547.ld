@@ -10,8 +10,8 @@
  *   SRAM     2 MB @ 0x01000000  - code
  *   DTCM   512 KB @ 0x20000000  - stack
  *   ISRAM    2 MB @ 0x21000000  - data + bss + heap
- *   DDR     16 MB @ 0x60000000  - CMSIS-DSP's tables, on the legs that link it, and the asynchronous
- *                                 converter's banks (of the board's 2 GB)
+ *   DDR     16 MB @ 0x60000000  - CMSIS-DSP's tables, on the legs that link it, the asynchronous
+ *                                 converter's banks and bridge's tables (of the board's 2 GB)
  */
 MEMORY
 {
@@ -47,6 +47,14 @@ SECTIONS
      * puts the rest. Named before .rodata, so this rule claims them first. */
     .rodata_cmsis : {
         *libCMSISDSP.a:*(.rodata*)
+    } > DDR
+
+    /* bridge's tables (catenae/bridge.h), its rows in each format and the designs in double they
+     * are made from (bridge_tables.h): a battery that runs every design in every format holds them
+     * all, more than ITCM holds beside the rest of its constants. In DDR beside CMSIS-DSP's; an
+     * image that runs one design in one format holds a few kilobytes of them. */
+    .rodata_bridge : {
+        *(.rodata.*bridge_rows* .rodata.*bridge_design*)
     } > DDR
 
     /* The asynchronous converter's banks (catenae/async_bank.h): 1 MB in four formats in the image

@@ -333,11 +333,26 @@ namespace catenae {
 
     /// One distinct design and who pins it: each profile's name with its design divisors.
     struct design_use {
-        std::size_t                                                band;
-        std::size_t                                                m;
-        unsigned                                                   a;
-        std::vector<std::pair<std::string, std::vector<unsigned>>> by;
+        std::size_t                                                   band;
+        std::size_t                                                   m;
+        unsigned                                                      a;
+        std::vector<std::pair<std::string, std::vector<std::string>>> by;
     };
+
+    /// Records that a profile pins (band, m, a) at a design divisor, spelled.
+    void add_use(std::vector<design_use>& uses, const char* profile, std::size_t band, std::size_t m, unsigned a,
+                 const std::string& divisor) {
+        auto u = std::find_if(uses.begin(), uses.end(),
+                              [&](const design_use& x) { return x.band == band && x.m == m && x.a == a; });
+        if (u == uses.end()) {
+            uses.push_back({band, m, a, {}});
+            u = uses.end() - 1;
+        }
+        if (u->by.empty() || u->by.back().first != profile) {
+            u->by.emplace_back(profile, std::vector<std::string>{});
+        }
+        u->by.back().second.push_back(divisor);
+    }
 
     /// Every distinct design the profiles pin, in the order the profiles and their rows name them.
     std::vector<design_use> design_uses() {
@@ -345,20 +360,13 @@ namespace catenae {
         for (const profile_ref& p : k_profiles) {
             for (const catenae::detail::rational_pin_row& row : p.pins->rows) {
                 for (std::size_t b = 0; b < catenae::detail::k_rational_bands.size(); ++b) {
-                    const std::size_t band = catenae::detail::k_rational_bands[b];
-                    const std::size_t m    = row.taps_per_branch[b];
-                    const unsigned    a    = p.pins->attenuation_db;
-                    auto              u    = std::find_if(uses.begin(), uses.end(),
-                                                          [&](const design_use& x) { return x.band == band && x.m == m && x.a == a; });
-                    if (u == uses.end()) {
-                        uses.push_back({band, m, a, {}});
-                        u = uses.end() - 1;
-                    }
-                    if (u->by.empty() || u->by.back().first != p.name) {
-                        u->by.emplace_back(p.name, std::vector<unsigned>{});
-                    }
-                    u->by.back().second.push_back(static_cast<unsigned>(row.divisor));
+                    add_use(uses, p.name, catenae::detail::k_rational_bands[b], row.taps_per_branch[b],
+                            p.pins->attenuation_db, std::to_string(row.divisor));
                 }
+            }
+            for (std::size_t b = 0; b < catenae::detail::k_rational_bands.size(); ++b) {
+                add_use(uses, p.name, catenae::detail::k_rational_bands[b], p.pins->bridge_rate[b],
+                        p.pins->attenuation_db, "147/160");
             }
         }
         return uses;
@@ -372,7 +380,7 @@ namespace catenae {
         for (std::size_t i = 0; i < u.by.size(); ++i) {
             why += (i == 0 ? "" : "; ") + u.by[i].first + " at ";
             for (std::size_t j = 0; j < u.by[i].second.size(); ++j) {
-                why += (j == 0 ? "" : ", ") + std::to_string(u.by[i].second[j]);
+                why += (j == 0 ? "" : ", ") + u.by[i].second[j];
                 ++count;
             }
         }
@@ -412,6 +420,20 @@ namespace catenae {
                             static_cast<unsigned>(row.taps_per_branch[b]), found);
                         ok = false;
                     }
+                }
+            }
+            for (std::size_t b = 0; b < catenae::detail::k_rational_bands.size(); ++b) {
+                const std::size_t band = catenae::detail::k_rational_bands[b];
+                // The divisor 147/160: the passband over it, p times 160/147.
+                const double passband = static_cast<double>(p.pins->passband_num) * 160.0
+                                        / (static_cast<double>(p.pins->passband_den) * 147.0);
+                const std::size_t found = search_m(band, passband, p.pins->attenuation_db);
+                if (found != p.pins->bridge_rate[b]) {
+                    std::fprintf(
+                        stderr,
+                        "catenae_tablegen: %s at divisor 147/160, band %zu: pinned m = %u, the search finds %zu\n",
+                        p.name, band, static_cast<unsigned>(p.pins->bridge_rate[b]), found);
+                    ok = false;
                 }
             }
         }

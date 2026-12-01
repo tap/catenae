@@ -42,8 +42,11 @@ jobs:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
     # At C7's third part MSVC took up to 55 minutes and macOS, its three standards in turn, up to
-    # 60 (runs 46425466078 and 46465157970), and the converters' images grow with each part.
-    timeout-minutes: 90
+    # 60 (runs 46425466078 and 46465157970); bridge's two images (C7's fourth part, the coverage
+    # matrix's 360 chains in five formats) add some five CPU-minutes to each of a job's builds,
+    # four on Windows and twelve on macOS. With them MSVC at C++20 took 71 minutes (run
+    # 46502404703) and macOS 68 (run 46538849170), so the job has half as much again.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -134,7 +137,10 @@ jobs:
   sanitizers:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Both levels of every image under instrumentation: TSan took 20 minutes at C7's third part
+    # (run 46425466078) and ran out of 30 with bridge's two images (run 46481528185); ASan and
+    # UBSan then took up to 41 (run 46538849170), and the job has half as much again.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -183,8 +189,9 @@ jobs:
     name: Linux arm64 (native), GCC and TSan
     runs-on: ubuntu-24.04-arm
     # Four trees (two levels, natively and under TSan) of every image: 22 minutes at C7's second
-    # part, and the arm runners' speed varies by up to four times on one test.
-    timeout-minutes: 45
+    # part, and the arm runners' speed varies by up to four times on one test. With bridge's two
+    # images (C7's fourth part) it took up to 36 (run 46530555519).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -227,7 +234,9 @@ jobs:
     runs-on: ubuntu-24.04
     # Every image at two levels, each run under emulation: 17 minutes on the M33 at C7's second
     # part, and C7's recursive stages add an image that runs about two minutes there a level.
-    timeout-minutes: 45
+    # With bridge's two images (C7's fourth part) the M33 took 22 to 39 minutes at one commit
+    # on different runners (runs 46530555519 and 46538849170).
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -406,11 +415,13 @@ jobs:
   # time, one emulator each: serially the battery took 28 of the job's 30 minutes after C6's
   # second part, and in parallel it runs in a quarter of the time. With C7's reference image and
   # C8's two each level takes about 17 minutes (9 building, 8 testing; run 46418412240), so the
-  # two no longer fit 30 and the job has 45, as the CMSIS-DSP legs do.
+  # two no longer fit 30 and the job has 45, as the CMSIS-DSP legs do. With bridge's two images
+  # (C7's fourth part) the job took 30 and 36 minutes, and on a slower runner at the same code
+  # the boundary level alone took 24 and the job ran out of 45 (run 46538849170): it has 75.
   hexagon:
     name: Hexagon (QEMU)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/19.1.5/clang+llvm-19.1.5-cross-hexagon-unknown-linux-musl.tar.zst
       HEXAGON_TOOLCHAIN_SHA256: "55b41922318f6331590ab7baa7f5dbdd99c109327a9c44a52c5e9878fab148c1"
@@ -455,7 +466,10 @@ jobs:
   amalgamation:
     name: Amalgamation (Linux GCC 13)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # With bridge's two images (C7's fourth part) the battery's two builds took 13.5 and 19.3
+    # minutes on two runners at the same commit (runs 46502404703 and 46530555519), the second
+    # out of 20.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -538,6 +552,8 @@ jobs:
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_rational_vectors.py --check'
       - name: The recursive stages' scipy reference is its generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_vectors.py --check'
+      - name: bridge's scipy reference is its generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_bridge_vectors.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

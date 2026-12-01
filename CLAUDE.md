@@ -90,7 +90,17 @@ libm-free math, carried, and its committed rows), their cascades by 4, 8 and 16,
 band filter (`guard_band.h`), a Chebyshev II or a type II FIR chosen by the half-band it serves;
 checked against SampleRateTap's fingerprints (the generator's `iir`, `iir_chains` and `guard`
 modes) and its scipy legs (`tools/reference/make_iir_vectors.py`), in an image of their own,
-`catenae_tests_iir`.
+`catenae_tests_iir`. The fourth gives `bridge` (`bridge.h`): `basic_bridge<S, Ch, Ratio, Profile,
+Slack>` at 160/147 or 147/160 alone, `bridge_to_48k` and `bridge_to_44k1`, SampleRateTap's
+converter over a symmetry-halved table, its eight designs written by
+`tools/tablegen/bridge_tables.cpp` into `bridge_tables.h` (the profiles' numbers in
+`detail/bridge_pins.h`); and the chains across the families (`bridge_chain.h`,
+`basic_bridge_chain<S, Ch, Profile, Ratios...>`), each rational stage at SampleRateTap's coverage
+divisor, 147/160 below the lower end; checked against SampleRateTap's fingerprints (the
+generator's `bridge` and `bridge_chains` modes), the coverage matrix's 90 rows through bridge
+(`tests/support/bridge_matrix_rows.h`) and its scipy leg (`tools/reference/make_bridge_vectors.py`),
+in two images of their own, `catenae_tests_bridge` and `catenae_tests_bridge_chains`; on the M55
+bridge's tables are placed in DDR, beside CMSIS-DSP's.
 
 **C8**, the asynchronous converter, is under way beside C7, in three pull requests (its row in
 `PLAN.md` lists them and the maintainer's choices). The first gives it its banks
@@ -198,6 +208,7 @@ python3 scripts/notebooks.py check                           # each re-executed 
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
 python3 tools/reference/make_iir_vectors.py --check         # the recursive stages' scipy reference
+python3 tools/reference/make_bridge_vectors.py --check      # bridge's scipy reference
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -274,9 +285,10 @@ includes and C7 and C8 replace; `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
-`include/catenae/detail/log_domain_tables.h` and `include/catenae/iir_tables.h` are and CTest
-checks (`tablegen.TablesAreTheGeneratorsOutput`, `tablegen.FftFirTablesAreTheGeneratorsOutput`,
-`tablegen.LogDomainTablesAreTheGeneratorsOutput`, `tablegen.IirTablesAreTheGeneratorsOutput`; the
+`include/catenae/detail/log_domain_tables.h`, `include/catenae/iir_tables.h` and
+`include/catenae/bridge_tables.h` are and CTest checks (`tablegen.TablesAreTheGeneratorsOutput`,
+`tablegen.FftFirTablesAreTheGeneratorsOutput`, `tablegen.LogDomainTablesAreTheGeneratorsOutput`,
+`tablegen.IirTablesAreTheGeneratorsOutput`, `tablegen.BridgeTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' references (scipy's, and the out-of-tree
 one that fingerprints SampleRateTap's stages); `scripts/` the checks and the harness; `guide/` the mdBook source and

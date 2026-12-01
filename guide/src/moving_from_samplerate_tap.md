@@ -13,7 +13,9 @@ up in `float`.
 This page covers the two synchronous engines, `tap::sr::rational` and `tap::sr::bridge`.
 Each has a page of its own for a reader starting fresh:
 [Changing the rate within a family](rate_within_a_family.md) and
-[Between 44.1 and 48 kHz](between_44k1_and_48k.md).
+[Between 44.1 and 48 kHz](between_44k1_and_48k.md). The asynchronous engine,
+`tap::sr::async`, is a junction in catenae, and what changes for it is in
+[Two clocks](two_clocks.md#moving-across-from-sampleratetap).
 
 ## What stays the same
 

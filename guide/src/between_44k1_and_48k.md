@@ -182,9 +182,9 @@ bytes of ROM, and transparent's are larger. `float` is held to `double` within i
 it is not bit-identical across targets.
 
 The bridge converts a number. It assumes both rates come from one clock. When they come
-from two independent clocks, it does not absorb the drift between them: a different
-converter, still to come, does. [Threads and clocks](threads_and_clocks.md) is about two
-call sites, and [Moving from SampleRateTap](moving_from_samplerate_tap.md) maps that
+from two independent clocks, it does not absorb the drift between them: the asynchronous
+converter of [Two clocks](two_clocks.md) does. [Threads and clocks](threads_and_clocks.md)
+is about two call sites, and [Moving from SampleRateTap](moving_from_samplerate_tap.md) maps that
 library's names to these.
 
 The cards are on the pages of [`bridge.h`](api/bridge_8h.html),

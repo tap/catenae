@@ -102,12 +102,12 @@ generator's `bridge` and `bridge_chains` modes), the coverage matrix's 90 rows t
 in two images of their own, `catenae_tests_bridge` and `catenae_tests_bridge_chains`; on the M55
 bridge's tables are placed in DDR, beside CMSIS-DSP's. The fifth gives the converters their pages
 (`guide/src/rate_within_a_family.md`, `between_44k1_and_48k.md` and `moving_from_samplerate_tap.md`,
-the last for `rational` and `bridge`, C8 adding `async`'s), their examples
+the last for `rational` and `bridge`, linking to `async`'s section of Two clocks), their examples
 (`examples/rate_within_a_family.h`, `between_44k1_and_48k.h`), a section of the C ABI and an executed
 notebook beside each of the first two, the ratchet's converter scenarios
 (`bench/icount/converters_main.cpp`) and the probe sets `rational`, `iir` and `bridge`.
 
-**C8**, the asynchronous converter, is under way, in three pull requests (its row in
+**C8**, the asynchronous converter, is done too, beside C7, in three pull requests (its row in
 `PLAN.md` lists them and the maintainer's choices). The first gives it its banks
 (`catenae/async_bank.h`: SampleRateTap's four profiles as `async_fast`, `async_balanced`,
 `async_program` and `async_transparent`, tables in ROM that `tools/tablegen/async_bank_tables.cpp`
@@ -119,7 +119,12 @@ float in `src/async_servo.cpp`) and the junction itself (`catenae/async.h`: `bas
 `async`, `async_f64`, `async_q15`, `async_q31`, `async_q4_27`), its batteries (two clocks on one
 thread in `tests/test_async_sim.h`, the quality scenario in `tests/test_async_quality.h` against
 SampleRateTap's converter through `tools/reference/srt_async_quality.cpp`, real threads, and a
-timer interrupt on the bare-metal legs), and its ratchet scenarios and probe (`async`).
+timer interrupt on the bare-metal legs), and its ratchet scenarios and probe (`async`). The third gives
+it its C ABI section (`capi/two_clocks.cpp`, the example's ring and converter in float and q15),
+its notebook (`notebooks/two_clocks.ipynb`) and the guide's Two clocks around
+`examples/two_clocks.cpp`, pins the block beat the estimate follows as a limit on its card
+(`tools/reference/srt_async_blocks.cpp` runs SampleRateTap's converter in the same scenario), and
+removes `fit/async`.
 
 ## How to work here
 
@@ -286,7 +291,7 @@ CTest check failing when the committed figure is not what they draw, and a mailb
 under the thread sanitizer, by a check that passes only on its report); `tests/bare_metal/`
 what only the Cortex-M legs build (a timer interrupt as the mailbox's poster and the
 junction's producer); `fit/` CF's skeletons, which nothing under `include/` or `src/`
-includes and C7 and C8 replace; `bench/` the harness's workloads
+includes and C7 replaces (C8 removed `fit/async`); `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and

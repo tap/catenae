@@ -22,8 +22,8 @@ four-core x86-64 container (`ctest --test-dir build-m33 -L fit`, after configuri
 |---|---|--:|
 | `rational/` | `stage<S, Ch, Ratio, Design>` on SampleRateTap's two machines, designs as types, named chains, pull and flush | 76 |
 | `bridge/` | One 160/147 stage over a table design made into the caller's storage | 14 |
-| `async/` | The asynchronous converter as a junction, carrying SampleRateTap's real servo | 9 |
-| `capi/` | The first C ABI manifest (PLAN.md 7.5) | 7 |
+| `async/` | The asynchronous converter as a junction, carrying SampleRateTap's real servo; removed at C8, which replaced it with `catenae/async.h` | 9 |
+| `capi/` | The first C ABI manifest (PLAN.md 7.5); its async entry and test removed at C8 | 7 |
 | `MEMBERS.md` | Every public member of SampleRateTap's engines, and where it lands or why it is dropped | 647 rows |
 
 What was carried from where is in `NOTICE.md` (SampleRateTap at `4496888`, DspTap at
@@ -49,7 +49,7 @@ What was carried from where is in `NOTICE.md` (SampleRateTap at `4496888`, DspTa
 
 "The `async` skeleton carries the real servo and must lock, with no underrun, behind
 `fed_by` at a request larger than the chain's block and at one that leaves a holdover."
-Simulated on one thread with two clocks at +200 and -200 ppm (`async/test_async.cpp`):
+Simulated on one thread with two clocks at +200 and -200 ppm (`async/test_async.cpp`, removed at C8):
 
 | Behind | Requests | Pulls | Pushes | Result |
 |---|---|---|---|---|
@@ -85,7 +85,8 @@ junction), **54 functions**, which the shared target `catenae_c` exports exactly
 `nm -D --defined-only build/fit/libcatenae_fit_c.so | grep -c " T catenae_c_"`). Its compile and
 link takes **about 1.5 s** with GCC 13 or Clang 18, one job, on a four-core x86-64 container
 (`rm build/fit/CMakeFiles/catenae_fit_c.dir/capi/catenae_c.cpp.o; time cmake --build build --target catenae_fit_c -j1`;
-a wall-clock time, so a range, not a pin).
+a wall-clock time, so a range, not a pin). At C8 the async entry left with its skeleton: four entries and 43
+functions, which the battery's count now pins.
 
 What the skeletons added to 7.5's form: a junction list (push, pull, the report copied out); a
 design list for a table made into the caller's storage, with capacity columns for the table and

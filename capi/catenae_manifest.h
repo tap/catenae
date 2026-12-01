@@ -213,6 +213,18 @@
     X(to_48k_q31, int32_t, 1, int32_t, 1, 64, 16, 448, 16, 320, 16, to_48k_q31) \
     X(across_to_96k, float, 2, float, 2, 64, 16, 1536, 16, 1088, 16, across_to_96k)
 
+/* notebooks/two_clocks.ipynb: the ring and the asynchronous converter of examples/two_clocks.cpp, the
+   converter in float and q15, their reports read as words and numbers. */
+#define CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R) \
+    J(ring, float, 2, 64, 16, 8256, 16, 64, 16) \
+    J(converter, float, 2, 64, 16, 9152, 16, 64, 16) \
+    J(converter_q15, int16_t, 2, 64, 16, 4672, 16, 64, 16) \
+    R(ring, events, uint32_t, 4) \
+    R(converter, events, uint32_t, 4) \
+    R(converter, estimate, float, 2) \
+    R(converter_q15, events, uint32_t, 4) \
+    R(converter_q15, estimate, float, 2)
+
 /* clang-format on */
 
 /* Every section. */
@@ -232,6 +244,7 @@
     CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R)                                                                       \
     CATENAE_C_FIXED_POINT(X, J, M, D, P, R)                                                                            \
     CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R)                                                                   \
-    CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R)
+    CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R)                                                                   \
+    CATENAE_C_TWO_CLOCKS(X, J, M, D, P, R)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

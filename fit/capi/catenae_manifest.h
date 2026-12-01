@@ -22,7 +22,8 @@
  * when it shares with none): entries of one chain type that run on one thread may share one
  * workspace, and the definitions assert that the two types are the same.
  *
- * Junctions, run by push and pull (the async skeleton):
+ * Junctions, run by push and pull (the async skeleton's, removed at C8 when catenae/async.h replaced
+ * it; the list is empty):
  *
  *   J(name, channels, configuration_capacity, configuration_alignment,
  *     state_capacity, state_alignment, report_capacity, report_alignment)
@@ -33,7 +34,8 @@
  *   D(entry, table_capacity, table_alignment, scratch_capacity, scratch_alignment,
  *     (parameter declarations), (parameter names))
  *
- * Configurations made from numbers (D37's make() on a type with no table):
+ * Configurations made from numbers (D37's make() on a type with no table; the async skeleton's, the
+ * only one, removed at C8):
  *
  *   M(entry, (parameter declarations), (parameter names))
  */
@@ -47,15 +49,13 @@
     X(rational_3_2, 2, 2,   8, 8, 2048, 8,  4096, 8, rational_3_2)              \
     X(bridge_48k,   2, 2,  16, 8, 1024, 8,  4096, 8, bridge_48k)
 
-#define CATENAE_C_JUNCTIONS(J)                                                  \
-    J(async_2, 2, 256, 8, 16384, 8, 64, 8)
+#define CATENAE_C_JUNCTIONS(J)
 
 #define CATENAE_C_DESIGNS(D)                                                    \
     D(bridge_48k, 2560, 8, 10240, 8,                                            \
       (double passband_hz, double stopband_atten_db), (passband_hz, stopband_atten_db))
 
-#define CATENAE_C_MAKERS(M)                                                     \
-    M(async_2, (unsigned target_latency_frames), (target_latency_frames))
+#define CATENAE_C_MAKERS(M)
 /* clang-format on */
 
 /* The parameters an entry exports as setters: P(entry, parameter, value type). */

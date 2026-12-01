@@ -25,7 +25,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <type_traits>
 
 #include "call_marker.h"
 #include "catenae/bridge.h"
@@ -48,8 +47,7 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
-    using two_thirds           = catenae::ratio_t<2, 3>;
-    constexpr auto k_nonlinear = catenae::half_band_kind::nonlinear;
+    using two_thirds = catenae::ratio_t<2, 3>;
 
 #if CATENAE_CONVERTER_KIND == 0 || CATENAE_CONVERTER_KIND == 21
     using stage_t = catenae::rational<2, two_thirds>;
@@ -76,11 +74,11 @@ namespace {
 #elif CATENAE_CONVERTER_KIND == 11
     using stage_t = catenae::iir_down2_q31<2>;
 #elif CATENAE_CONVERTER_KIND == 12
-    using stage_t = catenae::guard_band<2, k_nonlinear>;
+    using stage_t = catenae::guard_band<2, catenae::half_band_kind::nonlinear>;
 #elif CATENAE_CONVERTER_KIND == 13
-    using stage_t = catenae::guard_band_q15<2, k_nonlinear>;
+    using stage_t = catenae::guard_band_q15<2, catenae::half_band_kind::nonlinear>;
 #elif CATENAE_CONVERTER_KIND == 14
-    using stage_t = catenae::guard_band_q31<2, k_nonlinear>;
+    using stage_t = catenae::guard_band_q31<2, catenae::half_band_kind::nonlinear>;
 #elif CATENAE_CONVERTER_KIND == 15 || CATENAE_CONVERTER_KIND == 23
     using stage_t = catenae::bridge_to_48k<2>;
 #elif CATENAE_CONVERTER_KIND == 16
@@ -99,6 +97,15 @@ namespace {
 
     constexpr bool k_callmax = CATENAE_CONVERTER_KIND >= 21;
 
+// The format: float, Q15 and Q31 in turn, and float for each worst call.
+#if CATENAE_CONVERTER_KIND >= 21 || CATENAE_CONVERTER_KIND % 3 == 0
+#define CATENAE_CONVERTER_FORMAT 0
+#elif CATENAE_CONVERTER_KIND % 3 == 1
+#define CATENAE_CONVERTER_FORMAT 1
+#else
+#define CATENAE_CONVERTER_FORMAT 2
+#endif
+
     constexpr stage_t k_stage{};
     using value                 = typename stage_t::input_port::value_type;
     constexpr std::size_t k_out = stage_t::max_outputs_for(k_frames);
@@ -108,15 +115,13 @@ namespace {
 
     /// A value from 24 random bits, about -0.5 to 0.5 of full scale.
     value sample(std::uint32_t bits) noexcept {
-        if constexpr (std::is_same<value, std::int16_t>::value) {
-            return static_cast<std::int16_t>(static_cast<std::int32_t>(bits >> 9) - 16384);
-        }
-        else if constexpr (std::is_same<value, std::int32_t>::value) {
-            return (static_cast<std::int32_t>(bits) - 8388608) * 128;
-        }
-        else {
-            return static_cast<float>(bits) / 16777216.0f - 0.5f;
-        }
+#if CATENAE_CONVERTER_FORMAT == 1
+        return static_cast<std::int16_t>(static_cast<std::int32_t>(bits >> 9) - 16384);
+#elif CATENAE_CONVERTER_FORMAT == 2
+        return (static_cast<std::int32_t>(bits) - 8388608) * 128;
+#else
+        return static_cast<float>(bits) / 16777216.0f - 0.5f;
+#endif
     }
 
     /// A stage that rests at zero has no reset: its zeroed .bss state is its rest (D49).

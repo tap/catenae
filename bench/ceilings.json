@@ -54,6 +54,60 @@
         "recorded": 2280
       }
     },
+    "bridge": {
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 5824,
+        "recorded": 5604
+      },
+      "image.data": {
+        "ceiling": 64,
+        "recorded": 4
+      },
+      "image.rodata": {
+        "ceiling": 32832,
+        "recorded": 31824
+      },
+      "image.text": {
+        "ceiling": 9600,
+        "recorded": 9300
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.bss": {
+        "ceiling": 5504,
+        "recorded": 5320
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 32768,
+        "recorded": 31786
+      },
+      "unit.text": {
+        "ceiling": 2368,
+        "recorded": 2248
+      }
+    },
     "c1": {
       "core.bss": {
         "ceiling": 0,
@@ -648,6 +702,60 @@
         "recorded": 1236
       }
     },
+    "iir": {
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 1024,
+        "recorded": 948
+      },
+      "image.data": {
+        "ceiling": 64,
+        "recorded": 4
+      },
+      "image.rodata": {
+        "ceiling": 128,
+        "recorded": 120
+      },
+      "image.text": {
+        "ceiling": 8640,
+        "recorded": 8340
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.bss": {
+        "ceiling": 704,
+        "recorded": 664
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 82
+      },
+      "unit.text": {
+        "ceiling": 1280,
+        "recorded": 1184
+      }
+    },
     "loudness": {
       "core.bss": {
         "ceiling": 0,
@@ -808,6 +916,60 @@
       "unit.text": {
         "ceiling": 4608,
         "recorded": 4412
+      }
+    },
+    "rational": {
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 7936,
+        "recorded": 7684
+      },
+      "image.data": {
+        "ceiling": 64,
+        "recorded": 4
+      },
+      "image.rodata": {
+        "ceiling": 640,
+        "recorded": 600
+      },
+      "image.text": {
+        "ceiling": 11328,
+        "recorded": 10980
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.bss": {
+        "ceiling": 7680,
+        "recorded": 7396
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 640,
+        "recorded": 564
+      },
+      "unit.text": {
+        "ceiling": 4032,
+        "recorded": 3856
       }
     },
     "recursive": {
@@ -1166,6 +1328,104 @@
       "unit.text": {
         "ceiling": 1728,
         "recorded": 1632
+      }
+    },
+    "bridge": {
+      "code.down": {
+        "ceiling": 1216,
+        "recorded": 1168
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 242
+      },
+      "code.up": {
+        "ceiling": 1216,
+        "recorded": 1168
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 6528,
+        "recorded": 6336
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 32832,
+        "recorded": 31872
+      },
+      "image.text": {
+        "ceiling": 9152,
+        "recorded": 8884
+      },
+      "sizeof.state": {
+        "ceiling": 896,
+        "recorded": 836
+      },
+      "stack.down.measured": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "stack.down.static": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "stack.reset.measured": {
+        "ceiling": 40,
+        "recorded": 32
+      },
+      "stack.reset.static": {
+        "ceiling": 40,
+        "recorded": 32
+      },
+      "stack.up.measured": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "stack.up.static": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 5504,
+        "recorded": 5320
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 32768,
+        "recorded": 31784
+      },
+      "unit.text": {
+        "ceiling": 1472,
+        "recorded": 1380
       }
     },
     "c1": {
@@ -2390,6 +2650,92 @@
         "recorded": 634
       }
     },
+    "iir": {
+      "code.process": {
+        "ceiling": 896,
+        "recorded": 850
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 206
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 1792,
+        "recorded": 1680
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 184
+      },
+      "image.text": {
+        "ceiling": 8512,
+        "recorded": 8232
+      },
+      "sizeof.state": {
+        "ceiling": 192,
+        "recorded": 148
+      },
+      "stack.process.measured": {
+        "ceiling": 224,
+        "recorded": 216
+      },
+      "stack.process.static": {
+        "ceiling": 224,
+        "recorded": 216
+      },
+      "stack.reset.measured": {
+        "ceiling": 32,
+        "recorded": 24
+      },
+      "stack.reset.static": {
+        "ceiling": 32,
+        "recorded": 24
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 704,
+        "recorded": 664
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 96
+      },
+      "unit.text": {
+        "ceiling": 768,
+        "recorded": 728
+      }
+    },
     "loudness": {
       "code.process": {
         "ceiling": 2560,
@@ -2658,6 +3004,116 @@
       "unit.text": {
         "ceiling": 2176,
         "recorded": 2086
+      }
+    },
+    "rational": {
+      "code.reset": {
+        "ceiling": 384,
+        "recorded": 314
+      },
+      "code.two_thirds": {
+        "ceiling": 1024,
+        "recorded": 990
+      },
+      "code.up2": {
+        "ceiling": 1024,
+        "recorded": 962
+      },
+      "code.up_by4": {
+        "ceiling": 1408,
+        "recorded": 1354
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 8704,
+        "recorded": 8412
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 704,
+        "recorded": 648
+      },
+      "image.text": {
+        "ceiling": 9536,
+        "recorded": 9212
+      },
+      "sizeof.state": {
+        "ceiling": 1344,
+        "recorded": 1304
+      },
+      "stack.reset.measured": {
+        "ceiling": 56,
+        "recorded": 48
+      },
+      "stack.reset.static": {
+        "ceiling": 56,
+        "recorded": 48
+      },
+      "stack.two_thirds.measured": {
+        "ceiling": 112,
+        "recorded": 104
+      },
+      "stack.two_thirds.static": {
+        "ceiling": 112,
+        "recorded": 104
+      },
+      "stack.up2.measured": {
+        "ceiling": 104,
+        "recorded": 96
+      },
+      "stack.up2.static": {
+        "ceiling": 112,
+        "recorded": 104
+      },
+      "stack.up_by4.measured": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.up_by4.static": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 7680,
+        "recorded": 7396
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 640,
+        "recorded": 560
+      },
+      "unit.text": {
+        "ceiling": 1792,
+        "recorded": 1706
       }
     },
     "recursive": {
@@ -3192,6 +3648,104 @@
       "unit.text": {
         "ceiling": 1792,
         "recorded": 1698
+      }
+    },
+    "bridge": {
+      "code.down": {
+        "ceiling": 2112,
+        "recorded": 2000
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 242
+      },
+      "code.up": {
+        "ceiling": 2112,
+        "recorded": 2000
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 6528,
+        "recorded": 6336
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 32832,
+        "recorded": 31872
+      },
+      "image.text": {
+        "ceiling": 10368,
+        "recorded": 10008
+      },
+      "sizeof.state": {
+        "ceiling": 896,
+        "recorded": 836
+      },
+      "stack.down.measured": {
+        "ceiling": 160,
+        "recorded": 152
+      },
+      "stack.down.static": {
+        "ceiling": 160,
+        "recorded": 152
+      },
+      "stack.reset.measured": {
+        "ceiling": 32,
+        "recorded": 28
+      },
+      "stack.reset.static": {
+        "ceiling": 32,
+        "recorded": 28
+      },
+      "stack.up.measured": {
+        "ceiling": 160,
+        "recorded": 152
+      },
+      "stack.up.static": {
+        "ceiling": 160,
+        "recorded": 152
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 5504,
+        "recorded": 5320
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 32768,
+        "recorded": 31784
+      },
+      "unit.text": {
+        "ceiling": 1536,
+        "recorded": 1430
       }
     },
     "c1": {
@@ -4416,6 +4970,92 @@
         "recorded": 700
       }
     },
+    "iir": {
+      "code.process": {
+        "ceiling": 2176,
+        "recorded": 2090
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 206
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 1792,
+        "recorded": 1680
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 184
+      },
+      "image.text": {
+        "ceiling": 9728,
+        "recorded": 9432
+      },
+      "sizeof.state": {
+        "ceiling": 192,
+        "recorded": 148
+      },
+      "stack.process.measured": {
+        "ceiling": 256,
+        "recorded": 244
+      },
+      "stack.process.static": {
+        "ceiling": 256,
+        "recorded": 248
+      },
+      "stack.reset.measured": {
+        "ceiling": 24,
+        "recorded": 20
+      },
+      "stack.reset.static": {
+        "ceiling": 24,
+        "recorded": 20
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 704,
+        "recorded": 664
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 96
+      },
+      "unit.text": {
+        "ceiling": 896,
+        "recorded": 828
+      }
+    },
     "loudness": {
       "code.process": {
         "ceiling": 4736,
@@ -4684,6 +5324,116 @@
       "unit.text": {
         "ceiling": 2176,
         "recorded": 2104
+      }
+    },
+    "rational": {
+      "code.reset": {
+        "ceiling": 384,
+        "recorded": 314
+      },
+      "code.two_thirds": {
+        "ceiling": 1920,
+        "recorded": 1802
+      },
+      "code.up2": {
+        "ceiling": 1856,
+        "recorded": 1766
+      },
+      "code.up_by4": {
+        "ceiling": 2240,
+        "recorded": 2156
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 8704,
+        "recorded": 8412
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 704,
+        "recorded": 648
+      },
+      "image.text": {
+        "ceiling": 10688,
+        "recorded": 10328
+      },
+      "sizeof.state": {
+        "ceiling": 1344,
+        "recorded": 1304
+      },
+      "stack.reset.measured": {
+        "ceiling": 48,
+        "recorded": 44
+      },
+      "stack.reset.static": {
+        "ceiling": 48,
+        "recorded": 44
+      },
+      "stack.two_thirds.measured": {
+        "ceiling": 136,
+        "recorded": 128
+      },
+      "stack.two_thirds.static": {
+        "ceiling": 136,
+        "recorded": 128
+      },
+      "stack.up2.measured": {
+        "ceiling": 128,
+        "recorded": 120
+      },
+      "stack.up2.static": {
+        "ceiling": 136,
+        "recorded": 128
+      },
+      "stack.up_by4.measured": {
+        "ceiling": 216,
+        "recorded": 208
+      },
+      "stack.up_by4.static": {
+        "ceiling": 216,
+        "recorded": 208
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 7680,
+        "recorded": 7396
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 640,
+        "recorded": 560
+      },
+      "unit.text": {
+        "ceiling": 1792,
+        "recorded": 1730
       }
     },
     "recursive": {
@@ -5218,6 +5968,104 @@
       "unit.text": {
         "ceiling": 1728,
         "recorded": 1630
+      }
+    },
+    "bridge": {
+      "code.down": {
+        "ceiling": 1280,
+        "recorded": 1240
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 242
+      },
+      "code.up": {
+        "ceiling": 1280,
+        "recorded": 1240
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 6528,
+        "recorded": 6336
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 32832,
+        "recorded": 31872
+      },
+      "image.text": {
+        "ceiling": 9408,
+        "recorded": 9112
+      },
+      "sizeof.state": {
+        "ceiling": 896,
+        "recorded": 836
+      },
+      "stack.down.measured": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "stack.down.static": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "stack.reset.measured": {
+        "ceiling": 32,
+        "recorded": 28
+      },
+      "stack.reset.static": {
+        "ceiling": 32,
+        "recorded": 28
+      },
+      "stack.up.measured": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "stack.up.static": {
+        "ceiling": 144,
+        "recorded": 136
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 5504,
+        "recorded": 5320
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 32768,
+        "recorded": 31784
+      },
+      "unit.text": {
+        "ceiling": 1472,
+        "recorded": 1380
       }
     },
     "c1": {
@@ -6442,6 +7290,92 @@
         "recorded": 630
       }
     },
+    "iir": {
+      "code.process": {
+        "ceiling": 960,
+        "recorded": 926
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 206
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 1792,
+        "recorded": 1680
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 184
+      },
+      "image.text": {
+        "ceiling": 8704,
+        "recorded": 8408
+      },
+      "sizeof.state": {
+        "ceiling": 192,
+        "recorded": 148
+      },
+      "stack.process.measured": {
+        "ceiling": 224,
+        "recorded": 216
+      },
+      "stack.process.static": {
+        "ceiling": 224,
+        "recorded": 216
+      },
+      "stack.reset.measured": {
+        "ceiling": 24,
+        "recorded": 20
+      },
+      "stack.reset.static": {
+        "ceiling": 24,
+        "recorded": 20
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 704,
+        "recorded": 664
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 96
+      },
+      "unit.text": {
+        "ceiling": 768,
+        "recorded": 732
+      }
+    },
     "loudness": {
       "code.process": {
         "ceiling": 2624,
@@ -6710,6 +7644,116 @@
       "unit.text": {
         "ceiling": 2176,
         "recorded": 2090
+      }
+    },
+    "rational": {
+      "code.reset": {
+        "ceiling": 384,
+        "recorded": 314
+      },
+      "code.two_thirds": {
+        "ceiling": 1152,
+        "recorded": 1066
+      },
+      "code.up2": {
+        "ceiling": 1088,
+        "recorded": 1034
+      },
+      "code.up_by4": {
+        "ceiling": 1472,
+        "recorded": 1426
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 8704,
+        "recorded": 8412
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 704,
+        "recorded": 648
+      },
+      "image.text": {
+        "ceiling": 9728,
+        "recorded": 9432
+      },
+      "sizeof.state": {
+        "ceiling": 1344,
+        "recorded": 1304
+      },
+      "stack.reset.measured": {
+        "ceiling": 48,
+        "recorded": 44
+      },
+      "stack.reset.static": {
+        "ceiling": 48,
+        "recorded": 44
+      },
+      "stack.two_thirds.measured": {
+        "ceiling": 112,
+        "recorded": 104
+      },
+      "stack.two_thirds.static": {
+        "ceiling": 112,
+        "recorded": 104
+      },
+      "stack.up2.measured": {
+        "ceiling": 104,
+        "recorded": 96
+      },
+      "stack.up2.static": {
+        "ceiling": 112,
+        "recorded": 104
+      },
+      "stack.up_by4.measured": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.up_by4.static": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 7680,
+        "recorded": 7396
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 640,
+        "recorded": 560
+      },
+      "unit.text": {
+        "ceiling": 1792,
+        "recorded": 1710
       }
     },
     "recursive": {
@@ -7244,6 +8288,104 @@
       "unit.text": {
         "ceiling": 1728,
         "recorded": 1660
+      }
+    },
+    "bridge": {
+      "code.down": {
+        "ceiling": 1280,
+        "recorded": 1210
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 242
+      },
+      "code.up": {
+        "ceiling": 1280,
+        "recorded": 1210
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 6528,
+        "recorded": 6336
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 2624,
+        "recorded": 2544
+      },
+      "image.text": {
+        "ceiling": 9216,
+        "recorded": 8928
+      },
+      "sizeof.state": {
+        "ceiling": 896,
+        "recorded": 836
+      },
+      "stack.down.measured": {
+        "ceiling": 152,
+        "recorded": 140
+      },
+      "stack.down.static": {
+        "ceiling": 152,
+        "recorded": 140
+      },
+      "stack.reset.measured": {
+        "ceiling": 40,
+        "recorded": 32
+      },
+      "stack.reset.static": {
+        "ceiling": 40,
+        "recorded": 32
+      },
+      "stack.up.measured": {
+        "ceiling": 152,
+        "recorded": 140
+      },
+      "stack.up.static": {
+        "ceiling": 152,
+        "recorded": 140
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 5504,
+        "recorded": 5320
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 32768,
+        "recorded": 31784
+      },
+      "unit.text": {
+        "ceiling": 1472,
+        "recorded": 1418
       }
     },
     "c1": {
@@ -8468,6 +9610,92 @@
         "recorded": 652
       }
     },
+    "iir": {
+      "code.process": {
+        "ceiling": 896,
+        "recorded": 860
+      },
+      "code.reset": {
+        "ceiling": 256,
+        "recorded": 206
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 1792,
+        "recorded": 1680
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 184
+      },
+      "image.text": {
+        "ceiling": 8512,
+        "recorded": 8244
+      },
+      "sizeof.state": {
+        "ceiling": 192,
+        "recorded": 148
+      },
+      "stack.process.measured": {
+        "ceiling": 224,
+        "recorded": 216
+      },
+      "stack.process.static": {
+        "ceiling": 224,
+        "recorded": 216
+      },
+      "stack.reset.measured": {
+        "ceiling": 32,
+        "recorded": 24
+      },
+      "stack.reset.static": {
+        "ceiling": 32,
+        "recorded": 24
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 704,
+        "recorded": 664
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 96
+      },
+      "unit.text": {
+        "ceiling": 768,
+        "recorded": 740
+      }
+    },
     "loudness": {
       "code.process": {
         "ceiling": 2368,
@@ -8736,6 +9964,116 @@
       "unit.text": {
         "ceiling": 2240,
         "recorded": 2124
+      }
+    },
+    "rational": {
+      "code.reset": {
+        "ceiling": 384,
+        "recorded": 314
+      },
+      "code.two_thirds": {
+        "ceiling": 1088,
+        "recorded": 1014
+      },
+      "code.up2": {
+        "ceiling": 1024,
+        "recorded": 982
+      },
+      "code.up_by4": {
+        "ceiling": 1472,
+        "recorded": 1386
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 8704,
+        "recorded": 8412
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 704,
+        "recorded": 648
+      },
+      "image.text": {
+        "ceiling": 9536,
+        "recorded": 9248
+      },
+      "sizeof.state": {
+        "ceiling": 1344,
+        "recorded": 1304
+      },
+      "stack.reset.measured": {
+        "ceiling": 56,
+        "recorded": 48
+      },
+      "stack.reset.static": {
+        "ceiling": 56,
+        "recorded": 48
+      },
+      "stack.two_thirds.measured": {
+        "ceiling": 112,
+        "recorded": 108
+      },
+      "stack.two_thirds.static": {
+        "ceiling": 112,
+        "recorded": 108
+      },
+      "stack.up2.measured": {
+        "ceiling": 104,
+        "recorded": 100
+      },
+      "stack.up2.static": {
+        "ceiling": 112,
+        "recorded": 108
+      },
+      "stack.up_by4.measured": {
+        "ceiling": 192,
+        "recorded": 180
+      },
+      "stack.up_by4.static": {
+        "ceiling": 192,
+        "recorded": 180
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 7680,
+        "recorded": 7396
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 640,
+        "recorded": 560
+      },
+      "unit.text": {
+        "ceiling": 1792,
+        "recorded": 1738
       }
     },
     "recursive": {

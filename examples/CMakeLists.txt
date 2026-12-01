@@ -56,9 +56,13 @@ endif()
 
 # Two clocks: a minute or two of two clocks on one thread, the converter's every frame resampled;
 # hosted only, since under emulation a soft-float core takes hours over it. The bare-metal legs
-# run the converter in the battery, with a timer interrupt as its producer.
+# run the converter in the battery, with a timer interrupt as its producer. Under Hexagon's QEMU it
+# ran past the other examples' 120 s (CI run 46568297196): there it has the emulated battery's 600.
 if(NOT CATENAE_BARE_METAL)
     catenae_add_example(two_clocks)
+    if(CMAKE_CROSSCOMPILING)
+        set_tests_properties(example.two_clocks PROPERTIES TIMEOUT 600)
+    endif()
 endif()
 
 # Threads and clocks: a mailbox and a junction across threads, on a host that has them.

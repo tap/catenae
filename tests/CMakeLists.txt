@@ -233,6 +233,30 @@ catenae_add_gtest_executable(catenae_tests_iir
         test_iir_tables.cpp)
 target_include_directories(catenae_tests_iir PRIVATE support fixtures)
 
+# bridge (C7's fourth part): the stage, its contracts and its references, and the coverage
+# matrix's chains through it. Two images of their own, as the references are: the 360 chains in
+# five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run
+# in the second.
+catenae_add_gtest_executable(catenae_tests_bridge
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_bridge.cpp
+        test_bridge_chain_reference_economy.cpp
+        test_bridge_chain_reference_super_economy.cpp
+        test_bridge_cross_validation.cpp
+        test_bridge_matrix.cpp
+        test_bridge_reference.cpp
+        test_bridge_scipy.cpp)
+target_include_directories(catenae_tests_bridge PRIVATE support fixtures)
+catenae_add_gtest_executable(catenae_tests_bridge_chains
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_bridge_chain_reference_balanced.cpp
+        test_bridge_chain_reference_transparent.cpp)
+target_include_directories(catenae_tests_bridge_chains PRIVATE support fixtures)
+
 # The asynchronous converter (C8): its banks and resampler against SampleRateTap's, in images of
 # their own, on every leg as the battery is. The two large banks' tables (1 MB in four formats)
 # are an image apart from the two small ones', so that each fits the M55's 2 MB of code.
@@ -309,6 +333,14 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
     endif()
+    # bridge's designs: SampleRateTap's prototype over DspTap's Kaiser designer, glibc's sine as
+    # the Nyquist designs'; the profiles' numbers are the library's (catenae/detail/bridge_pins.h).
+    add_executable(catenae_tablegen_bridge "${PROJECT_SOURCE_DIR}/tools/tablegen/bridge_tables.cpp")
+    target_link_libraries(catenae_tablegen_bridge PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
+    add_test(NAME tablegen.BridgeTablesAreTheGeneratorsOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_bridge>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/bridge_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_bridge.cmake")
     # The asynchronous converter's banks (C8): the library's own make(), so the generator links the core.
     add_executable(catenae_tablegen_async_banks "${PROJECT_SOURCE_DIR}/tools/tablegen/async_bank_tables.cpp")
     target_link_libraries(catenae_tablegen_async_banks PRIVATE catenae::catenae catenae::trap_handler

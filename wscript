@@ -245,6 +245,7 @@ def build(bld):
     examples = {
         "arithmetic_costs": ["examples/arithmetic_costs.cpp"],
         "audio_callback": ["examples/audio_callback.cpp"],
+        "between_44k1_and_48k": ["examples/between_44k1_and_48k.cpp"],
         "bursts_and_buffering": ["examples/bursts_and_buffering.cpp"],
         "denoise": ["examples/denoise.cpp"],
         "edges": ["examples/edges.cpp"],
@@ -257,6 +258,7 @@ def build(bld):
         "planar": ["examples/planar.cpp"],
         "dynamics": ["examples/dynamics.cpp"],
         "print_version": ["examples/print_version.cpp"],
+        "rate_within_a_family": ["examples/rate_within_a_family.cpp"],
         "stages_and_chains": ["examples/stages_and_chains.cpp"],
         "threads_and_clocks": ["examples/threads_and_clocks.cpp"],
         "writing_a_stage": ["examples/writing_a_stage.cpp"],

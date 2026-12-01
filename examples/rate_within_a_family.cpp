@@ -1,0 +1,98 @@
+/// @file rate_within_a_family.cpp
+/// @brief Rate changes inside one family: a 48 kHz callback into 96 kHz, the 2/3 and by-4
+/// conversions counted, and the recursive monitor path's delay against the FIR's (guide:
+/// Changing the rate within a family).
+// Copyright 2026 Timothy Place and the catenae contributors
+#include "rate_within_a_family.h"
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+
+#include "catenae/compiler.h"
+
+namespace {
+
+    using example::to_96k;
+    using example::to_96k_t;
+
+    // ANCHOR: callback
+    // A 48 kHz device's callback of 64 stereo frames, written out at 96 kHz: 128 frames, every
+    // time, so both blocks are arrays and the compiler checks their sizes.
+    CATENAE_CONSTINIT catenae::memory_of<to_96k_t> s_up{};
+
+    void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 128 * 2>& out) noexcept {
+        static_cast<void>(to_96k.process(s_up, in, out));
+    }
+    // ANCHOR_END: callback
+
+    /// The frame where channel 0 of `y` is largest.
+    template <std::size_t N>
+    std::size_t peak_frame(const std::array<float, N>& y) noexcept {
+        std::size_t best = 0;
+        for (std::size_t f = 0; f < N / 2; ++f) {
+            best = std::fabs(y[2 * f]) > std::fabs(y[2 * best]) ? f : best;
+        }
+        return best;
+    }
+
+    /// A click through the callback: the largest output is frame 19, the exact latency.
+    bool click_lands_on_the_latency() noexcept {
+        to_96k.reset(s_up.state);
+        std::array<float, 64 * 2>  in{};
+        std::array<float, 128 * 2> out{};
+        in[0] = 1.0f;
+        in[1] = 1.0f;
+        audio_callback(in, out);
+        const std::size_t peak = peak_frame(out);
+        std::printf("48 -> 96 kHz: a click peaks at output frame %zu; exact latency %u frames\n", peak,
+                    static_cast<unsigned>(to_96k_t::exact_latency.up));
+        return peak == 19;
+    }
+
+    /// From rest, 96 frames at 48 kHz are 64 at 32 kHz and 64 frames are 256 at 192 kHz.
+    bool counts_follow_the_ratio() noexcept {
+        static catenae::memory_of<example::to_32k_t>  down{};
+        static catenae::memory_of<example::to_192k_t> up{};
+        example::to_32k.reset(down.state);
+        example::to_192k.reset(up.state);
+        std::array<float, 96 * 2>  in32{};
+        std::array<float, 64 * 2>  out32{};
+        std::array<float, 64 * 2>  in192{};
+        std::array<float, 256 * 2> out192{};
+        const std::size_t          to32  = example::to_32k.process(down, in32, out32);
+        const std::size_t          to192 = example::to_192k.process(up, in192, out192);
+        std::printf("48 -> 32 kHz: 96 frames in, %zu out; 48 -> 192 kHz: 64 in, %zu out\n", to32, to192);
+        return to32 == 64 && to192 == 256;
+    }
+
+    /// The monitor path's nominal delay against the FIR half-band's, in frames at 48 kHz, and its
+    /// gain at DC.
+    bool monitor_is_quicker() noexcept {
+        static catenae::memory_of<example::monitor_t> m{};
+        example::monitor.reset(m.state);
+        std::array<float, 512 * 2> in{};
+        std::array<float, 256 * 2> out{};
+        in.fill(0.5f);
+        const std::size_t written = example::monitor.process(m, in, out);
+        const float       settled = out[2 * (written - 1)];
+        const float       iir     = example::monitor.latency().nominal;
+        const float       fir     = example::fir_monitor.latency().nominal;
+        std::printf("96 -> 48 kHz: the recursive monitor path %.2f frames, the FIR half-band %.2f; DC %.6f\n",
+                    static_cast<double>(iir), static_cast<double>(fir), static_cast<double>(settled));
+        return written == 256 && iir < 2.0f && std::fabs(fir - 9.5f) < 1e-6f && std::fabs(settled - 0.5f) < 1e-3f;
+    }
+
+} // namespace
+
+int main() {
+    const bool clicked = click_lands_on_the_latency();
+    const bool counted = counts_follow_the_ratio();
+    const bool quicker = monitor_is_quicker();
+    std::printf("the 48 -> 96 kHz state: %zu bytes; its workspace: %zu bytes\n", sizeof(catenae::state_of<to_96k_t>),
+                sizeof(catenae::workspace_of<to_96k_t>));
+    const bool ok = clicked && counted && quicker;
+    std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
+    return ok ? 0 : 1;
+}

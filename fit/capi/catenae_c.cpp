@@ -346,18 +346,6 @@ namespace {
 CATENAE_C_MANIFEST(CATENAE_C_CHECK)
 #undef CATENAE_C_CHECK
 
-#define CATENAE_C_CHECK_JUNCTION(name, ch, ccap, calign, scap, salign, rcap, ralign)                                   \
-    static_assert(catenae_c_types::name::sink_port::values_per_frame == (ch), "manifest: " #name " channels");         \
-    static_assert(sizeof(catenae_c_types::name) <= (ccap) && alignof(catenae_c_types::name) <= (calign),               \
-                  "manifest: " #name "'s configuration exceeds its capacity on this target");                          \
-    static_assert(sizeof(catenae_c_types::name::state) <= (scap) && alignof(catenae_c_types::name::state) <= (salign), \
-                  "manifest: " #name "'s state exceeds its capacity on this target");                                  \
-    static_assert(sizeof(catenae_c_types::name::report_type) <= (rcap)                                                 \
-                      && alignof(catenae_c_types::name::report_type) <= (ralign),                                      \
-                  "manifest: " #name "'s report exceeds its capacity on this target");
-CATENAE_C_JUNCTIONS(CATENAE_C_CHECK_JUNCTION)
-#undef CATENAE_C_CHECK_JUNCTION
-
 static_assert(catenae_c_types::bridge_design::table_size() * sizeof(catenae_c_types::bridge_design::coeff)
                       <= catenae_c_bridge_48k_table_capacity
                   && catenae_c_types::bridge_design::workspace_size() * sizeof(double)
@@ -409,46 +397,6 @@ CATENAE_C_MANIFEST(CATENAE_C_DEFINE)
 CATENAE_C_PARAMETERS(CATENAE_C_DEFINE_SETTER)
 #undef CATENAE_C_DEFINE_SETTER
 
-#define CATENAE_C_DEFINE_JUNCTION(name, ch, ccap, calign, scap, salign, rcap, ralign)                                  \
-    size_t catenae_c_##name##_configuration_size(void) {                                                               \
-        return sizeof(catenae_c_types::name);                                                                          \
-    }                                                                                                                  \
-    size_t catenae_c_##name##_configuration_align(void) {                                                              \
-        return alignof(catenae_c_types::name);                                                                         \
-    }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_configuration_copy(void* dst, size_t dst_size) {                               \
-        return copy_configuration<catenae_c_types::name>(dst, dst_size);                                               \
-    }                                                                                                                  \
-    size_t catenae_c_##name##_state_size(void) {                                                                       \
-        return sizeof(catenae_c_types::name::state);                                                                   \
-    }                                                                                                                  \
-    size_t catenae_c_##name##_state_align(void) {                                                                      \
-        return alignof(catenae_c_types::name::state);                                                                  \
-    }                                                                                                                  \
-    size_t catenae_c_##name##_report_size(void) {                                                                      \
-        return sizeof(catenae_c_types::name::report_type);                                                             \
-    }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_init(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size) {                                                      \
-        return junction_init<catenae_c_types::name>(configuration, configuration_size, state, state_size);             \
-    }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_push(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, const float* in, size_t in_values, size_t* accepted) { \
-        return push<catenae_c_types::name>(configuration, configuration_size, state, state_size, in, in_values,        \
-                                           accepted);                                                                  \
-    }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_pull(const void* configuration, size_t configuration_size, void* state,        \
-                                             size_t state_size, float* out, size_t out_values, size_t* real) {         \
-        return pull<catenae_c_types::name>(configuration, configuration_size, state, state_size, out, out_values,      \
-                                           real);                                                                      \
-    }                                                                                                                  \
-    catenae_c_status catenae_c_##name##_report(const void* configuration, size_t configuration_size,                   \
-                                               const void* state, size_t state_size, void* out, size_t out_size) {     \
-        return report<catenae_c_types::name>(configuration, configuration_size, state, state_size, out, out_size);     \
-    }
-CATENAE_C_JUNCTIONS(CATENAE_C_DEFINE_JUNCTION)
-#undef CATENAE_C_DEFINE_JUNCTION
-
 #define CATENAE_C_DEFINE_DESIGN(name, tcap, talign, wcap, walign, params, args)                                        \
     size_t catenae_c_##name##_table_size(void) {                                                                       \
         return catenae_c_types::bridge_design::table_size() * sizeof(catenae_c_types::bridge_design::coeff);           \
@@ -465,14 +413,8 @@ CATENAE_C_JUNCTIONS(CATENAE_C_DEFINE_JUNCTION)
 CATENAE_C_DESIGNS(CATENAE_C_DEFINE_DESIGN)
 #undef CATENAE_C_DEFINE_DESIGN
 
-#define CATENAE_C_DEFINE_MAKER(name, params, args)                                                                     \
-    catenae_c_status catenae_c_##name##_make(void* configuration, size_t configuration_size,                           \
-                                             CATENAE_C_UNWRAP params) {                                                \
-        return make_##name(configuration, configuration_size, CATENAE_C_UNWRAP args);                                  \
-    }
-CATENAE_C_MAKERS(CATENAE_C_DEFINE_MAKER)
-#undef CATENAE_C_DEFINE_MAKER
-
+// The async skeleton's junction and maker, and the definitions that expanded them, left with it
+// at C8; the manifest's junction and maker lists are empty, and count none.
 #define CATENAE_C_COUNT(...) +1
 size_t catenae_c_entries(void) {
     return 0 CATENAE_C_MANIFEST(CATENAE_C_COUNT) CATENAE_C_JUNCTIONS(CATENAE_C_COUNT);

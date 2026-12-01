@@ -175,6 +175,44 @@
     R(highpass_q15, rows, double, 5) \
     R(highpass_q31, rows, double, 5)
 
+/* notebooks/rate_within_a_family.ipynb: rational's half-band up and the recursive one at the four profiles,
+   each at economy in double, Q15 and Q31, the 2/3 stage, the chain by 4, the guard band filter, and the
+   monitor paths of examples/rate_within_a_family.h. */
+#define CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R) \
+    X(up2_super_economy, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_super_economy) \
+    X(up2_economy, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_economy) \
+    X(up2_balanced, float, 1, float, 1, 64, 16, 384, 16, 320, 16, up2_balanced) \
+    X(up2_transparent, float, 1, float, 1, 64, 16, 512, 16, 320, 16, up2_transparent) \
+    X(up2_f64, double, 1, double, 1, 64, 16, 704, 16, 576, 16, up2_f64) \
+    X(up2_q15, int16_t, 1, int16_t, 1, 64, 16, 192, 16, 192, 16, up2_q15) \
+    X(up2_q31, int32_t, 1, int32_t, 1, 64, 16, 384, 16, 320, 16, up2_q31) \
+    X(two_thirds, float, 1, float, 1, 64, 16, 448, 16, 320, 16, two_thirds) \
+    X(up_by4, float, 1, float, 1, 64, 16, 704, 16, 832, 16, up_by4) \
+    X(iir_up2_super_economy, float, 1, float, 1, 64, 16, 64, 16, 320, 16, iir_up2_super_economy) \
+    X(iir_up2_economy, float, 1, float, 1, 64, 16, 64, 16, 320, 16, iir_up2_economy) \
+    X(iir_up2_balanced, float, 1, float, 1, 64, 16, 64, 16, 320, 16, iir_up2_balanced) \
+    X(iir_up2_transparent, float, 1, float, 1, 64, 16, 64, 16, 320, 16, iir_up2_transparent) \
+    X(iir_near_up2, float, 1, float, 1, 64, 16, 128, 16, 320, 16, iir_near_up2) \
+    X(iir_up2_f64, double, 1, double, 1, 64, 16, 128, 16, 576, 16, iir_up2_f64) \
+    X(iir_up2_q15, int16_t, 1, int16_t, 1, 64, 16, 64, 16, 192, 16, iir_up2_q15) \
+    X(iir_up2_q31, int32_t, 1, int32_t, 1, 64, 16, 128, 16, 320, 16, iir_up2_q31) \
+    X(guard_band, float, 1, float, 1, 64, 16, 64, 16, 320, 16, guard_band) \
+    X(monitor, float, 2, float, 2, 64, 16, 192, 16, 576, 16, monitor) \
+    X(fir_monitor, float, 2, float, 2, 64, 16, 1408, 16, 576, 16, fir_monitor)
+
+/* notebooks/between_44k1_and_48k.ipynb: bridge to 48 kHz at the four profiles and at economy in double, Q15
+   and Q31, to 44.1 kHz at economy, and the chain to 96 kHz of examples/between_44k1_and_48k.h. */
+#define CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R) \
+    X(to_48k_super_economy, float, 1, float, 1, 64, 16, 448, 16, 320, 16, to_48k_super_economy) \
+    X(to_48k_economy, float, 1, float, 1, 64, 16, 448, 16, 320, 16, to_48k_economy) \
+    X(to_48k_balanced, float, 1, float, 1, 64, 16, 512, 16, 320, 16, to_48k_balanced) \
+    X(to_48k_transparent, float, 1, float, 1, 64, 16, 704, 16, 320, 16, to_48k_transparent) \
+    X(to_44k1_economy, float, 1, float, 1, 64, 16, 512, 16, 320, 16, to_44k1_economy) \
+    X(to_48k_f64, double, 1, double, 1, 64, 16, 896, 16, 576, 16, to_48k_f64) \
+    X(to_48k_q15, int16_t, 1, int16_t, 1, 64, 16, 256, 16, 192, 16, to_48k_q15) \
+    X(to_48k_q31, int32_t, 1, int32_t, 1, 64, 16, 448, 16, 320, 16, to_48k_q31) \
+    X(across_to_96k, float, 2, float, 2, 64, 16, 1536, 16, 1088, 16, across_to_96k)
+
 /* clang-format on */
 
 /* Every section. */
@@ -192,6 +230,8 @@
     CATENAE_C_METERS(X, J, M, D, P, R)                                                                                 \
     CATENAE_C_LOUDNESS(X, J, M, D, P, R)                                                                               \
     CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R)                                                                       \
-    CATENAE_C_FIXED_POINT(X, J, M, D, P, R)
+    CATENAE_C_FIXED_POINT(X, J, M, D, P, R)                                                                            \
+    CATENAE_C_RATE_WITHIN_A_FAMILY(X, J, M, D, P, R)                                                                   \
+    CATENAE_C_BETWEEN_44K1_AND_48K(X, J, M, D, P, R)
 
 #endif /* CATENAE_CAPI_CATENAE_MANIFEST_H */

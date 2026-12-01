@@ -30,10 +30,11 @@
 /// |            | 76.3; q31 and Q4.27 110.7, 158.1, 138.1, 168.0 (x86-64, GCC 13,             |
 /// |            | `ctest -R ConverterQuality -V`); each pinned 1 dB under, and at no less    |
 /// |            | than SampleRateTap's converter in that scenario less 1 dB                   |
-/// | Limits     | where pulls and pushes repeat only every few thousand frames (31 beside 32),|
-/// |            | at 500 ppm or more with block pushes, and behind a chain whose block is    |
-/// |            | larger than its request (wrap it in `steady<>`, F1), it may stay in         |
-/// |            | acquisition, the backlog served; each pinned by a test                      |
+/// | Limits     | it may stay in acquisition, served, where pulls and pushes repeat only every|
+/// |            | few thousand frames (31 beside 32), at 500 ppm or more with block pushes,  |
+/// |            | or behind a block larger than its request (`steady<>`, F1); where whole    |
+/// |            | blocks beat slowly its estimate follows the beat (at 200 ppm, 48 beside 64 |
+/// |            | within 25 ppm, 32 beside 32 within 150); each pinned by a test             |
 /// | Method     | SampleRateTap's basic_converter at 4496888, NOTICE.md; the target's rule new |
 /// | Rationale  | D16, D19, D24, D42, D51, D52, PLAN.md 6.1 and 12                              |
 ///

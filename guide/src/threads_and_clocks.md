@@ -168,7 +168,7 @@ The cards are on the pages of [`handoff`](api/handoff_8h.html),
 [`feeding`](api/feeding_8h.html) and [`fed_by`](api/fed__by_8h.html). What every junction
 promises is on [the junction contract's page](api/junction_contract.html). `handoff` is
 the junction for one clock. Two independent clocks need a junction that absorbs their
-drift, the asynchronous converter of a later milestone.
+drift, the asynchronous converter of [Two clocks](two_clocks.md).
 
 ### What is assumed, and how it is verified
 

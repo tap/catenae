@@ -33,6 +33,8 @@ namespace catenae_test {
             double                locked_at; ///< seconds at the first report of track or quiet, or -1
             catenae::async_report end;       ///< the report at the end
             double                mean_ppm;  ///< the estimate averaged, frame-weighted, over the window
+            double                low_ppm;   ///< the lowest estimate a pull reported in the window
+            double                high_ppm;  ///< the highest
             double                breath;    ///< the farthest the backlog a pull saw was from the target, once locked
             std::size_t           starved;   ///< fed_by's starved frames after the first real one
         };
@@ -66,7 +68,7 @@ namespace catenae_test {
             const std::vector<value> in(push * c, level);
             std::vector<value>       out(*std::max_element(pulls.begin(), pulls.end()) * c);
             const double             in_rate = rate * (1.0 + ppm * 1e-6);
-            outcome                  o{-1.0, {}, 0.0, 0.0, 0};
+            outcome                  o{-1.0, {}, 0.0, 1e9, -1e9, 0.0, 0};
             double                   t_in = 0.0, t_out = 0.0, sum = 0.0, weight = 0.0;
             std::size_t              next = 0;
             while (t_out < seconds) {
@@ -89,6 +91,8 @@ namespace catenae_test {
                 if (t_out > seconds - average) {
                     sum += static_cast<double>(r.ppm) * static_cast<double>(n);
                     weight += static_cast<double>(n);
+                    o.low_ppm  = std::min(o.low_ppm, static_cast<double>(r.ppm));
+                    o.high_ppm = std::max(o.high_ppm, static_cast<double>(r.ppm));
                 }
             }
             o.end      = j.report(*st);
@@ -118,7 +122,7 @@ namespace catenae_test {
             std::vector<float> out(2 * request * c);
             const double       in_rate  = rate * (1.0 + ppm * 1e-6);
             const double       out_rate = rate * chain_t::rate_ratio.up / chain_t::rate_ratio.down;
-            outcome            o{-1.0, {}, 0.0, 0.0, 0};
+            outcome            o{-1.0, {}, 0.0, 1e9, -1e9, 0.0, 0};
             double             t_in = 0.0, t_out = 0.0, sum = 0.0, weight = 0.0;
             std::size_t        starved_first = 0;
             bool               real          = false;

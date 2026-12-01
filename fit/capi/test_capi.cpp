@@ -9,7 +9,6 @@
 
 #include <gtest/gtest.h>
 
-#include "async/junction.h"
 #include "bridge/bridge.h"
 #include "capi/catenae_c.h"
 #include "capi/catenae_c_consumer.h"
@@ -24,8 +23,8 @@ namespace {
     TEST(fit_capi, TheManifestCountsItsEntriesAndFunctions) {
         // Four chain entries of nine functions, one junction of ten, one design of three, one
         // maker, two setters, and the two counts.
-        EXPECT_EQ(catenae_c_entries(), 5u);
-        EXPECT_EQ(catenae_c_functions(), 54u);
+        EXPECT_EQ(catenae_c_entries(), 4u);
+        EXPECT_EQ(catenae_c_functions(), 43u);
     }
 
     TEST(fit_capi, EachTargetsSizesFitTheManifestsCapacities) {
@@ -153,43 +152,6 @@ namespace {
                   CATENAE_C_OK);
         EXPECT_EQ(written, 2u * 160u);
         EXPECT_NE(std::memcmp(out.data(), placeholder.data(), sizeof out), 0);
-    }
-
-    TEST(fit_capi, TheAsyncJunctionPushesAndPullsThroughC) {
-        using junction_t = catenae_fit::async::junction<2, 1024, 64>;
-        CATENAE_C_CONFIGURATION_STORAGE(async_2, configuration);
-        CATENAE_C_STATE_STORAGE(async_2, state);
-        CATENAE_C_REPORT_STORAGE(async_2, report);
-        const std::size_t size = catenae_c_async_2_configuration_size();
-        // A target the ring cannot hold is refused; one it can is made.
-        EXPECT_EQ(catenae_c_async_2_make(configuration, sizeof configuration, 100000u), CATENAE_C_REJECTED);
-        ASSERT_EQ(catenae_c_async_2_make(configuration, sizeof configuration, 96u), CATENAE_C_OK);
-        ASSERT_EQ(catenae_c_async_2_init(configuration, size, state, sizeof state), CATENAE_C_OK);
-        const auto                in = ramp<2 * 64>();
-        std::array<float, 2 * 64> out{};
-        std::size_t               moved = 0;
-        std::size_t               real  = 0;
-        std::size_t               total = 0;
-        for (int block = 0; block < 64; ++block) {
-            ASSERT_EQ(catenae_c_async_2_push(configuration, size, state, sizeof state, in.data(), in.size(), &moved),
-                      CATENAE_C_OK);
-            ASSERT_EQ(catenae_c_async_2_pull(configuration, size, state, sizeof state, out.data(), out.size(), &real),
-                      CATENAE_C_OK);
-            total += real;
-        }
-        EXPECT_GT(total, 0u); // it filled, primed and paid out
-        // A push above the largest is a status, not the handler.
-        std::array<float, 2 * 65> too_many{};
-        EXPECT_EQ(
-            catenae_c_async_2_push(configuration, size, state, sizeof state, too_many.data(), too_many.size(), &moved),
-            CATENAE_C_WRONG_SIZE);
-        ASSERT_EQ(catenae_c_async_2_report_size(), sizeof(junction_t::report_type));
-        ASSERT_EQ(catenae_c_async_2_report(configuration, size, state, sizeof state, report, sizeof report),
-                  CATENAE_C_OK);
-        junction_t::report_type seen{};
-        std::memcpy(&seen, report, sizeof seen);
-        EXPECT_EQ(seen.underruns, 0u);
-        EXPECT_EQ(seen.target_frames, 96u);
     }
 
 } // namespace

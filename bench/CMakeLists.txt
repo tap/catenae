@@ -222,6 +222,24 @@ foreach(_kind IN ITEMS async_f32:0 async_q15:1 async_q31:2 callmax_async_pull:3)
     target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
 endforeach()
 
+# The synchronous converters (C7): rational's 2/3 stage and chain by 4, the recursive half-band up
+# and down, its guard band filter, and bridge each way, at economy, 64 stereo frames a call, in
+# float, Q15 and Q31; and four float stages' worst single call (QEMU keys only).
+set(_converter_kinds
+    two_thirds_f32:0 two_thirds_q15:1 two_thirds_q31:2 up_by4_f32:3 up_by4_q15:4 up_by4_q31:5
+    iir_up2_f32:6 iir_up2_q15:7 iir_up2_q31:8 iir_down2_f32:9 iir_down2_q15:10 iir_down2_q31:11
+    guard_band_f32:12 guard_band_q15:13 guard_band_q31:14 bridge_up_f32:15 bridge_up_q15:16 bridge_up_q31:17
+    bridge_down_f32:18 bridge_down_q15:19 bridge_down_q31:20 callmax_two_thirds_f32:21
+    callmax_iir_down2_f32:22 callmax_bridge_up_f32:23 callmax_bridge_down_f32:24)
+foreach(_kind IN LISTS _converter_kinds)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/converters_main.cpp DEFINITIONS CATENAE_CONVERTER_KIND=${_kid})
+    # Where a stage's run is not inlined its checks may stay; the library's handler traps.
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
+
 # --- The layout benchmark: interleaved against planar, informational (bench/layout/) --------
 add_subdirectory(layout)
 
@@ -275,6 +293,18 @@ catenae_add_probe(designers probe/designers_probe.cpp)
 catenae_add_probe(async probe/async_probe.cpp)
 target_link_libraries(catenae_probe_async PRIVATE catenae::trap_handler) # as the workloads above
 target_link_libraries(catenae_stack_async PRIVATE catenae::trap_handler)
+# C7's: rational's three rate changes from 48 kHz, the recursive half-band's monitor path, and
+# bridge each way, of examples/rate_within_a_family.h and between_44k1_and_48k.h, stereo, in
+# float; the synchronous converters' images for the link-stage gate.
+catenae_add_probe(rational probe/rational_probe.cpp)
+catenae_add_probe(iir probe/iir_probe.cpp)
+catenae_add_probe(bridge probe/bridge_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge)
+    target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+    target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+    target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
+    target_link_libraries(catenae_stack_${_probe} PRIVATE catenae::trap_handler)
+endforeach()
 foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_recursive catenae_stack_recursive
                         catenae_probe_recursive_fixed catenae_stack_recursive_fixed
                         catenae_probe_fir catenae_stack_fir catenae_probe_overdrive catenae_stack_overdrive
@@ -352,6 +382,15 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.AsyncImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_async>)
+    add_test(NAME link_gate.RationalImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_rational>)
+    add_test(NAME link_gate.IirImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_iir>)
+    add_test(NAME link_gate.BridgeImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_bridge>)
     if(CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.HardwareDoubleIsInvisible
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py

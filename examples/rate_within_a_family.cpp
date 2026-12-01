@@ -11,6 +11,7 @@
 #include <cstdio>
 
 #include "catenae/compiler.h"
+#include "flush_to_zero.h"
 
 namespace {
 
@@ -87,6 +88,9 @@ namespace {
 } // namespace
 
 int main() {
+#if CATENAE_FLUSH_TO_ZERO
+    example::flush_subnormals_on_this_thread(); // once, before the recursive stages run (AOU-008)
+#endif
     const bool clicked = click_lands_on_the_latency();
     const bool counted = counts_follow_the_ratio();
     const bool quicker = monitor_is_quicker();

@@ -210,6 +210,18 @@ endforeach()
 catenae_add_icount(stft_q31 icount/stft_q31_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=0)
 catenae_add_icount(callmax_stft_q31 icount/stft_q31_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=1)
 
+# The asynchronous converter (C8): a stereo converter on the balanced bank, a callback's push and
+# pull of 64 frames, in float, Q15 and Q31, and the float pull's worst single call (QEMU keys only).
+foreach(_kind IN ITEMS async_f32:0 async_q15:1 async_q31:2 callmax_async_pull:3)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/async_main.cpp DEFINITIONS CATENAE_ASYNC_KIND=${_kid})
+    # Where push and pull are not inlined (Hexagon), their boundary checks stay, and the image
+    # needs a handler: the library's, which traps.
+    target_link_libraries(catenae_icount_${_kname} PRIVATE catenae::trap_handler)
+endforeach()
+
 # --- The layout benchmark: interleaved against planar, informational (bench/layout/) --------
 add_subdirectory(layout)
 
@@ -258,6 +270,11 @@ catenae_add_probe(meters probe/meters_probe.cpp)
 catenae_add_probe(loudness probe/loudness_probe.cpp)
 catenae_add_probe(denoise probe/denoise_probe.cpp)
 catenae_add_probe(designers probe/designers_probe.cpp)
+# C8's: the asynchronous converter, a stereo float converter on the balanced bank; the
+# converter's image for the link-stage gate.
+catenae_add_probe(async probe/async_probe.cpp)
+target_link_libraries(catenae_probe_async PRIVATE catenae::trap_handler) # as the workloads above
+target_link_libraries(catenae_stack_async PRIVATE catenae::trap_handler)
 foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_recursive catenae_stack_recursive
                         catenae_probe_recursive_fixed catenae_stack_recursive_fixed
                         catenae_probe_fir catenae_stack_fir catenae_probe_overdrive catenae_stack_overdrive
@@ -332,6 +349,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.DenoiseImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_denoise>)
+    add_test(NAME link_gate.AsyncImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_async>)
     if(CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.HardwareDoubleIsInvisible
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py

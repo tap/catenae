@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/async_bank.h"
+#include "test_async_quality.h"
 #include "test_async_reference.h"
 
 namespace {
@@ -26,5 +27,17 @@ namespace {
     TEST(async_reference, BalancedResamplerIsSampleRateTaps) {
         catenae_test::async_reference::check_resampler<catenae::async_balanced>(1, 2.1e-7, 9e-8);
     }
+
+#ifndef CATENAE_TEST_EMULATED
+    // The converter over this bank in every format, a 997 Hz sine at +200 ppm (the scenario of
+    // tests/test_async_quality.h): floors 1 dB under what x86-64 measured (GCC 13, contraction
+    // off; `ctest -R BalancedConverterQuality -V`), in float, double, q15, q31 and Q4.27; and against
+    // SampleRateTap's converter in that scenario. The arithmetic is every target's, so the emulated
+    // legs, where 40 s of a frame at a time takes minutes, leave it to the hosted ones.
+    // Verifies CAT-ASYNC-006.
+    TEST(async_reference, BalancedConverterQuality) {
+        catenae_test::async_quality::check<catenae::async_balanced>(1, {141.3, 157.2, 75.0, 157.1, 157.1});
+    }
+#endif
 
 } // namespace

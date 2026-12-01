@@ -60,6 +60,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets:
 | `loudness` | The programme meters, `examples/loudness.h`: loudness, its K-weighting BS.1770-4's 48 kHz table in ROM, a result every 20 ms, and true peak over the last second, two taps in one chain; loudness's and true peak's image for the link-stage gate | `reset`, `process` (one callback of 64 stereo frames) |
 | `denoise` | PLAN.md 9.5's region, `examples/spectral_gate.h`: an STFT of 512 every 128 with the periodic Hann window, the spectral gate and the inverse, mono, inside `steady`; the transform domain's image for the link-stage gate | `reset`, `process` (the larger of two callbacks of 64 frames, the second of which completes a hop) |
 | `overdrive` | PLAN.md 9.4's chain, `examples/overdrive.h`: a tanh soft clip at four times the rate between `up2` and `down2`, two voices of state and one workspace they share; the rate family's image for the link-stage gate | `reset` (both voices), `process` (one callback of 64 stereo frames) |
+| `async` | The asynchronous converter, `include/catenae/async.h`: a stereo float converter on the balanced bank from its table in ROM, a target of 200 frames and pushes of 64, its servo compiled in float (`src/async_servo.cpp`); the converter's image for the link-stage gate | `push`, `pull` (64 frames each) |
 
 `scripts/ceilings.py` reads, per key:
 
@@ -666,6 +667,32 @@ Probe `denoise`: each cell is the recorded figure / its ceiling, in bytes (start
 | `stack.reset.static` | 68 / 72 | 44 / 48 | 48 / 56 | 56 / 64 |  |
 | `code.process` | 11,454 / 11,840 | 8,766 / 9,088 | 8,774 / 9,088 | 8,862 / 9,152 |  |
 | `code.reset` | 1,400 / 1,472 | 366 / 384 | 366 / 384 | 394 / 448 |  |
+
+Probe `async`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 10,144 / 10,496 | 10,144 / 10,496 | 10,144 / 10,496 | 10,144 / 10,496 | 9,412 / 9,728 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 49,496 / 51,008 | 49,496 / 51,008 | 49,496 / 51,008 | 152 / 192 | 49,448 / 50,944 |
+| `image.text` | 11,544 / 11,904 | 9,944 / 10,304 | 9,836 / 10,176 | 9,864 / 10,176 | 11,044 / 11,392 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 49,344 / 50,880 | 49,344 / 50,880 | 49,344 / 50,880 | 49,344 / 50,880 | 49,344 / 50,880 |
+| `core.text` | 784 / 832 | 680 / 704 | 678 / 704 | 674 / 704 | 812 / 896 |
+| `unit.bss` | 9,128 / 9,408 | 9,128 / 9,408 | 9,128 / 9,408 | 9,128 / 9,408 | 9,128 / 9,408 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 64 / 128 | 64 / 128 | 64 / 128 | 64 / 128 | 64 / 128 |
+| `unit.text` | 1,698 / 1,792 | 1,630 / 1,728 | 1,632 / 1,728 | 1,660 / 1,728 | 2,280 / 2,368 |
+| `sizeof.state` | 9,128 / 9,408 | 9,128 / 9,408 | 9,128 / 9,408 | 9,128 / 9,408 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.pull.measured` | 184 / 192 | 160 / 168 | 160 / 168 | 160 / 168 |  |
+| `stack.pull.static` | 184 / 192 | 160 / 168 | 160 / 168 | 160 / 168 |  |
+| `stack.push.measured` | 48 / 56 | 48 / 56 | 48 / 56 | 48 / 56 |  |
+| `stack.push.static` | 48 / 56 | 48 / 56 | 48 / 56 | 48 / 56 |  |
+| `code.pull` | 4,258 / 4,416 | 2,484 / 2,560 | 2,492 / 2,624 | 2,514 / 2,624 |  |
+| `code.push` | 406 / 448 | 406 / 448 | 398 / 448 | 398 / 448 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -918,6 +945,8 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `fft_q15_512`, `fft_q31_512`, `stft_q31` and `fft_fir_q31`, every key, and `callmax_fft_q31_512`, `callmax_stft_q31` and `callmax_fft_fir_q31`, every key but `host`; `ceilings.json`: the probe set `fft_fixed`, and the probe set `denoise` re-recorded, every key but `host` | Bench run [46154668754](https://github.com/tap/catenae/actions/runs/46154668754) at `63c40bd`, 2026-11-28 (`workflow_dispatch` on `claude/catenae-c6-profiles`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The fixed-point profiles' first figures. The `denoise` probe's code moved by a few bytes on four keys as the STFT's floating code was restructured beside its fixed-point arithmetic (on the M33 `code.process` from 8,798 to 8,774 B; on Hexagon `image.text` from 20,404 to 20,436 B), every figure below its ceiling, and is recorded as measured; its state is 6,684 B as before, and `denoise_f32` counted and printed as its record on every key. Every other count and figure in that run equal to its record, but the host's `meters_q31` at +0.6 %, within the tolerance as in C5's runs, its record kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.FftFixedImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: `recursive_q15`, `recursive_q31`, `ppm_q31` and `loudness_q31`, every key, and the five `callmax_design_q31_` workloads and `callmax_design_k_weighting_q31`, every key but `host`; `ceilings.json`: the probe sets `recursive_fixed` and `designers_fixed`, and the probe set `meters` re-recorded, every key but `host` | Bench run [46172876014](https://github.com/tap/catenae/actions/runs/46172876014) at `0c7b177`, 2026-11-28 (`workflow_dispatch` on `claude/catenae-c6-recursive`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The fixed-point recursion's first figures. The `meters` probe's code moved by a few bytes on two keys as the programme meter's `analyze` came to run one step function a frame (on the M55 `code.process` from 1,992 to 1,996 B; on the soft-float M4 from 3,370 to 3,320 B), every figure below its ceiling, and is recorded as measured; its state is 2,200 B as before. Every other count and figure in that run equal to its record, but the host's `meters_q31` at +0.6 %, within the tolerance as in the runs before it, its record kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.RecursiveFixedImageHasNoSoftwareDouble` among its tests |
 | `baselines.json`: `dynamics_q31` and `gain_mix_q31`, every key, and the three `callmax_design_q31_` workloads of the dynamics family, every key but `host`; `ceilings.json`: the probe set `dynamics_fixed`, and the probe sets `designers_fixed`, `c2` and `dynamics` re-recorded, every key but `host` | Bench run [46196851470](https://github.com/tap/catenae/actions/runs/46196851470) at `a442d07`, 2026-11-28 (`workflow_dispatch` on `claude/catenae-c6-dynamics`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The fixed-point gain, mix and dynamics' first figures; the `designers_fixed` probe gained the three dynamics `make()` calls, so its image, core and unit figures rose (on the M33 `core.text` from 9,460 to 11,580 B) and are recorded as measured. `c2`'s code moved by 4 B on each Arm key and 8 B on Hexagon as `gain` and `mix` took their fixed-point ramps beside the float ones (on the M33 `code.process` from 780 to 776 B; on Hexagon `unit.text` from 1,744 to 1,752 B), and `dynamics`'s on Hexagon alone as the limiter's frame was split for its fixed-point arithmetic (`image.text` from 12,644 to 12,676 B), every figure below its ceiling, and both are recorded as measured. The run before, [46194972890](https://github.com/tap/catenae/actions/runs/46194972890) at `f38b2cb`, counted the float `limiter_f32` 1.2 % and the strip 0.6 % above their records on the M33 and M4F; `a442d07` restored the frame's order and the workload's per-block level, and this run counts both equal to their records on the M33, M4F and M55 and within 0.03 % on the other keys, the records kept. Every other count and figure in that run equal to its record, but the float designs' `make()`, within 3 instructions, and the host's `meters_q31` at +0.6 %, within the tolerance as in the runs before it, their records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.DynamicsFixedImageHasNoSoftwareDouble` among its tests |
+| `baselines.json`: `async_f32`, `async_q15` and `async_q31`, every key, and `callmax_async_pull`, every key but `host` | Bench run [46501240530](https://github.com/tap/catenae/actions/runs/46501240530) at `94c5128`, 2026-11-30 (`workflow_dispatch` on `claude/catenae-c8-junction`): its `measured-<key>.json` artifacts, the counts copied unchanged. The converter's first counts; `async_q15` and `async_q31` print one checksum on all six keys, `async_f32` one on the host and the soft-float M4 and another on the four keys with a float unit or Hexagon's, as `fir_f32` does. Every other count in that run within the tolerance of its record, the records kept, and C++20 and C++23 counted equal to C++17 on every key |
+| `ceilings.json`: the probe set `async`, every key but `host` | Bench run [46506627307](https://github.com/tap/catenae/actions/runs/46506627307) at `c033ac6`, 2026-11-30 (`workflow_dispatch` on `claude/catenae-c8-junction`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The converter's first figures. Every other figure in that run equal to its record, every count equal to the row above, and the link-stage gate passing on each Arm key, `link_gate.AsyncImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `fft`, every key but `host` | Bench run [45821938097](https://github.com/tap/catenae/actions/runs/45821938097) at `4989d0e`, 2026-11-26: its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. Plans made at run time to 2^20 (Q1) widened the kernel's 29 pending entries from 16 to 32 bits, so `forward` and `inverse` reach 56 B more stack on each Arm key (480 B static on the M33, M4F and M55, 568 B on the soft-float M4), and the code figures moved by under 70 B, inside their ceilings, recorded too; every other figure in that run equal to its record (C2's `c2` probe among them), and the link-stage gate's tests passing on each Arm key. The run before, [45771572341](https://github.com/tap/catenae/actions/runs/45771572341) at `e7bf0d2`, recorded the 16-bit list. Run [45834933446](https://github.com/tap/catenae/actions/runs/45834933446) at `a23f18f`, after the merge of `main`, measured every figure of every probe set equal to its record, `c2` among them: the two `scripts/ceilings.py` fixes leave C2's bounds where they were recorded |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
@@ -1494,3 +1523,32 @@ q31 gain and a q31 mid/side matrix, stereo, every design a table. On the M33 the
 bytes of stack, static and painted, against float's 96 and 84, the gain's 56 and the matrix's
 40, and its code is 1,322 bytes against float's 2,518. The link-stage gate finds no software
 `double` in the image (`link_gate.DynamicsFixedImageHasNoSoftwareDouble`), on every Arm key.
+
+### The asynchronous converter
+
+`async_f32`, `async_q15` and `async_q31` run the converter between two clocks as an audio
+callback meets a device (`bench/icount/async_main.cpp`): a stereo `async<2, 1024, 200, 64>` on
+the balanced bank, 1000 rounds of a push of 64 pseudo-random frames and a pull of 64, in
+float, Q15 and Q31, the input made inside the counted region. `callmax_async_pull` is the float
+pull's worst single call (QEMU keys only).
+
+| Key | `async_f32` | `async_q15` | `async_q31` | `callmax_async_pull` |
+|---|--:|--:|--:|--:|
+| `m4-softfp` | 910,058,581 | 66,875,853 | 114,368,520 | 907,255 |
+| `m4f` | 54,131,692 | 65,333,094 | 112,823,767 | 54,929 |
+| `m33` | 54,329,146 | 65,337,125 | 112,838,887 | 55,103 |
+| `m55` | 39,908,914 | 71,585,344 | 97,786,742 | 40,645 |
+| `hexagon` | 28,200,834 packets | 30,074,709 packets | 41,224,653 packets | 27,363 packets |
+| `host` | 28,105,154 | 49,476,917 | 95,240,991 | (QEMU keys only) |
+
+On the M33 a stereo frame costs 849 instructions in float, its push and its share of the input
+included, and the worst pull of 64 frames 55,103, 861 a frame. Q15 costs 1.20 times float and
+Q31 2.08 times. On the soft-float M4 float costs 13.6 times Q15.
+
+The `async` probe set (`bench/probe/async_probe.cpp`) holds the float converter of the
+workloads, its bank in ROM: on the M33 its state is 9,128 bytes, the ring of 1,024 stereo
+frames among them, `push` reaches 48 bytes of stack and `pull` 160, static and painted, and
+`pull` reaches 2,492 bytes of code, the servo's compiled update among them. The bank is 49,152
+bytes of the image's read-only data; on the M55 it is placed in the board's DDR, as the battery
+places it (`platform/mps3_an547.ld`), and is not counted there. The link-stage gate finds no
+software `double` in the image (`link_gate.AsyncImageHasNoSoftwareDouble`), on every Arm key.

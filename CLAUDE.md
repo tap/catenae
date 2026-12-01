@@ -109,7 +109,12 @@ bridge's tables are placed in DDR, beside CMSIS-DSP's.
 writes into `src/async_bank_*.cpp`, and any other made by `make()`) and its fractional resampler
 (`detail/async_resampler.h`), checked against SampleRateTap through
 `tools/reference/srt_async_fingerprints.cpp` in the images `catenae_tests_async` and
-`catenae_tests_async_banks`.
+`catenae_tests_async_banks`. The second gives it its servo (`catenae/async_servo.h`, compiled in
+float in `src/async_servo.cpp`) and the junction itself (`catenae/async.h`: `basic_async` and
+`async`, `async_f64`, `async_q15`, `async_q31`, `async_q4_27`), its batteries (two clocks on one
+thread in `tests/test_async_sim.h`, the quality scenario in `tests/test_async_quality.h` against
+SampleRateTap's converter through `tools/reference/srt_async_quality.cpp`, real threads, and a
+timer interrupt on the bare-metal legs), and its ratchet scenarios and probe (`async`).
 
 ## How to work here
 

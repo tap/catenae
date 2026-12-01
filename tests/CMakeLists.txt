@@ -264,11 +264,21 @@ catenae_add_gtest_executable(catenae_tests_async
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
+        test_async.cpp
         test_async_balanced.cpp
         test_async_bank.cpp
         test_async_fast.cpp
-        test_async_resampler.cpp)
+        test_async_resampler.cpp
+        test_async_threads.cpp)
 target_include_directories(catenae_tests_async PRIVATE support fixtures)
+if(Threads_FOUND)
+    target_compile_definitions(catenae_tests_async PRIVATE CATENAE_TEST_THREADS)
+    target_link_libraries(catenae_tests_async PRIVATE Threads::Threads)
+endif()
+# On a bare-metal leg a timer interrupt is the converter's producer (PLAN.md 7.3).
+if(CATENAE_BARE_METAL)
+    target_sources(catenae_tests_async PRIVATE bare_metal/interrupt_async.cpp)
+endif()
 catenae_add_gtest_executable(catenae_tests_async_banks
     SOURCES
         support/catenae_test/check_trap.cpp

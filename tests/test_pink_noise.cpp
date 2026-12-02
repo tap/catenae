@@ -26,7 +26,7 @@ namespace {
     template <typename S>
     class pink_noise : public ::testing::Test {};
     using formats = ::testing::Types<float, double>;
-    TYPED_TEST_SUITE(pink_noise, formats);
+    TYPED_TEST_SUITE(pink_noise, formats, );
 
     /// The sections' response at f of the rate, times sqrt(f), in dB: constant where it is pink.
     template <std::size_t Sections>

@@ -25,7 +25,7 @@ namespace {
     template <typename S>
     class noise : public ::testing::Test {};
     using formats = ::testing::Types<float, double>;
-    TYPED_TEST_SUITE(noise, formats);
+    TYPED_TEST_SUITE(noise, formats, );
 
     // Verifies CAT-NOISE-001.
     TYPED_TEST(noise, UniformInsideTheAmplitude) {

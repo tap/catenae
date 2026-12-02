@@ -14,7 +14,7 @@ namespace {
     template <typename S>
     class impulse_train : public ::testing::Test {};
     using formats = ::testing::Types<float, double>;
-    TYPED_TEST_SUITE(impulse_train, formats);
+    TYPED_TEST_SUITE(impulse_train, formats, );
 
     // Verifies CAT-IMPULSE-001.
     TYPED_TEST(impulse_train, AnImpulseEveryPeriodAndSilenceBetween) {

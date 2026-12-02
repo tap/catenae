@@ -181,8 +181,9 @@ namespace catenae {
             }
 
           public:
-            /// The sections' poles and zeros, each (1 - zero z^-1) / (1 - pole z^-1).
+            /// The sections' poles, each section (1 - zero z^-1) / (1 - pole z^-1).
             static constexpr std::array<double, sections> poles = make_poles();
+            /// The sections' zeros, in the poles' order.
             static constexpr std::array<double, sections> zeros = make_zeros();
             /// The lowest pole's frequency, as a fraction of the rate: the spectrum is flat below it.
             static constexpr double lowest_pole = make_lowest_pole();

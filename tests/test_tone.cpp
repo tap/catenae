@@ -20,7 +20,7 @@ namespace {
     template <typename S>
     class tone : public ::testing::Test {};
     using formats = ::testing::Types<float, double>;
-    TYPED_TEST_SUITE(tone, formats);
+    TYPED_TEST_SUITE(tone, formats, );
 
     /// The error a format's samples may have, as a fraction of the amplitude (CAT-TONE-001).
     template <typename S>

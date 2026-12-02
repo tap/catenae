@@ -55,9 +55,6 @@
 #define CATENAE_EXPANDER_H
 
 #include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
 
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"

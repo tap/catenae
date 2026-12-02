@@ -19,12 +19,7 @@
 #ifndef CATENAE_TRIAL_TAPTOOLS_VCO_H
 #define CATENAE_TRIAL_TAPTOOLS_VCO_H
 
-#include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
 
 #include "catenae/expected.h"
 #include "catenae/generator_traits.h"

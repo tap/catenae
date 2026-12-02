@@ -29,10 +29,6 @@
 #ifndef CATENAE_OVERSAMPLE_H
 #define CATENAE_OVERSAMPLE_H
 
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "catenae/delay.h"
 #include "catenae/detail/abi.h"
 #include "catenae/resample.h"

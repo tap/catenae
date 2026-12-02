@@ -24,11 +24,7 @@
 #ifndef CATENAE_TRIAL_TAPTOOLS_DELAY_LINE_H
 #define CATENAE_TRIAL_TAPTOOLS_DELAY_LINE_H
 
-#include <array>
 #include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
 
 #include "catenae/expected.h"
 #include "catenae/stage.h"

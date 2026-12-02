@@ -60,12 +60,6 @@
 #ifndef CATENAE_FFT_FIR_H
 #define CATENAE_FFT_FIR_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/fft_fir_kernel.h"

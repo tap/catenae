@@ -21,10 +21,6 @@
 #ifndef CATENAE_MAP_H
 #define CATENAE_MAP_H
 
-#include <algorithm>
-#include <cstddef>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/stage.h"
 

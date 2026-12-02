@@ -59,10 +59,6 @@
 #ifndef CATENAE_BIQUAD_H
 #define CATENAE_BIQUAD_H
 
-#include <array>
-#include <cstddef>
-#include <type_traits>
-
 #include "catenae/biquad_design.h"
 #include "catenae/compiler.h"
 #include "catenae/detail/abi.h"

@@ -20,10 +20,6 @@
 #ifndef CATENAE_INTERLEAVE_H
 #define CATENAE_INTERLEAVE_H
 
-#include <array>
-#include <cstddef>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/stage.h"
 

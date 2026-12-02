@@ -11,8 +11,11 @@ documented here, once, and nowhere else (PLAN.md section 11.2, rule 2). The word
 
 A header that defines a stage includes `catenae/stage.h`, which brings what this page names:
 the chain (so that `a | b` composes the stage), the ports, the ratio, the span, these traits,
-the sample formats and the checks. A program that only uses stages can include
-`catenae/catenae.h`, which is every public header.
+the sample formats and the checks, and the standard headers a stage commonly names
+(`<algorithm>`, `<array>`, `<cstddef>`, `<cstdint>`, `<cstring>`, `<limits>`, `<type_traits>`,
+`<utility>`), so it lists none of those itself; one that calls the maths library includes
+`<cmath>`. A program that only uses stages can include `catenae/catenae.h`, which is every
+public header.
 
 | Member | Meaning |
 |---|---|

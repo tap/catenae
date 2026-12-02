@@ -43,11 +43,6 @@
 #ifndef CATENAE_FIR_H
 #define CATENAE_FIR_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/detail/fir_kernel.h"
 #include "catenae/fir_design.h"

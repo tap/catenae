@@ -30,9 +30,6 @@
 #ifndef CATENAE_PACK_H
 #define CATENAE_PACK_H
 
-#include <cstddef>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/stage.h"
 #include "catenae/wire.h"

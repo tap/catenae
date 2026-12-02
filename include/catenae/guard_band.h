@@ -55,13 +55,6 @@
 #ifndef CATENAE_GUARD_BAND_H
 #define CATENAE_GUARD_BAND_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <limits>
-#include <type_traits>
-
 #include "catenae/compiler.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/biquad_kernel.h"

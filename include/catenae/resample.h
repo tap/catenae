@@ -59,13 +59,6 @@
 #ifndef CATENAE_RESAMPLE_H
 #define CATENAE_RESAMPLE_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <limits>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/nyquist_tables.h"

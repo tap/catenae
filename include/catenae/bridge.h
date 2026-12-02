@@ -56,14 +56,6 @@
 #ifndef CATENAE_BRIDGE_H
 #define CATENAE_BRIDGE_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <limits>
-#include <type_traits>
-#include <utility>
-
 #include "catenae/bridge_tables.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/bridge_pins.h"

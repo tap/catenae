@@ -30,9 +30,6 @@
 #ifndef CATENAE_EMIT_H
 #define CATENAE_EMIT_H
 
-#include <cstddef>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/generator_traits.h"
 #include "catenae/stage.h"

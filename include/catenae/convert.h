@@ -34,12 +34,6 @@
 #ifndef CATENAE_CONVERT_H
 #define CATENAE_CONVERT_H
 
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <limits>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/shift.h"

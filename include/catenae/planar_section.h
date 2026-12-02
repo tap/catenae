@@ -35,11 +35,6 @@
 #ifndef CATENAE_PLANAR_SECTION_H
 #define CATENAE_PLANAR_SECTION_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/stage.h"
 #include "catenae/table_view.h"

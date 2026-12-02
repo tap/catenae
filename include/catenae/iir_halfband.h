@@ -59,13 +59,6 @@
 #ifndef CATENAE_IIR_HALFBAND_H
 #define CATENAE_IIR_HALFBAND_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <limits>
-#include <type_traits>
-#include <utility>
-
 #include "catenae/compiler.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/iir_allpass.h"

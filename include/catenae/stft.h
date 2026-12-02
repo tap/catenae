@@ -62,13 +62,6 @@
 #ifndef CATENAE_STFT_H
 #define CATENAE_STFT_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <limits>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/shift.h"

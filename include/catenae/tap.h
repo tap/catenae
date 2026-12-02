@@ -31,11 +31,6 @@
 #ifndef CATENAE_TAP_H
 #define CATENAE_TAP_H
 
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <type_traits>
-
 #include "catenae/analyzer_traits.h"
 #include "catenae/detail/abi.h"
 #include "catenae/stage.h"

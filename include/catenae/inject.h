@@ -27,12 +27,6 @@
 #ifndef CATENAE_INJECT_H
 #define CATENAE_INJECT_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/generator_traits.h"
 #include "catenae/sample_traits.h"

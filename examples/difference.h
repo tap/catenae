@@ -8,10 +8,6 @@
 #ifndef CATENAE_EXAMPLES_DIFFERENCE_H
 #define CATENAE_EXAMPLES_DIFFERENCE_H
 
-#include <array>
-#include <cstddef>
-#include <type_traits>
-
 #include "catenae/stage.h"
 
 namespace example {

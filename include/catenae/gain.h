@@ -47,10 +47,6 @@
 #ifndef CATENAE_GAIN_H
 #define CATENAE_GAIN_H
 
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "catenae/compiler.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/bits.h"

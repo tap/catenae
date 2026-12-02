@@ -24,11 +24,6 @@
 #ifndef CATENAE_DELAY_H
 #define CATENAE_DELAY_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/stage.h"
 

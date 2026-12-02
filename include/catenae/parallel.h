@@ -33,12 +33,6 @@
 #ifndef CATENAE_PARALLEL_H
 #define CATENAE_PARALLEL_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "catenae/detail/abi.h"
 #include "catenae/detail/views.h"
 #include "catenae/fwd.h"

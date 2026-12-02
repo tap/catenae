@@ -62,11 +62,7 @@
 #ifndef CATENAE_LIMITER_H
 #define CATENAE_LIMITER_H
 
-#include <array>
 #include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
 
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"

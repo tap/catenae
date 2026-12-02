@@ -523,7 +523,9 @@ namespace catenae {
                 std::enable_if_t<Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
             void process(memory<state, workspace>& m, const std::array<in_value, N>& in,
                          std::array<out_value, M>& out) const noexcept {
-                process(m.state, m.workspace, in, out);
+                fixed_block<N, M>();
+                static_cast<void>(
+                    enter(m.state, m.workspace, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
             }
 
             /// The end of the stream, resumable: feeds zeros until the output cannot take another

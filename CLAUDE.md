@@ -126,6 +126,19 @@ its notebook (`notebooks/two_clocks.ipynb`) and the guide's Two clocks around
 (`tools/reference/srt_async_blocks.cpp` runs SampleRateTap's converter in the same scenario), and
 removes `fit/async`.
 
+**CG**, generators and the TapTools trial, follows the audit of 2026-12-01 (`docs/audits/2026-12-01-library.md`,
+findings 39 and 41) and is under way. Its first part gives the generator contract (D55, *proposed*:
+the maintainer asked for the concept and has yet to accept its shape): `catenae/generator_traits.h`,
+the stages `emit` and `inject` that put a generator in a chain, the contract page
+(`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
+and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
+`double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
+`trial/`: three of TapTools' kernels (`svf`, `delay`, `vco`) as throwaway stages on catenae's
+contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
+kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T13) in
+`trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
+C ABI section and notebook, which CI measures and records.
+
 ## How to work here
 
 - **The decisions in `PLAN.md` section 1 are the maintainer's, and settled.** Do not reopen
@@ -199,6 +212,7 @@ cmake --build build                                       # -DCATENAE_CHECKS=aud
                                                           # -DCATENAE_FLUSH_TO_ZERO=off
 ctest --test-dir build --output-on-failure                # -L compile_fail, -L '^link$' for those
                                                           # -DCATENAE_BUILD_FIT=ON, -L fit: CF's skeletons
+                                                          # -DCATENAE_BUILD_TRIAL=ON, -L trial: CG's
 
 python3 waf configure --std=17 --gtest=/path/to/googletest   # waf from waf.io; GoogleTest at
 python3 waf build --alltests                                 # f8d7d77 (v1.14.0); --checks=audit

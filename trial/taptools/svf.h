@@ -351,11 +351,9 @@ namespace catenae_trial {
 } // namespace catenae_trial
 
 namespace catenae {
-    inline namespace CATENAE_ABI {
-        template <typename S, std::size_t Ch, bool Modulated>
-        struct is_stage<catenae_trial::basic_svf<S, Ch, Modulated>>
-            : std::bool_constant<std::is_floating_point<S>::value> {};
-    } // namespace CATENAE_ABI
+    template <typename S, std::size_t Ch, bool Modulated>
+    struct is_stage<catenae_trial::basic_svf<S, Ch, Modulated>> : std::bool_constant<std::is_floating_point<S>::value> {
+    };
 } // namespace catenae
 
 #endif // CATENAE_TRIAL_TAPTOOLS_SVF_H

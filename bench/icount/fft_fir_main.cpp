@@ -33,7 +33,6 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/fft_fir.h"
-#include "catenae/sample_traits.h"
 #include "catenae/steady.h"
 #include "catenae/table_view.h"
 #include "long_filter.h"
@@ -88,14 +87,18 @@ namespace {
 #elif CATENAE_FFT_FIR_KIND == 1
     constexpr auto& k_path = example::long_direct;
 #elif CATENAE_FFT_FIR_KIND == 3
-    /// The ROM spectrum (the taps' forward times 1/256) as the q31 design's Q2.29: times 256 2^29.
+    /// One part of the ROM spectrum (the taps' forward times 1/256) in the q31 design's Q2.29: times
+    /// 256 2^29, rounded half away from zero. The low-pass's values are well inside the format, and
+    /// one that were not would not be a constant expression.
+    constexpr std::int32_t q2_29(float part) noexcept {
+        const double scaled = static_cast<double>(part) * 256.0 * 536870912.0;
+        return static_cast<std::int32_t>(scaled < 0.0 ? scaled - 0.5 : scaled + 0.5);
+    }
+    /// The ROM spectrum as the q31 design's table.
     constexpr std::array<catenae::complex<std::int32_t>, 257> q31_spectrum() noexcept {
         std::array<catenae::complex<std::int32_t>, 257> t{};
         for (std::size_t k = 0; k < t.size(); ++k) {
-            t[k] = {catenae::detail::round_sat<std::int32_t>(static_cast<double>(example::long_lowpass_spectrum[k].re)
-                                                             * 256.0 * 536870912.0),
-                    catenae::detail::round_sat<std::int32_t>(static_cast<double>(example::long_lowpass_spectrum[k].im)
-                                                             * 256.0 * 536870912.0)};
+            t[k] = {q2_29(example::long_lowpass_spectrum[k].re), q2_29(example::long_lowpass_spectrum[k].im)};
         }
         return t;
     }

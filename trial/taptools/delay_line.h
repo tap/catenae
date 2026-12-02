@@ -262,11 +262,9 @@ namespace catenae_trial {
 } // namespace catenae_trial
 
 namespace catenae {
-    inline namespace CATENAE_ABI {
-        template <typename S, std::size_t Ch, std::size_t MaxFrames, bool Modulated>
-        struct is_stage<catenae_trial::basic_delay_line<S, Ch, MaxFrames, Modulated>>
-            : std::bool_constant<std::is_floating_point<S>::value> {};
-    } // namespace CATENAE_ABI
+    template <typename S, std::size_t Ch, std::size_t MaxFrames, bool Modulated>
+    struct is_stage<catenae_trial::basic_delay_line<S, Ch, MaxFrames, Modulated>>
+        : std::bool_constant<std::is_floating_point<S>::value> {};
 } // namespace catenae
 
 #endif // CATENAE_TRIAL_TAPTOOLS_DELAY_LINE_H

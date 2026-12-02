@@ -431,12 +431,10 @@ namespace catenae_trial {
 } // namespace catenae_trial
 
 namespace catenae {
-    inline namespace CATENAE_ABI {
-        template <typename S>
-        struct is_generator<catenae_trial::basic_vco<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
-        template <typename S>
-        struct is_stage<catenae_trial::basic_vco_driven<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
-    } // namespace CATENAE_ABI
+    template <typename S>
+    struct is_generator<catenae_trial::basic_vco<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
+    template <typename S>
+    struct is_stage<catenae_trial::basic_vco_driven<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
 } // namespace catenae
 
 #endif // CATENAE_TRIAL_TAPTOOLS_VCO_H

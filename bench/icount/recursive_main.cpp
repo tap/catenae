@@ -20,11 +20,11 @@
 #include <cstring>
 #include <type_traits>
 
+#include "as_sample.h"
 #include "call_marker.h"
 #include "catenae/biquad.h"
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
-#include "catenae/detail/convert.h"
 #include "catenae/gain.h"
 #include "lowpass_table.h"
 
@@ -72,8 +72,8 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             v = static_cast<float>(seed / 256u) / 16777216.0f - 0.5f;
 #else
             // Half scale: seed's top bits, signed, over 2 (q31) or 2^17 (q15).
-            v = catenae::detail::narrow<value_type>(static_cast<std::int32_t>(seed)
-                                                    / (CATENAE_RECURSIVE_KIND == 1 ? 131072 : 2));
+            v = catenae_bench::as_sample<value_type>(static_cast<std::int32_t>(seed)
+                                                     / (CATENAE_RECURSIVE_KIND == 1 ? 131072 : 2));
 #endif
         }
         k_path.process(s_memory, in, out);

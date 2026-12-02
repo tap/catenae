@@ -22,9 +22,9 @@
 #include <cstring>
 #include <type_traits>
 
+#include "as_sample.h"
 #include "call_marker.h"
 #include "catenae/compiler.h"
-#include "catenae/detail/convert.h"
 #include "catenae/tap.h"
 #include "catenae/true_peak_meter.h"
 #include "loudness.h"
@@ -114,8 +114,8 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             block[2 * f + 1] = 0.5f * left;
 #else
             const std::int32_t left = static_cast<std::int32_t>(seed) / (CATENAE_LOUDNESS_KIND == 1 ? 131072 : 2);
-            block[2 * f]            = catenae::detail::narrow<value_type>(left);
-            block[2 * f + 1]        = catenae::detail::narrow<value_type>(left / 2);
+            block[2 * f]            = catenae_bench::as_sample<value_type>(left);
+            block[2 * f + 1]        = catenae_bench::as_sample<value_type>(left / 2);
 #endif
         }
         k_path.process(s_memory, block, block);

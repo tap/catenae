@@ -238,6 +238,32 @@ class Umbrella(Tree):
                            "includes catenae/a.h 2 times", "not a public header: #include <vector>")
 
 
+class Detail(Tree):
+    def test_public_headers_and_names_pass_and_a_comment_may_name_a_detail_header(self):
+        write(self.root, {"examples/mine.h": '#include "catenae/stage.h"\n'
+                                             "// measures the search of catenae/detail/tail.h\n"
+                                             "namespace catenae {\n"
+                                             "    template <> struct is_stage<mine> : std::true_type {};\n"
+                                             "} // namespace catenae\n"
+                                             "auto x = mine_detail::step(); // catenae::detail::narrow would not do\n",
+                          "guide/src/page.md": "The tag is in `include/catenae/detail/abi.h`, as CATENAE_ABI.\n"
+                                               "```cpp\n#include \"catenae/gain.h\"\n```\n",
+                          "tests/test_x.cpp": '#include "catenae/detail/convert.h"\n'
+                                              "auto y = catenae::detail::narrow<int>(1L);\n"})
+        self.assertPasses(run("check_detail.py", "--root", str(self.root)))
+
+    def test_a_detail_include_a_detail_name_and_the_inline_namespace_are_refused(self):
+        write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/convert.h"\n'
+                                                     "auto v = catenae::detail::narrow<short>(1);\n",
+                          "trial/kernel.h": "namespace catenae {\n    inline namespace CATENAE_ABI {\n    }\n}\n",
+                          "guide/src/page.md": "Prose.\n```cpp\nusing namespace catenae::detail;\n```\n"})
+        self.assertRefuses(run("check_detail.py", "--root", str(self.root)),
+                           "bench/icount/a_main.cpp:1: includes a header under catenae/detail/",
+                           "bench/icount/a_main.cpp:2: names catenae::detail",
+                           "trial/kernel.h:2: names the build's inline namespace, CATENAE_ABI",
+                           "guide/src/page.md:3: names catenae::detail", "4 finding(s).")
+
+
 class SteadyFigure(unittest.TestCase):
     TRACE = ("call,frames_in,bare_out,fifo_held,steady_out\n"
              "1,64,0,63,64\n2,64,128,127,64\n"

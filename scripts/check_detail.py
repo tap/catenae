@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# Copyright 2026 Timothy Place and the catenae contributors
+"""What a reader copies stays on the public surface: no `detail` outside the library.
+
+    scripts/check_detail.py [--root DIR]
+
+The examples, the guide, the bench and the trial are code a consumer reads as a model, so each
+is written as a consumer writes: against the public headers and the public names alone. In the
+C and C++ sources under examples/, bench/ and trial/, and in the fenced code of the guide's
+pages, this fails on
+
+  - an #include of a header under catenae/detail/,
+  - a name in catenae::detail,
+  - the build's inline namespace, CATENAE_ABI, opened or named: a trait is specialised in
+    plain `namespace catenae`.
+
+A comment may name a detail header (a probe says what it measures), and so may the guide's
+prose. The battery and the tools are not read here: a test may reach an internal to pin it, and
+the table generators write the library's own headers.
+"""
+import argparse
+import pathlib
+import re
+import sys
+
+import checks_common as common
+
+CODE_DIRS = ("examples", "bench", "trial")
+GUIDE = "guide/src"
+
+RULES = (
+    (re.compile(r'#\s*include\s*[<"]catenae/detail/'), "includes a header under catenae/detail/"),
+    (re.compile(r"\bcatenae\s*::\s*detail\b"), "names catenae::detail"),
+    (re.compile(r"\bCATENAE_ABI\b"), "names the build's inline namespace, CATENAE_ABI"),
+)
+
+
+def check_line(line: str, where: str) -> list[str]:
+    return [f"{where}: {what}; use the public headers and names" for pattern, what in RULES if pattern.search(line)]
+
+
+def check_source(text: str, rel: str) -> list[str]:
+    """A C or C++ source: every line, less what follows `//`."""
+    problems = []
+    for number, raw in enumerate(text.splitlines(), 1):
+        problems += check_line(raw.split("//", 1)[0], f"{rel}:{number}")
+    return problems
+
+
+def check_page(text: str, rel: str) -> list[str]:
+    """A page of the guide: the lines inside its fenced code."""
+    problems, fenced = [], False
+    for number, raw in enumerate(text.splitlines(), 1):
+        if raw.lstrip().startswith("```"):
+            fenced = not fenced
+        elif fenced:
+            problems += check_line(raw.split("//", 1)[0], f"{rel}:{number}")
+    return problems
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--root", type=pathlib.Path, default=common.REPO)
+    args = ap.parse_args()
+    root = args.root.resolve()
+    failures: list[str] = []
+    sources = common.source_files(root, dirs=CODE_DIRS)
+    for path in sources:
+        failures += check_source(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix())
+    pages = sorted((root / GUIDE).rglob("*.md")) if (root / GUIDE).is_dir() else []
+    for path in pages:
+        failures += check_page(path.read_text(encoding="utf-8"), path.relative_to(root).as_posix())
+    return common.report(failures, f"{len(sources)} source(s) and {len(pages)} page(s) of the guide: none reaches "
+                                   "into catenae::detail.")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

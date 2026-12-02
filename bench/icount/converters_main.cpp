@@ -33,6 +33,7 @@
 #include "catenae/iir_halfband.h"
 #include "catenae/rational_chain.h"
 #include "catenae/resample.h"
+#include "catenae/stage_traits.h"
 
 #ifndef CATENAE_CONVERTER_KIND
 #define CATENAE_CONVERTER_KIND 0
@@ -127,7 +128,7 @@ namespace {
     /// A stage that rests at zero has no reset: its zeroed .bss state is its rest (D49).
     template <typename Stage>
     void reset_stage(const Stage& stage, catenae::state_of<Stage>& st) noexcept {
-        if constexpr (catenae::detail::rests_at_zero_of<Stage>::value) {
+        if constexpr (catenae::stage_traits<Stage>::rests_at_zero) {
             static_cast<void>(stage);
             static_cast<void>(st);
         }

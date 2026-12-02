@@ -56,12 +56,12 @@ namespace generator_test {
     template <typename G>
     std::vector<typename G::output_port::value_type> run(const G& generator, std::size_t frames,
                                                          const std::vector<std::size_t>& sizes = {}) {
-        using traits                     = catenae::generator_traits<G>;
-        using value_type                 = typename G::output_port::value_type;
-        constexpr std::size_t  per_frame = G::output_port::values_per_frame;
-        typename traits::state st;
+        using contract                     = catenae::generator_traits<G>;
+        using value_type                   = typename G::output_port::value_type;
+        constexpr std::size_t    per_frame = G::output_port::values_per_frame;
+        typename contract::state st;
         std::memset(&st, 0x5A, sizeof(st)); // reset must not read it
-        if constexpr (traits::rests_at_zero) {
+        if constexpr (contract::rests_at_zero) {
             std::memset(&st, 0, sizeof(st));
         }
         else {

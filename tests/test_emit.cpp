@@ -1,0 +1,151 @@
+/// @file test_emit.cpp
+/// @brief emit's and inject's contracts (include/catenae/emit.h, include/catenae/inject.h).
+// Copyright 2026 Timothy Place and the catenae contributors
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <type_traits>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "catenae/chain.h"
+#include "catenae/emit.h"
+#include "catenae/gain.h"
+#include "catenae/inject.h"
+#include "catenae/noise.h"
+#include "catenae/tone.h"
+#include "catenae_test/harness.h"
+#include "generator_support.h"
+
+namespace {
+
+    using ramp      = generator_test::ramp<float, 2>;
+    using ramp_emit = catenae::emit<2, ramp>;
+
+    // Verifies CAT-EMIT-001.
+    TEST(emit, ItsOutputIsItsGeneratorsWhateverArrives) {
+        static_assert(std::is_same<ramp_emit::input_port, catenae::port<float, 2>>::value
+                          && std::is_same<ramp_emit::output_port, catenae::port<float, 2>>::value,
+                      "the generator's port, in and out");
+        using traits = catenae::stage_traits<ramp_emit>;
+        static_assert(traits::opted_in && traits::is_frame_synchronous && traits::is_in_place, "1:1, in place");
+        static_assert(traits::has_exact_latency && traits::exact_latency == (catenae::ratio{0, 1}), "no latency");
+        const ramp_emit e{ramp{1.0f, 0.25f}};
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(e));
+        EXPECT_TRUE(catenae_test::counts_are_exact(e));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(e, true));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(e));
+        // Out of place over one input, in place over another: the generator's frames both times.
+        const std::vector<float> expected = generator_test::run(ramp{1.0f, 0.25f}, 300);
+        const std::vector<float> in       = catenae_test::input_for<ramp_emit>(300, 9);
+        std::vector<float>       out(in.size());
+        std::vector<float>       buffer(in.size(), 123.0f);
+        ramp_emit::state         a{};
+        ramp_emit::state         b{};
+        e.reset(a);
+        e.reset(b);
+        catenae::no_workspace ws{};
+        EXPECT_EQ(e.run(a, ws, catenae::span<const float>(in), catenae::span<float>(out)), 300u);
+        EXPECT_EQ(e.run(b, ws, catenae::span<const float>(buffer), catenae::span<float>(buffer)), 300u);
+        EXPECT_EQ(out, expected);
+        EXPECT_EQ(buffer, expected);
+        EXPECT_EQ(e.latency().nominal, 0.0f);
+        EXPECT_EQ(e.tail_frames(), 0u);
+        EXPECT_EQ(e.practical_tail_frames(), 0u);
+    }
+
+    // Verifies CAT-EMIT-002.
+    TEST(emit, DeducesItsChannelCountFromItsGenerator) {
+        constexpr auto e = catenae::emit{catenae::tone<2>{0.01, 0.5f}};
+        static_assert(std::is_same<std::remove_cv_t<decltype(e)>, catenae::emit<2, catenae::tone<2>>>::value,
+                      "emit{generator} is emit<Ch, Generator>");
+        constexpr auto i = catenae::inject{catenae::noise_f64<3>{}};
+        static_assert(std::is_same<std::remove_cv_t<decltype(i)>, catenae::inject<3, catenae::noise_f64<3>>>::value,
+                      "inject{generator} is inject<Ch, Generator> at the default block");
+        EXPECT_EQ(e.generator().amplitude(), 0.5f);
+    }
+
+    // Verifies CAT-EMIT-003.
+    TEST(emit, HeadsAChainRunInPlaceAndResetsAsItsGenerator) {
+        // A tone at the head of a chain, then a gain: the chain is in place, so it runs over the
+        // buffer it fills, and what the buffer held is never read.
+        constexpr auto strip = catenae::emit{catenae::tone<2>{0.01, 0.5f}} | catenae::gain<2>{0.5f, 0};
+        using strip_t        = std::remove_cv_t<decltype(strip)>;
+        static_assert(strip_t::is_in_place && strip_t::is_frame_synchronous, "a generator's chain keeps both");
+        auto memory = std::make_unique<catenae::memory_of<strip_t>>();
+        strip.reset(memory->state);
+        std::vector<float> buffer(2 * 256, 99.0f);
+        EXPECT_EQ(strip.process(*memory, catenae::span<const float>(buffer), catenae::span<float>(buffer)), 256u);
+        const std::vector<float> tone = generator_test::run(catenae::tone<2>{0.01, 0.5f}, 256);
+        for (std::size_t i = 0; i < buffer.size(); ++i) {
+            ASSERT_EQ(buffer[i], tone[i] * 0.5f) << i;
+        }
+        // Reset again, the same frames again.
+        std::vector<float> again(2 * 256, -3.0f);
+        strip.reset(memory->state);
+        EXPECT_EQ(strip.process(*memory, catenae::span<const float>(again), catenae::span<float>(again)), 256u);
+        EXPECT_EQ(again, buffer);
+    }
+
+    // Verifies CAT-INJECT-001.
+    TEST(inject, AddsItsGeneratorsFramesToItsInput) {
+        using inject7 = catenae::inject<2, ramp, 7>;
+        using traits  = catenae::stage_traits<inject7>;
+        static_assert(traits::opted_in && traits::is_frame_synchronous && traits::is_in_place, "1:1, in place");
+        static_assert(traits::has_exact_latency && traits::exact_latency == (catenae::ratio{0, 1}), "no latency");
+        const inject7 j{ramp{1.0f, 0.25f}};
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(j));
+        EXPECT_TRUE(catenae_test::counts_are_exact(j));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(j, true));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(j));
+        const std::vector<float> generated = generator_test::run(ramp{1.0f, 0.25f}, 300);
+        const std::vector<float> in        = catenae_test::input_for<inject7>(300, 21);
+        // Out of place at a block of 7, in place at the default block of 64: the same sums.
+        std::vector<float> out(in.size());
+        inject7::state     a{};
+        inject7::workspace wa{};
+        j.reset(a);
+        EXPECT_EQ(j.run(a, wa, catenae::span<const float>(in), catenae::span<float>(out)), 300u);
+        const catenae::inject<2, ramp>      wide{ramp{1.0f, 0.25f}};
+        std::vector<float>                  buffer = in;
+        catenae::inject<2, ramp>::state     b{};
+        catenae::inject<2, ramp>::workspace wb{};
+        wide.reset(b);
+        EXPECT_EQ(wide.run(b, wb, catenae::span<const float>(buffer), catenae::span<float>(buffer)), 300u);
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            ASSERT_EQ(out[i], in[i] + generated[i]) << i;
+            ASSERT_EQ(buffer[i], out[i]) << i;
+        }
+        EXPECT_EQ(j.tail_frames(), 0u);
+    }
+
+    // Verifies CAT-INJECT-002.
+    TEST(inject, SaturatesInAFixedFormat) {
+        using q15_ramp                         = generator_test::ramp<catenae::q15, 1>;
+        constexpr std::int16_t          top    = std::numeric_limits<std::int16_t>::max();
+        constexpr std::int16_t          bottom = std::numeric_limits<std::int16_t>::min();
+        const std::vector<std::int16_t> in     = {top, 100, bottom, -100, 0};
+        std::vector<std::int16_t>       out(in.size());
+        {
+            const catenae::inject<1, q15_ramp>      up{q15_ramp{1000, 0}};
+            catenae::inject<1, q15_ramp>::state     st{};
+            catenae::inject<1, q15_ramp>::workspace ws{};
+            up.reset(st);
+            static_cast<void>(up.run(st, ws, catenae::span<const std::int16_t>(in), catenae::span<std::int16_t>(out)));
+            EXPECT_EQ(out, (std::vector<std::int16_t>{top, 1100, static_cast<std::int16_t>(bottom + 1000), 900, 1000}));
+        }
+        {
+            const catenae::inject<1, q15_ramp>      down{q15_ramp{-1000, 0}};
+            catenae::inject<1, q15_ramp>::state     st{};
+            catenae::inject<1, q15_ramp>::workspace ws{};
+            down.reset(st);
+            static_cast<void>(
+                down.run(st, ws, catenae::span<const std::int16_t>(in), catenae::span<std::int16_t>(out)));
+            EXPECT_EQ(out,
+                      (std::vector<std::int16_t>{static_cast<std::int16_t>(top - 1000), -900, bottom, -1100, -1000}));
+        }
+    }
+
+} // namespace

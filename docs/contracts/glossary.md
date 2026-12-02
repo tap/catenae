@@ -18,6 +18,8 @@ The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in 
 | **chain** | Stages composed with `a \| b \| c` into one stage, its joints proven when its type is formed. |
 | **junction** | Where two call sites meet, one thread each side, their clocks shared or independent (@ref junction_contract). |
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
+| **generator** | What writes a signal and reads nothing: a configuration and a state with an output port and no input (D55). `emit` and `inject` put one in a chain. |
+| **crest factor** | A signal's peak over its RMS, in dB: 3.01 for a sine, 4.77 for uniform noise, and whatever a `pink_noise`'s design sets from 3 to 12. |
 | **input group** | The smallest number of input frames after which a stage's output keeps pace exactly; 1 for a frame-synchronous stage. |
 | **shortfall** | How far a stage's output trails the input times its ratio, at most `max_shortfall`. |
 | **lead** | How far it runs ahead, at most `max_lead`. |

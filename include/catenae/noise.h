@@ -1,0 +1,113 @@
+/// @file noise.h
+/// @brief `noise`: white noise, uniform within an amplitude, each channel its own sequence; a
+/// generator (D55).
+///
+/// | Contract   |                                                                                |
+/// |------------|--------------------------------------------------------------------------------|
+/// | Port       | `port<S, Ch>` out                                                              |
+/// | Signal     | per sample one draw, uniform over the 2^24 odd multiples of 2^-24 inside      |
+/// |            | (-1, 1), times the amplitude: mean exactly 0, RMS amplitude / sqrt(3), a      |
+/// |            | crest factor of 4.77 dB, white to the Nyquist frequency                       |
+/// | Configured | the amplitude and a seed (`default_seed` unless given), constants             |
+/// | Source     | xorshift32 (13, 17, 5; Marsaglia 2003), one sequence a channel; channel c     |
+/// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                    |
+/// | State      | a word a channel; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
+/// | Bound      | every sample is inside (-amplitude, amplitude)                                |
+/// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
+/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia)   |
+/// | Formats    | float and double, the same draws; a fixed format is reached through `convert` |
+/// | Method     | xorshift (Marsaglia, "Xorshift RNGs", J. Stat. Softw. 8(14), 2003)            |
+/// | Rationale  | D55, D12                                                                       |
+///
+/// @req{CAT-NOISE-001} Every sample is an odd multiple of amplitude x 2^-24 inside (-amplitude,
+/// amplitude); over 2^20 samples the mean is 0 and the RMS amplitude / sqrt(3) within the
+/// statistical tolerance the test states, and the histogram is flat.
+/// @req{CAT-NOISE-002} The noise is a function of the seed alone: one seed gives one sequence
+/// after every reset, in any chunking, the same draws in `float` and `double`; channels run
+/// their own sequences, uncorrelated.
+/// @req{CAT-NOISE-003} The noise is white: over 2^20 samples its autocorrelation at every lag
+/// from 1 to 64, as a fraction of its variance, is within 5 / sqrt(n) of 0.
+// Copyright 2026 Timothy Place and the catenae contributors
+#ifndef CATENAE_NOISE_H
+#define CATENAE_NOISE_H
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <type_traits>
+
+#include "catenae/detail/abi.h"
+#include "catenae/detail/xorshift.h"
+#include "catenae/generator_traits.h"
+#include "catenae/port.h"
+#include "catenae/span.h"
+
+namespace catenae {
+    inline namespace CATENAE_ABI {
+
+        /// @brief Uniform white noise on each channel of a `port<S, Ch>`, each from its own sequence.
+        template <typename S, std::size_t Ch>
+        class basic_noise {
+          public:
+            using output_port = port<S, Ch>; ///< what it writes
+            using value_type  = S;           ///< float or double
+
+            /// The seed a noise has unless it is given one.
+            static constexpr std::uint32_t default_seed = 0x2545F491u;
+
+            /// Each channel's xorshift word.
+            struct state {
+                std::array<std::uint32_t, Ch> word; ///< xorshift32's, never 0 once reset
+            };
+
+            /// Noise inside (-`amplitude`, `amplitude`), its sequence started from `seed`.
+            explicit constexpr basic_noise(S amplitude = S{1}, std::uint32_t seed = default_seed) noexcept
+                : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
+                , m_amplitude(amplitude)
+                , m_seed(seed) {}
+
+            /// The amplitude: the bound no sample reaches.
+            constexpr S amplitude() const noexcept { return m_amplitude; }
+            /// The configured seed.
+            constexpr std::uint32_t seed() const noexcept { return m_seed; }
+            /// A new amplitude, between calls; the sequence carries on.
+            constexpr void set_amplitude(S amplitude) noexcept {
+                m_amplitude = amplitude;
+                m_scale     = amplitude * static_cast<S>(detail::k_xorshift_unit);
+            }
+
+            /// Each channel's sequence at its start.
+            void reset(state& st) const noexcept {
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    st.word[c] = detail::xorshift32_start(m_seed, c);
+                }
+            }
+
+            /// Fills `out` with each channel's next draws.
+            void generate(state& st, span<S> out) const noexcept {
+                const std::size_t frames = out.size() / Ch;
+                for (std::size_t frame = 0; frame < frames; ++frame) {
+                    for (std::size_t c = 0; c < Ch; ++c) {
+                        out[frame * Ch + c] = static_cast<S>(detail::xorshift32_centred(st.word[c])) * m_scale;
+                    }
+                }
+            }
+
+          private:
+            S             m_scale;     ///< the amplitude times 2^-24
+            S             m_amplitude; ///< the bound
+            std::uint32_t m_seed;      ///< where the sequence starts
+        };
+
+        template <std::size_t Ch>
+        using noise = basic_noise<float, Ch>; ///< in float (D24)
+        template <std::size_t Ch>
+        using noise_f64 = basic_noise<double, Ch>; ///< in double
+
+        template <typename S, std::size_t Ch>
+        struct is_generator<basic_noise<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
+
+    } // namespace CATENAE_ABI
+} // namespace catenae
+
+#endif // CATENAE_NOISE_H

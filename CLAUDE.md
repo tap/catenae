@@ -68,7 +68,7 @@ fixes the C ABI from its manifest (`capi/`: a section of rows per notebook, the 
 its reference `docs/contracts/c_abi.md`), puts an executed notebook beside each guide page with
 measured numbers (`notebooks/`, through the bridge `notebooks/catenae_py.py`, each page linking
 its own), and adds the pages on fixed point and on the FFT back ends with their examples.
-**C7** is under way, in five pull requests (its row in `PLAN.md` lists them and the
+**C7** is done too, in five pull requests (its row in `PLAN.md` lists them and the
 maintainer's choices): the first gives `rational`'s FIR stages the four profiles, types in
 `profile.h` over SampleRateTap's pins (`detail/rational_pins.h`, which the table generator
 searches again), each design `nyquist_at<Profile, Band, Divisor>` and the stages
@@ -100,7 +100,12 @@ divisor, 147/160 below the lower end; checked against SampleRateTap's fingerprin
 generator's `bridge` and `bridge_chains` modes), the coverage matrix's 90 rows through bridge
 (`tests/support/bridge_matrix_rows.h`) and its scipy leg (`tools/reference/make_bridge_vectors.py`),
 in two images of their own, `catenae_tests_bridge` and `catenae_tests_bridge_chains`; on the M55
-bridge's tables are placed in DDR, beside CMSIS-DSP's.
+bridge's tables are placed in DDR, beside CMSIS-DSP's. The fifth gives the converters their pages
+(`guide/src/rate_within_a_family.md`, `between_44k1_and_48k.md` and `moving_from_samplerate_tap.md`,
+the last for `rational` and `bridge`, linking to `async`'s section of Two clocks), their examples
+(`examples/rate_within_a_family.h`, `between_44k1_and_48k.h`), a section of the C ABI and an executed
+notebook beside each of the first two, the ratchet's converter scenarios
+(`bench/icount/converters_main.cpp`) and the probe sets `rational`, `iir` and `bridge`.
 
 **C8**, the asynchronous converter, is done too, beside C7, in three pull requests (its row in
 `PLAN.md` lists them and the maintainer's choices). The first gives it its banks

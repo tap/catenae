@@ -202,9 +202,10 @@ included.
 ### What was given up
 
 The half-bands are pinned at one design: 70 dB of rejection, the passband to 3/8 of the
-chain's lowest rate, 39 taps for the outer pair and 19 for the inner. Other profiles
-arrive at a later milestone (C7). `oversample` is two times or four, and nothing else.
-`parallel` aligns by whole frames only, and has two arms.
+chain's lowest rate, 39 taps for the outer pair and 19 for the inner. The other three
+profiles are in [Changing the rate within a family](rate_within_a_family.md).
+`oversample` is two times or four, and nothing else. `parallel` aligns by whole frames
+only, and has two arms.
 
 A rate changer on its own does not return n frames for n, and a call may not bring it a
 whole number of its steps. [Bursts and buffering](bursts_and_buffering.md) is about that.

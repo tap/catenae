@@ -30,7 +30,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<codec_path_q31_t> s_path{};
 
     void codec_callback(const std::array<std::byte, 64 * 8>& in, std::array<std::byte, 64 * 8>& out) noexcept {
-        static_cast<void>(codec_path_q31.process(s_path, in, out));
+        codec_path_q31.process(s_path, in, out);
     }
     // ANCHOR_END: callback
 

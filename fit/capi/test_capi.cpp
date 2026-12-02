@@ -80,7 +80,7 @@ namespace {
         strip.stage<0>().set_level(0.5f);
         strip.reset(memory.state);
         std::array<float, 2 * k_frames> direct{};
-        static_cast<void>(strip.process(memory, in, direct));
+        strip.process(memory, in, direct);
         EXPECT_EQ(std::memcmp(through_c.data(), direct.data(), sizeof direct), 0);
     }
 

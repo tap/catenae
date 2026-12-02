@@ -81,7 +81,7 @@ namespace {
         c.reset(memory.state);
         const std::array<float, 4> in = {1.0f, 1.0f, 3.0f, 0.25f};
         std::array<float, 4>       out{};
-        EXPECT_EQ(c.process(memory, in, out), 2u);
+        c.process(memory, in, out);
         EXPECT_EQ(out[0], 0.5f);
         EXPECT_EQ(out[1], -2.0f);
         EXPECT_EQ(out[2], 1.5f);

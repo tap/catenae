@@ -118,7 +118,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             block[2 * f + 1]        = catenae::detail::narrow<value_type>(left / 2);
 #endif
         }
-        static_cast<void>(k_path.process(s_memory, block, block));
+        k_path.process(s_memory, block, block);
         hash = fold_new<0>(hash, seen);
     }
     return hash;

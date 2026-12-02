@@ -90,8 +90,9 @@ callback only processes.
 {{#include ../../examples/audio_callback.cpp:strip}}
 ```
 
-The callback is one call. It returns a count of frames, never an error: no function of
-the audio path returns one. It is `noexcept`, and catenae is built without exceptions.
+The callback is one call. It returns nothing: 64 frames in are 64 out by the strip's
+type, and no function of the audio path returns an error. It is `noexcept`, and catenae
+is built without exceptions.
 
 `process` does check what the caller hands it, in every build: that the input is whole
 frames, and that the output has room. Those are the *boundary* checks, at the edge where

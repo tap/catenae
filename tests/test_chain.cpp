@@ -286,7 +286,7 @@ namespace {
         std::array<float, 16> in{};
         in.fill(1.0f);
         std::array<float, 16> out{};
-        static_cast<void>(c.process(*m, in, out));
+        c.process(*m, in, out);
         const auto& g = decltype(c)::stage_state<0>(m->state);
         EXPECT_FLOAT_EQ(g.current, 0.5f);
         EXPECT_EQ(g.remaining, 0u);
@@ -403,6 +403,52 @@ namespace {
         std::array<catenae::span<float>, 3> uneven{planes[0], planes[1], catenae::span<float>(planes[2].data(), 10)};
         CATENAE_EXPECT_CHECK(catenae::check::output_too_small,
                              static_cast<void>(to_plane.process(*m, catenae::span<const float>(in), uneven)));
+    }
+
+    // Verifies CAT-CHAIN-015.
+    TEST(chain, AFixedBlockThroughAFrameSynchronousChainReturnsNothing) {
+        // Frame-synchronous, up by 2: 8 frames in are 16 out, by the types, whatever came before.
+        constexpr auto up = catenae::gain<1>{0.5f, 0} | up2_toy<1>{};
+        using up_t        = std::remove_cv_t<decltype(up)>;
+        static_assert(up_t::is_frame_synchronous, "input group 1");
+        auto fixed   = std::make_unique<catenae::memory_of<up_t>>();
+        auto dynamic = std::make_unique<catenae::memory_of<up_t>>();
+        up.reset(fixed->state);
+        up.reset(dynamic->state);
+        std::array<float, 8> in{};
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            in[i] = static_cast<float>(i + 1);
+        }
+        std::array<float, 16> out{};
+        std::array<float, 16> counted{};
+        float                 raw_in[8]   = {};
+        float                 raw_out[16] = {};
+        static_assert(std::is_void<decltype(up.process(*fixed, in, out))>::value, "an array over memory");
+        static_assert(std::is_void<decltype(up.process(fixed->state, fixed->workspace, in, out))>::value, "an array");
+        static_assert(std::is_void<decltype(up.process(fixed->state, fixed->workspace, raw_in, raw_out))>::value,
+                      "a built-in array");
+        static_assert(
+            std::is_void<decltype(up.process(fixed->state, fixed->workspace, catenae::span<const float, 8>(in),
+                                             catenae::span<float, 16>(out)))>::value,
+            "a span of static extent");
+        // The dynamic entry still returns the count, and it is the fixed block's size.
+        static_assert(
+            std::is_same<decltype(up.process(*dynamic, catenae::span<const float>(in), catenae::span<float>(counted))),
+                         std::size_t>::value,
+            "a span of dynamic extent");
+        up.process(*fixed, in, out);
+        EXPECT_EQ(up.process(*dynamic, catenae::span<const float>(in), catenae::span<float>(counted)), 16u);
+        EXPECT_EQ(out, counted);
+        // A chain that is not frame-synchronous keeps its count: what a fixed block writes
+        // depends on where the calls before it left the state.
+        constexpr auto down = chain(down2_last<1>{});
+        using down_t        = std::remove_cv_t<decltype(down)>;
+        static_assert(!down_t::is_frame_synchronous, "input group 2");
+        auto                 dm = std::make_unique<catenae::memory_of<down_t>>();
+        std::array<float, 4> halved{};
+        static_assert(std::is_same<decltype(down.process(*dm, in, halved)), std::size_t>::value, "its count");
+        down.reset(dm->state);
+        EXPECT_EQ(down.process(*dm, in, halved), 4u);
     }
 
 } // namespace

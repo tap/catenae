@@ -30,7 +30,7 @@ namespace {
     } // once, before the first callback
 
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(long_filter.process(s_voice, s_work, in, out)); // 64 frames out, every call
+        long_filter.process(s_voice, s_work, in, out); // 64 frames out, every call
     }
     // ANCHOR_END: callback
 
@@ -82,10 +82,10 @@ int main() {
     // In steady<>, 64 a call; and the direct form beside it.
     reset_voice();
     example::long_direct.reset(s_direct.state);
-    bool even = true;
+    // Both are frame-synchronous, so each fixed block is filled, 64 for 64, by the types.
     for (std::size_t call = 0; call < k_calls; ++call) {
         audio_callback(s_in[call], s_steady[call]);
-        even = example::long_direct.process(s_direct, s_in[call], s_straight[call]) == 64 && even;
+        example::long_direct.process(s_direct, s_in[call], s_straight[call]);
     }
     using bare_traits   = catenae::stage_traits<blocks_t>;
     using steady_traits = catenae::stage_traits<long_filter_t>;
@@ -112,7 +112,7 @@ int main() {
                 sizeof(catenae::state_of<long_filter_t>), sizeof(catenae::workspace_of<long_filter_t>),
                 sizeof(catenae::state_of<direct_t>));
 
-    const bool ok = even && delayed && written[3] == 256 && written[0] == 0 && largest < 1e-5f && bare == 64 * k_calls;
+    const bool ok = delayed && written[3] == 256 && written[0] == 0 && largest < 1e-5f && bare == 64 * k_calls;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

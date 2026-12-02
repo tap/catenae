@@ -73,7 +73,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #if CATENAE_ICOUNT_BRACKET
         catenae_call_begin();
 #endif
-        static_cast<void>(example::denoise.process(s_memory, in, out));
+        example::denoise.process(s_memory, in, out);
 #if CATENAE_ICOUNT_BRACKET
         catenae_call_end();
 #endif

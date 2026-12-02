@@ -16,7 +16,7 @@ namespace {
 
     // Both blocks are arrays, so every size is checked by the compiler and none at run time.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(example::strip.process(s_strip_memory, in, out));
+        example::strip.process(s_strip_memory, in, out);
     }
     // ANCHOR_END: callback
 

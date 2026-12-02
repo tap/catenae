@@ -61,7 +61,7 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(c1_path.process(s_memory, in, out));
+        c1_path.process(s_memory, in, out);
     }
 
 } // namespace catenae_probe

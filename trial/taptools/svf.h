@@ -27,12 +27,8 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/chain.h" // so that a | b composes what this header declares
 #include "catenae/expected.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 #include "trial/taptools/ramp.h"
 
 namespace catenae_trial {

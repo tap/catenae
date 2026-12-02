@@ -132,7 +132,7 @@ namespace {
     TEST(dither, TheNoiseIsTheSeedsAlone) {
         const catenae::dither<2, 16> d{};
         const catenae::dither<2, 16> other{12345u};
-        static_assert(catenae::dither<2, 16>::default_seed == 0x2545F491u, "the default seed");
+        static_assert(catenae::dither<2, 16>{}.seed() == 0x2545F491u, "the default seed, a constant");
         EXPECT_EQ(d.seed(), 0x2545F491u);
         EXPECT_EQ(other.seed(), 12345u);
         const std::vector<double> once  = noise_in_lsb(d, 0.0f, 4096, 0, k_lsb16);

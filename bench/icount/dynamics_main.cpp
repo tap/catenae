@@ -102,7 +102,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             seed = seed * 1664525u + 1013904223u;
             v    = noise<value_type>(seed, level);
         }
-        static_cast<void>(k_path.process(s_memory, in, out));
+        k_path.process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             std::uint32_t bits = 0;
             std::memcpy(&bits, &out[at], sizeof out[at]);

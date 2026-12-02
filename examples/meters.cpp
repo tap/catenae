@@ -69,7 +69,7 @@ namespace {
                 block[2 * f]     = v;
                 block[2 * f + 1] = right * v;
             }
-            static_cast<void>(example::bus_meters.process(s_bus, block, block)); // in place
+            example::bus_meters.process(s_bus, block, block); // in place
             post_new_results(seen);
         }
     }

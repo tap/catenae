@@ -76,7 +76,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
                                                     / (CATENAE_RECURSIVE_KIND == 1 ? 131072 : 2));
 #endif
         }
-        static_cast<void>(k_path.process(s_memory, in, out));
+        k_path.process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             std::uint32_t bits = 0;
             std::memcpy(&bits, &out[at], sizeof(value_type));

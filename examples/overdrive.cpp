@@ -37,7 +37,7 @@ namespace {
     }
 
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(overdrive.process(s_voice_a, s_work, in, out));
+        overdrive.process(s_voice_a, s_work, in, out);
     }
     // ANCHOR_END: voices
 

@@ -34,7 +34,7 @@ namespace {
     // Audio thread, at the top of its callback: collect, apply, process.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         static_cast<void>(s_new_level.take([](const float& level) noexcept { s_strip.stage<0>().set_level(level); }));
-        static_cast<void>(s_strip.process(s_strip_memory, in, out));
+        s_strip.process(s_strip_memory, in, out);
     }
     // ANCHOR_END: mailbox
 

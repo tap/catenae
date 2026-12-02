@@ -39,7 +39,7 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(example::dynamics_strip.process(s_memory, in, out));
+        example::dynamics_strip.process(s_memory, in, out);
     }
 
 } // namespace catenae_probe

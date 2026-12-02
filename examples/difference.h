@@ -12,11 +12,7 @@
 #include <cstddef>
 #include <type_traits>
 
-#include "catenae/chain.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 
 namespace example {
 

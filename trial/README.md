@@ -30,9 +30,9 @@ have. What was carried from where is in `NOTICE.md` (TapTools at `a2b2260`).
 | File | What it is | TapTools' | Lines |
 |---|---|---|--:|
 | `taptools/ramp.h` | the kernels' parameter ramp as a plain state | the `ramp` in each kernel | 88 |
-| `taptools/svf.h` | the state-variable filter, clean circuit: ten modes, orders 2, 4 and 8, with and without a signal-rate cutoff | `svf.h`, 637 lines | 370 |
-| `taptools/delay_line.h` | the delay line: Hermite or truncated, feedback through a DC blocker, equal-power mix, with and without a signal-rate time | `delay.h`'s `line`, 419 lines with `multitap` | 280 |
-| `taptools/vco.h` | the oscillator, twice: a generator, and a stage whose input carries FM and sync | `vco.h`, 625 lines | 451 |
+| `taptools/svf.h` | the state-variable filter, clean circuit: ten modes, orders 2, 4 and 8, with and without a signal-rate cutoff | `svf.h`, 637 lines | 365 |
+| `taptools/delay_line.h` | the delay line: Hermite or truncated, feedback through a DC blocker, equal-power mix, with and without a signal-rate time | `delay.h`'s `line`, 419 lines with `multitap` | 276 |
+| `taptools/vco.h` | the oscillator, twice: a generator, and a stage whose input carries FM and sync | `vco.h`, 625 lines | 447 |
 | `taptools/test_taptools.cpp` | the battery: the generic harness on each, their own numbers, and a host shaped like a Max external | | 6 tests |
 | `taptools/compare_with_taptools.cpp` | the comparison with TapTools | | 152 scenarios |
 

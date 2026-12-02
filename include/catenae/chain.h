@@ -7,7 +7,8 @@
 /// | Joints     | proven when the type is formed: one message per way two ports differ        |
 /// | Memory     | configuration (the object), `state` (one instance), `workspace` (one thread) |
 /// | Entry      | `process`: the one boundary check, then a block at a time (64 frames, or     |
-/// |            | `with_block<N>`); fixed blocks are checked by the compiler                   |
+/// |            | `with_block<N>`); fixed blocks are checked by the compiler and, through a   |
+/// |            | frame-synchronous chain, return nothing: their count is their type's        |
 /// | Arrival    | `input_group`, `max_shortfall`, `max_lead`, `output_quantum` composed (D35)  |
 /// | Latency    | each stage's carried to the output rate and summed; exact when every one is  |
 /// | Flush      | resumable; zero-pads the input by the composed tail                          |
@@ -450,25 +451,29 @@ namespace catenae {
                 return process(m.state, m.workspace, in, out);
             }
 
-            /// The caller's entry for fixed blocks: every size checked by the compiler.
-            template <std::size_t N, std::size_t M, typename P = input_port,
-                      std::enable_if_t<!detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+            /// The caller's entry for fixed blocks: every size checked by the compiler. Through a
+            /// chain that is not frame-synchronous it returns the frames written, which depend on
+            /// where the calls before it left the state.
+            template <
+                std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
             [[nodiscard]] std::size_t process(state& st, workspace& ws, const std::array<in_value, N>& in,
                                               std::array<out_value, M>& out) const noexcept {
                 fixed_block<N, M>();
                 return enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame);
             }
             /// A fixed block in built-in arrays.
-            template <std::size_t N, std::size_t M, typename P = input_port,
-                      std::enable_if_t<!detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+            template <
+                std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
             [[nodiscard]] std::size_t process(state& st, workspace& ws, const in_value (&in)[N],
                                               out_value (&out)[M]) const noexcept {
                 fixed_block<N, M>();
                 return enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame);
             }
             /// A fixed block in spans of static extent.
-            template <std::size_t N, std::size_t M, typename P = input_port,
-                      std::enable_if_t<N != dynamic_extent && M != dynamic_extent
+            template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                      std::enable_if_t<!Synchronous && N != dynamic_extent && M != dynamic_extent
                                            && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>,
                                        int> = 0>
             [[nodiscard]] std::size_t process(state& st, workspace& ws, span<const in_value, N> in,
@@ -477,11 +482,48 @@ namespace catenae {
                 return enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame);
             }
             /// A fixed block, over one instance's memory.
-            template <std::size_t N, std::size_t M, typename P = input_port,
-                      std::enable_if_t<!detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+            template <
+                std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
             [[nodiscard]] std::size_t process(memory<state, workspace>& m, const std::array<in_value, N>& in,
                                               std::array<out_value, M>& out) const noexcept {
                 return process(m.state, m.workspace, in, out);
+            }
+
+            /// A fixed block through a frame-synchronous chain: nothing is returned, because the
+            /// frames written are N L/M by the types, whatever came before (CAT-CHAIN-015).
+            template <
+                std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                std::enable_if_t<Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+            void process(state& st, workspace& ws, const std::array<in_value, N>& in,
+                         std::array<out_value, M>& out) const noexcept {
+                fixed_block<N, M>();
+                static_cast<void>(enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
+            }
+            /// The same in built-in arrays.
+            template <
+                std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                std::enable_if_t<Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+            void process(state& st, workspace& ws, const in_value (&in)[N], out_value (&out)[M]) const noexcept {
+                fixed_block<N, M>();
+                static_cast<void>(enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
+            }
+            /// The same in spans of static extent.
+            template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                      std::enable_if_t<Synchronous && N != dynamic_extent && M != dynamic_extent
+                                           && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>,
+                                       int> = 0>
+            void process(state& st, workspace& ws, span<const in_value, N> in, span<out_value, M> out) const noexcept {
+                fixed_block<N, M>();
+                static_cast<void>(enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
+            }
+            /// The same, over one instance's memory.
+            template <
+                std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
+                std::enable_if_t<Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+            void process(memory<state, workspace>& m, const std::array<in_value, N>& in,
+                         std::array<out_value, M>& out) const noexcept {
+                process(m.state, m.workspace, in, out);
             }
 
             /// The end of the stream, resumable: feeds zeros until the output cannot take another

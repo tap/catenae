@@ -80,3 +80,10 @@ exact.
 
 @req{CAT-CHAIN-014} A chain whose every stage has a default configuration has one, the chain
 of those, and it is `constexpr` when theirs are; a chain with a stage that has none has none.
+
+@req{CAT-CHAIN-015} A fixed block (a `std::array`, a built-in array or a span of static
+extent, checked by the compiler) through a frame-synchronous chain returns nothing: it writes
+exactly N L/M frames by the types, whatever came before. Through a chain that is not
+frame-synchronous a fixed block returns its count, `[[nodiscard]]`, as the dynamic entry
+always does.
+

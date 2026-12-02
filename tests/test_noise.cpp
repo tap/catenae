@@ -9,7 +9,9 @@
 
 #include <gtest/gtest.h>
 
+#include "catenae/dither.h"
 #include "catenae/noise.h"
+#include "catenae/pink_noise.h"
 #include "generator_support.h"
 
 namespace {
@@ -109,6 +111,50 @@ namespace {
             }
             EXPECT_LT(std::fabs(r / r0), 5.0 / std::sqrt(static_cast<double>(k_samples))) << "lag " << lag;
         }
+    }
+
+    // Verifies CAT-NOISE-004.
+    TEST(noise_seeds, DefaultGeneratorsDoNotShareASequence) {
+        constexpr std::uint32_t white  = catenae::noise<1>{}.seed();
+        constexpr std::uint32_t pink   = catenae::pink_noise<1>{}.seed();
+        constexpr std::uint32_t dither = catenae::dither<1, 16>{}.seed();
+        static_assert(white != pink && white != dither && pink != dither, "a default seed each");
+        // No channel of one starts at the word a channel of another starts at, over 64 channels.
+        const std::array<std::uint32_t, 3> seeds = {white, pink, dither};
+        for (std::size_t a = 0; a < seeds.size(); ++a) {
+            for (std::size_t b = a + 1; b < seeds.size(); ++b) {
+                for (std::size_t i = 0; i < 64; ++i) {
+                    for (std::size_t j = 0; j < 64; ++j) {
+                        ASSERT_NE(catenae::detail::xorshift32_start(seeds[a], i),
+                                  catenae::detail::xorshift32_start(seeds[b], j))
+                            << a << " channel " << i << ", " << b << " channel " << j;
+                    }
+                }
+            }
+        }
+        // Default-constructed, a noise and a pink noise are uncorrelated: 0 within 5 / sqrt(n).
+        constexpr std::size_t    frames = std::size_t{1} << 16;
+        const std::vector<float> w      = generator_test::run(catenae::noise<1>{}, frames);
+        const std::vector<float> p      = generator_test::run(catenae::pink_noise<1>{}, frames);
+        double                   wp     = 0.0;
+        double                   ww     = 0.0;
+        double                   pp     = 0.0;
+        for (std::size_t i = 0; i < frames; ++i) {
+            wp += static_cast<double>(w[i]) * static_cast<double>(p[i]);
+            ww += static_cast<double>(w[i]) * static_cast<double>(w[i]);
+            pp += static_cast<double>(p[i]) * static_cast<double>(p[i]);
+        }
+        EXPECT_LT(std::fabs(wp / std::sqrt(ww * pp)), 5.0 / std::sqrt(static_cast<double>(frames)));
+        // One seed given to both is one sequence: the pink noise is that noise, filtered.
+        const std::vector<float> same =
+            generator_test::run(catenae::pink_noise<1>{catenae::pink_noise_design<float>{}, white}, frames);
+        double ws = 0.0;
+        double ss = 0.0;
+        for (std::size_t i = 0; i < frames; ++i) {
+            ws += static_cast<double>(w[i]) * static_cast<double>(same[i]);
+            ss += static_cast<double>(same[i]) * static_cast<double>(same[i]);
+        }
+        EXPECT_GT(ws / std::sqrt(ww * ss), 0.5);
     }
 
 } // namespace

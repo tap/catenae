@@ -249,8 +249,6 @@ namespace catenae {
             static constexpr double low_edge = design_type::low_edge;
             /// The lowest pole's frequency, as a fraction of the rate.
             static constexpr double lowest_pole = design_type::lowest_pole;
-            /// The seed a pink noise has unless it is given one.
-            static constexpr std::uint32_t default_seed = 0x2545F491u;
 
             /// Each channel's xorshift word and its sections' memory.
             struct state {
@@ -259,13 +257,13 @@ namespace catenae {
             };
 
             /// A pink noise of `design`, its sequence started from `seed`.
-            explicit constexpr basic_pink_noise(const design_type& design, std::uint32_t seed = default_seed) noexcept
+            explicit constexpr basic_pink_noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
                 : m_design(design)
                 , m_seed(seed) {}
             /// The default design's pink noise: 0.1 RMS at a crest factor of 12 dB.
             constexpr basic_pink_noise() noexcept
                 : m_design()
-                , m_seed(default_seed) {}
+                , m_seed(k_default_seed) {}
 
             /// The design.
             constexpr const design_type& design() const noexcept { return m_design; }
@@ -311,6 +309,10 @@ namespace catenae {
             }
 
           private:
+            /// The seed a pink noise has unless it is given one: the fraction of the square root of
+            /// 3, and not `noise`'s or `dither`'s (CAT-NOISE-004).
+            static constexpr std::uint32_t k_default_seed = 0xBB67AE85u;
+
             static constexpr std::array<S, sections> narrowed(const std::array<double, sections>& from) noexcept {
                 std::array<S, sections> to{};
                 for (std::size_t k = 0; k < sections; ++k) {

@@ -58,9 +58,9 @@ int main() {
             seed ^= seed << 5u;
             x = static_cast<float>(seed / 256u) / 16777216.0f - 0.5f;
         }
-        const std::size_t a = six_from_mono.process(s_section, s_in, s_a);
-        const std::size_t b = six_interleaved.process(s_interleaved, s_in, s_b);
-        same                = same && a == 64 && b == 64 && std::memcmp(s_a.data(), s_b.data(), sizeof s_a) == 0;
+        six_from_mono.process(s_section, s_in, s_a);
+        six_interleaved.process(s_interleaved, s_in, s_b);
+        same = same && std::memcmp(s_a.data(), s_b.data(), sizeof s_a) == 0;
     }
     std::printf("six channels from the mono strip, against the six-channel strip: %s\n",
                 same ? "the same, bit for bit" : "different");

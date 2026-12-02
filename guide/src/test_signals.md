@@ -57,6 +57,9 @@ are counted and never read: they are the generator's clock.
 `emit` is 1:1 and in place, and so is `gain`. A chain headed by an `emit`, with every
 stage in place, runs over the buffer it fills: `process(memory, out, out)`.
 
+The example's one include from the library is `catenae/catenae.h`, which is every public
+header. A header that defines a stage includes `catenae/stage.h`.
+
 ### A level and a crest factor are a design
 
 `pink_noise`'s RMS level and crest factor are a *design*, made by `make()` off the audio
@@ -68,14 +71,15 @@ call changes nothing.
 The run's first line is the source, measured over 2^16 frames:
 
 ```text
-pink noise, 0.1 RMS at 6 dB: RMS -20.10 dB re full scale, peak 0.1995, crest factor 6.10 dB
+pink noise, 0.1 RMS at 6 dB: RMS -19.77 dB re full scale, peak 0.1995, crest factor 5.77 dB
 ```
 
 The peak is exact. 0.1995 is 0.1 x 10^(6/20), the design's `peak()`: every sample is
-within it, and the largest reaches it. The RMS is 0.1 dB low, so the crest factor reads
-0.1 dB high. That is the length of the run. 2^16 frames are 1.4 s at 48 kHz, and over a
-short stretch a noise's RMS varies as noise does. The card holds the level and the crest
-factor within 0.1 dB over 2^22 frames, 87 s at 48 kHz.
+within it, and the largest reaches it. The RMS is 0.23 dB high, so the crest factor reads
+0.23 dB low. That is the length of the run. 2^16 frames are 1.4 s at 48 kHz, and over a
+short stretch a noise's RMS varies as noise does: by 0.3 dB over 2^18 frames, the card
+says. It holds the level and the crest factor within 0.1 dB over 2^22 frames, 87 s at
+48 kHz.
 
 `tone` and `noise` need no design, and their cards answer the costs above.
 

@@ -40,13 +40,8 @@
 #include <cstddef>
 #include <type_traits>
 
-#include "catenae/chain.h"
-#include "catenae/check.h"
 #include "catenae/detail/abi.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 #include "catenae/table_view.h"
 
 namespace catenae {

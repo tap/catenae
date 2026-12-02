@@ -198,10 +198,10 @@ extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
     catenae_call_begin();
 #if CATENAE_LAYOUT_PLANAR == 1
     for (std::size_t c = 0; c < k_ch; ++c) {
-        static_cast<void>(s_config[c].process(s_memory[c], s_in[c], s_out[c]));
+        s_config[c].process(s_memory[c], s_in[c], s_out[c]);
     }
 #else
-    static_cast<void>(s_config.process(s_memory, s_in, s_out));
+    s_config.process(s_memory, s_in, s_out);
 #endif
     catenae_call_end();
 }

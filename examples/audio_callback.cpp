@@ -30,7 +30,7 @@ namespace {
 
     // The audio callback: 64 stereo frames in and out. Nothing here can fail, wait or allocate.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(s_strip.process(s_memory, in, out));
+        s_strip.process(s_memory, in, out);
     }
     // ANCHOR_END: strip
 

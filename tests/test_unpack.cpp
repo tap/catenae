@@ -84,7 +84,7 @@ namespace {
         const std::array<std::byte, 8> in = {std::byte{0x00}, std::byte{0x40}, std::byte{0x00}, std::byte{0xC0},
                                              std::byte{0x01}, std::byte{0x00}, std::byte{0xFF}, std::byte{0xFF}};
         std::array<float, 4>           out{};
-        EXPECT_EQ(chain.process(*m, in, out), 2u);
+        chain.process(*m, in, out);
         EXPECT_EQ(out[0], 0.5f);
         EXPECT_EQ(out[1], -0.5f);
         EXPECT_EQ(out[2], 1.0f / 32768.0f);

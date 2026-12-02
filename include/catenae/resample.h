@@ -66,18 +66,12 @@
 #include <limits>
 #include <type_traits>
 
-#include "catenae/chain.h" // so that a | b composes what this header declares
-#include "catenae/check.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/nyquist_tables.h"
-#include "catenae/port.h"
 #include "catenae/profile.h"
-#include "catenae/ratio.h"
-#include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 
 namespace catenae {
     inline namespace CATENAE_ABI {

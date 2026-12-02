@@ -40,7 +40,7 @@ namespace {
 
     // A host that calls with 64 frames, half a hop: the bare region would not compile here.
     void audio_callback(const std::array<float, 64>& in, std::array<float, 64>& out) noexcept {
-        static_cast<void>(smooth.process(s_smooth, in, out));
+        smooth.process(s_smooth, in, out);
     }
     // ANCHOR_END: callback
 

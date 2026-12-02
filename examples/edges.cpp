@@ -37,7 +37,7 @@ namespace {
     // 64 frames of two 4-byte words in, 64 frames of two 3-byte samples out: the compiler
     // checks both sizes against the chain's ports.
     void audio_callback(const std::array<std::byte, 64 * 2 * 4>& in, std::array<std::byte, 64 * 2 * 3>& out) noexcept {
-        static_cast<void>(path.process(s_path, in, out));
+        path.process(s_path, in, out);
     }
     // ANCHOR_END: path
 
@@ -53,7 +53,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<to_sixteen_t> s_to_sixteen{};
 
     void host_callback(const std::array<float, 64 * 2>& in, std::array<std::byte, 64 * 2>& out) noexcept {
-        static_cast<void>(to_sixteen.process(s_to_sixteen, in, out));
+        to_sixteen.process(s_to_sixteen, in, out);
     }
     // ANCHOR_END: host
 

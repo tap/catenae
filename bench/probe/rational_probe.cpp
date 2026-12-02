@@ -52,7 +52,7 @@ namespace catenae_probe {
 
     // 48 kHz to 96 kHz, one callback.
     CATENAE_PROBE_NOINLINE void probe_up2(const block& in, std::array<float, 128 * 2>& out) noexcept {
-        static_cast<void>(example::to_96k.process(s_up2, in, out));
+        example::to_96k.process(s_up2, in, out);
     }
 
     // 48 kHz to 32 kHz, 96 frames in.
@@ -62,7 +62,7 @@ namespace catenae_probe {
 
     // 48 kHz to 192 kHz, one callback.
     CATENAE_PROBE_NOINLINE void probe_up_by4(const block& in, std::array<float, 256 * 2>& out) noexcept {
-        static_cast<void>(example::to_192k.process(s_up_by4, in, out));
+        example::to_192k.process(s_up_by4, in, out);
     }
 
 } // namespace catenae_probe

@@ -200,7 +200,7 @@ What it buys is pinned by `AQuantizedMeanFollowsTheInputBelowAnLsb` in
 tries.
 
 The source is xorshift32 (Marsaglia, 2003), one generator per channel, started from the
-configured seed, `default_seed` unless one is given. The noise repeats after 2^32 - 1
+configured seed, dither's own default unless one is given. The noise repeats after 2^32 - 1
 samples, 24.9 hours at 48 kHz. In `q31`
 and Q4.27 the noise is whole raw units, and the sum saturates.
 

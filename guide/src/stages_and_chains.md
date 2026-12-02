@@ -166,7 +166,9 @@ have sizes the compiler can see, the compiler does the checking.
 
 `memory_of<strip_t>` is the storage for one instance: what the strip remembers, and what
 one call needs. The program resets the state once before the first callback. The callback
-takes 64 stereo frames and returns 64.
+takes 64 stereo frames and returns 64. The call itself returns nothing: the strip is
+frame-synchronous, so its count is its type's. A chain that is not returns the frames it
+wrote, as a call on blocks sized at run time always does.
 
 Make the output one frame short, `std::array<float, 63 * 2>& out`, and GCC 13 prints:
 

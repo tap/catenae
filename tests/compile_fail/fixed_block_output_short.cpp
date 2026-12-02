@@ -16,9 +16,9 @@ constexpr std::size_t k_out_frames = 64;
 constexpr std::size_t k_out_frames = 63;
 #endif
 
-std::size_t short_out(catenae::memory_of<decltype(k_chain)>& m, const std::array<float, 64 * 2>& in,
-                      std::array<float, k_out_frames * 2>& out) noexcept;
-std::size_t short_out(catenae::memory_of<decltype(k_chain)>& m, const std::array<float, 64 * 2>& in,
-                      std::array<float, k_out_frames * 2>& out) noexcept {
-    return k_chain.process(m, in, out);
+void short_out(catenae::memory_of<decltype(k_chain)>& m, const std::array<float, 64 * 2>& in,
+               std::array<float, k_out_frames * 2>& out) noexcept;
+void short_out(catenae::memory_of<decltype(k_chain)>& m, const std::array<float, 64 * 2>& in,
+               std::array<float, k_out_frames * 2>& out) noexcept {
+    k_chain.process(m, in, out);
 }

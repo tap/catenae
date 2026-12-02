@@ -34,7 +34,7 @@ namespace {
     } // once, before the first callback
 
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(dynamics_strip.process(s_voice, s_work, in, out));
+        dynamics_strip.process(s_voice, s_work, in, out);
     }
     // ANCHOR_END: callback
 

@@ -8,7 +8,7 @@
 /// | Signal     | per sample one draw, uniform over the 2^24 odd multiples of 2^-24 inside      |
 /// |            | (-1, 1), times the amplitude: mean exactly 0, RMS amplitude / sqrt(3), a      |
 /// |            | crest factor of 4.77 dB, white to the Nyquist frequency                       |
-/// | Configured | the amplitude and a seed (`default_seed` unless given), constants             |
+/// | Configured | the amplitude and a seed (noise's own default unless given), constants        |
 /// | Source     | xorshift32 (13, 17, 5; Marsaglia 2003), one sequence a channel; channel c     |
 /// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                    |
 /// | State      | a word a channel; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
@@ -25,6 +25,10 @@
 /// @req{CAT-NOISE-002} The noise is a function of the seed alone: one seed gives one sequence
 /// after every reset, in any chunking, the same draws in `float` and `double`; channels run
 /// their own sequences, uncorrelated.
+/// @req{CAT-NOISE-004} `noise`, `pink_noise` and `dither` each have a default seed of their own,
+/// and none of the first 64 channels of one starts at the word a channel of another starts at:
+/// default-constructed, a noise's and a pink noise's samples correlate within 5 / sqrt(n) of 0
+/// over 2^16 frames. Two generators given one seed draw one sequence.
 /// @req{CAT-NOISE-003} The noise is white: over 2^20 samples its autocorrelation at every lag
 /// from 1 to 64, as a fraction of its variance, is within 5 / sqrt(n) of 0.
 // Copyright 2026 Timothy Place and the catenae contributors
@@ -52,16 +56,13 @@ namespace catenae {
             using output_port = port<S, Ch>; ///< what it writes
             using value_type  = S;           ///< float or double
 
-            /// The seed a noise has unless it is given one.
-            static constexpr std::uint32_t default_seed = 0x2545F491u;
-
             /// Each channel's xorshift word.
             struct state {
                 std::array<std::uint32_t, Ch> word; ///< xorshift32's, never 0 once reset
             };
 
             /// Noise inside (-`amplitude`, `amplitude`), its sequence started from `seed`.
-            explicit constexpr basic_noise(S amplitude = S{1}, std::uint32_t seed = default_seed) noexcept
+            explicit constexpr basic_noise(S amplitude = S{1}, std::uint32_t seed = k_default_seed) noexcept
                 : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
                 , m_amplitude(amplitude)
                 , m_seed(seed) {}
@@ -94,6 +95,10 @@ namespace catenae {
             }
 
           private:
+            /// The seed a noise has unless it is given one: the fraction of the square root of 2,
+            /// and not `dither`'s or `pink_noise`'s (CAT-NOISE-004).
+            static constexpr std::uint32_t k_default_seed = 0x6A09E667u;
+
             S             m_scale;     ///< the amplitude times 2^-24
             S             m_amplitude; ///< the bound
             std::uint32_t m_seed;      ///< where the sequence starts

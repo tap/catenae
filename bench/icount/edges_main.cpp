@@ -54,7 +54,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             seed = seed * 1664525u + 1013904223u;
             v    = static_cast<std::byte>(seed / 16777216u);
         }
-        static_cast<void>(k_edges.process(s_memory, in, out));
+        k_edges.process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             hash ^= std::to_integer<std::uint64_t>(out[at]);
             hash *= k_fnv_prime;

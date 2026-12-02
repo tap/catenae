@@ -109,7 +109,7 @@ namespace {
         const std::array<std::byte, 6> in = {std::byte{0x56}, std::byte{0x34}, std::byte{0x12},
                                              std::byte{0x01}, std::byte{0x00}, std::byte{0x80}};
         std::array<std::byte, 6>       out{};
-        EXPECT_EQ(swap.process(*m, in, out), 2u);
+        swap.process(*m, in, out);
         EXPECT_EQ(out, (std::array<std::byte, 6>{std::byte{0x12}, std::byte{0x34}, std::byte{0x56}, std::byte{0x80},
                                                  std::byte{0x00}, std::byte{0x01}}));
         std::array<std::byte, 6> room{};

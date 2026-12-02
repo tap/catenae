@@ -53,7 +53,7 @@ namespace catenae_probe {
         mid_side.reset(s_mix);
     }
     CATENAE_PROBE_NOINLINE void probe_process_q31(const block& in, block& out) noexcept {
-        static_cast<void>(example::dynamics_strip_q31.process(s_strip, in, out));
+        example::dynamics_strip_q31.process(s_strip, in, out);
     }
     CATENAE_PROBE_NOINLINE void probe_gain_q31(const block& in, block& out) noexcept {
         catenae::no_workspace ws;

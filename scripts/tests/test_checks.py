@@ -222,6 +222,22 @@ class Slots(Tree):
                            "box.h:1: an assignment into a mailbox slot", "box.h:2: a copy into a mailbox slot")
 
 
+class Umbrella(Tree):
+    def test_an_umbrella_of_every_public_header_passes(self):
+        write(self.root, {"include/catenae/a.h": "int a();\n", "include/catenae/b.h": "int b();\n",
+                          "include/catenae/detail/c.h": "int c();\n",
+                          "include/catenae/catenae.h": '#include "catenae/a.h"\n#include "catenae/b.h"\n'})
+        self.assertPasses(run("check_umbrella.py", "--root", str(self.root)))
+
+    def test_a_header_left_out_one_that_is_not_there_and_one_named_twice_are_refused(self):
+        write(self.root, {"include/catenae/a.h": "int a();\n", "include/catenae/b.h": "int b();\n",
+                          "include/catenae/catenae.h": '#include "catenae/a.h"\n#include "catenae/a.h"\n'
+                                                       '#include "catenae/gone.h"\n#include <vector>\n'})
+        self.assertRefuses(run("check_umbrella.py", "--root", str(self.root)),
+                           "does not include catenae/b.h", "includes catenae/gone.h, which is not in",
+                           "includes catenae/a.h 2 times", "not a public header: #include <vector>")
+
+
 class SteadyFigure(unittest.TestCase):
     TRACE = ("call,frames_in,bare_out,fifo_held,steady_out\n"
              "1,64,0,63,64\n2,64,128,127,64\n"

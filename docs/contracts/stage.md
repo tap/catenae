@@ -9,6 +9,11 @@ each that is missing or ill-typed; a stage opts in through `is_stage<T>`. The me
 documented here, once, and nowhere else (PLAN.md section 11.2, rule 2). The words are the
 @ref glossary "glossary"'s.
 
+A header that defines a stage includes `catenae/stage.h`, which brings what this page names:
+the chain (so that `a | b` composes the stage), the ports, the ratio, the span, these traits,
+the sample formats and the checks. A program that only uses stages can include
+`catenae/catenae.h`, which is every public header.
+
 | Member | Meaning |
 |---|---|
 | `input_port`, `output_port` | The port types it reads and writes: `port`, `spectrum` or `wire_port`. |

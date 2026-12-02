@@ -10,16 +10,7 @@
 #include <cstdio>
 #include <type_traits>
 
-#include "catenae/chain.h"
-#include "catenae/compiler.h"
-#include "catenae/convert.h"
-#include "catenae/delay.h"
-#include "catenae/emit.h"
-#include "catenae/gain.h"
-#include "catenae/impulse_train.h"
-#include "catenae/inject.h"
-#include "catenae/pink_noise.h"
-#include "catenae/tone.h"
+#include "catenae/catenae.h"
 
 namespace {
 
@@ -43,7 +34,7 @@ namespace {
     }
 
     void noise_callback(std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(s_source.process(s_source_memory, out, out));
+        s_source.process(s_source_memory, out, out);
     }
     // ANCHOR_END: source
 
@@ -73,7 +64,7 @@ namespace {
 
     void sixteen_callback(std::array<std::int16_t, 64>& out) noexcept {
         static constexpr std::array<float, 64> clock{};
-        static_cast<void>(to_sixteen.process(s_sixteen_memory, clock, out));
+        to_sixteen.process(s_sixteen_memory, clock, out);
     }
     // ANCHOR_END: sixteen
 
@@ -120,7 +111,7 @@ int main() {
     std::array<float, 64 * 2> programme{};
     programme.fill(0.25f);
     std::array<float, 64 * 2> sum{};
-    static_cast<void>(with_pilot.process(s_pilot_memory, programme, sum));
+    with_pilot.process(s_pilot_memory, programme, sum);
     double pilot_peak = 0.0;
     for (std::size_t f = 0; f < 64; ++f) {
         pilot_peak = std::fmax(pilot_peak, std::fabs(static_cast<double>(sum[2 * f]) - 0.125));
@@ -131,7 +122,7 @@ int main() {
     // The click: where it comes out is the chain's latency.
     clicked.reset(s_click_memory.state);
     std::array<float, 64 * 2> block{};
-    static_cast<void>(clicked.process(s_click_memory, block, block));
+    clicked.process(s_click_memory, block, block);
     std::size_t found = 64;
     for (std::size_t f = 0; f < 64; ++f) {
         if (block[2 * f] > 0.0f) {

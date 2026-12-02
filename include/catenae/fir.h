@@ -48,16 +48,10 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/chain.h" // so that a | b composes what this header declares
-#include "catenae/check.h"
 #include "catenae/detail/abi.h"
 #include "catenae/detail/fir_kernel.h"
 #include "catenae/fir_design.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/sample_format.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 #include "catenae/table_view.h"
 
 namespace catenae {

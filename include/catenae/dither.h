@@ -7,7 +7,7 @@
 /// | Ports      | `port<S, Ch>` in and out                                                       |
 /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                               |
 /// | Configured | `Bits`, the word length the next quantization rounds to, is the type; a seed  |
-/// |            | (`default_seed` unless given) is the configuration                             |
+/// |            | (dither's own default unless given) is the configuration                      |
 /// | Noise      | per sample the difference of two independent uniform draws of [0, 1) LSB at   |
 /// |            | `Bits`, an LSB being 2^-(Bits - 1) of full scale (2^(F - Bits + 1) raw units in a |
 /// |            | fixed format with F fraction bits): triangular over (-1, 1) LSB, mean 0,       |
@@ -48,15 +48,10 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/chain.h" // so that a | b composes what this header declares
 #include "catenae/detail/abi.h"
 #include "catenae/detail/shift.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 
 namespace catenae {
     inline namespace CATENAE_ABI {
@@ -89,9 +84,6 @@ namespace catenae {
             static constexpr bool        has_exact_latency = true;
             static constexpr ratio       exact_latency{0, 1};
 
-            /// The seed a dither has unless it is given one.
-            static constexpr std::uint32_t default_seed = 0x2545F491u;
-
             /// Each channel's generator.
             struct state {
                 std::array<std::uint32_t, Ch> generator; ///< xorshift32's word, never 0 once reset
@@ -99,7 +91,7 @@ namespace catenae {
             using workspace = no_workspace; ///< nothing
 
             /// A dither whose noise starts from `seed`.
-            explicit constexpr basic_dither(std::uint32_t seed = default_seed) noexcept
+            explicit constexpr basic_dither(std::uint32_t seed = k_default_seed) noexcept
                 : m_seed(seed) {}
 
             /// The configured seed.
@@ -140,6 +132,9 @@ namespace catenae {
             float flush_residue() const noexcept { return 0.0f; }
 
           private:
+            /// The seed a dither has unless it is given one: its own, so that a default dither and
+            /// a default `noise` or `pink_noise` do not draw one sequence (CAT-NOISE-004).
+            static constexpr std::uint32_t k_default_seed = 0x2545F491u;
             /// The spacing of the channels' starting words: 2^32 over the golden ratio.
             static constexpr std::uint32_t k_spread = 0x9E3779B9u;
 

@@ -87,7 +87,7 @@ inline catenae::memory_of<decltype(strip)> strip_memory{};
 // strip.reset(strip_memory.state) once, then every callback. The blocks are arrays, so
 // every size is checked by the compiler.
 inline void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-    static_cast<void>(strip.process(strip_memory, in, out));
+    strip.process(strip_memory, in, out);
 }
 ```
 

@@ -260,7 +260,7 @@ namespace {
                                               via_c.size(), &written),
                       CATENAE_C_OK);
             ASSERT_EQ(written, via_c.size());
-            static_cast<void>(chain.process(s_memory, in, direct));
+            chain.process(s_memory, in, direct);
             ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
         }
     }

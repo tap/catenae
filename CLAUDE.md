@@ -138,6 +138,14 @@ contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with Tap
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T13) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
+After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
+`catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
+traits, the formats and the checks; the library's own stage headers include it) and
+`catenae/catenae.h` is every public header, kept whole by `scripts/check_umbrella.py`; `dither`,
+`noise` and `pink_noise` each have a private default seed of their own (dither's value unchanged), so
+default generators do not share a sequence (CAT-NOISE-004); and a fixed block through a
+frame-synchronous chain returns nothing, its count being its type's (CAT-CHAIN-015), so such a call
+is written without a cast to void.
 
 ## How to work here
 
@@ -223,6 +231,7 @@ python3 scripts/check_naming.py -p build-tidy                # D30 (needs a Clan
 python3 scripts/check_shifts.py -p build-tidy                # raw signed shifts
 python3 scripts/check_guards.py                              # D40
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
+python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the @req trace
 python3 scripts/check_budgets.py                             # the length budgets

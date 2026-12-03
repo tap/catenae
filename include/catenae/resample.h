@@ -60,6 +60,13 @@
 /// @req{CAT-RESAMPLE-006} The sixteen at economy and the pair by 2 at transparent are scipy's
 /// upfirdn over a design written from the published math, in float and double within their
 /// measured floors.
+///
+/// @req{CAT-RESAMPLE-007} In Q15, Q31 and Q4.27 a full-scale drive saturates and never wraps:
+/// each output within 2e-3 (Q15) or 1e-7 of the double stage's, clamped to the format's range.
+///
+/// @req{CAT-RESAMPLE-008} A non-finite float or double input reaches only its own channel and
+/// only the outputs whose windows cover it, at most ceil((b + tail) L / M) + 1 for a burst of b
+/// frames; every other output is the bits of a stage fed finite samples in its place.
 //
 // Copyright 2026 Timothy Place
 

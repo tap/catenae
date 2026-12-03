@@ -208,6 +208,25 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_scipy.cpp)
 target_include_directories(catenae_tests_reference PRIVATE support fixtures)
 
+# rational's quality on its own output (the audit of 2026-12-01, findings 15 and 16): the
+# coverage matrix's tone battery, the low-band round trip, the formats' floors, saturation and
+# non-finite input, carried from SampleRateTap's batteries. An image of its own, as the references
+# are: the reference image is near the M55's code limit.
+catenae_add_gtest_executable(catenae_tests_rational_quality
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_rational_fixed_point.cpp
+        test_rational_latency_and_gain.cpp
+        test_rational_low_band.cpp
+        test_rational_matrix_quality_balanced.cpp
+        test_rational_matrix_quality_economy.cpp
+        test_rational_matrix_quality_super_economy.cpp
+        test_rational_matrix_quality_transparent.cpp
+        test_rational_non_finite.cpp
+        test_rational_saturation.cpp)
+target_include_directories(catenae_tests_rational_quality PRIVATE support fixtures)
+
 # The generators (CG): the contract, the stages that hold one, and the test signals. An image
 # of their own, as the references are, so that the battery's stays within the M55's.
 catenae_add_gtest_executable(catenae_tests_generators

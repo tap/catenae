@@ -31,8 +31,8 @@ minutes of each. It runs both clocks on one thread, whichever is due next, so ev
 count is the same on every run.
 
 ```text
-handoff, +200 ppm, 120 s: 0 underruns, 17 overruns, the first at 91.7 s; 944 frames held at the end
-handoff, -200 ppm, 120 s: 17 underruns, 0 overruns, the first at 6.7 s; 0 frames held at the end
+handoff, +200 ppm, 120 s: 0 underruns, 0 overruns, 18 resyncs, the first at 3.3 s; 64 frames held at the end
+handoff, -200 ppm, 120 s: 17 underruns, 0 overruns, 0 resyncs, the first at 6.7 s; 0 frames held at the end
 ```
 
 ```sh
@@ -41,20 +41,23 @@ cmake --build build
 build/examples/catenae_example_two_clocks
 ```
 
-A fast stream delivers 9.6 frames a second more than the device takes. The fill climbs
-by that much, and the latency with it, until a push no longer fits. That takes 91.7 s.
-From then on the ring holds up to 960 frames, 20.0 ms where 128 frames were asked for,
-and drops what does not fit: 17 overruns in the two minutes. A slow stream fails sooner.
-The ring runs dry at 6.7 s, fills to its target, and runs dry again every 6.7 s or so:
-17 underruns.
+A fast stream delivers 9.6 frames a second more than the device takes, and the fill
+climbs by that much. The ring lets it climb to its target and one push, 176 frames. A
+pull that finds more is a resync: it drops the oldest frames above the target and pays
+out from there. The first comes at 3.3 s, and there are 18 in the two minutes. The
+latency stays within a push of the 128 frames asked for, and no push overruns. The
+price is the frames dropped. A slow stream drains the ring instead. It runs dry at
+6.7 s, fills to its target, and runs dry again every 6.7 s or so: 17 underruns.
 
-Each overrun or underrun is a discontinuity in the audio. Between them the ring plays
-the stream's samples at the device's rate, so the pitch is wrong too: the notebook finds
-the stream's 997 Hz coming out at 996.80 Hz.
+Each resync or underrun is a discontinuity in the audio: frames dropped on the fast
+side, silence on the slow one. Between them the ring plays the stream's samples at the
+device's rate, so the pitch is wrong too: the notebook finds the stream's 997 Hz coming
+out at 996.80 Hz.
 
-No capacity and no target repairs this. A larger ring fails later and holds more latency
-when it does. The two sides disagree about how long a frame lasts, and something has to
-change the number of frames.
+No capacity, target or push repairs this. A larger target makes the underruns rarer and
+a larger push the resyncs, and each one is larger when it comes. The two sides disagree
+about how long a frame lasts, so the number of frames has to change, and a ring can only
+drop some or pad with silence.
 
 ## What catenae does instead
 

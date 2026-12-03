@@ -150,8 +150,13 @@ numbers.
 - A pull the ring cannot fill is an underrun. It delivers what there is, pads with
   silence, and the ring fills to the target again.
 - A push the ring cannot hold is an overrun. The newest frames are dropped.
+- A pull that finds more than the target and one push, here 384 frames, is a resync:
+  the consumer was late by more than a push. The pull discards the oldest frames above
+  the target, pays out from there, and adds one to `resyncs` in the ring's report. A
+  producer whose pushes come early by more than a push is resynced too, so one that
+  runs unevenly is given a larger push.
 - The nominal latency is the target. While the ring runs, the fill a pull sees stays
-  within one push of it.
+  within one push of it, however late the consumer has been.
 
 `fed_by` always returns the frames asked for, so an underrun shows as a count: `starved`,
 in its state, is the number of input frames the junction supplied as silence.
@@ -166,6 +171,12 @@ catenae: the junction does not serve this pull side: its target is below the lar
 ```
 
 The case `tests/compile_fail/fed_by_target_too_small.cpp` pins that refusal.
+
+The push side is checked when its type is formed too. `feeding` runs the chain a block
+at a time, 64 frames of its input unless the chain is given another, and pushes what
+each block wrote. A chain whose block can write more frames than the ring's largest
+push does not compile. The repair is a smaller block, `catenae::with_block<N>(chain)`,
+or a larger push.
 
 The cards are on the pages of [`handoff`](api/handoff_8h.html),
 [`feeding`](api/feeding_8h.html) and [`fed_by`](api/fed__by_8h.html). What every junction

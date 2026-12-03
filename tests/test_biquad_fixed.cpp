@@ -10,10 +10,12 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <random>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -617,6 +619,50 @@ namespace {
     TEST(biquad_fixed, AFullScaleSineStaysInsideAndTheWorstInputWraps) {
         sine_inside_worst_input_wraps<catenae::q15>();
         sine_inside_worst_input_wraps<catenae::q31>();
+    }
+
+    /// A full-scale square wave at the resonance of a low-pass of Q 3.9 at 0.05 of the rate, the
+    /// audit's case: how many of 4,000 output frames have the sign opposite the exact design's
+    /// where that is past full scale, and the largest the exact last joint is, in full scales.
+    template <typename S>
+    std::pair<std::size_t, double> square_at_the_resonance() {
+        using raw                                    = catenae::storage_t<S>;
+        const auto                               d   = cookbook<S>(biquad_response::lowpass, 0.05, 3.9, 0.0);
+        const raw                                top = std::numeric_limits<raw>::max();
+        const catenae::biquad<S, 1, 1>           stage(d);
+        typename catenae::biquad<S, 1, 1>::state st{};
+        catenae::no_workspace                    ws;
+        model<1>                                 exact(d);
+        std::size_t                              opposite = 0;
+        double                                   largest  = 0.0;
+        for (std::size_t i = 0; i < 4000; ++i) {
+            const raw x = i % 20 < 10 ? top : static_cast<raw>(-top); // 20 frames a period: 0.05
+            raw       y = 0;
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
+            const auto want = static_cast<double>(
+                exact.step(static_cast<long double>(x) / static_cast<long double>(full_scale<S>())));
+            largest = std::max(largest, std::fabs(want) / std::ldexp(1.0, d.gain_shift()));
+            if (std::fabs(want) > 1.0 && (want < 0.0) != (y < 0)) {
+                ++opposite;
+            }
+        }
+        return {opposite, largest};
+    }
+
+    // The audit of 2026-12-01, finding 6: the scaling keeps a sine inside, and a square wave's
+    // fundamental is 4 / pi of its level. At a resonance of Q 3.9 the last joint is asked for 4.96
+    // full scales, past q15's 4 and within q31's 8, and q15's output is of the wrong sign for a
+    // fifth of the frames. The card states it; this pins it. Verifies CAT-BIQUAD-010.
+    TEST(biquad_fixed, AFullScaleSquareWaveAtAResonanceWrapsQ15) {
+        const auto q15 = square_at_the_resonance<catenae::q15>();
+        const auto q31 = square_at_the_resonance<catenae::q31>();
+        std::printf("a full-scale square at a low-pass's resonance, Q 3.9 at 0.05: the last joint asked for %.2f "
+                    "full scales; %zu of 4000 frames of the wrong sign in q15, %zu in q31\n",
+                    q15.second, q15.first, q31.first);
+        EXPECT_GT(q15.second, 4.0);
+        EXPECT_LT(q15.second, 8.0);
+        EXPECT_GT(q15.first, 400u); // the limit the card states; a kernel that saturates changes both
+        EXPECT_EQ(q31.first, 0u);
     }
 
     // ---- The design ----

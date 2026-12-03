@@ -217,6 +217,25 @@ for every divisor of the group.
   the review of ergonomics: until then `gain`, `mix`, `tone` and `noise` each had a setter of
   their own, and a spec was a list of numbers by position alone). Unit types for a spec's
   members are not decided.
+- **Less to write, by the same contracts.** Five things a caller or a stage's author wrote
+  out are shorter, none changing what a stage must declare (the maintainer's choices,
+  2026-12-03, after the review of ergonomics). A frame-by-frame stage inherits its arrival
+  numbers and counts from `one_to_one`, and no latency and no tail besides from
+  `one_to_one_immediate` (`catenae/one_to_one.h`): the base is named, so D35 holds, nothing
+  being inferred from a member that is missing; nineteen of the library's stages derive from
+  one, and a wrapper whose first member is a stage does not, since it would cost the
+  configuration its alignment. A chain reaches a stage by its type as well as its position,
+  `strip.stage<gain<float, 2>>()` and `stage_state<T>(state)`, as `std::get<T>` reads a
+  tuple: none of that type, or two, does not compile. A chain's type is `decltype(strip)`:
+  `is_stage`, `is_chain`, `holds_view` and `stage_traits` read a const type as the type, so a
+  `constexpr` chain needs no `std::remove_cv_t` (a mutable copy held as a member still names
+  the non-const type, as C++ has it; a chain, a `parallel` or a `steady` given a const stage's
+  type does not compile, with a message that says what to write).
+  `tap{analyzer}` deduces its channel count, as `emit{generator}` does. And a stage whose
+  design a designer makes has a static `make()` with the designer's arguments that returns
+  the stage or the designer's status, `compressor<float, 2>::make(spec)`, as `async` and
+  `loudness_meter` already had; `butterworth` has none, being an alias of `biquad` whose
+  order its sections do not determine.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no

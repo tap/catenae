@@ -27,6 +27,8 @@
 /// reset brings to the analyzer's rest.
 /// @req{CAT-TAP-003} A tap whose channel count is not its analyzer's port's, or over a type that
 /// is not an analyzer, does not compile.
+/// @req{CAT-TAP-004} `tap{analyzer}` deduces `Ch` from the analyzer's port, as `emit{generator}`
+/// does from its generator's.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_TAP_H
 #define CATENAE_TAP_H
@@ -39,7 +41,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief An analyzer over a `Ch`-channel port in a chain: the input passes through.
 template <std::size_t Ch, typename Analyzer>
-class tap {
+class tap : public one_to_one_immediate {
     using traits = analyzer_traits<Analyzer>;
     static_assert(traits::opted_in, "catenae: a tap holds an analyzer: one that specialises is_analyzer");
     using port_type = typename traits::input_port;
@@ -56,14 +58,7 @@ class tap {
     using state         = typename traits::state;       ///< the analyzer's
     using workspace     = no_workspace;                 ///< nothing
 
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = true;
-    static constexpr ratio       exact_latency{0, 1};
+    static constexpr bool is_in_place = true;
 
     /// A tap over `analyzer`.
     explicit constexpr tap(const Analyzer& analyzer) noexcept
@@ -101,24 +96,13 @@ class tap {
     /// The analyzer's results since reset, a count that wraps.
     std::uint32_t results_ready(const state& st) const noexcept { return m_analyzer.results_ready(st); }
 
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-    /// None.
-    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-    /// None.
-    std::size_t tail_frames() const noexcept { return 0; }
-    /// None.
-    std::size_t practical_tail_frames() const noexcept { return 0; }
-    /// None.
-    float flush_residue() const noexcept { return 0.0f; }
-
   private:
     Analyzer m_analyzer;
 };
+
+/// `tap{analyzer}`: the channel count is the analyzer's port's.
+template <typename Analyzer>
+tap(const Analyzer&) -> tap<analyzer_traits<Analyzer>::input_port::channels, Analyzer>;
 
 template <std::size_t Ch, typename Analyzer>
 struct is_stage<tap<Ch, Analyzer>> : std::true_type {};

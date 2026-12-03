@@ -39,11 +39,11 @@ namespace {
     constexpr auto k_7_5     = block_stage<1, 7>{} | block_stage<1, 5>{};
     constexpr auto k_leads   = down2_first<1>{} | up2_toy<1>{};
     constexpr auto k_trails  = down2_last<1>{} | up2_toy<1>{};
-    using nest_96_128        = std::remove_cv_t<decltype(k_96_128)>;
-    using nest_480_512       = std::remove_cv_t<decltype(k_480_512)>;
-    using nest_7_5           = std::remove_cv_t<decltype(k_7_5)>;
-    using leads              = std::remove_cv_t<decltype(k_leads)>;
-    using trails             = std::remove_cv_t<decltype(k_trails)>;
+    using nest_96_128        = std::remove_const_t<decltype(k_96_128)>;
+    using nest_480_512       = std::remove_const_t<decltype(k_480_512)>;
+    using nest_7_5           = std::remove_const_t<decltype(k_7_5)>;
+    using leads              = std::remove_const_t<decltype(k_leads)>;
+    using trails             = std::remove_const_t<decltype(k_trails)>;
 
     /// A pattern of calls: the first call's frames, then the size every later call has.
     struct pattern {

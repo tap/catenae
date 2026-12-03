@@ -16,8 +16,7 @@ namespace catenae_c_types {
         static constexpr auto make_chain() noexcept {
             return catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0};
         }
-        using type =
-            std::remove_cv_t<decltype(catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0})>;
+        using type = decltype(catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0});
         static type shipped() noexcept { return make_chain(); }
     };
 

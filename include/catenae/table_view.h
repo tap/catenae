@@ -44,6 +44,9 @@ CATENAE_BEGIN_NAMESPACE
 /// through the acknowledgement of PLAN.md 6.3 instead.
 template <typename T>
 struct holds_view : std::false_type {};
+/// A const T holds a view when T does, so the trait reads a `constexpr` object through `decltype`.
+template <typename T>
+struct holds_view<const T> : holds_view<T> {};
 
 /// @brief N values of `const T` that a configuration reads and does not own.
 template <typename T, std::size_t N>

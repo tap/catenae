@@ -74,7 +74,7 @@ namespace {
     template <typename Stage>
     std::vector<float> run(const Stage& stage, const std::vector<float>& in) {
         const auto c = catenae::chain(stage);
-        using c_t    = std::remove_cv_t<decltype(c)>;
+        using c_t    = decltype(c);
         std::vector<catenae::state_of<c_t>> st(1);
         c.reset(st[0]);
         std::vector<catenae::workspace_of<c_t>> ws(1);
@@ -117,8 +117,8 @@ namespace {
             in[2 * f + 1] *= 20.0f;
         }
         const double ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
-        const auto   fast    = catenae::compressor_design<float>::make(k_fast);
-        const auto   a       = run(catenae::compressor<float, 2>(*fast), in);
+        const auto   fast    = catenae::compressor<float, 2>::make(k_fast);
+        const auto   a       = run(*fast, in);
         const auto   b       = run(catenae::limiter<float, 2, 48>(example::ceiling_design), in);
         fast_over            = db(std::fmax(peak(a, 0, 0), peak(a, 1, 0)) / ceiling);
         limited_peak         = std::fmax(peak(b, 0, 0), peak(b, 1, 0));

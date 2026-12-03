@@ -55,7 +55,7 @@ namespace {
 #endif
     constexpr bool k_q31 = CATENAE_DYNAMICS_KIND == 4;
     using value_type     = std::conditional_t<k_q31, std::int32_t, float>;
-    using path_t         = std::remove_cv_t<decltype(k_path)>;
+    using path_t         = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 

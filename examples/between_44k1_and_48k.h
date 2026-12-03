@@ -21,8 +21,8 @@ namespace example {
     inline constexpr auto to_48k  = catenae::chain(catenae::bridge_to_48k<float, 2>{});  // economy
     inline constexpr auto to_44k1 = catenae::chain(catenae::bridge_to_44k1<float, 2>{}); // economy
 
-    using to_48k_t  = std::remove_cv_t<decltype(to_48k)>;
-    using to_44k1_t = std::remove_cv_t<decltype(to_44k1)>;
+    using to_48k_t  = decltype(to_48k);
+    using to_44k1_t = decltype(to_44k1);
 
     static_assert(to_48k_t::rate_ratio == (catenae::ratio{160, 147}));
     static_assert(to_48k_t::exact_latency == (catenae::ratio{6079, 294})); // 20.68 frames at 48 kHz
@@ -34,7 +34,7 @@ namespace example {
     // its rational stage for where it sits, and it is one type with one exact latency.
     inline constexpr auto across_to_96k =
         catenae::bridge_chain<float, 2, catenae::economy, catenae::ratio_t<160, 147>, catenae::ratio_t<2, 1>>{};
-    using across_to_96k_t = std::remove_cv_t<decltype(across_to_96k)>;
+    using across_to_96k_t = decltype(across_to_96k);
 
     static_assert(across_to_96k_t::rate_ratio == (catenae::ratio{320, 147}));
     static_assert(across_to_96k_t::exact_latency == (catenae::ratio{8872, 147})); // 60.35 frames at 96 kHz

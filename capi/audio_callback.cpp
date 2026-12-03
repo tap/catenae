@@ -21,7 +21,7 @@ namespace catenae_c_types {
 
     /// The strip; make(cutoff) is the example's retune(), a design made at run time.
     struct lowpass {
-        using type = std::remove_cv_t<decltype(lowpass_strip)>;
+        using type = std::remove_const_t<decltype(lowpass_strip)>; // a copy it retunes
         static type shipped() noexcept { return lowpass_strip; }
 
         static catenae::expected<type, catenae::status> make(double cutoff) noexcept {

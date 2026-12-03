@@ -19,8 +19,8 @@ namespace catenae_c_types {
 
     namespace transform {
         template <typename S, std::size_t Hop>
-        using pair_t = std::remove_cv_t<decltype(catenae::stft<S, 512, Hop, 1>{catenae::window::hann}
-                                                 | catenae::istft<S, 512, Hop, 1>{catenae::window::hann})>;
+        using pair_t = decltype(catenae::stft<S, 512, Hop, 1>{catenae::window::hann}
+                                | catenae::istft<S, 512, Hop, 1>{catenae::window::hann});
 
         /// The pair over one window: the analysis and the synthesis both use it.
         template <typename S, std::size_t Hop>

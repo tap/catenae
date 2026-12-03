@@ -20,12 +20,12 @@ namespace catenae_c_types {
 
     /// One configuration, six states: the mono strip over each channel of a six-channel port.
     struct six_from_mono {
-        using type = std::remove_cv_t<decltype(planar::six_from_mono)>;
+        using type = decltype(planar::six_from_mono);
         static type shipped() noexcept { return planar::six_from_mono; }
     };
     /// The same strip written for six channels, interleaved.
     struct six_interleaved {
-        using type = std::remove_cv_t<decltype(planar::six_interleaved)>;
+        using type = decltype(planar::six_interleaved);
         static type shipped() noexcept { return planar::six_interleaved; }
     };
 

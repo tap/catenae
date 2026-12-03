@@ -198,7 +198,7 @@ class steady {
         st.held = static_cast<std::uint32_t>(st.held - n);
     }
 
-    Config m_inner; // the configuration: all this holds (D54)
+    detail::held_t<Config> m_inner; // the configuration: all this holds (D54)
 };
 
 /// `steady{c}` wraps c.

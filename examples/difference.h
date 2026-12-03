@@ -31,17 +31,15 @@ namespace example {
     // ANCHOR_END: card
     // ANCHOR: stage
     template <std::size_t Ch>
-    class difference {
+    class difference : public catenae::one_to_one {
       public:
-        // The ports, and the ratio's arrival numbers: frame by frame, never behind or ahead.
+        // The ports. The base declares how the output arrives, frame by frame and never
+        // behind or ahead, and the counts: n frames in, n out, from any state.
         using input_port  = catenae::port<float, Ch>;
         using output_port = catenae::port<float, Ch>;
-        static constexpr catenae::ratio rate_ratio{1, 1};
-        static constexpr std::size_t    input_group = 1;
-        static constexpr catenae::ratio max_shortfall{0, 1};
-        static constexpr catenae::ratio max_lead{0, 1};
-        static constexpr std::size_t    output_quantum = 1;
-        static constexpr bool           is_in_place    = true;
+
+        // One buffer may be both its input and its output.
+        static constexpr bool is_in_place = true;
 
         // Linear phase: every frequency is delayed alike, by half a frame.
         static constexpr bool           has_exact_latency = true;
@@ -65,11 +63,6 @@ namespace example {
             }
             return frames;
         }
-
-        // The counts: n in, n out, from any state.
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
 
         // Latency and the tail: one zero frame and the history is silent.
         catenae::stage_latency latency() const noexcept { return {0.5f, 0.0f}; }

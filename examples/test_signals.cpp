@@ -20,7 +20,7 @@ namespace {
     // buffer it fills.
     CATENAE_CONSTINIT auto s_source =
         catenae::emit{catenae::pink_noise<float, 2>{}} | catenae::gain<float, 2>{1.0f, 96};
-    using source_t = std::remove_cv_t<decltype(s_source)>;
+    using source_t = decltype(s_source);
     CATENAE_CONSTINIT catenae::memory_of<source_t> s_source_memory{};
 
     // Off the audio path, once: the level and the crest factor are a design, which can fail.
@@ -45,14 +45,14 @@ namespace {
     // passes through.
     constexpr auto with_pilot =
         catenae::gain<float, 2>{0.5f, 0} | catenae::inject{catenae::tone<float, 2>{1000.0 / 48000.0, 0.001f}};
-    using with_pilot_t = std::remove_cv_t<decltype(with_pilot)>;
+    using with_pilot_t = decltype(with_pilot);
     CATENAE_CONSTINIT catenae::memory_of<with_pilot_t> s_pilot_memory{};
     // ANCHOR_END: pilot
 
     // ANCHOR: click
     // A click through a chain reads its latency: one impulse, then the chain under test.
     constexpr auto clicked = catenae::emit{catenae::impulse_train<float, 2>{}} | catenae::delay<float, 2, 32>{};
-    using clicked_t        = std::remove_cv_t<decltype(clicked)>;
+    using clicked_t        = decltype(clicked);
     static_assert(clicked_t::exact_latency.up == 32, "what the click should find");
     CATENAE_CONSTINIT catenae::memory_of<clicked_t> s_click_memory{};
     // ANCHOR_END: click
@@ -62,7 +62,7 @@ namespace {
     // is given a block of floats as its clock; what they hold is never read.
     constexpr auto to_sixteen =
         catenae::emit{catenae::tone<float, 1>{1.0 / 64.0, 1.0f}} | catenae::convert<float, catenae::q15, 1>{};
-    using to_sixteen_t = std::remove_cv_t<decltype(to_sixteen)>;
+    using to_sixteen_t = decltype(to_sixteen);
     CATENAE_CONSTINIT catenae::memory_of<to_sixteen_t> s_sixteen_memory{};
 
     void sixteen_callback(std::array<std::int16_t, 64>& out) noexcept {

@@ -75,7 +75,7 @@ namespace {
     TEST(unpack, AChainBeginsWithTheCallersBytes) {
         constexpr auto chain =
             catenae::chain(catenae::unpack<wire::s16le, 2>{}) | catenae::convert<catenae::q15, float, 2>{};
-        using chain_t = std::remove_cv_t<decltype(chain)>;
+        using chain_t = decltype(chain);
         static_assert(std::is_same<chain_t::input_port, catenae::wire_port<wire::s16le, 2>>::value,
                       "its input is bytes");
         auto m = std::make_unique<catenae::memory_of<chain_t>>();

@@ -108,9 +108,10 @@ what it reads and what it writes as two types, its input *port* and its output p
 members a stage declares are listed on
 [the stage contract's page](api/stage_contract.html).
 
-`a | b | c` builds a *chain*, and the chain's type names every stage in order. When the
-compiler forms that type it forms each *joint*: one stage's output port set against the
-next stage's input port. Here every joint is a `port<float, 2>` meeting a `port<float, 2>`.
+`a | b | c` builds a *chain*, and the chain's type names every stage in order. The listing
+calls that type `strip_t`: it is `decltype(strip)`. When the compiler forms it, it forms
+each *joint*: one stage's output port set against the next stage's input port. Here every
+joint is a `port<float, 2>` meeting a `port<float, 2>`.
 
 ### A joint that does not hold
 

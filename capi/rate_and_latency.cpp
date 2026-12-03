@@ -34,8 +34,7 @@ namespace catenae_c_types {
                                            | catenae::down2<float, 2>{};
         /// The example's wet and dry paths, aligned by parallel and mixed half and half.
         inline constexpr auto wet_and_dry =
-            catenae::parallel<example::overdrive_t, catenae::gain<float, 2>>(example::overdrive,
-                                                                             catenae::gain<float, 2>{1.0f, 0})
+            catenae::parallel{example::overdrive, catenae::gain<float, 2>{1.0f, 0}}
             | catenae::mix<float, 4, 2>{{0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.5f, 0.0f, 0.5f}, 0};
     } // namespace rate
 
@@ -47,20 +46,19 @@ namespace catenae_c_types {
 
     /// The same soft clip at the base rate.
     struct soft_clip {
-        using type =
-            std::remove_cv_t<decltype(catenae::chain(catenae::map<float, 2, example::soft_clip>{rate::k_clip}))>;
+        using type = decltype(catenae::chain(catenae::map<float, 2, example::soft_clip>{rate::k_clip}));
         static type shipped() noexcept {
             return catenae::chain(catenae::map<float, 2, example::soft_clip>{rate::k_clip});
         }
     };
 
     struct overdrive_bare {
-        using type = std::remove_cv_t<decltype(rate::bare)>;
+        using type = decltype(rate::bare);
         static type shipped() noexcept { return rate::bare; }
     };
 
     struct half_bands {
-        using type = std::remove_cv_t<decltype(rate::half_bands)>;
+        using type = decltype(rate::half_bands);
         static type shipped() noexcept { return rate::half_bands; }
     };
 
@@ -71,19 +69,19 @@ namespace catenae_c_types {
     };
 
     struct wet_and_dry {
-        using type = std::remove_cv_t<decltype(rate::wet_and_dry)>;
+        using type = decltype(rate::wet_and_dry);
         static type shipped() noexcept { return rate::wet_and_dry; }
     };
 
     /// The outer half-band up: a frame in, two out.
     struct up2_outer {
-        using type = std::remove_cv_t<decltype(catenae::chain(catenae::up2<float, 1>{}))>;
+        using type = decltype(catenae::chain(catenae::up2<float, 1>{}));
         static type shipped() noexcept { return catenae::chain(catenae::up2<float, 1>{}); }
     };
 
     /// The inner half-band up, at twice the base rate.
     struct up2_inner {
-        using type = std::remove_cv_t<decltype(catenae::chain(catenae::up2<float, 1, catenae::economy, 2>{}))>;
+        using type = decltype(catenae::chain(catenae::up2<float, 1, catenae::economy, 2>{}));
         static type shipped() noexcept { return catenae::chain(catenae::up2<float, 1, catenae::economy, 2>{}); }
     };
 

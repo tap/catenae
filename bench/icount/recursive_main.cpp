@@ -53,7 +53,7 @@ namespace {
 #else
 #error "CATENAE_RECURSIVE_KIND: 0 float with a gain, 1 Q15 or 2 Q31"
 #endif
-    using path_t = std::remove_cv_t<decltype(k_path)>;
+    using path_t = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 

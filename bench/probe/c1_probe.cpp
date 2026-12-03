@@ -45,7 +45,7 @@ namespace catenae_probe {
                              | catenae::steady{catenae::delay<float, 2, 2>{}}
                              | catenae::convert<float, catenae::q15, 2>{} | catenae::convert<catenae::q15, float, 2>{}
                              | catenae::deinterleave<float, 2>{} | catenae::interleave<float, 2>{};
-    using c1_path_t = std::remove_cv_t<decltype(c1_path)>;
+    using c1_path_t = decltype(c1_path);
 
     /// A callback's block: 64 stereo frames.
     using block = std::array<float, 64 * 2>;

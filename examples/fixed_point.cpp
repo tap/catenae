@@ -74,10 +74,10 @@ namespace {
                               static_cast<double>(r[2]) / coefficient_fs, static_cast<double>(r[3]) / coefficient_fs,
                               static_cast<double>(r[4]) / coefficient_fs}}},
             design.numbers());
-        const auto stage = catenae::chain(catenae::biquad<S, 1, 1>{design});
-        const auto exact = catenae::chain(catenae::biquad<double, 1, 1>{model});
-        static catenae::memory_of<std::remove_cv_t<decltype(stage)>> s_stage{};
-        static catenae::memory_of<std::remove_cv_t<decltype(exact)>> s_exact{};
+        const auto                                 stage = catenae::chain(catenae::biquad<S, 1, 1>{design});
+        const auto                                 exact = catenae::chain(catenae::biquad<double, 1, 1>{model});
+        static catenae::memory_of<decltype(stage)> s_stage{};
+        static catenae::memory_of<decltype(exact)> s_exact{};
         stage.reset(s_stage.state);
         exact.reset(s_exact.state);
         std::uint32_t          seed = 0x9E3779B9u;

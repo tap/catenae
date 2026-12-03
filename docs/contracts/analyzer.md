@@ -3,7 +3,8 @@
 <!-- Copyright 2026 Timothy Place and the catenae contributors -->
 
 An analyzer reads a signal and writes nothing: a meter, a pitch tracker (D11).
-`tap<Ch, Analyzer>` is the stage that holds one and passes its input through. Its results
+`tap<Ch, Analyzer>` is the stage that holds one and passes its input through; `tap{analyzer}`
+deduces the channel count from the analyzer's port. Its results
 are read on the chain's thread and leave it through a mailbox. `analyzer_traits<T>`
 (`catenae/analyzer_traits.h`) reads the members below and fails with one `static_assert` for
 each that is missing or ill-typed; an analyzer opts in through `is_analyzer<T>`. The members

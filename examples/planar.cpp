@@ -32,8 +32,8 @@ namespace {
     constexpr auto six_interleaved = catenae::gain<float, 6>{0.5f, 96} | catenae::delay<float, 6, 32>{};
     // ANCHOR_END: interleaved
 
-    using section_t     = std::remove_cv_t<decltype(six_from_mono)>;
-    using interleaved_t = std::remove_cv_t<decltype(six_interleaved)>;
+    using section_t     = decltype(six_from_mono);
+    using interleaved_t = decltype(six_interleaved);
 
     CATENAE_CONSTINIT catenae::memory_of<section_t> s_section{};
     CATENAE_CONSTINIT catenae::memory_of<interleaved_t> s_interleaved{};

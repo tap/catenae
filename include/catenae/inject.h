@@ -55,7 +55,7 @@ namespace detail {
 
 /// @brief A generator's signal added to a `Ch`-channel port's audio, `Block` frames at a time.
 template <std::size_t Ch, typename Generator, std::size_t Block = 64>
-class inject {
+class inject : public one_to_one_immediate {
     using traits = generator_traits<Generator>;
     static_assert(traits::opted_in, "catenae: an inject holds a generator: one that specialises is_generator");
     using port_type = typename traits::output_port;
@@ -76,14 +76,7 @@ class inject {
         std::array<value_type, Block * Ch> generated; ///< what the generator wrote for this block
     };
 
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = true;
-    static constexpr ratio       exact_latency{0, 1};
+    static constexpr bool is_in_place = true;
 
     /// An inject over `generator`.
     explicit constexpr inject(const Generator& generator) noexcept
@@ -119,21 +112,6 @@ class inject {
         }
         return frames;
     }
-
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-    /// None.
-    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-    /// None: the generator's signal is not a response to the input.
-    std::size_t tail_frames() const noexcept { return 0; }
-    /// None.
-    std::size_t practical_tail_frames() const noexcept { return 0; }
-    /// None.
-    float flush_residue() const noexcept { return 0.0f; }
 
   private:
     Generator m_generator;

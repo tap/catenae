@@ -19,7 +19,7 @@ namespace example {
     // ANCHOR: direct
     /// What one would naturally write: 255 taps on every frame of both channels.
     inline constexpr auto long_direct = catenae::chain(catenae::fir<float, 2, 255>{long_lowpass});
-    using long_direct_t               = std::remove_cv_t<decltype(long_direct)>;
+    using long_direct_t               = decltype(long_direct);
     // ANCHOR_END: direct
 
     // ANCHOR: blocks
@@ -27,7 +27,7 @@ namespace example {
     inline constexpr catenae::fft_fir<float, 2, 255> long_blocks{long_lowpass_fft};
     /// In a chain for a callback of any size: steady<> evens out the blocks, 255 frames later.
     inline constexpr auto long_filter = catenae::chain(catenae::steady<catenae::fft_fir<float, 2, 255>>{long_blocks});
-    using long_filter_t               = std::remove_cv_t<decltype(long_filter)>;
+    using long_filter_t               = decltype(long_filter);
     // ANCHOR_END: blocks
 
 } // namespace example

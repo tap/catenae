@@ -62,6 +62,7 @@
 
 #include "catenae/detail/convert.h"
 #include "catenae/detail/fft_fir_kernel.h"
+#include "catenae/detail/made.h"
 #include "catenae/fft.h"
 #include "catenae/fft_fir_design.h"
 #include "catenae/fir_design.h"
@@ -138,6 +139,14 @@ class fft_fir {
     /// An FFT FIR running `design`.
     explicit constexpr fft_fir(const design_type& design) noexcept
         : m_design(design) {}
+    /// The stage of the design `design_type::make(taps, table, workspace)` makes, the
+    /// spectrum of `taps` written into `table`, which the stage views; or the designer's
+    /// status. Outside the audio path.
+    static expected<fft_fir, status> make(const typename design_type::taps_type&                  taps,
+                                          span<typename design_type::bin_type, design_type::bins> table,
+                                          span<complex<double>, design_type::workspace_size>      workspace) noexcept {
+        return detail::made<fft_fir>(design_type::make(taps, table, workspace));
+    }
 
     /// The design it runs.
     constexpr const design_type& design() const noexcept { return m_design; }

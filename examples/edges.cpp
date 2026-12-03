@@ -30,7 +30,7 @@ namespace {
                           | catenae::gain<float, 2>{0.5f, 0}                         // the work, in float
                           | catenae::convert<float, catenae::q31, 2>{}               // float -> q31
                           | catenae::pack<wire::s24le_packed, 2>{};                  // q31 -> bytes
-    using path_t = std::remove_cv_t<decltype(path)>;
+    using path_t = decltype(path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_path{};
 
@@ -48,7 +48,7 @@ namespace {
                                 | catenae::dither<float, 1, 16>{}             // TPDF of one LSB at 16 bits
                                 | catenae::convert<float, catenae::q15, 1>{}  // the one rounding, to 16 bits
                                 | catenae::pack<wire::s16le, 1>{};            // q15 -> bytes
-    using to_sixteen_t = std::remove_cv_t<decltype(to_sixteen)>;
+    using to_sixteen_t = decltype(to_sixteen);
 
     CATENAE_CONSTINIT catenae::memory_of<to_sixteen_t> s_to_sixteen{};
 

@@ -90,8 +90,7 @@ namespace {
                 std::remove_cv_t<decltype(blocked)>,
                 chain<catenae::blocked_chain<16, up2_toy<1>, down2_first<1>>, block_stage<1, 4>, down2_last<1>>>::value,
             "a blocked chain is one stage to |");
-        static_assert(catenae::is_chain<std::remove_cv_t<decltype(blocked)>>::value
-                          && catenae::is_stage<std::remove_cv_t<decltype(blocked)>>::value,
+        static_assert(catenae::is_chain<decltype(blocked)>::value && catenae::is_stage<decltype(blocked)>::value,
                       "a chain is a stage and a chain");
         static_assert(traits_of<decltype(ab)>::opted_in, "the traits read a chain");
         SUCCEED();
@@ -223,7 +222,7 @@ namespace {
     // Verifies CAT-CHAIN-006.
     TEST(chain, FlushIsResumableZeroPadding) {
         constexpr auto c = block_stage<1, 4>{} | catenae::delay<float, 1, 5>{} | up2_toy<1>{} | block_stage<1, 3>{};
-        using chain_t    = std::remove_cv_t<decltype(c)>;
+        using chain_t    = decltype(c);
         const std::size_t        tail = c.practical_tail_frames();
         const std::vector<float> in   = ramp_input(37);
         // The reference: the input padded with the tail's zeros, run straight through.
@@ -298,6 +297,61 @@ namespace {
         EXPECT_EQ(decltype(c)::stage_state<1>(m->state).write, 0u);
     }
 
+    // Verifies CAT-CHAIN-016.
+    TEST(chain, StagesAndTheirStatesByType) {
+        using gain_t  = catenae::gain<float, 2>;
+        using delay_t = catenae::delay<float, 2, 2>;
+        auto c        = gain_t{1.0f, 4} | delay_t{} | catenae::delay<float, 2, 3>{};
+        auto m        = std::make_unique<catenae::memory_of<decltype(c)>>();
+        c.reset(m->state);
+        // The same objects that position reaches.
+        EXPECT_EQ(&c.stage<gain_t>(), &c.stage<0>());
+        EXPECT_EQ(&c.stage<delay_t>(), &c.stage<1>());
+        EXPECT_EQ(&decltype(c)::stage_state<gain_t>(m->state), &decltype(c)::stage_state<0>(m->state));
+        EXPECT_EQ(&decltype(c)::stage_state<delay_t>(m->state), &decltype(c)::stage_state<1>(m->state));
+        // To change a parameter between calls, and to read a state after one.
+        c.stage<gain_t>().set_design(c.stage<gain_t>().design().with_level(0.5f).with_ramp_frames(0));
+        std::array<float, 16> in{};
+        in.fill(1.0f);
+        std::array<float, 16> out{};
+        c.process(*m, in, out);
+        EXPECT_FLOAT_EQ(decltype(c)::stage_state<gain_t>(m->state).current, 0.5f);
+        EXPECT_FLOAT_EQ(out[15], 0.5f);
+        // From a constant chain, in a constant expression.
+        constexpr auto k = gain_t{0.25f, 0} | delay_t{};
+        static_assert(k.stage<gain_t>().design().ramp_frames == 0, "read at compile time");
+        const auto&                      const_state = *m;
+        const catenae::state_of<gain_t>& read_only   = decltype(c)::stage_state<gain_t>(const_state.state);
+        EXPECT_EQ(read_only.remaining, 0u);
+    }
+
+    // Verifies CAT-CHAIN-017.
+    TEST(chain, ItsTypeIsReadThroughDecltype) {
+        constexpr auto strip = catenae::gain<float, 2>{1.0f, 4} | catenae::delay<float, 2, 2>{};
+        using const_t        = decltype(strip);
+        using plain_t        = std::remove_const_t<const_t>;
+        static_assert(std::is_const<const_t>::value, "a constexpr object's type is const");
+        static_assert(catenae::is_stage<const_t>::value && catenae::is_chain<const_t>::value, "a stage and a chain");
+        static_assert(catenae::holds_view<const_t>::value == catenae::holds_view<plain_t>::value, "no view either way");
+        static_assert(catenae::stage_traits<const_t>::opted_in
+                          && catenae::stage_traits<const_t>::exact_latency
+                                 == catenae::stage_traits<plain_t>::exact_latency
+                          && catenae::stage_traits<const_t>::input_group == plain_t::input_group,
+                      "the traits of the chain");
+        static_assert(std::is_same<catenae::state_of<const_t>, plain_t::state>::value
+                          && std::is_same<catenae::workspace_of<const_t>, plain_t::workspace>::value
+                          && std::is_same<catenae::memory_of<const_t>, catenae::memory_of<plain_t>>::value,
+                      "its memory");
+        static_assert(const_t::exact_latency == (catenae::ratio{2, 1}) && const_t::is_frame_synchronous, "its numbers");
+        // A const stage that is not a chain reads the same way.
+        constexpr catenae::gain<float, 2> level{1.0f, 0};
+        static_assert(catenae::is_stage<decltype(level)>::value && !catenae::is_chain<decltype(level)>::value
+                          && catenae::stage_traits<decltype(level)>::is_in_place,
+                      "a const gain");
+        static_assert(!catenae::is_stage<const int>::value, "and what is no stage is none");
+        SUCCEED();
+    }
+
     // Verifies CAT-CHAIN-014.
     TEST(chain, ADefaultChainWhenEveryStageHasOne) {
         using c_t = chain<catenae::delay<float, 2, 3>, up2_toy<2>, catenae::delay<float, 2, 5>>;
@@ -319,7 +373,7 @@ namespace {
     // Verifies CAT-CHAIN-008.
     TEST(chain, LatencyComposesAtTheOutputRate) {
         constexpr auto c = catenae::delay<float, 1, 3>{} | up2_toy<1>{} | catenae::delay<float, 1, 5>{};
-        using c_t        = std::remove_cv_t<decltype(c)>;
+        using c_t        = decltype(c);
         static_assert(c_t::has_exact_latency && same_terms(c_t::exact_latency, ratio{23, 2}),
                       "3 frames at the input rate are 6 at the output, then 1/2, then 5");
         EXPECT_FLOAT_EQ(c.latency().nominal, 11.5f);
@@ -339,7 +393,7 @@ namespace {
         // block 3: 2; delay 2: 2 + 2 = 4; block 4: 3 + (4 + 3, its shortfall) = 10.
         EXPECT_EQ(blocks.tail_frames(), 10u);
         // A random input then that many zeros: whatever comes after is silence.
-        using b_t = std::remove_cv_t<decltype(blocks)>;
+        using b_t = decltype(blocks);
         for (std::size_t length = 1; length < 30; ++length) {
             auto m = std::make_unique<catenae::memory_of<b_t>>();
             blocks.reset(m->state);
@@ -360,15 +414,14 @@ namespace {
     TEST(chain, ABlockedChainWorksInItsBlock) {
         constexpr auto c       = block_stage<2, 4>{} | catenae::gain<float, 2>{0.5f, 3} | up2_toy<2>{};
         constexpr auto blocked = catenae::with_block<7>(c);
-        using blocked_t        = std::remove_cv_t<decltype(blocked)>;
-        static_assert(blocked_t::block == 7 && std::remove_cv_t<decltype(c)>::block == 64, "its own block");
-        static_assert(sizeof(blocked_t::workspace) < sizeof(std::remove_cv_t<decltype(c)>::workspace),
-                      "buffers sized from the block");
+        using blocked_t        = decltype(blocked);
+        static_assert(blocked_t::block == 7 && decltype(c)::block == 64, "its own block");
+        static_assert(sizeof(blocked_t::workspace) < sizeof(decltype(c)::workspace), "buffers sized from the block");
         const std::vector<float> in = ramp_input(2 * 301);
         EXPECT_EQ(run_in_calls(blocked, in, 300), run_in_calls(c, in, 300));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(blocked));
         constexpr auto rebased = catenae::with_block<64>(blocked);
-        static_assert(std::remove_cv_t<decltype(rebased)>::block == 64, "and back");
+        static_assert(decltype(rebased)::block == 64, "and back");
     }
 
     struct plain_memory {
@@ -390,7 +443,7 @@ namespace {
     TEST(chain, PlanarPortsPassThrough) {
         constexpr auto split        = catenae::deinterleave<float, 3>{} | chain(catenae::interleave<float, 3>{});
         constexpr auto to_plane     = chain(catenae::deinterleave<float, 3>{});
-        using plane_t               = std::remove_cv_t<decltype(to_plane)>;
+        using plane_t               = decltype(to_plane);
         const std::vector<float> in = ramp_input(3 * 150);
         const std::vector<float> round_trip = run_in_calls(split, in, 70);
         ASSERT_EQ(round_trip.size(), in.size());
@@ -414,7 +467,7 @@ namespace {
     TEST(chain, AFixedBlockThroughAFrameSynchronousChainReturnsNothing) {
         // Frame-synchronous, up by 2: 8 frames in are 16 out, by the types, whatever came before.
         constexpr auto up = catenae::gain<float, 1>{0.5f, 0} | up2_toy<1>{};
-        using up_t        = std::remove_cv_t<decltype(up)>;
+        using up_t        = decltype(up);
         static_assert(up_t::is_frame_synchronous, "input group 1");
         auto fixed   = std::make_unique<catenae::memory_of<up_t>>();
         auto dynamic = std::make_unique<catenae::memory_of<up_t>>();
@@ -447,7 +500,7 @@ namespace {
         // A chain that is not frame-synchronous keeps its count: what a fixed block writes
         // depends on where the calls before it left the state.
         constexpr auto down = chain(down2_last<1>{});
-        using down_t        = std::remove_cv_t<decltype(down)>;
+        using down_t        = decltype(down);
         static_assert(!down_t::is_frame_synchronous, "input group 2");
         auto                 dm = std::make_unique<catenae::memory_of<down_t>>();
         std::array<float, 4> halved{};

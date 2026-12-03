@@ -24,8 +24,8 @@ namespace catenae_c_types {
         }
 
         template <typename S>
-        using section_t = std::remove_cv_t<decltype(catenae::chain(
-            catenae::biquad<S, 1, 1>{std::declval<catenae::biquad_design<S, 1>>()}))>;
+        using section_t =
+            decltype(catenae::chain(catenae::biquad<S, 1, 1>{std::declval<catenae::biquad_design<S, 1>>()}));
 
         /// One section in S: shipped at 20 Hz of 48 kHz (q15 at 0.01, above its lowest), made at
         /// any frequency, read back as its rows in units of 1 (Q2.30's 2^30 for fixed point).

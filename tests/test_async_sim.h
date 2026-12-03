@@ -112,7 +112,7 @@ namespace catenae_test {
             auto ws                 = std::make_unique<catenae::fed_by_workspace<chain_t, MaxRequest>>();
             reset(chain, *st);
             constexpr auto feed = catenae::chain(catenae::gain<float, c>{1.0f, 0});
-            using feed_t        = std::remove_cv_t<decltype(feed)>;
+            using feed_t        = decltype(feed);
             auto fst            = std::make_unique<catenae::feeding_state<feed_t>>();
             auto fws            = std::make_unique<catenae::feeding_workspace<feed_t>>();
             feed.reset(*fst);

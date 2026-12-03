@@ -37,7 +37,7 @@ namespace catenae_c_types {
         static catenae::biquad_design<double, 2> at(double rate) noexcept {
             return *catenae::k_weighting_design<double>::make(rate);
         }
-        using type = std::remove_cv_t<decltype(catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)}))>;
+        using type = decltype(catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)}));
         static type shipped() noexcept { return catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)}); }
         static catenae::expected<type, catenae::status> make(double rate) noexcept {
             const auto designed = catenae::k_weighting_design<double>::make(rate);

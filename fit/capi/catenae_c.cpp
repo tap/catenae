@@ -23,11 +23,11 @@
 /// The types the manifest's entries name: type-level choices only (PLAN.md 7.5).
 namespace catenae_c_types {
 
-    using strip = example::strip_t;
+    using strip = std::remove_const_t<example::strip_t>; // a copy whose level it sets
 
     inline constexpr auto strip_mono_configuration = catenae::gain<float, 1>{1.0f, 96} | catenae::delay<float, 1, 32>{}
                                                      | catenae::map<float, 1, example::halve>{example::halve{}};
-    using strip_mono = std::remove_cv_t<decltype(strip_mono_configuration)>;
+    using strip_mono = std::remove_const_t<decltype(strip_mono_configuration)>;
 
     /// The rational skeleton's 3/2 converter, stereo.
     using rational_3_2 = catenae_fit::rational::converter<float, 2, catenae::ratio_t<3, 2>>;
@@ -61,7 +61,7 @@ namespace catenae_c_types {
     }
     inline constexpr bridge_design::table_type bridge_placeholder = placeholder_table();
     inline constexpr auto bridge_48k_configuration                = catenae::chain(bridge_stage{bridge_placeholder});
-    using bridge_48k = std::remove_cv_t<decltype(bridge_48k_configuration)>;
+    using bridge_48k                                              = decltype(bridge_48k_configuration);
 
     /// Each entry's configuration as the library ships it, which configuration_copy constructs.
     template <typename T>

@@ -107,7 +107,7 @@ struct mix_design {
 
 /// @brief `Out` weighted sums of a `port<S, In>`'s channels, ramped when they change.
 template <typename S, std::size_t In, std::size_t Out>
-class mix {
+class mix : public one_to_one_immediate {
     static_assert(In >= 1 && Out >= 1, "catenae: a mix has at least one input and one output");
 
   public:
@@ -129,14 +129,7 @@ class mix {
     static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = false;
-    static constexpr bool        has_exact_latency = true;
-    static constexpr ratio       exact_latency{0, 1};
+    static constexpr bool is_in_place = false;
 
     /// Where the ramp has got to.
     struct state {
@@ -206,21 +199,6 @@ class mix {
         }
         return frames;
     }
-
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-    /// None.
-    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-    /// None.
-    std::size_t tail_frames() const noexcept { return 0; }
-    /// None.
-    std::size_t practical_tail_frames() const noexcept { return 0; }
-    /// None.
-    float flush_residue() const noexcept { return 0.0f; }
 
   private:
     /// A coefficient's ramp step from `start` to `goal` over `frames`: in fixed point in

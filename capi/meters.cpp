@@ -37,7 +37,7 @@ namespace catenae_c_types {
     } // namespace meters
 
     struct ppm_meter {
-        using type = std::remove_cv_t<decltype(meters::ppm)>;
+        using type = decltype(meters::ppm);
         static type shipped() noexcept { return meters::ppm; }
         /// Each channel's reading, dBFS.
         static void level(const type& c, const catenae::state_of<type>& st, float* out) noexcept {
@@ -48,7 +48,7 @@ namespace catenae_c_types {
     };
 
     struct ppm_meter_q31 {
-        using type = std::remove_cv_t<decltype(meters::ppm_q31)>;
+        using type = decltype(meters::ppm_q31);
         static type shipped() noexcept { return meters::ppm_q31; }
         static void level(const type& c, const catenae::state_of<type>& st, float* out) noexcept {
             const auto& r = c.stage<0>().result(type::stage_state<0>(st));

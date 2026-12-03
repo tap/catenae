@@ -44,7 +44,7 @@ namespace example {
     inline constexpr auto dynamics_strip = catenae::expander<float, 2>{gate_design}
                                            | catenae::compressor<float, 2>{bus_design}
                                            | catenae::limiter<float, 2, 48>{ceiling_design};
-    using dynamics_strip_t = std::remove_cv_t<decltype(dynamics_strip)>;
+    using dynamics_strip_t = decltype(dynamics_strip);
 
     static_assert(dynamics_strip_t::rate_ratio == (catenae::ratio{1, 1}));
     static_assert(dynamics_strip_t::exact_latency == (catenae::ratio{48, 1})); // the look-ahead, exactly
@@ -65,7 +65,7 @@ namespace example {
     inline constexpr auto dynamics_strip_q31 = catenae::expander<catenae::q31, 2>{gate_design_q31}
                                                | catenae::compressor<catenae::q31, 2>{bus_design_q31}
                                                | catenae::limiter<catenae::q31, 2, 48>{ceiling_design_q31};
-    using dynamics_strip_q31_t = std::remove_cv_t<decltype(dynamics_strip_q31)>;
+    using dynamics_strip_q31_t = decltype(dynamics_strip_q31);
     // ANCHOR_END: q31
 
 } // namespace example

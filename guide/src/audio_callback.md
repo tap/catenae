@@ -143,14 +143,17 @@ control thread, or the main loop. A failure there has somewhere to go. The calle
 show it, clamp the control, or ignore it. The callback is not involved, and keeps the
 design it has.
 
+`stage<lowpass_t>()` reaches the strip's one stage of that type, as `std::get<T>` reads a
+tuple; none or two of a type does not compile. `stage<0>()` reaches it by position.
+
 `set_design` copies the design into the configuration. It takes a finished design, so it
-has nothing to check and nothing to refuse. The new coefficients apply from the next
-block, to the filter's history as it stands. That is a small transient, and the stage's
-card says so; smoothing it is not this stage's work.
+has nothing to check or refuse. The new coefficients apply from the next block, to the
+filter's history as it stands. That is a small transient, and the stage's card says so;
+smoothing it is not this stage's work.
 
 Every stage with parameters is set this one way. The strip's gain has a design too, a
 `gain_design<float>`. It is two numbers, a level and a ramp, so no designer makes it, and
-`with_level` returns a copy of it with that one member replaced. With `fader` for
+`with_level` returns a copy with that one member replaced. With `fader` for
 `s_strip.stage<1>()`, the level changes as
 `fader.set_design(fader.design().with_level(0.5f))`. A designer's spec, when it is more
 than one number, is written by its members' names in the same way:

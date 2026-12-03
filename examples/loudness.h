@@ -44,9 +44,8 @@ namespace example {
 
     /// Each meter a tap: the audio passes through both unchanged.
     inline constexpr auto programme_meters =
-        catenae::tap<2, loudness_t>{loudness_t::from_table(k_weighting_48k, {1.0f, 1.0f})}
-        | catenae::tap<2, true_peak_t>{};
-    using programme_meters_t = std::remove_cv_t<decltype(programme_meters)>;
+        catenae::tap{loudness_t::from_table(k_weighting_48k, {1.0f, 1.0f})} | catenae::tap{true_peak_t{}};
+    using programme_meters_t = decltype(programme_meters);
 
     static_assert(programme_meters_t::is_frame_synchronous
                   && programme_meters_t::exact_latency == (catenae::ratio{0, 1}));

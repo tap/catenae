@@ -33,8 +33,7 @@ namespace catenae_c_types {
 
     /// The golden model: the design and every product and sum in double.
     struct fir_double {
-        using type =
-            std::remove_cv_t<decltype(catenae::chain(catenae::fir<double, 1, 63>{arithmetic::made<double>()}))>;
+        using type = decltype(catenae::chain(catenae::fir<double, 1, 63>{arithmetic::made<double>()}));
         static type shipped() noexcept {
             return catenae::chain(catenae::fir<double, 1, 63>{arithmetic::made<double>()});
         }
@@ -42,7 +41,7 @@ namespace catenae_c_types {
 
     /// The float profile: the taps a table in ROM, every product and sum in float.
     struct fir_float {
-        using type = std::remove_cv_t<decltype(catenae::chain(catenae::fir<float, 1, 63>{example::fir_lowpass}))>;
+        using type = decltype(catenae::chain(catenae::fir<float, 1, 63>{example::fir_lowpass}));
         static type shipped() noexcept { return catenae::chain(catenae::fir<float, 1, 63>{example::fir_lowpass}); }
     };
 
@@ -53,21 +52,21 @@ namespace catenae_c_types {
                    | catenae::fir<catenae::q15, 1, 63>{example::fir_lowpass_q15}
                    | catenae::convert<catenae::q15, float, 1>{};
         }
-        using type = std::remove_cv_t<decltype(catenae::convert<float, catenae::q15, 1>{}
-                                               | catenae::fir<catenae::q15, 1, 63>{example::fir_lowpass_q15}
-                                               | catenae::convert<catenae::q15, float, 1>{})>;
+        using type = decltype(catenae::convert<float, catenae::q15, 1>{}
+                              | catenae::fir<catenae::q15, 1, 63>{example::fir_lowpass_q15}
+                              | catenae::convert<catenae::q15, float, 1>{});
         static type shipped() noexcept { return make_path(); }
     };
 
     /// Q31, the same words and arithmetic as Q4.27 with the binary point elsewhere.
     struct fir_q31 {
-        using type = std::remove_cv_t<decltype(arithmetic::through(arithmetic::made<catenae::q31>()))>;
+        using type = decltype(arithmetic::through(arithmetic::made<catenae::q31>()));
         static type shipped() noexcept { return arithmetic::through(arithmetic::made<catenae::q31>()); }
     };
 
     /// Q4.27: from -16 to 16, with 24 dB less resolution than Q31.
     struct fir_q4_27 {
-        using type = std::remove_cv_t<decltype(arithmetic::through(arithmetic::made<catenae::q4_27>()))>;
+        using type = decltype(arithmetic::through(arithmetic::made<catenae::q4_27>()));
         static type shipped() noexcept { return arithmetic::through(arithmetic::made<catenae::q4_27>()); }
     };
 

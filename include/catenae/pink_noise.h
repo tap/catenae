@@ -57,6 +57,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "catenae/detail/made.h"
 #include "catenae/detail/with.h"
 #include "catenae/detail/xorshift.h"
 #include "catenae/expected.h"
@@ -268,6 +269,12 @@ class pink_noise {
     explicit constexpr pink_noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
         : m_design(design)
         , m_seed(seed) {}
+    /// The pink noise of the design `design_type::make(spec)` makes, its sequence started
+    /// from `seed`, or the designer's status. Off the audio path.
+    static expected<pink_noise, status> make(const pink_noise_spec& spec,
+                                             std::uint32_t          seed = k_default_seed) noexcept {
+        return detail::made<pink_noise>(design_type::make(spec), seed);
+    }
     /// The default design's pink noise: 0.1 RMS at a crest factor of 12 dB.
     constexpr pink_noise() noexcept
         : m_design()

@@ -28,7 +28,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief `F` applied to every value of a `port<S, Ch>`.
 template <typename S, std::size_t Ch, typename F>
-class map {
+class map : public one_to_one_immediate {
   public:
     using input_port  = port<S, Ch>; ///< what it reads
     using output_port = port<S, Ch>; ///< what it writes
@@ -41,15 +41,8 @@ class map {
                   "catenae: a map's function is value_type(value_type) const noexcept");
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = true;
-    static constexpr ratio       exact_latency{0, 1};
-    static constexpr bool        rests_at_zero = true; ///< it remembers nothing
+    static constexpr bool is_in_place   = true;
+    static constexpr bool rests_at_zero = true; ///< it remembers nothing
 
     /// Nothing: a map remembers nothing.
     struct state {};
@@ -67,21 +60,6 @@ class map {
         std::transform(in.begin(), in.end(), out.begin(), m_function);
         return in.size() / Ch;
     }
-
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-    /// None.
-    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-    /// None.
-    std::size_t tail_frames() const noexcept { return 0; }
-    /// None.
-    std::size_t practical_tail_frames() const noexcept { return 0; }
-    /// None.
-    float flush_residue() const noexcept { return 0.0f; }
 
   private:
     F m_function;

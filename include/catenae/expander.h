@@ -58,6 +58,7 @@
 
 #include "catenae/detail/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
+#include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/namespace.h"
 #include "catenae/stage.h"
@@ -66,7 +67,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A downward expander over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch>
-class expander {
+class expander : public one_to_one_immediate {
     static_assert(Ch >= 1, "catenae: an expander has at least one channel");
 
   public:
@@ -80,14 +81,7 @@ class expander {
     static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = true;
-    static constexpr ratio       exact_latency{0, 1};
+    static constexpr bool is_in_place = true;
 
     /// The detector and its hold.
     struct state {
@@ -100,6 +94,11 @@ class expander {
     /// An expander running `design`.
     explicit constexpr expander(const design_type& design) noexcept
         : m_design(design) {}
+    /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
+    /// Outside the audio path.
+    static expected<expander, status> make(const expander_spec& spec) noexcept {
+        return detail::made<expander>(design_type::make(spec));
+    }
 
     /// The design it runs.
     constexpr const design_type& design() const noexcept { return m_design; }
@@ -148,21 +147,6 @@ class expander {
         st.hold    = hold;
         return frames;
     }
-
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-    /// None.
-    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-    /// None: silence in is silence out.
-    std::size_t tail_frames() const noexcept { return 0; }
-    /// None.
-    std::size_t practical_tail_frames() const noexcept { return 0; }
-    /// None.
-    float flush_residue() const noexcept { return 0.0f; }
 
   private:
     design_type m_design;

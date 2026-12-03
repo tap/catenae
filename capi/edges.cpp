@@ -40,19 +40,19 @@ namespace catenae_c_types {
     } // namespace edges
 
     struct edge_path {
-        using type = std::remove_cv_t<decltype(edges::path)>;
+        using type = decltype(edges::path);
         static type shipped() noexcept { return edges::path; }
     };
     struct to_sixteen {
-        using type = std::remove_cv_t<decltype(edges::to_sixteen)>;
+        using type = decltype(edges::to_sixteen);
         static type shipped() noexcept { return edges::to_sixteen; }
     };
     struct undithered {
-        using type = std::remove_cv_t<decltype(edges::undithered)>;
+        using type = decltype(edges::undithered);
         static type shipped() noexcept { return edges::undithered; }
     };
     struct swap24 {
-        using type = std::remove_cv_t<decltype(edges::swap24)>;
+        using type = decltype(edges::swap24);
         static type shipped() noexcept { return edges::swap24; }
     };
 

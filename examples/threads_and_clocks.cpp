@@ -26,7 +26,8 @@ namespace {
     constexpr fader k_fader = fader{}.with_level(1.0f).with_ramp_frames(96);
 
     // The strip, and a mailbox for its fader. Both static, both built by constant initialisation.
-    CATENAE_CONSTINIT auto s_strip = catenae::chain(catenae::gain<float, 2>{k_fader});
+    using gain_t                   = catenae::gain<float, 2>;
+    CATENAE_CONSTINIT auto s_strip = catenae::chain(gain_t{k_fader});
     CATENAE_CONSTINIT catenae::memory_of<decltype(s_strip)> s_strip_memory{};
     CATENAE_CONSTINIT catenae::mailbox<fader> s_new_fader;
 
@@ -38,7 +39,7 @@ namespace {
     // Audio thread, at the top of its callback: collect, apply, process.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         static_cast<void>(
-            s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<0>().set_design(posted); }));
+            s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<gain_t>().set_design(posted); }));
         s_strip.process(s_strip_memory, in, out);
     }
     // ANCHOR_END: mailbox
@@ -83,7 +84,7 @@ int main() {
     }
     control.join();
     audio_callback(in, out); // collects the last post, if it came after the last look
-    ok = ok && s_strip.stage<0>().level() > 0.999f;
+    ok = ok && s_strip.stage<gain_t>().level() > 0.999f;
 
     // The junction: one thread feeds numbered frames in, another reads them out.
     input.reset(s_into_ring);
@@ -126,7 +127,7 @@ int main() {
     producer.join();
     ok = ok && real > 0 && wrong == 0;
     std::printf("level %.3f; %zu frames through the junction, %zu out of order or torn; %zu input frames starved\n",
-                static_cast<double>(s_strip.stage<0>().level()), real, wrong, s_from_ring.starved);
+                static_cast<double>(s_strip.stage<gain_t>().level()), real, wrong, s_from_ring.starved);
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

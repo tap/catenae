@@ -38,7 +38,7 @@ namespace {
                              | catenae::mix<float, 2, 2>{{0.75f, 0.25f, 0.25f, 0.75f}, 32}
                              | catenae::dither<float, 2, 24>{} | catenae::convert<float, catenae::q31, 2>{}
                              | catenae::pack<wire::s24le_packed, 2>{};
-    using edges_t = std::remove_cv_t<decltype(k_edges)>;
+    using edges_t = decltype(k_edges);
 
     CATENAE_CONSTINIT catenae::memory_of<edges_t> s_memory{};
 

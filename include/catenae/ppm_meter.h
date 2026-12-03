@@ -55,6 +55,7 @@
 
 #include "catenae/analyzer_traits.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/made.h"
 #include "catenae/detail/meter.h"
 #include "catenae/detail/shift.h"
 #include "catenae/namespace.h"
@@ -92,6 +93,11 @@ class ppm_meter {
     /// A meter with `design`'s ballistics.
     explicit constexpr ppm_meter(const design_type& design) noexcept
         : m_design(design) {}
+    /// The meter of the design `design_type::make(spec)` makes, or the designer's status.
+    /// Outside the audio path.
+    static expected<ppm_meter, status> make(const ppm_spec& spec) noexcept {
+        return detail::made<ppm_meter>(design_type::make(spec));
+    }
 
     /// The design.
     constexpr const design_type& design() const noexcept { return m_design; }

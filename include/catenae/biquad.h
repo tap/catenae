@@ -64,6 +64,7 @@
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/iir_fixed.h"
+#include "catenae/detail/made.h"
 #include "catenae/namespace.h"
 #include "catenae/stage.h"
 
@@ -71,7 +72,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A cascade of `Sections` biquads over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch, std::size_t Sections = 1>
-class biquad {
+class biquad : public one_to_one {
     static_assert(Ch >= 1, "catenae: a biquad has at least one channel");
 
   public:
@@ -86,14 +87,9 @@ class biquad {
     static constexpr std::size_t k_histories = k_fixed ? detail::k_fixed_joints<Sections> : 2 * Sections;
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = false; ///< a recursion delays each frequency its own way
-    static constexpr bool        rests_at_zero     = true;  ///< an empty history
+    static constexpr bool is_in_place       = true;
+    static constexpr bool has_exact_latency = false; ///< a recursion delays each frequency its own way
+    static constexpr bool rests_at_zero     = true;  ///< an empty history
 
     /// Every channel's history, channel after channel: in floating point z1 then z2 of each
     /// section; in fixed point the joints 0 to Sections, then their previous values.
@@ -105,6 +101,11 @@ class biquad {
     /// A cascade running `design`.
     explicit constexpr biquad(const design_type& design) noexcept
         : m_design(design) {}
+    /// The stage of the design `design_type::make(spec)` makes, one section from the cookbook,
+    /// or the designer's status. Outside the audio path.
+    static expected<biquad, status> make(const biquad_spec& spec) noexcept {
+        return detail::made<biquad>(design_type::make(spec));
+    }
 
     /// The design it runs.
     constexpr const design_type& design() const noexcept { return m_design; }
@@ -132,12 +133,6 @@ class biquad {
         return frames;
     }
 
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
     /// The design's `{nominal, deviation}`.
     stage_latency latency() const noexcept { return m_design.latency(); }
     /// The design's exact tail.

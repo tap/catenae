@@ -48,9 +48,9 @@ namespace {
 
     constexpr auto k_pair = catenae::stft<catenae::q31, 512, 128, 1>{catenae::window::hann}
                             | catenae::istft<catenae::q31, 512, 128, 1>{catenae::window::hann};
-    using pair_t            = std::remove_cv_t<decltype(k_pair)>;
-    constexpr auto k_region = catenae::chain(catenae::steady<pair_t>{k_pair});
-    using region_t          = std::remove_cv_t<decltype(k_region)>;
+    using pair_t            = decltype(k_pair);
+    constexpr auto k_region = catenae::chain(catenae::steady{k_pair});
+    using region_t          = decltype(k_region);
 
     CATENAE_CONSTINIT catenae::memory_of<region_t> s_memory{};
 

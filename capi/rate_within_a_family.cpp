@@ -22,7 +22,7 @@ namespace catenae_c_types {
         /// A single stage as a chain of one, shipped as the library ships its configuration.
         template <typename Stage>
         struct one {
-            using type = std::remove_cv_t<decltype(catenae::chain(Stage{}))>;
+            using type = decltype(catenae::chain(Stage{}));
             static type shipped() noexcept { return catenae::chain(Stage{}); }
         };
 

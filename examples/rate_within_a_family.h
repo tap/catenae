@@ -25,9 +25,9 @@ namespace example {
     inline constexpr auto to_32k  = catenae::chain(catenae::rational<float, 2, catenae::ratio_t<2, 3>>{}); // 2/3
     inline constexpr auto to_192k = catenae::up_by4<float, 2>{}; // up2, then up2 designed at twice the rate
 
-    using to_96k_t  = std::remove_cv_t<decltype(to_96k)>;
-    using to_32k_t  = std::remove_cv_t<decltype(to_32k)>;
-    using to_192k_t = std::remove_cv_t<decltype(to_192k)>;
+    using to_96k_t  = decltype(to_96k);
+    using to_32k_t  = decltype(to_32k);
+    using to_192k_t = decltype(to_192k);
 
     // Exact latencies, in frames at each output rate.
     static_assert(to_96k_t::exact_latency == (catenae::ratio{19, 1}));
@@ -52,7 +52,7 @@ namespace example {
     // recursive half-band, then at the low rate the guard band filter it asks for.
     inline constexpr auto monitor =
         catenae::iir_down2<float, 2>{} | catenae::guard_band<float, 2, catenae::half_band_kind::nonlinear>{};
-    using monitor_t = std::remove_cv_t<decltype(monitor)>;
+    using monitor_t = decltype(monitor);
 
     // A recursion delays each frequency its own way, so its latency is a nominal one, not exact.
     static_assert(!monitor_t::has_exact_latency);
@@ -60,7 +60,7 @@ namespace example {
 
     /// The FIR path the monitor stands in for: the half-band down at economy.
     inline constexpr auto fir_monitor = catenae::chain(catenae::down2<float, 2>{});
-    using fir_monitor_t               = std::remove_cv_t<decltype(fir_monitor)>;
+    using fir_monitor_t               = decltype(fir_monitor);
     static_assert(fir_monitor_t::exact_latency == (catenae::ratio{19, 2}));
 
 } // namespace example

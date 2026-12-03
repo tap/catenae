@@ -31,7 +31,7 @@ namespace catenae_c_types {
             return catenae::chain(s);
         }
         template <typename Stage>
-        using chained_t = std::remove_cv_t<decltype(chained(std::declval<Stage>()))>;
+        using chained_t = decltype(chained(std::declval<Stage>()));
 
         using unlinked_t = catenae::parallel<catenae::compressor<float, 1>, catenae::compressor<float, 1>>;
     } // namespace dynamics

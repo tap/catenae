@@ -173,6 +173,18 @@ first template argument in every case and always written: `gain<float, 2>`, `gai
 `gain<q31, 2>`. There is no `basic_<name>` and no format alias (`gain<2>`, `gain_f64`, `gain_q31`
 are gone); the conversion is one commit, which `.git-blame-ignore-revs` lists. A new stage,
 generator, analyzer or junction is written the same way.
+And five that shorten what is written, none changing a contract (PLAN.md 3.3, "Less to write, by
+the same contracts"). A frame-by-frame stage derives from `one_to_one`, or from
+`one_to_one_immediate` when it has no latency and no tail (`catenae/one_to_one.h`,
+CAT-STAGE-016), and declares only what is its own; a wrapper whose first member is a stage does
+not derive. A chain reaches a stage by type, `strip.stage<gain<float, 2>>()` and
+`stage_state<T>(state)` (CAT-CHAIN-016). A chain's type is written `decltype(strip)`, the traits
+reading a const type as the type (CAT-CHAIN-017), so no test or example writes
+`std::remove_cv_t<decltype(...)>` except to compare types; what holds a stage (a chain, `parallel`,
+`steady`) names its own type, deduced or `std::remove_const_t`, and a const one there does not
+compile; a mutable copy names its own type too. `tap{analyzer}` deduces its channel
+count (CAT-TAP-004). And a stage whose design a designer makes has a static `make()` that returns
+the stage or the designer's status (`detail/made.h`, CAT-STAGE-017); a new such stage gets one.
 
 ## How to work here
 

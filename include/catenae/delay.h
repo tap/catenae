@@ -31,7 +31,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A `port<S, Ch>` delayed by exactly `Frames` frames.
 template <typename S, std::size_t Ch, std::size_t Frames>
-class delay {
+class delay : public one_to_one {
     static_assert(Frames >= 1 && Frames <= 0xFFFFFFFFu, "catenae: a delay is from 1 to 2^32 - 1 frames");
 
   public:
@@ -42,13 +42,8 @@ class delay {
     using value_type = storage_t<S>;
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = true;
+    static constexpr bool is_in_place       = true;
+    static constexpr bool has_exact_latency = true;
     /// Exactly Frames frames.
     static constexpr ratio exact_latency{static_cast<std::uint32_t>(Frames), 1};
     static constexpr bool  rests_at_zero = true; ///< an empty line is silence
@@ -76,12 +71,6 @@ class delay {
         return frames;
     }
 
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
     /// Frames, exactly.
     stage_latency latency() const noexcept { return {static_cast<float>(Frames), 0.0f}; }
     /// Frames: the line empties.

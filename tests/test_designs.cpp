@@ -2,10 +2,15 @@
 /// @brief The one surface a stage's parameters have, and the named setters of the specs and the
 /// designs that are aggregates of numbers (docs/contracts/stage.md).
 // Copyright 2026 Timothy Place and the catenae contributors
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -28,6 +33,7 @@
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"
 #include "catenae/ratio.h"
+#include "catenae/tap.h"
 #include "catenae/tone.h"
 
 /// Controls for the trait below: no surface at all, and a `design()` with nothing to set it.
@@ -224,6 +230,111 @@ namespace {
         // What is not named is the type's default: a tone of amplitude 1 at phase 0.
         static_assert(same(static_cast<double>(catenae::tone_design<float>{}.amplitude), 1.0), "tone_design's rest");
         EXPECT_TRUE(same(c.ratio, 4.0)); // the constants above are checked when this compiles
+    }
+
+    /// Whether two stages of one type write the same bits for the same 96 frames from rest.
+    template <typename Stage>
+    bool same_output(const Stage& a, const Stage& b) {
+        using in_value                 = typename Stage::input_port::value_type;
+        using out_value                = typename Stage::output_port::value_type;
+        constexpr std::size_t k_frames = 96;
+        const std::size_t     channels = Stage::input_port::channels;
+        std::vector<in_value> in(k_frames * channels);
+        std::uint32_t         word = 0x2545F491u;
+        for (in_value& x : in) {
+            word ^= word << 13;
+            word ^= word >> 17;
+            word ^= word << 5;
+            const std::int32_t step = static_cast<std::int32_t>(word % 2001u) - 1000; // -1000 to 1000
+            x = std::is_floating_point<in_value>::value ? static_cast<in_value>(step) / in_value{1024}
+                                                        : static_cast<in_value>(step * 8);
+        }
+        std::vector<out_value> out_a(in.size());
+        std::vector<out_value> out_b(in.size());
+        auto                   memory_a = std::make_unique<catenae::memory_of<Stage>>();
+        auto                   memory_b = std::make_unique<catenae::memory_of<Stage>>();
+        catenae::stage_traits<Stage>::reset(a, memory_a->state);
+        catenae::stage_traits<Stage>::reset(b, memory_b->state);
+        static_cast<void>(a.run(memory_a->state, memory_a->workspace, catenae::span<const in_value>(in),
+                                catenae::span<out_value>(out_a)));
+        static_cast<void>(b.run(memory_b->state, memory_b->workspace, catenae::span<const in_value>(in),
+                                catenae::span<out_value>(out_b)));
+        return std::memcmp(out_a.data(), out_b.data(), out_a.size() * sizeof(out_value)) == 0;
+    }
+
+    /// A stage's make() against its designer's: the stage of the designer's design for a spec it
+    /// accepts, and the designer's status for one it refuses.
+    template <typename Stage, typename Spec>
+    void make_is_the_designers(const Spec& good, const Spec& bad) {
+        const auto design = Stage::design_type::make(good);
+        const auto stage  = Stage::make(good);
+        static_assert(std::is_same<decltype(Stage::make(good)), catenae::expected<Stage, catenae::status>>::value,
+                      "the stage, or a status");
+        ASSERT_TRUE(design.has_value());
+        ASSERT_TRUE(stage.has_value());
+        EXPECT_TRUE(same_output(*stage, Stage{*design}));
+        const auto refused = Stage::design_type::make(bad);
+        ASSERT_FALSE(refused.has_value());
+        const auto none = Stage::make(bad);
+        ASSERT_FALSE(none.has_value());
+        EXPECT_EQ(none.error(), refused.error());
+    }
+
+    // Verifies CAT-STAGE-017.
+    TEST(designs, AStageIsMadeAsItsDesignIs) {
+        const double               nan = std::numeric_limits<double>::quiet_NaN();
+        const catenae::biquad_spec peak{catenae::biquad_response::peaking, 0.05, 0.9, 6.0};
+        make_is_the_designers<catenae::biquad<float, 2, 1>>(peak, peak.with_frequency(nan));
+        make_is_the_designers<catenae::biquad<catenae::q31, 1, 1>>(peak, peak.with_q(-1.0));
+        const catenae::compressor_spec squeeze{-18.0, 4.0, 6.0, 48.0, 4800.0, 0.0};
+        make_is_the_designers<catenae::compressor<float, 2>>(squeeze, squeeze.with_ratio(nan));
+        make_is_the_designers<catenae::compressor<catenae::q15, 1>>(squeeze, squeeze.with_ratio(nan));
+        const catenae::expander_spec open{-40.0, 2.0, 6.0, 40.0, 48.0, 480u, 4800.0};
+        make_is_the_designers<catenae::expander<float, 2>>(open, open.with_ratio(nan));
+        const catenae::limiter_spec ceiling{-1.0, 4800.0};
+        make_is_the_designers<catenae::limiter<float, 2, 48>>(ceiling, ceiling.with_threshold_db(nan));
+        const catenae::fir_lowpass low = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
+        make_is_the_designers<catenae::fir<float, 1, 31>>(low, low.with_cutoff(nan));
+        make_is_the_designers<catenae::fir<catenae::q15, 2, 31>>(low, low.with_cutoff(0.75));
+
+        // A longer FIR's taps are a table of the caller's, and so is an FFT FIR's spectrum.
+        using long_fir = catenae::fir<float, 1, 255>;
+        static std::array<long_fir::design_type::coefficient_type, 255> s_taps_a{};
+        static std::array<long_fir::design_type::coefficient_type, 255> s_taps_b{};
+        std::array<double, long_fir::design_type::workspace_size>       half{};
+        const catenae::fir_lowpass steep       = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(80.0);
+        const auto                 long_stage  = long_fir::make(steep, s_taps_a, half);
+        const auto                 long_design = long_fir::design_type::make(steep, s_taps_b, half);
+        ASSERT_TRUE(long_stage.has_value() && long_design.has_value());
+        EXPECT_TRUE(same_output(*long_stage, long_fir{*long_design}));
+        EXPECT_EQ(long_fir::make(steep.with_cutoff(nan), s_taps_a, half).error(),
+                  long_fir::design_type::make(steep.with_cutoff(nan), s_taps_b, half).error());
+
+        // A generator and an analyzer are made the same way; the generator's seed is its own.
+        using pink                           = catenae::pink_noise<float, 2>;
+        const catenae::pink_noise_spec quiet = catenae::pink_noise_spec{}.with_rms(0.05).with_crest_db(9.0);
+        const auto                     made  = pink::make(quiet, 7u);
+        ASSERT_TRUE(made.has_value());
+        const pink             direct{*pink::design_type::make(quiet), 7u};
+        pink::state            st_a{};
+        pink::state            st_b{};
+        std::array<float, 128> out_a{};
+        std::array<float, 128> out_b{};
+        made->reset(st_a);
+        direct.reset(st_b);
+        made->generate(st_a, catenae::span<float>(out_a));
+        direct.generate(st_b, catenae::span<float>(out_b));
+        EXPECT_EQ(std::memcmp(out_a.data(), out_b.data(), sizeof out_a), 0);
+        EXPECT_EQ(made->seed(), 7u);
+        EXPECT_EQ(pink::make(quiet.with_rms(nan)).error(), pink::design_type::make(quiet.with_rms(nan)).error());
+
+        using ppm                     = catenae::ppm_meter<float, 2, 48>;
+        const catenae::ppm_spec ebu   = catenae::ebu_ppm(48000.0);
+        const auto              meter = ppm::make(ebu);
+        ASSERT_TRUE(meter.has_value());
+        EXPECT_TRUE(same_output(catenae::tap{*meter}, catenae::tap{ppm{*ppm::design_type::make(ebu)}}));
+        EXPECT_EQ(ppm::make(ebu.with_sample_rate_hz(nan)).error(),
+                  ppm::design_type::make(ebu.with_sample_rate_hz(nan)).error());
     }
 
 } // namespace

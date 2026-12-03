@@ -36,11 +36,31 @@ CATENAE_BEGIN_NAMESPACE
 /// Whether a type is a stage that may join a chain; its author specialises it (D10).
 template <typename T>
 struct is_stage : std::false_type {};
+/// A const stage is the stage it is, so a trait reads a `constexpr` chain through `decltype`.
+template <typename T>
+struct is_stage<const T> : is_stage<T> {};
 
 /// Whether a type is a chain, which the configuration-size rule exempts (D54). Arrives with
 /// the chain at C1.
 template <typename T>
 struct is_chain : std::false_type {};
+/// A const chain is a chain.
+template <typename T>
+struct is_chain<const T> : is_chain<T> {};
+
+namespace detail {
+    /// A stage as another holds it: its own type. The traits read the const type that `decltype`
+    /// gives a constant, but nothing holds one (CAT-CHAIN-017).
+    template <typename T>
+    struct held {
+        static_assert(!std::is_const<T>::value && !std::is_volatile<T>::value,
+                      "catenae: a stage that another holds is named by its own type, not the const type decltype "
+                      "gives a constant: let the constructor deduce it, or write std::remove_const_t");
+        using type = T;
+    };
+    template <typename T>
+    using held_t = typename held<T>::type;
+} // namespace detail
 
 /// The workspace of a stage that needs none (D50).
 struct no_workspace {};
@@ -327,6 +347,11 @@ struct stage_traits {
         }
     }
 };
+
+/// A const stage's contract is the stage's: `stage_traits<decltype(strip)>` for a `constexpr`
+/// chain `strip`, with no `std::remove_cv_t` (CAT-CHAIN-017).
+template <typename T>
+struct stage_traits<const T> : stage_traits<T> {};
 
 CATENAE_END_NAMESPACE
 

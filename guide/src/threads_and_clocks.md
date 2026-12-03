@@ -94,8 +94,9 @@ What crosses is the gain's whole design, a `gain_design<float>` that the example
 copies the constant `k_fader` with the new level, posts the copy, and never touches the
 chain. The audio thread calls `take` at the top of its callback. If a value has arrived
 since the last take, `take` calls the function with it and returns true. Otherwise it
-returns false at once. `set_design` then runs on the audio thread, between calls, which
-is the only place it may run.
+returns false at once. The function reaches the gain by its type, `stage<gain_t>()`, and
+its `set_design` then runs on the audio thread, between calls, which is the only place
+it may run.
 
 Inside are three slots and one atomic word. The poster owns a slot and the taker owns a
 slot. A post writes the whole value into the poster's slot, then swaps that slot with the

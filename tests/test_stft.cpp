@@ -235,13 +235,13 @@ namespace {
         // steady<> frame-synchronous, Hop - 1 frames later still.
         constexpr auto pair = catenae::stft<sample, 512, 128, 1>{catenae::window::hann}
                               | catenae::istft<sample, 512, 128, 1>{catenae::window::hann};
-        using pair_t = std::remove_cv_t<decltype(pair)>;
+        using pair_t = decltype(pair);
         static_assert(pair_t::rate_ratio == (catenae::ratio{1, 1}) && pair_t::input_group == 128
                           && !pair_t::is_frame_synchronous,
                       "1/128 then 128/1, exact in whole hops");
         static_assert(pair_t::exact_latency == (catenae::ratio{384, 1}), "N - Hop");
-        const auto steady_pair = catenae::chain(catenae::steady<pair_t>{pair});
-        using steady_t         = std::remove_cv_t<decltype(steady_pair)>;
+        const auto steady_pair = catenae::chain(catenae::steady{pair});
+        using steady_t         = decltype(steady_pair);
         static_assert(steady_t::is_frame_synchronous && steady_t::exact_latency == (catenae::ratio{511, 1}),
                       "127 frames later, and it says so");
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(pair));

@@ -18,7 +18,7 @@ namespace catenae_c_types {
         /// One bridge, mono, as a chain of one.
         template <typename Stage>
         struct one {
-            using type = std::remove_cv_t<decltype(catenae::chain(Stage{}))>;
+            using type = decltype(catenae::chain(Stage{}));
             static type shipped() noexcept { return catenae::chain(Stage{}); }
         };
     } // namespace bridging

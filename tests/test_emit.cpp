@@ -72,7 +72,7 @@ namespace {
         // A tone at the head of a chain, then a gain: the chain is in place, so it runs over the
         // buffer it fills, and what the buffer held is never read.
         constexpr auto strip = catenae::emit{catenae::tone<float, 2>{0.01, 0.5f}} | catenae::gain<float, 2>{0.5f, 0};
-        using strip_t        = std::remove_cv_t<decltype(strip)>;
+        using strip_t        = decltype(strip);
         static_assert(strip_t::is_in_place && strip_t::is_frame_synchronous, "a generator's chain keeps both");
         auto memory = std::make_unique<catenae::memory_of<strip_t>>();
         strip.reset(memory->state);

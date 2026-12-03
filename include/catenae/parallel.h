@@ -303,8 +303,8 @@ class parallel {
         return ta > tb ? ta : tb;
     }
 
-    A m_a; // the arms: all this holds (D54)
-    B m_b;
+    detail::held_t<A> m_a; // the arms: all this holds (D54)
+    detail::held_t<B> m_b;
 };
 
 /// `parallel{a, b}` aligns the two by their types.

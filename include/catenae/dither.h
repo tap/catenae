@@ -59,7 +59,7 @@ namespace detail {
 
 /// @brief TPDF noise of one LSB at `Bits` bits added to every sample of a `port<S, Ch>`.
 template <typename S, std::size_t Ch, int Bits>
-class dither {
+class dither : public one_to_one_immediate {
     using traits     = format_traits<S>;
     using value_type = storage_t<S>;
     static_assert(Bits >= 2 && (traits::is_fixed_point ? Bits <= traits::fraction_bits : Bits <= 24),
@@ -69,14 +69,7 @@ class dither {
     using input_port  = port<S, Ch>; ///< what it reads
     using output_port = port<S, Ch>; ///< what it writes
 
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = true;
-    static constexpr ratio       exact_latency{0, 1};
+    static constexpr bool is_in_place = true;
 
     /// Each channel's generator.
     struct state {
@@ -109,21 +102,6 @@ class dither {
         }
         return frames;
     }
-
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-    /// None.
-    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-    /// None: its noise is not a response to its input.
-    std::size_t tail_frames() const noexcept { return 0; }
-    /// None.
-    std::size_t practical_tail_frames() const noexcept { return 0; }
-    /// None.
-    float flush_residue() const noexcept { return 0.0f; }
 
   private:
     /// The seed a dither has unless it is given one: its own, so that a default dither and

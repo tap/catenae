@@ -88,7 +88,7 @@ namespace {
     // Verifies CAT-FEEDING-001.
     TEST(feeding, PushesWhatTheChainWrites) {
         constexpr auto chain = catenae::gain<float, 2>{0.5f, 0} | catenae::delay<float, 2, 3>{};
-        using chain_t        = std::remove_cv_t<decltype(chain)>;
+        using chain_t        = decltype(chain);
         const ring_junction<2, 1024> ring{};
         auto                         ring_state = std::make_unique<ring_junction<2, 1024>::state>();
         auto                         st         = std::make_unique<catenae::feeding_state<chain_t>>();
@@ -103,7 +103,7 @@ namespace {
 
         // A chain that writes in blocks: what it holds back reaches the junction later, in order.
         constexpr auto blocks = catenae::chain(block_stage<2, 48>{});
-        using blocks_t        = std::remove_cv_t<decltype(blocks)>;
+        using blocks_t        = decltype(blocks);
         auto ring_state2      = std::make_unique<ring_junction<2, 1024>::state>();
         auto st2              = std::make_unique<catenae::feeding_state<blocks_t>>();
         auto ws2              = std::make_unique<catenae::feeding_workspace<blocks_t>>();
@@ -211,7 +211,7 @@ namespace {
     // tail, then a flush in calls that each hold a burst and no more than the rest.
     TEST(fed_by, AFlushEndsTheStreamWithoutPulling) {
         constexpr auto c = catenae::chain(block_stage<1, 48>{}) | catenae::delay<float, 1, 5>{};
-        using chain_t    = std::remove_cv_t<decltype(c)>;
+        using chain_t    = decltype(c);
         using ring_t     = recording_ring<1, 4096>;
         static_assert(chain_t::max_outputs_for(1) == 48, "a burst is a block");
         const ring_t ring{};

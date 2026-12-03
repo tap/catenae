@@ -56,8 +56,8 @@ namespace {
     std::vector<std::int32_t> through_the_wire(const std::vector<std::int32_t>& in) {
         constexpr auto out_chain = catenae::chain(catenae::pack<Format, 2>{});
         constexpr auto in_chain  = catenae::chain(catenae::unpack<Format, 2>{});
-        auto           mo        = std::make_unique<catenae::memory_of<std::remove_cv_t<decltype(out_chain)>>>();
-        auto           mi        = std::make_unique<catenae::memory_of<std::remove_cv_t<decltype(in_chain)>>>();
+        auto           mo        = std::make_unique<catenae::memory_of<decltype(out_chain)>>();
+        auto           mi        = std::make_unique<catenae::memory_of<decltype(in_chain)>>();
         out_chain.reset(mo->state);
         in_chain.reset(mi->state);
         std::vector<std::byte>    bytes(in.size() * Format::bytes_per_sample);
@@ -102,7 +102,7 @@ namespace {
     TEST(pack, AChainEndsWithTheCallersBytes) {
         constexpr auto swap =
             catenae::chain(catenae::unpack<wire::s24le_packed, 1>{}) | catenae::pack<wire::s24be_packed, 1>{};
-        using swap_t = std::remove_cv_t<decltype(swap)>;
+        using swap_t = decltype(swap);
         static_assert(std::is_same<swap_t::output_port, catenae::wire_port<wire::s24be_packed, 1>>::value, "bytes out");
         auto m = std::make_unique<catenae::memory_of<swap_t>>();
         swap.reset(m->state);

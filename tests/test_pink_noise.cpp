@@ -212,7 +212,7 @@ namespace {
         generator::state st{};
         g.reset(st);
         constexpr auto half = catenae::chain(catenae::down2<double, 1>{});
-        using half_t        = std::remove_cv_t<decltype(half)>;
+        using half_t        = decltype(half);
         std::vector<std::unique_ptr<catenae::memory_of<half_t>>> memory;
         for (std::size_t k = 0; k < levels; ++k) {
             memory.push_back(std::make_unique<catenae::memory_of<half_t>>());

@@ -116,6 +116,22 @@ namespace detail {
         using type = std::tuple_element_t<I, std::tuple<Ts...>>;
     };
 
+    /// How many of `Ts` are `T`.
+    template <typename T, typename... Ts>
+    constexpr std::size_t count_among() noexcept {
+        return (std::size_t{0} + ... + (std::is_same<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
+    }
+    /// Where the first `T` among `Ts` is: `sizeof...(Ts)` when there is none.
+    template <typename T, typename... Ts>
+    constexpr std::size_t first_among() noexcept {
+        const bool  same[] = {std::is_same<T, Ts>::value...};
+        std::size_t i      = 0;
+        while (i < sizeof...(Ts) && !same[i]) {
+            ++i;
+        }
+        return i;
+    }
+
     /// A chain's member, admitted with catenae's own message before its traits are read.
     template <typename S>
     struct admit {
@@ -123,7 +139,7 @@ namespace detail {
                       "catenae: a junction is never inside a chain: feeding and fed_by join a chain to one (D19)");
         static_assert(is_junction<S>::value || is_stage<S>::value,
                       "catenae: every member of a chain is a stage; a type opts in by specialising is_stage (D10)");
-        static constexpr bool k_value = is_stage<S>::value && !is_junction<S>::value;
+        static constexpr bool k_value = is_stage<held_t<S>>::value && !is_junction<S>::value;
     };
 
     /// Every joint of a chain, formed when the chain's type is.
@@ -380,6 +396,28 @@ class chain_body {
         return detail::pack_at<I>::get(st.stages);
     }
 
+    /// The configuration of the one stage of type `T`: `strip.stage<gain<float, 2>>()`. A chain
+    /// with two stages of one type names them by position.
+    template <typename T>
+    constexpr const T& stage() const noexcept {
+        return detail::pack_at<index_of<T>()>::get(m_stages);
+    }
+    /// The configuration of the one stage of type `T`, to change a parameter between calls.
+    template <typename T>
+    constexpr T& stage() noexcept {
+        return detail::pack_at<index_of<T>()>::get(m_stages);
+    }
+    /// The part of a state that belongs to the one stage of type `T`.
+    template <typename T>
+    static constexpr const state_of<T>& stage_state(const state& st) noexcept {
+        return detail::pack_at<index_of<T>()>::get(st.stages);
+    }
+    /// The part of a state that belongs to the one stage of type `T`.
+    template <typename T>
+    static constexpr state_of<T>& stage_state(state& st) noexcept {
+        return detail::pack_at<index_of<T>()>::get(st.stages);
+    }
+
     /// Each stage resets its own part, in place, and the state is ready. Before the first
     /// process, and afterwards only between calls, on the thread that runs the chain.
     void reset(state& st) const noexcept {
@@ -589,6 +627,16 @@ class chain_body {
             st.flushed += detail::narrow<std::uint32_t>(lo);
         }
         return made;
+    }
+
+    /// Where the one stage of type `T` is (CAT-CHAIN-016).
+    template <typename T>
+    static constexpr std::size_t index_of() noexcept {
+        static_assert(detail::count_among<T, Stages...>() != 0,
+                      "catenae: stage<T>(): this chain has no stage of type T");
+        static_assert(detail::count_among<T, Stages...>() <= 1,
+                      "catenae: stage<T>(): this chain has more than one stage of type T: name it by position");
+        return detail::first_among<T, Stages...>();
     }
 
     /// One block through stage I and those after it; `at` is where the block's output

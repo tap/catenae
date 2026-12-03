@@ -21,7 +21,7 @@ namespace example {
     // The configuration: a constant. Its type is the topology.
     inline constexpr auto strip =
         catenae::gain<float, 2>{1.0f, 96} | catenae::delay<float, 2, 32>{} | catenae::map<float, 2, halve>{halve{}};
-    using strip_t = std::remove_cv_t<decltype(strip)>;
+    using strip_t = decltype(strip);
     // ANCHOR_END: strip
 
     // ANCHOR: proven

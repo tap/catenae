@@ -44,6 +44,7 @@
 #define CATENAE_FIR_H
 
 #include "catenae/detail/fir_kernel.h"
+#include "catenae/detail/made.h"
 #include "catenae/fir_design.h"
 #include "catenae/namespace.h"
 #include "catenae/stage.h"
@@ -53,7 +54,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A direct-form FIR of `Taps` taps over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase = fir_phase::linear>
-class fir {
+class fir : public one_to_one {
     static_assert(Ch >= 1, "catenae: an FIR has at least one channel");
 
   public:
@@ -65,13 +66,8 @@ class fir {
     using value_type = storage_t<S>;
 
   public:
-    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-    static constexpr std::size_t input_group = 1;       ///< frame by frame
-    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-    static constexpr ratio       max_lead{0, 1};        ///< never ahead
-    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-    static constexpr bool        is_in_place       = true;
-    static constexpr bool        has_exact_latency = Phase == fir_phase::linear; ///< linear phase only
+    static constexpr bool is_in_place       = true;
+    static constexpr bool has_exact_latency = Phase == fir_phase::linear; ///< linear phase only
     /// (Taps - 1) / 2 frames for linear phase, reduced; 0 otherwise.
     static constexpr ratio exact_latency =
         has_exact_latency ? reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2}) : ratio{0, 1};
@@ -87,6 +83,19 @@ class fir {
     /// An FIR running `design`.
     explicit constexpr fir(const design_type& design) noexcept
         : m_design(design) {}
+    /// The stage of the design `design_type::make(spec)` makes, held by value, or the
+    /// designer's status. Outside the audio path.
+    template <typename Spec>
+    static expected<fir, status> make(const Spec& spec) noexcept {
+        return detail::made<fir>(design_type::make(spec));
+    }
+    /// The stage of a longer design, its taps written into `table`, which the stage views,
+    /// through `workspace`; or the designer's status. Outside the audio path.
+    template <typename Spec>
+    static expected<fir, status> make(const Spec& spec, span<typename design_type::coefficient_type, Taps> table,
+                                      span<double, design_type::workspace_size> workspace) noexcept {
+        return detail::made<fir>(design_type::make(spec, table, workspace));
+    }
 
     /// The design it runs.
     constexpr const design_type& design() const noexcept { return m_design; }
@@ -106,12 +115,6 @@ class fir {
         return frames;
     }
 
-    /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-    /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-    /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
     /// The design's `{nominal, deviation}`: (Taps - 1) / 2 and 0 for linear phase.
     stage_latency latency() const noexcept { return m_design.latency(); }
     /// Taps - 1.

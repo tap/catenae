@@ -64,6 +64,7 @@
 #include "catenae/namespace.h"
 #include "catenae/noise.h"
 #include "catenae/nyquist_tables.h"
+#include "catenae/one_to_one.h"
 #include "catenae/oversample.h"
 #include "catenae/pack.h"
 #include "catenae/parallel.h"

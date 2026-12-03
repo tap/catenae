@@ -48,8 +48,8 @@ frame.
   as the work, unless the class also keeps a FIFO of its own, whose delay nobody wrote
   down. [Bursts and buffering](bursts_and_buffering.md) has the terms.
 - **A latency that is nowhere.** The region is late by its frame less its hop, plus
-  whatever the FIFO adds. A dry path beside it must be late by the same amount, and the
-  class does not say what that is.
+  whatever the FIFO adds. A dry path beside it must be as late, and the class does not
+  say what that is.
 - **A constant for one window.** Change the window or the hop and the 1.5 is wrong. The
   output is then scaled, or it ripples at the hop's rate, and nothing fails.
 - **A gate that chatters.** A bin of noise near the threshold passes in one frame and
@@ -95,7 +95,8 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 `stft<float, 512, 128, 1>` takes a port of samples and writes a `spectrum<float, 1, 257>`:
 one frame of 257 complex bins for every 128 samples. `istft` is the reverse. A stage
 between them reads and writes spectra, and is otherwise ordinary. The gate is one,
-written outside the library, as [Writing a stage](writing_a_stage.md) describes.
+written outside the library as [Writing a stage](writing_a_stage.md) describes, on the
+base `one_to_one_immediate`: frame by frame, no latency, no tail.
 
 ```cpp
 {{#include ../../examples/spectral_gate.h:card}}
@@ -113,7 +114,7 @@ cannot feed a time-domain port" (`tests/compile_fail/stft_spectrum_into_gain.cpp
 
 The asserts are the facts the class kept to itself. The region is 1:1 and its input
 group is the hop. It is not frame-synchronous, and the type says so. Its latency is 384
-frames, which is 512 less 128, a constant of the type.
+frames, 512 less 128, a constant of the type.
 
 A host whose callback is a hop runs the region bare, 128 frames out for 128 in.
 
@@ -184,9 +185,8 @@ its image on the M4, the M4F and the M33: `link_gate.DenoiseImageHasNoSoftwareDo
 Each bin has an openness between 0 and 1. It rises by the attack step in a frame where
 the bin reaches the threshold, and falls by the release step in a frame where it does
 not. The bin's gain follows it, from the floor to 1. The example's gate opens over 2
-frames and closes over 8, so a bin near the threshold drifts and does not switch. The
-state at rest is all zero, which is every bin closed, so the stage needs no `reset` of
-its own.
+frames and closes over 8, so a bin near the threshold drifts and does not switch. At rest
+the state is all zero, every bin closed, so the stage needs no `reset`.
 
 The threshold is a power, set against the bin a full-scale sine reaches under this
 window. The design is a constant.

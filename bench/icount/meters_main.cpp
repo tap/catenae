@@ -66,7 +66,7 @@ namespace {
 #else
 #error "CATENAE_METERS_KIND: 0 the float bus, 1 Q15 or 2 Q31, 3 the EBU PPM in Q31"
 #endif
-    using path_t = std::remove_cv_t<decltype(k_path)>;
+    using path_t = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 

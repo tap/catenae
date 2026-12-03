@@ -160,7 +160,7 @@ namespace {
         constexpr double rate = 48000.0;
         auto             voice =
             catenae::emit{vco{*vco_design<float>::make(vco_defaults, rate)}} | catenae::gain<float, 1>{0.5f, 0};
-        using voice_t = std::remove_cv_t<decltype(voice)>;
+        using voice_t = decltype(voice);
         auto memory   = std::make_unique<catenae::memory_of<voice_t>>();
         voice.reset(memory->state);
         std::vector<float> out(48000, 7.0f);

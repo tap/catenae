@@ -73,24 +73,27 @@ namespace {
     TEST(designs, AStageWithParametersHasTheOneSurface) {
         static_assert(!has_design_surface<plain>::value && !has_design_surface<read_only>::value, "the controls");
         // The stages whose design is a few numbers.
-        static_assert(all_have_the_surface<catenae::gain<2>, catenae::gain_f64<1>, catenae::gain_q15<2>,
-                                           catenae::gain_q31<2>, catenae::gain_q4_27<2>, catenae::mix<2, 2>,
-                                           catenae::mix<16, 16>, catenae::mix_q15<2, 1>, catenae::mix_q31<1, 2>>,
-                      "gain and mix");
-        // The generators.
         static_assert(
-            all_have_the_surface<catenae::tone<1>, catenae::tone_f64<2>, catenae::noise<1>, catenae::noise_f64<2>,
-                                 catenae::impulse_train<1>, catenae::impulse_train_f64<2>, catenae::pink_noise<1>>,
-            "the generators");
+            all_have_the_surface<catenae::gain<float, 2>, catenae::gain<double, 1>, catenae::gain<catenae::q15, 2>,
+                                 catenae::gain<catenae::q31, 2>, catenae::gain<catenae::q4_27, 2>,
+                                 catenae::mix<float, 2, 2>, catenae::mix<float, 16, 16>,
+                                 catenae::mix<catenae::q15, 2, 1>, catenae::mix<catenae::q31, 1, 2>>,
+            "gain and mix");
+        // The generators.
+        static_assert(all_have_the_surface<catenae::tone<float, 1>, catenae::tone<double, 2>, catenae::noise<float, 1>,
+                                           catenae::noise<double, 2>, catenae::impulse_train<float, 1>,
+                                           catenae::impulse_train<double, 2>, catenae::pink_noise<float, 1>>,
+                      "the generators");
         // The stages whose design a designer makes.
-        static_assert(all_have_the_surface<catenae::biquad<2>, catenae::biquad_f64<1, 4>, catenae::compressor<2>,
-                                           catenae::expander<2>, catenae::limiter<2, 32>, catenae::fir<2, 63>,
-                                           catenae::fft_fir<1, 255>, catenae::ppm_meter<2, 48>>,
+        static_assert(all_have_the_surface<catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>,
+                                           catenae::compressor<float, 2>, catenae::expander<float, 2>,
+                                           catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
+                                           catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>>,
                       "the designed stages");
         // One piece of generic code moves a parameter of any of them.
-        catenae::gain<2> fader{1.0f, 96};
-        catenae::tone<1> pilot{0.25, 0.5f};
-        const auto       nudge = [](auto& stage, auto change) { stage.set_design(change(stage.design())); };
+        catenae::gain<float, 2> fader{1.0f, 96};
+        catenae::tone<float, 1> pilot{0.25, 0.5f};
+        const auto              nudge = [](auto& stage, auto change) { stage.set_design(change(stage.design())); };
         nudge(fader, [](const auto& d) { return d.with_level(0.5f); });
         nudge(pilot, [](const auto& d) { return d.with_amplitude(0.125f); });
         EXPECT_EQ(fader.level(), 0.5f);

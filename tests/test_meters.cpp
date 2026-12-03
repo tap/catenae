@@ -105,7 +105,7 @@ namespace {
     // Verifies CAT-PEAK-METER-001.
     TYPED_TEST(meters, PeakIsTheWindowsLargestMagnitude) {
         using format  = TypeParam;
-        using meter_t = catenae::basic_peak_meter<format, k_ch, k_hop, k_window>;
+        using meter_t = catenae::peak_meter<format, k_ch, k_hop, k_window>;
         static_assert(catenae::analyzer_traits<meter_t>::opted_in && meter_t::rests_at_zero,
                       "an analyzer at rest at zero");
         const auto    in       = analyzer_test::noise<format>(k_frames * k_ch, 3);
@@ -128,7 +128,7 @@ namespace {
     // Verifies CAT-RMS-METER-001.
     TYPED_TEST(meters, EnergyIsTheWindowsSumOfSquares) {
         using format           = TypeParam;
-        using meter_t          = catenae::basic_rms_meter<format, k_ch, k_hop, k_window>;
+        using meter_t          = catenae::rms_meter<format, k_ch, k_hop, k_window>;
         const auto    in       = analyzer_test::noise<format>(k_frames * k_ch, 5);
         const auto    expected = expected_energies<format, k_window>(in, meter_t::shift);
         const meter_t meter{};
@@ -141,7 +141,7 @@ namespace {
             }
         }
         // A window of one hop: each result is its hop's own.
-        using one_t        = catenae::basic_rms_meter<format, k_ch, k_hop>;
+        using one_t        = catenae::rms_meter<format, k_ch, k_hop>;
         const auto one_hop = expected_energies<format, k_hop>(in, one_t::shift);
         const auto got_one = analyzer_test::results_of(one_t{}, in, 5, 23);
         ASSERT_EQ(got_one.size(), one_hop.size());
@@ -154,8 +154,8 @@ namespace {
     TYPED_TEST(meters, ReadingsAreDecibelsOfFullScale) {
         using format = TypeParam;
         using value  = catenae::storage_t<format>;
-        using rms    = catenae::basic_rms_meter<format, 1, 480, 4800>;
-        using pk     = catenae::basic_peak_meter<format, 1, 480>;
+        using rms    = catenae::rms_meter<format, 1, 480, 4800>;
+        using pk     = catenae::peak_meter<format, 1, 480>;
         // A full-scale sine, at a whole number of periods in the window: -3.01 dBFS.
         constexpr double full = catenae::format_traits<format>::is_fixed_point
                                     ? double(std::int64_t{1} << catenae::format_traits<format>::fraction_bits)
@@ -191,13 +191,13 @@ namespace {
     // Verifies CAT-PEAK-METER-002, CAT-RMS-METER-002.
     TEST(meters, FixedPointExtremesDoNotOverflow) {
         // The most negative Q15 reads as the most positive.
-        using pk15 = catenae::peak_meter_q15<1, 4>;
+        using pk15 = catenae::peak_meter<catenae::q15, 1, 4>;
         const std::vector<std::int16_t> low(4, std::numeric_limits<std::int16_t>::min());
         const auto                      peak = analyzer_test::results_of(pk15{}, low, 0, 0);
         ASSERT_EQ(peak.size(), 1u);
         EXPECT_EQ(peak[0][0], std::numeric_limits<std::int16_t>::max());
         // A window of the most negative Q31 sums without overflow, and reads 0 dBFS.
-        using rms31 = catenae::rms_meter_q31<1, 4096, 8192>;
+        using rms31 = catenae::rms_meter<catenae::q31, 1, 4096, 8192>;
         static_assert(rms31::shift == 13, "floor(log2 8192)");
         const std::vector<std::int32_t> most(8192, std::numeric_limits<std::int32_t>::min());
         const auto                      e = analyzer_test::results_of(rms31{}, most, 0, 0);
@@ -205,7 +205,7 @@ namespace {
         EXPECT_EQ(e[0][0], std::int64_t{8192} << (62 - 13));
         EXPECT_NEAR(static_cast<double>(rms31::dbfs(e[0][0])), 0.0, 1e-5);
         // At the largest window whose sum the shift admits: 2^(s+1) - 1 frames of 2^62.
-        using rms_edge = catenae::rms_meter_q31<1, 1, 8191>;
+        using rms_edge = catenae::rms_meter<catenae::q31, 1, 1, 8191>;
         static_assert(rms_edge::shift == 12, "floor(log2 8191)");
         const std::vector<std::int32_t> edge(8191, std::numeric_limits<std::int32_t>::min());
         const auto                      f = analyzer_test::results_of(rms_edge{}, edge, 0, 0);
@@ -216,7 +216,7 @@ namespace {
 
     // Verifies CAT-PEAK-METER-002.
     TEST(meters, NaNIsThePeakUntilTheWindowPassesIt) {
-        using pk = catenae::peak_meter<1, 4, 8>;
+        using pk = catenae::peak_meter<float, 1, 4, 8>;
         std::vector<float> in(24, 0.25f);
         in[5]          = std::numeric_limits<float>::quiet_NaN();
         const auto got = analyzer_test::results_of(pk{}, in, 4, 1);

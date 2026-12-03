@@ -7,9 +7,9 @@
 /// | Ports      | `port<S, Ch>` in and out                                                     |
 /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                             |
 /// | Look-ahead | `Lookahead` frames, 1 to 4,096: the signal is delayed by it                  |
-/// | Configured | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between    |
+/// | Configured | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between   |
 /// |            | calls                                                                        |
-/// | State      | the delay line, the window's maxima and its running sum, Lemire's wedge of  |
+/// | State      | the delay line, the window's maxima and its running sum, Lemire's wedge of   |
 /// |            | candidates, the release's value and the counters; rests at zero              |
 /// | Workspace  | none                                                                         |
 /// | Level      | per frame, the log of the largest magnitude of its channels, at least 2^-32: |
@@ -23,23 +23,23 @@
 /// |            | frame L frames back times exp(-y), held within the ceiling                   |
 /// | Ceiling    | no output sample exceeds the design's ceiling in magnitude: each of the L + 1 |
 /// |            | maxima the mean takes covers the frame it is applied to, so the mean is at   |
-/// |            | least that frame's r; the last hold at the ceiling is for the rounding of   |
+/// |            | least that frame's r; the last hold at the ceiling is for the rounding of    |
 /// |            | `log` and `exp`, which the grid's rounding up already covers: it moved no    |
 /// |            | sample in the battery, and is pinned at 4 ULP at most under one design       |
-/// | Arithmetic | in S, with the runtime's `log` and `exp` for S, the window in 32-bit        |
-/// |            | integers; the stage's own float sums stay in float, and where the FPU has   |
+/// | Arithmetic | in S, with the runtime's `log` and `exp` for S, the window in 32-bit         |
+/// |            | integers; the stage's own float sums stay in float, and where the FPU has    |
 /// |            | single precision only (M4F, M33) newlib's `logf` and `expf` do too; where it |
 /// |            | has double (the M55) they take the double path in hardware; no image links a |
 /// |            | software double                                                              |
-/// | Latency    | exactly `Lookahead` frames, and its tail the same: the line empties           |
+/// | Latency    | exactly `Lookahead` frames, and its tail the same: the line empties          |
 /// | Limits     | a non-finite sample's own output is not finite, and on Hexagon (clang 19) is |
-/// |            | held within the ceiling instead (`sanitize` first, PLAN.md 3.4); a double     |
+/// |            | held within the ceiling instead (`sanitize` first, PLAN.md 3.4); a double    |
 /// |            | louder than 128 nepers above the threshold is held at the ceiling by the last |
-/// |            | step alone; after `set_design()` the window carries the old design's          |
-/// |            | reductions for L + 1 frames, and the last step holds the ceiling              |
-/// | Fixed point| q15, q31 and Q4.27: r in bits as Q8.24 on a grid of 2^-12 bit, the release  |
+/// |            | step alone; after `set_design()` the window carries the old design's         |
+/// |            | reductions for L + 1 frames, and the last step holds the ceiling             |
+/// | Fixed point| q15, q31 and Q4.27: r in bits as Q8.24 on a grid of 2^-12 bit, the release   |
 /// |            | floored, the gain 2^-y exp2's Q4.27 (`compressor`'s card), the ceiling 2^T in |
-/// |            | the sample's units rounded down; below the threshold the line, bit for bit    |
+/// |            | the sample's units rounded down; below the threshold the line, bit for bit   |
 /// | Formats    | float, double, q15, q31 and Q4.27                                            |
 /// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add moves |
 /// |            | the release's last bits                                                      |
@@ -87,7 +87,7 @@ namespace detail {
 
 /// @brief A look-ahead peak limiter over a `port<S, Ch>`, `Lookahead` frames ahead.
 template <typename S, std::size_t Ch, std::size_t Lookahead>
-class basic_limiter {
+class limiter {
     static_assert(Ch >= 1, "catenae: a limiter has at least one channel");
     static_assert(Lookahead >= 1 && Lookahead <= 4096, "catenae: a limiter looks 1 to 4,096 frames ahead");
 
@@ -135,7 +135,7 @@ class basic_limiter {
     using workspace = no_workspace; ///< nothing
 
     /// A limiter running `design`.
-    explicit constexpr basic_limiter(const design_type& design) noexcept
+    explicit constexpr limiter(const design_type& design) noexcept
         : m_design(design) {}
 
     /// The design it runs.
@@ -261,19 +261,8 @@ class basic_limiter {
     design_type m_design;
 };
 
-template <std::size_t Ch, std::size_t Lookahead>
-using limiter = basic_limiter<float, Ch, Lookahead>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Lookahead>
-using limiter_f64 = basic_limiter<double, Ch, Lookahead>; ///< in double
-template <std::size_t Ch, std::size_t Lookahead>
-using limiter_q15 = basic_limiter<q15, Ch, Lookahead>; ///< in Q15
-template <std::size_t Ch, std::size_t Lookahead>
-using limiter_q31 = basic_limiter<q31, Ch, Lookahead>; ///< in Q31
-template <std::size_t Ch, std::size_t Lookahead>
-using limiter_q4_27 = basic_limiter<q4_27, Ch, Lookahead>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t Lookahead>
-struct is_stage<basic_limiter<S, Ch, Lookahead>> : std::true_type {};
+struct is_stage<limiter<S, Ch, Lookahead>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

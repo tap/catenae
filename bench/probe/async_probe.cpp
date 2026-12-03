@@ -22,7 +22,7 @@
 
 namespace catenae_probe {
 
-    using link_t = catenae::async<2, 1024, 200, 64>;
+    using link_t = catenae::async<float, 2, 1024, 200, 64>;
 
     /// A callback's block: 64 stereo frames.
     using block = std::array<float, 64 * 2>;

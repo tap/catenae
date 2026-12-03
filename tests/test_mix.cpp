@@ -29,21 +29,21 @@ namespace {
     // Verifies CAT-MIX-001.
     TEST(mix, EachOutputIsItsRowsWeightedSum) {
         // A stereo pair to mono at one half each.
-        const catenae::mix<2, 1>  mono{{0.5f, 0.5f}, 0};
-        catenae::mix<2, 1>::state s1{};
-        catenae::stage_traits<catenae::mix<2, 1>>::reset(mono, s1);
+        const catenae::mix<float, 2, 1>  mono{{0.5f, 0.5f}, 0};
+        catenae::mix<float, 2, 1>::state s1{};
+        catenae::stage_traits<catenae::mix<float, 2, 1>>::reset(mono, s1);
         EXPECT_EQ(run_mix(mono, s1, {1.0f, 0.5f, -0.25f, 0.25f}), (std::vector<float>{0.75f, 0.0f}));
         // A mono input to two outputs, one inverted.
-        const catenae::mix<1, 2>  wide{{1.0f, -1.0f}, 0};
-        catenae::mix<1, 2>::state s2{};
-        catenae::stage_traits<catenae::mix<1, 2>>::reset(wide, s2);
+        const catenae::mix<float, 1, 2>  wide{{1.0f, -1.0f}, 0};
+        catenae::mix<float, 1, 2>::state s2{};
+        catenae::stage_traits<catenae::mix<float, 1, 2>>::reset(wide, s2);
         EXPECT_EQ(run_mix(wide, s2, {0.5f, -0.125f}), (std::vector<float>{0.5f, -0.5f, -0.125f, 0.125f}));
         // Three inputs to two outputs, every coefficient distinct: the sum over i ascending,
         // in float, bit for bit.
-        const std::array<float, 6> m = {0.1f, 0.2f, 0.3f, -0.7f, 1.1f, 0.05f};
-        const catenae::mix<3, 2>   three{m, 0};
-        catenae::mix<3, 2>::state  s3{};
-        catenae::stage_traits<catenae::mix<3, 2>>::reset(three, s3);
+        const std::array<float, 6>       m = {0.1f, 0.2f, 0.3f, -0.7f, 1.1f, 0.05f};
+        const catenae::mix<float, 3, 2>  three{m, 0};
+        catenae::mix<float, 3, 2>::state s3{};
+        catenae::stage_traits<catenae::mix<float, 3, 2>>::reset(three, s3);
         const std::vector<float> in  = {0.9f, -0.3f, 0.7f, 0.11f, 0.13f, -0.17f};
         const std::vector<float> out = run_mix(three, s3, in);
         for (std::size_t f = 0; f < 2; ++f) {
@@ -64,7 +64,7 @@ namespace {
 
     // Verifies CAT-MIX-002.
     TEST(mix, ANewMatrixIsReachedOverTheRamp) {
-        using m_t = catenae::mix<2, 2>;
+        using m_t = catenae::mix<float, 2, 2>;
         m_t        m{{1.0f, 0.0f, 0.0f, 1.0f}, 8};
         m_t::state st{};
         catenae::stage_traits<m_t>::reset(m, st);
@@ -115,7 +115,7 @@ namespace {
 
     // Verifies CAT-MIX-005.
     TEST(mix, ItsDesignIsItsMatrixAndItsRamp) {
-        using m_t      = catenae::mix<2, 2>;
+        using m_t      = catenae::mix<float, 2, 2>;
         using design_t = catenae::mix_design<float, 2, 2>;
         static_assert(std::is_same<m_t::design_type, design_t>::value, "the design it names");
         static_assert(!catenae::holds_view<design_t>::value, "a small matrix is in the design");
@@ -144,9 +144,10 @@ namespace {
 
     // Verifies CAT-MIX-003.
     TEST(mix, ALargeMatrixIsHeldByView) {
-        static_assert(catenae::mix<8, 8>::holds_by_value && sizeof(catenae::mix<8, 8>) <= 512, "8 x 8 by value");
-        static_assert(!catenae::holds_view<catenae::mix<8, 8>>::value, "and it holds no view");
-        using big_t = catenae::mix<16, 16>; // 1,024 bytes of float
+        static_assert(catenae::mix<float, 8, 8>::holds_by_value && sizeof(catenae::mix<float, 8, 8>) <= 512,
+                      "8 x 8 by value");
+        static_assert(!catenae::holds_view<catenae::mix<float, 8, 8>>::value, "and it holds no view");
+        using big_t = catenae::mix<float, 16, 16>; // 1,024 bytes of float
         static_assert(!big_t::holds_by_value && catenae::holds_view<big_t>::value, "16 x 16 by view");
         static_assert(sizeof(big_t) <= 16, "a view and a ramp length");
         static_assert(catenae::holds_view<catenae::chain<big_t>>::value, "and so does its chain");

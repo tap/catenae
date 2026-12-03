@@ -21,8 +21,8 @@ namespace {
     // Verifies CAT-IMPULSE-001.
     TYPED_TEST(impulse_train, AnImpulseEveryPeriodAndSilenceBetween) {
         using sample = TypeParam;
-        const catenae::basic_impulse_train<sample, 2> train{48, sample{0.5}};
-        const std::vector<sample>                     out = generator_test::run(train, 500);
+        const catenae::impulse_train<sample, 2> train{48, sample{0.5}};
+        const std::vector<sample>               out = generator_test::run(train, 500);
         for (std::size_t n = 0; n < 500; ++n) {
             const sample expected = n % 48 == 0 ? sample{0.5} : sample{0};
             ASSERT_EQ(out[2 * n], expected) << n;
@@ -30,7 +30,7 @@ namespace {
         }
         EXPECT_EQ(generator_test::run(train, 500, {1, 47, 0, 49, 3}), out);
         // A period of 1 is the amplitude at every frame.
-        for (const sample v : generator_test::run(catenae::basic_impulse_train<sample, 1>{1, sample{0.25}}, 64)) {
+        for (const sample v : generator_test::run(catenae::impulse_train<sample, 1>{1, sample{0.25}}, 64)) {
             ASSERT_EQ(v, sample{0.25});
         }
     }
@@ -38,7 +38,7 @@ namespace {
     // Verifies CAT-IMPULSE-002.
     TYPED_TEST(impulse_train, APeriodOfZeroIsOneImpulse) {
         using sample = TypeParam;
-        const catenae::basic_impulse_train<sample, 1> click{};
+        const catenae::impulse_train<sample, 1> click{};
         EXPECT_EQ(click.period(), 0u);
         const std::vector<sample> out = generator_test::run(click, 100000, {1, 4096});
         EXPECT_EQ(out[0], sample{1});
@@ -50,7 +50,7 @@ namespace {
     // Verifies CAT-IMPULSE-003.
     TYPED_TEST(impulse_train, ADesignSetBetweenCallsTakesEffectAtTheNextImpulse) {
         using sample   = TypeParam;
-        using train_t  = catenae::basic_impulse_train<sample, 1>;
+        using train_t  = catenae::impulse_train<sample, 1>;
         using design_t = catenae::impulse_train_design<sample>;
         static_assert(std::is_same<typename train_t::design_type, design_t>::value, "the design it names");
         // A default design is the constructor's: one impulse of 1.

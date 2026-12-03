@@ -10,7 +10,7 @@ namespace cf {
 #else
     constexpr std::size_t k_b = 1;
 #endif
-    using meter_t = catenae::cross_correlation<2, 1, k_b, 4, 64>;
+    using meter_t = catenae::cross_correlation<float, 2, 1, k_b, 4, 64>;
 } // namespace cf
 
 static_assert(catenae::analyzer_traits<cf::meter_t>::opted_in, "an analyzer");

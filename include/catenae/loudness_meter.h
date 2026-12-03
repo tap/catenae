@@ -4,9 +4,9 @@
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, loudness_meter<...>>` |
+/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, loudness_meter<S, ...>>` |
 /// | Filter     | each channel through its `k_weighting_design` by the biquad kernel's cascade, |
-/// |            | as a `biquad<Ch, 2>` stage runs it; its squares summed in S per hop from 0.  |
+/// |            | as a `biquad<S, Ch, 2>` stage runs it; its squares summed in S per hop from 0. |
 /// |            | In fixed point the Q31 ladder's, q15 widened to Q0.31: the last joint rounded |
 /// |            | to Q2.29, squared exactly, rounded by floor(log2 Hop) bits and summed in 64  |
 /// |            | bits, a hop read over full scale with the gain shift's 2^2k put back         |
@@ -18,7 +18,7 @@
 /// |            | over the last 30 (3 s), each the hops' sums oldest first from 0 over the     |
 /// |            | window's frames, frames before reset silence; `integrated` the gated mean of |
 /// |            | every whole block since reset (eq. 5 to 7). Tech 3341's "EBU mode", unsmoothed; |
-/// |            | a hop of 20 ms (`HopsPerStep` 5) reads its tests 13 and 14 exactly          |
+/// |            | a hop of 20 ms (`HopsPerStep` 5) reads its tests 13 and 14 exactly           |
 /// | Gating     | at each step's end from the fourth, the last 4 steps' block, l = -0.691 + 10 |
 /// |            | log10 of its power: above -70 LUFS it counts in a histogram of 1,000 bins of |
 /// |            | 0.1 LU, bin b the blocks nearest -70 + b / 10 LUFS, the top bin all above. The |
@@ -26,7 +26,7 @@
 /// |            | above the absolute-gated mean's loudness less 10 LU; 0 until a block counts  |
 /// | Reading    | `lufs(power)`: -0.691 + 10 log10 power, off the audio path; silence reads    |
 /// |            | minus infinity                                                               |
-/// | Weights    | each channel's G (BS.1770-4 Table 3: 1, 1.41 a surround, 0 an LFE); 1 each  |
+/// | Weights    | each channel's G (BS.1770-4 Table 3: 1, 1.41 a surround, 0 an LFE); 1 each   |
 /// | State      | each channel's filter and hop, 3 s of hops' sums, the histogram's 1,000      |
 /// |            | 32-bit counts, the latest result; at rest all zero (`rests_at_zero`). Reset  |
 /// |            | starts all three again; a meter not fed is paused                            |
@@ -45,7 +45,7 @@
 /// | Rationale  | D11, D12, D24, D47, D49                                                      |
 ///
 /// @req{CAT-LOUDNESS-001} Each hop's momentary and short-term powers are the card's sums of the
-/// K-weighted signal, bit for bit: over a `biquad<Ch, 2>` stage's output of the same design, in
+/// K-weighted signal, bit for bit: over a `biquad<S, Ch, 2>` stage's output of the same design, in
 /// calls of any size.
 /// @req{CAT-LOUDNESS-002} At 48 kHz EBU Tech 3341's tests 1 to 6, 9 and 12, and 10, 11, 13 and
 /// 14 at a hop of 20 ms, read within their 0.1 LU, and tests 1 and 2 at 44.1 and 96 kHz.
@@ -99,7 +99,7 @@ struct loudness_powers {
 /// @brief Programme loudness over a `port<S, Ch>`, every `Hop` frames, its 100 ms step
 /// `HopsPerStep` hops.
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-class basic_loudness_meter {
+class loudness_meter {
     static_assert(Hop >= 1 && HopsPerStep >= 1, "catenae: a loudness meter's hop and step are whole hops");
     static_assert(Hop <= (std::size_t{1} << 31u) / (30 * HopsPerStep),
                   "catenae: a loudness meter's 3 s is at most 2^31 frames");
@@ -150,7 +150,7 @@ class basic_loudness_meter {
 
     /// The meter at `sample_rate_hz`, every channel weighed 1 (the card's statuses).
     /// Outside the audio path.
-    static expected<basic_loudness_meter, status> make(double sample_rate_hz) noexcept {
+    static expected<loudness_meter, status> make(double sample_rate_hz) noexcept {
         weights_type ones{};
         for (reading_type& g : ones) {
             g = reading_type{1};
@@ -160,7 +160,7 @@ class basic_loudness_meter {
 
     /// The meter at `sample_rate_hz` with each channel's weight (the card's statuses).
     /// Outside the audio path.
-    static expected<basic_loudness_meter, status> make(double sample_rate_hz, const weights_type& weights) noexcept {
+    static expected<loudness_meter, status> make(double sample_rate_hz, const weights_type& weights) noexcept {
         const expected<design_type, status> design = k_weighting_design<filter_format>::make(sample_rate_hz);
         if (!design) {
             return unexpected(design.error());
@@ -171,16 +171,15 @@ class basic_loudness_meter {
         if (!valid_weights(weights)) {
             return unexpected(status::invalid_argument);
         }
-        return basic_loudness_meter(*design, weights);
+        return loudness_meter(*design, weights);
     }
 
     /// A meter from a K-weighting table and weights, checked: a weight that is negative
     /// or not finite does not initialise a constant, and at run time reaches the handler.
     /// The rate is the table's: no step is checked.
-    static constexpr basic_loudness_meter from_table(const design_type&  k_weighting,
-                                                     const weights_type& weights) noexcept {
+    static constexpr loudness_meter from_table(const design_type& k_weighting, const weights_type& weights) noexcept {
         detail::check_always(valid_weights(weights), check::table_rejected);
-        return basic_loudness_meter(k_weighting, weights);
+        return loudness_meter(k_weighting, weights);
     }
 
     /// The K-weighting.
@@ -238,7 +237,7 @@ class basic_loudness_meter {
     /// A bin's power over the one below it, 0.1 LU: 10^0.01.
     static constexpr reading_type k_bin_ratio = static_cast<reading_type>(1.023292992280754);
 
-    constexpr basic_loudness_meter(const design_type& k_weighting, const weights_type& weights) noexcept
+    constexpr loudness_meter(const design_type& k_weighting, const weights_type& weights) noexcept
         : m_design(k_weighting)
         , m_weights(weights) {}
 
@@ -373,19 +372,8 @@ class basic_loudness_meter {
     weights_type m_weights;
 };
 
-template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-using loudness_meter = basic_loudness_meter<float, Ch, Hop, HopsPerStep>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-using loudness_meter_f64 = basic_loudness_meter<double, Ch, Hop, HopsPerStep>; ///< in double
-template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-using loudness_meter_q15 = basic_loudness_meter<q15, Ch, Hop, HopsPerStep>; ///< in Q15, filtered as Q31
-template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-using loudness_meter_q31 = basic_loudness_meter<q31, Ch, Hop, HopsPerStep>; ///< in Q31
-template <std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-using loudness_meter_q4_27 = basic_loudness_meter<q4_27, Ch, Hop, HopsPerStep>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t HopsPerStep>
-struct is_analyzer<basic_loudness_meter<S, Ch, Hop, HopsPerStep>> : std::true_type {};
+struct is_analyzer<loudness_meter<S, Ch, Hop, HopsPerStep>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

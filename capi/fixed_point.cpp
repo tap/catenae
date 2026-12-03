@@ -25,7 +25,7 @@ namespace catenae_c_types {
 
         template <typename S>
         using section_t = std::remove_cv_t<decltype(catenae::chain(
-            catenae::basic_biquad<S, 1, 1>{std::declval<catenae::biquad_design<S, 1>>()}))>;
+            catenae::biquad<S, 1, 1>{std::declval<catenae::biquad_design<S, 1>>()}))>;
 
         /// One section in S: shipped at 20 Hz of 48 kHz (q15 at 0.01, above its lowest), made at
         /// any frequency, read back as its rows in units of 1 (Q2.30's 2^30 for fixed point).
@@ -33,7 +33,7 @@ namespace catenae_c_types {
         struct section {
             using type = section_t<S>;
             static type shipped() noexcept {
-                return catenae::chain(catenae::basic_biquad<S, 1, 1>{*catenae::biquad_design<S, 1>::make(
+                return catenae::chain(catenae::biquad<S, 1, 1>{*catenae::biquad_design<S, 1>::make(
                     highpass_at(std::is_same<S, catenae::q15>::value ? 0.01 : 20.0 / 48000.0))});
             }
             static catenae::expected<type, catenae::status> make(double frequency) noexcept {
@@ -41,7 +41,7 @@ namespace catenae_c_types {
                 if (!d) {
                     return catenae::unexpected(d.error());
                 }
-                return catenae::chain(catenae::basic_biquad<S, 1, 1>{*d});
+                return catenae::chain(catenae::biquad<S, 1, 1>{*d});
             }
             static void rows(const type& c, const catenae::state_of<type>&, double* out) noexcept {
                 constexpr double unit = catenae::format_traits<S>::is_fixed_point ? 1073741824.0 : 1.0;
@@ -74,7 +74,7 @@ namespace catenae_c_types {
             if (!exact) {
                 return catenae::unexpected(exact.error());
             }
-            return catenae::chain(catenae::biquad_f64<1, 1>{
+            return catenae::chain(catenae::biquad<double, 1, 1>{
                 catenae::biquad_design<double, 1>::from_table({{{b0, b1, b2, a1, a2}}}, exact->numbers())});
         }
     };

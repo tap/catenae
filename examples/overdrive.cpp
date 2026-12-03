@@ -43,17 +43,18 @@ namespace {
 
     // ANCHOR: bare
     // The same parts without oversample: the inner pair relaxed, and half a frame short of whole.
-    constexpr auto bare = catenae::up2<2>{} | catenae::up2<2, catenae::economy, 2>{}
-                          | catenae::map<2, soft_clip>{soft_clip{4.0f}} | catenae::down2<2, catenae::economy, 2>{}
-                          | catenae::down2<2>{};
+    constexpr auto bare = catenae::up2<float, 2>{} | catenae::up2<float, 2, catenae::economy, 2>{}
+                          | catenae::map<float, 2, soft_clip>{soft_clip{4.0f}}
+                          | catenae::down2<float, 2, catenae::economy, 2>{} | catenae::down2<float, 2>{};
     static_assert(std::remove_cv_t<decltype(bare)>::exact_latency == (catenae::ratio{47, 2}));
     // ANCHOR_END: bare
 
     // ANCHOR: dry_wet
     // A dry path beside the wet one: parallel delays the dry arm by the wet one's 24 frames, so
     // the two meet in time, and a mix adds them, half of each.
-    constexpr auto wet_and_dry = catenae::parallel<overdrive_t, catenae::gain<2>>(overdrive, catenae::gain<2>{1.0f, 0})
-                                 | catenae::mix<4, 2>{{0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.5f, 0.0f, 0.5f}, 0};
+    constexpr auto wet_and_dry =
+        catenae::parallel<overdrive_t, catenae::gain<float, 2>>(overdrive, catenae::gain<float, 2>{1.0f, 0})
+        | catenae::mix<float, 4, 2>{{0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.5f, 0.0f, 0.5f}, 0};
     static_assert(std::remove_cv_t<decltype(wet_and_dry)>::exact_latency == (catenae::ratio{24, 1}));
     // ANCHOR_END: dry_wet
 

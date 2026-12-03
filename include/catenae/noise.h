@@ -5,19 +5,19 @@
 /// | Contract   |                                                                                |
 /// |------------|--------------------------------------------------------------------------------|
 /// | Port       | `port<S, Ch>` out                                                              |
-/// | Signal     | per sample one draw, uniform over the 2^24 odd multiples of 2^-24 inside      |
-/// |            | (-1, 1), times the amplitude: mean exactly 0, RMS amplitude / sqrt(3), a      |
-/// |            | crest factor of 4.77 dB, white to the Nyquist frequency                       |
-/// | Configured | a `noise_design<S>`, the amplitude (`set_design()` between calls, the         |
-/// |            | sequence carrying on), and a seed (noise's own default unless given)          |
-/// | Source     | xorshift32 (13, 17, 5; Marsaglia 2003), one sequence a channel; channel c     |
-/// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                    |
+/// | Signal     | per sample one draw, uniform over the 2^24 odd multiples of 2^-24 inside       |
+/// |            | (-1, 1), times the amplitude: mean exactly 0, RMS amplitude / sqrt(3), a       |
+/// |            | crest factor of 4.77 dB, white to the Nyquist frequency                        |
+/// | Configured | a `noise_design<S>`, the amplitude (`set_design()` between calls, the          |
+/// |            | sequence carrying on), and a seed (noise's own default unless given)           |
+/// | Source     | xorshift32 (13, 17, 5; Marsaglia 2003), one sequence a channel; channel c      |
+/// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                   |
 /// | State      | a word a channel; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
-/// | Bound      | every sample is inside (-amplitude, amplitude)                                |
+/// | Bound      | every sample is inside (-amplitude, amplitude)                                 |
 /// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
-/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia)   |
-/// | Formats    | float and double, the same draws; a fixed format is reached through `convert` |
-/// | Method     | xorshift (Marsaglia, "Xorshift RNGs", J. Stat. Softw. 8(14), 2003)            |
+/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia)    |
+/// | Formats    | float and double, the same draws; a fixed format is reached through `convert`  |
+/// | Method     | xorshift (Marsaglia, "Xorshift RNGs", J. Stat. Softw. 8(14), 2003)             |
 /// | Rationale  | D55, D12                                                                       |
 ///
 /// @req{CAT-NOISE-001} Every sample is an odd multiple of amplitude x 2^-24 inside (-amplitude,
@@ -54,7 +54,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief What a noise is configured with: its amplitude.
 ///
-/// An aggregate, `{amplitude}`, 1 unless given, and what `basic_noise<S, Ch>::design()` returns
+/// An aggregate, `{amplitude}`, 1 unless given, and what `noise<S, Ch>::design()` returns
 /// and `set_design()` takes. The seed is the generator's own, as `pink_noise`'s is: it says
 /// which sequence an instance draws, not what the noise is.
 template <typename S>
@@ -69,7 +69,7 @@ struct noise_design {
 
 /// @brief Uniform white noise on each channel of a `port<S, Ch>`, each from its own sequence.
 template <typename S, std::size_t Ch>
-class basic_noise {
+class noise {
   public:
     using output_port = port<S, Ch>;     ///< what it writes
     using value_type  = S;               ///< float or double
@@ -81,13 +81,13 @@ class basic_noise {
     };
 
     /// Noise inside (-`amplitude`, `amplitude`), its sequence started from `seed`.
-    explicit constexpr basic_noise(S amplitude = S{1}, std::uint32_t seed = k_default_seed) noexcept
+    explicit constexpr noise(S amplitude = S{1}, std::uint32_t seed = k_default_seed) noexcept
         : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
         , m_design{amplitude}
         , m_seed(seed) {}
     /// Noise of a design's amplitude, its sequence started from `seed`.
-    explicit constexpr basic_noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
-        : basic_noise(design.amplitude, seed) {}
+    explicit constexpr noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
+        : noise(design.amplitude, seed) {}
 
     /// The amplitude, as configured.
     constexpr const design_type& design() const noexcept { return m_design; }
@@ -128,13 +128,8 @@ class basic_noise {
     std::uint32_t m_seed;   ///< where the sequence starts
 };
 
-template <std::size_t Ch>
-using noise = basic_noise<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using noise_f64 = basic_noise<double, Ch>; ///< in double
-
 template <typename S, std::size_t Ch>
-struct is_generator<basic_noise<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
+struct is_generator<noise<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
 CATENAE_END_NAMESPACE
 

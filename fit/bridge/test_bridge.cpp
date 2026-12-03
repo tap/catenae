@@ -35,7 +35,7 @@ namespace {
     using table_t                = design_t::table_type;
     using mono_t                 = br::bridge_to_48k<1, k_taps>;
     using stereo_t               = br::bridge_to_48k<2, k_taps>;
-    using strip_t                = catenae::chain<stereo_t, catenae::gain<2>>;
+    using strip_t                = catenae::chain<stereo_t, catenae::gain<float, 2>>;
 
     /// A spec 8 taps can meet: Kaiser's estimate reaches 44.5 dB at a 10 kHz passband.
     constexpr br::spec k_spec{10000.0, 40.0};
@@ -215,7 +215,7 @@ namespace {
         static_assert(std::is_trivially_copyable<strip_t>::value, "a view is trivially copyable");
         static_assert(catenae::holds_view<design_t>::value && catenae::holds_view<stereo_t>::value, "it says so");
         static_assert(catenae::holds_view<strip_t>::value, "and so does its chain");
-        static_assert(!catenae::holds_view<catenae::chain<catenae::gain<2>>>::value, "a gain's does not");
+        static_assert(!catenae::holds_view<catenae::chain<catenae::gain<float, 2>>>::value, "a gain's does not");
         SUCCEED();
     }
 
@@ -386,7 +386,7 @@ namespace {
         made_table m;
         const auto made = design_t::make(k_spec, m.table, m.scratch);
         ASSERT_TRUE(made.has_value());
-        const auto strip = stereo_t{*made} | catenae::gain<2>{0.5f, 0};
+        const auto strip = stereo_t{*made} | catenae::gain<float, 2>{0.5f, 0};
         static_assert(std::is_same<std::remove_const_t<decltype(strip)>, strip_t>::value, "bridge | gain");
         static_assert(strip_t::input_group == 147 && strip_t::max_lead == (catenae::ratio{146, 147}),
                       "the chain composes the stage's numbers");
@@ -430,7 +430,7 @@ namespace {
 
     // The ROM path: a table the compiler computed, so the configuration is a constant. A
     // designer may still run later and the stage take its design between calls (PLAN.md 9.2).
-    CATENAE_CONSTINIT auto s_rom_strip = stereo_t{k_rom} | catenae::gain<2>{1.0f, 0};
+    CATENAE_CONSTINIT auto s_rom_strip = stereo_t{k_rom} | catenae::gain<float, 2>{1.0f, 0};
     CATENAE_CONSTINIT catenae::memory_of<strip_t> s_rom_memory{};
     CATENAE_CONSTINIT std::array<float, design_t::table_size()> s_rom_retable{};
     CATENAE_CONSTINIT std::array<double, design_t::workspace_size()> s_rom_scratch{};
@@ -470,7 +470,7 @@ namespace {
     CATENAE_CONSTINIT table_t s_made_table{};
     CATENAE_CONSTINIT std::array<double, design_t::workspace_size()> s_made_scratch{};
     CATENAE_CONSTINIT catenae::memory_of<strip_t> s_made_memory{};
-    CATENAE_CONSTINIT auto s_made_strip = stereo_t{design_t::bind(s_made_table)} | catenae::gain<2>{1.0f, 0};
+    CATENAE_CONSTINIT auto s_made_strip = stereo_t{design_t::bind(s_made_table)} | catenae::gain<float, 2>{1.0f, 0};
 
     TEST(fit_bridge, AMadeTableLeavesNothingToRunTimeButMake) {
         static_assert(std::is_same<decltype(s_made_strip), strip_t>::value, "the same strip type");

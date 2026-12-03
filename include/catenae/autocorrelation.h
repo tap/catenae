@@ -4,7 +4,7 @@
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, autocorrelation<...>>` |
+/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, autocorrelation<S, ...>>` |
 /// | Results    | every `Hop` frames, per channel and lag k from 0 to `MaxLag`, r[k] = the sum |
 /// |            | over the last `Window` frames n of x[n] x[n - k]; x[n - k] may precede the   |
 /// |            | window; frames before reset count as silence                                 |
@@ -55,7 +55,7 @@ CATENAE_BEGIN_NAMESPACE
 /// @brief Each channel's autocorrelation sums for lags 0 to `MaxLag` over `Window` frames,
 /// every `Hop`.
 template <typename S, std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-class basic_autocorrelation {
+class autocorrelation {
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
                   "catenae: a meter's window is a whole number of its hops");
     static_assert(Window <= std::size_t{1} << 31u, "catenae: a meter's window is at most 2^31 frames");
@@ -154,19 +154,8 @@ class basic_autocorrelation {
     }
 };
 
-template <std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using autocorrelation = basic_autocorrelation<float, Ch, MaxLag, Hop, Window>; ///< in float (D24)
-template <std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using autocorrelation_f64 = basic_autocorrelation<double, Ch, MaxLag, Hop, Window>; ///< in double
-template <std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using autocorrelation_q15 = basic_autocorrelation<q15, Ch, MaxLag, Hop, Window>; ///< in Q15
-template <std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using autocorrelation_q31 = basic_autocorrelation<q31, Ch, MaxLag, Hop, Window>; ///< in Q31
-template <std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using autocorrelation_q4_27 = basic_autocorrelation<q4_27, Ch, MaxLag, Hop, Window>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window>
-struct is_analyzer<basic_autocorrelation<S, Ch, MaxLag, Hop, Window>> : std::true_type {};
+struct is_analyzer<autocorrelation<S, Ch, MaxLag, Hop, Window>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

@@ -4,25 +4,25 @@
 ///
 /// | Contract   |                                                                                |
 /// |------------|--------------------------------------------------------------------------------|
-/// | Port       | `port<S, Ch>` out, the same sample on every channel                           |
-/// | Signal     | frame n is amplitude x sin(2 pi (n f + phase)), f in cycles per sample and    |
+/// | Port       | `port<S, Ch>` out, the same sample on every channel                            |
+/// | Signal     | frame n is amplitude x sin(2 pi (n f + phase)), f in cycles per sample and     |
 /// |            | the phase in cycles                                                            |
-/// | Configured | a `tone_design<S>`: frequency, amplitude and phase; `set_design()` between    |
-/// |            | calls. A frequency is taken modulo 1, so one above 1/2 is its alias, and is   |
-/// |            | realised to a step of 2^-32 of the rate (11 uHz at 48 kHz): `design()` and    |
-/// |            | `frequency()` report the one realised. Not finite, or of 1e9 or more in       |
-/// |            | magnitude, is 0. A design's phase is where the next `reset` starts: a design  |
-/// |            | set between calls leaves the running phase alone, so the tone is continuous   |
-/// | State      | the phase, 32 bits; at rest at the configured phase (`reset`)                 |
-/// | Exact      | the phase is an integer that wraps, so the tone never drifts: after any       |
-/// |            | number of frames it is where n f puts it, and its period is exact where f is |
+/// | Configured | a `tone_design<S>`: frequency, amplitude and phase; `set_design()` between     |
+/// |            | calls. A frequency is taken modulo 1, so one above 1/2 is its alias, and is    |
+/// |            | realised to a step of 2^-32 of the rate (11 uHz at 48 kHz): `design()` and     |
+/// |            | `frequency()` report the one realised. Not finite, or of 1e9 or more in        |
+/// |            | magnitude, is 0. A design's phase is where the next `reset` starts: a design   |
+/// |            | set between calls leaves the running phase alone, so the tone is continuous    |
+/// | State      | the phase, 32 bits; at rest at the configured phase (`reset`)                  |
+/// | Exact      | the phase is an integer that wraps, so the tone never drifts: after any        |
+/// |            | number of frames it is where n f puts it, and its period is exact where f is   |
 /// |            | a multiple of 2^-32                                                            |
-/// | Bound      | no sample exceeds the amplitude in magnitude                                  |
-/// | Purity     | what is not the tone is at least 140 dB below it in `float`, and in `double` |
-/// |            | at least 220 dB, the floor of the least-squares fit that measures it         |
-/// | Method     | a phase accumulator folded to a quarter wave, there the sine's Taylor series |
-/// |            | in the fraction of the quarter: 7 terms in `float`, 13 in `double`            |
-/// | Formats    | float and double; a fixed format is reached through `convert`                 |
+/// | Bound      | no sample exceeds the amplitude in magnitude                                   |
+/// | Purity     | what is not the tone is at least 140 dB below it in `float`, and in `double`   |
+/// |            | at least 220 dB, the floor of the least-squares fit that measures it           |
+/// | Method     | a phase accumulator folded to a quarter wave, there the sine's Taylor series   |
+/// |            | in the fraction of the quarter: 7 terms in `float`, 13 in `double`             |
+/// | Formats    | float and double; a fixed format is reached through `convert`                  |
 /// | Rationale  | D55, D36, D12                                                                  |
 ///
 /// @req{CAT-TONE-001} Frame n is amplitude x sin(2 pi (n f + phase)) to 2.5e-7 of the amplitude
@@ -111,7 +111,7 @@ namespace detail {
 /// @brief What a tone is configured with: its frequency, amplitude and starting phase.
 ///
 /// An aggregate, `{frequency, amplitude, phase}`, a frequency of 0, an amplitude of 1 and a
-/// phase of 0 unless given, and what `basic_tone<S, Ch>::design()` returns and `set_design()`
+/// phase of 0 unless given, and what `tone<S, Ch>::design()` returns and `set_design()`
 /// takes.
 template <typename S>
 struct tone_design {
@@ -137,7 +137,7 @@ struct tone_design {
 
 /// @brief A sine on every channel of a `port<S, Ch>`, from a phase that never drifts.
 template <typename S, std::size_t Ch>
-class basic_tone {
+class tone {
   public:
     using output_port = port<S, Ch>;    ///< what it writes
     using value_type  = S;              ///< float or double
@@ -149,13 +149,13 @@ class basic_tone {
     };
 
     /// A tone of `frequency` cycles per sample, `amplitude`, starting at `phase` cycles.
-    explicit constexpr basic_tone(double frequency, S amplitude = S{1}, double phase = 0.0) noexcept
+    explicit constexpr tone(double frequency, S amplitude = S{1}, double phase = 0.0) noexcept
         : m_step(detail::tone_phase(frequency))
         , m_start(detail::tone_phase(phase))
         , m_amplitude(amplitude) {}
     /// A tone of a design's frequency, amplitude and phase.
-    explicit constexpr basic_tone(const design_type& design) noexcept
-        : basic_tone(design.frequency, design.amplitude, design.phase) {}
+    explicit constexpr tone(const design_type& design) noexcept
+        : tone(design.frequency, design.amplitude, design.phase) {}
 
     /// The design as realised: its frequency and phase multiples of 2^-32 below 1.
     constexpr design_type design() const noexcept {
@@ -196,13 +196,8 @@ class basic_tone {
     S             m_amplitude; ///< the peak
 };
 
-template <std::size_t Ch>
-using tone = basic_tone<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using tone_f64 = basic_tone<double, Ch>; ///< in double
-
 template <typename S, std::size_t Ch>
-struct is_generator<basic_tone<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
+struct is_generator<tone<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
 CATENAE_END_NAMESPACE
 

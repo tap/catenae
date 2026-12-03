@@ -25,7 +25,7 @@ namespace {
     /// vectors' input in one call, held to scipy's output within `bound` of its peak.
     template <typename S, std::uint32_t L, std::uint32_t M, typename Profile, std::size_t N>
     void check(const float (&want)[N], double bound) {
-        using stage                  = catenae::basic_rational<S, 1, catenae::ratio_t<L, M>, Profile>;
+        using stage                  = catenae::rational<S, 1, catenae::ratio_t<L, M>, Profile>;
         constexpr std::size_t frames = sizeof vectors::input / sizeof vectors::input[0];
         const std::vector<S>  in(vectors::input, vectors::input + frames);
         const stage           s{};
@@ -89,16 +89,14 @@ namespace {
     /// SampleRateTap's eight chain legs, each within its bound.
     template <typename S>
     void check_chains(const double (&b)[8]) {
-        check_chain<S, catenae::basic_up2_up2, 96>("up2_up2", vectors::chain_up2_up2, b[0]);
-        check_chain<S, catenae::basic_down3_down2, 480>("down3_down2", vectors::chain_down3_down2, b[1]);
-        check_chain<S, catenae::basic_ratio3over4_down2, 480>("ratio3over4_down2", vectors::chain_ratio3over4_down2,
-                                                              b[2]);
-        check_chain<S, catenae::basic_up2_ratio4over3, 96>("up2_ratio4over3", vectors::chain_up2_ratio4over3, b[3]);
-        check_chain<S, catenae::basic_up3_up4_up4, 96>("up3_up4_up4", vectors::chain_up3_up4_up4, b[4]);
-        check_chain<S, catenae::basic_down4_down4_down3, 480>("down4_down4_down3", vectors::chain_down4_down4_down3,
-                                                              b[5]);
-        check_chain<S, catenae::basic_down4_down2, 480>("down4_down2", vectors::chain_down4_down2, b[6]);
-        check_chain<S, catenae::basic_up2_up4, 96>("up2_up4", vectors::chain_up2_up4, b[7]);
+        check_chain<S, catenae::up2_up2, 96>("up2_up2", vectors::chain_up2_up2, b[0]);
+        check_chain<S, catenae::down3_down2, 480>("down3_down2", vectors::chain_down3_down2, b[1]);
+        check_chain<S, catenae::ratio3over4_down2, 480>("ratio3over4_down2", vectors::chain_ratio3over4_down2, b[2]);
+        check_chain<S, catenae::up2_ratio4over3, 96>("up2_ratio4over3", vectors::chain_up2_ratio4over3, b[3]);
+        check_chain<S, catenae::up3_up4_up4, 96>("up3_up4_up4", vectors::chain_up3_up4_up4, b[4]);
+        check_chain<S, catenae::down4_down4_down3, 480>("down4_down4_down3", vectors::chain_down4_down4_down3, b[5]);
+        check_chain<S, catenae::down4_down2, 480>("down4_down2", vectors::chain_down4_down2, b[6]);
+        check_chain<S, catenae::up2_up4, 96>("up2_up4", vectors::chain_up2_up4, b[7]);
     }
 
     // The floors as a fraction of the block's peak, measured on x86-64 (GCC 13, the battery's

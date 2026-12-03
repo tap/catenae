@@ -7,7 +7,7 @@
 #include "catenae/loudness_meter.h"
 
 namespace cf {
-    using meter_t = catenae::loudness_meter<2, 960, 5>;
+    using meter_t = catenae::loudness_meter<float, 2, 960, 5>;
     using design  = meter_t::design_type;
 #ifdef CATENAE_CF_CONTROL
     constexpr float k_right = 1.0f;

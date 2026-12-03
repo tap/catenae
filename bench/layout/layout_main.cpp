@@ -105,23 +105,24 @@ namespace {
     template <std::size_t Ch>
     constexpr auto make_config() noexcept {
 #if CATENAE_LAYOUT_KIND == 0
-        return catenae::chain(catenae::gain<Ch>{0.5f, 96});
+        return catenae::chain(catenae::gain<float, Ch>{0.5f, 96});
 #elif CATENAE_LAYOUT_KIND == 1
-        return catenae::chain(catenae::delay<Ch, 32>{});
+        return catenae::chain(catenae::delay<float, Ch, 32>{});
 #elif CATENAE_LAYOUT_KIND == 2
-        return catenae::chain(catenae::map<Ch, halve>{halve{}});
+        return catenae::chain(catenae::map<float, Ch, halve>{halve{}});
 #elif CATENAE_LAYOUT_KIND == 3
-        return catenae::gain<Ch>{0.5f, 96} | catenae::delay<Ch, 32>{} | catenae::map<Ch, halve>{halve{}};
+        return catenae::gain<float, Ch>{0.5f, 96} | catenae::delay<float, Ch, 32>{}
+               | catenae::map<float, Ch, halve>{halve{}};
 #elif CATENAE_LAYOUT_KIND == 4
-        return catenae::chain(catenae::butterworth<Ch, 4>{example::lowpass_at_0_1});
+        return catenae::chain(catenae::butterworth<float, Ch, 4>{example::lowpass_at_0_1});
 #elif CATENAE_LAYOUT_KIND == 5
-        return catenae::chain(catenae::fir<Ch, 63>{example::fir_lowpass});
+        return catenae::chain(catenae::fir<float, Ch, 63>{example::fir_lowpass});
 #elif CATENAE_LAYOUT_KIND == 6
-        return catenae::chain(catenae::oversample<4, catenae::map<Ch, example::soft_clip>>{
-            catenae::map<Ch, example::soft_clip>{example::soft_clip{4.0f}}});
+        return catenae::chain(catenae::oversample<4, catenae::map<float, Ch, example::soft_clip>>{
+            catenae::map<float, Ch, example::soft_clip>{example::soft_clip{4.0f}}});
 #elif CATENAE_LAYOUT_KIND == 7
-        return catenae::chain(
-            catenae::steady<catenae::fft_fir<Ch, 255>>{catenae::fft_fir<Ch, 255>{example::long_lowpass_fft}});
+        return catenae::chain(catenae::steady<catenae::fft_fir<float, Ch, 255>>{
+            catenae::fft_fir<float, Ch, 255>{example::long_lowpass_fft}});
 #else
 #error "CATENAE_LAYOUT_KIND: 0 gain, 1 delay, 2 map, 3 strip, 4 biquad, 5 fir, 6 overdrive or 7 fft_fir"
 #endif

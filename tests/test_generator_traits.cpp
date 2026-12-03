@@ -24,21 +24,21 @@ namespace {
     TEST(generator_traits, ReadsTheDeclaredMembers) {
         static_assert(std::is_same<traits::output_port, catenae::port<float, 2>>::value, "what it writes");
         static_assert(traits::opted_in, "the toy opts in");
-        static_assert(catenae::generator_traits<catenae::tone<2>>::opted_in, "a tone is a generator");
-        static_assert(catenae::generator_traits<catenae::noise_f64<1>>::opted_in, "a noise is");
-        static_assert(catenae::generator_traits<catenae::pink_noise<6>>::opted_in, "a pink noise is");
-        static_assert(catenae::generator_traits<catenae::impulse_train<1>>::opted_in, "an impulse train is");
+        static_assert(catenae::generator_traits<catenae::tone<float, 2>>::opted_in, "a tone is a generator");
+        static_assert(catenae::generator_traits<catenae::noise<double, 1>>::opted_in, "a noise is");
+        static_assert(catenae::generator_traits<catenae::pink_noise<float, 6>>::opted_in, "a pink noise is");
+        static_assert(catenae::generator_traits<catenae::impulse_train<float, 1>>::opted_in, "an impulse train is");
         SUCCEED();
     }
 
     // Verifies CAT-GENERATOR-002.
     TEST(generator_traits, ItsStateIsPlainStorageWithOneWayToRest) {
         static_assert(!traits::rests_at_zero && catenae::detail::k_is_plain_storage<traits::state>, "resets");
-        static_assert(catenae::generator_traits<catenae::impulse_train<2>>::rests_at_zero, "rests at zero");
-        static_assert(!catenae::generator_traits<catenae::noise<2>>::rests_at_zero, "seeded, so it resets");
-        static_assert(catenae::detail::k_is_plain_storage<catenae::pink_noise<2>::state>, "plain storage");
-        static_assert(std::is_trivially_copyable<catenae::pink_noise<2>>::value
-                          && sizeof(catenae::pink_noise<2>) <= 512,
+        static_assert(catenae::generator_traits<catenae::impulse_train<float, 2>>::rests_at_zero, "rests at zero");
+        static_assert(!catenae::generator_traits<catenae::noise<float, 2>>::rests_at_zero, "seeded, so it resets");
+        static_assert(catenae::detail::k_is_plain_storage<catenae::pink_noise<float, 2>::state>, "plain storage");
+        static_assert(std::is_trivially_copyable<catenae::pink_noise<float, 2>>::value
+                          && sizeof(catenae::pink_noise<float, 2>) <= 512,
                       "a configuration is small and trivially copyable (D54)");
         SUCCEED();
     }
@@ -54,8 +54,8 @@ namespace {
         }
         // Calls of any size, an empty one among them, write the same frames.
         EXPECT_EQ(generator_test::run(r, 257, {1, 0, 7, 64, 3}), whole);
-        EXPECT_EQ(generator_test::run(catenae::tone<2>{0.013, 0.5f}, 300, {5, 0, 1, 128}),
-                  generator_test::run(catenae::tone<2>{0.013, 0.5f}, 300));
+        EXPECT_EQ(generator_test::run(catenae::tone<float, 2>{0.013, 0.5f}, 300, {5, 0, 1, 128}),
+                  generator_test::run(catenae::tone<float, 2>{0.013, 0.5f}, 300));
     }
 
 } // namespace

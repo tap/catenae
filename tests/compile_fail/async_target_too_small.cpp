@@ -16,8 +16,8 @@ constexpr std::size_t k_target = 328;
 constexpr std::size_t k_target = 300;
 #endif
 
-constexpr auto k_level = catenae::chain(catenae::gain<1>{0.5f, 0});
-using link_t           = catenae::async<1, 2048, k_target, 64>;
+constexpr auto k_level = catenae::chain(catenae::gain<float, 1>{0.5f, 0});
+using link_t           = catenae::async<float, 1, 2048, k_target, 64>;
 
 std::size_t pull_side(const link_t& link, link_t::state& link_state, catenae::fed_by_state<decltype(k_level)>& st,
                       catenae::fed_by_workspace<decltype(k_level), 256>& ws, catenae::span<float> out) noexcept;

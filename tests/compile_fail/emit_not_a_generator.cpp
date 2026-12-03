@@ -8,9 +8,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using held_t = catenae::noise<1>;
+    using held_t = catenae::noise<float, 1>;
 #else
-    using held_t = catenae::gain<1>;
+    using held_t = catenae::gain<float, 1>;
 #endif
     using emit_t = catenae::emit<1, held_t>;
 } // namespace cf

@@ -7,9 +7,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using chain = catenae::bridge_chain<1, catenae::economy, catenae::ratio_t<147, 160>, catenae::ratio_t<2, 1>>;
+    using chain = catenae::bridge_chain<float, 1, catenae::economy, catenae::ratio_t<147, 160>, catenae::ratio_t<2, 1>>;
 #else
-    using chain = catenae::bridge_chain<1, catenae::economy, catenae::ratio_t<147, 160>, catenae::ratio_t<1, 2>,
+    using chain = catenae::bridge_chain<float, 1, catenae::economy, catenae::ratio_t<147, 160>, catenae::ratio_t<1, 2>,
                                         catenae::ratio_t<4, 1>>;
 #endif
     static_assert(catenae::is_chain<chain>::value, "a chain");

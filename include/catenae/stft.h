@@ -5,44 +5,44 @@
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
 /// | Ports      | `stft`: `port<S, Ch>` into `spectrum<S, Ch, N/2 + 1>`; `istft` the reverse   |
-/// | Geometry   | frames of N, a power of two from 16 to 65536, every `Hop` frames; Hop       |
+/// | Geometry   | frames of N, a power of two from 16 to 65536, every `Hop` frames; Hop        |
 /// |            | divides N and is at most N/2, so every sample is in two frames at least      |
-/// | Analysis   | per channel, the last N samples times the window w, through the forward     |
+/// | Analysis   | per channel, the last N samples times the window w, through the forward      |
 /// |            | transform (D25): frame k's window is the samples k Hop + Hop - N to k Hop +  |
-/// |            | Hop - 1 since reset, samples before reset being 0. It is stamped by its     |
-/// |            | first sample: so its exact latency is (N - Hop) / Hop of its frames         |
-/// | Synthesis  | per channel, each frame through the inverse, times w, overlap-added, and   |
-/// |            | each sample divided by sum_m w(n - m Hop)^2 (Griffin and Lim, "Signal       |
-/// |            | estimation from modified short-time Fourier transform", IEEE Trans. ASSP    |
-/// |            | 32(2), 1984): the least-squares signal of a modified spectrum, and the      |
-/// |            | input itself of an unmodified one. A frame's first Hop samples are complete |
-/// |            | when it arrives, so they are written then: latency 0                        |
+/// |            | Hop - 1 since reset, samples before reset being 0. It is stamped by its      |
+/// |            | first sample: so its exact latency is (N - Hop) / Hop of its frames          |
+/// | Synthesis  | per channel, each frame through the inverse, times w, overlap-added, and     |
+/// |            | each sample divided by sum_m w(n - m Hop)^2 (Griffin and Lim, "Signal        |
+/// |            | estimation from modified short-time Fourier transform", IEEE Trans. ASSP     |
+/// |            | 32(2), 1984): the least-squares signal of a modified spectrum, and the       |
+/// |            | input itself of an unmodified one. A frame's first Hop samples are complete  |
+/// |            | when it arrives, so they are written then: latency 0                         |
 /// | Pair       | `stft | istft` is 1:1, its input group Hop, and its output the input N -     |
 /// |            | Hop frames later: for noise within [-1, 1], at most 4.2e-7 apart in float and |
-/// |            | 8.9e-16 in double over every window at 512 by hops of 256, 128 and 64 and   |
-/// |            | 4096 by 1024 (the battery pins 6e-7 and 1.2e-15); q31 its floor in dBFS     |
-/// | Ratio      | `stft`: 1/Hop, input group Hop, up to (Hop - 1) / Hop of a frame behind, a  |
+/// |            | 8.9e-16 in double over every window at 512 by hops of 256, 128 and 64 and    |
+/// |            | 4096 by 1024 (the battery pins 6e-7 and 1.2e-15); q31 its floor in dBFS      |
+/// | Ratio      | `stft`: 1/Hop, input group Hop, up to (Hop - 1) / Hop of a frame behind, a   |
 /// |            | frame at a time; `istft`: Hop/1, frame by frame, Hop frames at a time        |
-/// | Configured | a `window_design<S, N>`, which views its table, so both hold a view (D54);  |
-/// |            | `stft{window::hann}` takes a named window's constant                        |
-/// | State      | `stft`: per channel the window's samples and the hop's count, at rest all   |
-/// |            | zero; `istft`: per channel the overlap-add, and the Hop divisors, scaled by |
+/// | Configured | a `window_design<S, N>`, which views its table, so both hold a view (D54);   |
+/// |            | `stft{window::hann}` takes a named window's constant                         |
+/// | State      | `stft`: per channel the window's samples and the hop's count, at rest all    |
+/// |            | zero; `istft`: per channel the overlap-add, and the Hop divisors, scaled by  |
 /// |            | 2/N, that its `reset` computes in S from the window (q31: each a mantissa    |
-/// |            | and a shift, in integer arithmetic)                                         |
-/// | Workspace  | `stft`: none, each channel transformed in its place (q15: the forward's    |
-/// |            | scratch, N/2 complex<int32_t>); `istft`: one frame of N/2 + 1 bins          |
+/// |            | and a shift, in integer arithmetic)                                          |
+/// | Workspace  | `stft`: none, each channel transformed in its place (q15: the forward's      |
+/// |            | scratch, N/2 complex<int32_t>); `istft`: one frame of N/2 + 1 bins           |
 /// | Tail       | `stft` N - 1 frames, `istft` N/Hop - 1 frames; exact, no residue: zeros in   |
 /// |            | transform to zeros                                                           |
-/// | Formats    | float, double, q31; q15 `stft` only: a Q15 spectrum is for analysis (D38)   |
-/// | Fixed point| a sample times its window, rounded once half up; the spectrum the FFT's.   |
-/// |            | `istft` in q31: the block-floating inverse's e applied as a shift of the    |
+/// | Formats    | float, double, q31; q15 `stft` only: a Q15 spectrum is for analysis (D38)    |
+/// | Fixed point| a sample times its window, rounded once half up; the spectrum the FFT's.     |
+/// |            | `istft` in q31: the block-floating inverse's e applied as a shift of the     |
 /// |            | product with the window, rounded once, into an overlap-add in Q(g).(31 - g), |
 /// |            | g = log2(N / Hop); each sample times its divisor, rounded once, saturated. A |
-/// |            | phase whose squared windows sum below 2^(g - 31) (only from a caller's      |
-/// |            | table) is not reconstructed: its samples come out zero or at full scale    |
-/// | Contraction| pinned at contraction off: the transforms are the core's, and the windowing |
-/// |            | and overlap-add are header templates under the caller's flags               |
-/// | Rationale  | D24, D25, D35, D37, D38, D47, D49, D54, PLAN.md 5.2, 9.5                    |
+/// |            | phase whose squared windows sum below 2^(g - 31) (only from a caller's       |
+/// |            | table) is not reconstructed: its samples come out zero or at full scale      |
+/// | Contraction| pinned at contraction off: the transforms are the core's, and the windowing  |
+/// |            | and overlap-add are header templates under the caller's flags                |
+/// | Rationale  | D24, D25, D35, D37, D38, D47, D49, D54, PLAN.md 5.2, 9.5                     |
 ///
 /// @req{CAT-STFT-001} From reset, `stft` writes, each Hop frames, every channel's forward of
 /// its last N samples times the window (samples before reset 0), bit for bit for any chunking:
@@ -191,7 +191,7 @@ CATENAE_BEGIN_FFT_NAMESPACE
 
 /// @brief Frames of N windowed samples every `Hop`, into spectra, over a `port<S, Ch>`.
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
-class basic_stft {
+class stft {
     static_assert(Ch >= 1, "catenae: an STFT has at least one channel");
     static_assert(detail::stft_geometry<S, N, Hop>(),
                   "catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it and at most "
@@ -229,11 +229,11 @@ class basic_stft {
     using workspace = typename detail::stft_workspace<S, N>::type;
 
     /// An STFT windowing with `window`.
-    explicit constexpr basic_stft(const window_type& window) noexcept
+    explicit constexpr stft(const window_type& window) noexcept
         : m_window(window) {}
     /// An STFT windowing with a named window's constant.
     template <window_shape Shape>
-    explicit constexpr basic_stft(window::named<Shape> shape) noexcept
+    explicit constexpr stft(window::named<Shape> shape) noexcept
         : m_window(shape) {}
 
     /// The window.
@@ -325,7 +325,7 @@ class basic_stft {
 /// @brief Spectra back into a `port<S, Ch>`: each frame's inverse windowed and overlap-added,
 /// N samples every `Hop`, by the least-squares rule.
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
-class basic_istft {
+class istft {
     static_assert(Ch >= 1, "catenae: an inverse STFT has at least one channel");
     static_assert(!std::is_same<S, q15>::value,
                   "catenae: a q15 spectrum is for analysis only: there is no istft in q15 (D38)");
@@ -364,11 +364,11 @@ class basic_istft {
         detail::istft_workspace<complex_type, bins, typename fft_plan<S>::scratch_type, fft_scratch_size<S>(N)>;
 
     /// An inverse STFT windowing with `window`.
-    explicit constexpr basic_istft(const window_type& window) noexcept
+    explicit constexpr istft(const window_type& window) noexcept
         : m_window(window) {}
     /// An inverse STFT windowing with a named window's constant.
     template <window_shape Shape>
-    explicit constexpr basic_istft(window::named<Shape> shape) noexcept
+    explicit constexpr istft(window::named<Shape> shape) noexcept
         : m_window(shape) {}
 
     /// The window.
@@ -497,32 +497,17 @@ class basic_istft {
     window_type m_window;
 };
 
-template <std::size_t N, std::size_t Hop, std::size_t Ch>
-using stft = basic_stft<float, N, Hop, Ch>; ///< in float (D24)
-template <std::size_t N, std::size_t Hop, std::size_t Ch>
-using stft_f64 = basic_stft<double, N, Hop, Ch>; ///< in double
-template <std::size_t N, std::size_t Hop, std::size_t Ch>
-using stft_q15 = basic_stft<q15, N, Hop, Ch>; ///< in Q15: analysis only (D38)
-template <std::size_t N, std::size_t Hop, std::size_t Ch>
-using stft_q31 = basic_stft<q31, N, Hop, Ch>; ///< in Q31
-template <std::size_t N, std::size_t Hop, std::size_t Ch>
-using istft = basic_istft<float, N, Hop, Ch>; ///< in float (D24)
-template <std::size_t N, std::size_t Hop, std::size_t Ch>
-using istft_f64 = basic_istft<double, N, Hop, Ch>; ///< in double
-template <std::size_t N, std::size_t Hop, std::size_t Ch>
-using istft_q31 = basic_istft<q31, N, Hop, Ch>; ///< in Q31, over the block-floating inverse
-
 CATENAE_END_FFT_NAMESPACE
 
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
-struct is_stage<basic_stft<S, N, Hop, Ch>> : std::true_type {};
+struct is_stage<stft<S, N, Hop, Ch>> : std::true_type {};
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
-struct is_stage<basic_istft<S, N, Hop, Ch>> : std::true_type {};
+struct is_stage<istft<S, N, Hop, Ch>> : std::true_type {};
 /// Both view their window's table.
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
-struct holds_view<basic_stft<S, N, Hop, Ch>> : std::true_type {};
+struct holds_view<stft<S, N, Hop, Ch>> : std::true_type {};
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
-struct holds_view<basic_istft<S, N, Hop, Ch>> : std::true_type {};
+struct holds_view<istft<S, N, Hop, Ch>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

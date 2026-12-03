@@ -10,9 +10,9 @@ namespace cf {
         static constexpr catenae::ratio passband{1, 3};
     };
 #ifdef CATENAE_CF_CONTROL
-    using stage = catenae::guard_band<2, catenae::half_band_kind::fir, catenae::balanced>;
+    using stage = catenae::guard_band<float, 2, catenae::half_band_kind::fir, catenae::balanced>;
 #else
-    using stage = catenae::guard_band<2, catenae::half_band_kind::fir, loud>;
+    using stage = catenae::guard_band<float, 2, catenae::half_band_kind::fir, loud>;
 #endif
     static_assert(catenae::stage_traits<stage>::opted_in, "a stage");
 } // namespace cf

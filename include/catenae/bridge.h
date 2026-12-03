@@ -12,14 +12,14 @@
 /// |            | design `bridge_design<L, M, T, A>` of the profile's T and A                  |
 /// |            | (`catenae/detail/bridge_pins.h`), a type, so the configuration is empty (D54) |
 /// | Machine    | the L-phase machine: output n dots phase (n M) mod L against the T newest    |
-/// |            | inputs, y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k L], x[< 0] = 0   |
+/// |            | inputs, y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k L], x[< 0] = 0  |
 /// | Rows       | the design's stored half, ceil(L / 2) rows of T taps, tap-reversed, built at |
 /// |            | compile time; phase p >= ceil(L / 2) is row L - 1 - p read backward; Q15 and |
 /// |            | Q31 by DspTap's row-sum-preserving quantization of each stored row, so every |
-/// |            | phase sums to the format's unity exactly; float the rows rounded once         |
+/// |            | phase sums to the format's unity exactly; float the rows rounded once        |
 /// | Sum        | double and fixed point: the traits' mac chain over the window, oldest sample |
 /// |            | first, one rounding (SampleRateTap's, bit for bit); float: four partial sums, |
-/// |            | s_m over the taps t = m mod 4, then (s0 + s1) + (s2 + s3) (D36)               |
+/// |            | s_m over the taps t = m mod 4, then (s0 + s1) + (s2 + s3) (D36)              |
 /// | State      | a history line a channel of T + `Slack` frames (64, SampleRateTap's, unless  |
 /// |            | named; 0 too: a line slides back every Slack + 1 appends), where they end,   |
 /// |            | the schedule position and the pending gap                                    |
@@ -28,10 +28,10 @@
 /// |            | frames from rest write ceil(n L / M)                                         |
 /// | Latency    | exactly (L T - 1) / (2 M) output frames, a constant of the type (D39)        |
 /// | Tail       | T frames (SampleRateTap's flush feeds T zeros); no residue                   |
-/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)           |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
 /// | Method     | SampleRateTap's bridge at 4496888 (NOTICE.md): its design, its symmetry-     |
-/// |            | halved phase table, its schedule and walk, as a stage with a plain state      |
-/// | Rationale  | D12, D35, D36, D37, D39, D54, PLAN.md 3.3, 12                                 |
+/// |            | halved phase table, its schedule and walk, as a stage with a plain state     |
+/// | Rationale  | D12, D35, D36, D37, D39, D54, PLAN.md 3.3, 12                                |
 ///
 /// @req{CAT-BRIDGE-001} The machine is the formula its card writes: in double bit for bit against
 /// the reference summed in the card's order over the full table, in each direction, every channel
@@ -204,7 +204,7 @@ namespace detail {
 /// `Profile`'s design in that direction, each history line `Slack` frames longer than a row
 /// (SampleRateTap's 64 unless named).
 template <typename S, std::size_t Ch, typename Ratio, typename Profile = economy, std::size_t Slack = 64>
-class basic_bridge {
+class bridge {
     static_assert(Ch >= 1, "catenae: a bridge has at least one channel");
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
@@ -388,47 +388,16 @@ class basic_bridge {
     }
 };
 
-template <std::size_t Ch, typename Ratio, typename Profile = economy>
-using bridge = basic_bridge<float, Ch, Ratio, Profile>; ///< in float (D24)
-template <std::size_t Ch, typename Ratio, typename Profile = economy>
-using bridge_f64 = basic_bridge<double, Ch, Ratio, Profile>; ///< in double
-template <std::size_t Ch, typename Ratio, typename Profile = economy>
-using bridge_q15 = basic_bridge<q15, Ch, Ratio, Profile>; ///< in Q15
-template <std::size_t Ch, typename Ratio, typename Profile = economy>
-using bridge_q31 = basic_bridge<q31, Ch, Ratio, Profile>; ///< in Q31
-template <std::size_t Ch, typename Ratio, typename Profile = economy>
-using bridge_q4_27 = basic_bridge<q4_27, Ch, Ratio, Profile>; ///< in Q4.27
-
 /// @brief 44.1 to 48 kHz (and 88.2 to 96, 176.4 to 192): L/M = 160/147.
 template <typename S, std::size_t Ch, typename Profile = economy, std::size_t Slack = 64>
-using basic_bridge_to_48k = basic_bridge<S, Ch, ratio_t<160, 147>, Profile, Slack>;
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_48k = basic_bridge_to_48k<float, Ch, Profile>; ///< up, in float
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_48k_f64 = basic_bridge_to_48k<double, Ch, Profile>; ///< up, in double
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_48k_q15 = basic_bridge_to_48k<q15, Ch, Profile>; ///< up, in Q15
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_48k_q31 = basic_bridge_to_48k<q31, Ch, Profile>; ///< up, in Q31
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_48k_q4_27 = basic_bridge_to_48k<q4_27, Ch, Profile>; ///< up, in Q4.27
+using bridge_to_48k = bridge<S, Ch, ratio_t<160, 147>, Profile, Slack>;
 
 /// @brief 48 to 44.1 kHz (and 96 to 88.2, 192 to 176.4): L/M = 147/160.
 template <typename S, std::size_t Ch, typename Profile = economy, std::size_t Slack = 64>
-using basic_bridge_to_44k1 = basic_bridge<S, Ch, ratio_t<147, 160>, Profile, Slack>;
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_44k1 = basic_bridge_to_44k1<float, Ch, Profile>; ///< down, in float
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_44k1_f64 = basic_bridge_to_44k1<double, Ch, Profile>; ///< down, in double
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_44k1_q15 = basic_bridge_to_44k1<q15, Ch, Profile>; ///< down, in Q15
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_44k1_q31 = basic_bridge_to_44k1<q31, Ch, Profile>; ///< down, in Q31
-template <std::size_t Ch, typename Profile = economy>
-using bridge_to_44k1_q4_27 = basic_bridge_to_44k1<q4_27, Ch, Profile>; ///< down, in Q4.27
+using bridge_to_44k1 = bridge<S, Ch, ratio_t<147, 160>, Profile, Slack>;
 
 template <typename S, std::size_t Ch, typename Ratio, typename Profile, std::size_t Slack>
-struct is_stage<basic_bridge<S, Ch, Ratio, Profile, Slack>> : std::true_type {};
+struct is_stage<bridge<S, Ch, Ratio, Profile, Slack>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

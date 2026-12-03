@@ -4,8 +4,8 @@
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, true_peak_meter<...>>` |
-/// | Method     | BS.1770-4 Annex 2: 4x over-sampling by its order-48, 4-phase FIR, then the  |
+/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, true_peak_meter<S, ...>>` |
+/// | Method     | BS.1770-4 Annex 2: 4x over-sampling by its order-48, 4-phase FIR, then the   |
 /// |            | absolute value. The four rows of the Annex's table, each dotted with the     |
 /// |            | channel's last 12 frames oldest first, are the four interpolated points of   |
 /// |            | each frame; the same filter at every rate, 4x of it (the Annex's 48 kHz      |
@@ -35,7 +35,7 @@
 /// |            | -5.98, -6.31, -6.03 and +3.03 dB TP, and 20 to 23, as the battery makes them |
 /// |            | (401 taps at 4x, Kaiser beta 10), -0.03, +0.03, -0.14 and -0.18: each within |
 /// |            | +0.2/-0.4 of the table's -6.0, +3.0 and 0.0; a test pins them. A NaN in the  |
-/// |            | last 12 frames is its channel's result until the window has passed it       |
+/// |            | last 12 frames is its channel's result until the window has passed it        |
 /// | Cost       | per frame and channel 48 multiply-adds, four magnitudes and comparisons; per |
 /// |            | hop the window's `Window / Hop` hops compared per channel                    |
 /// | Contraction| floating sums pinned at contraction off; a header template, it compiles      |
@@ -119,7 +119,7 @@ namespace detail {
 /// @brief Each channel's largest interpolated magnitude over `Window` frames of a
 /// `port<S, Ch>`, every `Hop`, after BS.1770-4 Annex 2.
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-class basic_true_peak_meter {
+class true_peak_meter {
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
                   "catenae: a meter's window is a whole number of its hops");
     static_assert(Window <= std::size_t{1} << 31u, "catenae: a meter's window is at most 2^31 frames");
@@ -234,19 +234,8 @@ class basic_true_peak_meter {
     }
 };
 
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using true_peak_meter = basic_true_peak_meter<float, Ch, Hop, Window>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using true_peak_meter_f64 = basic_true_peak_meter<double, Ch, Hop, Window>; ///< in double
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using true_peak_meter_q15 = basic_true_peak_meter<q15, Ch, Hop, Window>; ///< in Q15
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using true_peak_meter_q31 = basic_true_peak_meter<q31, Ch, Hop, Window>; ///< in Q31
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using true_peak_meter_q4_27 = basic_true_peak_meter<q4_27, Ch, Hop, Window>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window>
-struct is_analyzer<basic_true_peak_meter<S, Ch, Hop, Window>> : std::true_type {};
+struct is_analyzer<true_peak_meter<S, Ch, Hop, Window>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

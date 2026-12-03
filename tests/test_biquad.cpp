@@ -85,14 +85,14 @@ namespace {
 
     // Verifies CAT-BIQUAD-001.
     TYPED_TEST(biquad_formats, EachChannelIsItsSectionsInOrder) {
-        constexpr std::size_t                         ch     = 3;
-        constexpr std::size_t                         frames = 500;
-        const auto                                    design = butterworth_at<TypeParam, 4>(0.1);
-        const catenae::basic_biquad<TypeParam, ch, 2> stage(design);
-        typename decltype(stage)::state               st{};
-        catenae::no_workspace                         ws{};
-        const std::vector<TypeParam>                  in = noise<TypeParam>(frames * ch, 5);
-        std::vector<TypeParam>                        out(in.size());
+        constexpr std::size_t                   ch     = 3;
+        constexpr std::size_t                   frames = 500;
+        const auto                              design = butterworth_at<TypeParam, 4>(0.1);
+        const catenae::biquad<TypeParam, ch, 2> stage(design);
+        typename decltype(stage)::state         st{};
+        catenae::no_workspace                   ws{};
+        const std::vector<TypeParam>            in = noise<TypeParam>(frames * ch, 5);
+        std::vector<TypeParam>                  out(in.size());
         ASSERT_EQ(stage.run(st, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(out)), frames);
         // Each channel through the per-frame kernel on a history of its own.
         for (std::size_t c = 0; c < ch; ++c) {
@@ -111,8 +111,8 @@ namespace {
             stage.run(again, ws, catenae::span<const TypeParam>(buffer), catenae::span<TypeParam>(buffer)));
         EXPECT_EQ(std::memcmp(buffer.data(), out.data(), out.size() * sizeof(TypeParam)), 0);
         // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
-        const catenae::basic_biquad<TypeParam, 2, 1> one(cookbook<TypeParam>(biquad_response::peaking, 0.05, 2.0, 6.0));
-        const catenae::basic_butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2));
+        const catenae::biquad<TypeParam, 2, 1>      one(cookbook<TypeParam>(biquad_response::peaking, 0.05, 2.0, 6.0));
+        const catenae::butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
@@ -123,22 +123,22 @@ namespace {
 
     // Verifies CAT-BIQUAD-002.
     TYPED_TEST(biquad_formats, ANewDesignAppliesToTheStateAsItStands) {
-        constexpr std::size_t               frames = 300;
-        const auto                          first  = cookbook<TypeParam>(biquad_response::lowpass, 0.05, 0.7);
-        const auto                          second = cookbook<TypeParam>(biquad_response::highpass, 0.2, 2.0);
-        catenae::basic_biquad<TypeParam, 2> stage(first);
-        typename catenae::basic_biquad<TypeParam, 2>::state st{};
-        catenae::no_workspace                               ws{};
-        const std::vector<TypeParam>                        in = noise<TypeParam>(frames * 2, 9);
-        std::vector<TypeParam>                              out(in.size());
+        constexpr std::size_t                         frames = 300;
+        const auto                                    first  = cookbook<TypeParam>(biquad_response::lowpass, 0.05, 0.7);
+        const auto                                    second = cookbook<TypeParam>(biquad_response::highpass, 0.2, 2.0);
+        catenae::biquad<TypeParam, 2>                 stage(first);
+        typename catenae::biquad<TypeParam, 2>::state st{};
+        catenae::no_workspace                         ws{};
+        const std::vector<TypeParam>                  in = noise<TypeParam>(frames * 2, 9);
+        std::vector<TypeParam>                        out(in.size());
         static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(in.data(), frames),
                                     catenae::span<TypeParam>(out.data(), frames)));
         auto held = st; // the history the new design inherits
         stage.set_design(second);
         static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(in.data() + frames, frames),
                                     catenae::span<TypeParam>(out.data() + frames, frames)));
-        const catenae::basic_biquad<TypeParam, 2> fresh(second);
-        std::vector<TypeParam>                    want(frames);
+        const catenae::biquad<TypeParam, 2> fresh(second);
+        std::vector<TypeParam>              want(frames);
         static_cast<void>(fresh.run(held, ws, catenae::span<const TypeParam>(in.data() + frames, frames),
                                     catenae::span<TypeParam>(want)));
         EXPECT_EQ(std::memcmp(want.data(), out.data() + frames, frames * sizeof(TypeParam)), 0);
@@ -147,9 +147,9 @@ namespace {
 
     // Verifies CAT-BIQUAD-003.
     TYPED_TEST(biquad_formats, ItReportsItsDesignsNumbers) {
-        const auto                                        d = butterworth_at<TypeParam, 4>(0.1);
-        const catenae::basic_butterworth<TypeParam, 2, 4> stage(d);
-        using traits = catenae::stage_traits<catenae::basic_butterworth<TypeParam, 2, 4>>;
+        const auto                                  d = butterworth_at<TypeParam, 4>(0.1);
+        const catenae::butterworth<TypeParam, 2, 4> stage(d);
+        using traits = catenae::stage_traits<catenae::butterworth<TypeParam, 2, 4>>;
         static_assert(!traits::has_exact_latency, "a recursion has no exact latency");
         static_assert(traits::rests_at_zero && traits::is_in_place && traits::is_frame_synchronous, "the contract");
         EXPECT_EQ(stage.latency().nominal, d.latency().nominal);
@@ -158,20 +158,20 @@ namespace {
         EXPECT_EQ(stage.practical_tail_frames(), d.practical_tail_frames());
         EXPECT_EQ(stage.flush_residue(), d.flush_residue());
         // Beside a gain in parallel it is aligned by its caller (D43), and a chain composes it.
-        using arms = catenae::parallel<catenae::basic_butterworth<TypeParam, 1, 4>, catenae::basic_gain<TypeParam, 1>,
+        using arms = catenae::parallel<catenae::butterworth<TypeParam, 1, 4>, catenae::gain<TypeParam, 1>,
                                        catenae::align::by_caller>;
         static_assert(catenae::stage_traits<arms>::opted_in, "a recursive arm, aligned by the caller");
-        const auto strip = catenae::chain(stage) | catenae::basic_gain<TypeParam, 2>{TypeParam(0.5), 0};
+        const auto strip = catenae::chain(stage) | catenae::gain<TypeParam, 2>{TypeParam(0.5), 0};
         EXPECT_EQ(strip.latency().nominal, d.latency().nominal);
     }
 
     // Verifies CAT-BIQUAD-004.
     TEST(biquad, AtAuditRunChecksTheFlushToZeroSetting) {
-        const catenae::biquad<1>  stage(cookbook<float>(biquad_response::lowpass, 0.1, 0.7));
-        catenae::biquad<1>::state st{};
-        catenae::no_workspace     ws{};
-        std::array<float, 8>      buffer{};
-        const auto                run = [&] {
+        const catenae::biquad<float, 1>  stage(cookbook<float>(biquad_response::lowpass, 0.1, 0.7));
+        catenae::biquad<float, 1>::state st{};
+        catenae::no_workspace            ws{};
+        std::array<float, 8>             buffer{};
+        const auto                       run = [&] {
             static_cast<void>(stage.run(st, ws, catenae::span<const float>(buffer), catenae::span<float>(buffer)));
         };
         run(); // the battery's setting is the build's
@@ -194,15 +194,15 @@ namespace {
 #else
         constexpr std::size_t frames = 48000;
 #endif
-        const std::vector<float>              in_f = noise<float>(frames, 21, 0.9);
-        const std::vector<double>             in_d(in_f.begin(), in_f.end());
-        const catenae::butterworth<1, 4>      f(butterworth_at<float, 4>(0.07));
-        const catenae::butterworth_f64<1, 4>  d(butterworth_at<double, 4>(0.07));
-        catenae::butterworth<1, 4>::state     sf{};
-        catenae::butterworth_f64<1, 4>::state sd{};
-        catenae::no_workspace                 ws{};
-        std::vector<float>                    out_f(frames);
-        std::vector<double>                   out_d(frames);
+        const std::vector<float>                  in_f = noise<float>(frames, 21, 0.9);
+        const std::vector<double>                 in_d(in_f.begin(), in_f.end());
+        const catenae::butterworth<float, 1, 4>   f(butterworth_at<float, 4>(0.07));
+        const catenae::butterworth<double, 1, 4>  d(butterworth_at<double, 4>(0.07));
+        catenae::butterworth<float, 1, 4>::state  sf{};
+        catenae::butterworth<double, 1, 4>::state sd{};
+        catenae::no_workspace                     ws{};
+        std::vector<float>                        out_f(frames);
+        std::vector<double>                       out_d(frames);
         static_cast<void>(f.run(sf, ws, catenae::span<const float>(in_f), catenae::span<float>(out_f)));
         static_cast<void>(d.run(sd, ws, catenae::span<const double>(in_d), catenae::span<double>(out_d)));
         double worst = 0.0;
@@ -215,9 +215,9 @@ namespace {
 
     template <std::size_t K>
     void residue_holds(const catenae::biquad_design<float, K>& design, const char* what) {
-        const catenae::basic_biquad<float, 1, K>           stage(design);
-        typename catenae::basic_biquad<float, 1, K>::state st{};
-        catenae::no_workspace                              ws{};
+        const catenae::biquad<float, 1, K>           stage(design);
+        typename catenae::biquad<float, 1, K>::state st{};
+        catenae::no_workspace                        ws{};
         // A full-scale square wave of period 64, then the tail of zeros.
         std::vector<float> in(4096);
         for (std::size_t n = 0; n < in.size(); ++n) {

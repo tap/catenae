@@ -27,8 +27,8 @@
 
 namespace catenae_probe {
 
-    using gain_t = catenae::gain_q31<2>;
-    using mix_t  = catenae::mix_q31<2, 2>;
+    using gain_t = catenae::gain<catenae::q31, 2>;
+    using mix_t  = catenae::mix<catenae::q31, 2, 2>;
 
     constexpr gain_t gain{100663296, 64}; // 0.75 in Q4.27
     constexpr mix_t  mid_side{{536870912, 536870912, 536870912, -536870912}, 64};

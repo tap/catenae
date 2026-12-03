@@ -67,7 +67,7 @@ namespace {
     // Verifies CAT-GAIN-005.
     TYPED_TEST(gain_mix_formats, AGainAtUnityIsItsInputBitForBit) {
         using raw    = catenae::storage_t<TypeParam>;
-        using gain_t = catenae::basic_gain<TypeParam, 2>;
+        using gain_t = catenae::gain<TypeParam, 2>;
         const gain_t     g{cd::k_gain_one, 64};
         std::vector<raw> in = catenae_test::input_for<gain_t>(1000, 3);
         in[0]               = std::numeric_limits<raw>::min();
@@ -80,7 +80,7 @@ namespace {
     // Verifies CAT-GAIN-005, CAT-GAIN-001.
     TYPED_TEST(gain_mix_formats, EveryGainSampleIsOneRoundingOfItsProduct) {
         using raw           = catenae::storage_t<TypeParam>;
-        using gain_t        = catenae::basic_gain<TypeParam, 2>;
+        using gain_t        = catenae::gain<TypeParam, 2>;
         std::vector<raw> in = catenae_test::input_for<gain_t>(600, 7);
         in[0]               = std::numeric_limits<raw>::min();
         in[1]               = std::numeric_limits<raw>::max();
@@ -109,7 +109,7 @@ namespace {
     // Verifies CAT-GAIN-005, CAT-GAIN-002.
     TYPED_TEST(gain_mix_formats, AGainRampIsTheFormulaInIntegersAndEndsOnItsGoal) {
         using raw                 = catenae::storage_t<TypeParam>;
-        using gain_t              = catenae::basic_gain<TypeParam, 1>;
+        using gain_t              = catenae::gain<TypeParam, 1>;
         constexpr std::uint32_t r = 37;
         const raw               x = static_cast<raw>(std::numeric_limits<raw>::max() / 3);
         for (const auto& [a, b] : std::array<std::array<std::int32_t, 2>, 3>{
@@ -136,7 +136,7 @@ namespace {
     // Verifies CAT-GAIN-003.
     TYPED_TEST(gain_mix_formats, AGainRampIsTheSameInAnyChunking) {
         using raw    = catenae::storage_t<TypeParam>;
-        using gain_t = catenae::basic_gain<TypeParam, 2>;
+        using gain_t = catenae::gain<TypeParam, 2>;
         gain_t                 g{q4_27(0.25), 500};
         const auto             in = catenae_test::input_for<gain_t>(2000, 11);
         typename gain_t::state whole{};
@@ -163,7 +163,7 @@ namespace {
 
     // Verifies CAT-GAIN-003.
     TYPED_TEST(gain_mix_formats, AGainPassesTheGenericHarness) {
-        const catenae::basic_gain<TypeParam, 2> g{q4_27(0.6), 40};
+        const catenae::gain<TypeParam, 2> g{q4_27(0.6), 40};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(g));
         EXPECT_TRUE(catenae_test::counts_are_exact(g));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(g, true));
@@ -186,7 +186,7 @@ namespace {
 
     /// A 3 x 2 matrix with every coefficient distinct, in the format's coefficients.
     template <typename S>
-    typename catenae::basic_mix<S, 3, 2>::matrix_type distinct_matrix() {
+    typename catenae::mix<S, 3, 2>::matrix_type distinct_matrix() {
         using traits = catenae::sample_traits<catenae::storage_t<S>>;
         return {traits::make_coeff(0.5),  traits::make_coeff(-0.25), traits::make_coeff(0.75),
                 traits::make_coeff(1.25), traits::make_coeff(-1.75), traits::make_coeff(0.01)};
@@ -195,7 +195,7 @@ namespace {
     // Verifies CAT-MIX-004, CAT-MIX-001.
     TYPED_TEST(gain_mix_formats, EachMixOutputIsItsRowsDotProductRoundedOnce) {
         using raw                           = catenae::storage_t<TypeParam>;
-        using mix_t                         = catenae::basic_mix<TypeParam, 3, 2>;
+        using mix_t                         = catenae::mix<TypeParam, 3, 2>;
         const typename mix_t::matrix_type m = distinct_matrix<TypeParam>();
         const mix_t                       mx{m, 16};
         std::vector<raw>                  in = catenae_test::input_for<mix_t>(800, 5);
@@ -217,7 +217,7 @@ namespace {
     // Verifies CAT-MIX-004, CAT-MIX-002.
     TYPED_TEST(gain_mix_formats, AMixRampIsTheFormulaInIntegersAndEndsOnItsGoal) {
         using raw                           = catenae::storage_t<TypeParam>;
-        using mix_t                         = catenae::basic_mix<TypeParam, 3, 2>;
+        using mix_t                         = catenae::mix<TypeParam, 3, 2>;
         using coeff                         = typename mix_t::coefficient_type;
         constexpr std::uint32_t           r = 23;
         const typename mix_t::matrix_type a = distinct_matrix<TypeParam>();
@@ -246,7 +246,7 @@ namespace {
 
     // Verifies CAT-MIX-002.
     TYPED_TEST(gain_mix_formats, AMixPassesTheGenericHarness) {
-        const catenae::basic_mix<TypeParam, 3, 2> mx{distinct_matrix<TypeParam>(), 40};
+        const catenae::mix<TypeParam, 3, 2> mx{distinct_matrix<TypeParam>(), 40};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(mx));
         EXPECT_TRUE(catenae_test::counts_are_exact(mx));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(mx, true));
@@ -255,14 +255,14 @@ namespace {
 
     // Verifies CAT-MIX-004.
     TEST(mix_fixed, ItsCoefficientsAreItsFirDatapaths) {
-        static_assert(std::is_same<catenae::mix_q15<2, 1>::coefficient_type, std::int16_t>::value, "Q1.14");
-        static_assert(std::is_same<catenae::mix_q31<2, 1>::coefficient_type, std::int32_t>::value, "Q1.30");
-        static_assert(std::is_same<catenae::mix_q4_27<2, 1>::coefficient_type, std::int32_t>::value, "Q1.30");
+        static_assert(std::is_same<catenae::mix<catenae::q15, 2, 1>::coefficient_type, std::int16_t>::value, "Q1.14");
+        static_assert(std::is_same<catenae::mix<catenae::q31, 2, 1>::coefficient_type, std::int32_t>::value, "Q1.30");
+        static_assert(std::is_same<catenae::mix<catenae::q4_27, 2, 1>::coefficient_type, std::int32_t>::value, "Q1.30");
         // A stereo pair to mono at one half each is their mean, rounded half up.
-        const catenae::mix_q31<2, 1>  half{{catenae::sample_traits<std::int32_t>::make_coeff(0.5),
-                                            catenae::sample_traits<std::int32_t>::make_coeff(0.5)},
-                                          0};
-        catenae::mix_q31<2, 1>::state st{};
+        const catenae::mix<catenae::q31, 2, 1>  half{{catenae::sample_traits<std::int32_t>::make_coeff(0.5),
+                                                      catenae::sample_traits<std::int32_t>::make_coeff(0.5)},
+                                                    0};
+        catenae::mix<catenae::q31, 2, 1>::state st{};
         half.reset(st);
         const std::vector<std::int32_t> out = run(half, st, std::vector<std::int32_t>{3, 4, -3, -4, 1000, 1001}, 1, 2);
         EXPECT_EQ(out, (std::vector<std::int32_t>{4, -3, 1001}));

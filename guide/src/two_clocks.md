@@ -99,7 +99,7 @@ zero, static, with no heap. One thread per side, as for every junction (AOU-001)
 ### Its own cost
 
 A handoff is a copy. The converter filters every frame. CI's Bench run 46501240530
-counted a stereo `async<2, 1024, 200, 64>` on the balanced bank, with pushes and pulls
+counted a stereo `async<float, 2, 1024, 200, 64>` on the balanced bank, with pushes and pulls
 of 64 (`scripts/icount.py`). On the Cortex-M33 a stereo float frame costs 849
 instructions, and the worst pull of 64 frames 55,103, which is 861 a frame. Q15 costs
 1.20 times float and Q31 2.08 times. On the soft-float M4, float costs 13.6 times Q15.

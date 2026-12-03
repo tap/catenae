@@ -81,8 +81,8 @@ namespace {
         const vectors::halfband_case* c = find(Phase, Down, profile, Divisor);
         ASSERT_NE(c, nullptr);
         using ratio                      = catenae::ratio_t<Down ? 1 : 2, Down ? 2 : 1>;
-        using d_stage                    = catenae::basic_iir_halfband<double, 1, ratio, Profile, Divisor, Phase>;
-        using f_stage                    = catenae::basic_iir_halfband<float, 1, ratio, Profile, Divisor, Phase>;
+        using d_stage                    = catenae::iir_halfband<double, 1, ratio, Profile, Divisor, Phase>;
+        using f_stage                    = catenae::iir_halfband<float, 1, ratio, Profile, Divisor, Phase>;
         const std::size_t         frames = Down ? sizeof vectors::input / sizeof vectors::input[0] : c->frames / 2;
         const std::vector<double> d      = run<d_stage, double>(vectors::input, frames);
         const std::vector<float>  f      = run<f_stage, float>(vectors::input, frames);
@@ -166,11 +166,11 @@ namespace {
         {
             const vectors::guard_case* c = find_guard(0, setting);
             ASSERT_NE(c, nullptr);
-            using d_stage = catenae::basic_guard_band<double, 1, Kind, Profile>;
+            using d_stage = catenae::guard_band<double, 1, Kind, Profile>;
             e[0] =
                 error_of_peak(run<d_stage, double>(vectors::guard_input, guard_frames), c->expected, guard_frames, 1.0);
             e[1] = error_of_peak(
-                run<catenae::basic_guard_band<float, 1, Kind, Profile>, float>(vectors::guard_input, guard_frames),
+                run<catenae::guard_band<float, 1, Kind, Profile>, float>(vectors::guard_input, guard_frames),
                 c->expected, guard_frames, 1.0);
             const catenae::stage_latency l = d_stage{}.latency();
             EXPECT_NEAR(static_cast<double>(l.nominal), c->gd_dc, 1e-5) << "setting " << setting;
@@ -180,10 +180,10 @@ namespace {
         {
             const vectors::guard_case* c = find_guard(1, setting);
             ASSERT_NE(c, nullptr);
-            e[2] = error_of_peak(run<catenae::basic_guard_band<double, 1, Kind, Profile, guard_phase::linear>, double>(
+            e[2] = error_of_peak(run<catenae::guard_band<double, 1, Kind, Profile, guard_phase::linear>, double>(
                                      vectors::guard_input, guard_frames),
                                  c->expected, guard_frames, 1.0);
-            e[3] = error_of_peak(run<catenae::basic_guard_band<float, 1, Kind, Profile, guard_phase::linear>, float>(
+            e[3] = error_of_peak(run<catenae::guard_band<float, 1, Kind, Profile, guard_phase::linear>, float>(
                                      vectors::guard_input, guard_frames),
                                  c->expected, guard_frames, 1.0);
         }
@@ -195,7 +195,7 @@ namespace {
                 v = v < -1.0 ? -1.0 : (v > 32767.0 / 32768.0 ? 32767.0 / 32768.0 : v);
             }
             e[4] = error_of_peak(
-                run<catenae::basic_guard_band<catenae::q15, 1, Kind, Profile, guard_phase::linear>, catenae::q15>(
+                run<catenae::guard_band<catenae::q15, 1, Kind, Profile, guard_phase::linear>, catenae::q15>(
                     vectors::guard_input, guard_frames),
                 clamped.data(), guard_frames, 32768.0);
         }

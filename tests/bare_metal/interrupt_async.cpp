@@ -14,7 +14,7 @@
 
 namespace {
 
-    using link_t = catenae::async<2, 256, 48, 16, catenae::async_fast>; // pulls of up to 24
+    using link_t = catenae::async<float, 2, 256, 48, 16, catenae::async_fast>; // pulls of up to 24
 
     constexpr std::uint32_t k_ticks = 400; // the interrupts the test waits for
 

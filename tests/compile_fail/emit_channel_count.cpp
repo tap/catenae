@@ -11,7 +11,7 @@ namespace cf {
 #else
     constexpr std::size_t k_channels = 2;
 #endif
-    using emit_t = catenae::emit<k_channels, catenae::tone<1>>;
+    using emit_t = catenae::emit<k_channels, catenae::tone<float, 1>>;
 } // namespace cf
 
 static_assert(catenae::stage_traits<cf::emit_t>::opted_in, "a stage");

@@ -39,8 +39,8 @@ namespace example {
     // ANCHOR: meters
     /// A result every 20 ms (960 frames, five to BS.1770-4's 100 ms step): loudness momentary,
     /// short-term and integrated, left and right weighed 1; true peak over the last second.
-    using loudness_t  = catenae::loudness_meter<2, 960, 5>;
-    using true_peak_t = catenae::true_peak_meter<2, 960, 48000>;
+    using loudness_t  = catenae::loudness_meter<float, 2, 960, 5>;
+    using true_peak_t = catenae::true_peak_meter<float, 2, 960, 48000>;
 
     /// Each meter a tap: the audio passes through both unchanged.
     inline constexpr auto programme_meters =

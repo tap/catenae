@@ -6,23 +6,23 @@
 /// |------------|--------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in and out                                                       |
 /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                               |
-/// | Configured | `Bits`, the word length the next quantization rounds to, is the type; a seed  |
-/// |            | (dither's own default unless given) is the configuration                      |
-/// | Noise      | per sample the difference of two independent uniform draws of [0, 1) LSB at   |
+/// | Configured | `Bits`, the word length the next quantization rounds to, is the type; a seed   |
+/// |            | (dither's own default unless given) is the configuration                       |
+/// | Noise      | per sample the difference of two independent uniform draws of [0, 1) LSB at    |
 /// |            | `Bits`, an LSB being 2^-(Bits - 1) of full scale (2^(F - Bits + 1) raw units in a |
 /// |            | fixed format with F fraction bits): triangular over (-1, 1) LSB, mean 0,       |
 /// |            | variance 1/6 LSB^2                                                             |
 /// | Adds only  | the rounding is the next stage's (`convert` or `pack`): one rounding point     |
 /// | Source     | xorshift32 (13, 17, 5; Marsaglia 2003), one generator per channel; channel c   |
-/// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                    |
+/// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                   |
 /// | State      | the generators; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
 /// | Workspace  | none                                                                           |
 /// | Latency    | exactly 0                                                                      |
 /// | Tail       | 0 frames                                                                       |
-/// | Formats    | float and double (`Bits` from 2 to 24), with the noise exact to 2^-24 LSB; q31  |
+/// | Formats    | float and double (`Bits` from 2 to 24), with the noise exact to 2^-24 LSB; q31 |
 /// |            | and Q4.27 (`Bits` from 2 to F), exact, the sum saturated at the format's limits |
 /// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
-/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia), |
+/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia),   |
 /// |            | which TPDF's two moments do not need                                           |
 /// | Method     | TPDF dither (Lipshitz, Wannamaker and Vanderkooy, "Quantization and Dither: A  |
 /// |            | Theoretical Survey", JAES 40(5), 1992); xorshift (Marsaglia, "Xorshift RNGs",  |
@@ -59,7 +59,7 @@ namespace detail {
 
 /// @brief TPDF noise of one LSB at `Bits` bits added to every sample of a `port<S, Ch>`.
 template <typename S, std::size_t Ch, int Bits>
-class basic_dither {
+class dither {
     using traits     = format_traits<S>;
     using value_type = storage_t<S>;
     static_assert(Bits >= 2 && (traits::is_fixed_point ? Bits <= traits::fraction_bits : Bits <= 24),
@@ -85,7 +85,7 @@ class basic_dither {
     using workspace = no_workspace; ///< nothing
 
     /// A dither whose noise starts from `seed`.
-    explicit constexpr basic_dither(std::uint32_t seed = k_default_seed) noexcept
+    explicit constexpr dither(std::uint32_t seed = k_default_seed) noexcept
         : m_seed(seed) {}
 
     /// The configured seed.
@@ -164,17 +164,8 @@ class basic_dither {
     std::uint32_t m_seed;
 };
 
-template <std::size_t Ch, int Bits>
-using dither = basic_dither<float, Ch, Bits>; ///< in float (D24)
-template <std::size_t Ch, int Bits>
-using dither_f64 = basic_dither<double, Ch, Bits>; ///< in double
-template <std::size_t Ch, int Bits>
-using dither_q31 = basic_dither<q31, Ch, Bits>; ///< in Q31
-template <std::size_t Ch, int Bits>
-using dither_q4_27 = basic_dither<q4_27, Ch, Bits>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, int Bits>
-struct is_stage<basic_dither<S, Ch, Bits>> : std::bool_constant<detail::k_dithers<S>> {};
+struct is_stage<dither<S, Ch, Bits>> : std::bool_constant<detail::k_dithers<S>> {};
 
 CATENAE_END_NAMESPACE
 

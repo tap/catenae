@@ -9,9 +9,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using section_t = catenae::planar_section<2, catenae::gain<1>>;
+    using section_t = catenae::planar_section<2, catenae::gain<float, 1>>;
 #else
-    using section_t = catenae::planar_section<2, catenae::gain<2>>;
+    using section_t = catenae::planar_section<2, catenae::gain<float, 2>>;
 #endif
     static_assert(catenae::stage_traits<section_t>::input_port::channels == 2, "two channels");
 } // namespace cf

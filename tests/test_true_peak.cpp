@@ -111,7 +111,7 @@ namespace {
     // Verifies CAT-TRUE-PEAK-001.
     TYPED_TEST(true_peak, PeakIsTheWindowsLargestInterpolatedMagnitude) {
         using format  = TypeParam;
-        using meter_t = catenae::basic_true_peak_meter<format, k_ch, k_hop, k_window>;
+        using meter_t = catenae::true_peak_meter<format, k_ch, k_hop, k_window>;
         static_assert(catenae::analyzer_traits<meter_t>::opted_in && meter_t::rests_at_zero,
                       "an analyzer at rest at zero");
         const auto    in       = analyzer_test::noise<format>((k_hop * 17 + 9) * k_ch, 7);
@@ -134,7 +134,7 @@ namespace {
     /// The largest reading of a one-channel signal, in dB TP, in S, `samples` of it.
     template <typename S>
     double reading_of(const std::vector<double>& samples) {
-        using meter_t = catenae::basic_true_peak_meter<S, 1, 64>;
+        using meter_t = catenae::true_peak_meter<S, 1, 64>;
         using value   = catenae::storage_t<S>;
         const meter_t               meter{};
         typename meter_t::state     st{};
@@ -285,7 +285,7 @@ namespace {
         using format = TypeParam;
         using value  = catenae::storage_t<format>;
         {
-            using meter_t = catenae::basic_true_peak_meter<format, 1, 12>;
+            using meter_t = catenae::true_peak_meter<format, 1, 12>;
             // Each phase's largest sum: the extremes of the format in the signs of its row.
             for (std::size_t k = 0; k < 4; ++k) {
                 std::vector<value> in(12);
@@ -319,7 +319,7 @@ namespace {
     // Verifies CAT-TRUE-PEAK-003.
     TYPED_TEST(true_peak, DbtpIsDecibelsOfFullScale) {
         using format  = TypeParam;
-        using meter_t = catenae::basic_true_peak_meter<format, 1, 8>;
+        using meter_t = catenae::true_peak_meter<format, 1, 8>;
         using peak    = typename meter_t::peak_type;
         if constexpr (catenae::format_traits<format>::is_fixed_point) {
             const peak full =
@@ -336,7 +336,7 @@ namespace {
 
     // Verifies CAT-TRUE-PEAK-002: a NaN is the channel's result while it is in the window.
     TEST(true_peak, NaNIsThePeakWhileInTheWindow) {
-        using meter_t = catenae::true_peak_meter<1, 8, 16>;
+        using meter_t = catenae::true_peak_meter<float, 1, 8, 16>;
         std::vector<float> in(64, 0.25f);
         in[10]         = std::numeric_limits<float>::quiet_NaN();
         const auto got = analyzer_test::results_of(meter_t{}, in, 8, 1);

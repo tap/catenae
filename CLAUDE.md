@@ -72,13 +72,13 @@ its own), and adds the pages on fixed point and on the FFT back ends with their 
 maintainer's choices): the first gives `rational`'s FIR stages the four profiles, types in
 `profile.h` over SampleRateTap's pins (`detail/rational_pins.h`, which the table generator
 searches again), each design `nyquist_at<Profile, Band, Divisor>` and the stages
-`basic_rational` and `up2` to `down8` over them, with the history's slack a template argument
+`rational` and `up2` to `down8` over them, with the history's slack a template argument
 (F14); they are checked against fingerprints of SampleRateTap's own stages
 (`tests/support/rational_fingerprints.h`, written by `tools/reference/srt_rational_fingerprints.cpp`,
 built out of tree) and against scipy (`tests/support/rational_vectors.h`, written by
 `tools/reference/make_rational_vectors.py`), in an image of their own on every leg
 (`catenae_tests_reference`), since with the battery they pass the M55's code and ITCM. The second
-gives `rational` its chains (`rational_chain.h`): `basic_rational_chain<S, Ch, Profile, Ratios...>`,
+gives `rational` its chains (`rational_chain.h`): `rational_chain<S, Ch, Profile, Ratios...>`,
 each stage at its design divisor, the 25 named chains as families and the eight by intent,
 checked against SampleRateTap's chains by fingerprint and its scipy legs, and the coverage
 matrix's 92 rows within a family, carried as data (`tests/support/rational_matrix_rows.h`, by
@@ -90,12 +90,12 @@ libm-free math, carried, and its committed rows), their cascades by 4, 8 and 16,
 band filter (`guard_band.h`), a Chebyshev II or a type II FIR chosen by the half-band it serves;
 checked against SampleRateTap's fingerprints (the generator's `iir`, `iir_chains` and `guard`
 modes) and its scipy legs (`tools/reference/make_iir_vectors.py`), in an image of their own,
-`catenae_tests_iir`. The fourth gives `bridge` (`bridge.h`): `basic_bridge<S, Ch, Ratio, Profile,
+`catenae_tests_iir`. The fourth gives `bridge` (`bridge.h`): `bridge<S, Ch, Ratio, Profile,
 Slack>` at 160/147 or 147/160 alone, `bridge_to_48k` and `bridge_to_44k1`, SampleRateTap's
 converter over a symmetry-halved table, its eight designs written by
 `tools/tablegen/bridge_tables.cpp` into `bridge_tables.h` (the profiles' numbers in
 `detail/bridge_pins.h`); and the chains across the families (`bridge_chain.h`,
-`basic_bridge_chain<S, Ch, Profile, Ratios...>`), each rational stage at SampleRateTap's coverage
+`bridge_chain<S, Ch, Profile, Ratios...>`), each rational stage at SampleRateTap's coverage
 divisor, 147/160 below the lower end; checked against SampleRateTap's fingerprints (the
 generator's `bridge` and `bridge_chains` modes), the coverage matrix's 90 rows through bridge
 (`tests/support/bridge_matrix_rows.h`) and its scipy leg (`tools/reference/make_bridge_vectors.py`),
@@ -115,8 +115,8 @@ writes into `src/async_bank_*.cpp`, and any other made by `make()`) and its frac
 (`detail/async_resampler.h`), checked against SampleRateTap through
 `tools/reference/srt_async_fingerprints.cpp` in the images `catenae_tests_async` and
 `catenae_tests_async_banks`. The second gives it its servo (`catenae/async_servo.h`, compiled in
-float in `src/async_servo.cpp`) and the junction itself (`catenae/async.h`: `basic_async` and
-`async`, `async_f64`, `async_q15`, `async_q31`, `async_q4_27`), its batteries (two clocks on one
+float in `src/async_servo.cpp`) and the junction itself (`catenae/async.h`: `async<S, Ch, ...>` in
+`float`, `double`, q15, q31 and Q4.27), its batteries (two clocks on one
 thread in `tests/test_async_sim.h`, the quality scenario in `tests/test_async_quality.h` against
 SampleRateTap's converter through `tools/reference/srt_async_quality.cpp`, real threads, and a
 timer interrupt on the bare-metal legs), and its ratchet scenarios and probe (`async`). The third gives
@@ -168,6 +168,11 @@ aggregates `gain_design<S>`, `mix_design<S, In, Out>`, `tone_design<S>`, `noise_
 `constexpr` `with_<member>()` for each member (`detail/with.h`, CAT-STAGE-015), so one is written
 by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is still an aggregate;
 `tests/test_designs.cpp` pins both. A new spec or aggregate design gets its setters with it.
+Then one more, the same day (D24 as it now reads). A stage is one template, its sample type the
+first template argument in every case and always written: `gain<float, 2>`, `gain<double, 2>`,
+`gain<q31, 2>`. There is no `basic_<name>` and no format alias (`gain<2>`, `gain_f64`, `gain_q31`
+are gone); the conversion is one commit, which `.git-blame-ignore-revs` lists. A new stage,
+generator, analyzer or junction is written the same way.
 
 ## How to work here
 
@@ -205,7 +210,8 @@ by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is st
   on); the library's own promises are checked at the *audit* level, a build option (D27).
 - Two threads meet only through a junction or a mailbox, one thread per side (D19, D44).
 - `float` is the default profile and accumulates in `float`; `double` is the golden model;
-  fixed point is a tag over raw integers (D24, D36, D29).
+  fixed point is a tag over raw integers. A stage is `<name><S, ...>`, the sample type first
+  and always written; no name stands for a format (D24, D36, D29).
 - Not header-only: templates whose compile-time numbers matter are headers, the rest is one
   static library (D4). FFT back ends are chosen per sample type at build time (D28).
 - Include guards, not `#pragma once`: `CATENAE_<PATH>_<FILE>_H` (D40). Tap naming and

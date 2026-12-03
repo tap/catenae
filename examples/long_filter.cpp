@@ -37,7 +37,7 @@ namespace {
     using direct_t = example::long_direct_t;
     CATENAE_CONSTINIT catenae::memory_of<direct_t> s_direct{};
 
-    using blocks_t = catenae::fft_fir<2, 255>;
+    using blocks_t = catenae::fft_fir<float, 2, 255>;
     CATENAE_CONSTINIT blocks_t::state s_blocks{};
     CATENAE_CONSTINIT blocks_t::workspace s_blocks_work{};
 

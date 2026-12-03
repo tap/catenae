@@ -10,7 +10,7 @@ namespace cf {
 #else
     constexpr std::size_t k_lag = 0;
 #endif
-    using meter_t = catenae::autocorrelation<1, k_lag, 64>;
+    using meter_t = catenae::autocorrelation<float, 1, k_lag, 64>;
 } // namespace cf
 
 static_assert(catenae::analyzer_traits<cf::meter_t>::opted_in, "an analyzer");

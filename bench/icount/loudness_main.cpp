@@ -51,12 +51,12 @@ namespace {
 #else
     using format = catenae::q31;
 #endif
-    using value_type      = catenae::storage_t<format>;
-    constexpr auto k_path = catenae::chain(catenae::tap<2, catenae::basic_true_peak_meter<format, 2, 960, 48000>>{});
+    using value_type               = catenae::storage_t<format>;
+    constexpr auto        k_path   = catenae::chain(catenae::tap<2, catenae::true_peak_meter<format, 2, 960, 48000>>{});
     constexpr std::size_t k_stages = 1;
 #elif CATENAE_LOUDNESS_KIND == 3
     using value_type      = std::int32_t;
-    using loudness_q31_t  = catenae::loudness_meter_q31<2, 960, 5>;
+    using loudness_q31_t  = catenae::loudness_meter<catenae::q31, 2, 960, 5>;
     constexpr auto k_path = catenae::chain(
         catenae::tap<2, loudness_q31_t>{loudness_q31_t::from_table(example::k_weighting_48k_q31, {1.0f, 1.0f})});
     constexpr std::size_t k_stages = 1;

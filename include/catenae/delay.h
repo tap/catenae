@@ -5,14 +5,14 @@
 /// |------------|-----------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in and out                                              |
 /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)   |
-/// | Configured | by `Frames`, a template argument: there is nothing else to configure |
+/// | Configured | by `Frames`, a template argument: there is nothing else to configure  |
 /// | State      | `Frames x Ch` values and a write index; at rest all zero (`rests_at_zero`) |
 /// | Workspace  | none                                                                  |
-/// | Latency    | exactly `Frames` frames, a constant of the type                      |
-/// | Tail       | `Frames` frames, exactly; no residue                                 |
-/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                  |
-/// | Limits     | `Frames` from 1 to 2^32 - 1                                          |
-/// | Method     | a circular line, one frame read and written per input frame          |
+/// | Latency    | exactly `Frames` frames, a constant of the type                       |
+/// | Tail       | `Frames` frames, exactly; no residue                                  |
+/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                   |
+/// | Limits     | `Frames` from 1 to 2^32 - 1                                           |
+/// | Method     | a circular line, one frame read and written per input frame           |
 /// | Rationale  | D22, D43, D47                                                         |
 ///
 /// @req{CAT-DELAY-001} Output frame n is input frame n - Frames, bit for bit in every format,
@@ -31,7 +31,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A `port<S, Ch>` delayed by exactly `Frames` frames.
 template <typename S, std::size_t Ch, std::size_t Frames>
-class basic_delay {
+class delay {
     static_assert(Frames >= 1 && Frames <= 0xFFFFFFFFu, "catenae: a delay is from 1 to 2^32 - 1 frames");
 
   public:
@@ -92,19 +92,8 @@ class basic_delay {
     float flush_residue() const noexcept { return 0.0f; }
 };
 
-template <std::size_t Ch, std::size_t Frames>
-using delay = basic_delay<float, Ch, Frames>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Frames>
-using delay_f64 = basic_delay<double, Ch, Frames>; ///< in double
-template <std::size_t Ch, std::size_t Frames>
-using delay_q15 = basic_delay<q15, Ch, Frames>; ///< in Q15
-template <std::size_t Ch, std::size_t Frames>
-using delay_q31 = basic_delay<q31, Ch, Frames>; ///< in Q31
-template <std::size_t Ch, std::size_t Frames>
-using delay_q4_27 = basic_delay<q4_27, Ch, Frames>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t Frames>
-struct is_stage<basic_delay<S, Ch, Frames>> : std::true_type {};
+struct is_stage<delay<S, Ch, Frames>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

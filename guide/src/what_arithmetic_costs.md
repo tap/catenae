@@ -83,10 +83,10 @@ without comment.
 
 catenae makes the arithmetic part of a stage's type, and names one format as the truth.
 
-Every stage is a template over its sample type, `basic_fir<S, ...>`. The plain name,
-`fir`, is the `float` one. `fir_f64`, `fir_q15`, `fir_q31` and `fir_q4_27` are the
-others. Nothing converts behind your back: a path changes format where it says
-`convert`, and nowhere else.
+Every stage is a template over its sample type, `fir<S, ...>`. The type is the first
+argument, and is always written: `fir<float, ...>`, `fir<double, ...>`, `fir<q15, ...>`,
+`fir<q31, ...>` or `fir<q4_27, ...>`. No name stands for a format. Nothing converts behind
+your back: a path changes format where it says `convert`, and nowhere else.
 
 ### The golden model
 

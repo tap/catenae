@@ -71,7 +71,7 @@ namespace {
 #endif
 
     using value = catenae::storage_t<format>;
-    using stage = catenae::basic_fir<format, 2, 63>;
+    using stage = catenae::fir<format, 2, 63>;
 
     constexpr stage   k_stage{k_design};
     CATENAE_CONSTINIT stage::state s_state{};

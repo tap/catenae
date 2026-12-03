@@ -1,42 +1,42 @@
 /// @file guard_band.h
-/// @brief `basic_guard_band`: the 1:1 guard band filter a chain runs at its lowest rate, after a
+/// @brief `guard_band`: the 1:1 guard band filter a chain runs at its lowest rate, after a
 /// decimator or before an interpolator, as an odd-order Chebyshev II or a type II FIR.
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out; 1:1, in place, input group 1 (frame-synchronous)  |
+/// | Ports      | `port<S, Ch>` in and out; 1:1, in place, input group 1 (frame-synchronous)   |
 /// | Purpose    | a half-band's transition band folds onto the guard band (p, 1/2) of the low  |
 /// |            | rate, its aliases strongest near Nyquist; this filter removes the band whole |
-/// | Order      | the Chebyshev II's, which sets both forms' stop edge: the lowest odd order    |
+/// | Order      | the Chebyshev II's, which sets both forms' stop edge: the lowest odd order   |
 /// |            | leaving every guard band alias at -A/2 behind the half-band `Kind` names:    |
-/// |            | super_economy 5 behind `nonlinear`, else 7; economy and balanced 7;         |
+/// |            | super_economy 5 behind `nonlinear`, else 7; economy and balanced 7;          |
 /// |            | transparent 7 behind `nonlinear`, else 11 (SampleRateTap's table)            |
 /// | Nonlinear  | `guard_phase::nonlinear`: the Chebyshev II, (n - 1) / 2 biquads and a first- |
-/// |            | order section (b2 = a2 = 0), each at unity DC gain, flat to the passband    |
+/// |            | order section (b2 = a2 = 0), each at unity DC gain, flat to the passband     |
 /// |            | within 0.01 dB and A down from its stop edge; run by the biquad kernels:     |
 /// |            | transposed direct form II in S floating, direct form I on Q2.29 / Q2.60      |
 /// |            | joints with Q2.30 rows in fixed point, five multiplies a section             |
-/// | Linear     | `guard_phase::linear`: the even-length symmetric FIR, flat within 0.01 dB   |
-/// |            | peak to peak and A down from the same stop edge; in Q15 at 70 dB DspTap's   |
-/// |            | Q15 rows, longer at super_economy and balanced; the sum resample's: the     |
-/// |            | traits' mac chain in double and fixed point, four partial sums in float     |
-/// | Taps       | in a fixed format the first half by row-sum-preserving quantization,        |
+/// | Linear     | `guard_phase::linear`: the even-length symmetric FIR, flat within 0.01 dB    |
+/// |            | peak to peak and A down from the same stop edge; in Q15 at 70 dB DspTap's    |
+/// |            | Q15 rows, longer at super_economy and balanced; the sum resample's: the      |
+/// |            | traits' mac chain in double and fixed point, four partial sums in float      |
+/// | Taps       | in a fixed format the first half by row-sum-preserving quantization,         |
 /// |            | mirrored: symmetric bit for bit, the zero at Nyquist kept                    |
-/// | State      | nonlinear: the cascade's per channel; linear: per channel a line of N - 1 + |
+/// | State      | nonlinear: the cascade's per channel; linear: per channel a line of N - 1 +  |
 /// |            | `Slack` + 1 frames and the fill past its first N - 1; rests at zero          |
-/// | Latency    | nonlinear: not exact, the group delay at DC and its largest stray over the  |
-/// |            | passband; linear: exactly (N - 1) / 2 frames                                  |
-/// | Tail       | nonlinear: SampleRateTap's window to an exactly zero state under flush-to-  |
+/// | Latency    | nonlinear: not exact, the group delay at DC and its largest stray over the   |
+/// |            | passband; linear: exactly (N - 1) / 2 frames                                 |
+/// | Tail       | nonlinear: SampleRateTap's window to an exactly zero state under flush-to-   |
 /// |            | zero, and 120 dB by recursive_tail.h's search; linear: N - 1, both           |
 /// | Residue    | floating Chebyshev II of order 7 or more: a zero-input cycle under flush-to- |
-/// |            | zero, within 16 times S's smallest normal; else none, and without flush-to- |
-/// |            | zero 32 of S's smallest subnormals                                            |
+/// |            | zero, within 16 times S's smallest normal; else none, and without flush-to-  |
+/// |            | zero 32 of S's smallest subnormals                                           |
 /// | Limits     | Q15's linear form at transparent runs the double rows' Q1.14 taps: -70.9 and |
-/// |            | -69.2 dB from the stop edge, format-limited (DspTap has no Q15 row there)   |
-/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)           |
+/// |            | -69.2 dB from the stop edge, format-limited (DspTap has no Q15 row there)    |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
 /// | Method     | SampleRateTap's rational/guard_band.h at 4496888 over DspTap's designs and   |
 /// |            | rows at 4b30a02 (NOTICE.md); the designs `iir_tables.h`'s                    |
-/// | Rationale  | D24, D29, D35, D37, D39, D47, D54, PLAN.md 3.3, 12                            |
+/// | Rationale  | D24, D29, D35, D37, D39, D47, D54, PLAN.md 3.3, 12                           |
 ///
 /// @req{CAT-GUARD-BAND-001} Each form is its card's, every channel alike, in place or not, and
 /// the same bits for any chunking and, in the linear form, any slack, in every format.
@@ -77,7 +77,7 @@ enum class guard_phase : std::uint8_t {
 /// The half-band a guard band filter serves, beside it in the chain: its aliases are that
 /// half-band's, so the order depends on it.
 enum class half_band_kind : std::uint8_t {
-    fir,         ///< the Nyquist half-band, `basic_rational` by 2
+    fir,         ///< the Nyquist half-band, `rational` by 2
     nonlinear,   ///< the recursive half-band, `iir_phase::nonlinear`
     near_linear, ///< the recursive half-band, `iir_phase::near_linear`
 };
@@ -192,7 +192,7 @@ namespace detail {
 } // namespace detail
 
 /// @brief The linear guard band filter's exact latency, (N - 1) / 2 frames: a base of
-/// `basic_guard_band`, empty for the Chebyshev II, which has none.
+/// `guard_band`, empty for the Chebyshev II, which has none.
 template <bool Linear, std::size_t Taps>
 struct guard_band_exact_latency {};
 template <std::size_t Taps>
@@ -205,7 +205,7 @@ struct guard_band_exact_latency<true, Taps> {
 /// by the half-band `Kind` it serves, in `Form`; `Slack`, the linear form's spare history.
 template <typename S, std::size_t Ch, half_band_kind Kind, typename Profile = economy,
           guard_phase Form = guard_phase::nonlinear, std::size_t Slack = 64>
-class basic_guard_band
+class guard_band
     : public guard_band_exact_latency<
           Form == guard_phase::linear,
           detail::guard_band_taps<typename detail::guard_band_design_of<
@@ -368,18 +368,7 @@ class basic_guard_band
 };
 
 template <typename S, std::size_t Ch, half_band_kind Kind, typename Profile, guard_phase Form, std::size_t Slack>
-struct is_stage<basic_guard_band<S, Ch, Kind, Profile, Form, Slack>> : std::true_type {};
-
-template <std::size_t Ch, half_band_kind Kind, typename Profile = economy, guard_phase Form = guard_phase::nonlinear>
-using guard_band = basic_guard_band<float, Ch, Kind, Profile, Form>; ///< in float (D24)
-template <std::size_t Ch, half_band_kind Kind, typename Profile = economy, guard_phase Form = guard_phase::nonlinear>
-using guard_band_f64 = basic_guard_band<double, Ch, Kind, Profile, Form>; ///< in double
-template <std::size_t Ch, half_band_kind Kind, typename Profile = economy, guard_phase Form = guard_phase::nonlinear>
-using guard_band_q15 = basic_guard_band<q15, Ch, Kind, Profile, Form>; ///< in Q15
-template <std::size_t Ch, half_band_kind Kind, typename Profile = economy, guard_phase Form = guard_phase::nonlinear>
-using guard_band_q31 = basic_guard_band<q31, Ch, Kind, Profile, Form>; ///< in Q31
-template <std::size_t Ch, half_band_kind Kind, typename Profile = economy, guard_phase Form = guard_phase::nonlinear>
-using guard_band_q4_27 = basic_guard_band<q4_27, Ch, Kind, Profile, Form>; ///< in Q4.27
+struct is_stage<guard_band<S, Ch, Kind, Profile, Form, Slack>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

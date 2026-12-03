@@ -4,20 +4,20 @@
 ///
 /// | Contract    |                                                                             |
 /// |-------------|-----------------------------------------------------------------------------|
-/// | A design    | `k_weighting_design<S>::make(rate)` returns a `biquad_design<S, 2>`: the     |
+/// | A design    | `k_weighting_design<S>::make(rate)` returns a `biquad_design<S, 2>`: the    |
 /// |             | spherical head's shelf, then the RLB high-pass, as `loudness_meter` runs them |
-/// |             | and as a `biquad<Ch, 2>` stage can                                           |
+/// |             | and as a `biquad<S, Ch, 2>` stage can                                       |
 /// | 48 kHz      | BS.1770-4 Tables 1 and 2, as published                                      |
-/// | Any rate    | each table's section is the bilinear transform of an analog section          |
-/// |             | (Vh s^2 + Vb s / Q + Vl) / (s^2 + s / Q + 1), s pre-warped at its f0. The     |
-/// |             | transform is inverted exactly from the coefficients: K^2 = (1 + a1 + a2) /    |
+/// | Any rate    | each table's section is the bilinear transform of an analog section         |
+/// |             | (Vh s^2 + Vb s / Q + Vl) / (s^2 + s / Q + 1), s pre-warped at its f0. The   |
+/// |             | transform is inverted exactly from the coefficients: K^2 = (1 + a1 + a2) /  |
 /// |             | (1 - a1 + a2), K / Q = 2 (1 - a2) / (1 - a1 + a2), Vl = (b0 + b1 + b2) / (1 + |
 /// |             | a1 + a2), Vh = (b0 - b1 + b2) / (1 - a1 + a2), Vb = (b0 - b2) / (1 - a2), f0 |
 /// |             | = 48000 atan(K) / pi; then made again at the rate, pre-warped at the same f0 |
 /// |             | (Oppenheim and Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2). The |
-/// |             | shelf is f0 1681.974 Hz, Q 0.70718, Vh 1.58486, Vb 1.25872, Vl 1; the        |
-/// |             | high-pass f0 38.13547 Hz, Q 0.50033, Vh 1.00499                              |
-/// | Agreement   | at 48 kHz the tables themselves. Elsewhere, the largest departure from the   |
+/// |             | shelf is f0 1681.974 Hz, Q 0.70718, Vh 1.58486, Vb 1.25872, Vl 1; the       |
+/// |             | high-pass f0 38.13547 Hz, Q 0.50033, Vh 1.00499                             |
+/// | Agreement   | at 48 kHz the tables themselves. Elsewhere, the largest departure from the  |
 /// |             | 48 kHz response from 20 Hz to 20 kHz (to 0.45 of the rate where that is     |
 /// |             | lower), in dB, near 2.7 kHz where the shelf turns: 0.287 at 8 kHz, 0.066 at |
 /// |             | 16, 0.031 at 22.05, 0.0104 at 32, 0.0016 at 44.1, 0.0063 at 96, 0.0078 at   |
@@ -26,11 +26,11 @@
 /// | Fixed point | `biquad_design`'s L-infinity rule, the high-pass carrying the shelf's +4 dB |
 /// |             | with a gain shift of 1 (the shelf's b1, -2.69 at 48 kHz, is past Q2.30): the |
 /// |             | response within 0.0012 dB at 44.1, 0.0015 at 48, 0.0057 at 96 kHz, at 20 Hz |
-/// | Rejects     | `status::invalid_argument`: a rate that is NaN, infinite or not above 0;     |
-/// |             | `status::out_of_range`: a rate at which the high-pass's f0 is below          |
+/// | Rejects     | `status::invalid_argument`: a rate that is NaN, infinite or not above 0;    |
+/// |             | `status::out_of_range`: a rate at which the high-pass's f0 is below         |
 /// |             | `min_frequency<S>` cycles per sample (above 381,354 Hz in float, q31 and    |
 /// |             | Q4.27, 3,813,547 in double, 38,135 in q15) or the shelf's f0 within it of   |
-/// |             | 1/2 (below 3,365 Hz in float), or whose coefficients in S are not stable   |
+/// |             | 1/2 (below 3,365 Hz in float), or whose coefficients in S are not stable    |
 /// | Numbers     | the biquad design's: latency the group delay at 997 Hz (BS.1770's reference |
 /// |             | frequency: -1.31 frames at 48 kHz, where the shelf's phase leads) and its   |
 /// |             | largest departure over the 1,025 points from 0 to 1/2 within 3 dB of the    |
@@ -41,9 +41,9 @@
 /// |             | is software, and 1.3 M on the M55; 2,240 B of stack static on the M33, 2,232 |
 /// |             | painted; in q31 (Bench run 46172876014) 49.5 M and 1.4 M, 2,304 B and 2,296. |
 /// |             | A target that cannot afford it takes a table, as examples/loudness.h does   |
-/// |             | in float and in q31                                                          |
+/// |             | in float and in q31                                                         |
 /// | Formats     | float, double, q15, q31 and Q4.27; q15 refuses 44.1 and 48 kHz, and its     |
-/// |             | loudness meter filters as q31 (`loudness_meter.h`)                           |
+/// |             | loudness meter filters as q31 (`loudness_meter.h`)                          |
 /// | Rationale   | D12, D24, D37, D47                                                          |
 ///
 /// @req{CAT-K-WEIGHTING-001} At 48 kHz `make()` gives BS.1770-4's Tables 1 and 2 within

@@ -42,13 +42,17 @@ public header.
 n frames writes exactly n L/M. A stage never declares it (D35); a chain carries its own,
 derived the same way from its composed `input_group`.
 
+**Name.** A stage is one template, and its sample type is the first template argument, always
+written: `gain<float, 2>`, `gain<double, 2>`, `gain<q31, 2>`. No argument has a default that
+stands for a format, and no name does (D24). What follows the sample type is the stage's own.
+
 **Parameters.** A stage's parameters are one value, its design, and every stage that has any
 reaches them the same way: `stage.set_design(stage.design().with_level(0.5f))`. What a
 designer makes is a design (`biquad_design<S, Sections>::make(spec)`, which can fail, off the
 audio path); what is only a few numbers is an aggregate of them (`gain_design<S>`,
 `mix_design<S, In, Out>`), and a stage of that kind keeps a short constructor beside the one
-that takes its design (`gain<2>{1.0f, 96}`). A spec, and a design that is an aggregate, has
-one `with_<member>()` for each member, which returns a copy with that member replaced, so a
+that takes its design (`gain<float, 2>{1.0f, 96}`). A spec, and a design that is an aggregate,
+has one `with_<member>()` for each member, which returns a copy with that member replaced, so a
 spec is written by name and stays a constant: `compressor_spec{}.with_threshold_db(-18.0)
 .with_ratio(4.0)`. Both are still aggregates, so a table of them is still written by position.
 

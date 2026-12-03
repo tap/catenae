@@ -8,16 +8,16 @@
 /// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place: every output reads every input |
 /// | Configured | a `mix_design<S, In, Out>`: the matrix, `Out` rows of `In` coefficients (row o |
 /// |            | makes output o), and a ramp length in frames; `set_design()` between calls   |
-/// | Held       | by value while the configuration fits its 512 bytes (8 x 8 in float is 256);  |
+/// | Held       | by value while the configuration fits its 512 bytes (8 x 8 in float is 256); |
 /// |            | a larger matrix by `table_view`, so the stage `holds_view` and a temporary   |
 /// |            | matrix does not convert (D54)                                                |
 /// | Sum        | output o is the sum over i ascending of m[o][i] x[i], in the format's own type |
-/// |            | (float in float, D36); in fixed point `sample_traits`' FIR datapath: q15's    |
+/// |            | (float in float, D36); in fixed point `sample_traits`' FIR datapath: q15's   |
 /// |            | Q1.14 coefficients and exact 64-bit sum, q31's and Q4.27's Q1.30 coefficients |
-/// |            | and products floored to 45 fraction bits, each rounded once, half up, and     |
+/// |            | and products floored to 45 fraction bits, each rounded once, half up, and    |
 /// |            | saturated                                                                    |
 /// | Ramp       | as `gain`'s, per coefficient: frame k of R applies goal - step x (R - k), step |
-/// |            | = (goal - start) / R, so frame R applies the goal exactly; R = 0 jumps; in    |
+/// |            | = (goal - start) / R, so frame R applies the goal exactly; R = 0 jumps; in   |
 /// |            | fixed point the step in 64 bits, truncated toward zero                       |
 /// | State      | the matrix applied now, the one it ramps to, the steps and the frames left;  |
 /// |            | at rest, the configured matrix with no ramp running (`reset`, not zero)      |
@@ -80,7 +80,7 @@ namespace detail {
 
 /// @brief What a mix is configured with: its matrix and how long a change of matrix takes.
 ///
-/// An aggregate, `{matrix, ramp_frames}`, and what `basic_mix<S, In, Out>::design()` returns
+/// An aggregate, `{matrix, ramp_frames}`, and what `mix<S, In, Out>::design()` returns
 /// and `set_design()` takes.
 template <typename S, std::size_t In, std::size_t Out>
 struct mix_design {
@@ -107,7 +107,7 @@ struct mix_design {
 
 /// @brief `Out` weighted sums of a `port<S, In>`'s channels, ramped when they change.
 template <typename S, std::size_t In, std::size_t Out>
-class basic_mix {
+class mix {
     static_assert(In >= 1 && Out >= 1, "catenae: a mix has at least one input and one output");
 
   public:
@@ -148,10 +148,10 @@ class basic_mix {
     using workspace = no_workspace; ///< nothing
 
     /// A mix through `matrix`, which ramps over `ramp_frames` frames when it is changed.
-    constexpr basic_mix(matrix_holder matrix, std::uint32_t ramp_frames) noexcept
+    constexpr mix(matrix_holder matrix, std::uint32_t ramp_frames) noexcept
         : m_design{matrix, ramp_frames} {}
     /// A mix through a design's matrix, at its ramp.
-    explicit constexpr basic_mix(const design_type& design) noexcept
+    explicit constexpr mix(const design_type& design) noexcept
         : m_design(design) {}
 
     /// The matrix and the ramp's length, as configured.
@@ -274,22 +274,11 @@ class basic_mix {
     design_type m_design;
 };
 
-template <std::size_t In, std::size_t Out>
-using mix = basic_mix<float, In, Out>; ///< in float (D24)
-template <std::size_t In, std::size_t Out>
-using mix_f64 = basic_mix<double, In, Out>; ///< in double
-template <std::size_t In, std::size_t Out>
-using mix_q15 = basic_mix<q15, In, Out>; ///< in Q15, Q1.14 coefficients
-template <std::size_t In, std::size_t Out>
-using mix_q31 = basic_mix<q31, In, Out>; ///< in Q31, Q1.30 coefficients
-template <std::size_t In, std::size_t Out>
-using mix_q4_27 = basic_mix<q4_27, In, Out>; ///< in Q4.27, Q1.30 coefficients
-
 template <typename S, std::size_t In, std::size_t Out>
-struct is_stage<basic_mix<S, In, Out>> : std::true_type {};
+struct is_stage<mix<S, In, Out>> : std::true_type {};
 /// A mix whose matrix is too large to hold by value views the caller's.
 template <typename S, std::size_t In, std::size_t Out>
-struct holds_view<basic_mix<S, In, Out>> : std::bool_constant<!basic_mix<S, In, Out>::holds_by_value> {};
+struct holds_view<mix<S, In, Out>> : std::bool_constant<!mix<S, In, Out>::holds_by_value> {};
 /// And so does its design.
 template <typename S, std::size_t In, std::size_t Out>
 struct holds_view<mix_design<S, In, Out>> : std::bool_constant<!mix_design<S, In, Out>::holds_by_value> {};

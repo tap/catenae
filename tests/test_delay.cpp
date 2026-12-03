@@ -21,7 +21,7 @@ namespace {
 
     // Verifies CAT-DELAY-001.
     TYPED_TEST(delay_formats, OutputIsTheInputFramesLater) {
-        using d_t        = catenae::basic_delay<TypeParam, 3, 7>;
+        using d_t        = catenae::delay<TypeParam, 3, 7>;
         using value_type = catenae::storage_t<TypeParam>;
         constexpr d_t           d{};
         const auto              in = catenae_test::input_for<d_t>(200, 9);
@@ -54,7 +54,7 @@ namespace {
 
     // Verifies CAT-DELAY-002.
     TEST(delay, LatencyAndTailAreItsFrames) {
-        using d_t = catenae::delay<2, 48>;
+        using d_t = catenae::delay<float, 2, 48>;
         static_assert(catenae::stage_traits<d_t>::has_exact_latency
                           && catenae::stage_traits<d_t>::exact_latency.up == 48
                           && catenae::stage_traits<d_t>::exact_latency.down == 1,

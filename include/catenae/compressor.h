@@ -13,19 +13,19 @@
 /// | Workspace  | none                                                                         |
 /// | Level      | per frame, the log of the largest magnitude of its channels, at least 2^-32  |
 /// |            | (-192.7 dB): one level, so every channel takes the same gain                 |
-/// | Gain       | the reduction r(x) of the gain computer (`compressor_design`'s card), then  |
-/// |            | the smooth decoupled peak detector: y1 = max(r, aR y1 + (1 - aR) r),        |
-/// |            | y = aA y + (1 - aA) y1, each value below 2^-64 nepers taken as 0; the frame |
+/// | Gain       | the reduction r(x) of the gain computer (`compressor_design`'s card), then   |
+/// |            | the smooth decoupled peak detector: y1 = max(r, aR y1 + (1 - aR) r),         |
+/// |            | y = aA y + (1 - aA) y1, each value below 2^-64 nepers taken as 0; the frame  |
 /// |            | times exp(M - y) (Giannoulis, Massberg and Reiss, JAES 60(6), 2012)          |
 /// | Arithmetic | in S, with the runtime's `log` and `exp` for S; the stage's own float sums   |
 /// |            | stay in float, and where the FPU has single precision only (M4F, M33)        |
 /// |            | newlib's `logf` and `expf` do too; where it has double (the M55) they take   |
-/// |            | the double path in hardware; no image links a software double               |
-/// | Latency    | exactly 0: the gain acts on the frame its level is taken from                 |
+/// |            | the double path in hardware; no image links a software double                |
+/// | Latency    | exactly 0: the gain acts on the frame its level is taken from                |
 /// | Tail       | 0 frames: silence in is silence out                                          |
 /// | Limits     | a NaN sample is passed through and not read as a level; an infinite one holds |
 /// |            | the gain at 0 until the stage is reset (PLAN.md 3.4: `sanitize` first)       |
-/// | Fixed point| q15, q31 and Q4.27 run the same equations in integers: the level is log2 of |
+/// | Fixed point| q15, q31 and Q4.27 run the same equations in integers: the level is log2 of  |
 /// |            | the largest magnitude in bits as Q8.24 against full scale (silence -32 bits), |
 /// |            | each one-pole y += (2^31 - alpha)(x - y) / 2^31 floored, toward less         |
 /// |            | reduction; the gain 2^(M - y) is exp2's Q4.27 (`detail/log_domain.h`), each  |
@@ -65,7 +65,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A feed-forward compressor over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch>
-class basic_compressor {
+class compressor {
     static_assert(Ch >= 1, "catenae: a compressor has at least one channel");
 
   public:
@@ -97,7 +97,7 @@ class basic_compressor {
     using workspace = no_workspace; ///< nothing
 
     /// A compressor running `design`.
-    explicit constexpr basic_compressor(const design_type& design) noexcept
+    explicit constexpr compressor(const design_type& design) noexcept
         : m_design(design) {}
 
     /// The design it runs.
@@ -158,19 +158,8 @@ class basic_compressor {
     design_type m_design;
 };
 
-template <std::size_t Ch>
-using compressor = basic_compressor<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using compressor_f64 = basic_compressor<double, Ch>; ///< in double
-template <std::size_t Ch>
-using compressor_q15 = basic_compressor<q15, Ch>; ///< in Q15
-template <std::size_t Ch>
-using compressor_q31 = basic_compressor<q31, Ch>; ///< in Q31
-template <std::size_t Ch>
-using compressor_q4_27 = basic_compressor<q4_27, Ch>; ///< in Q4.27
-
 template <typename S, std::size_t Ch>
-struct is_stage<basic_compressor<S, Ch>> : std::true_type {};
+struct is_stage<compressor<S, Ch>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

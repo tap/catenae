@@ -4,14 +4,14 @@
 /// | Contract   |                                                                             |
 /// |------------|-----------------------------------------------------------------------------|
 /// | Ports      | deinterleave: `port<S, Ch>` in, `port<S, Ch, layout::planar>` out; interleave: the reverse |
-/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ |
+/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ  |
 /// | Configured | by nothing: the template arguments are all there is                         |
 /// | State      | none (`rests_at_zero`)                                                      |
 /// | Workspace  | none                                                                        |
 /// | Latency    | exactly 0                                                                   |
 /// | Tail       | 0 frames                                                                    |
-/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                        |
-/// | Method     | interleaved value f x Ch + c is planar channel c's value f                 |
+/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                         |
+/// | Method     | interleaved value f x Ch + c is planar channel c's value f                  |
 /// | Rationale  | D5, D7, D42, D47                                                            |
 ///
 /// @req{CAT-LAYOUT-001} deinterleave writes interleaved value f x Ch + c as channel c's value
@@ -27,7 +27,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief Interleaved frames to Ch planes.
 template <typename S, std::size_t Ch>
-class basic_deinterleave {
+class deinterleave {
   public:
     using input_port  = port<S, Ch>;                    ///< interleaved
     using output_port = port<S, Ch, layout::planar>;    ///< planar
@@ -75,7 +75,7 @@ class basic_deinterleave {
 
 /// @brief Ch planes to interleaved frames.
 template <typename S, std::size_t Ch>
-class basic_interleave {
+class interleave {
   public:
     using input_port  = port<S, Ch, layout::planar>;    ///< planar
     using output_port = port<S, Ch>;                    ///< interleaved
@@ -121,31 +121,10 @@ class basic_interleave {
     float flush_residue() const noexcept { return 0.0f; }
 };
 
-template <std::size_t Ch>
-using deinterleave = basic_deinterleave<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using deinterleave_f64 = basic_deinterleave<double, Ch>; ///< in double
-template <std::size_t Ch>
-using deinterleave_q15 = basic_deinterleave<q15, Ch>; ///< in Q15
-template <std::size_t Ch>
-using deinterleave_q31 = basic_deinterleave<q31, Ch>; ///< in Q31
-template <std::size_t Ch>
-using deinterleave_q4_27 = basic_deinterleave<q4_27, Ch>; ///< in Q4.27
-template <std::size_t Ch>
-using interleave = basic_interleave<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using interleave_f64 = basic_interleave<double, Ch>; ///< in double
-template <std::size_t Ch>
-using interleave_q15 = basic_interleave<q15, Ch>; ///< in Q15
-template <std::size_t Ch>
-using interleave_q31 = basic_interleave<q31, Ch>; ///< in Q31
-template <std::size_t Ch>
-using interleave_q4_27 = basic_interleave<q4_27, Ch>; ///< in Q4.27
-
 template <typename S, std::size_t Ch>
-struct is_stage<basic_deinterleave<S, Ch>> : std::true_type {};
+struct is_stage<deinterleave<S, Ch>> : std::true_type {};
 template <typename S, std::size_t Ch>
-struct is_stage<basic_interleave<S, Ch>> : std::true_type {};
+struct is_stage<interleave<S, Ch>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

@@ -4,12 +4,12 @@
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, ppm_meter<...>>`      |
+/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, ppm_meter<S, ...>>`      |
 /// | Detector   | per channel and frame, y += attack (\|x\| - y) where \|x\| > y, else y x     |
 /// |            | release (Zolzer, "Digital Audio Signal Processing", 2008, ch. 7); a y below  |
 /// |            | S's smallest normal value is set to 0, so silence holds no subnormal. In     |
 /// |            | fixed point y += floor(attack (\|x\| - y) / 2^31), else y = floor(y release /  |
-/// |            | 2^31), \|x\| saturated, so a level always drains: Q0.31 numbers, y in Q0.31   |
+/// |            | 2^31), \|x\| saturated, so a level always drains: Q0.31 numbers, y in Q0.31  |
 /// |            | for q15 (widened) and q31, in Q4.27's own integers for Q4.27                 |
 /// | Configured | a `ppm_design<S>`: `ppm_design<S>::make(ebu_ppm(rate))` for the EBU's Type   |
 /// |            | IIb meter, or a caller's times; `set_design()` between calls                 |
@@ -67,7 +67,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A peak programme meter over a `port<S, Ch>`, a reading every `Hop` frames.
 template <typename S, std::size_t Ch, std::size_t Hop>
-class basic_ppm_meter {
+class ppm_meter {
     static_assert(Hop >= 1 && Hop <= std::size_t{1} << 31u, "catenae: a meter's hop is 1 to 2^31 frames");
 
   public:
@@ -90,7 +90,7 @@ class basic_ppm_meter {
     };
 
     /// A meter with `design`'s ballistics.
-    explicit constexpr basic_ppm_meter(const design_type& design) noexcept
+    explicit constexpr ppm_meter(const design_type& design) noexcept
         : m_design(design) {}
 
     /// The design.
@@ -185,19 +185,8 @@ class basic_ppm_meter {
     design_type m_design;
 };
 
-template <std::size_t Ch, std::size_t Hop>
-using ppm_meter = basic_ppm_meter<float, Ch, Hop>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Hop>
-using ppm_meter_f64 = basic_ppm_meter<double, Ch, Hop>; ///< in double
-template <std::size_t Ch, std::size_t Hop>
-using ppm_meter_q15 = basic_ppm_meter<q15, Ch, Hop>; ///< in Q15, its level in Q0.31
-template <std::size_t Ch, std::size_t Hop>
-using ppm_meter_q31 = basic_ppm_meter<q31, Ch, Hop>; ///< in Q31
-template <std::size_t Ch, std::size_t Hop>
-using ppm_meter_q4_27 = basic_ppm_meter<q4_27, Ch, Hop>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t Hop>
-struct is_analyzer<basic_ppm_meter<S, Ch, Hop>> : std::true_type {};
+struct is_analyzer<ppm_meter<S, Ch, Hop>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

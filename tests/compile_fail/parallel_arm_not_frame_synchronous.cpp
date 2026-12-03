@@ -12,5 +12,5 @@ using arm = catenae::steady<catenae_fixtures::block_stage<1, 4>>;
 #else
 using arm = catenae_fixtures::block_stage<1, 4>;
 #endif
-static_assert(catenae::parallel<arm, catenae::gain<1>, catenae::align::by_caller>::input_group == 1,
+static_assert(catenae::parallel<arm, catenae::gain<float, 1>, catenae::align::by_caller>::input_group == 1,
               "the type is formed");

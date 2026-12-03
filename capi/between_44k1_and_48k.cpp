@@ -24,16 +24,16 @@ namespace catenae_c_types {
     } // namespace bridging
 
     /// 44.1 kHz to 48 kHz, mono, at each profile.
-    struct to_48k_super_economy : bridging::one<catenae::bridge_to_48k<1, catenae::super_economy>> {};
-    struct to_48k_economy : bridging::one<catenae::bridge_to_48k<1, catenae::economy>> {};
-    struct to_48k_balanced : bridging::one<catenae::bridge_to_48k<1, catenae::balanced>> {};
-    struct to_48k_transparent : bridging::one<catenae::bridge_to_48k<1, catenae::transparent>> {};
+    struct to_48k_super_economy : bridging::one<catenae::bridge_to_48k<float, 1, catenae::super_economy>> {};
+    struct to_48k_economy : bridging::one<catenae::bridge_to_48k<float, 1, catenae::economy>> {};
+    struct to_48k_balanced : bridging::one<catenae::bridge_to_48k<float, 1, catenae::balanced>> {};
+    struct to_48k_transparent : bridging::one<catenae::bridge_to_48k<float, 1, catenae::transparent>> {};
     /// 48 kHz to 44.1 kHz, mono, at economy.
-    struct to_44k1_economy : bridging::one<catenae::bridge_to_44k1<1, catenae::economy>> {};
+    struct to_44k1_economy : bridging::one<catenae::bridge_to_44k1<float, 1, catenae::economy>> {};
     /// The way up at economy in double, Q15 and Q31.
-    struct to_48k_f64 : bridging::one<catenae::bridge_to_48k_f64<1>> {};
-    struct to_48k_q15 : bridging::one<catenae::bridge_to_48k_q15<1>> {};
-    struct to_48k_q31 : bridging::one<catenae::bridge_to_48k_q31<1>> {};
+    struct to_48k_f64 : bridging::one<catenae::bridge_to_48k<double, 1>> {};
+    struct to_48k_q15 : bridging::one<catenae::bridge_to_48k<catenae::q15, 1>> {};
+    struct to_48k_q31 : bridging::one<catenae::bridge_to_48k<catenae::q31, 1>> {};
 
     /// The example's chain across the families: 44.1 kHz to 96 kHz through bridge, stereo.
     struct across_to_96k {

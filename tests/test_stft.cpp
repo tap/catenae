@@ -88,7 +88,7 @@ namespace {
         constexpr std::size_t n  = 64;
         constexpr std::size_t hp = 16;
         constexpr std::size_t ch = 2;
-        using stage_t            = catenae::basic_stft<sample, n, hp, ch>;
+        using stage_t            = catenae::stft<sample, n, hp, ch>;
         static_assert(stage_t::rate_ratio == (catenae::ratio{1, hp}) && stage_t::input_group == hp, "a frame a hop");
         static_assert(stage_t::max_shortfall == (catenae::ratio{hp - 1, hp})
                           && stage_t::max_lead == (catenae::ratio{0, 1}),
@@ -149,7 +149,7 @@ namespace {
         constexpr std::size_t n  = 64;
         constexpr std::size_t hp = 16;
         constexpr std::size_t ch = 2;
-        using stage_t            = catenae::basic_istft<sample, n, hp, ch>;
+        using stage_t            = catenae::istft<sample, n, hp, ch>;
         static_assert(stage_t::rate_ratio == (catenae::ratio{hp, 1}) && stage_t::input_group == 1
                           && stage_t::output_quantum == hp,
                       "a hop of samples a frame");
@@ -174,7 +174,7 @@ namespace {
     /// The largest |y[m] - x[m - delay]| of a pair over noise, past its first frame of output.
     template <typename T, std::size_t N, std::size_t Hop>
     double reconstruction_error(const catenae::window_design<T, N>& w) {
-        const auto        pair  = catenae::basic_stft<T, N, Hop, 1>{w} | catenae::basic_istft<T, N, Hop, 1>{w};
+        const auto        pair  = catenae::stft<T, N, Hop, 1>{w} | catenae::istft<T, N, Hop, 1>{w};
         const std::size_t delay = N - Hop;
         const auto        in    = analyzer_test::noise<T>(Hop * 40, 17);
         const auto        out   = run_chunked(pair, in, 0, 0);
@@ -233,8 +233,8 @@ namespace {
         expect_reconstructs<sample, 512, 64>(bound);
         // 9.5's region without its gate: 1:1, in groups of the hop, N - Hop frames late; in
         // steady<> frame-synchronous, Hop - 1 frames later still.
-        constexpr auto pair = catenae::basic_stft<sample, 512, 128, 1>{catenae::window::hann}
-                              | catenae::basic_istft<sample, 512, 128, 1>{catenae::window::hann};
+        constexpr auto pair = catenae::stft<sample, 512, 128, 1>{catenae::window::hann}
+                              | catenae::istft<sample, 512, 128, 1>{catenae::window::hann};
         using pair_t = std::remove_cv_t<decltype(pair)>;
         static_assert(pair_t::rate_ratio == (catenae::ratio{1, 1}) && pair_t::input_group == 128
                           && !pair_t::is_frame_synchronous,
@@ -316,7 +316,7 @@ namespace {
         constexpr std::size_t n  = 64;
         constexpr std::size_t hp = 16;
         constexpr std::size_t ch = 2;
-        using stage_t            = catenae::basic_stft<S, n, hp, ch>;
+        using stage_t            = catenae::stft<S, n, hp, ch>;
         const stage_t stage{catenae::window::hann};
         const auto    in       = fixed_noise<catenae::storage_t<S>>(ch * (hp * 23 + 5), 3);
         const auto    expected = expected_fixed_frames<S, n, hp, ch>(in, stage.window());
@@ -339,10 +339,10 @@ namespace {
         // The forward's scratch is in the stage's workspace: on the own engines q15's, N/2
         // complex<int32_t>, while q31 transforms in place; on a back end what it names.
         using scratch15 = catenae::fft_plan<catenae::q15>::scratch_type;
-        static_assert(sizeof(catenae::stft_q15<512, 128, 1>::workspace)
+        static_assert(sizeof(catenae::stft<catenae::q15, 512, 128, 1>::workspace)
                           == catenae::fft_scratch_size<catenae::q15>(512) * sizeof(scratch15),
                       "");
-        static_assert(std::is_same<catenae::stft_q31<512, 128, 1>::workspace, catenae::no_workspace>::value
+        static_assert(std::is_same<catenae::stft<catenae::q31, 512, 128, 1>::workspace, catenae::no_workspace>::value
                           == (catenae::fft_scratch_size<catenae::q31>(512) == 0u),
                       "");
 #if CATENAE_TEST_OWN_FFT_Q15
@@ -352,11 +352,11 @@ namespace {
 
     // Verifies CAT-STFT-002, CAT-STFT-005: istft in q31 is bit for bit in any chunking.
     TEST(stft_fixed, Q31SamplesAreBitExactInAnyChunking) {
-        constexpr std::size_t                       n  = 64;
-        constexpr std::size_t                       hp = 16;
-        const catenae::istft_q31<n, hp, 2>          stage{catenae::window::hann};
-        std::vector<catenae::complex<std::int32_t>> in(2 * (n / 2 + 1) * 19);
-        const auto                                  raw = fixed_noise<std::int32_t>(2 * in.size(), 5);
+        constexpr std::size_t                        n  = 64;
+        constexpr std::size_t                        hp = 16;
+        const catenae::istft<catenae::q31, n, hp, 2> stage{catenae::window::hann};
+        std::vector<catenae::complex<std::int32_t>>  in(2 * (n / 2 + 1) * 19);
+        const auto                                   raw = fixed_noise<std::int32_t>(2 * in.size(), 5);
         std::memcpy(in.data(), raw.data(), raw.size() * sizeof(raw[0]));
         const auto whole = run_chunked(stage, in, 0, 0);
         for (const std::size_t largest : {std::size_t{1}, std::size_t{4}}) {
@@ -367,12 +367,13 @@ namespace {
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage, 200));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage, 200));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 200));
-        static_assert(catenae::istft_q31<512, 128, 1>::guard_bits == 2
-                          && catenae::istft_q31<512, 256, 1>::guard_bits == 1,
+        static_assert(catenae::istft<catenae::q31, 512, 128, 1>::guard_bits == 2
+                          && catenae::istft<catenae::q31, 512, 256, 1>::guard_bits == 1,
                       "log2(N / Hop) guard bits");
         // The floating state holds only its sums and divisors; q31's a shift for each divisor too.
-        static_assert(sizeof(catenae::istft<512, 128, 1>::state) == (512 + 128) * sizeof(float), "");
-        static_assert(sizeof(catenae::istft_q31<512, 128, 1>::state) == (512 + 128 + 128) * sizeof(std::int32_t), "");
+        static_assert(sizeof(catenae::istft<float, 512, 128, 1>::state) == (512 + 128) * sizeof(float), "");
+        static_assert(
+            sizeof(catenae::istft<catenae::q31, 512, 128, 1>::state) == (512 + 128 + 128) * sizeof(std::int32_t), "");
     }
 
     /// The rms of y[m] - x[m - delay] of a q31 pair over full-scale noise, in dBFS, past its first
@@ -384,7 +385,7 @@ namespace {
 
     template <std::size_t N, std::size_t Hop>
     fixed_floor q31_pair_floor(const catenae::window_design<catenae::q31, N>& w) {
-        const auto        pair  = catenae::stft_q31<N, Hop, 1>{w} | catenae::istft_q31<N, Hop, 1>{w};
+        const auto        pair = catenae::stft<catenae::q31, N, Hop, 1>{w} | catenae::istft<catenae::q31, N, Hop, 1>{w};
         const std::size_t delay = N - Hop;
         const auto        in    = fixed_noise<std::int32_t>(N * 8 + delay, 29);
         const auto        out   = run_chunked(pair, in, 0, 0);
@@ -463,7 +464,7 @@ namespace {
         const d                               w = d::from_table(catenae::table_view<std::int32_t, 9>(half));
         // Hop 8: phase 4 holds w[4] and w[12], both 32768 = 2^-16; the sum of squares 2^-31 is below
         // 2^(1 - 31).
-        const auto pair = catenae::stft_q31<16, 8, 1>{w} | catenae::istft_q31<16, 8, 1>{w};
+        const auto pair = catenae::stft<catenae::q31, 16, 8, 1>{w} | catenae::istft<catenae::q31, 16, 8, 1>{w};
         const auto in   = fixed_noise<std::int32_t>(16 * 20, 31);
         const auto out  = run_chunked(pair, in, 0, 0);
         for (std::size_t m = 8 + 8 + 4; m < out.size(); m += 8) { // phase 4, past the first frame

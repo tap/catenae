@@ -167,14 +167,14 @@ namespace {
     template <typename S, std::size_t K>
     double floor_db(const catenae::biquad_design<S, K>& d, double level, std::size_t frames) {
         using raw = catenae::storage_t<S>;
-        const catenae::basic_biquad<S, 1, K>           stage(d);
-        typename catenae::basic_biquad<S, 1, K>::state st{};
-        catenae::no_workspace                          ws;
-        model<K>                                       m(d);
-        catenae_test::signal                           noise(11);
-        const double                                   fs = full_scale<S>();
-        long double                                    e2 = 0;
-        std::size_t                                    n  = 0;
+        const catenae::biquad<S, 1, K>           stage(d);
+        typename catenae::biquad<S, 1, K>::state st{};
+        catenae::no_workspace                    ws;
+        model<K>                                 m(d);
+        catenae_test::signal                     noise(11);
+        const double                             fs = full_scale<S>();
+        long double                              e2 = 0;
+        std::size_t                              n  = 0;
         for (std::size_t i = 0; i < frames; ++i) {
             const auto x = static_cast<raw>(std::lround(level * static_cast<double>(noise.next<float>()) * fs));
             raw        y = 0;
@@ -301,7 +301,7 @@ namespace {
         const int              k         = 2; // any shift: the arithmetic is the same
         constexpr std::size_t  histories = cd::k_fixed_joints<4>;
         const std::size_t      frames    = 4000;
-        const std::vector<raw> in        = catenae_test::input_for<catenae::basic_biquad<TypeParam, ch, 4>>(frames, 5);
+        const std::vector<raw> in        = catenae_test::input_for<catenae::biquad<TypeParam, ch, 4>>(frames, 5);
         std::vector<raw>       want(in.size());
         std::vector<joint>     z(ch * histories);
         for (std::size_t f = 0; f < frames; ++f) {
@@ -372,14 +372,14 @@ namespace {
 
     // Verifies CAT-BIQUAD-006.
     TYPED_TEST(fixed_formats, TheStageRunsTheKernelInAnyChunkingAndInPlace) {
-        using raw                                            = catenae::storage_t<TypeParam>;
-        constexpr std::size_t                         ch     = 2;
-        const auto                                    design = butterworth_at<TypeParam, 4>(0.1);
-        const catenae::basic_biquad<TypeParam, ch, 2> stage(design);
-        typename decltype(stage)::state               st{};
-        catenae::no_workspace                         ws;
-        const std::size_t                             frames = 3000;
-        const std::vector<raw> in = catenae_test::input_for<catenae::basic_biquad<TypeParam, ch, 2>>(frames, 9);
+        using raw                                      = catenae::storage_t<TypeParam>;
+        constexpr std::size_t                   ch     = 2;
+        const auto                              design = butterworth_at<TypeParam, 4>(0.1);
+        const catenae::biquad<TypeParam, ch, 2> stage(design);
+        typename decltype(stage)::state         st{};
+        catenae::no_workspace                   ws;
+        const std::size_t                       frames = 3000;
+        const std::vector<raw> in = catenae_test::input_for<catenae::biquad<TypeParam, ch, 2>>(frames, 9);
         std::vector<raw>       out(in.size());
         ASSERT_EQ(stage.run(st, ws, catenae::span<const raw>(in), catenae::span<raw>(out)), frames);
         std::vector<typename cd::iir_ladder<raw>::joint> z(ch * cd::k_fixed_joints<2>);
@@ -394,9 +394,8 @@ namespace {
         std::vector<raw>                buffer = in;
         static_cast<void>(stage.run(again, ws, catenae::span<const raw>(buffer), catenae::span<raw>(buffer)));
         EXPECT_TRUE(catenae_test::bit_equal(buffer, out));
-        const catenae::basic_biquad<TypeParam, 2, 1> one(
-            cookbook<TypeParam>(biquad_response::high_shelf, 0.03, 0.7071, 6.0));
-        const catenae::basic_butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2));
+        const catenae::biquad<TypeParam, 2, 1> one(cookbook<TypeParam>(biquad_response::high_shelf, 0.03, 0.7071, 6.0));
+        const catenae::butterworth<TypeParam, 3, 8> eighth(butterworth_at<TypeParam, 8>(0.2));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(one));
         EXPECT_TRUE(catenae_test::counts_are_exact(one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(one, true));
@@ -411,14 +410,14 @@ namespace {
         const auto d27 = butterworth_at<catenae::q4_27, 8>(0.02);
         ASSERT_EQ(std::memcmp(d31.table().data(), d27.table().data(), sizeof(d31.table())), 0);
         EXPECT_EQ(d31.gain_shift(), d27.gain_shift());
-        const catenae::butterworth_q31<1, 8>   s31(d31);
-        const catenae::butterworth_q4_27<1, 8> s27(d27);
-        decltype(s31)::state                   a{};
-        decltype(s27)::state                   b{};
-        catenae::no_workspace                  ws;
-        const std::vector<std::int32_t>        in = catenae_test::input_for<catenae::butterworth_q31<1, 8>>(5000, 4);
-        std::vector<std::int32_t>              ya(in.size());
-        std::vector<std::int32_t>              yb(in.size());
+        const catenae::butterworth<catenae::q31, 1, 8>   s31(d31);
+        const catenae::butterworth<catenae::q4_27, 1, 8> s27(d27);
+        decltype(s31)::state                             a{};
+        decltype(s27)::state                             b{};
+        catenae::no_workspace                            ws;
+        const std::vector<std::int32_t> in = catenae_test::input_for<catenae::butterworth<catenae::q31, 1, 8>>(5000, 4);
+        std::vector<std::int32_t>       ya(in.size());
+        std::vector<std::int32_t>       yb(in.size());
         static_cast<void>(s31.run(a, ws, catenae::span<const std::int32_t>(in), catenae::span<std::int32_t>(ya)));
         static_cast<void>(s27.run(b, ws, catenae::span<const std::int32_t>(in), catenae::span<std::int32_t>(yb)));
         EXPECT_TRUE(catenae_test::bit_equal(ya, yb));
@@ -456,12 +455,12 @@ namespace {
     template <typename S, std::size_t K>
     std::pair<bool, bool> drains(const catenae::biquad_design<S, K>& design, std::uint32_t seed, bool square) {
         using raw = catenae::storage_t<S>;
-        const catenae::basic_biquad<S, 1, K>           stage(design);
-        typename catenae::basic_biquad<S, 1, K>::state st{};
-        catenae::no_workspace                          ws;
-        catenae_test::signal                           noise(seed);
-        const raw                                      top    = std::numeric_limits<raw>::max();
-        const std::size_t                              period = 2 + seed % 97;
+        const catenae::biquad<S, 1, K>           stage(design);
+        typename catenae::biquad<S, 1, K>::state st{};
+        catenae::no_workspace                    ws;
+        catenae_test::signal                     noise(seed);
+        const raw                                top    = std::numeric_limits<raw>::max();
+        const std::size_t                        period = 2 + seed % 97;
         for (std::size_t i = 0; i < 5000; ++i) {
             const raw x = square ? (i % period < period / 2 ? top : static_cast<raw>(-top))
                                  : static_cast<raw>(noise.next<raw>() / 2);
@@ -506,10 +505,10 @@ namespace {
         // A +11 dB peak of Q 40 at 0.03 in q31, from one of the battery's noise starts, holds a
         // zero-input limit cycle in its joints: at most 201 LSB of a Q2.60 joint, 61 bits below the
         // output's LSB, so its output is zero after the tail as every other design's.
-        const auto                    d = cookbook<catenae::q31>(biquad_response::peaking, 0.03, 40.0, 11.0);
-        const catenae::biquad_q31<1>  stage(d);
-        catenae::biquad_q31<1>::state st{};
-        catenae::no_workspace         ws;
+        const auto                              d = cookbook<catenae::q31>(biquad_response::peaking, 0.03, 40.0, 11.0);
+        const catenae::biquad<catenae::q31, 1>  stage(d);
+        catenae::biquad<catenae::q31, 1>::state st{};
+        catenae::no_workspace                   ws;
         // The start: 20,000 frames of half-scale noise from the scratch search's std::mt19937 of
         // seed 5, a generator the standard defines.
         std::mt19937 rng(5);
@@ -550,10 +549,10 @@ namespace {
         const raw             top   = std::numeric_limits<raw>::max();
         catenae::no_workspace ws;
         {
-            const auto                                     d = cookbook<S>(biquad_response::peaking, 0.05, 1.0, 12.0);
-            const catenae::basic_biquad<S, 1, 1>           stage(d);
-            typename catenae::basic_biquad<S, 1, 1>::state st{};
-            double                                         largest = 0.0;
+            const auto                               d = cookbook<S>(biquad_response::peaking, 0.05, 1.0, 12.0);
+            const catenae::biquad<S, 1, 1>           stage(d);
+            typename catenae::biquad<S, 1, 1>::state st{};
+            double                                   largest = 0.0;
             for (std::size_t i = 0; i < 4000; ++i) {
                 const auto x = static_cast<raw>(std::lround(
                     static_cast<double>(top) * std::sin(2.0 * 3.141592653589793 * 0.05 * static_cast<double>(i))));
@@ -579,10 +578,10 @@ namespace {
             l1 += std::fabs(v);
         }
         EXPECT_NEAR(static_cast<double>(l1), 4.17, 0.01);
-        const catenae::basic_biquad<S, 1, 1>           stage(d);
-        typename catenae::basic_biquad<S, 1, 1>::state st{};
-        model<1>                                       exact(d);
-        long double                                    want = 0;
+        const catenae::biquad<S, 1, 1>           stage(d);
+        typename catenae::biquad<S, 1, 1>::state st{};
+        model<1>                                 exact(d);
+        long double                              want = 0;
         for (std::size_t i = 0; i < n; ++i) {
             const raw x = h[n - 1 - i] < 0 ? static_cast<raw>(-top) : top; // matched to h, reversed
             raw       y = 0;

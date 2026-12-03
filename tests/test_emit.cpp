@@ -58,11 +58,11 @@ namespace {
 
     // Verifies CAT-EMIT-002.
     TEST(emit, DeducesItsChannelCountFromItsGenerator) {
-        constexpr auto e = catenae::emit{catenae::tone<2>{0.01, 0.5f}};
-        static_assert(std::is_same<std::remove_cv_t<decltype(e)>, catenae::emit<2, catenae::tone<2>>>::value,
+        constexpr auto e = catenae::emit{catenae::tone<float, 2>{0.01, 0.5f}};
+        static_assert(std::is_same<std::remove_cv_t<decltype(e)>, catenae::emit<2, catenae::tone<float, 2>>>::value,
                       "emit{generator} is emit<Ch, Generator>");
-        constexpr auto i = catenae::inject{catenae::noise_f64<3>{}};
-        static_assert(std::is_same<std::remove_cv_t<decltype(i)>, catenae::inject<3, catenae::noise_f64<3>>>::value,
+        constexpr auto i = catenae::inject{catenae::noise<double, 3>{}};
+        static_assert(std::is_same<std::remove_cv_t<decltype(i)>, catenae::inject<3, catenae::noise<double, 3>>>::value,
                       "inject{generator} is inject<Ch, Generator> at the default block");
         EXPECT_EQ(e.generator().amplitude(), 0.5f);
     }
@@ -71,14 +71,14 @@ namespace {
     TEST(emit, HeadsAChainRunInPlaceAndResetsAsItsGenerator) {
         // A tone at the head of a chain, then a gain: the chain is in place, so it runs over the
         // buffer it fills, and what the buffer held is never read.
-        constexpr auto strip = catenae::emit{catenae::tone<2>{0.01, 0.5f}} | catenae::gain<2>{0.5f, 0};
+        constexpr auto strip = catenae::emit{catenae::tone<float, 2>{0.01, 0.5f}} | catenae::gain<float, 2>{0.5f, 0};
         using strip_t        = std::remove_cv_t<decltype(strip)>;
         static_assert(strip_t::is_in_place && strip_t::is_frame_synchronous, "a generator's chain keeps both");
         auto memory = std::make_unique<catenae::memory_of<strip_t>>();
         strip.reset(memory->state);
         std::vector<float> buffer(2 * 256, 99.0f);
         EXPECT_EQ(strip.process(*memory, catenae::span<const float>(buffer), catenae::span<float>(buffer)), 256u);
-        const std::vector<float> tone = generator_test::run(catenae::tone<2>{0.01, 0.5f}, 256);
+        const std::vector<float> tone = generator_test::run(catenae::tone<float, 2>{0.01, 0.5f}, 256);
         for (std::size_t i = 0; i < buffer.size(); ++i) {
             ASSERT_EQ(buffer[i], tone[i] * 0.5f) << i;
         }

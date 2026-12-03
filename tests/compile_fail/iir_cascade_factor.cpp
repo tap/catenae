@@ -7,9 +7,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using chain = catenae::iir_down_by<2, 16>;
+    using chain = catenae::iir_down_by<float, 2, 16>;
 #else
-    using chain = catenae::iir_down_by<2, 32>;
+    using chain = catenae::iir_down_by<float, 2, 32>;
 #endif
     static_assert(catenae::stage_traits<chain>::opted_in, "a stage");
 } // namespace cf

@@ -6,11 +6,11 @@
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
 /// | Reads      | channels `A` and `B` of a `port<S, Ch>`; an analyzer, put in a chain by      |
-/// |            | `tap<Ch, cross_correlation<...>>`                                            |
+/// |            | `tap<Ch, cross_correlation<S, ...>>`                                         |
 /// | Results    | every `Hop` frames, over the last `Window` frames n: for each k from 0 to    |
 /// |            | `MaxLag`, r[k] = sum of a[n - k] b[n] (b later than a by k) and r[-k] = sum  |
 /// |            | of a[n] b[n - k]; and the energies, sums of a[n]^2 and of b[n]^2. A lagged   |
-/// |            | sample may precede the window; frames before reset count as silence         |
+/// |            | sample may precede the window; frames before reset count as silence          |
 /// | Sum        | as `rms_meter`'s: each hop in frame order, the hops oldest first, in the     |
 /// |            | format's own type; a fixed-point format in 64 bits, Q15 exactly, a 32-bit    |
 /// |            | format's products each rounded half up by s = floor(log2 Window) bits        |
@@ -68,7 +68,7 @@ struct cross_sums {
 /// -`MaxLag` to `MaxLag` over `Window` frames, every `Hop`.
 template <typename S, std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop,
           std::size_t Window = Hop>
-class basic_cross_correlation {
+class cross_correlation {
     static_assert(A < Ch && B < Ch && A != B, "catenae: a cross-correlation reads two channels of its port");
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
                   "catenae: a meter's window is a whole number of its hops");
@@ -181,20 +181,9 @@ class basic_cross_correlation {
     }
 };
 
-template <std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using cross_correlation = basic_cross_correlation<float, Ch, A, B, MaxLag, Hop, Window>; ///< in float
-template <std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using cross_correlation_f64 = basic_cross_correlation<double, Ch, A, B, MaxLag, Hop, Window>; ///< in double
-template <std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using cross_correlation_q15 = basic_cross_correlation<q15, Ch, A, B, MaxLag, Hop, Window>; ///< in Q15
-template <std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using cross_correlation_q31 = basic_cross_correlation<q31, Ch, A, B, MaxLag, Hop, Window>; ///< in Q31
-template <std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
-using cross_correlation_q4_27 = basic_cross_correlation<q4_27, Ch, A, B, MaxLag, Hop, Window>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop,
           std::size_t Window>
-struct is_analyzer<basic_cross_correlation<S, Ch, A, B, MaxLag, Hop, Window>> : std::true_type {};
+struct is_analyzer<cross_correlation<S, Ch, A, B, MaxLag, Hop, Window>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

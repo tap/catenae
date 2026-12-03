@@ -8,7 +8,7 @@
 /// | Configured | a `gain_design<S>`: a level and a ramp length in frames; `set_design()`   |
 /// |            | between calls                                                             |
 /// | Level      | in S for a floating format; in fixed point Q4.27 in an int32 (1.0 is 2^27, at |
-/// |            | most just under 16, +24.08 dB), whatever the sample's format               |
+/// |            | most just under 16, +24.08 dB), whatever the sample's format              |
 /// | State      | the level applied now, the one it ramps to, the step and the frames left  |
 /// | Rest       | at the configured level with no ramp running (`reset`, not zero)          |
 /// | Workspace  | none                                                                      |
@@ -19,16 +19,16 @@
 /// |            | a steady level runs in runs of 16 that the compiler may vectorise: where its  |
 /// |            | vector unit flushes subnormals and its scalar unit does not (the M55 under    |
 /// |            | QEMU at -O3), subnormal samples and NaN payloads can differ between builds    |
-/// |            | of one source, as they could before; the build's setting is AOU-008's         |
+/// |            | of one source, as they could before; the build's setting is AOU-008's     |
 /// | Buffers    | `in` and `out` are one buffer or do not overlap (AOU-007), which its loops    |
-/// |            | tell the compiler through `CATENAE_RESTRICT` (DEV-003); checked at audit      |
+/// |            | tell the compiler through `CATENAE_RESTRICT` (DEV-003); checked at audit  |
 /// | Method     | a linear ramp, each frame's level computed from the goal, not accumulated; |
 /// |            | in fixed point the step is (goal - start) / R in 64 bits, truncated toward  |
-/// |            | zero, so frame R is still the goal exactly, and each sample is a 64-bit     |
-/// |            | product rounded once, half up, by 27 bits and saturated, unity the input    |
-/// |            | bit for bit                                                                |
+/// |            | zero, so frame R is still the goal exactly, and each sample is a 64-bit   |
+/// |            | product rounded once, half up, by 27 bits and saturated, unity the input  |
+/// |            | bit for bit                                                               |
 /// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, and a fused multiply-add there can move a ramp's levels by an ULP     |
+/// |            | flags, and a fused multiply-add there can move a ramp's levels by an ULP  |
 /// | Rationale  | D24, D34, D47, D49, PLAN.md 9.1                                           |
 ///
 /// @req{CAT-GAIN-001} From reset every frame is multiplied by the configured level, every
@@ -74,7 +74,7 @@ namespace detail {
 
 /// @brief What a gain is configured with: its level and how long a change of level takes.
 ///
-/// An aggregate, `{level, ramp_frames}`, and what `basic_gain<S, Ch>::design()` returns and
+/// An aggregate, `{level, ramp_frames}`, and what `gain<S, Ch>::design()` returns and
 /// `set_design()` takes, whatever the channel count: a fader's value in a `mailbox`.
 template <typename S>
 struct gain_design {
@@ -96,7 +96,7 @@ struct gain_design {
 
 /// @brief A level applied to every channel of a `port<S, Ch>`, ramped when it changes.
 template <typename S, std::size_t Ch>
-class basic_gain {
+class gain {
   public:
     using input_port  = port<S, Ch>;                      ///< what it reads
     using output_port = port<S, Ch>;                      ///< what it writes
@@ -128,10 +128,10 @@ class basic_gain {
     using workspace = no_workspace; ///< nothing
 
     /// A gain at `level`, which ramps over `ramp_frames` frames when it is changed.
-    constexpr basic_gain(level_type level, std::uint32_t ramp_frames) noexcept
+    constexpr gain(level_type level, std::uint32_t ramp_frames) noexcept
         : m_design{level, ramp_frames} {}
     /// A gain at a design's level and ramp.
-    explicit constexpr basic_gain(const design_type& design) noexcept
+    explicit constexpr gain(const design_type& design) noexcept
         : m_design(design) {}
 
     /// The level and the ramp's length, as configured.
@@ -288,19 +288,8 @@ class basic_gain {
     design_type m_design;
 };
 
-template <std::size_t Ch>
-using gain = basic_gain<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using gain_f64 = basic_gain<double, Ch>; ///< in double
-template <std::size_t Ch>
-using gain_q15 = basic_gain<q15, Ch>; ///< in Q15, its level Q4.27
-template <std::size_t Ch>
-using gain_q31 = basic_gain<q31, Ch>; ///< in Q31, its level Q4.27
-template <std::size_t Ch>
-using gain_q4_27 = basic_gain<q4_27, Ch>; ///< in Q4.27, its level Q4.27
-
 template <typename S, std::size_t Ch>
-struct is_stage<basic_gain<S, Ch>> : std::true_type {};
+struct is_stage<gain<S, Ch>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

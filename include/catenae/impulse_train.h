@@ -4,18 +4,18 @@
 ///
 /// | Contract   |                                                                                |
 /// |------------|--------------------------------------------------------------------------------|
-/// | Port       | `port<S, Ch>` out, the same sample on every channel                           |
-/// | Signal     | the amplitude at frames 0, period, 2 period, ... from reset, 0 elsewhere; a   |
-/// |            | period of 0 is one impulse at frame 0 and silence after it, for good          |
-/// | Configured | an `impulse_train_design<S>`: the period in frames and the amplitude;         |
-/// |            | `set_design()` between calls, which takes effect at the next impulse: it      |
-/// |            | arrives when the old period put it, at the new amplitude, and the new period  |
-/// |            | is counted from it; a train whose single impulse has gone is silent until it |
-/// |            | is reset                                                                      |
-/// | State      | the frames until the next impulse; at rest at zero, an impulse due at once   |
-/// | Use        | a click through a chain reads its latency and its impulse response; a train   |
-/// |            | whose period is longer than the response reads them again every period       |
-/// | Formats    | float and double; a fixed format is reached through `convert`                 |
+/// | Port       | `port<S, Ch>` out, the same sample on every channel                            |
+/// | Signal     | the amplitude at frames 0, period, 2 period, ... from reset, 0 elsewhere; a    |
+/// |            | period of 0 is one impulse at frame 0 and silence after it, for good           |
+/// | Configured | an `impulse_train_design<S>`: the period in frames and the amplitude;          |
+/// |            | `set_design()` between calls, which takes effect at the next impulse: it       |
+/// |            | arrives when the old period put it, at the new amplitude, and the new period   |
+/// |            | is counted from it; a train whose single impulse has gone is silent until it   |
+/// |            | is reset                                                                       |
+/// | State      | the frames until the next impulse; at rest at zero, an impulse due at once     |
+/// | Use        | a click through a chain reads its latency and its impulse response; a train    |
+/// |            | whose period is longer than the response reads them again every period         |
+/// | Formats    | float and double; a fixed format is reached through `convert`                  |
 /// | Rationale  | D55                                                                            |
 ///
 /// @req{CAT-IMPULSE-001} From reset the amplitude is at frames 0, period, 2 period and so on,
@@ -45,7 +45,7 @@ CATENAE_BEGIN_NAMESPACE
 /// @brief What an impulse train is configured with: its period and its amplitude.
 ///
 /// An aggregate, `{period, amplitude}`, a single impulse of 1 unless given, and what
-/// `basic_impulse_train<S, Ch>::design()` returns and `set_design()` takes.
+/// `impulse_train<S, Ch>::design()` returns and `set_design()` takes.
 template <typename S>
 struct impulse_train_design {
     std::uint32_t period    = 0;    ///< frames from one impulse to the next; 0 for one only
@@ -64,7 +64,7 @@ struct impulse_train_design {
 
 /// @brief An impulse every `period` frames on every channel of a `port<S, Ch>`.
 template <typename S, std::size_t Ch>
-class basic_impulse_train {
+class impulse_train {
   public:
     using output_port = port<S, Ch>;             ///< what it writes
     using value_type  = S;                       ///< float or double
@@ -79,10 +79,10 @@ class basic_impulse_train {
     };
 
     /// An impulse of `amplitude` every `period` frames; a period of 0 is one impulse only.
-    explicit constexpr basic_impulse_train(std::uint32_t period = 0, S amplitude = S{1}) noexcept
+    explicit constexpr impulse_train(std::uint32_t period = 0, S amplitude = S{1}) noexcept
         : m_design{period, amplitude} {}
     /// A train of a design's period and amplitude.
-    explicit constexpr basic_impulse_train(const design_type& design) noexcept
+    explicit constexpr impulse_train(const design_type& design) noexcept
         : m_design(design) {}
 
     /// The period and the amplitude, as configured.
@@ -117,13 +117,8 @@ class basic_impulse_train {
     design_type m_design; ///< the period and the amplitude
 };
 
-template <std::size_t Ch>
-using impulse_train = basic_impulse_train<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using impulse_train_f64 = basic_impulse_train<double, Ch>; ///< in double
-
 template <typename S, std::size_t Ch>
-struct is_generator<basic_impulse_train<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
+struct is_generator<impulse_train<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
 CATENAE_END_NAMESPACE
 

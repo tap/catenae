@@ -87,8 +87,8 @@ audio passes through both unchanged.
 {{#include ../../examples/loudness.h:meters}}
 ```
 
-`true_peak_meter<2, 960, 48000>` has two channels, a hop of 960 frames and a window of
-48,000: a result every 20 ms, over the last second. `loudness_meter<2, 960, 5>` has the
+`true_peak_meter<float, 2, 960, 48000>` has two channels, a hop of 960 frames and a window of
+48,000: a result every 20 ms, over the last second. `loudness_meter<float, 2, 960, 5>` has the
 same hop, and five hops to the standard's step of 100 ms.
 
 The step would do as the hop. The example's is shorter because a window is read only

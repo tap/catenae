@@ -65,18 +65,21 @@ namespace {
 
     // Verifies CAT-TABLE-VIEW-003.
     TEST(table_view, HoldingAViewIsSaidAndComposed) {
-        static_assert(!holds_view<float>::value && !holds_view<catenae::gain<2>>::value, "false unless specialised");
+        static_assert(!holds_view<float>::value && !holds_view<catenae::gain<float, 2>>::value,
+                      "false unless specialised");
         static_assert(holds_view<view_t>::value && holds_view<table_gain<2>>::value, "a view, and its stage");
-        using strip_t = catenae::chain<catenae::gain<2>, table_gain<2>>;
+        using strip_t = catenae::chain<catenae::gain<float, 2>, table_gain<2>>;
         static_assert(holds_view<strip_t>::value, "a chain with such a stage");
-        static_assert(!holds_view<catenae::chain<catenae::gain<2>, catenae::gain<2>>>::value, "one without");
+        static_assert(!holds_view<catenae::chain<catenae::gain<float, 2>, catenae::gain<float, 2>>>::value,
+                      "one without");
         static_assert(holds_view<catenae::blocked_chain<32, table_gain<2>>>::value, "a blocked chain");
-        static_assert(holds_view<catenae::chain<catenae::gain<2>, strip_t>>::value, "a chain in a chain");
+        static_assert(holds_view<catenae::chain<catenae::gain<float, 2>, strip_t>>::value, "a chain in a chain");
         static_assert(holds_view<catenae::steady<table_gain<2>>>::value, "steady<>");
-        static_assert(holds_view<catenae::parallel<catenae::gain<2>, table_gain<2>>>::value, "parallel<>, either arm");
+        static_assert(holds_view<catenae::parallel<catenae::gain<float, 2>, table_gain<2>>>::value,
+                      "parallel<>, either arm");
         // The chain runs through the caller's table.
         static constexpr std::array<float, 2> levels = {0.5f, -2.0f};
-        const auto                            c = catenae::chain(catenae::gain<2>{1.0f, 0}) | table_gain<2>{levels};
+        const auto c = catenae::chain(catenae::gain<float, 2>{1.0f, 0}) | table_gain<2>{levels};
         static catenae::memory_of<std::remove_const_t<decltype(c)>> memory{};
         c.reset(memory.state);
         const std::array<float, 4> in = {1.0f, 1.0f, 3.0f, 0.25f};

@@ -105,8 +105,8 @@ namespace {
     constexpr std::array<catenae::complex<std::int32_t>, 257> k_q31_table = q31_spectrum();
     constexpr auto k_q31_design = catenae::fft_fir_design<catenae::q31, 255, 256>::from_table(
         catenae::table_view<catenae::complex<std::int32_t>, 257>(k_q31_table));
-    constexpr auto k_path =
-        catenae::chain(catenae::steady<catenae::fft_fir_q31<2, 255>>{catenae::fft_fir_q31<2, 255>{k_q31_design}});
+    constexpr auto k_path = catenae::chain(
+        catenae::steady<catenae::fft_fir<catenae::q31, 2, 255>>{catenae::fft_fir<catenae::q31, 2, 255>{k_q31_design}});
 #else
 #error "CATENAE_FFT_FIR_KIND: 0 the FFT FIR, 1 the direct form, 2 the spectrum's make() or 3 in Q31"
 #endif

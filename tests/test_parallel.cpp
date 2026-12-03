@@ -123,47 +123,48 @@ namespace {
 
     // Verifies CAT-PARALLEL-001.
     TEST(parallel, PortsAreTheArmsSideBySide) {
-        using p = parallel<sum_to_mono, catenae::delay<3, 4>, align::by_caller>;
+        using p = parallel<sum_to_mono, catenae::delay<float, 3, 4>, align::by_caller>;
         static_assert(std::is_same<p::input_port, port<float, 5>>::value, "two channels then three");
         static_assert(std::is_same<p::output_port, port<float, 4>>::value, "one channel then three");
         static_assert(!p::is_in_place, "an arm that changes its count");
-        static_assert(parallel<catenae::gain<2>, catenae::gain<1>>::is_in_place, "one port type, 1:1");
+        static_assert(parallel<catenae::gain<float, 2>, catenae::gain<float, 1>>::is_in_place, "one port type, 1:1");
 
         // Each arm reads its own channels and writes its own, bit for bit as it would alone.
-        constexpr auto split = chain(p{sum_to_mono{}, catenae::delay<3, 4>{}});
+        constexpr auto split = chain(p{sum_to_mono{}, catenae::delay<float, 3, 4>{}});
         const auto     in    = ramp_input(5 * 700, 0.01f);
         const auto     out   = run_in_calls(split, in, 37);
         const auto     a     = run_in_calls(chain(sum_to_mono{}), channels(in, 5, 0, 2), 700);
-        const auto     b     = run_in_calls(chain(catenae::delay<3, 4>{}), channels(in, 5, 2, 3), 700);
+        const auto     b     = run_in_calls(chain(catenae::delay<float, 3, 4>{}), channels(in, 5, 2, 3), 700);
         EXPECT_TRUE(catenae_test::bit_equal(channels(out, 4, 0, 1), a));
         EXPECT_TRUE(catenae_test::bit_equal(channels(out, 4, 1, 3), b));
     }
 
     // Verifies CAT-PARALLEL-002.
     TEST(parallel, ByTypeDelaysTheArmAhead) {
-        using p = parallel<catenae::delay<1, 5>, catenae::gain<2>>;
-        static_assert(std::is_same<decltype(parallel{catenae::delay<1, 5>{}, catenae::gain<2>{0.5f, 0}}), p>::value,
-                      "parallel{a, b} aligns by type");
+        using p = parallel<catenae::delay<float, 1, 5>, catenae::gain<float, 2>>;
+        static_assert(
+            std::is_same<decltype(parallel{catenae::delay<float, 1, 5>{}, catenae::gain<float, 2>{0.5f, 0}}), p>::value,
+            "parallel{a, b} aligns by type");
         static_assert(p::has_exact_latency && same_terms(p::exact_latency, ratio{5, 1}), "the larger, 5 frames");
-        const p pair{catenae::delay<1, 5>{}, catenae::gain<2>{0.5f, 0}};
+        const p pair{catenae::delay<float, 1, 5>{}, catenae::gain<float, 2>{0.5f, 0}};
         EXPECT_EQ(pair.latency().nominal, 5.0f);
         EXPECT_EQ(pair.latency().deviation, 0.0f);
 
         // The gain, 5 frames ahead of the delay, waits 5 frames: each channel is its arm, aligned.
         const auto in  = ramp_input(3 * 500, 0.02f);
         const auto out = run_in_calls(chain(pair), in, 64);
-        const auto a   = run_in_calls(chain(catenae::delay<1, 5>{}), channels(in, 3, 0, 1), 500);
-        const auto b   = run_in_calls(chain(catenae::gain<2>{0.5f, 0}), channels(in, 3, 1, 2), 500);
+        const auto a   = run_in_calls(chain(catenae::delay<float, 1, 5>{}), channels(in, 3, 0, 1), 500);
+        const auto b   = run_in_calls(chain(catenae::gain<float, 2>{0.5f, 0}), channels(in, 3, 1, 2), 500);
         EXPECT_TRUE(catenae_test::bit_equal(channels(out, 3, 0, 1), a));
         EXPECT_TRUE(catenae_test::bit_equal(channels(out, 3, 1, 2), delayed_by(b, 2, 5)));
 
         // Arms that are chains, and the other arm ahead.
-        constexpr auto slow = catenae::gain<1>{2.0f, 0} | catenae::delay<1, 9>{};
-        constexpr auto both = parallel{catenae::delay<1, 2>{}, slow};
+        constexpr auto slow = catenae::gain<float, 1>{2.0f, 0} | catenae::delay<float, 1, 9>{};
+        constexpr auto both = parallel{catenae::delay<float, 1, 2>{}, slow};
         static_assert(same_terms(decltype(both)::exact_latency, ratio{9, 1}), "the chain's 9");
         const auto in2 = ramp_input(2 * 300, 0.03f);
         const auto o2  = run_in_calls(chain(both), in2, 11);
-        const auto a2  = run_in_calls(chain(catenae::delay<1, 2>{}), channels(in2, 2, 0, 1), 300);
+        const auto a2  = run_in_calls(chain(catenae::delay<float, 1, 2>{}), channels(in2, 2, 0, 1), 300);
         const auto b2  = run_in_calls(chain(slow), channels(in2, 2, 1, 1), 300);
         EXPECT_TRUE(catenae_test::bit_equal(channels(o2, 2, 0, 1), delayed_by(a2, 1, 7)));
         EXPECT_TRUE(catenae_test::bit_equal(channels(o2, 2, 1, 1), b2));
@@ -171,17 +172,18 @@ namespace {
 
     // Verifies CAT-PARALLEL-003.
     TEST(parallel, ByCallerInsertsNoDelay) {
-        using p = parallel<catenae::delay<1, 5>, catenae::gain<1>, align::by_caller>;
+        using p = parallel<catenae::delay<float, 1, 5>, catenae::gain<float, 1>, align::by_caller>;
         static_assert(!p::has_exact_latency && same_terms(p::exact_latency, ratio{0, 1}), "not exact");
-        const p pair{catenae::delay<1, 5>{}, catenae::gain<1>{0.25f, 0}};
+        const p pair{catenae::delay<float, 1, 5>{}, catenae::gain<float, 1>{0.25f, 0}};
         EXPECT_EQ(pair.latency().nominal, 5.0f);
         EXPECT_EQ(pair.latency().deviation, 5.0f);
         const auto in  = ramp_input(2 * 400, 0.01f);
         const auto out = run_in_calls(chain(pair), in, 50);
-        EXPECT_TRUE(catenae_test::bit_equal(channels(out, 2, 0, 1),
-                                            run_in_calls(chain(catenae::delay<1, 5>{}), channels(in, 2, 0, 1), 400)));
         EXPECT_TRUE(catenae_test::bit_equal(
-            channels(out, 2, 1, 1), run_in_calls(chain(catenae::gain<1>{0.25f, 0}), channels(in, 2, 1, 1), 400)));
+            channels(out, 2, 0, 1), run_in_calls(chain(catenae::delay<float, 1, 5>{}), channels(in, 2, 0, 1), 400)));
+        EXPECT_TRUE(
+            catenae_test::bit_equal(channels(out, 2, 1, 1), run_in_calls(chain(catenae::gain<float, 1>{0.25f, 0}),
+                                                                         channels(in, 2, 1, 1), 400)));
 
         // Half-frame latencies, which by_type refuses, at a ratio of 2.
         using up = parallel<up2_toy<1>, up2_toy<2>, align::by_caller>;
@@ -197,8 +199,8 @@ namespace {
 
     // Verifies CAT-PARALLEL-004.
     TEST(parallel, CountsAndTails) {
-        using p = parallel<catenae::delay<1, 2>, catenae::delay<1, 9>>;
-        const p pair{catenae::delay<1, 2>{}, catenae::delay<1, 9>{}};
+        using p = parallel<catenae::delay<float, 1, 2>, catenae::delay<float, 1, 9>>;
+        const p pair{catenae::delay<float, 1, 2>{}, catenae::delay<float, 1, 9>{}};
         EXPECT_EQ(p::outputs_for(p::state{}, 10), 10u);
         EXPECT_EQ(pair.tail_frames(), 9u); // 2 + the 7 it waits, against 9
         EXPECT_EQ(pair.practical_tail_frames(), 9u);
@@ -211,8 +213,8 @@ namespace {
 
     // Verifies CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011 and CAT-STAGE-012 for parallel<>.
     TEST(parallel, PassesTheGenericTests) {
-        const parallel<catenae::delay<1, 3>, catenae::gain<2>> aligned{catenae::delay<1, 3>{},
-                                                                       catenae::gain<2>{0.5f, 0}};
+        const parallel<catenae::delay<float, 1, 3>, catenae::gain<float, 2>> aligned{catenae::delay<float, 1, 3>{},
+                                                                                     catenae::gain<float, 2>{0.5f, 0}};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(aligned));
         EXPECT_TRUE(catenae_test::counts_are_exact(aligned));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(aligned, true));
@@ -221,7 +223,7 @@ namespace {
         EXPECT_TRUE(catenae_test::counts_are_exact(doubled));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(doubled, true));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(doubled));
-        const auto inside = catenae::gain<3>{0.5f, 0} | aligned | catenae::gain<3>{2.0f, 0};
+        const auto inside = catenae::gain<float, 3>{0.5f, 0} | aligned | catenae::gain<float, 3>{2.0f, 0};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(inside));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(inside));
     }
@@ -229,11 +231,11 @@ namespace {
     // Verifies CAT-PARALLEL-001: planar ports, in and out.
     TEST(parallel, CarriesPlanarPorts) {
         // Interleaved in, planar out: each frame's values land in their channels.
-        using to_planar = parallel<catenae::deinterleave<2>, catenae::deinterleave<1>>;
+        using to_planar = parallel<catenae::deinterleave<float, 2>, catenae::deinterleave<float, 1>>;
         static_assert(std::is_same<to_planar::output_port, port<float, 3, catenae::layout::planar>>::value, "planar");
-        constexpr auto           apart = chain(to_planar{catenae::deinterleave<2>{}, catenae::deinterleave<1>{}});
-        auto                     m     = std::make_unique<catenae::memory_of<decltype(apart)>>();
-        const std::vector<float> in    = ramp_input(3 * 100, 0.01f);
+        constexpr auto apart = chain(to_planar{catenae::deinterleave<float, 2>{}, catenae::deinterleave<float, 1>{}});
+        auto           m     = std::make_unique<catenae::memory_of<decltype(apart)>>();
+        const std::vector<float>                  in = ramp_input(3 * 100, 0.01f);
         std::array<std::vector<float>, 3>         planes{};
         std::array<catenae::span<float>, 3>       out{};
         std::array<catenae::span<const float>, 3> back{};
@@ -250,7 +252,7 @@ namespace {
             }
         }
         // Planar in, interleaved out: the round trip is the input.
-        constexpr auto     together = chain(parallel{catenae::interleave<2>{}, catenae::interleave<1>{}});
+        constexpr auto     together = chain(parallel{catenae::interleave<float, 2>{}, catenae::interleave<float, 1>{}});
         auto               m2       = std::make_unique<catenae::memory_of<decltype(together)>>();
         std::vector<float> rejoined(3 * 100, 0.0f);
         together.reset(m2->state);

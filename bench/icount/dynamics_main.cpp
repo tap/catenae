@@ -5,9 +5,9 @@
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
-//   catenae_icount_compressor_f32   CATENAE_DYNAMICS_KIND=0: compressor<2>, the strip's design
-//   catenae_icount_expander_f32     1: expander<2>
-//   catenae_icount_limiter_f32      2: limiter<2, 48>
+//   catenae_icount_compressor_f32   CATENAE_DYNAMICS_KIND=0: compressor<float, 2>, the strip's design
+//   catenae_icount_expander_f32     1: expander<float, 2>
+//   catenae_icount_limiter_f32      2: limiter<float, 2, 48>
 //   catenae_icount_dynamics         3: the strip, the three in one chain
 //   catenae_icount_dynamics_q31     4: the strip in q31, from its tables
 //
@@ -41,11 +41,11 @@ namespace {
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
 #if CATENAE_DYNAMICS_KIND == 0
-    constexpr auto k_path = catenae::chain(catenae::compressor<2>{example::bus_design});
+    constexpr auto k_path = catenae::chain(catenae::compressor<float, 2>{example::bus_design});
 #elif CATENAE_DYNAMICS_KIND == 1
-    constexpr auto k_path = catenae::chain(catenae::expander<2>{example::gate_design});
+    constexpr auto k_path = catenae::chain(catenae::expander<float, 2>{example::gate_design});
 #elif CATENAE_DYNAMICS_KIND == 2
-    constexpr auto k_path = catenae::chain(catenae::limiter<2, 48>{example::ceiling_design});
+    constexpr auto k_path = catenae::chain(catenae::limiter<float, 2, 48>{example::ceiling_design});
 #elif CATENAE_DYNAMICS_KIND == 3
     constexpr auto k_path = example::dynamics_strip;
 #elif CATENAE_DYNAMICS_KIND == 4

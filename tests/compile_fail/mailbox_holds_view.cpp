@@ -9,9 +9,9 @@
 #include "catenae_fixtures/stages.h"
 
 #ifdef CATENAE_CF_CONTROL
-using posted_t = catenae::chain<catenae::gain<2>, catenae::gain<2>>;
+using posted_t = catenae::chain<catenae::gain<float, 2>, catenae::gain<float, 2>>;
 #else
-using posted_t = catenae::chain<catenae::gain<2>, catenae_fixtures::table_gain<2>>;
+using posted_t = catenae::chain<catenae::gain<float, 2>, catenae_fixtures::table_gain<2>>;
 #endif
 
 catenae::mailbox<posted_t>& levels() noexcept;

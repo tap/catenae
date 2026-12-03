@@ -41,7 +41,7 @@ namespace {
     // ANCHOR: unlinked
     // Each channel its own compressor, as a pair of mono stages in parallel: each cuts by its own
     // level, so a loud left channel is cut more than a quiet right one.
-    using unlinked_t = catenae::parallel<catenae::compressor<1>, catenae::compressor<1>>;
+    using unlinked_t = catenae::parallel<catenae::compressor<float, 1>, catenae::compressor<float, 1>>;
     // ANCHOR_END: unlinked
 
     // ANCHOR: fast
@@ -98,13 +98,14 @@ namespace {
 
     /// The balance between the channels after compression, dB: linked and unlinked.
     void balance(double& linked, double& unlinked) {
-        const std::vector<float>     in = tone(48000, 1.0, 0.25); // left 0 dBFS, right -12 dBFS
-        const catenae::compressor<2> both(example::bus_design);
-        const unlinked_t each{catenae::compressor<1>{example::bus_design}, catenae::compressor<1>{example::bus_design}};
-        const auto       a = run(both, in);
-        const auto       b = run(each, in);
-        linked             = db(peak(a, 0, 24000) / peak(a, 1, 24000));
-        unlinked           = db(peak(b, 0, 24000) / peak(b, 1, 24000));
+        const std::vector<float>            in = tone(48000, 1.0, 0.25); // left 0 dBFS, right -12 dBFS
+        const catenae::compressor<float, 2> both(example::bus_design);
+        const unlinked_t                    each{catenae::compressor<float, 1>{example::bus_design},
+                              catenae::compressor<float, 1>{example::bus_design}};
+        const auto                          a = run(both, in);
+        const auto                          b = run(each, in);
+        linked                                = db(peak(a, 0, 24000) / peak(a, 1, 24000));
+        unlinked                              = db(peak(b, 0, 24000) / peak(b, 1, 24000));
     }
 
     /// A burst at +6 dBFS after a quiet tone: how far above the ceiling the fast compressor lets
@@ -117,8 +118,8 @@ namespace {
         }
         const double ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
         const auto   fast    = catenae::compressor_design<float>::make(k_fast);
-        const auto   a       = run(catenae::compressor<2>(*fast), in);
-        const auto   b       = run(catenae::limiter<2, 48>(example::ceiling_design), in);
+        const auto   a       = run(catenae::compressor<float, 2>(*fast), in);
+        const auto   b       = run(catenae::limiter<float, 2, 48>(example::ceiling_design), in);
         fast_over            = db(std::fmax(peak(a, 0, 0), peak(a, 1, 0)) / ceiling);
         limited_peak         = std::fmax(peak(b, 0, 0), peak(b, 1, 0));
     }
@@ -133,7 +134,7 @@ namespace {
             x ^= x << 5;
             v = static_cast<float>(3.16e-4 * (static_cast<double>(x) / 2147483648.0 - 1.0)); // -70 dB
         }
-        const auto out   = run(catenae::expander<2>(example::gate_design), in);
+        const auto out   = run(catenae::expander<float, 2>(example::gate_design), in);
         double     e_in  = 0.0;
         double     e_out = 0.0;
         for (std::size_t i = in.size() / 2; i < in.size(); ++i) {

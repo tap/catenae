@@ -24,7 +24,7 @@ namespace {
     // A configuration whose parameters will change is a variable. It starts from a design that is
     // a table in ROM: no designer has run, and none need be linked.
     CATENAE_CONSTINIT auto s_strip =
-        catenae::chain(catenae::butterworth<2, 4>{example::lowpass_at_0_1}) | catenae::gain<2>{1.0f, 96};
+        catenae::chain(catenae::butterworth<float, 2, 4>{example::lowpass_at_0_1}) | catenae::gain<float, 2>{1.0f, 96};
     using strip_t = std::remove_cv_t<decltype(s_strip)>;
     CATENAE_CONSTINIT catenae::memory_of<strip_t> s_memory{};
 

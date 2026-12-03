@@ -8,13 +8,13 @@
 // 64 stereo frames a call, 1000 calls, from a reset state:
 //
 //   CATENAE_CONVERTER_KIND   scenario                        the stage
-//   0, 1, 2                  two_thirds_f32, _q15, _q31      rational<2, ratio_t<2, 3>>
-//   3, 4, 5                  up_by4_f32, _q15, _q31          up_by4<2>: up2, then up2 at twice the rate
-//   6, 7, 8                  iir_up2_f32, _q15, _q31         iir_up2<2>, nonlinear in phase
-//   9, 10, 11                iir_down2_f32, _q15, _q31       iir_down2<2>
-//   12, 13, 14               guard_band_f32, _q15, _q31      guard_band<2, half_band_kind::nonlinear>
-//   15, 16, 17               bridge_up_f32, _q15, _q31       bridge_to_48k<2>
-//   18, 19, 20               bridge_down_f32, _q15, _q31     bridge_to_44k1<2>
+//   0, 1, 2                  two_thirds_f32, _q15, _q31      rational<float, 2, ratio_t<2, 3>>
+//   3, 4, 5                  up_by4_f32, _q15, _q31          up_by4<float, 2>: up2, then up2 at twice the rate
+//   6, 7, 8                  iir_up2_f32, _q15, _q31         iir_up2<float, 2>, nonlinear in phase
+//   9, 10, 11                iir_down2_f32, _q15, _q31       iir_down2<float, 2>
+//   12, 13, 14               guard_band_f32, _q15, _q31      guard_band<float, 2, half_band_kind::nonlinear>
+//   15, 16, 17               bridge_up_f32, _q15, _q31       bridge_to_48k<float, 2>
+//   18, 19, 20               bridge_down_f32, _q15, _q31     bridge_to_44k1<float, 2>
 //   21, 22, 23, 24           callmax_two_thirds_f32, callmax_iir_down2_f32, callmax_bridge_up_f32,
 //                            callmax_bridge_down_f32: the float stage's worst single call (QEMU keys)
 //
@@ -51,47 +51,47 @@ namespace {
     using two_thirds = catenae::ratio_t<2, 3>;
 
 #if CATENAE_CONVERTER_KIND == 0 || CATENAE_CONVERTER_KIND == 21
-    using stage_t = catenae::rational<2, two_thirds>;
+    using stage_t = catenae::rational<float, 2, two_thirds>;
 #elif CATENAE_CONVERTER_KIND == 1
-    using stage_t = catenae::rational_q15<2, two_thirds>;
+    using stage_t = catenae::rational<catenae::q15, 2, two_thirds>;
 #elif CATENAE_CONVERTER_KIND == 2
-    using stage_t = catenae::rational_q31<2, two_thirds>;
+    using stage_t = catenae::rational<catenae::q31, 2, two_thirds>;
 #elif CATENAE_CONVERTER_KIND == 3
-    using stage_t = catenae::up_by4<2>;
+    using stage_t = catenae::up_by4<float, 2>;
 #elif CATENAE_CONVERTER_KIND == 4
-    using stage_t = catenae::up_by4_q15<2>;
+    using stage_t = catenae::up_by4<catenae::q15, 2>;
 #elif CATENAE_CONVERTER_KIND == 5
-    using stage_t = catenae::up_by4_q31<2>;
+    using stage_t = catenae::up_by4<catenae::q31, 2>;
 #elif CATENAE_CONVERTER_KIND == 6
-    using stage_t = catenae::iir_up2<2>;
+    using stage_t = catenae::iir_up2<float, 2>;
 #elif CATENAE_CONVERTER_KIND == 7
-    using stage_t = catenae::iir_up2_q15<2>;
+    using stage_t = catenae::iir_up2<catenae::q15, 2>;
 #elif CATENAE_CONVERTER_KIND == 8
-    using stage_t = catenae::iir_up2_q31<2>;
+    using stage_t = catenae::iir_up2<catenae::q31, 2>;
 #elif CATENAE_CONVERTER_KIND == 9 || CATENAE_CONVERTER_KIND == 22
-    using stage_t = catenae::iir_down2<2>;
+    using stage_t = catenae::iir_down2<float, 2>;
 #elif CATENAE_CONVERTER_KIND == 10
-    using stage_t = catenae::iir_down2_q15<2>;
+    using stage_t = catenae::iir_down2<catenae::q15, 2>;
 #elif CATENAE_CONVERTER_KIND == 11
-    using stage_t = catenae::iir_down2_q31<2>;
+    using stage_t = catenae::iir_down2<catenae::q31, 2>;
 #elif CATENAE_CONVERTER_KIND == 12
-    using stage_t = catenae::guard_band<2, catenae::half_band_kind::nonlinear>;
+    using stage_t = catenae::guard_band<float, 2, catenae::half_band_kind::nonlinear>;
 #elif CATENAE_CONVERTER_KIND == 13
-    using stage_t = catenae::guard_band_q15<2, catenae::half_band_kind::nonlinear>;
+    using stage_t = catenae::guard_band<catenae::q15, 2, catenae::half_band_kind::nonlinear>;
 #elif CATENAE_CONVERTER_KIND == 14
-    using stage_t = catenae::guard_band_q31<2, catenae::half_band_kind::nonlinear>;
+    using stage_t = catenae::guard_band<catenae::q31, 2, catenae::half_band_kind::nonlinear>;
 #elif CATENAE_CONVERTER_KIND == 15 || CATENAE_CONVERTER_KIND == 23
-    using stage_t = catenae::bridge_to_48k<2>;
+    using stage_t = catenae::bridge_to_48k<float, 2>;
 #elif CATENAE_CONVERTER_KIND == 16
-    using stage_t = catenae::bridge_to_48k_q15<2>;
+    using stage_t = catenae::bridge_to_48k<catenae::q15, 2>;
 #elif CATENAE_CONVERTER_KIND == 17
-    using stage_t = catenae::bridge_to_48k_q31<2>;
+    using stage_t = catenae::bridge_to_48k<catenae::q31, 2>;
 #elif CATENAE_CONVERTER_KIND == 18 || CATENAE_CONVERTER_KIND == 24
-    using stage_t = catenae::bridge_to_44k1<2>;
+    using stage_t = catenae::bridge_to_44k1<float, 2>;
 #elif CATENAE_CONVERTER_KIND == 19
-    using stage_t = catenae::bridge_to_44k1_q15<2>;
+    using stage_t = catenae::bridge_to_44k1<catenae::q15, 2>;
 #elif CATENAE_CONVERTER_KIND == 20
-    using stage_t = catenae::bridge_to_44k1_q31<2>;
+    using stage_t = catenae::bridge_to_44k1<catenae::q31, 2>;
 #else
 #error "CATENAE_CONVERTER_KIND: 0 to 20 seven converters in float, Q15 and Q31, 21 to 24 four worst calls"
 #endif

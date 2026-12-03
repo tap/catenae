@@ -5,9 +5,10 @@
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
 /// | Ports      | the stage's `port<S, Ch>`, in and out                                        |
-/// | Stage      | 1:1 and frame-synchronous, one port in and out, in a resample format          |
-/// | Factor     | 2: `up2<Ch>`, the stage, `down2<Ch>`; 4: `up2<Ch>`, `up2<Ch, economy, 2>`,  |
-/// |            | the stage, `down2<Ch, economy, 2>`, `down2<Ch>`: the inner pair at divisor 2 |
+/// | Stage      | 1:1 and frame-synchronous, one port in and out, in a resample format         |
+/// | Factor     | 2: `up2<S, Ch>`, the stage, `down2<S, Ch>`; 4: `up2<S, Ch>`,                 |
+/// |            | `up2<S, Ch, economy, 2>`, the stage, `down2<S, Ch, economy, 2>`,             |
+/// |            | `down2<S, Ch>`: the inner pair at divisor 2                                  |
 /// | Delay      | the fewest frames at an inner rate that make the latency whole, from the parts' |
 /// |            | exact latencies (the stage's taken as 0 when it has none): none at 2 times    |
 /// |            | around a stage whose latency is even, one frame at the doubled rate at 4 times |
@@ -75,10 +76,10 @@ namespace detail {
         static constexpr std::size_t k_ch = port_t::channels;
         static_assert(port_t::arrangement == layout::interleaved, "catenae: oversample is interleaved");
 
-        using up_outer   = basic_up2<s_t, k_ch, economy, 1>;
-        using up_inner   = basic_up2<s_t, k_ch, economy, 2>;
-        using down_inner = basic_down2<s_t, k_ch, economy, 2>;
-        using down_outer = basic_down2<s_t, k_ch, economy, 1>;
+        using up_outer   = up2<s_t, k_ch, economy, 1>;
+        using up_inner   = up2<s_t, k_ch, economy, 2>;
+        using down_inner = down2<s_t, k_ch, economy, 2>;
+        using down_outer = down2<s_t, k_ch, economy, 1>;
 
         /// Part P's exact latency in base-rate frames, P writing at `rate` times the base.
         template <typename P>
@@ -98,7 +99,7 @@ namespace detail {
                       "own latency is a fraction of an inner frame");
 
         /// The delay at an inner rate, when there is one.
-        using delay_t                    = basic_delay<s_t, k_ch, (k_delay.frames == 0 ? 1 : k_delay.frames)>;
+        using delay_t                    = delay<s_t, k_ch, (k_delay.frames == 0 ? 1 : k_delay.frames)>;
         static constexpr bool k_at_inner = k_delay.frames != 0 && k_delay.rate == Factor;
         static constexpr bool k_at_two   = k_delay.frames != 0 && k_delay.rate == 2 && Factor == 4;
 

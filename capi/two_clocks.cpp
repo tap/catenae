@@ -56,7 +56,7 @@ namespace catenae_c_types {
     /// The asynchronous converter on the balanced bank: `events` is its phase, underruns,
     /// overruns and resyncs, `estimate` its estimate in ppm and its smoothed backlog.
     struct converter {
-        using type = catenae::async<2, 1024, 128, 48>;
+        using type = catenae::async<float, 2, 1024, 128, 48>;
         static type shipped() noexcept { return type{}; }
         static void events(const type& c, const catenae::state_of<type>& st, std::uint32_t* out) noexcept {
             two_clocks::converter_events(c, st, out);
@@ -68,7 +68,7 @@ namespace catenae_c_types {
 
     /// The same converter in q15.
     struct converter_q15 {
-        using type = catenae::async_q15<2, 1024, 128, 48>;
+        using type = catenae::async<catenae::q15, 2, 1024, 128, 48>;
         static type shipped() noexcept { return type{}; }
         static void events(const type& c, const catenae::state_of<type>& st, std::uint32_t* out) noexcept {
             two_clocks::converter_events(c, st, out);

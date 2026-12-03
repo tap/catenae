@@ -33,10 +33,10 @@ namespace example {
 
     // ANCHOR: meters
     /// A result every 10 ms (480 frames); peak, RMS and correlation over the last 100 ms.
-    using peak_t        = catenae::peak_meter<2, 480, 4800>;
-    using rms_t         = catenae::rms_meter<2, 480, 4800>;
-    using ppm_t         = catenae::ppm_meter<2, 480>;
-    using correlation_t = catenae::cross_correlation<2, 0, 1, 16, 480, 4800>; // left with right, +-16 frames
+    using peak_t        = catenae::peak_meter<float, 2, 480, 4800>;
+    using rms_t         = catenae::rms_meter<float, 2, 480, 4800>;
+    using ppm_t         = catenae::ppm_meter<float, 2, 480>;
+    using correlation_t = catenae::cross_correlation<float, 2, 0, 1, 16, 480, 4800>; // left with right, +-16 frames
 
     /// Each meter a tap: the audio passes through the four unchanged.
     inline constexpr auto bus_meters = catenae::tap<2, peak_t>{} | catenae::tap<2, rms_t>{}

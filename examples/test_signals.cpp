@@ -18,8 +18,9 @@ namespace {
     // A stereo noise source: pink noise at the head of a chain, then a level that ramps. The
     // emit's input is only its clock, and every stage is in place, so the chain runs over the
     // buffer it fills.
-    CATENAE_CONSTINIT auto s_source = catenae::emit{catenae::pink_noise<2>{}} | catenae::gain<2>{1.0f, 96};
-    using source_t                  = std::remove_cv_t<decltype(s_source)>;
+    CATENAE_CONSTINIT auto s_source =
+        catenae::emit{catenae::pink_noise<float, 2>{}} | catenae::gain<float, 2>{1.0f, 96};
+    using source_t = std::remove_cv_t<decltype(s_source)>;
     CATENAE_CONSTINIT catenae::memory_of<source_t> s_source_memory{};
 
     // Off the audio path, once: the level and the crest factor are a design, which can fail.
@@ -42,14 +43,15 @@ namespace {
     // ANCHOR: pilot
     // A pilot tone under a programme: 1 kHz at 48 kHz, 60 dB below full scale, added to whatever
     // passes through.
-    constexpr auto with_pilot = catenae::gain<2>{0.5f, 0} | catenae::inject{catenae::tone<2>{1000.0 / 48000.0, 0.001f}};
-    using with_pilot_t        = std::remove_cv_t<decltype(with_pilot)>;
+    constexpr auto with_pilot =
+        catenae::gain<float, 2>{0.5f, 0} | catenae::inject{catenae::tone<float, 2>{1000.0 / 48000.0, 0.001f}};
+    using with_pilot_t = std::remove_cv_t<decltype(with_pilot)>;
     CATENAE_CONSTINIT catenae::memory_of<with_pilot_t> s_pilot_memory{};
     // ANCHOR_END: pilot
 
     // ANCHOR: click
     // A click through a chain reads its latency: one impulse, then the chain under test.
-    constexpr auto clicked = catenae::emit{catenae::impulse_train<2>{}} | catenae::delay<2, 32>{};
+    constexpr auto clicked = catenae::emit{catenae::impulse_train<float, 2>{}} | catenae::delay<float, 2, 32>{};
     using clicked_t        = std::remove_cv_t<decltype(clicked)>;
     static_assert(clicked_t::exact_latency.up == 32, "what the click should find");
     CATENAE_CONSTINIT catenae::memory_of<clicked_t> s_click_memory{};
@@ -59,7 +61,7 @@ namespace {
     // A full-scale tone onto a 16-bit path. The chain is not in place (float in, q15 out), so it
     // is given a block of floats as its clock; what they hold is never read.
     constexpr auto to_sixteen =
-        catenae::emit{catenae::tone<1>{1.0 / 64.0, 1.0f}} | catenae::convert<float, catenae::q15, 1>{};
+        catenae::emit{catenae::tone<float, 1>{1.0 / 64.0, 1.0f}} | catenae::convert<float, catenae::q15, 1>{};
     using to_sixteen_t = std::remove_cv_t<decltype(to_sixteen)>;
     CATENAE_CONSTINIT catenae::memory_of<to_sixteen_t> s_sixteen_memory{};
 

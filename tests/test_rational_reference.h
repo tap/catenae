@@ -79,7 +79,7 @@ namespace catenae_test {
         /// one call.
         template <typename S, typename Ratio, typename Profile>
         std::vector<catenae::storage_t<S>> run() {
-            using stage              = catenae::basic_rational<S, channels, Ratio, Profile>;
+            using stage              = catenae::rational<S, channels, Ratio, Profile>;
             using v                  = catenae::storage_t<S>;
             const std::vector<v>  in = input<v>();
             const stage           s{};

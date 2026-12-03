@@ -92,9 +92,9 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 ### A spectrum is a port
 
-`stft<512, 128, 1>` takes a port of samples and writes a `spectrum<float, 1, 257>`: one
-frame of 257 complex bins for every 128 samples. `istft` is the reverse. A stage between
-them reads and writes spectra, and is otherwise an ordinary stage. The gate is one,
+`stft<float, 512, 128, 1>` takes a port of samples and writes a `spectrum<float, 1, 257>`:
+one frame of 257 complex bins for every 128 samples. `istft` is the reverse. A stage
+between them reads and writes spectra, and is otherwise ordinary. The gate is one,
 written outside the library, as [Writing a stage](writing_a_stage.md) describes.
 
 ```cpp

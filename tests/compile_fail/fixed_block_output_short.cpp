@@ -8,7 +8,7 @@
 
 #include "catenae/gain.h"
 
-constexpr auto k_chain = catenae::chain(catenae::gain<2>{1.0f, 0});
+constexpr auto k_chain = catenae::chain(catenae::gain<float, 2>{1.0f, 0});
 
 #ifdef CATENAE_CF_CONTROL
 constexpr std::size_t k_out_frames = 64;

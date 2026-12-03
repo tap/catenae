@@ -4,7 +4,7 @@
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, rms_meter<...>>`      |
+/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, rms_meter<S, ...>>`      |
 /// | Results    | every `Hop` frames, each channel's sum of x^2 over the last `Window` frames, |
 /// |            | `Window` a whole number of hops; frames before reset count as silence        |
 /// | Sum        | each hop summed in frame order, then the window's hops oldest first, in the  |
@@ -54,7 +54,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief Each channel's sum of squares over `Window` frames of a `port<S, Ch>`, every `Hop`.
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-class basic_rms_meter {
+class rms_meter {
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
                   "catenae: a meter's window is a whole number of its hops");
     static_assert(Window <= std::size_t{1} << 31u, "catenae: a meter's window is at most 2^31 frames");
@@ -141,19 +141,8 @@ class basic_rms_meter {
     }
 };
 
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using rms_meter = basic_rms_meter<float, Ch, Hop, Window>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using rms_meter_f64 = basic_rms_meter<double, Ch, Hop, Window>; ///< in double
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using rms_meter_q15 = basic_rms_meter<q15, Ch, Hop, Window>; ///< in Q15
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using rms_meter_q31 = basic_rms_meter<q31, Ch, Hop, Window>; ///< in Q31
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using rms_meter_q4_27 = basic_rms_meter<q4_27, Ch, Hop, Window>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window>
-struct is_analyzer<basic_rms_meter<S, Ch, Hop, Window>> : std::true_type {};
+struct is_analyzer<rms_meter<S, Ch, Hop, Window>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

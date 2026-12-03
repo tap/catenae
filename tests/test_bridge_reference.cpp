@@ -29,7 +29,7 @@ namespace {
     /// and SampleRateTap's flush (taps() zeros).
     template <typename S, typename Ratio, typename Profile, std::size_t Slack = 64>
     std::vector<catenae::storage_t<S>> flushed() {
-        using stage              = catenae::basic_bridge<S, rr::channels, Ratio, Profile, Slack>;
+        using stage              = catenae::bridge<S, rr::channels, Ratio, Profile, Slack>;
         using v                  = catenae::storage_t<S>;
         const std::vector<v>  in = rr::input<v>(input_frames);
         const stage           s{};
@@ -90,7 +90,7 @@ namespace {
     /// The design's stored rows in double against SampleRateTap's phase table's, by fingerprint.
     template <typename Ratio, typename Profile>
     void rows_are_sample_rate_taps(std::size_t profile) {
-        using design       = typename catenae::basic_bridge<double, 1, Ratio, Profile>::design;
+        using design       = typename catenae::bridge<double, 1, Ratio, Profile>::design;
         const fp::row* pin = find(Ratio::up, Ratio::down, profile);
         ASSERT_NE(pin, nullptr);
         const std::vector<double> rows(design::rows.begin(), design::rows.end());

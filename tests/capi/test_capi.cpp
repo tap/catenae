@@ -269,7 +269,7 @@ namespace {
     TEST(capi, AJunctionEntryIsItsJunctionBitForBit) {
         // The converter of examples/two_clocks.cpp, pushed 48 frames and pulled 64 at two clocks
         // 200 ppm apart, through the C ABI and directly: the same frames, and its readers its report.
-        using converter_t = catenae::async<2, 1024, 128, 48>;
+        using converter_t = catenae::async<float, 2, 1024, 128, 48>;
         catenae_c_layout l{};
         catenae_c_converter_layout(&l);
         storage c(l.configuration_size, l.configuration_align);

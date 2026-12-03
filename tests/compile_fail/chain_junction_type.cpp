@@ -7,7 +7,7 @@
 #include "cf_junction.h"
 
 #ifdef CATENAE_CF_CONTROL
-static_assert(catenae::chain<catenae::gain<1>>::input_group == 1, "a chain of a stage");
+static_assert(catenae::chain<catenae::gain<float, 1>>::input_group == 1, "a chain of a stage");
 #else
-static_assert(catenae::chain<catenae::gain<1>, cf::junction>::input_group == 1, "a chain of a junction");
+static_assert(catenae::chain<catenae::gain<float, 1>, cf::junction>::input_group == 1, "a chain of a junction");
 #endif

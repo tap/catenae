@@ -28,7 +28,7 @@ namespace {
 
     // Verifies CAT-GAIN-001.
     TYPED_TEST(gain_formats, AtRestEveryFrameTimesTheLevel) {
-        using g_t = catenae::basic_gain<TypeParam, 3>;
+        using g_t = catenae::gain<TypeParam, 3>;
         constexpr g_t           g{static_cast<TypeParam>(0.25), 16};
         typename g_t::state     st;
         typename g_t::workspace ws{};
@@ -50,7 +50,7 @@ namespace {
     // by one loop when the buffers are one and by another when they are apart: every length up
     // to three runs, both ways, and nothing written past the frames given.
     TYPED_TEST(gain_formats, EveryLengthIsExactInPlaceAndApart) {
-        using g_t = catenae::basic_gain<TypeParam, 3>;
+        using g_t = catenae::gain<TypeParam, 3>;
         constexpr g_t           g{static_cast<TypeParam>(0.75), 0};
         typename g_t::workspace ws{};
         const TypeParam         untouched = TypeParam{-99};
@@ -82,7 +82,7 @@ namespace {
 
     // Verifies CAT-GAIN-002.
     TYPED_TEST(gain_formats, ANewLevelIsReachedOverTheRamp) {
-        using g_t = catenae::basic_gain<TypeParam, 1>;
+        using g_t = catenae::gain<TypeParam, 1>;
         g_t                     g{TypeParam{1}, 8};
         typename g_t::state     st{};
         typename g_t::workspace ws{};
@@ -112,7 +112,7 @@ namespace {
     // the same call: the ramp's frames by the formula, every later frame at the goal exactly,
     // and the same in place as apart.
     TYPED_TEST(gain_formats, ARampThatEndsInsideACallMeetsTheGoal) {
-        using g_t = catenae::basic_gain<TypeParam, 2>;
+        using g_t = catenae::gain<TypeParam, 2>;
         g_t                     g{TypeParam{1}, 5};
         typename g_t::workspace ws{};
         typename g_t::state     a{};
@@ -137,7 +137,7 @@ namespace {
 
     // Verifies CAT-GAIN-006.
     TYPED_TEST(gain_formats, ItsDesignIsItsLevelAndItsRamp) {
-        using g_t      = catenae::basic_gain<TypeParam, 1>;
+        using g_t      = catenae::gain<TypeParam, 1>;
         using design_t = catenae::gain_design<TypeParam>;
         static_assert(std::is_same<typename g_t::design_type, design_t>::value, "the design it names");
         constexpr design_t d = design_t{}.with_level(TypeParam{2}).with_ramp_frames(8);
@@ -178,7 +178,7 @@ namespace {
 
     // Verifies CAT-GAIN-003.
     TYPED_TEST(gain_formats, ARampIsTheSameInAnyChunking) {
-        using g_t = catenae::basic_gain<TypeParam, 2>;
+        using g_t = catenae::gain<TypeParam, 2>;
         // The level differs from what reset leaves only if it changes after reset; a changed
         // configuration copied into the harness's driver starts a ramp at its first run.
         g_t g{TypeParam{1}, 37};
@@ -208,7 +208,7 @@ namespace {
 
     // Verifies CAT-GAIN-004.
     TEST(gain, ItsBuffersAreCheckedAtTheAuditLevel) {
-        using g_t = catenae::gain<2>;
+        using g_t = catenae::gain<float, 2>;
         constexpr g_t           g{0.5f, 0};
         typename g_t::state     st;
         typename g_t::workspace ws{};

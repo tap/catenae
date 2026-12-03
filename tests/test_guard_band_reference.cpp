@@ -52,11 +52,11 @@ namespace {
     void check(std::size_t setting, double float_bound, double& worst) {
         const fp::row& pin = fp::rows[(Form == guard_phase::linear ? 6 : 0) + setting];
         ASSERT_EQ(pin.setting, setting);
-        using d_stage    = catenae::basic_guard_band<double, rr::channels, Kind, Profile, Form>;
-        using f_stage    = catenae::basic_guard_band<float, rr::channels, Kind, Profile, Form>;
-        using a_stage    = catenae::basic_guard_band<catenae::q15, rr::channels, Kind, Profile, Form>;
-        using b_stage    = catenae::basic_guard_band<catenae::q31, rr::channels, Kind, Profile, Form>;
-        using c_stage    = catenae::basic_guard_band<catenae::q4_27, rr::channels, Kind, Profile, Form>;
+        using d_stage    = catenae::guard_band<double, rr::channels, Kind, Profile, Form>;
+        using f_stage    = catenae::guard_band<float, rr::channels, Kind, Profile, Form>;
+        using a_stage    = catenae::guard_band<catenae::q15, rr::channels, Kind, Profile, Form>;
+        using b_stage    = catenae::guard_band<catenae::q31, rr::channels, Kind, Profile, Form>;
+        using c_stage    = catenae::guard_band<catenae::q4_27, rr::channels, Kind, Profile, Form>;
         const char* what = Form == guard_phase::linear ? "FIR" : "Chebyshev II";
         EXPECT_EQ(f_stage::tail_frames(), pin.window_f32) << what << " " << setting;
         EXPECT_EQ(d_stage::tail_frames(), pin.window_f64) << what << " " << setting;

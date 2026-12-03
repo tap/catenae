@@ -58,7 +58,7 @@ namespace catenae {
 
 namespace {
 
-    using rms_tap = catenae::tap<2, catenae::rms_meter<2, 32, 128>>;
+    using rms_tap = catenae::tap<2, catenae::rms_meter<float, 2, 32, 128>>;
 
     // Verifies CAT-TAP-001.
     TEST(tap, ItsOutputIsItsInput) {
@@ -95,7 +95,7 @@ namespace {
     TEST(tap, ItsResultsAreItsAnalyzers) {
         // In a chain, after a gain: the meter's results are those of the gained signal, read
         // from the chain's state by stage_state<1>.
-        constexpr auto strip = catenae::gain<2>{0.5f, 0} | rms_tap{};
+        constexpr auto strip = catenae::gain<float, 2>{0.5f, 0} | rms_tap{};
         using strip_t        = std::remove_cv_t<decltype(strip)>;
         auto memory          = std::make_unique<catenae::memory_of<strip_t>>();
         strip.reset(memory->state);
@@ -104,7 +104,7 @@ namespace {
         for (std::size_t i = 0; i < in.size(); ++i) {
             halved[i] = in[i] * 0.5f;
         }
-        const auto         expected = analyzer_test::results_of(catenae::rms_meter<2, 32, 128>{}, halved, 32, 3);
+        const auto         expected = analyzer_test::results_of(catenae::rms_meter<float, 2, 32, 128>{}, halved, 32, 3);
         std::vector<float> out(in.size());
         std::uint32_t      seen = 0;
         std::size_t        next = 0;
@@ -145,7 +145,7 @@ namespace {
 
     // Verifies CAT-TAP-001.
     TEST(tap, ItPassesAFixedPointPortThrough) {
-        using t = catenae::tap<2, catenae::peak_meter_q31<2, 16>>;
+        using t = catenae::tap<2, catenae::peak_meter<catenae::q31, 2, 16>>;
         const t q{};
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(q));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(q));

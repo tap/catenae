@@ -9,34 +9,34 @@
 /// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's |
 /// |            | gains by `make(rate, spec)`, a constant expression; a made bank's view       |
 /// | State      | the ring, its words, the servo's and the resampler's memory; at rest all zero |
-/// | Fill       | silence until the backlog holds `Target` and a window of the bank's taps;   |
-/// |            | then the oldest frames above them are discarded, as a handoff's are (D51), |
-/// |            | the window primed, the servo seeded, and 64 frames fade in                 |
-/// | Rate       | each output frame advances the read position 1 + the servo's estimate input |
-/// |            | frames (catenae/detail/async_resampler.h, catenae/async_servo.h)            |
-/// | Serves     | pulls of up to `Target` - `Push` - 8 frames, any pattern (`serves`); a push |
+/// | Fill       | silence until the backlog holds `Target` and a window of the bank's taps;    |
+/// |            | then the oldest frames above them are discarded, as a handoff's are (D51),   |
+/// |            | the window primed, the servo seeded, and 64 frames fade in                   |
+/// | Rate       | each output frame advances the read position 1 + the servo's estimate input  |
+/// |            | frames (catenae/detail/async_resampler.h, catenae/async_servo.h)             |
+/// | Serves     | pulls of up to `Target` - `Push` - 8 frames, any pattern (`serves`); a push  |
 /// |            | may be smaller than `Push`, never larger                                     |
 /// | Underrun   | the frames made, then silence; one underrun; it fills again, the estimate kept |
-/// | Overrun    | a push keeps what fits, the newest dropped; above max(3 Target, 2 Target + |
-/// |            | taps) the backlog drops to `Target` (a resync)                              |
+/// | Overrun    | a push keeps what fits, the newest dropped; above max(3 Target, 2 Target +   |
+/// |            | taps) the backlog drops to `Target` (a resync)                               |
 /// | Latency    | nominal `Target` + the bank's group delay in source frames, within `Push` +  |
 /// |            | 8 of it once locked                                                          |
-/// | Report     | phase, estimate (ppm), smoothed backlog, underruns, overruns, resyncs      |
-/// | Formats    | float, double, q15, q31, Q4.27: the ring and the resampler in S, the servo  |
-/// |            | in float                                                                    |
+/// | Report     | phase, estimate (ppm), smoothed backlog, underruns, overruns, resyncs        |
+/// | Formats    | float, double, q15, q31, Q4.27: the ring and the resampler in S, the servo   |
+/// |            | in float                                                                     |
 /// | Quality    | SNR of a 997 Hz sine at half scale, +200 ppm, a frame a push and a pull, the |
-/// |            | last of 40 s; fast, balanced, program, transparent: float 110.7, 142.3,     |
-/// |            | 136.8, 141.1 dB; double 110.7, 158.2, 138.1, 172.3; q15 78.3, 76.1, 77.8,   |
-/// |            | 76.3; q31 and Q4.27 110.7, 158.1, 138.1, 168.0 (x86-64, GCC 13,             |
-/// |            | `ctest -R ConverterQuality -V`); each pinned 1 dB under, and at no less    |
-/// |            | than SampleRateTap's converter in that scenario less 1 dB                   |
-/// | Limits     | it may stay in acquisition, served, where pulls and pushes repeat only every|
-/// |            | few thousand frames (31 beside 32), at 500 ppm or more with block pushes,  |
-/// |            | or behind a block larger than its request (`steady<>`, F1); where whole    |
-/// |            | blocks beat slowly its estimate follows the beat (at 200 ppm, 48 beside 64 |
-/// |            | within 25 ppm, 32 beside 32 within 150); each pinned by a test             |
+/// |            | last of 40 s; fast, balanced, program, transparent: float 110.7, 142.3,      |
+/// |            | 136.8, 141.1 dB; double 110.7, 158.2, 138.1, 172.3; q15 78.3, 76.1, 77.8,    |
+/// |            | 76.3; q31 and Q4.27 110.7, 158.1, 138.1, 168.0 (x86-64, GCC 13,              |
+/// |            | `ctest -R ConverterQuality -V`); each pinned 1 dB under, and at no less      |
+/// |            | than SampleRateTap's converter in that scenario less 1 dB                    |
+/// | Limits     | it may stay in acquisition, served, where pulls and pushes repeat only every |
+/// |            | few thousand frames (31 beside 32), at 500 ppm or more with block pushes,    |
+/// |            | or behind a block larger than its request (`steady<>`, F1); where whole      |
+/// |            | blocks beat slowly its estimate follows the beat (at 200 ppm, 48 beside 64   |
+/// |            | within 25 ppm, 32 beside 32 within 150); each pinned by a test               |
 /// | Method     | SampleRateTap's basic_converter at 4496888, NOTICE.md; the target's rule new |
-/// | Rationale  | D16, D19, D24, D42, D51, D52, PLAN.md 6.1 and 12                              |
+/// | Rationale  | D16, D19, D24, D42, D51, D52, PLAN.md 6.1 and 12                             |
 ///
 /// @req{CAT-ASYNC-001} With 32-frame pushes and pulls of 24, 25, 26 or 48, of 26 and 25 or of 43
 /// and 42 in turn, at +/-200 ppm, it locks (track or quiet) within 5 s, never underruns, and its
@@ -159,7 +159,7 @@ namespace detail {
 /// `Bank` and a servo between them.
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push,
           typename Bank = async_balanced>
-class basic_async {
+class async {
   public:
     using sink_port   = port<S, Ch>; ///< what push takes
     using source_port = port<S, Ch>; ///< what pull fills
@@ -213,30 +213,30 @@ class basic_async {
 
     /// The default configuration: the servo's defaults at 48 kHz, a ROM bank.
     template <typename B = Bank, std::enable_if_t<std::is_empty<B>::value, int> = 0>
-    constexpr basic_async() noexcept
+    constexpr async() noexcept
         : m_servo(*async_servo::make(async_servo_spec{}, 48000.0, static_cast<std::uint32_t>(Push)))
         , m_bank() {}
 
     /// A configuration at `rate_hz`, the servo's tuning `spec`: the servo's statuses.
     /// Outside the audio path; a constant expression.
     template <typename B = Bank, std::enable_if_t<std::is_empty<B>::value, int> = 0>
-    static constexpr expected<basic_async, status> make(double rate_hz, const async_servo_spec& spec = {}) noexcept {
+    static constexpr expected<async, status> make(double rate_hz, const async_servo_spec& spec = {}) noexcept {
         const expected<async_servo, status> servo = async_servo::make(spec, rate_hz, static_cast<std::uint32_t>(Push));
         if (!servo) {
             return unexpected(servo.error());
         }
-        return basic_async(*servo, Bank{});
+        return async(*servo, Bank{});
     }
 
     /// A configuration over a made bank, which it views.
     template <typename B = Bank, std::enable_if_t<!std::is_empty<B>::value, int> = 0>
-    static constexpr expected<basic_async, status> make(double rate_hz, const Bank& bank,
-                                                        const async_servo_spec& spec = {}) noexcept {
+    static constexpr expected<async, status> make(double rate_hz, const Bank& bank,
+                                                  const async_servo_spec& spec = {}) noexcept {
         const expected<async_servo, status> servo = async_servo::make(spec, rate_hz, static_cast<std::uint32_t>(Push));
         if (!servo) {
             return unexpected(servo.error());
         }
-        return basic_async(*servo, bank);
+        return async(*servo, bank);
     }
 
     /// Whether pulls of up to `largest` frames are served, in any pattern: the target
@@ -355,7 +355,7 @@ class basic_async {
     }
 
   private:
-    constexpr basic_async(const async_servo& servo, const Bank& bank) noexcept
+    constexpr async(const async_servo& servo, const Bank& bank) noexcept
         : m_servo(servo)
         , m_bank(bank) {}
 
@@ -451,25 +451,9 @@ class basic_async {
 };
 
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank>
-struct is_junction<basic_async<S, Ch, Capacity, Target, Push, Bank>> : std::true_type {};
+struct is_junction<async<S, Ch, Capacity, Target, Push, Bank>> : std::true_type {};
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank>
-struct holds_view<basic_async<S, Ch, Capacity, Target, Push, Bank>> : holds_view<Bank> {};
-
-/// The float converter.
-template <std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank = async_balanced>
-using async = basic_async<float, Ch, Capacity, Target, Push, Bank>;
-/// The double converter, the golden model.
-template <std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank = async_balanced>
-using async_f64 = basic_async<double, Ch, Capacity, Target, Push, Bank>;
-/// The Q15 converter.
-template <std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank = async_balanced>
-using async_q15 = basic_async<q15, Ch, Capacity, Target, Push, Bank>;
-/// The Q31 converter.
-template <std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank = async_balanced>
-using async_q31 = basic_async<q31, Ch, Capacity, Target, Push, Bank>;
-/// The Q4.27 converter: Q31's arithmetic, a headroom format.
-template <std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank = async_balanced>
-using async_q4_27 = basic_async<q4_27, Ch, Capacity, Target, Push, Bank>;
+struct holds_view<async<S, Ch, Capacity, Target, Push, Bank>> : holds_view<Bank> {};
 
 CATENAE_END_NAMESPACE
 

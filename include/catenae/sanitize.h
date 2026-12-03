@@ -56,7 +56,7 @@ namespace detail {
 
 /// @brief Every NaN, infinity and subnormal of a `port<S, Ch>` replaced with zero.
 template <typename S, std::size_t Ch>
-class basic_sanitize {
+class sanitize {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value,
                   "catenae: sanitize is for float and double: a fixed-point value is always valid");
 
@@ -117,13 +117,8 @@ class basic_sanitize {
     static constexpr bits_t k_magnitude = detail::ieee_fields<S>::k_magnitude;
 };
 
-template <std::size_t Ch>
-using sanitize = basic_sanitize<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using sanitize_f64 = basic_sanitize<double, Ch>; ///< in double
-
 template <typename S, std::size_t Ch>
-struct is_stage<basic_sanitize<S, Ch>> : std::true_type {};
+struct is_stage<sanitize<S, Ch>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

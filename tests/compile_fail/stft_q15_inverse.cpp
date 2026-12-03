@@ -15,5 +15,5 @@ using cf_format = catenae::q15;
 
 std::size_t cf_hop();
 std::size_t cf_hop() {
-    return catenae::basic_istft<cf_format, 64, 16, 1>::output_quantum;
+    return catenae::istft<cf_format, 64, 16, 1>::output_quantum;
 }

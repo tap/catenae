@@ -72,7 +72,7 @@ namespace {
     template <std::size_t Row, bool Tier120, typename Profile, std::size_t... K>
     struct row_chain<Row, Tier120, Profile, std::index_sequence<K...>> {
         using rates = catenae::detail::rational_chain_rates<stage_ratio<Row, Tier120, K>...>;
-        using type  = catenae::basic_rational_chain<double, 1, Profile, stage_ratio<Row, Tier120, K>...>;
+        using type  = catenae::rational_chain<double, 1, Profile, stage_ratio<Row, Tier120, K>...>;
     };
     template <std::size_t Row, bool Tier120, typename Profile>
     using row_chain_at = row_chain<Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>()>>;
@@ -105,17 +105,15 @@ namespace {
     template <template <typename, std::size_t, typename> class F>
     struct named {};
     using named_chains =
-        std::tuple<named<catenae::basic_up2_ratio3over2>, named<catenae::basic_up2_up2>, named<catenae::basic_up2_up3>,
-                   named<catenae::basic_up2_up4>, named<catenae::basic_up3_up4>, named<catenae::basic_up2_up6>,
-                   named<catenae::basic_up2_up4_up2>, named<catenae::basic_up2_up8>, named<catenae::basic_up2_up3_up4>,
-                   named<catenae::basic_up2_up4_up4>, named<catenae::basic_up3_up4_up4>,
-                   named<catenae::basic_up2_up6_up4>, named<catenae::basic_up2_ratio4over3>,
-                   named<catenae::basic_ratio3over4_down2>, named<catenae::basic_down2_down2>,
-                   named<catenae::basic_down3_down2>, named<catenae::basic_down4_down2>,
-                   named<catenae::basic_down4_down3>, named<catenae::basic_down6_down2>,
-                   named<catenae::basic_down2_down4_down2>, named<catenae::basic_down8_down2>,
-                   named<catenae::basic_down4_down3_down2>, named<catenae::basic_down4_down4_down2>,
-                   named<catenae::basic_down4_down4_down3>, named<catenae::basic_down4_down6_down2>>;
+        std::tuple<named<catenae::up2_ratio3over2>, named<catenae::up2_up2>, named<catenae::up2_up3>,
+                   named<catenae::up2_up4>, named<catenae::up3_up4>, named<catenae::up2_up6>,
+                   named<catenae::up2_up4_up2>, named<catenae::up2_up8>, named<catenae::up2_up3_up4>,
+                   named<catenae::up2_up4_up4>, named<catenae::up3_up4_up4>, named<catenae::up2_up6_up4>,
+                   named<catenae::up2_ratio4over3>, named<catenae::ratio3over4_down2>, named<catenae::down2_down2>,
+                   named<catenae::down3_down2>, named<catenae::down4_down2>, named<catenae::down4_down3>,
+                   named<catenae::down6_down2>, named<catenae::down2_down4_down2>, named<catenae::down8_down2>,
+                   named<catenae::down4_down3_down2>, named<catenae::down4_down4_down2>,
+                   named<catenae::down4_down4_down3>, named<catenae::down4_down6_down2>>;
     constexpr std::size_t named_count = std::tuple_size<named_chains>::value;
 
     /// Which named chain a chain is, or named_count when none.
@@ -213,16 +211,16 @@ namespace {
         constexpr auto c =
             catenae::detail::rational_chain_rates<ratio_t<3, 1>, ratio_t<4, 1>, ratio_t<4, 1>>::divisors();
         static_assert(c[0] == 1 && c[1] == 3 && c[2] == 12, "up3_up4_up4's divisors");
-        static_assert(
-            std::is_same<catenae::up3_up4_up4<2>, catenae::chain<catenae::up3<2>, catenae::up4<2, catenae::economy, 3>,
-                                                                 catenae::up4<2, catenae::economy, 12>>>::value,
-            "a named chain is the chain of its stages at their divisors");
-        static_assert(
-            std::is_same<catenae::down_by16_transparent<2>, catenae::down8_down2<2, catenae::transparent>>::value,
-            "a _transparent intent defaults to transparent");
-        static_assert(
-            std::is_same<catenae::up_by16<1, catenae::balanced>, catenae::up2_up4_up2<1, catenae::balanced>>::value,
-            "an intent is its chain at any profile");
+        static_assert(std::is_same<catenae::up3_up4_up4<float, 2>,
+                                   catenae::chain<catenae::up3<float, 2>, catenae::up4<float, 2, catenae::economy, 3>,
+                                                  catenae::up4<float, 2, catenae::economy, 12>>>::value,
+                      "a named chain is the chain of its stages at their divisors");
+        static_assert(std::is_same<catenae::down_by16_transparent<float, 2>,
+                                   catenae::down8_down2<float, 2, catenae::transparent>>::value,
+                      "a _transparent intent defaults to transparent");
+        static_assert(std::is_same<catenae::up_by16<float, 1, catenae::balanced>,
+                                   catenae::up2_up4_up2<float, 1, catenae::balanced>>::value,
+                      "an intent is its chain at any profile");
         SUCCEED();
     }
 

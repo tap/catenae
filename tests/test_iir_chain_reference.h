@@ -64,8 +64,8 @@ namespace catenae_test {
         }
 
         template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile>
-        using cascade = std::conditional_t<Up, catenae::basic_iir_up_by<S, rr::channels, Factor, Profile, Phase>,
-                                           catenae::basic_iir_down_by<S, rr::channels, Factor, Profile, Phase>>;
+        using cascade = std::conditional_t<Up, catenae::iir_up_by<S, rr::channels, Factor, Profile, Phase>,
+                                           catenae::iir_down_by<S, rr::channels, Factor, Profile, Phase>>;
 
         /// One stage from its state over x, its output.
         template <typename Stage, typename V>
@@ -166,11 +166,11 @@ namespace catenae_test {
         struct stagewise_of<S, Phase, Factor, Up, Profile, std::index_sequence<I...>> {
             using type = stagewise<
                 catenae::storage_t<S>,
-                std::conditional_t<Up,
-                                   catenae::basic_iir_up2<S, rr::channels, Profile,
-                                                          static_cast<std::uint32_t>(std::size_t{1} << I), Phase>,
-                                   catenae::basic_iir_down2<S, rr::channels, Profile,
-                                                            static_cast<std::uint32_t>((Factor / 2) >> I), Phase>>...>;
+                std::conditional_t<
+                    Up,
+                    catenae::iir_up2<S, rr::channels, Profile, static_cast<std::uint32_t>(std::size_t{1} << I), Phase>,
+                    catenae::iir_down2<S, rr::channels, Profile, static_cast<std::uint32_t>((Factor / 2) >> I),
+                                       Phase>>...>;
         };
         template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile>
         using by_stage =

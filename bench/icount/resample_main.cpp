@@ -7,8 +7,8 @@
 //
 //   catenae_icount_overdrive   CATENAE_RESAMPLE_KIND=0: examples/overdrive.h, a callback of 64
 //                              stereo frames, 1000 times
-//   catenae_icount_up2_f32     1: up2<2> at divisor 1, 64 stereo frames in, 128 out, 1000 times
-//   catenae_icount_down2_f32   2: down2<2>, 64 in, 32 out
+//   catenae_icount_up2_f32     1: up2<float, 2> at divisor 1, 64 stereo frames in, 128 out, 1000 times
+//   catenae_icount_down2_f32   2: down2<float, 2>, 64 in, 32 out
 //   catenae_icount_up2_q15     3, catenae_icount_down2_q15 4: the same in Q15
 //   catenae_icount_up2_q31     5, catenae_icount_down2_q31 6: the same in Q31
 //
@@ -41,17 +41,17 @@ namespace {
 #if CATENAE_RESAMPLE_KIND == 0
     using stage_t = example::overdrive_t;
 #elif CATENAE_RESAMPLE_KIND == 1
-    using stage_t = catenae::up2<2>;
+    using stage_t = catenae::up2<float, 2>;
 #elif CATENAE_RESAMPLE_KIND == 2
-    using stage_t = catenae::down2<2>;
+    using stage_t = catenae::down2<float, 2>;
 #elif CATENAE_RESAMPLE_KIND == 3
-    using stage_t = catenae::up2_q15<2>;
+    using stage_t = catenae::up2<catenae::q15, 2>;
 #elif CATENAE_RESAMPLE_KIND == 4
-    using stage_t = catenae::down2_q15<2>;
+    using stage_t = catenae::down2<catenae::q15, 2>;
 #elif CATENAE_RESAMPLE_KIND == 5
-    using stage_t = catenae::up2_q31<2>;
+    using stage_t = catenae::up2<catenae::q31, 2>;
 #elif CATENAE_RESAMPLE_KIND == 6
-    using stage_t = catenae::down2_q31<2>;
+    using stage_t = catenae::down2<catenae::q31, 2>;
 #else
 #error "CATENAE_RESAMPLE_KIND: 0 overdrive, 1 to 6 up2 and down2 in float, Q15 and Q31"
 #endif

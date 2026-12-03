@@ -19,13 +19,13 @@ namespace catenae_c_types {
 
     namespace transform {
         template <typename S, std::size_t Hop>
-        using pair_t = std::remove_cv_t<decltype(catenae::basic_stft<S, 512, Hop, 1>{catenae::window::hann}
-                                                 | catenae::basic_istft<S, 512, Hop, 1>{catenae::window::hann})>;
+        using pair_t = std::remove_cv_t<decltype(catenae::stft<S, 512, Hop, 1>{catenae::window::hann}
+                                                 | catenae::istft<S, 512, Hop, 1>{catenae::window::hann})>;
 
         /// The pair over one window: the analysis and the synthesis both use it.
         template <typename S, std::size_t Hop>
         pair_t<S, Hop> pair_over(const catenae::window_design<S, 512>& w) noexcept {
-            return catenae::basic_stft<S, 512, Hop, 1>{w} | catenae::basic_istft<S, 512, Hop, 1>{w};
+            return catenae::stft<S, 512, Hop, 1>{w} | catenae::istft<S, 512, Hop, 1>{w};
         }
 
         /// A named window's constant, by its catenae::window_shape.

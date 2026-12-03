@@ -22,8 +22,8 @@ namespace {
     // Verifies CAT-LAYOUT-001.
     TYPED_TEST(layout_formats, ValueFTimesChPlusCIsChannelCsValueF) {
         using value_type = catenae::storage_t<TypeParam>;
-        using split_t    = catenae::basic_deinterleave<TypeParam, 4>;
-        using join_t     = catenae::basic_interleave<TypeParam, 4>;
+        using split_t    = catenae::deinterleave<TypeParam, 4>;
+        using join_t     = catenae::interleave<TypeParam, 4>;
         constexpr split_t                      split{};
         constexpr join_t                       join{};
         const auto                             in = catenae_test::input_for<split_t>(50, 7);

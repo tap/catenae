@@ -19,7 +19,7 @@ namespace {
 
     // ANCHOR: mono
     // A strip written once, for one channel: a gain that ramps over 96 frames, then a delay.
-    constexpr auto mono_strip = catenae::gain<1>{0.5f, 96} | catenae::delay<1, 32>{};
+    constexpr auto mono_strip = catenae::gain<float, 1>{0.5f, 96} | catenae::delay<float, 1, 32>{};
     // ANCHOR_END: mono
 
     // ANCHOR: section
@@ -29,7 +29,7 @@ namespace {
 
     // ANCHOR: interleaved
     // The strip written for six channels, interleaved: catenae's native layout (D5).
-    constexpr auto six_interleaved = catenae::gain<6>{0.5f, 96} | catenae::delay<6, 32>{};
+    constexpr auto six_interleaved = catenae::gain<float, 6>{0.5f, 96} | catenae::delay<float, 6, 32>{};
     // ANCHOR_END: interleaved
 
     using section_t     = std::remove_cv_t<decltype(six_from_mono)>;

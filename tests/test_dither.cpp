@@ -64,8 +64,8 @@ namespace {
 
     // Verifies CAT-DITHER-001.
     TEST(dither, TheNoiseIsTriangularOverOneLsb) {
-        const catenae::dither<2, 16> d{};
-        const std::vector<double>    e = noise_in_lsb(d, 0.0f, k_samples, 0, k_lsb16);
+        const catenae::dither<float, 2, 16> d{};
+        const std::vector<double>           e = noise_in_lsb(d, 0.0f, k_samples, 0, k_lsb16);
         for (const double v : e) {
             ASSERT_GT(v, -1.0);
             ASSERT_LT(v, 1.0);
@@ -96,11 +96,11 @@ namespace {
     /// The mean and the error's variance, in LSBs at 16 bits, of `x` dithered and quantized to
     /// q15 by convert, which rounds half up.
     std::array<double, 2> quantized(float x, bool dithered) {
-        const catenae::dither<1, 16>                   d{};
+        const catenae::dither<float, 1, 16>            d{};
         const catenae::convert<float, catenae::q15, 1> q{};
-        catenae::dither<1, 16>::state                  st{};
-        catenae::dither<1, 16>::workspace              ws{};
-        catenae::stage_traits<catenae::dither<1, 16>>::reset(d, st);
+        catenae::dither<float, 1, 16>::state           st{};
+        catenae::dither<float, 1, 16>::workspace       ws{};
+        catenae::stage_traits<catenae::dither<float, 1, 16>>::reset(d, st);
         std::vector<float> buffer(k_samples, x);
         if (dithered) {
             static_cast<void>(d.run(st, ws, catenae::span<const float>(buffer), catenae::span<float>(buffer)));
@@ -130,9 +130,9 @@ namespace {
 
     // Verifies CAT-DITHER-003.
     TEST(dither, TheNoiseIsTheSeedsAlone) {
-        const catenae::dither<2, 16> d{};
-        const catenae::dither<2, 16> other{12345u};
-        static_assert(catenae::dither<2, 16>{}.seed() == 0x2545F491u, "the default seed, a constant");
+        const catenae::dither<float, 2, 16> d{};
+        const catenae::dither<float, 2, 16> other{12345u};
+        static_assert(catenae::dither<float, 2, 16>{}.seed() == 0x2545F491u, "the default seed, a constant");
         EXPECT_EQ(d.seed(), 0x2545F491u);
         EXPECT_EQ(other.seed(), 12345u);
         const std::vector<double> once  = noise_in_lsb(d, 0.0f, 4096, 0, k_lsb16);
@@ -153,12 +153,12 @@ namespace {
         EXPECT_TRUE(catenae_test::counts_are_exact(d));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(d, true));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(d));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::dither_f64<3, 24>{}));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::dither<double, 3, 24>{}));
     }
 
     // Verifies CAT-DITHER-004.
     TEST(dither, InAFixedFormatTheNoiseIsWholeUnitsAndTheSumSaturates) {
-        using d_t = catenae::dither_q31<1, 24>; // an LSB at 24 bits is 2^8 raw units
+        using d_t = catenae::dither<catenae::q31, 1, 24>; // an LSB at 24 bits is 2^8 raw units
         const d_t      d{};
         d_t::state     st{};
         d_t::workspace ws{};
@@ -196,7 +196,7 @@ namespace {
             ASSERT_LE(bottom[i], std::numeric_limits<std::int32_t>::min() + 255);
         }
         // Q4.27 takes its LSB from its own F: at 24 bits, 2^4 raw units.
-        using q4_t = catenae::dither_q4_27<1, 24>;
+        using q4_t = catenae::dither<catenae::q4_27, 1, 24>;
         const q4_t      q4{};
         q4_t::state     s4{};
         q4_t::workspace w4{};

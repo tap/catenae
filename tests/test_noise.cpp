@@ -33,12 +33,12 @@ namespace {
     // Verifies CAT-NOISE-001.
     TYPED_TEST(noise, UniformInsideTheAmplitude) {
         using sample = TypeParam;
-        const catenae::basic_noise<sample, 1> g{sample{0.5}};
-        const std::vector<sample>             out = generator_test::run(g, k_samples);
-        const double                          n   = static_cast<double>(k_samples);
-        double                                sum = 0.0;
-        double                                sq  = 0.0;
-        std::array<std::size_t, 16>           bins{};
+        const catenae::noise<sample, 1> g{sample{0.5}};
+        const std::vector<sample>       out = generator_test::run(g, k_samples);
+        const double                    n   = static_cast<double>(k_samples);
+        double                          sum = 0.0;
+        double                          sq  = 0.0;
+        std::array<std::size_t, 16>     bins{};
         for (const sample v : out) {
             // An odd multiple of amplitude x 2^-24, inside the amplitude.
             const double units = static_cast<double>(v) * 2.0 * 16777216.0;
@@ -67,20 +67,20 @@ namespace {
     // Verifies CAT-NOISE-002.
     TYPED_TEST(noise, AFunctionOfItsSeedAlone) {
         using sample = TypeParam;
-        const catenae::basic_noise<sample, 2> g{sample{1}, 1234u};
-        const std::vector<sample>             out = generator_test::run(g, 4096);
+        const catenae::noise<sample, 2> g{sample{1}, 1234u};
+        const std::vector<sample>       out = generator_test::run(g, 4096);
         EXPECT_EQ(generator_test::run(g, 4096), out);
         EXPECT_EQ(generator_test::run(g, 4096, {1, 0, 63, 500}), out);
-        EXPECT_NE(generator_test::run(catenae::basic_noise<sample, 2>{sample{1}, 1235u}, 4096), out);
+        EXPECT_NE(generator_test::run(catenae::noise<sample, 2>{sample{1}, 1235u}, 4096), out);
         EXPECT_EQ(g.seed(), 1234u);
         // The same draws in float and in double.
-        const std::vector<float>  f = generator_test::run(catenae::noise<2>{1.0f, 1234u}, 4096);
-        const std::vector<double> d = generator_test::run(catenae::noise_f64<2>{1.0, 1234u}, 4096);
+        const std::vector<float>  f = generator_test::run(catenae::noise<float, 2>{1.0f, 1234u}, 4096);
+        const std::vector<double> d = generator_test::run(catenae::noise<double, 2>{1.0, 1234u}, 4096);
         for (std::size_t i = 0; i < f.size(); ++i) {
             ASSERT_EQ(static_cast<double>(f[i]), d[i]) << i;
         }
         // The channels run their own sequences: their correlation is 0 within 5 / sqrt(n).
-        const std::vector<sample> two = generator_test::run(catenae::basic_noise<sample, 2>{}, k_samples);
+        const std::vector<sample> two = generator_test::run(catenae::noise<sample, 2>{}, k_samples);
         double                    xy  = 0.0;
         double                    xx  = 0.0;
         double                    yy  = 0.0;
@@ -93,14 +93,14 @@ namespace {
         }
         EXPECT_LT(std::fabs(xy / std::sqrt(xx * yy)), 5.0 / std::sqrt(static_cast<double>(k_samples)));
         // A seed whose start would be 0 starts at the spread instead: it is not silence.
-        const catenae::basic_noise<sample, 1> zero{sample{1}, 0u};
+        const catenae::noise<sample, 1> zero{sample{1}, 0u};
         EXPECT_NE(generator_test::run(zero, 4)[0], sample{0});
     }
 
     // Verifies CAT-NOISE-003.
     TYPED_TEST(noise, White) {
         using sample                  = TypeParam;
-        const std::vector<sample> out = generator_test::run(catenae::basic_noise<sample, 1>{}, k_samples);
+        const std::vector<sample> out = generator_test::run(catenae::noise<sample, 1>{}, k_samples);
         double                    r0  = 0.0;
         for (const sample v : out) {
             r0 += static_cast<double>(v) * static_cast<double>(v);
@@ -117,7 +117,7 @@ namespace {
     // Verifies CAT-NOISE-005.
     TYPED_TEST(noise, ADesignSetBetweenCallsKeepsTheSequence) {
         using sample   = TypeParam;
-        using noise_t  = catenae::basic_noise<sample, 2>;
+        using noise_t  = catenae::noise<sample, 2>;
         using design_t = catenae::noise_design<sample>;
         static_assert(std::is_same<typename noise_t::design_type, design_t>::value, "the design it names");
         // A default design is the constructor's default amplitude, and a noise made from a design
@@ -144,9 +144,9 @@ namespace {
 
     // Verifies CAT-NOISE-004.
     TEST(noise_seeds, DefaultGeneratorsDoNotShareASequence) {
-        constexpr std::uint32_t white  = catenae::noise<1>{}.seed();
-        constexpr std::uint32_t pink   = catenae::pink_noise<1>{}.seed();
-        constexpr std::uint32_t dither = catenae::dither<1, 16>{}.seed();
+        constexpr std::uint32_t white  = catenae::noise<float, 1>{}.seed();
+        constexpr std::uint32_t pink   = catenae::pink_noise<float, 1>{}.seed();
+        constexpr std::uint32_t dither = catenae::dither<float, 1, 16>{}.seed();
         static_assert(white != pink && white != dither && pink != dither, "a default seed each");
         // No channel of one starts at the word a channel of another starts at, over 64 channels.
         const std::array<std::uint32_t, 3> seeds = {white, pink, dither};
@@ -163,8 +163,8 @@ namespace {
         }
         // Default-constructed, a noise and a pink noise are uncorrelated: 0 within 5 / sqrt(n).
         constexpr std::size_t    frames = std::size_t{1} << 16;
-        const std::vector<float> w      = generator_test::run(catenae::noise<1>{}, frames);
-        const std::vector<float> p      = generator_test::run(catenae::pink_noise<1>{}, frames);
+        const std::vector<float> w      = generator_test::run(catenae::noise<float, 1>{}, frames);
+        const std::vector<float> p      = generator_test::run(catenae::pink_noise<float, 1>{}, frames);
         double                   wp     = 0.0;
         double                   ww     = 0.0;
         double                   pp     = 0.0;
@@ -176,7 +176,7 @@ namespace {
         EXPECT_LT(std::fabs(wp / std::sqrt(ww * pp)), 5.0 / std::sqrt(static_cast<double>(frames)));
         // One seed given to both is one sequence: the pink noise is that noise, filtered.
         const std::vector<float> same =
-            generator_test::run(catenae::pink_noise<1>{catenae::pink_noise_design<float>{}, white}, frames);
+            generator_test::run(catenae::pink_noise<float, 1>{catenae::pink_noise_design<float>{}, white}, frames);
         double ws = 0.0;
         double ss = 0.0;
         for (std::size_t i = 0; i < frames; ++i) {

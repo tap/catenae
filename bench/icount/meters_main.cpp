@@ -54,13 +54,13 @@ namespace {
     using format = catenae::q31;
 #endif
     using value_type      = catenae::storage_t<format>;
-    constexpr auto k_path = catenae::tap<2, catenae::basic_peak_meter<format, 2, 480, 4800>>{}
-                            | catenae::tap<2, catenae::basic_rms_meter<format, 2, 480, 4800>>{}
-                            | catenae::tap<2, catenae::basic_cross_correlation<format, 2, 0, 1, 16, 480, 4800>>{};
+    constexpr auto k_path = catenae::tap<2, catenae::peak_meter<format, 2, 480, 4800>>{}
+                            | catenae::tap<2, catenae::rms_meter<format, 2, 480, 4800>>{}
+                            | catenae::tap<2, catenae::cross_correlation<format, 2, 0, 1, 16, 480, 4800>>{};
     constexpr std::size_t k_stages = 3;
 #elif CATENAE_METERS_KIND == 3
     using value_type               = std::int32_t;
-    using ppm_q31_t                = catenae::ppm_meter_q31<2, 480>;
+    using ppm_q31_t                = catenae::ppm_meter<catenae::q31, 2, 480>;
     constexpr auto        k_path   = catenae::chain(catenae::tap<2, ppm_q31_t>{ppm_q31_t{example::ebu_ppm_48k_q31}});
     constexpr std::size_t k_stages = 1;
 #else

@@ -34,7 +34,7 @@ namespace {
 
     /// The worst error of `frames` frames of `t` from reset against the formula, over the amplitude.
     template <typename S>
-    double worst_error(const catenae::basic_tone<S, 2>& t, double phase, std::size_t frames) {
+    double worst_error(const catenae::tone<S, 2>& t, double phase, std::size_t frames) {
         const std::vector<S> out   = generator_test::run(t, frames, {977});
         const auto           step  = static_cast<std::uint32_t>(std::llround(t.frequency() * 4294967296.0));
         std::uint32_t        at    = catenae::detail::tone_phase(phase);
@@ -53,12 +53,12 @@ namespace {
         using sample = TypeParam;
         for (const double f : {0.01, 0.123456789, 0.25, 0.4999, 1.0 / 48.0, 997.0 / 48000.0}) {
             for (const double phase : {0.0, 0.1, 0.25, 0.7}) {
-                const catenae::basic_tone<sample, 2> t{f, sample{0.5}, phase};
+                const catenae::tone<sample, 2> t{f, sample{0.5}, phase};
                 EXPECT_LE(worst_error(t, phase, 4096), tolerance<sample>) << f << " at phase " << phase;
             }
         }
         // The phase is in cycles: a quarter of one starts at the amplitude, exactly.
-        const catenae::basic_tone<sample, 1> crest{0.0, sample{0.5}, 0.25};
+        const catenae::tone<sample, 1> crest{0.0, sample{0.5}, 0.25};
         EXPECT_EQ(generator_test::run(crest, 1)[0], sample{0.5});
     }
 
@@ -66,8 +66,8 @@ namespace {
     TYPED_TEST(tone, ThePhaseNeverDrifts) {
         using sample = TypeParam;
         // 3 cycles in 1024 frames: the step is a multiple of 2^22, so 1024 frames repeat bit for bit.
-        const catenae::basic_tone<sample, 1> periodic{3.0 / 1024.0, sample{1}};
-        const std::vector<sample>            out = generator_test::run(periodic, 4 * 1024);
+        const catenae::tone<sample, 1> periodic{3.0 / 1024.0, sample{1}};
+        const std::vector<sample>      out = generator_test::run(periodic, 4 * 1024);
         for (std::size_t n = 1024; n < out.size(); ++n) {
             ASSERT_EQ(out[n], out[n - 1024]) << n;
         }
@@ -77,8 +77,8 @@ namespace {
 #else
         constexpr std::size_t run_frames = 10000000;
 #endif
-        const catenae::basic_tone<sample, 1>           t{997.0 / 48000.0, sample{0.5}};
-        typename catenae::basic_tone<sample, 1>::state st{};
+        const catenae::tone<sample, 1>           t{997.0 / 48000.0, sample{0.5}};
+        typename catenae::tone<sample, 1>::state st{};
         t.reset(st);
         std::vector<sample> block(1000);
         for (std::size_t done = 0; done < run_frames; done += block.size()) {
@@ -99,7 +99,7 @@ namespace {
         using sample = TypeParam;
         for (const double f : {0.25, 0.1, 1.0 / 3.0, 0.4999, 0.000123, 7.0 / 64.0}) {
             for (const double phase : {0.0, 0.25, 0.75, 0.123}) {
-                const catenae::basic_tone<sample, 1> t{f, sample{1}, phase};
+                const catenae::tone<sample, 1> t{f, sample{1}, phase};
                 for (const sample v : generator_test::run(t, 8192)) {
                     ASSERT_LE(std::fabs(v), sample{1}) << f << " at phase " << phase;
                 }
@@ -110,19 +110,19 @@ namespace {
     // Verifies CAT-TONE-004.
     TYPED_TEST(tone, AFrequencyIsTakenModuloOne) {
         using sample = TypeParam;
-        const catenae::basic_tone<sample, 1> alias{0.75, sample{0.5}};
-        const catenae::basic_tone<sample, 1> down{-0.25, sample{0.5}};
+        const catenae::tone<sample, 1> alias{0.75, sample{0.5}};
+        const catenae::tone<sample, 1> down{-0.25, sample{0.5}};
         EXPECT_EQ(alias.frequency(), 0.75);
         EXPECT_EQ(down.frequency(), 0.75);
         EXPECT_EQ(generator_test::run(alias, 64), generator_test::run(down, 64));
         // The frequency realised is the nearest multiple of 2^-32.
-        const catenae::basic_tone<sample, 1> t{997.0 / 48000.0};
+        const catenae::tone<sample, 1> t{997.0 / 48000.0};
         EXPECT_NEAR(t.frequency(), 997.0 / 48000.0, 1.0 / 8589934592.0);
         EXPECT_EQ(t.frequency() * 4294967296.0, std::floor(t.frequency() * 4294967296.0));
         // Not finite, or too large to have a fraction: silence, at phase 0.
         for (const double bad :
              {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), 1.0e9, -2.0e12}) {
-            const catenae::basic_tone<sample, 1> silent{bad, sample{0.5}};
+            const catenae::tone<sample, 1> silent{bad, sample{0.5}};
             EXPECT_EQ(silent.frequency(), 0.0);
             for (const sample v : generator_test::run(silent, 16)) {
                 ASSERT_EQ(v, sample{0});
@@ -133,7 +133,7 @@ namespace {
     // Verifies CAT-TONE-006.
     TYPED_TEST(tone, ADesignSetBetweenCallsKeepsThePhase) {
         using sample = TypeParam;
-        using tone_t = catenae::basic_tone<sample, 1>;
+        using tone_t = catenae::tone<sample, 1>;
         // The design is the one realised, and a tone made from it is the tone it came from.
         const tone_t t{997.0 / 48000.0, sample{0.5}, 0.3};
         EXPECT_EQ(t.design().frequency, t.frequency());
@@ -170,10 +170,10 @@ namespace {
         using sample          = TypeParam;
         const double floor_db = sizeof(sample) == sizeof(float) ? 140.0 : 220.0;
         for (const double f : {0.01, 0.123456789, 0.4999, 997.0 / 48000.0}) {
-            const catenae::basic_tone<sample, 1> t{f, sample{0.5}, 0.1};
-            const std::vector<sample>            out = generator_test::run(t, std::size_t{1} << 16);
-            const std::vector<double>            y(out.begin(), out.end());
-            const auto                           fit = catenae_test::async_fit::fit_sine(y, 0, y.size(), t.frequency());
+            const catenae::tone<sample, 1> t{f, sample{0.5}, 0.1};
+            const std::vector<sample>      out = generator_test::run(t, std::size_t{1} << 16);
+            const std::vector<double>      y(out.begin(), out.end());
+            const auto                     fit = catenae_test::async_fit::fit_sine(y, 0, y.size(), t.frequency());
             EXPECT_NEAR(fit.amplitude, 0.5, 1e-7);
             EXPECT_GE(catenae_test::async_fit::snr_db(fit), floor_db) << f;
         }

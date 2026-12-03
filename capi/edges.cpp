@@ -22,17 +22,18 @@ namespace catenae_c_types {
 
         /// A codec's 24-bit stereo at the top of 32-bit words in, a gain in float, packed 24-bit out.
         inline constexpr auto path = catenae::chain(catenae::unpack<wire::s24le_in32_msb, 2>{})
-                                     | catenae::convert<catenae::q31, float, 2>{} | catenae::gain<2>{0.5f, 0}
+                                     | catenae::convert<catenae::q31, float, 2>{} | catenae::gain<float, 2>{0.5f, 0}
                                      | catenae::convert<float, catenae::q31, 2>{}
                                      | catenae::pack<wire::s24le_packed, 2>{};
         /// A host's float stereo in, 16-bit mono out, dithered before its one rounding.
-        inline constexpr auto to_sixteen = catenae::chain(catenae::sanitize<2>{}) | catenae::mix<2, 1>{{0.5f, 0.5f}, 64}
-                                           | catenae::dither<1, 16>{} | catenae::convert<float, catenae::q15, 1>{}
-                                           | catenae::pack<wire::s16le, 1>{};
+        inline constexpr auto to_sixteen =
+            catenae::chain(catenae::sanitize<float, 2>{}) | catenae::mix<float, 2, 1>{{0.5f, 0.5f}, 64}
+            | catenae::dither<float, 1, 16>{} | catenae::convert<float, catenae::q15, 1>{}
+            | catenae::pack<wire::s16le, 1>{};
         /// The same without the dither: what it buys.
-        inline constexpr auto undithered = catenae::chain(catenae::sanitize<2>{}) | catenae::mix<2, 1>{{0.5f, 0.5f}, 64}
-                                           | catenae::convert<float, catenae::q15, 1>{}
-                                           | catenae::pack<wire::s16le, 1>{};
+        inline constexpr auto undithered =
+            catenae::chain(catenae::sanitize<float, 2>{}) | catenae::mix<float, 2, 1>{{0.5f, 0.5f}, 64}
+            | catenae::convert<float, catenae::q15, 1>{} | catenae::pack<wire::s16le, 1>{};
         /// Packed 24-bit little-endian in, big-endian out.
         inline constexpr auto swap24 =
             catenae::chain(catenae::unpack<wire::s24le_packed, 1>{}) | catenae::pack<wire::s24be_packed, 1>{};

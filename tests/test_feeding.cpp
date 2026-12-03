@@ -87,7 +87,7 @@ namespace {
 
     // Verifies CAT-FEEDING-001.
     TEST(feeding, PushesWhatTheChainWrites) {
-        constexpr auto chain = catenae::gain<2>{0.5f, 0} | catenae::delay<2, 3>{};
+        constexpr auto chain = catenae::gain<float, 2>{0.5f, 0} | catenae::delay<float, 2, 3>{};
         using chain_t        = std::remove_cv_t<decltype(chain)>;
         const ring_junction<2, 1024> ring{};
         auto                         ring_state = std::make_unique<ring_junction<2, 1024>::state>();
@@ -170,7 +170,7 @@ namespace {
     TEST(fed_by, TheLargestPullStarvedAndTheBoundary) {
         constexpr auto block = catenae::chain(block_stage<1, 128>{});
         constexpr auto up4   = up2_toy<1>{} | up2_toy<1>{};
-        constexpr auto level = catenae::chain(catenae::gain<1>{0.5f, 0});
+        constexpr auto level = catenae::chain(catenae::gain<float, 1>{0.5f, 0});
         // What fed_by reaches, not the bound from any state: behind a 128-frame block, 64-frame
         // requests pull 128 and nothing (64 + 127 = 191 from any state); behind two decimators by
         // 2 that write on a pair's first frame, 64 frames out take 256 in (259 from any state).
@@ -210,7 +210,7 @@ namespace {
     // Verifies CAT-FED-BY-004: requests that leave frames in the holdover and a chain with a
     // tail, then a flush in calls that each hold a burst and no more than the rest.
     TEST(fed_by, AFlushEndsTheStreamWithoutPulling) {
-        constexpr auto c = catenae::chain(block_stage<1, 48>{}) | catenae::delay<1, 5>{};
+        constexpr auto c = catenae::chain(block_stage<1, 48>{}) | catenae::delay<float, 1, 5>{};
         using chain_t    = std::remove_cv_t<decltype(c)>;
         using ring_t     = recording_ring<1, 4096>;
         static_assert(chain_t::max_outputs_for(1) == 48, "a burst is a block");

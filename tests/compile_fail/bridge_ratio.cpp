@@ -6,9 +6,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using stage = catenae::basic_bridge<float, 1, catenae::ratio_t<160, 147>>;
+    using stage = catenae::bridge<float, 1, catenae::ratio_t<160, 147>>;
 #else
-    using stage = catenae::basic_bridge<float, 1, catenae::ratio_t<2, 1>>;
+    using stage = catenae::bridge<float, 1, catenae::ratio_t<2, 1>>;
 #endif
     static_assert(catenae::stage_traits<stage>::opted_in, "a stage");
 } // namespace cf

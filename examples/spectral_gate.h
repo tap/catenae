@@ -188,8 +188,9 @@ namespace example {
     inline constexpr gate_design gate_512 = hann_gate(512, -40, -20, 2, 8);
 
     /// Mono. 512-sample Hann frames every 128 samples: 257 bins of complex<float> per frame.
-    inline constexpr auto gate = catenae::stft<512, 128, 1>{catenae::window::hann} | spectral_gate<257, 1>{gate_512}
-                                 | catenae::istft<512, 128, 1>{catenae::window::hann};
+    inline constexpr auto gate = catenae::stft<float, 512, 128, 1>{catenae::window::hann}
+                                 | spectral_gate<257, 1>{gate_512}
+                                 | catenae::istft<float, 512, 128, 1>{catenae::window::hann};
     using gate_t = std::remove_cv_t<decltype(gate)>;
 
     //   stft:          port<float, 1>           ->  spectrum<float, 1, 257>

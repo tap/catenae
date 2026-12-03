@@ -35,7 +35,7 @@ namespace {
     // The asynchronous converter: the same capacity, target and push. Its target holds a pull of
     // up to 128 - 48 - 8 = 72 frames, a push and a margin of 8 that the servo breathes in. It
     // resamples the stream by the ratio of the two clocks, which it measures from the backlog.
-    constexpr catenae::async<2, 1024, 128, 48> converter{};
+    constexpr catenae::async<float, 2, 1024, 128, 48> converter{};
     CATENAE_CONSTINIT catenae::state_of<decltype(converter)> s_converter{};
     // ANCHOR_END: converter
 

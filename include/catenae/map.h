@@ -28,7 +28,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief `F` applied to every value of a `port<S, Ch>`.
 template <typename S, std::size_t Ch, typename F>
-class basic_map {
+class map {
   public:
     using input_port  = port<S, Ch>; ///< what it reads
     using output_port = port<S, Ch>; ///< what it writes
@@ -56,7 +56,7 @@ class basic_map {
     using workspace = no_workspace; ///< nothing
 
     /// The map of `f`.
-    constexpr explicit basic_map(const F& f) noexcept
+    constexpr explicit map(const F& f) noexcept
         : m_function(f) {}
 
     /// The function.
@@ -87,19 +87,8 @@ class basic_map {
     F m_function;
 };
 
-template <std::size_t Ch, typename F>
-using map = basic_map<float, Ch, F>; ///< in float (D24)
-template <std::size_t Ch, typename F>
-using map_f64 = basic_map<double, Ch, F>; ///< in double
-template <std::size_t Ch, typename F>
-using map_q15 = basic_map<q15, Ch, F>; ///< over Q15 storage
-template <std::size_t Ch, typename F>
-using map_q31 = basic_map<q31, Ch, F>; ///< over Q31 storage
-template <std::size_t Ch, typename F>
-using map_q4_27 = basic_map<q4_27, Ch, F>; ///< over Q4.27 storage
-
 template <typename S, std::size_t Ch, typename F>
-struct is_stage<basic_map<S, Ch, F>> : std::true_type {};
+struct is_stage<map<S, Ch, F>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

@@ -62,8 +62,8 @@ leg.
 
 A dynamics stage has a channel count, and takes one level for each frame: the logarithm of
 the largest magnitude among the frame's channels. Every channel is multiplied by the one
-gain that follows. `compressor<2>` is a stereo compressor, not two mono ones, and the
-first line of the output is its result: 12.0 dB in, 12.0 dB out.
+gain that follows. `compressor<float, 2>` is a stereo compressor, not two mono ones, and
+the first line of the output is its result: 12.0 dB in, 12.0 dB out.
 
 What the stage runs is a *design*, a small constant, as a filter's is.
 
@@ -142,8 +142,8 @@ is still on its way.
 
 ### What catenae does instead
 
-`limiter<2, 48>` delays the signal by 48 frames, and takes its level from the frames that
-have not come out yet. The gain is down before the peak arrives. On the same burst its
+`limiter<float, 2, 48>` delays the signal by 48 frames, and takes its level from the frames
+that have not come out yet. The gain is down before the peak arrives. On the same burst its
 largest output sample is 0.891186, under the ceiling of 0.891251.
 
 The look-ahead is in the type, from 1 frame to 4,096, and it is the stage's exact
@@ -222,8 +222,8 @@ recursions.
 A NaN sample passes through, and is not read as a level. An infinite one holds the
 compressor's gain at 0 until a reset, so a caller who cannot vouch for its input puts
 [`sanitize`](edges.md) first. At a ratio of infinity the expander's curve is a step, and a
-level within rounding of the step may fall on either side. The compressor, expander
-and limiter also run in `q15`, `q31` and Q4.27, in integers with no libm. Their
+level within rounding of the step may fall on either side. All three stages also run in
+`q15`, `q31` and Q4.27, in integers with no libm. Their
 reductions are within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order.
 
 The cards are on the pages of [`compressor.h`](api/compressor_8h.html),

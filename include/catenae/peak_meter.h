@@ -4,13 +4,13 @@
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, peak_meter<...>>`     |
+/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, peak_meter<S, ...>>`     |
 /// | Results    | every `Hop` frames, each channel's largest \|x\| over the last `Window`      |
 /// |            | frames, `Window` a whole number of hops; frames before reset count as silence |
 /// | Result     | `std::array<storage, Ch>`, in the format's own units                         |
 /// | Reading    | `dbfs(peak)`: 20 log10 of the peak over full scale, off the audio path (a    |
 /// |            | compiled log10); full scale is 1, or 2^F for a fixed-point format, so Q4.27  |
-/// |            | reads above 0 dBFS in its headroom; silence reads minus infinity            |
+/// |            | reads above 0 dBFS in its headroom; silence reads minus infinity             |
 /// | State      | each hop's peak per channel, the hop so far, the latest result; at rest all  |
 /// |            | zero (`rests_at_zero`)                                                       |
 /// | Formats    | float, double, q15, q31, Q4.27 (D47): a fixed-point magnitude saturates, so  |
@@ -48,7 +48,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief Each channel's largest magnitude over `Window` frames of a `port<S, Ch>`, every `Hop`.
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-class basic_peak_meter {
+class peak_meter {
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
                   "catenae: a meter's window is a whole number of its hops");
     static_assert(Window <= std::size_t{1} << 31u, "catenae: a meter's window is at most 2^31 frames");
@@ -124,19 +124,8 @@ class basic_peak_meter {
     }
 };
 
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using peak_meter = basic_peak_meter<float, Ch, Hop, Window>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using peak_meter_f64 = basic_peak_meter<double, Ch, Hop, Window>; ///< in double
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using peak_meter_q15 = basic_peak_meter<q15, Ch, Hop, Window>; ///< in Q15
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using peak_meter_q31 = basic_peak_meter<q31, Ch, Hop, Window>; ///< in Q31
-template <std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
-using peak_meter_q4_27 = basic_peak_meter<q4_27, Ch, Hop, Window>; ///< in Q4.27
-
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window>
-struct is_analyzer<basic_peak_meter<S, Ch, Hop, Window>> : std::true_type {};
+struct is_analyzer<peak_meter<S, Ch, Hop, Window>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

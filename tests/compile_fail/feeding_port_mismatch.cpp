@@ -14,7 +14,7 @@ using ring_t = catenae_fixtures::ring_junction<2, 256>;
 using ring_t = catenae_fixtures::ring_junction<1, 256>;
 #endif
 
-constexpr auto k_stereo = catenae::chain(catenae::gain<2>{0.5f, 0});
+constexpr auto k_stereo = catenae::chain(catenae::gain<float, 2>{0.5f, 0});
 
 std::size_t into_ring(const ring_t& ring, ring_t::state& ring_state, catenae::feeding_state<decltype(k_stereo)>& st,
                       catenae::feeding_workspace<decltype(k_stereo)>& ws, catenae::span<const float> in) noexcept;

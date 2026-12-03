@@ -8,9 +8,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using held_t = catenae::rms_meter<1, 64>;
+    using held_t = catenae::rms_meter<float, 1, 64>;
 #else
-    using held_t = catenae::gain<1>;
+    using held_t = catenae::gain<float, 1>;
 #endif
     using tap_t = catenae::tap<1, held_t>;
 } // namespace cf

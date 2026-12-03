@@ -21,8 +21,7 @@ namespace catenae_c_types {
         /// A Q31 or Q4.27 design between convert stages, as the example's through().
         template <typename Q>
         constexpr auto through(const catenae::fir_design<Q, 63>& design) noexcept {
-            return catenae::convert<float, Q, 1>{} | catenae::basic_fir<Q, 1, 63>{design}
-                   | catenae::convert<Q, float, 1>{};
+            return catenae::convert<float, Q, 1>{} | catenae::fir<Q, 1, 63>{design} | catenae::convert<Q, float, 1>{};
         }
 
         /// A design the library makes from the specification, which it meets.
@@ -34,24 +33,28 @@ namespace catenae_c_types {
 
     /// The golden model: the design and every product and sum in double.
     struct fir_double {
-        using type = std::remove_cv_t<decltype(catenae::chain(catenae::fir_f64<1, 63>{arithmetic::made<double>()}))>;
-        static type shipped() noexcept { return catenae::chain(catenae::fir_f64<1, 63>{arithmetic::made<double>()}); }
+        using type =
+            std::remove_cv_t<decltype(catenae::chain(catenae::fir<double, 1, 63>{arithmetic::made<double>()}))>;
+        static type shipped() noexcept {
+            return catenae::chain(catenae::fir<double, 1, 63>{arithmetic::made<double>()});
+        }
     };
 
     /// The float profile: the taps a table in ROM, every product and sum in float.
     struct fir_float {
-        using type = std::remove_cv_t<decltype(catenae::chain(catenae::fir<1, 63>{example::fir_lowpass}))>;
-        static type shipped() noexcept { return catenae::chain(catenae::fir<1, 63>{example::fir_lowpass}); }
+        using type = std::remove_cv_t<decltype(catenae::chain(catenae::fir<float, 1, 63>{example::fir_lowpass}))>;
+        static type shipped() noexcept { return catenae::chain(catenae::fir<float, 1, 63>{example::fir_lowpass}); }
     };
 
     /// Q15 between convert stages: its taps Q1.14 from a table in ROM, the sum exact and rounded once.
     struct fir_q15 {
         static constexpr auto make_path() noexcept {
-            return catenae::convert<float, catenae::q15, 1>{} | catenae::fir_q15<1, 63>{example::fir_lowpass_q15}
+            return catenae::convert<float, catenae::q15, 1>{}
+                   | catenae::fir<catenae::q15, 1, 63>{example::fir_lowpass_q15}
                    | catenae::convert<catenae::q15, float, 1>{};
         }
         using type = std::remove_cv_t<decltype(catenae::convert<float, catenae::q15, 1>{}
-                                               | catenae::fir_q15<1, 63>{example::fir_lowpass_q15}
+                                               | catenae::fir<catenae::q15, 1, 63>{example::fir_lowpass_q15}
                                                | catenae::convert<catenae::q15, float, 1>{})>;
         static type shipped() noexcept { return make_path(); }
     };

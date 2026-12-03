@@ -6,8 +6,8 @@
 #include "catenae/parallel.h"
 
 #ifdef CATENAE_CF_CONTROL
-using other = catenae::gain<1>;
+using other = catenae::gain<float, 1>;
 #else
-using other = catenae::gain_f64<1>;
+using other = catenae::gain<double, 1>;
 #endif
-static_assert(catenae::parallel<catenae::gain<2>, other>::input_group == 1, "the type is formed");
+static_assert(catenae::parallel<catenae::gain<float, 2>, other>::input_group == 1, "the type is formed");

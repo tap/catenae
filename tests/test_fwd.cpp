@@ -40,8 +40,9 @@ namespace {
             std::is_same<catenae::port<float, 2>, catenae::port<float, 2, catenae::layout::interleaved>>::value,
             "port's default layout");
         static_assert(
-            std::is_same<catenae::parallel<catenae::gain<1>, catenae::gain<1>>,
-                         catenae::parallel<catenae::gain<1>, catenae::gain<1>, catenae::align::by_type>>::value,
+            std::is_same<
+                catenae::parallel<catenae::gain<float, 1>, catenae::gain<float, 1>>,
+                catenae::parallel<catenae::gain<float, 1>, catenae::gain<float, 1>, catenae::align::by_type>>::value,
             "parallel's default alignment");
     }
 

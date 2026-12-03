@@ -5,29 +5,29 @@
 /// | Contract   |                                                                                |
 /// |------------|--------------------------------------------------------------------------------|
 /// | Port       | `port<S, Ch>` out                                                              |
-/// | Spectrum   | power falling 3.01 dB an octave from `low_edge` to the Nyquist frequency,     |
-/// |            | within 0.07 dB peak to peak; flat (white) well below `low_edge`               |
-/// | `low_edge` | 1.306264 x 4^-(Sections - 1) of the rate: at the default 7 sections 3.19e-4,  |
+/// | Spectrum   | power falling 3.01 dB an octave from `low_edge` to the Nyquist frequency,      |
+/// |            | within 0.07 dB peak to peak; flat (white) well below `low_edge`                |
+/// | `low_edge` | 1.306264 x 4^-(Sections - 1) of the rate: at the default 7 sections 3.19e-4,   |
 /// |            | which is 15.3 Hz at 48 kHz; a section more is two octaves lower                |
-/// | Level      | the design's RMS, full scale 1: within 0.1 dB over 2^22 frames (87 s at 48    |
-/// |            | kHz); a shorter stretch varies as noise does, by 0.3 dB over 2^18             |
-/// | Crest      | the design's crest factor, 3 to 12 dB, within 0.1 dB over 2^22 frames: every |
-/// |            | sample is within `peak()` = RMS x 10^(crest / 20), and the peaks reach it     |
-/// | Configured | `pink_noise_design<S, Sections>::make({rms, crest_db})`, which can fail; a    |
-/// |            | default design is 0.1 RMS (-20 dB re full scale) at 12 dB; a seed             |
-/// | Method     | white draws (`noise`'s) through `Sections` + 2 first-order sections, their    |
-/// |            | poles a factor of 4 apart and each zero between two poles (Keshner 1982;      |
-/// |            | Plaszczynski 2007), the two highest fitted so the slope holds to Nyquist;     |
-/// |            | then one gain and a clip at `peak()`. The clip level for a crest factor is   |
-/// |            | the Gaussian's (Van Vleck and Middleton 1966)                                 |
-/// | State      | per channel an xorshift word and a value a section; at rest seeded (`reset`)  |
-/// | Limits     | a clip tilts the spectrum up: against the noise at 12 dB, the octaves move by |
-/// |            | at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB (the top octave most),    |
-/// |            | and +1.1 and -0.5 dB at 3 dB; a filter after it raises the crest factor       |
-/// |            | again, so shape the spectrum first and clip last                              |
-/// | Starts     | at rest: the lowest octaves reach their level after about 1 / `lowest_pole`   |
-/// |            | frames (0.26 s at 48 kHz at 7 sections)                                       |
-/// | Formats    | float and double; a fixed format is reached through `convert`                 |
+/// | Level      | the design's RMS, full scale 1: within 0.1 dB over 2^22 frames (87 s at 48     |
+/// |            | kHz); a shorter stretch varies as noise does, by 0.3 dB over 2^18              |
+/// | Crest      | the design's crest factor, 3 to 12 dB, within 0.1 dB over 2^22 frames: every   |
+/// |            | sample is within `peak()` = RMS x 10^(crest / 20), and the peaks reach it      |
+/// | Configured | `pink_noise_design<S, Sections>::make({rms, crest_db})`, which can fail; a     |
+/// |            | default design is 0.1 RMS (-20 dB re full scale) at 12 dB; a seed              |
+/// | Method     | white draws (`noise`'s) through `Sections` + 2 first-order sections, their     |
+/// |            | poles a factor of 4 apart and each zero between two poles (Keshner 1982;       |
+/// |            | Plaszczynski 2007), the two highest fitted so the slope holds to Nyquist;      |
+/// |            | then one gain and a clip at `peak()`. The clip level for a crest factor is     |
+/// |            | the Gaussian's (Van Vleck and Middleton 1966)                                  |
+/// | State      | per channel an xorshift word and a value a section; at rest seeded (`reset`)   |
+/// | Limits     | a clip tilts the spectrum up: against the noise at 12 dB, the octaves move by  |
+/// |            | at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB (the top octave most),     |
+/// |            | and +1.1 and -0.5 dB at 3 dB; a filter after it raises the crest factor        |
+/// |            | again, so shape the spectrum first and clip last                               |
+/// | Starts     | at rest: the lowest octaves reach their level after about 1 / `lowest_pole`    |
+/// |            | frames (0.26 s at 48 kHz at 7 sections)                                        |
+/// | Formats    | float and double; a fixed format is reached through `convert`                  |
 /// | Rationale  | D55, D37, D12                                                                  |
 ///
 /// @req{CAT-PINK-001} The sections' response is 1 / sqrt(f) from `low_edge` to the Nyquist
@@ -245,7 +245,7 @@ class pink_noise_design {
 /// @brief Pink noise at a design's level and crest factor on each channel of a
 /// `port<S, Ch>`, each from its own sequence, over `Sections` ladder sections.
 template <typename S, std::size_t Ch, std::size_t Sections = 7>
-class basic_pink_noise {
+class pink_noise {
   public:
     using output_port = port<S, Ch>;                    ///< what it writes
     using value_type  = S;                              ///< float or double
@@ -265,11 +265,11 @@ class basic_pink_noise {
     };
 
     /// A pink noise of `design`, its sequence started from `seed`.
-    explicit constexpr basic_pink_noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
+    explicit constexpr pink_noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
         : m_design(design)
         , m_seed(seed) {}
     /// The default design's pink noise: 0.1 RMS at a crest factor of 12 dB.
-    constexpr basic_pink_noise() noexcept
+    constexpr pink_noise() noexcept
         : m_design()
         , m_seed(k_default_seed) {}
 
@@ -334,13 +334,8 @@ class basic_pink_noise {
     std::uint32_t m_seed;   ///< where the sequence starts
 };
 
-template <std::size_t Ch, std::size_t Sections = 7>
-using pink_noise = basic_pink_noise<float, Ch, Sections>; ///< in float (D24)
-template <std::size_t Ch, std::size_t Sections = 7>
-using pink_noise_f64 = basic_pink_noise<double, Ch, Sections>; ///< in double
-
 template <typename S, std::size_t Ch, std::size_t Sections>
-struct is_generator<basic_pink_noise<S, Ch, Sections>> : std::bool_constant<std::is_floating_point<S>::value> {};
+struct is_generator<pink_noise<S, Ch, Sections>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
 CATENAE_END_NAMESPACE
 

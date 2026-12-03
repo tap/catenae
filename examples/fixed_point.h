@@ -45,17 +45,17 @@ namespace example {
     /// A codec's stereo, 24 bits at the top of 32-bit words, in and out; between them the
     /// rumble filter and the dynamics strip, every stage in q31.
     inline constexpr auto codec_path_q31 = catenae::chain(catenae::unpack<wire::s24le_in32_msb, 2>{})
-                                           | catenae::biquad_q31<2, 1>{rumble_q31} | dynamics_strip_q31
+                                           | catenae::biquad<catenae::q31, 2, 1>{rumble_q31} | dynamics_strip_q31
                                            | catenae::pack<wire::s24le_in32_msb, 2>{};
     using codec_path_q31_t = std::remove_cv_t<decltype(codec_path_q31)>;
     // ANCHOR_END: path_q31
 
     // ANCHOR: path_float
     /// The same path in float: the words converted in and out, the same designs as float tables.
-    inline constexpr auto codec_path = catenae::chain(catenae::unpack<wire::s24le_in32_msb, 2>{})
-                                       | catenae::convert<catenae::q31, float, 2>{} | catenae::biquad<2, 1>{rumble}
-                                       | dynamics_strip | catenae::convert<float, catenae::q31, 2>{}
-                                       | catenae::pack<wire::s24le_in32_msb, 2>{};
+    inline constexpr auto codec_path =
+        catenae::chain(catenae::unpack<wire::s24le_in32_msb, 2>{}) | catenae::convert<catenae::q31, float, 2>{}
+        | catenae::biquad<float, 2, 1>{rumble} | dynamics_strip | catenae::convert<float, catenae::q31, 2>{}
+        | catenae::pack<wire::s24le_in32_msb, 2>{};
     using codec_path_t = std::remove_cv_t<decltype(codec_path)>;
     // ANCHOR_END: path_float
 

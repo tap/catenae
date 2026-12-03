@@ -26,7 +26,7 @@ namespace {
     constexpr fader k_fader = fader{}.with_level(1.0f).with_ramp_frames(96);
 
     // The strip, and a mailbox for its fader. Both static, both built by constant initialisation.
-    CATENAE_CONSTINIT auto s_strip = catenae::chain(catenae::gain<2>{k_fader});
+    CATENAE_CONSTINIT auto s_strip = catenae::chain(catenae::gain<float, 2>{k_fader});
     CATENAE_CONSTINIT catenae::memory_of<decltype(s_strip)> s_strip_memory{};
     CATENAE_CONSTINIT catenae::mailbox<fader> s_new_fader;
 
@@ -45,7 +45,7 @@ namespace {
 
     // ANCHOR: junction
     // The producer's thread: a chain whose output goes into the junction, 64 frames a call.
-    constexpr auto input = catenae::gain<2>{0.5f, 0} | catenae::delay<2, 16>{};
+    constexpr auto input = catenae::gain<float, 2>{0.5f, 0} | catenae::delay<float, 2, 16>{};
 
     // The junction: a configuration with no data, and a state at rest as it stands. It is fed 64
     // frames at a time and serves requests of up to 256, so its target is 320 (256 + 64 - 1,
@@ -56,7 +56,7 @@ namespace {
     CATENAE_CONSTINIT catenae::feeding_workspace<decltype(input)> s_into_ring_work{};
 
     // The consumer's thread, the same clock: requests of up to 256 frames, each at most one pull.
-    constexpr auto    output = catenae::chain(catenae::gain<2>{2.0f, 0});
+    constexpr auto    output = catenae::chain(catenae::gain<float, 2>{2.0f, 0});
     CATENAE_CONSTINIT catenae::fed_by_state<decltype(output)> s_from_ring{};
     CATENAE_CONSTINIT catenae::fed_by_workspace<decltype(output), 256> s_from_ring_work{};
     // ANCHOR_END: junction

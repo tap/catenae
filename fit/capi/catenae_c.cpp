@@ -25,8 +25,8 @@ namespace catenae_c_types {
 
     using strip = example::strip_t;
 
-    inline constexpr auto strip_mono_configuration =
-        catenae::gain<1>{1.0f, 96} | catenae::delay<1, 32>{} | catenae::map<1, example::halve>{example::halve{}};
+    inline constexpr auto strip_mono_configuration = catenae::gain<float, 1>{1.0f, 96} | catenae::delay<float, 1, 32>{}
+                                                     | catenae::map<float, 1, example::halve>{example::halve{}};
     using strip_mono = std::remove_cv_t<decltype(strip_mono_configuration)>;
 
     /// The rational skeleton's 3/2 converter, stereo.

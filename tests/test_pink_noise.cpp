@@ -94,7 +94,7 @@ namespace {
         EXPECT_DOUBLE_EQ(design::lowest_pole, 0.326566 / 262144.0);
         EXPECT_DOUBLE_EQ(design::low_edge, 4.0 * 0.326566 / 262144.0);
         EXPECT_DOUBLE_EQ((catenae::pink_noise_design<float, 7>::low_edge), 1.306264 / 4096.0);
-        static_assert(catenae::pink_noise<2>::sections == 9 && catenae::pink_noise<2, 3>::sections == 5,
+        static_assert(catenae::pink_noise<float, 2>::sections == 9 && catenae::pink_noise<float, 2, 3>::sections == 5,
                       "the ladder and the two fitted sections");
         // sigma is the root of a third of the response's energy: the partial fractions' sum is the
         // impulse response's, summed until it has decayed.
@@ -107,7 +107,7 @@ namespace {
     // Verifies CAT-PINK-002.
     TYPED_TEST(pink_noise, TheDrawsThroughTheSectionsScaledAndClipped) {
         using sample           = TypeParam;
-        using generator        = catenae::basic_pink_noise<sample, 2, 7>;
+        using generator        = catenae::pink_noise<sample, 2, 7>;
         using design           = catenae::pink_noise_design<sample, 7>;
         const double tolerance = sizeof(sample) == sizeof(float) ? 2.0e-4 : 1.0e-12;
         for (const double crest : {12.0, 6.0}) {
@@ -154,8 +154,8 @@ namespace {
         for (const double crest : {12.0, 9.0, 6.0, 3.0}) {
             const auto made = catenae::pink_noise_design<sample>::make({0.1, crest});
             ASSERT_TRUE(made.has_value());
-            const catenae::basic_pink_noise<sample, 1> g{*made};
-            const generator_test::level                long_run = generator_test::level_of(g, std::size_t{1} << 22);
+            const catenae::pink_noise<sample, 1> g{*made};
+            const generator_test::level          long_run = generator_test::level_of(g, std::size_t{1} << 22);
             EXPECT_NEAR(20.0 * std::log10(long_run.rms / 0.1), 0.0, 0.1) << crest;
             EXPECT_NEAR(long_run.crest_db, crest, 0.1) << crest;
             EXPECT_EQ(long_run.peak, static_cast<double>(made->peak())) << "the peaks reach the clip, and stop there";
@@ -164,8 +164,8 @@ namespace {
             EXPECT_NEAR(short_run.crest_db, crest, 0.3) << crest;
         }
         // The level is the design's at any level, and a new design changes it between calls.
-        const auto                           loud = catenae::pink_noise_design<sample>::make({0.25, 6.0});
-        catenae::basic_pink_noise<sample, 1> g{};
+        const auto                     loud = catenae::pink_noise_design<sample>::make({0.25, 6.0});
+        catenae::pink_noise<sample, 1> g{};
         g.set_design(*loud);
         EXPECT_NEAR(20.0 * std::log10(generator_test::level_of(g, std::size_t{1} << 22).rms / 0.25), 0.0, 0.1);
         EXPECT_EQ(g.peak(), loud->peak());
@@ -207,11 +207,11 @@ namespace {
     /// 2^22 frames of pink noise at `crest`: the power lost at each of a cascade of half-band
     /// decimators (`down2`, in double).
     std::vector<double> octave_powers(double crest, std::size_t levels) {
-        using generator = catenae::pink_noise_f64<1>;
+        using generator = catenae::pink_noise<double, 1>;
         const generator  g{*catenae::pink_noise_design<double>::make({0.1, crest})};
         generator::state st{};
         g.reset(st);
-        constexpr auto half = catenae::chain(catenae::down2_f64<1>{});
+        constexpr auto half = catenae::chain(catenae::down2<double, 1>{});
         using half_t        = std::remove_cv_t<decltype(half)>;
         std::vector<std::unique_ptr<catenae::memory_of<half_t>>> memory;
         for (std::size_t k = 0; k < levels; ++k) {

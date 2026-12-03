@@ -73,14 +73,14 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 An *analyzer* reads a signal and writes nothing. `tap<Ch, Analyzer>` is the stage that
 holds one. It is 1:1 and in place, with a latency of exactly 0, and its output is its
 input bit for bit. So a meter goes anywhere in a chain, and the chain's audio is the same
-with it or without it.
+with or without it.
 
 ```cpp
 {{#include ../../examples/meters.h:meters}}
 ```
 
-Each meter's numbers are in its type. `peak_meter<2, 480, 4800>` has two channels, a
-*hop* of 480 frames and a *window* of 4,800: a result every 10 ms, over the last 100 ms.
+Each meter's numbers are in its type. `peak_meter<float, 2, 480, 4800>` has two channels,
+a *hop* of 480 frames and a *window* of 4,800: a result every 10 ms, over the last 100 ms.
 The window is a whole number of hops, or the type does not compile. The correlation
 reads channels 0 and 1 at lags of up to 16 frames either way. The PPM has a hop and no
 window, because its memory is its ballistics.

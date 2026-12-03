@@ -99,7 +99,7 @@ namespace {
 
     template <half_band_kind Kind, typename Profile, guard_phase Form>
     void form_is_the_cards() {
-        using stage                      = catenae::basic_guard_band<double, 2, Kind, Profile, Form>;
+        using stage                      = catenae::guard_band<double, 2, Kind, Profile, Form>;
         constexpr std::size_t     frames = 333;
         const std::vector<double> x      = noise<double>(frames * 2, 17);
         std::vector<double>       want(x.size());
@@ -145,14 +145,14 @@ namespace {
         using v                      = catenae::storage_t<S>;
         constexpr std::size_t frames = 211;
         const std::vector<v>  x      = noise<S>(frames * 2, 23);
-        const std::vector<v>  both   = run_stage<catenae::basic_guard_band<S, 2, Kind, Profile, Form>>(x, 9);
-        EXPECT_EQ((run_stage<catenae::basic_guard_band<S, 2, Kind, Profile, Form>>(x, 9, true)), both) << "in place";
+        const std::vector<v>  both   = run_stage<catenae::guard_band<S, 2, Kind, Profile, Form>>(x, 9);
+        EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, Form>>(x, 9, true)), both) << "in place";
         for (std::size_t c = 0; c < 2; ++c) {
             std::vector<v> mono(frames);
             for (std::size_t n = 0; n < frames; ++n) {
                 mono[n] = x[2 * n + c];
             }
-            const std::vector<v> one = run_stage<catenae::basic_guard_band<S, 1, Kind, Profile, Form>>(mono, frames);
+            const std::vector<v> one = run_stage<catenae::guard_band<S, 1, Kind, Profile, Form>>(mono, frames);
             for (std::size_t n = 0; n < frames; ++n) {
                 ASSERT_EQ(std::memcmp(&both[2 * n + c], &one[n], sizeof(v)), 0) << "channel " << c << " frame " << n;
             }
@@ -163,19 +163,16 @@ namespace {
     template <typename S, half_band_kind Kind, typename Profile>
     void any_slack_is_the_same() {
         using v                      = catenae::storage_t<S>;
-        using shipped                = catenae::basic_guard_band<S, 2, Kind, Profile, guard_phase::linear>;
+        using shipped                = catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear>;
         constexpr std::size_t frames = 500;
         const std::vector<v>  x      = noise<S>(frames * 2, 29);
         const std::vector<v>  want   = run_stage<shipped>(x, frames);
         for (const std::size_t chunk : {std::size_t{1}, std::size_t{13}, frames}) {
-            EXPECT_EQ((run_stage<catenae::basic_guard_band<S, 2, Kind, Profile, guard_phase::linear, 0>>(x, chunk)),
-                      want)
+            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 0>>(x, chunk)), want)
                 << "slack 0, chunks of " << chunk;
-            EXPECT_EQ((run_stage<catenae::basic_guard_band<S, 2, Kind, Profile, guard_phase::linear, 1>>(x, chunk)),
-                      want)
+            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 1>>(x, chunk)), want)
                 << "slack 1, chunks of " << chunk;
-            EXPECT_EQ((run_stage<catenae::basic_guard_band<S, 2, Kind, Profile, guard_phase::linear, 300>>(x, chunk)),
-                      want)
+            EXPECT_EQ((run_stage<catenae::guard_band<S, 2, Kind, Profile, guard_phase::linear, 300>>(x, chunk)), want)
                 << "slack 300, chunks of " << chunk;
         }
     }
@@ -191,14 +188,14 @@ namespace {
 
     // Verifies CAT-GUARD-BAND-001.
     TYPED_TEST(guard_band_formats, ItKeepsTheStageContract) {
-        the_generic_tests_pass<catenae::basic_guard_band<TypeParam, 2, half_band_kind::nonlinear>>();
+        the_generic_tests_pass<catenae::guard_band<TypeParam, 2, half_band_kind::nonlinear>>();
         the_generic_tests_pass<
-            catenae::basic_guard_band<TypeParam, 2, half_band_kind::fir, catenae::transparent, guard_phase::linear>>();
+            catenae::guard_band<TypeParam, 2, half_band_kind::fir, catenae::transparent, guard_phase::linear>>();
         channels_are_alike<TypeParam, half_band_kind::nonlinear, catenae::super_economy, guard_phase::nonlinear>();
         channels_are_alike<TypeParam, half_band_kind::fir, catenae::transparent, guard_phase::nonlinear>();
         channels_are_alike<TypeParam, half_band_kind::fir, catenae::economy, guard_phase::linear>();
         any_slack_is_the_same<TypeParam, half_band_kind::fir, catenae::super_economy>();
-        using traits = catenae::stage_traits<catenae::basic_guard_band<TypeParam, 2, half_band_kind::fir>>;
+        using traits = catenae::stage_traits<catenae::guard_band<TypeParam, 2, half_band_kind::fir>>;
         static_assert(traits::is_frame_synchronous && traits::is_in_place && !traits::has_exact_latency,
                       "the Chebyshev II: 1:1, in place, no exact latency");
     }
@@ -206,7 +203,7 @@ namespace {
     // ---- The order, latency and tails --------------------------------------------------------
 
     template <typename Profile, half_band_kind Kind>
-    constexpr unsigned order = catenae::basic_guard_band<float, 1, Kind, Profile>::order;
+    constexpr unsigned order = catenae::guard_band<float, 1, Kind, Profile>::order;
 
     // Verifies CAT-GUARD-BAND-002.
     TEST(guard_band, TheOrderIsTheCards) {
@@ -221,11 +218,11 @@ namespace {
         static_assert(order<catenae::transparent, k::nonlinear> == 7 && order<catenae::transparent, k::fir> == 11
                           && order<catenae::transparent, k::near_linear> == 11,
                       "transparent: 7 behind the nonlinear half-band, else 11");
-        using fir_economy = catenae::basic_guard_band<double, 1, k::fir, catenae::economy, guard_phase::linear>;
+        using fir_economy = catenae::guard_band<double, 1, k::fir, catenae::economy, guard_phase::linear>;
         static_assert(catenae::stage_traits<fir_economy>::has_exact_latency
                           && fir_economy::exact_latency == (catenae::ratio{49, 2}),
                       "the FIR at economy: 50 taps, 49/2 frames");
-        using fir_q15 = catenae::basic_guard_band<catenae::q15, 1, k::fir, catenae::balanced, guard_phase::linear>;
+        using fir_q15 = catenae::guard_band<catenae::q15, 1, k::fir, catenae::balanced, guard_phase::linear>;
         static_assert(fir_q15::exact_latency == (catenae::ratio{59, 2}) && fir_q15::tail_frames() == 59,
                       "Q15's own row at balanced: 60 taps");
         EXPECT_EQ(fir_economy{}.latency().nominal, 24.5f);
@@ -234,7 +231,7 @@ namespace {
     /// The Chebyshev II's impulse response's centroid is its nominal latency.
     template <half_band_kind Kind, typename Profile>
     void latency_is_the_dc_delay() {
-        using stage           = catenae::basic_guard_band<double, 1, Kind, Profile>;
+        using stage           = catenae::guard_band<double, 1, Kind, Profile>;
         const std::size_t   n = 4 * stage::practical_tail_frames() + 64;
         std::vector<double> x(n, 0.0);
         x[0]                        = 1.0;
@@ -263,7 +260,7 @@ namespace {
     /// card's residue.
     template <typename S, half_band_kind Kind, typename Profile, guard_phase Form>
     void silent_after_the_tail() {
-        using stage      = catenae::basic_guard_band<S, 2, Kind, Profile, Form>;
+        using stage      = catenae::guard_band<S, 2, Kind, Profile, Form>;
         using v          = catenae::storage_t<S>;
         std::vector<v> x = noise<S>(300 * 2, 41);
         if constexpr (std::is_floating_point<v>::value) {
@@ -282,7 +279,7 @@ namespace {
     // Verifies CAT-GUARD-BAND-002.
     TYPED_TEST(guard_band_formats, AfterItsTailTheOutputIsSilence) {
         using k                  = half_band_kind;
-        using order5             = catenae::basic_guard_band<TypeParam, 1, k::nonlinear, catenae::super_economy>;
+        using order5             = catenae::guard_band<TypeParam, 1, k::nonlinear, catenae::super_economy>;
         using value              = catenae::storage_t<TypeParam>;
         constexpr bool states    = order5::flush_residue() > 0.0f;
         constexpr bool unflushed = !catenae::format_traits<TypeParam>::is_fixed_point
@@ -298,7 +295,7 @@ namespace {
     /// In double, full scale decays by 120 dB within the Chebyshev II's practical tail.
     template <half_band_kind Kind, typename Profile>
     void practical_tail_reaches_120_db() {
-        using stage = catenae::basic_guard_band<double, 1, Kind, Profile>;
+        using stage = catenae::guard_band<double, 1, Kind, Profile>;
         std::vector<double> x(200);
         for (std::size_t n = 0; n < x.size(); ++n) {
             x[n] = (n / 5) % 2 == 0 ? 1.0 : -1.0;
@@ -342,7 +339,7 @@ namespace {
     /// The taps in a fixed format are symmetric and sum to twice the half's rounded sum.
     template <typename S, half_band_kind Kind, typename Profile>
     double taps_are_the_cards() {
-        using stage                 = catenae::basic_guard_band<S, 1, Kind, Profile, guard_phase::linear>;
+        using stage                 = catenae::guard_band<S, 1, Kind, Profile, guard_phase::linear>;
         using traits                = catenae::sample_traits<catenae::storage_t<S>>;
         const auto&           taps  = stage::table();
         constexpr std::size_t n     = taps.size();

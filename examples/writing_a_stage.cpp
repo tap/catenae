@@ -12,7 +12,7 @@ namespace {
 
     // ANCHOR: chain
     // A stage of another namespace joins a chain through chain(): its | is catenae's.
-    constexpr auto edges = catenae::chain(example::difference<2>{}) | catenae::gain<2>{0.5f, 0};
+    constexpr auto edges = catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0};
     using edges_t        = std::remove_cv_t<decltype(edges)>;
     static_assert(edges_t::exact_latency.up == 1 && edges_t::exact_latency.down == 2, "the stage's half frame");
     // ANCHOR_END: chain

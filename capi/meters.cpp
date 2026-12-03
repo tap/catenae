@@ -29,7 +29,7 @@ namespace catenae_c_types {
     namespace meters {
         /// The EBU PPM with a hop of one frame, so that a reading after each frame is its level.
         template <typename S>
-        using every_frame = catenae::basic_ppm_meter<S, 2, 1>;
+        using every_frame = catenae::ppm_meter<S, 2, 1>;
         inline constexpr auto ppm =
             catenae::chain(catenae::tap<2, every_frame<float>>{every_frame<float>{example::ebu_ppm_48k}});
         inline constexpr auto ppm_q31 = catenae::chain(

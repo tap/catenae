@@ -15,15 +15,15 @@
 /// |            | (-192.7 dB): one level, so every channel takes the same gain                 |
 /// | Gain       | the reduction r(x) of the gain computer (`expander_design`'s card), at most  |
 /// |            | the range, then the mirror of the smooth decoupled detector: a fall in r     |
-/// |            | sets y1 = r and restarts the hold; a rise waits out the hold, then          |
-/// |            | y1 = aR y1 + (1 - aR) r; y = aA y + (1 - aA) y1; each value below 2^-64     |
+/// |            | sets y1 = r and restarts the hold; a rise waits out the hold, then           |
+/// |            | y1 = aR y1 + (1 - aR) r; y = aA y + (1 - aA) y1; each value below 2^-64      |
 /// |            | nepers taken as 0; the frame times exp(-y) (Reiss and McPherson, "Audio      |
 /// |            | Effects", 2014, ch. 6; Giannoulis, Massberg and Reiss, JAES 60(6), 2012)     |
 /// | Arithmetic | in S, with the runtime's `log` and `exp` for S; the stage's own float sums   |
 /// |            | stay in float, and where the FPU has single precision only (M4F, M33)        |
 /// |            | newlib's `logf` and `expf` do too; where it has double (the M55) they take   |
-/// |            | the double path in hardware; no image links a software double               |
-/// | Latency    | exactly 0: the gain acts on the frame its level is taken from                 |
+/// |            | the double path in hardware; no image links a software double                |
+/// | Latency    | exactly 0: the gain acts on the frame its level is taken from                |
 /// | Tail       | 0 frames: silence in is silence out                                          |
 /// | Limits     | a NaN sample is passed through and not read as a level; open, the output is  |
 /// |            | the input bit for bit once y has come to rest at 0; at a ratio of infinity   |
@@ -31,7 +31,7 @@
 /// |            | rounding of the step may fall on either side                                 |
 /// | Fixed point| q15, q31 and Q4.27 run the same equations in integers, as `compressor`'s card |
 /// |            | states: levels in bits as Q8.24, one-poles floored toward less reduction, the |
-/// |            | gain 2^-y exp2's Q4.27; open, at rest, the output is the input bit for bit    |
+/// |            | gain 2^-y exp2's Q4.27; open, at rest, the output is the input bit for bit   |
 /// | Formats    | float, double, q15, q31 and Q4.27                                            |
 /// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
 /// |            | flags, where a fused multiply-add moves the detector's last bits             |
@@ -66,7 +66,7 @@ CATENAE_BEGIN_NAMESPACE
 
 /// @brief A downward expander over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch>
-class basic_expander {
+class expander {
     static_assert(Ch >= 1, "catenae: an expander has at least one channel");
 
   public:
@@ -98,7 +98,7 @@ class basic_expander {
     using workspace = no_workspace; ///< nothing
 
     /// An expander running `design`.
-    explicit constexpr basic_expander(const design_type& design) noexcept
+    explicit constexpr expander(const design_type& design) noexcept
         : m_design(design) {}
 
     /// The design it runs.
@@ -168,19 +168,8 @@ class basic_expander {
     design_type m_design;
 };
 
-template <std::size_t Ch>
-using expander = basic_expander<float, Ch>; ///< in float (D24)
-template <std::size_t Ch>
-using expander_f64 = basic_expander<double, Ch>; ///< in double
-template <std::size_t Ch>
-using expander_q15 = basic_expander<q15, Ch>; ///< in Q15
-template <std::size_t Ch>
-using expander_q31 = basic_expander<q31, Ch>; ///< in Q31
-template <std::size_t Ch>
-using expander_q4_27 = basic_expander<q4_27, Ch>; ///< in Q4.27
-
 template <typename S, std::size_t Ch>
-struct is_stage<basic_expander<S, Ch>> : std::true_type {};
+struct is_stage<expander<S, Ch>> : std::true_type {};
 
 CATENAE_END_NAMESPACE
 

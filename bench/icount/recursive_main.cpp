@@ -7,9 +7,9 @@
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
 //   catenae_icount_recursive      CATENAE_RECURSIVE_KIND=0: 1000 blocks of 64 stereo frames
-//                                 through butterworth<2, 4> and gain<2>
-//   catenae_icount_recursive_q15  1: through butterworth_q15<2, 4> alone
-//   catenae_icount_recursive_q31  2: through butterworth_q31<2, 4> alone
+//                                 through butterworth<float, 2, 4> and gain<float, 2>
+//   catenae_icount_recursive_q15  1: through butterworth<q15, 2, 4> alone
+//   catenae_icount_recursive_q31  2: through butterworth<q31, 2, 4> alone
 //
 // Each prints a checksum of the samples written.
 #include <array>
@@ -43,13 +43,13 @@ namespace {
 #if CATENAE_RECURSIVE_KIND == 0
     using value_type = float;
     constexpr auto k_path =
-        catenae::chain(catenae::butterworth<2, 4>{example::lowpass_at_0_1}) | catenae::gain<2>{0.5f, 32};
+        catenae::chain(catenae::butterworth<float, 2, 4>{example::lowpass_at_0_1}) | catenae::gain<float, 2>{0.5f, 32};
 #elif CATENAE_RECURSIVE_KIND == 1
     using value_type      = std::int16_t;
-    constexpr auto k_path = catenae::chain(catenae::butterworth_q15<2, 4>{example::lowpass_at_0_1_q15});
+    constexpr auto k_path = catenae::chain(catenae::butterworth<catenae::q15, 2, 4>{example::lowpass_at_0_1_q15});
 #elif CATENAE_RECURSIVE_KIND == 2
     using value_type      = std::int32_t;
-    constexpr auto k_path = catenae::chain(catenae::butterworth_q31<2, 4>{example::lowpass_at_0_1_q31});
+    constexpr auto k_path = catenae::chain(catenae::butterworth<catenae::q31, 2, 4>{example::lowpass_at_0_1_q31});
 #else
 #error "CATENAE_RECURSIVE_KIND: 0 float with a gain, 1 Q15 or 2 Q31"
 #endif

@@ -102,7 +102,7 @@ In catenae the strip is a constant, and its type is its topology.
 ```
 
 Each operand of `|` is a *stage*: a small constant that says what one step is configured
-with. `gain<2>` is a stereo gain and `delay<2, 32>` is a stereo delay of 32 frames. The
+with. `gain<float, 2>` is a stereo gain and `delay<float, 2, 32>` is a stereo delay of 32 frames. The
 channel count is a template argument, not a number reported on request. A stage declares
 what it reads and what it writes as two types, its input *port* and its output port. The
 members a stage declares are listed on
@@ -117,7 +117,7 @@ next stage's input port. Here every joint is a `port<float, 2>` meeting a `port<
 Write a stereo gain into a mono delay:
 
 ```cpp
-constexpr auto wrong = catenae::gain<2>{1.0f, 96} | catenae::delay<1, 32>{};
+constexpr auto wrong = catenae::gain<float, 2>{1.0f, 96} | catenae::delay<float, 1, 32>{};
 ```
 
 This is the first error GCC 13 prints:

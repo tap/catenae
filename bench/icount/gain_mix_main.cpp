@@ -6,7 +6,7 @@
 //   catenae_icount_gain_mix_q31
 //
 // Runs 1000 callbacks of 64 stereo frames of integer noise at a quarter of full scale through
-// gain_q31<2> | mix_q31<2, 2>. Every 16 callbacks the gain's level and the matrix change, each
+// gain<q31, 2> | mix<q31, 2, 2>. Every 16 callbacks the gain's level and the matrix change, each
 // ramping over 64 frames, so a quarter of the frames run a ramp: the level between 0.5 and 1.5
 // in Q4.27, the matrix between left/right (identity) and mid/side (one half each, Q1.30). The
 // first and last value written each call fold into a checksum.
@@ -31,7 +31,7 @@ namespace {
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
-    using mix_t = catenae::mix_q31<2, 2>;
+    using mix_t = catenae::mix<catenae::q31, 2, 2>;
     /// Left and right as they are; and mid, then side, at one half each (Q1.30).
     constexpr mix_t::matrix_type k_identity = {1073741824, 0, 0, 1073741824};
     constexpr mix_t::matrix_type k_mid_side = {536870912, 536870912, 536870912, -536870912};
@@ -39,7 +39,7 @@ namespace {
     constexpr std::int32_t k_low  = 67108864;  // 0.5
     constexpr std::int32_t k_high = 201326592; // 1.5
 
-    auto s_path  = catenae::chain(catenae::gain_q31<2>{k_low, 64}) | mix_t{k_identity, 64};
+    auto s_path  = catenae::chain(catenae::gain<catenae::q31, 2>{k_low, 64}) | mix_t{k_identity, 64};
     using path_t = decltype(s_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};

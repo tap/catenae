@@ -270,6 +270,23 @@ catenae_add_gtest_executable(catenae_tests_iir
         test_iir_tables.cpp)
 target_include_directories(catenae_tests_iir PRIVATE support fixtures)
 
+# What the recursive converters do with a signal, measured on their own output: the stopbands,
+# aliases and images, the round trip, full-scale drives in the fixed formats and non-finite input
+# (SampleRateTap's own tests of them, carried). An image of its own, beside the references.
+catenae_add_gtest_executable(catenae_tests_iir_quality
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_guard_band_limits.cpp
+        test_guard_band_quality.cpp
+        test_guard_band_saturation.cpp
+        test_iir_composition.cpp
+        test_iir_flush_to_zero.cpp
+        test_iir_non_finite.cpp
+        test_iir_quality.cpp
+        test_iir_saturation.cpp)
+target_include_directories(catenae_tests_iir_quality PRIVATE support fixtures)
+
 # bridge (C7's fourth part): the stage, its contracts and its references, and the coverage
 # matrix's chains through it. Two images of their own, as the references are: the 360 chains in
 # five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run

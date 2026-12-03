@@ -55,6 +55,19 @@
 /// @req{CAT-GUARD-BAND-005} At its six settings the Chebyshev II is scipy's own design and the FIR
 /// its row through scipy, float and double within their measured floors and Q15's own rows within
 /// theirs of the reference clamped to Q15; the Chebyshev II's latency holds scipy's group delay.
+///
+/// @req{CAT-GUARD-BAND-006} At its six settings the Chebyshev II is A down from its stop edge and
+/// within 0.01 dB of unity to p, the FIR A down from the same edge and flat within 0.01 dB peak to
+/// peak; both are zero at Nyquist, exactly in a fixed format's output.
+///
+/// @req{CAT-GUARD-BAND-007} Behind each half-band by 2, either form leaves a tone's alias A down in
+/// the passband and past its stop edge, and A/2 down between them.
+///
+/// @req{CAT-GUARD-BAND-008} In Q15 and Q31 a full-scale drive keeps the Chebyshev II's joints below
+/// 4 full scales, and an output of either form past full scale is the rail; DC passes at unity.
+///
+/// @req{CAT-GUARD-BAND-009} A NaN or an infinity stays in the Chebyshev II's state until reset, and
+/// leaves the FIR N - 1 frames after it, the outputs from there the clean run's bit for bit.
 //
 // Copyright 2026 Timothy Place
 

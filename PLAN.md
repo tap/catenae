@@ -329,10 +329,14 @@ for every divisor of the group.
 - **Content is not a precondition.** Any bytes are valid samples. A non-finite float poisons
   a recursive state until it is reset; a caller who cannot vouch for its input adds an
   explicit `sanitize` stage.
-- **A failed check** calls one `[[noreturn]]` handler, `catenae::check_failed(check)`, with
-  an enumerated code (no strings in ROM). It is declared inside the inline namespace below
-  and the library defines none: the integrator must, and it is where their system enters its
-  safe state. A trapping default ships as a separate source file.
+- **A failed check** calls one handler, `catenae::check_failed(check)`, with an enumerated
+  code (no strings in ROM). It is declared inside the inline namespace below and the library
+  defines none: the integrator must, and it is where their system enters its safe state. It
+  must not return, and it is not declared `[[noreturn]]`: a compiler builds on that promise,
+  so a handler that broke it would run on into whatever follows. Each check traps behind its
+  call instead, so a handler that returns stops the program there (the maintainer's choice of
+  2026-12-03, on finding 7 of the audit of 2026-12-01). A trapping default ships as a
+  separate source file.
 - **One level per configuration.** Checks are inline functions. `CATENAE_CHECKS` is
   `boundary` (the default) or `audit`, independent of the build type, written into
   `catenae/config.h` by each build system. One hand-written header, `catenae/namespace.h`,

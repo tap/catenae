@@ -15,11 +15,7 @@ CATENAE_BEGIN_NAMESPACE
 
 void check_failed(check code) noexcept {
     static_cast<void>(code);
-#if defined(_MSC_VER) && !defined(__clang__)
-    __fastfail(7); // FAST_FAIL_FATAL_APP_EXIT
-#else
-    __builtin_trap();
-#endif
+    CATENAE_TRAP();
 }
 
 

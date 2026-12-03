@@ -27,7 +27,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D14 | catenae is not part of the TapHouse family. Its namespace is `catenae::` and its banner is `Copyright 2026 Timothy Place` (the maintainer alone since 2026-12-03, where it also named the contributors). |
 | D33 | The license is not chosen. It is decided after the coding is complete; until then there is no license file and no SPDX line. `NOTICE.md` records where every carried file came from and the license it had there (DspTap and SampleRateTap are MIT). |
 | D3 | DspTap and SampleRateTap are sources of material, not dependencies: no submodule, no link. Code is carried in by copy, ported, and recorded in `NOTICE.md` with the commit it came from. |
-| D15 | catenae and SampleRateTap coexist for good. Neither depends on the other, and catenae's contracts owe `tap::dsp::sync_stage` nothing. |
+| D15 | catenae stands alone. SampleRateTap and DspTap are retired, and catenae is where their converters, kernels and designs live from here. Its proof of them is its own: every quality a card states is measured on catenae's output by catenae's battery, and the fingerprints first recorded from SampleRateTap at `4496888` are catenae's pins, which move only in a change that means to move the numbers (`docs/contracts/conventions.md`, "Pins"). `NOTICE.md` stays as the record of what was carried and the license it had there. catenae's contracts owe `tap::dsp::sync_stage` nothing. (The maintainer's choice of 2026-12-03, where this row read "catenae and SampleRateTap coexist for good"; the wording here is *proposed*, his to accept.) |
 | D16 | Once the architecture is stable, catenae duplicates all of SampleRateTap (`rational`, `bridge`, `async`), re-implemented on catenae's contracts. "Stable" is decided on the evidence of the fit milestone, CF (section 10). |
 
 ### Language and rules
@@ -1526,8 +1526,9 @@ format.
   with its own measured numbers at C8, and `async`'s comparison with SampleRateTap is then
   to a tolerance in every format.
 
-Fixes will still travel between the libraries, but a carried file is a port, not a copy.
-The versions the plan was written against: DspTap 0.7.0, SampleRateTap 0.9.0.
+A carried file is a port, not a copy, and since 2026-12-03 its fixes are made here alone:
+both libraries are retired (D15). The versions the plan was written against, and the last:
+DspTap 0.7.0, SampleRateTap 0.9.0.
 
 ## 13. Open questions
 

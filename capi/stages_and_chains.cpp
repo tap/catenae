@@ -10,7 +10,9 @@ namespace catenae_c_types {
     struct strip {
         using type = example::strip_t;
         static type shipped() noexcept { return example::strip; }
-        static void set_level(type& c, float level) noexcept { c.stage<0>().set_level(level); }
+        static void set_level(type& c, float level) noexcept {
+            c.stage<0>().set_design(c.stage<0>().design().with_level(level));
+        }
     };
 
 } // namespace catenae_c_types

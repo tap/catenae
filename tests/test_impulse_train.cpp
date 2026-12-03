@@ -1,7 +1,9 @@
 /// @file test_impulse_train.cpp
 /// @brief impulse_train's contract (include/catenae/impulse_train.h).
 // Copyright 2026 Timothy Place and the catenae contributors
+#include <array>
 #include <cstddef>
+#include <type_traits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -42,6 +44,36 @@ namespace {
         EXPECT_EQ(out[0], sample{1});
         for (std::size_t n = 1; n < out.size(); ++n) {
             ASSERT_EQ(out[n], sample{0}) << n;
+        }
+    }
+
+    // Verifies CAT-IMPULSE-003.
+    TYPED_TEST(impulse_train, ADesignSetBetweenCallsTakesEffectAtTheNextImpulse) {
+        using sample   = TypeParam;
+        using train_t  = catenae::basic_impulse_train<sample, 1>;
+        using design_t = catenae::impulse_train_design<sample>;
+        static_assert(std::is_same<typename train_t::design_type, design_t>::value, "the design it names");
+        // A default design is the constructor's: one impulse of 1.
+        EXPECT_EQ(generator_test::run(train_t{design_t{}}, 16), generator_test::run(train_t{}, 16));
+        EXPECT_EQ(generator_test::run(train_t{design_t{}.with_period(5).with_amplitude(sample{0.5})}, 32),
+                  generator_test::run(train_t{5, sample{0.5}}, 32));
+        train_t train{4, sample{1}};
+        EXPECT_EQ(train.design().period, 4u);
+        EXPECT_EQ(train.design().amplitude, sample{1});
+        typename train_t::state st{};
+        std::array<sample, 6>   first{};
+        std::array<sample, 12>  rest{};
+        train.generate(st, catenae::span<sample>(first)); // impulses at frames 0 and 4; the next is due at 8
+        train.set_design(train.design().with_period(6).with_amplitude(sample{0.5}));
+        EXPECT_EQ(train.period(), 6u);
+        EXPECT_EQ(train.amplitude(), sample{0.5});
+        train.generate(st, catenae::span<sample>(rest)); // frames 6 to 17
+        for (std::size_t n = 0; n < first.size(); ++n) {
+            EXPECT_EQ(first[n], n % 4 == 0 ? sample{1} : sample{0}) << n;
+        }
+        for (std::size_t n = 0; n < rest.size(); ++n) {
+            const std::size_t frame = first.size() + n;
+            EXPECT_EQ(rest[n], frame == 8 || frame == 14 ? sample{0.5} : sample{0}) << frame;
         }
     }
 

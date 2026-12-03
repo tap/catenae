@@ -10,10 +10,10 @@ scripts of `scripts/` check what neither can see (PLAN.md section 7.3). CI runs 
 | Kind | Convention | Example |
 |------|-----------|---------|
 | Types (class/struct/enum/alias) | `snake_case` | `handoff`, `stage_traits` |
-| Functions / methods | `snake_case` | `outputs_for`, `set_level` |
+| Functions / methods | `snake_case` | `outputs_for`, `set_design` |
 | Variables / parameters / locals | `snake_case` | `frame_count` |
 | Template parameters | `PascalCase`, the only leading-capital names | `S`, `Ch`, `Capacity` |
-| Private/protected data members | `m_` + `snake_case` | `m_level` |
+| Private/protected data members | `m_` + `snake_case` | `m_design` |
 | Public data members (struct fields) | `snake_case`, no prefix | `ratio{up, down}` |
 | Public constants (namespace, class, static) | `snake_case`, no prefix (D30) | `rate_ratio`, `is_in_place` |
 | Private or protected constants, and constants in `detail` | `k_` + `snake_case` (D30) | `k_block` |

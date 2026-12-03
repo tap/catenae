@@ -131,9 +131,11 @@ namespace {
     template <typename Config>
     void prepare(Config& config) noexcept {
 #if (CATENAE_LAYOUT_KIND == 0 || CATENAE_LAYOUT_KIND == 3) && CATENAE_LAYOUT_PLANAR == 2
-        config.template stage<0>().mono().template stage<0>().set_level(0.75f); // in the section's mono chain
+        config.template stage<0>().mono().template stage<0>().set_design(
+            config.template stage<0>().mono().template stage<0>().design().with_level(
+                0.75f)); // in the section's mono chain
 #elif CATENAE_LAYOUT_KIND == 0 || CATENAE_LAYOUT_KIND == 3
-        config.template stage<0>().set_level(0.75f);
+        config.template stage<0>().set_design(config.template stage<0>().design().with_level(0.75f));
 #else
         static_cast<void>(config);
 #endif

@@ -282,7 +282,7 @@ namespace {
         auto m = std::make_unique<catenae::memory_of<decltype(c)>>();
         c.reset(m->state);
         EXPECT_FLOAT_EQ(c.stage<0>().level(), 1.0f);
-        c.stage<0>().set_level(0.5f);
+        c.stage<0>().set_design(c.stage<0>().design().with_level(0.5f));
         std::array<float, 16> in{};
         in.fill(1.0f);
         std::array<float, 16> out{};

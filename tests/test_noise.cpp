@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -110,6 +111,34 @@ namespace {
                 r += static_cast<double>(out[i]) * static_cast<double>(out[i - lag]);
             }
             EXPECT_LT(std::fabs(r / r0), 5.0 / std::sqrt(static_cast<double>(k_samples))) << "lag " << lag;
+        }
+    }
+
+    // Verifies CAT-NOISE-005.
+    TYPED_TEST(noise, ADesignSetBetweenCallsKeepsTheSequence) {
+        using sample   = TypeParam;
+        using noise_t  = catenae::basic_noise<sample, 2>;
+        using design_t = catenae::noise_design<sample>;
+        static_assert(std::is_same<typename noise_t::design_type, design_t>::value, "the design it names");
+        // A default design is the constructor's default amplitude, and a noise made from a design
+        // is the one made from its amplitude.
+        EXPECT_EQ(design_t{}.amplitude, sample{1});
+        EXPECT_EQ(generator_test::run(noise_t{design_t{}.with_amplitude(sample{0.5}), 7u}, 64),
+                  generator_test::run(noise_t{sample{0.5}, 7u}, 64));
+        const std::vector<sample> whole = generator_test::run(noise_t{}, 64);
+        noise_t                   n{};
+        EXPECT_EQ(n.design().amplitude, sample{1});
+        typename noise_t::state    st{};
+        std::array<sample, 2 * 32> first{};
+        std::array<sample, 2 * 32> rest{};
+        n.reset(st);
+        n.generate(st, catenae::span<sample>(first));
+        n.set_design(n.design().with_amplitude(sample{0.5}));
+        EXPECT_EQ(n.amplitude(), sample{0.5});
+        n.generate(st, catenae::span<sample>(rest));
+        for (std::size_t i = 0; i < first.size(); ++i) {
+            ASSERT_EQ(first[i], whole[i]) << i;
+            ASSERT_EQ(rest[i], whole[first.size() + i] * sample{0.5}) << i; // the draws that followed, halved
         }
     }
 

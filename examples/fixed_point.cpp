@@ -126,8 +126,11 @@ int main() {
 
     // ANCHOR: refused
     // The same high-pass in q15: 20 Hz is below the lowest frequency its joints keep.
-    const catenae::biquad_spec rumble_spec{catenae::biquad_response::highpass, 20.0 / 48000.0, 0.7071067811865476, 0.0};
-    const auto                 in_q15 = catenae::biquad_design<catenae::q15, 1>::make(rumble_spec);
+    const catenae::biquad_spec rumble_spec = catenae::biquad_spec{}
+                                                 .with_response(catenae::biquad_response::highpass)
+                                                 .with_frequency(20.0 / 48000.0)
+                                                 .with_q(0.7071067811865476);
+    const auto in_q15 = catenae::biquad_design<catenae::q15, 1>::make(rumble_spec);
     // ANCHOR_END: refused
     const bool refused = !in_q15.has_value() && in_q15.error() == catenae::status::out_of_range;
     std::printf("the 20 Hz high-pass in q15: %s\n", refused ? "out_of_range" : "made");

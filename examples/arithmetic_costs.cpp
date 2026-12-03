@@ -25,7 +25,7 @@ namespace {
     // other profile against it. On a core whose FPU has no double, each multiply and each add
     // here is a call to a software routine.
     catenae::expected<catenae::fir_design<double, 63>, catenae::status> golden_design() noexcept {
-        return catenae::fir_design<double, 63>::make(catenae::fir_lowpass{0.1, 60.0});
+        return catenae::fir_design<double, 63>::make(catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0));
     }
     // ANCHOR_END: golden
 
@@ -102,8 +102,9 @@ namespace {
 
 int main() {
     const auto design = golden_design();
-    const auto q31    = catenae::fir_design<catenae::q31, 63>::make(catenae::fir_lowpass{0.1, 60.0});
-    const auto q4_27  = catenae::fir_design<catenae::q4_27, 63>::make(catenae::fir_lowpass{0.1, 60.0});
+    const auto spec   = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
+    const auto q31    = catenae::fir_design<catenae::q31, 63>::make(spec);
+    const auto q4_27  = catenae::fir_design<catenae::q4_27, 63>::make(spec);
     if (!design || !q31 || !q4_27) {
         return 1;
     }

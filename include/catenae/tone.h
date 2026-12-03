@@ -7,10 +7,12 @@
 /// | Port       | `port<S, Ch>` out, the same sample on every channel                           |
 /// | Signal     | frame n is amplitude x sin(2 pi (n f + phase)), f in cycles per sample and    |
 /// |            | the phase in cycles                                                            |
-/// | Configured | frequency, amplitude and phase, constants; a frequency is taken modulo 1, so  |
-/// |            | one above 1/2 is its alias, and is realised to a step of 2^-32 of the rate    |
-/// |            | (11 uHz at 48 kHz): `frequency()` reports the one realised. Not finite, or of |
-/// |            | 1e9 or more in magnitude, is 0                                                 |
+/// | Configured | a `tone_design<S>`: frequency, amplitude and phase; `set_design()` between    |
+/// |            | calls. A frequency is taken modulo 1, so one above 1/2 is its alias, and is   |
+/// |            | realised to a step of 2^-32 of the rate (11 uHz at 48 kHz): `design()` and    |
+/// |            | `frequency()` report the one realised. Not finite, or of 1e9 or more in       |
+/// |            | magnitude, is 0. A design's phase is where the next `reset` starts: a design  |
+/// |            | set between calls leaves the running phase alone, so the tone is continuous   |
 /// | State      | the phase, 32 bits; at rest at the configured phase (`reset`)                 |
 /// | Exact      | the phase is an integer that wraps, so the tone never drifts: after any       |
 /// |            | number of frames it is where n f puts it, and its period is exact where f is |
@@ -33,6 +35,10 @@
 /// gives the samples of -0.25's sine, and a frequency that is not finite gives silence at phase 0.
 /// @req{CAT-TONE-005} Fitted by least squares over 2^16 frames, what is not the tone is at least
 /// 140 dB below it in `float` and 220 dB in `double`.
+/// @req{CAT-TONE-006} `design()` is the frequency and phase realised and the amplitude, and a
+/// tone given its own design again is the same tone, bit for bit. A design set between calls
+/// changes the frequency and the amplitude from the next frame and leaves the running phase
+/// where it is; its phase is where the next reset starts.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_TONE_H
 #define CATENAE_TONE_H
@@ -42,6 +48,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "catenae/detail/with.h"
 #include "catenae/generator_traits.h"
 #include "catenae/namespace.h"
 #include "catenae/port.h"
@@ -101,12 +108,40 @@ namespace detail {
 
 } // namespace detail
 
+/// @brief What a tone is configured with: its frequency, amplitude and starting phase.
+///
+/// An aggregate, `{frequency, amplitude, phase}`, a frequency of 0, an amplitude of 1 and a
+/// phase of 0 unless given, and what `basic_tone<S, Ch>::design()` returns and `set_design()`
+/// takes.
+template <typename S>
+struct tone_design {
+    double frequency = 0.0;  ///< cycles per sample, taken modulo 1
+    S      amplitude = S{1}; ///< the peak
+    double phase     = 0.0;  ///< cycles, where a reset starts
+
+    /// A copy with this `frequency`.
+    constexpr tone_design with_frequency(double value) const noexcept {
+        return detail::with(*this, &tone_design::frequency, value);
+    }
+
+    /// A copy with this `amplitude`.
+    constexpr tone_design with_amplitude(S value) const noexcept {
+        return detail::with(*this, &tone_design::amplitude, value);
+    }
+
+    /// A copy with this `phase`.
+    constexpr tone_design with_phase(double value) const noexcept {
+        return detail::with(*this, &tone_design::phase, value);
+    }
+};
+
 /// @brief A sine on every channel of a `port<S, Ch>`, from a phase that never drifts.
 template <typename S, std::size_t Ch>
 class basic_tone {
   public:
-    using output_port = port<S, Ch>; ///< what it writes
-    using value_type  = S;           ///< float or double
+    using output_port = port<S, Ch>;    ///< what it writes
+    using value_type  = S;              ///< float or double
+    using design_type = tone_design<S>; ///< what it is configured with
 
     /// Where the tone is.
     struct state {
@@ -118,15 +153,25 @@ class basic_tone {
         : m_step(detail::tone_phase(frequency))
         , m_start(detail::tone_phase(phase))
         , m_amplitude(amplitude) {}
+    /// A tone of a design's frequency, amplitude and phase.
+    explicit constexpr basic_tone(const design_type& design) noexcept
+        : basic_tone(design.frequency, design.amplitude, design.phase) {}
 
+    /// The design as realised: its frequency and phase multiples of 2^-32 below 1.
+    constexpr design_type design() const noexcept {
+        return {frequency(), m_amplitude, static_cast<double>(m_start) / 4294967296.0};
+    }
+    /// A new design, between calls: the frequency and the amplitude from the next frame, the
+    /// running phase carrying on so the tone is continuous, and the phase the next reset's.
+    constexpr void set_design(const design_type& design) noexcept {
+        m_step      = detail::tone_phase(design.frequency);
+        m_start     = detail::tone_phase(design.phase);
+        m_amplitude = design.amplitude;
+    }
     /// The frequency realised, in cycles per sample: a multiple of 2^-32 below 1.
     constexpr double frequency() const noexcept { return static_cast<double>(m_step) / 4294967296.0; }
     /// The amplitude.
     constexpr S amplitude() const noexcept { return m_amplitude; }
-    /// A new amplitude, between calls; the phase carries on.
-    constexpr void set_amplitude(S amplitude) noexcept { m_amplitude = amplitude; }
-    /// A new frequency, between calls; the phase carries on, so the tone is continuous.
-    constexpr void set_frequency(double frequency) noexcept { m_step = detail::tone_phase(frequency); }
 
     /// At the configured phase.
     void reset(state& st) const noexcept { st.phase = m_start; }

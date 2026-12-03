@@ -56,8 +56,8 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     for (int block = 0; block < k_blocks; ++block) {
         if (block % 16 == 0) {
             const bool odd = (block / 16) % 2 == 1;
-            s_path.stage<0>().set_level(odd ? k_high : k_low);
-            s_path.stage<1>().set_matrix(odd ? k_mid_side : k_identity);
+            s_path.stage<0>().set_design(s_path.stage<0>().design().with_level(odd ? k_high : k_low));
+            s_path.stage<1>().set_design(s_path.stage<1>().design().with_matrix(odd ? k_mid_side : k_identity));
         }
         for (std::int32_t& v : in) {
             seed = seed * 1664525u + 1013904223u;

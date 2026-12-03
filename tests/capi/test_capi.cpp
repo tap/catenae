@@ -242,7 +242,7 @@ namespace {
         ASSERT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size),
                   CATENAE_C_OK);
         auto chain = example::strip;
-        chain.stage<0>().set_level(0.25f);
+        chain.stage<0>().set_design(chain.stage<0>().design().with_level(0.25f));
         static catenae::memory_of<example::strip_t> s_memory{};
         chain.reset(s_memory.state);
         std::uint32_t seed = 7;

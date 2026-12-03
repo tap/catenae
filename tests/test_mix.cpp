@@ -68,7 +68,7 @@ namespace {
         m_t        m{{1.0f, 0.0f, 0.0f, 1.0f}, 8};
         m_t::state st{};
         catenae::stage_traits<m_t>::reset(m, st);
-        m.set_matrix({0.0f, 1.0f, 1.0f, 0.0f}); // swap the channels, over 8 frames
+        m.set_design(m.design().with_matrix({0.0f, 1.0f, 1.0f, 0.0f})); // swap the channels, over 8 frames
         // Input (1, 0) every frame: output 0 is m[0][0], output 1 is m[1][0].
         std::vector<float> in(2 * 12);
         for (std::size_t f = 0; f < 12; ++f) {
@@ -87,7 +87,7 @@ namespace {
         // A ramp of no frames jumps.
         m_t jump{{1.0f, 0.0f, 0.0f, 1.0f}, 0};
         catenae::stage_traits<m_t>::reset(jump, st);
-        jump.set_matrix({0.0f, 1.0f, 1.0f, 0.0f});
+        jump.set_design(jump.design().with_matrix({0.0f, 1.0f, 1.0f, 0.0f}));
         EXPECT_EQ(run_mix(jump, st, {1.0f, 0.0f}), (std::vector<float>{0.0f, 1.0f}));
         // A ramp across calls is the same in any chunking: one call of 100 against calls of 1 to 9.
         m_t            r{{0.25f, 0.5f, 0.75f, 1.0f}, 37};
@@ -96,7 +96,7 @@ namespace {
         m_t::workspace ws{};
         catenae::stage_traits<m_t>::reset(r, a);
         catenae::stage_traits<m_t>::reset(r, b);
-        r.set_matrix({-1.0f, 0.5f, 0.125f, 2.0f});
+        r.set_design(r.design().with_matrix({-1.0f, 0.5f, 0.125f, 2.0f}));
         std::vector<float> ramp_in(2 * 100);
         for (std::size_t i = 0; i < ramp_in.size(); ++i) {
             ramp_in[i] = static_cast<float>(i % 13) * 0.0625f - 0.4f;
@@ -111,6 +111,35 @@ namespace {
             at += n;
         }
         EXPECT_EQ(std::memcmp(whole.data(), pieces.data(), whole.size() * sizeof(float)), 0);
+    }
+
+    // Verifies CAT-MIX-005.
+    TEST(mix, ItsDesignIsItsMatrixAndItsRamp) {
+        using m_t      = catenae::mix<2, 2>;
+        using design_t = catenae::mix_design<float, 2, 2>;
+        static_assert(std::is_same<m_t::design_type, design_t>::value, "the design it names");
+        static_assert(!catenae::holds_view<design_t>::value, "a small matrix is in the design");
+        static_assert(catenae::holds_view<catenae::mix_design<float, 16, 16>>::value, "a large one is viewed");
+        constexpr design_t d = design_t{}.with_matrix({0.25f, 0.5f, 0.75f, 1.0f}).with_ramp_frames(8);
+        m_t                m{d};
+        EXPECT_EQ(m.design().ramp_frames, 8u);
+        EXPECT_EQ(m.ramp_frames(), 8u);
+        EXPECT_EQ(m.design().matrix, (m_t::matrix_type{0.25f, 0.5f, 0.75f, 1.0f}));
+        EXPECT_EQ(m.at(1, 0), 0.75f);
+        // The mix made from the design is the one made from its matrix and its length, through
+        // a change of matrix too.
+        m_t        plain{{0.25f, 0.5f, 0.75f, 1.0f}, 8};
+        m_t::state a{};
+        m_t::state b{};
+        m.reset(a);
+        plain.reset(b);
+        m.set_design(m.design().with_matrix({0.0f, 1.0f, 1.0f, 0.0f}));
+        plain.set_design(design_t{{0.0f, 1.0f, 1.0f, 0.0f}, 8});
+        std::vector<float> in(2 * 12);
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            in[i] = static_cast<float>(i % 5) * 0.25f - 0.5f;
+        }
+        EXPECT_EQ(run_mix(m, a, in), run_mix(plain, b, in));
     }
 
     // Verifies CAT-MIX-003.

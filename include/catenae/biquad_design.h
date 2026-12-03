@@ -73,6 +73,7 @@
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
 #include "catenae/detail/shift.h"
+#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
@@ -100,6 +101,24 @@ struct biquad_spec {
     double          frequency; ///< f0, in cycles per sample
     double          q;         ///< Q, above 0 (the shelves take the cookbook's Q form too)
     double          gain_db;   ///< peaking and shelving: the gain in dB; unread otherwise
+
+    /// A copy with this `response`.
+    constexpr biquad_spec with_response(biquad_response value) const noexcept {
+        return detail::with(*this, &biquad_spec::response, value);
+    }
+
+    /// A copy with this `frequency`.
+    constexpr biquad_spec with_frequency(double value) const noexcept {
+        return detail::with(*this, &biquad_spec::frequency, value);
+    }
+
+    /// A copy with this `q`.
+    constexpr biquad_spec with_q(double value) const noexcept { return detail::with(*this, &biquad_spec::q, value); }
+
+    /// A copy with this `gain_db`.
+    constexpr biquad_spec with_gain_db(double value) const noexcept {
+        return detail::with(*this, &biquad_spec::gain_db, value);
+    }
 };
 
 /// The numbers a recursive design stores beside its coefficients, and a stage reports.

@@ -66,6 +66,7 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
@@ -86,23 +87,73 @@ enum class fir_phase : std::uint8_t {
 struct fir_lowpass {
     double cutoff;         ///< the edge, in (0, 1/2)
     double attenuation_db; ///< the stopband's depth, which sets the window's beta
+
+    /// A copy with this `cutoff`.
+    constexpr fir_lowpass with_cutoff(double value) const noexcept {
+        return detail::with(*this, &fir_lowpass::cutoff, value);
+    }
+
+    /// A copy with this `attenuation_db`.
+    constexpr fir_lowpass with_attenuation_db(double value) const noexcept {
+        return detail::with(*this, &fir_lowpass::attenuation_db, value);
+    }
 };
 /// A high-pass: unity above `cutoff`.
 struct fir_highpass {
     double cutoff;         ///< the edge, in (0, 1/2)
     double attenuation_db; ///< the stopband's depth
+
+    /// A copy with this `cutoff`.
+    constexpr fir_highpass with_cutoff(double value) const noexcept {
+        return detail::with(*this, &fir_highpass::cutoff, value);
+    }
+
+    /// A copy with this `attenuation_db`.
+    constexpr fir_highpass with_attenuation_db(double value) const noexcept {
+        return detail::with(*this, &fir_highpass::attenuation_db, value);
+    }
 };
 /// A band-pass: unity from `low` to `high`.
 struct fir_bandpass {
     double low;            ///< the lower edge
     double high;           ///< the upper edge, above `low` and below 1/2
     double attenuation_db; ///< the stopbands' depth
+
+    /// A copy with this `low`.
+    constexpr fir_bandpass with_low(double value) const noexcept {
+        return detail::with(*this, &fir_bandpass::low, value);
+    }
+
+    /// A copy with this `high`.
+    constexpr fir_bandpass with_high(double value) const noexcept {
+        return detail::with(*this, &fir_bandpass::high, value);
+    }
+
+    /// A copy with this `attenuation_db`.
+    constexpr fir_bandpass with_attenuation_db(double value) const noexcept {
+        return detail::with(*this, &fir_bandpass::attenuation_db, value);
+    }
 };
 /// A band-stop: zero from `low` to `high`, unity outside.
 struct fir_bandstop {
     double low;            ///< the lower edge
     double high;           ///< the upper edge, above `low` and below 1/2
     double attenuation_db; ///< the stopband's depth
+
+    /// A copy with this `low`.
+    constexpr fir_bandstop with_low(double value) const noexcept {
+        return detail::with(*this, &fir_bandstop::low, value);
+    }
+
+    /// A copy with this `high`.
+    constexpr fir_bandstop with_high(double value) const noexcept {
+        return detail::with(*this, &fir_bandstop::high, value);
+    }
+
+    /// A copy with this `attenuation_db`.
+    constexpr fir_bandstop with_attenuation_db(double value) const noexcept {
+        return detail::with(*this, &fir_bandstop::attenuation_db, value);
+    }
 };
 
 /// The taps a Kaiser-windowed design needs for `attenuation_db` over a transition of

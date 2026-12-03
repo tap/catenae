@@ -16,7 +16,7 @@ members are documented here, once.
 | `state` | As a stage's: plain storage. |
 | `reset(state&) const noexcept` or `rests_at_zero = true` | As a stage's: exactly one. |
 | `generate(state&, out) const noexcept` | Fills all of `out`, the port's output view, with the next frames. Trusted, as a stage's `run`: no allocation, no failure, no check. |
-| accessors and setters | A parameter is the configuration's, as a stage's: called between calls, never during one. |
+| `design_type`, `design()`, `set_design(const design_type&)` | As a stage's: a generator whose parameters can change is configured with one design, set between calls, never during one (CAT-STAGE-014). |
 
 Two stages put a generator in a chain. Both are 1:1, in place, with no latency and no tail,
 and the generator's state is their state.

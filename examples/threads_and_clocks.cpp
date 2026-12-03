@@ -1,5 +1,5 @@
 /// @file threads_and_clocks.cpp
-/// @brief A level posted from a control thread through a mailbox, and stereo frames handed from a
+/// @brief A fader posted from a control thread through a mailbox, and stereo frames handed from a
 /// producer thread to a consumer thread through a handoff (guide: Threads and clocks). Hosted
 /// builds with threads.
 // Copyright 2026 Timothy Place and the catenae contributors
@@ -21,19 +21,24 @@
 namespace {
 
     // ANCHOR: mailbox
-    // The strip, and a mailbox for its level. Both static, both built by constant initialisation.
-    CATENAE_CONSTINIT auto s_strip = catenae::chain(catenae::gain<2>{1.0f, 96});
+    // What the gain is configured with: a level and the frames a change of level is spread over.
+    using fader             = catenae::gain_design<float>;
+    constexpr fader k_fader = fader{}.with_level(1.0f).with_ramp_frames(96);
+
+    // The strip, and a mailbox for its fader. Both static, both built by constant initialisation.
+    CATENAE_CONSTINIT auto s_strip = catenae::chain(catenae::gain<2>{k_fader});
     CATENAE_CONSTINIT catenae::memory_of<decltype(s_strip)> s_strip_memory{};
-    CATENAE_CONSTINIT catenae::mailbox<float> s_new_level;
+    CATENAE_CONSTINIT catenae::mailbox<fader> s_new_fader;
 
     // Control thread: post the value. It never touches the chain.
     void change_the_level(float level) noexcept {
-        s_new_level.post(level);
+        s_new_fader.post(k_fader.with_level(level));
     }
 
     // Audio thread, at the top of its callback: collect, apply, process.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(s_new_level.take([](const float& level) noexcept { s_strip.stage<0>().set_level(level); }));
+        static_cast<void>(
+            s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<0>().set_design(posted); }));
         s_strip.process(s_strip_memory, in, out);
     }
     // ANCHOR_END: mailbox

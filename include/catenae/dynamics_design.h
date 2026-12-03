@@ -66,6 +66,7 @@
 #include "catenae/check.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain.h"
+#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
@@ -80,12 +81,52 @@ struct compressor_spec {
     double attack_frames;  ///< the attack's time constant, frames
     double release_frames; ///< the release's time constant, frames
     double makeup_db;      ///< M, applied after the reduction
+
+    /// A copy with this `threshold_db`.
+    constexpr compressor_spec with_threshold_db(double value) const noexcept {
+        return detail::with(*this, &compressor_spec::threshold_db, value);
+    }
+
+    /// A copy with this `ratio`.
+    constexpr compressor_spec with_ratio(double value) const noexcept {
+        return detail::with(*this, &compressor_spec::ratio, value);
+    }
+
+    /// A copy with this `knee_db`.
+    constexpr compressor_spec with_knee_db(double value) const noexcept {
+        return detail::with(*this, &compressor_spec::knee_db, value);
+    }
+
+    /// A copy with this `attack_frames`.
+    constexpr compressor_spec with_attack_frames(double value) const noexcept {
+        return detail::with(*this, &compressor_spec::attack_frames, value);
+    }
+
+    /// A copy with this `release_frames`.
+    constexpr compressor_spec with_release_frames(double value) const noexcept {
+        return detail::with(*this, &compressor_spec::release_frames, value);
+    }
+
+    /// A copy with this `makeup_db`.
+    constexpr compressor_spec with_makeup_db(double value) const noexcept {
+        return detail::with(*this, &compressor_spec::makeup_db, value);
+    }
 };
 
 /// What a look-ahead limiter is designed from.
 struct limiter_spec {
     double threshold_db;   ///< the ceiling, dB re full scale
     double release_frames; ///< the release's time constant, frames
+
+    /// A copy with this `threshold_db`.
+    constexpr limiter_spec with_threshold_db(double value) const noexcept {
+        return detail::with(*this, &limiter_spec::threshold_db, value);
+    }
+
+    /// A copy with this `release_frames`.
+    constexpr limiter_spec with_release_frames(double value) const noexcept {
+        return detail::with(*this, &limiter_spec::release_frames, value);
+    }
 };
 
 /// What an expander is designed from.
@@ -97,6 +138,41 @@ struct expander_spec {
     double        attack_frames;  ///< the opening's time constant, frames
     std::uint32_t hold_frames;    ///< frames it stays open after the level falls
     double        release_frames; ///< the closing's time constant, frames
+
+    /// A copy with this `threshold_db`.
+    constexpr expander_spec with_threshold_db(double value) const noexcept {
+        return detail::with(*this, &expander_spec::threshold_db, value);
+    }
+
+    /// A copy with this `ratio`.
+    constexpr expander_spec with_ratio(double value) const noexcept {
+        return detail::with(*this, &expander_spec::ratio, value);
+    }
+
+    /// A copy with this `knee_db`.
+    constexpr expander_spec with_knee_db(double value) const noexcept {
+        return detail::with(*this, &expander_spec::knee_db, value);
+    }
+
+    /// A copy with this `range_db`.
+    constexpr expander_spec with_range_db(double value) const noexcept {
+        return detail::with(*this, &expander_spec::range_db, value);
+    }
+
+    /// A copy with this `attack_frames`.
+    constexpr expander_spec with_attack_frames(double value) const noexcept {
+        return detail::with(*this, &expander_spec::attack_frames, value);
+    }
+
+    /// A copy with this `hold_frames`.
+    constexpr expander_spec with_hold_frames(std::uint32_t value) const noexcept {
+        return detail::with(*this, &expander_spec::hold_frames, value);
+    }
+
+    /// A copy with this `release_frames`.
+    constexpr expander_spec with_release_frames(double value) const noexcept {
+        return detail::with(*this, &expander_spec::release_frames, value);
+    }
 };
 
 /// A compressor's numbers, in nepers and one-pole coefficients.

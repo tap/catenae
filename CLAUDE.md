@@ -158,6 +158,16 @@ header's `detail` opens it inside `detail` and a trait is specialised after it c
 (`scripts/check_fft_namespace.py`). And the examples, the guide, the bench and the trial are held
 to the public surface: no `catenae/detail/` header, no `catenae::detail` name and neither macro
 (`scripts/check_detail.py`); a trait is specialised in plain `namespace catenae`.
+Then two more, the maintainer's choices of 2026-12-03 (PLAN.md 3.3, "One surface for
+parameters"). Every stage and generator whose parameters can change names a `design_type`, is
+made from one and has `design()` and `set_design()`, the only setter the library has
+(CAT-STAGE-014): `gain`, `mix`, `tone`, `noise` and `impulse_train` are configured with the
+aggregates `gain_design<S>`, `mix_design<S, In, Out>`, `tone_design<S>`, `noise_design<S>` and
+`impulse_train_design<S>`, beside their short constructors, so a parameter changes as
+`stage.set_design(stage.design().with_level(0.5f))`. And each spec and each such design has a
+`constexpr` `with_<member>()` for each member (`detail/with.h`, CAT-STAGE-015), so one is written
+by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is still an aggregate;
+`tests/test_designs.cpp` pins both. A new spec or aggregate design gets its setters with it.
 
 ## How to work here
 

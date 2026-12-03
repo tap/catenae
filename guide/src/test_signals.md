@@ -81,7 +81,8 @@ short stretch a noise's RMS varies as noise does: by 0.3 dB over 2^18 frames, th
 says. It holds the level and the crest factor within 0.1 dB over 2^22 frames, 87 s at
 48 kHz.
 
-`tone` and `noise` need no design, and their cards answer the costs above.
+`tone` and `noise` need no designer: their designs are the few numbers themselves, as a
+`gain`'s is. Their cards answer the costs above.
 
 - **`tone`**: the phase is a 32-bit integer that wraps, so the tone never drifts. The
   frequency is realised to a step of 2^-32 of the rate, 11 µHz at 48 kHz. The sine is

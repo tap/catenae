@@ -199,7 +199,9 @@ namespace {
         if (!aligned<T>(configuration)) {
             return CATENAE_C_MISALIGNED;
         }
-        std::launder(static_cast<T*>(configuration))->template stage<0>().set_level(value);
+        std::launder(static_cast<T*>(configuration))
+            ->template stage<0>()
+            .set_design(std::launder(static_cast<T*>(configuration))->template stage<0>().design().with_level(value));
         return CATENAE_C_OK;
     }
 

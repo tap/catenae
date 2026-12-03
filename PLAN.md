@@ -171,7 +171,7 @@ A stage is a configuration (D34). It is read through `stage_traits<T>`, which fa
 | `max_outputs_for(n)` | An upper bound from any state, `static constexpr`, non-decreasing in n. The chain sizes its scratch from it. |
 | `latency()` | `{nominal, deviation}` in output frames, stored numbers from the design; deviation 0 when exact. |
 | `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the stage's own output is silence within the residue (0 for FIR; for a floating-point recursion a stated bound and the range of designs it holds for), and the frames to -120 dB re full scale, which is what a caller usually flushes. |
-| accessors and setters | A parameter is the configuration's: `level()`, `set_level()`, `design()`, `set_design()`. A setter cannot fail and is not synchronised (section 6.3). |
+| accessors and setters | A parameter is the configuration's. A stage whose parameters can change names a `design_type` and has `design()` and `set_design()`, the one setter (section 3.3), with accessors such as `level()` beside them. A setter cannot fail and is not synchronised (section 6.3). |
 
 The joint check is `joint<Index, OutputPort, InputPort>`: one `static_assert` with one fixed
 message for each way two ports can differ (kind, sample format, channel count, layout,
@@ -204,6 +204,19 @@ for every divisor of the group.
   by D21: `value()` and `operator*` on an empty one are violated preconditions, not a throw
   and not undefined; and `T` and `E` are trivially destructible (a design, a status), which
   is what lets it be `constexpr`. `expected` and `status` are `[[nodiscard]]`.
+- **One surface for parameters.** A stage or a generator whose parameters can change is
+  configured with one value, its `design_type`: it is made from one, `design()` returns it
+  and `set_design()` takes a new one, and it has no other setter. Where a designer makes the
+  design, that is the type (`biquad_design`, `compressor_design`); where the parameters are a
+  few numbers the design is an aggregate of them (`gain_design<S>`, `mix_design<S, In, Out>`,
+  `tone_design<S>`, `noise_design<S>`, `impulse_train_design<S>`), which a `mailbox` carries
+  whole, and the stage keeps its short constructor (`gain<2>{1.0f, 96}`). A spec and such a
+  design have a `constexpr` `with_<member>()` for each member that returns a copy, so one is
+  written by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is still
+  an aggregate that a table writes by position (the maintainer's choices, 2026-12-03, after
+  the review of ergonomics: until then `gain`, `mix`, `tone` and `noise` each had a setter of
+  their own, and a spec was a list of numbers by position alone). Unit types for a spec's
+  members are not decided.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no
@@ -844,7 +857,10 @@ headers, latency and `parallel`, `flush`, in-place buffer sharing, `with_block`,
 `oversample`, `feeding`, analyzers, and every port but interleaved `float`. Those are shown
 here as they will be written and are first compiled at the milestone that delivers them.
 The sketch has one sample type; the library's `gain` is `basic_gain<S, Ch>`, with `gain<Ch>`
-the `float` alias and `gain_q31<Ch>` and the rest beside it (D24).
+the `float` alias and `gain_q31<Ch>` and the rest beside it (D24). The sketch's `gain` has a
+setter of its own, `set_level()`, as the listings below show it; the library's is configured
+with a `gain_design<S>` through `set_design()`, the one setter every stage has (section 3.3),
+and the store is the same.
 
 ### 9.1 A stage: configuration, state, and a parameter that changes
 

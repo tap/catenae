@@ -57,6 +57,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "catenae/detail/with.h"
 #include "catenae/detail/xorshift.h"
 #include "catenae/expected.h"
 #include "catenae/generator_traits.h"
@@ -70,6 +71,16 @@ CATENAE_BEGIN_NAMESPACE
 struct pink_noise_spec {
     double rms;      ///< the RMS level, full scale 1 (0.1 is -20 dB re full scale)
     double crest_db; ///< the crest factor, peak over RMS, 3 to 12 dB
+
+    /// A copy with this `rms`.
+    constexpr pink_noise_spec with_rms(double value) const noexcept {
+        return detail::with(*this, &pink_noise_spec::rms, value);
+    }
+
+    /// A copy with this `crest_db`.
+    constexpr pink_noise_spec with_crest_db(double value) const noexcept {
+        return detail::with(*this, &pink_noise_spec::crest_db, value);
+    }
 };
 
 namespace detail {

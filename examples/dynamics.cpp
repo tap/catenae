@@ -47,7 +47,13 @@ namespace {
     // ANCHOR: fast
     // A limiter without look-ahead: the compressor at a ratio of infinity, its attack 48 frames
     // (1 ms at 48 kHz), the same ceiling. Made at run time, outside the audio path.
-    const catenae::compressor_spec k_fast = {-1.0, std::numeric_limits<double>::infinity(), 0.0, 48.0, 2400.0, 0.0};
+    const catenae::compressor_spec k_fast = catenae::compressor_spec{}
+                                                .with_threshold_db(-1.0)
+                                                .with_ratio(std::numeric_limits<double>::infinity())
+                                                .with_knee_db(0.0)
+                                                .with_attack_frames(48.0)
+                                                .with_release_frames(2400.0)
+                                                .with_makeup_db(0.0);
     // ANCHOR_END: fast
 
     constexpr double k_two_pi = 6.283185307179586;

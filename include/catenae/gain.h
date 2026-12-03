@@ -5,7 +5,8 @@
 /// |------------|---------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in and out                                                  |
 /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)       |
-/// | Configured | a level and a ramp length in frames; `set_level()` between calls          |
+/// | Configured | a `gain_design<S>`: a level and a ramp length in frames; `set_design()`   |
+/// |            | between calls                                                             |
 /// | Level      | in S for a floating format; in fixed point Q4.27 in an int32 (1.0 is 2^27, at |
 /// |            | most just under 16, +24.08 dB), whatever the sample's format               |
 /// | State      | the level applied now, the one it ramps to, the step and the frames left  |
@@ -32,9 +33,9 @@
 ///
 /// @req{CAT-GAIN-001} From reset every frame is multiplied by the configured level, every
 /// channel alike, in place or not.
-/// @req{CAT-GAIN-002} A level set between calls is reached over the ramp's R frames: the k-th
-/// frame of the ramp (k from 1) applies goal - step x (R - k), step = (goal - start) / R, so
-/// the R-th applies the goal exactly and the levels move monotonically; R = 0 jumps.
+/// @req{CAT-GAIN-002} A level set between calls (`set_design()`) is reached over the ramp's R
+/// frames: the k-th frame of the ramp (k from 1) applies goal - step x (R - k), step = (goal -
+/// start) / R, so the R-th applies the goal exactly and the levels move monotonically; R = 0 jumps.
 /// @req{CAT-GAIN-003} A gain's output is the same for any chunking of its input, a ramp that
 /// spans calls included.
 /// @req{CAT-GAIN-004} At the audit level, `run` checks that `out` holds as many values as `in`
@@ -43,6 +44,9 @@
 /// @req{CAT-GAIN-005} In q15, q31 and Q4.27 a sample times a Q4.27 level is x g / 2^27 rounded
 /// half up and saturated, unity is the input bit for bit, and the ramp is CAT-GAIN-002's in
 /// integers, its step truncated toward zero.
+/// @req{CAT-GAIN-006} `design()` is the level and the ramp's length as configured, and a gain
+/// made from a design is the gain made from that level and length. A design set with a new
+/// length and the level unchanged starts no ramp; the length is the next change of level's.
 // Copyright 2026 Timothy Place and the catenae contributors
 #ifndef CATENAE_GAIN_H
 #define CATENAE_GAIN_H
@@ -51,6 +55,7 @@
 #include "catenae/detail/bits.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain.h"
+#include "catenae/detail/with.h"
 #include "catenae/namespace.h"
 #include "catenae/stage.h"
 
@@ -67,13 +72,36 @@ namespace detail {
     using gain_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
 } // namespace detail
 
+/// @brief What a gain is configured with: its level and how long a change of level takes.
+///
+/// An aggregate, `{level, ramp_frames}`, and what `basic_gain<S, Ch>::design()` returns and
+/// `set_design()` takes, whatever the channel count: a fader's value in a `mailbox`.
+template <typename S>
+struct gain_design {
+    using level_type = detail::gain_level_t<S>; ///< the sample's type, or Q4.27 in an int32
+
+    level_type    level;       ///< what every sample is multiplied by
+    std::uint32_t ramp_frames; ///< the frames a change of level is spread over; 0 jumps
+
+    /// A copy with this `level`.
+    constexpr gain_design with_level(level_type value) const noexcept {
+        return detail::with(*this, &gain_design::level, value);
+    }
+
+    /// A copy with this `ramp_frames`.
+    constexpr gain_design with_ramp_frames(std::uint32_t value) const noexcept {
+        return detail::with(*this, &gain_design::ramp_frames, value);
+    }
+};
+
 /// @brief A level applied to every channel of a `port<S, Ch>`, ramped when it changes.
 template <typename S, std::size_t Ch>
 class basic_gain {
   public:
-    using input_port  = port<S, Ch>;             ///< what it reads
-    using output_port = port<S, Ch>;             ///< what it writes
-    using level_type  = detail::gain_level_t<S>; ///< what a level is held in
+    using input_port  = port<S, Ch>;                      ///< what it reads
+    using output_port = port<S, Ch>;                      ///< what it writes
+    using design_type = gain_design<S>;                   ///< what it is configured with
+    using level_type  = typename design_type::level_type; ///< what a level is held in
 
   private:
     using value_type                 = storage_t<S>;
@@ -101,35 +129,40 @@ class basic_gain {
 
     /// A gain at `level`, which ramps over `ramp_frames` frames when it is changed.
     constexpr basic_gain(level_type level, std::uint32_t ramp_frames) noexcept
-        : m_level(level)
-        , m_ramp_frames(ramp_frames) {}
+        : m_design{level, ramp_frames} {}
+    /// A gain at a design's level and ramp.
+    explicit constexpr basic_gain(const design_type& design) noexcept
+        : m_design(design) {}
 
+    /// The level and the ramp's length, as configured.
+    constexpr const design_type& design() const noexcept { return m_design; }
+    /// A new design: its level is ramped to from the next run(), over its ramp's length.
+    /// Between calls only.
+    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
     /// The configured level.
-    constexpr level_type level() const noexcept { return m_level; }
-    /// A new level, ramped to from the next run(). Between calls only.
-    constexpr void set_level(level_type level) noexcept { m_level = level; }
+    constexpr level_type level() const noexcept { return m_design.level; }
     /// The ramp's length in frames.
-    constexpr std::uint32_t ramp_frames() const noexcept { return m_ramp_frames; }
+    constexpr std::uint32_t ramp_frames() const noexcept { return m_design.ramp_frames; }
 
     /// At the configured level, with no ramp running.
     void reset(state& st) const noexcept {
-        st.current   = m_level;
-        st.goal      = m_level;
+        st.current   = m_design.level;
+        st.goal      = m_design.level;
         st.step      = step_type{};
         st.remaining = 0;
     }
 
     /// Every frame times the level, ramping when it has changed.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-        if (!detail::same_bits(st.goal, m_level)) {
-            st.goal = m_level;
-            if (m_ramp_frames == 0) {
-                st.current   = m_level;
+        if (!detail::same_bits(st.goal, m_design.level)) {
+            st.goal = m_design.level;
+            if (m_design.ramp_frames == 0) {
+                st.current   = m_design.level;
                 st.remaining = 0;
             }
             else {
-                st.step      = ramp_step(m_level, st.current, m_ramp_frames);
-                st.remaining = m_ramp_frames;
+                st.step      = ramp_step(m_design.level, st.current, m_design.ramp_frames);
+                st.remaining = m_design.ramp_frames;
             }
         }
         // A store through `out` may be a store to the state for all the compiler knows, so
@@ -252,8 +285,7 @@ class basic_gain {
         }
     }
 
-    level_type    m_level;
-    std::uint32_t m_ramp_frames;
+    design_type m_design;
 };
 
 template <std::size_t Ch>

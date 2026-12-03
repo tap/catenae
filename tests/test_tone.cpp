@@ -1,6 +1,7 @@
 /// @file test_tone.cpp
 /// @brief tone's contract (include/catenae/tone.h).
 // Copyright 2026 Timothy Place and the catenae contributors
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -127,12 +128,41 @@ namespace {
                 ASSERT_EQ(v, sample{0});
             }
         }
-        // A setter moves the frequency and the amplitude; the phase carries on.
-        catenae::basic_tone<sample, 1> moved{0.25, sample{1}};
-        moved.set_frequency(0.125);
-        moved.set_amplitude(sample{0.25});
+    }
+
+    // Verifies CAT-TONE-006.
+    TYPED_TEST(tone, ADesignSetBetweenCallsKeepsThePhase) {
+        using sample = TypeParam;
+        using tone_t = catenae::basic_tone<sample, 1>;
+        // The design is the one realised, and a tone made from it is the tone it came from.
+        const tone_t t{997.0 / 48000.0, sample{0.5}, 0.3};
+        EXPECT_EQ(t.design().frequency, t.frequency());
+        EXPECT_EQ(t.design().amplitude, sample{0.5});
+        EXPECT_NEAR(t.design().phase, 0.3, 1.0 / 8589934592.0);
+        EXPECT_EQ(generator_test::run(tone_t{t.design()}, 256), generator_test::run(t, 256));
+        tone_t again = t;
+        again.set_design(t.design());
+        EXPECT_EQ(generator_test::run(again, 256), generator_test::run(t, 256));
+        // A default design is a tone of amplitude 1 at phase 0, as the constructor's defaults are.
+        EXPECT_EQ(generator_test::run(tone_t{catenae::tone_design<sample>{}.with_frequency(0.125)}, 64),
+                  generator_test::run(tone_t{0.125}, 64));
+        // A design set between calls moves the frequency and the amplitude from the next frame,
+        // and the phase carries on: 16 frames at 1/4 are 4 whole cycles, so what follows is the
+        // new tone from its start. Its phase is the next reset's.
+        tone_t                 moved{0.25, sample{1}};
+        typename tone_t::state st{};
+        std::array<sample, 16> first{};
+        std::array<sample, 64> rest{};
+        moved.reset(st);
+        moved.generate(st, catenae::span<sample>(first));
+        moved.set_design(moved.design().with_frequency(0.125).with_amplitude(sample{0.25}).with_phase(0.5));
         EXPECT_EQ(moved.frequency(), 0.125);
         EXPECT_EQ(moved.amplitude(), sample{0.25});
+        moved.generate(st, catenae::span<sample>(rest));
+        const std::vector<sample> fresh = generator_test::run(tone_t{0.125, sample{0.25}}, rest.size());
+        EXPECT_EQ(std::vector<sample>(rest.begin(), rest.end()), fresh);
+        const std::vector<sample> restarted = generator_test::run(moved, rest.size());
+        EXPECT_EQ(restarted, generator_test::run(tone_t{0.125, sample{0.25}, 0.5}, rest.size()));
     }
 
     // Verifies CAT-TONE-005.

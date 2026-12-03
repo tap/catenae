@@ -89,17 +89,19 @@ side ever waits.
 {{#include ../../examples/threads_and_clocks.cpp:mailbox}}
 ```
 
-The control thread posts and never touches the chain. The audio thread calls `take` at
-the top of its callback. If a value has arrived since the last take, `take` calls the
-function with it and returns true. Otherwise it returns false at once. The setter then
-runs on the audio thread, between calls, which is the only place a stage's setter may
-run.
+What crosses is the gain's whole design, a `gain_design<float>` that the example calls a
+`fader`: the level, and the frames a change of level is spread over. The control thread
+copies the constant `k_fader` with the new level, posts the copy, and never touches the
+chain. The audio thread calls `take` at the top of its callback. If a value has arrived
+since the last take, `take` calls the function with it and returns true. Otherwise it
+returns false at once. `set_design` then runs on the audio thread, between calls, which
+is the only place it may run.
 
 Inside are three slots and one atomic word. The poster owns a slot and the taker owns a
 slot. A post writes the whole value into the poster's slot, then swaps that slot with the
 one in the middle. A take swaps the taker's slot with the middle one, then reads. Each
 side touches only the slot it owns, so a value is never read while it is written. Two
-fields posted together arrive together.
+fields posted together arrive together, as the fader's level and ramp do.
 
 The newest value wins. A value that was never taken is replaced by the next post, so a
 mailbox carries a state and not a queue of events. A level, a filter design and a meter

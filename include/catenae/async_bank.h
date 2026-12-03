@@ -60,6 +60,7 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/ratio.h"
@@ -76,6 +77,26 @@ struct async_bank_spec {
     ratio  stopband;       ///< the first image to suppress, above the passband, at most 1
     double attenuation_db; ///< the prototype's stopband, which sets the window's beta
     bool   image_zeros;    ///< zeros at every multiple of the rate (8 taps or more)
+
+    /// A copy with this `passband`.
+    constexpr async_bank_spec with_passband(ratio value) const noexcept {
+        return detail::with(*this, &async_bank_spec::passband, value);
+    }
+
+    /// A copy with this `stopband`.
+    constexpr async_bank_spec with_stopband(ratio value) const noexcept {
+        return detail::with(*this, &async_bank_spec::stopband, value);
+    }
+
+    /// A copy with this `attenuation_db`.
+    constexpr async_bank_spec with_attenuation_db(double value) const noexcept {
+        return detail::with(*this, &async_bank_spec::attenuation_db, value);
+    }
+
+    /// A copy with this `image_zeros`.
+    constexpr async_bank_spec with_image_zeros(bool value) const noexcept {
+        return detail::with(*this, &async_bank_spec::image_zeros, value);
+    }
 };
 
 namespace detail {

@@ -54,6 +54,7 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
@@ -66,6 +67,26 @@ struct ppm_spec {
     double integration_ms; ///< the 5 kHz burst that reads 2 dB below its steady reading
     double return_db;      ///< the fall, dB ...
     double return_ms;      ///< ... in this time, at a constant rate in dB
+
+    /// A copy with this `sample_rate_hz`.
+    constexpr ppm_spec with_sample_rate_hz(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::sample_rate_hz, value);
+    }
+
+    /// A copy with this `integration_ms`.
+    constexpr ppm_spec with_integration_ms(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::integration_ms, value);
+    }
+
+    /// A copy with this `return_db`.
+    constexpr ppm_spec with_return_db(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::return_db, value);
+    }
+
+    /// A copy with this `return_ms`.
+    constexpr ppm_spec with_return_ms(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::return_ms, value);
+    }
 };
 
 /// The EBU's Type IIb meter (EBU Tech 3205-E, 3.3 and 3.10) at `sample_rate_hz`.

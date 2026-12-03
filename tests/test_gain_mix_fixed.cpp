@@ -117,7 +117,7 @@ namespace {
             gain_t                 g{a, r};
             typename gain_t::state st{};
             g.reset(st);
-            g.set_level(b);
+            g.set_design(g.design().with_level(b));
             const std::vector<raw> out  = run(g, st, std::vector<raw>(r + 10, x), 1, 1);
             const std::int64_t     step = (static_cast<std::int64_t>(b) - a) / static_cast<std::int64_t>(r);
             std::int64_t           last = a;
@@ -141,13 +141,13 @@ namespace {
         const auto             in = catenae_test::input_for<gain_t>(2000, 11);
         typename gain_t::state whole{};
         g.reset(whole);
-        g.set_level(q4_27(-3.0));
+        g.set_design(g.design().with_level(q4_27(-3.0)));
         const std::vector<raw> want = run(g, whole, in, 2, 2);
         for (const std::uint32_t seed : {1u, 2u, 3u}) {
             typename gain_t::state st{};
-            g.set_level(q4_27(0.25));
+            g.set_design(g.design().with_level(q4_27(0.25)));
             g.reset(st);
-            g.set_level(q4_27(-3.0));
+            g.set_design(g.design().with_level(q4_27(-3.0)));
             std::vector<raw> got;
             std::size_t      at = 0;
             for (const std::size_t n : catenae_test::chunks(2000, 97, seed)) {
@@ -228,7 +228,7 @@ namespace {
         mix_t                 mx{a, r};
         typename mix_t::state st{};
         mx.reset(st);
-        mx.set_matrix(b);
+        mx.set_design(mx.design().with_matrix(b));
         const std::vector<raw> in  = catenae_test::input_for<mix_t>(r + 5, 9);
         const std::vector<raw> out = run(mx, st, in, 2, 3);
         for (std::uint32_t k = 1; k <= r + 5; ++k) {

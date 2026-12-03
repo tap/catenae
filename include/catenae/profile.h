@@ -18,9 +18,9 @@
 /// |            | family's four names at the same numbers                                      |
 /// | Rationale  | D16, D37, PLAN.md 3.3                                                         |
 ///
-/// @req{CAT-PROFILE-001} Each profile's attenuation and passband are the card's, and its pins
-/// are SampleRateTap's at every design divisor within a family: the shortest design that meets
-/// its stopband with 1 dB to spare at the relaxed passband, as the table generator searches.
+/// @req{CAT-PROFILE-001} Each profile's attenuation and passband are the card's, and its pin at
+/// every design divisor within a family is the shortest design that meets its stopband with
+/// 1 dB to spare at the relaxed passband, as the table generator searches again.
 //
 // Copyright 2026 Timothy Place
 

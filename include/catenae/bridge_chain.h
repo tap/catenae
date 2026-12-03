@@ -22,18 +22,18 @@
 /// |            | `divisor`; NOTICE.md), whose chains through bridge its tests build           |
 /// | Rationale  | D12, D13, D37, PLAN.md 3.3                                                   |
 ///
-/// @req{CAT-BRIDGE-CHAIN-001} Each rational stage's design divisor is SampleRateTap's: its lower
+/// @req{CAT-BRIDGE-CHAIN-001} Each rational stage's design divisor is the coverage rule's: its lower
 /// rate over the lower of the chain's ends, rounded down to 2^a 3^b at or above 1 and 147/160
 /// below; a chain without exactly one bridge, or whose divisor the profiles do not pin, does not
 /// compile, with the reason.
 ///
 /// @req{CAT-BRIDGE-CHAIN-002} Every row of the coverage matrix through bridge is a chain of this
 /// form at each tier, and its ratio, divisors, MACs per output and latency at every profile are
-/// SampleRateTap's.
+/// the matrix's.
 ///
-/// @req{CAT-BRIDGE-CHAIN-003} At every profile the rows' chains are SampleRateTap's: double, Q15 and
-/// Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
-/// its measured floor of double.
+/// @req{CAT-BRIDGE-CHAIN-003} At every profile the rows' chains reproduce their pins: double, Q15
+/// and Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float
+/// within its measured floor of double.
 //
 // Copyright 2026 Timothy Place
 

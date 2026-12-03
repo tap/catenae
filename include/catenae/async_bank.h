@@ -35,9 +35,9 @@
 /// |            | profiles (polyphase_filter.h at 4496888), NOTICE.md; Kaiser 1974            |
 /// | Rationale  | D16, D22, D24, D37, D54, PLAN.md 3.3 and 12                                  |
 ///
-/// @req{CAT-ASYNC-BANK-001} Each ROM bank's tables are SampleRateTap's for its profile at 48 kHz,
-/// bit for bit: its float, Q1.14 and Q1.30 tables as polyphase_filter_bank builds them, and its
-/// double table the prototype DspTap designs, in the same layout.
+/// @req{CAT-ASYNC-BANK-001} Each ROM bank's tables reproduce their pins bit for bit: the float,
+/// Q1.14 and Q1.30 tables of its profile at 48 kHz, and the double table of its prototype in the
+/// same layout.
 ///
 /// @req{CAT-ASYNC-BANK-002} A bank's last row is row 0 one input frame on, exactly, in every
 /// format; in a fixed format every row sums to the scaled sum of its double row, rounded; every

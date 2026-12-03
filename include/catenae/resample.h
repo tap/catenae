@@ -53,9 +53,9 @@
 /// @req{CAT-RESAMPLE-004} Only the charter's ratios, a design of the ratio's band and a pinned
 /// divisor compile; each refusal names its reason.
 ///
-/// @req{CAT-RESAMPLE-005} At every profile, at design divisor 1, the sixteen stages are
-/// SampleRateTap's at 4496888: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within
-/// its measured floor of double; and any slack gives the same bits as SampleRateTap's 64.
+/// @req{CAT-RESAMPLE-005} At every profile, at design divisor 1, the sixteen stages reproduce
+/// their pins: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its measured
+/// floor of double; and any slack gives the same bits as the default 64.
 ///
 /// @req{CAT-RESAMPLE-006} The sixteen at economy and the pair by 2 at transparent are scipy's
 /// upfirdn over a design written from the published math, in float and double within their

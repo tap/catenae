@@ -16,7 +16,7 @@
 /// | Named      | the 25 chains of the coverage matrix's within-family rows at both attenuation |
 /// |            | tiers, named by their stages in order; each a family as the stages are:      |
 /// |            | `up2_up3<S, Ch, Profile = economy>`, in every format                         |
-/// | By intent  | `down_by4` to `up_by16_transparent`: SampleRateTap's eight, each the matrix's |
+/// | By intent  | `down_by4` to `up_by16_transparent`: eight, each the coverage matrix's       |
 /// |            | chain at its tier; `_transparent` the 120 dB tier's, at transparent unless   |
 /// |            | named, where the tiers differ (by 16 alone); every one runs at every profile |
 /// | Contract   | `chain<>`'s: the counts, the exact latency at the output rate, the flush     |
@@ -30,10 +30,10 @@
 ///
 /// @req{CAT-RATIONAL-CHAIN-002} The named chains are the coverage matrix's: every within-family
 /// row's chain at each tier is a single stage or one of the 25, and each row's ratio, divisors,
-/// MACs per output and latency at every profile are SampleRateTap's.
+/// MACs per output and latency at every profile are the matrix's.
 ///
-/// @req{CAT-RATIONAL-CHAIN-003} The 25 at every profile are SampleRateTap's chains: double, Q15 and
-/// Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
+/// @req{CAT-RATIONAL-CHAIN-003} The 25 at every profile reproduce their pins: double, Q15 and Q31
+/// bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
 /// its measured floor of double; and scipy's at economy, within their floors.
 //
 // Copyright 2026 Timothy Place

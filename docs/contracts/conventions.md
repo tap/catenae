@@ -68,6 +68,18 @@ fit is the double instrument's on those fractions bit for bit, a quantised sine'
 reaches the quantisation floor: above 90 dB on exact tones in float, and within 1 dB of
 83.86 dB in Q15 and of 180.15 dB in Q31 on a quantised comb of 12 tones.
 
+## Pins
+
+A promise of exact bits is kept by a pin: a fingerprint (FNV-1a-64 over an output's words) or
+a value under `tests/support/`, which the battery compares the library's own output with. A
+requirement that says a stage reproduces its pin names that comparison.
+
+The converters' pins and the recursive designs' were first recorded from SampleRateTap at
+`4496888` and DspTap at `4b30a02`, the libraries those stages were ported from (`NOTICE.md`),
+and were recorded from those commits again, identical, on 2026-12-03. Both libraries are
+retired, and the pins are catenae's own. One moves only in a change that means to move the
+numbers: the change says so, and takes the new value from the battery's own output.
+
 ## Other identifiers
 
 `AOU-<nnn>` is an assumption of use: what the library requires of its integrator and cannot

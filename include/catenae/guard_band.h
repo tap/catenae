@@ -45,9 +45,9 @@
 /// the card's; after the tail from a driven state the output is silence, but within the residue
 /// where the card states one.
 ///
-/// @req{CAT-GUARD-BAND-003} At its six settings, both forms are SampleRateTap's filter at 4496888
-/// through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within
-/// its measured floor of double; and their latency and tail are SampleRateTap's.
+/// @req{CAT-GUARD-BAND-003} At its six settings, both forms reproduce their pins through a run
+/// and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its measured
+/// floor of double; and their latency and tail are the pinned numbers.
 ///
 /// @req{CAT-GUARD-BAND-004} The linear form's taps in each fixed format are symmetric and sum to
 /// the design's, rounded; Q15's attain the tier at 70 dB and its stated limit at 120 dB.

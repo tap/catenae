@@ -30,8 +30,8 @@
 /// |            | four sums and the double blend are new                                       |
 ///
 /// @req{CAT-ASYNC-RESAMPLER-001} In q15 and q31, mono and stereo, at a deviation of +5e-3 and
-/// -5e-3 over every ROM bank, the output is SampleRateTap's bit for bit; in float within the
-/// card's tolerance of it; and a forward and a backward slip each happen within the run.
+/// -5e-3 over every ROM bank, the output is its pin bit for bit; in float within the card's
+/// tolerance of its pinned values; and a forward and a backward slip each happen within the run.
 ///
 /// @req{CAT-ASYNC-RESAMPLER-002} The output and the phase it reaches are the same, bit for bit,
 /// for any split of the output frames into calls (1, 64, 256, and 64, 37, 1, 100) and any pop

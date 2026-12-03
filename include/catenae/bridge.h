@@ -48,16 +48,16 @@
 /// @req{CAT-BRIDGE-004} Only the two ratios and the four profiles compile; each refusal names its
 /// reason.
 ///
-/// @req{CAT-BRIDGE-005} In each direction at every profile the stage is SampleRateTap's converter
-/// at 4496888: double, Q15 and Q31 bit for bit through the run and its flush, Q4.27 Q31's words,
-/// float within its measured floor of double; and any slack gives the same bits as its 64.
+/// @req{CAT-BRIDGE-005} In each direction at every profile the stage reproduces its pin: double,
+/// Q15 and Q31 bit for bit through the run and its flush, Q4.27 Q31's words, float within its
+/// measured floor of double; and any slack gives the same bits as the default 64.
 ///
 /// @req{CAT-BRIDGE-006} In each direction at every profile the stage is scipy's upfirdn over the
 /// design written from the published math, in float and double within their measured floors.
 ///
 /// @req{CAT-BRIDGE-007} At economy, in each direction, the stage agrees on every phase of its
 /// superblock with the asynchronous converter's resampler at the pinned rate M / L over the same
-/// prototype (SampleRateTap's cross-validation): within 3e-5 going down and 8e-5 going up.
+/// prototype: within 3e-5 going down and 8e-5 going up.
 //
 // Copyright 2026 Timothy Place
 

@@ -73,11 +73,11 @@ namespace catenae_trial {
                                      params.gain_db,      params.smooth_ms, rate};
             for (const double v : values) {
                 if (!(v > -1.0e300 && v < 1.0e300)) {
-                    return catenae::unexpected<catenae::status>(catenae::status::invalid_argument);
+                    return catenae::unexpected(catenae::status::invalid_argument);
                 }
             }
             if (!(rate > 0.0)) {
-                return catenae::unexpected<catenae::status>(catenae::status::out_of_range);
+                return catenae::unexpected(catenae::status::out_of_range);
             }
             svf_design d{};
             d.m_target[0] = static_cast<S>(held(params.frequency_hz, 1.0, 20000.0));
@@ -124,7 +124,7 @@ namespace catenae_trial {
     /// TapTools' clean state-variable filter over `Ch` channels; `Modulated` adds a
     /// channel to the input that carries the cutoff in Hz.
     template <typename S, std::size_t Ch, bool Modulated = false>
-    class basic_svf {
+    class svf : public catenae::one_to_one {
         static constexpr std::size_t k_in = Ch + (Modulated ? 1 : 0);
 
       public:
@@ -132,13 +132,8 @@ namespace catenae_trial {
         using output_port = catenae::port<S, Ch>;   ///< the audio
         using design_type = svf_design<S>;
 
-        static constexpr catenae::ratio rate_ratio{1, 1};
-        static constexpr std::size_t    input_group = 1;
-        static constexpr catenae::ratio max_shortfall{0, 1};
-        static constexpr catenae::ratio max_lead{0, 1};
-        static constexpr std::size_t    output_quantum    = 1;
-        static constexpr bool           is_in_place       = !Modulated;
-        static constexpr bool           has_exact_latency = false;
+        static constexpr bool is_in_place       = !Modulated;
+        static constexpr bool has_exact_latency = false;
 
         /// One section's coefficients (TapTools' section_coeffs).
         struct coefficients {
@@ -160,7 +155,7 @@ namespace catenae_trial {
 
         using workspace = catenae::no_workspace;
 
-        explicit constexpr basic_svf(const design_type& design) noexcept
+        explicit constexpr svf(const design_type& design) noexcept
         : m_design(design) {}
 
         constexpr const design_type& design() const noexcept {
@@ -220,18 +215,6 @@ namespace catenae_trial {
                 }
             }
             return frames;
-        }
-
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
-            return n;
-        }
-
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
-            return k;
-        }
-
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
-            return n;
         }
 
         catenae::stage_latency latency() const noexcept {
@@ -382,23 +365,13 @@ namespace catenae_trial {
         design_type m_design;
     };
 
-    template <std::size_t Ch>
-    using svf = basic_svf<float, Ch>;
-    template <std::size_t Ch>
-    using svf_f64 = basic_svf<double, Ch>;
-    template <std::size_t Ch>
-    using svf_modulated = basic_svf<float, Ch, true>;
-    template <std::size_t Ch>
-    using svf_modulated_f64 = basic_svf<double, Ch, true>;
-
 } // namespace catenae_trial
 
 
 namespace catenae {
 
     template <typename S, std::size_t Ch, bool Modulated>
-    struct is_stage<catenae_trial::basic_svf<S, Ch, Modulated>> : std::bool_constant<std::is_floating_point<S>::value> {
-    };
+    struct is_stage<catenae_trial::svf<S, Ch, Modulated>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
 } // namespace catenae
 

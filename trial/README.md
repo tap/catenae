@@ -29,10 +29,10 @@ have. What was carried from where is in `NOTICE.md` (TapTools at `a2b2260`).
 
 | File | What it is | TapTools' | Lines |
 |---|---|---|--:|
-| `taptools/ramp.h` | the kernels' parameter ramp as a plain state | the `ramp` in each kernel | 88 |
-| `taptools/svf.h` | the state-variable filter, clean circuit: ten modes, orders 2, 4 and 8, with and without a signal-rate cutoff | `svf.h`, 637 lines | 365 |
-| `taptools/delay_line.h` | the delay line: Hermite or truncated, feedback through a DC blocker, equal-power mix, with and without a signal-rate time | `delay.h`'s `line`, 419 lines with `multitap` | 276 |
-| `taptools/vco.h` | the oscillator, twice: a generator, and a stage whose input carries FM and sync | `vco.h`, 625 lines | 447 |
+| `taptools/ramp.h` | the kernels' parameter ramp as a plain state | the `ramp` in each kernel | 90 |
+| `taptools/svf.h` | the state-variable filter, clean circuit: ten modes, orders 2, 4 and 8, with and without a signal-rate cutoff | `svf.h`, 637 lines | 378 |
+| `taptools/delay_line.h` | the delay line: Hermite or truncated, feedback through a DC blocker, equal-power mix, with and without a signal-rate time | `delay.h`'s `line`, 419 lines with `multitap` | 287 |
+| `taptools/vco.h` | the oscillator, twice: a generator, and a stage whose input carries FM and sync | `vco.h`, 625 lines | 464 |
 | `taptools/test_taptools.cpp` | the battery: the generic harness on each, their own numbers, and a host shaped like a Max external | | 6 tests |
 | `taptools/compare_with_taptools.cpp` | the comparison with TapTools | | 152 scenarios |
 
@@ -137,10 +137,14 @@ For the maintainer to decide. None was worked around by changing a contract.
   finding 39). On catenae's targets these kernels want designing again, with an integer phase
   and coefficients computed at a control rate, more than they want porting.
 - **T9. Writing the stages was uneventful.** Each met the contract at the first build, and the
-  harness found nothing. The friction was small: the contract's members are about 25 lines a
-  stage; `-Wfloat-equal` refuses the exact comparisons TapTools' ramps are written with (a
-  helper, `same`, stands in); and a reset written `st = state{}` builds a second state beside
-  the first, which the delay's reset cannot afford and so does in place.
+  harness found nothing. The friction was small: the contract's members were about 25 lines a
+  stage as first written, and the bases chosen on 2026-12-03 (`one_to_one`,
+  `one_to_one_immediate`) now supply the arrival numbers and the counts, so the driven
+  oscillator writes `is_in_place` alone, and the filter and the delay write that,
+  `has_exact_latency` and their own latency and tail (T6); `-Wfloat-equal` refuses the exact
+  comparisons TapTools' ramps are written with (a helper, `same`, stands in); and a reset
+  written `st = state{}` builds a second state beside the first, which the delay's reset cannot
+  afford and so does in place.
 - **T10. The comparison found a quirk in TapTools.** `vco_osc::process()` reads the frequency
   ramp before `step()` advances the ramps, so the pitch runs one frame behind the other twelve
   parameters. The trial keeps it, for the output's sake. It is harmless, and it is TapTools' to
@@ -156,6 +160,19 @@ For the maintainer to decide. None was worked around by changing a contract.
   each call, each channel its own vector, a design through a mailbox. What a real external
   adds is attributes that fill the design, and it should be built before any of this is
   called settled.
+- **T14. An author outside the library writes a spec's setters and a stage's `make()` by hand.**
+  Each of the library's specs has a `with_<member>()` for each member, and each stage whose
+  design a designer makes has a static `make()` (CAT-STAGE-015, CAT-STAGE-017), through
+  `catenae/detail/with.h` and `catenae/detail/made.h`. Both are `detail`, which the trial is
+  held out of (`scripts/check_detail.py`), as any outside author is. So `svf_params`,
+  `delay_params` and `vco_params` have no setters, their defaults are positional lists (seven
+  unnamed numbers for the filter), and a caller writes
+  `svf<float, 2>{*svf_design<float>::make(p, rate)}` where the library's stages are
+  `fir<float, 1, 63>::make(spec)`. By hand a setter is five lines where the library writes
+  three, as `examples/spectral_gate.h`'s `gate_spec` has them, and a `make()` about seven
+  where it writes three. `vco_params` holds its thirteen values in an array indexed by an
+  enumeration, which a setter for a member does not reach. Found by the check of 2026-12-03,
+  not by the trial as first written.
 
 ## What to decide
 
@@ -163,3 +180,5 @@ For the maintainer to decide. None was worked around by changing a contract.
 2. Events (T1) and control inputs (T2), which are one question from two sides.
 3. Storage the caller supplies for a state (T5), which is section 13's run-time delay.
 4. Whether `convert` learns `double`, so that the golden model can join a chain (T8).
+5. Whether the two helpers become public, so that a stage of the reader's own has the
+   library's setters and `make()` (T14).

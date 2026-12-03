@@ -40,18 +40,7 @@
 #ifndef CATENAE_FIT_RATIONAL_STAGE_H
 #define CATENAE_FIT_RATIONAL_STAGE_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <type_traits>
-
-#include "catenae/chain.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 #include "rational/design.h"
 #include "rational/ratio.h"
 

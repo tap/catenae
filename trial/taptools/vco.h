@@ -73,15 +73,15 @@ namespace catenae_trial {
             vco_design       d{};
             for (std::size_t i = 0; i < vco_parameters; ++i) {
                 if (!(params.value[i] > -1.0e300 && params.value[i] < 1.0e300)) {
-                    return catenae::unexpected<catenae::status>(catenae::status::invalid_argument);
+                    return catenae::unexpected(catenae::status::invalid_argument);
                 }
                 d.m_target[i] = static_cast<S>(held(params.value[i], low[i], high[i]));
             }
             if (!(params.smooth_ms > -1.0e300 && params.smooth_ms < 1.0e300) || !(rate < 1.0e300)) {
-                return catenae::unexpected<catenae::status>(catenae::status::invalid_argument);
+                return catenae::unexpected(catenae::status::invalid_argument);
             }
             if (!(rate > 0.0)) {
-                return catenae::unexpected<catenae::status>(catenae::status::out_of_range);
+                return catenae::unexpected(catenae::status::out_of_range);
             }
             d.m_rate   = static_cast<S>(rate);
             d.m_smooth = frames_of(params.smooth_ms < 0.0 ? 0.0 : params.smooth_ms, rate);
@@ -376,13 +376,13 @@ namespace catenae_trial {
 
     /// TapTools' oscillator free-running: a generator.
     template <typename S>
-    class basic_vco {
+    class vco {
       public:
         using output_port = catenae::port<S, 1>;
         using design_type = vco_design<S>;
         using state       = vco_state<S>;
 
-        explicit constexpr basic_vco(const design_type& design) noexcept
+        explicit constexpr vco(const design_type& design) noexcept
         : m_design(design) {}
 
         constexpr const design_type& design() const noexcept {
@@ -410,7 +410,7 @@ namespace catenae_trial {
 
     /// TapTools' oscillator with its FM and sync inlets: a stage, two channels in, one out.
     template <typename S>
-    class basic_vco_driven {
+    class vco_driven : public catenae::one_to_one_immediate {
       public:
         using input_port  = catenae::port<S, 2>; ///< FM in Hz, then sync
         using output_port = catenae::port<S, 1>;
@@ -418,16 +418,9 @@ namespace catenae_trial {
         using state       = vco_state<S>;
         using workspace   = catenae::no_workspace;
 
-        static constexpr catenae::ratio rate_ratio{1, 1};
-        static constexpr std::size_t    input_group = 1;
-        static constexpr catenae::ratio max_shortfall{0, 1};
-        static constexpr catenae::ratio max_lead{0, 1};
-        static constexpr std::size_t    output_quantum    = 1;
-        static constexpr bool           is_in_place       = false;
-        static constexpr bool           has_exact_latency = true;
-        static constexpr catenae::ratio exact_latency{0, 1};
+        static constexpr bool is_in_place = false;
 
-        explicit constexpr basic_vco_driven(const design_type& design) noexcept
+        explicit constexpr vco_driven(const design_type& design) noexcept
         : m_design(design) {}
 
         constexpr const design_type& design() const noexcept {
@@ -451,42 +444,9 @@ namespace catenae_trial {
             return frames;
         }
 
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
-            return n;
-        }
-
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
-            return k;
-        }
-
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
-            return n;
-        }
-
-        catenae::stage_latency latency() const noexcept {
-            return {0.0f, 0.0f};
-        }
-
-        std::size_t tail_frames() const noexcept {
-            return 0;
-        }
-
-        std::size_t practical_tail_frames() const noexcept {
-            return 0;
-        }
-
-        float flush_residue() const noexcept {
-            return 0.0f;
-        }
-
       private:
         design_type m_design;
     };
-
-    using vco            = basic_vco<float>;
-    using vco_f64        = basic_vco<double>;
-    using vco_driven     = basic_vco_driven<float>;
-    using vco_driven_f64 = basic_vco_driven<double>;
 
 } // namespace catenae_trial
 
@@ -494,10 +454,10 @@ namespace catenae_trial {
 namespace catenae {
 
     template <typename S>
-    struct is_generator<catenae_trial::basic_vco<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
+    struct is_generator<catenae_trial::vco<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
     template <typename S>
-    struct is_stage<catenae_trial::basic_vco_driven<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
+    struct is_stage<catenae_trial::vco_driven<S>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
 } // namespace catenae
 

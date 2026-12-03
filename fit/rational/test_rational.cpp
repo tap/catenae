@@ -15,12 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/chain.h"
-#include "catenae/check.h"
 #include "catenae/compiler.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 #include "rational/chain.h"
@@ -127,11 +122,10 @@ namespace {
         std::vector<float>    out;
         std::vector<float>    part;
         std::size_t           at = 0;
-        catenae::stage_traits<Stage>::reset(s, st);
+        s.reset(st);
         for (const std::size_t n : sizes) {
             part.assign(Stage::max_outputs_for(n) * 2, 0.0f);
-            const std::size_t made =
-                s.run(st, ws, catenae::span<const float>(in.data() + at * 2, n * 2), catenae::span<float>(part));
+            const std::size_t made = s.run(st, ws, catenae::span<const float>(in.data() + at * 2, n * 2), part);
             out.insert(out.end(), part.begin(), part.begin() + static_cast<std::ptrdiff_t>(made * 2));
             at += n;
         }
@@ -188,10 +182,10 @@ namespace {
         typename TypeParam::state st{};
         catenae::no_workspace     ws{};
         std::vector<float>        out(TypeParam::max_outputs_for(1) * 2);
-        catenae::stage_traits<TypeParam>::reset(s, st);
+        s.reset(st);
         std::size_t total = 0;
         for (std::size_t n = 1; n <= frames; ++n) {
-            total += s.run(st, ws, catenae::span<const float>(in.data() + (n - 1) * 2, 2), catenae::span<float>(out));
+            total += s.run(st, ws, catenae::span<const float>(in.data() + (n - 1) * 2, 2), out);
             ASSERT_EQ(total, (n * l + m - 1) / m) << "after " << n << " frames";
         }
     }
@@ -207,7 +201,7 @@ namespace {
         typename TypeParam::state st{};
         catenae::no_workspace     ws{};
         std::vector<float>        out(TypeParam::max_outputs_for(1) * 2);
-        catenae::stage_traits<TypeParam>::reset(s, st);
+        s.reset(st);
         for (std::size_t at = 0; at <= 2 * l * m; ++at) {
             for (std::size_t n = 0; n <= 4 * m; ++n) {
                 ASSERT_EQ(s.outputs_for(st, n), o(at + n) - o(at)) << at << " " << n;
@@ -220,8 +214,7 @@ namespace {
                 }
                 ASSERT_EQ(s.frames_needed(st, k), smallest) << at << " " << k;
             }
-            static_cast<void>(
-                s.run(st, ws, catenae::span<const float>(in.data() + at * 2, 2), catenae::span<float>(out)));
+            static_cast<void>(s.run(st, ws, catenae::span<const float>(in.data() + at * 2, 2), out));
         }
     }
 
@@ -373,7 +366,7 @@ namespace {
         using catenae::operator|;
         constexpr auto built = up2_d1{} | r32_relaxed{};
         static_assert(std::is_same<std::remove_cv_t<decltype(built)>, chain31>::value, "| builds the named chain");
-        static_assert(std::is_same<std::remove_cv_t<decltype(catenae::chain(r32_d1{}))>, conv32>::value, "chain(s)");
+        static_assert(std::is_same<decltype(catenae::chain(r32_d1{})), conv32>::value, "chain(s)");
         // The configuration: a byte a stage, the tables in ROM.
         static_assert(sizeof(chain31) == 2 && std::is_trivially_copyable<chain31>::value, "D54");
         EXPECT_EQ(sizeof(catenae::state_of<chain31>), 1112u);
@@ -407,9 +400,9 @@ namespace {
 
     // A chain is a stage (CAT-CHAIN-003): the named chains pass the generic tests too.
     TEST(rational_chain, NamedChainsPassTheGenericHarness) {
-        constexpr chain31 c31 = chain31{};
-        constexpr chain16 c16 = chain16{};
-        constexpr conv32  c32 = conv32{};
+        constexpr chain31 c31{};
+        constexpr chain16 c16{};
+        constexpr conv32  c32{};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(c31));
         EXPECT_TRUE(catenae_test::counts_are_exact(c31));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c31));
@@ -425,7 +418,7 @@ namespace {
     /// finds (they must), and whether they are what it finds (frame by frame, and the quantum).
     template <typename A, typename B>
     ::testing::AssertionResult composes(bool exact) {
-        const catenae::chain<A, B> c(A{}, B{});
+        const catenae::chain<A, B> c{};
         if (!catenae_test::arrival_numbers_hold(c, false)) {
             return catenae_test::arrival_numbers_hold(c, false);
         }
@@ -463,14 +456,14 @@ namespace {
     // The exact latency is where the impulse response is centred: an impulse through up2 then
     // 3/2 comes out symmetric about 11/2 output frames.
     TEST(rational_chain, ExactLatencyIsTheImpulseCentroid) {
-        constexpr chain31  c = chain31{};
+        constexpr chain31  c{};
         std::vector<float> in(2 * 16, 0.0f);
         in[0] = 1.0f;
         in[1] = 1.0f;
         std::vector<float> out(chain31::max_outputs_for(16) * 2);
         auto               m = std::make_unique<catenae::memory_of<chain31>>();
         c.reset(m->state);
-        const std::size_t made   = c.process(*m, catenae::span<const float>(in), catenae::span<float>(out));
+        const std::size_t made   = c.process(*m, in, out);
         double            moment = 0.0;
         double            mass   = 0.0;
         for (std::size_t n = 0; n < made; ++n) {
@@ -490,8 +483,7 @@ namespace {
         std::size_t        at = 0;
         for (const std::size_t n : sizes) {
             part.assign(C::max_outputs_for(n) * 2, 0.0f);
-            const std::size_t made =
-                c.process(*m, catenae::span<const float>(in.data() + at * 2, n * 2), catenae::span<float>(part));
+            const std::size_t made = c.process(*m, catenae::span<const float>(in.data() + at * 2, n * 2), part);
             out.insert(out.end(), part.begin(), part.begin() + static_cast<std::ptrdiff_t>(made * 2));
             at += n;
         }
@@ -501,7 +493,7 @@ namespace {
     // process in calls of any size writes what the stages alone write in one call, and a fixed
     // block of whole groups writes exactly N L / M frames, checked by the compiler.
     TEST(rational_chain, ProcessesDynamicAndFixedBlocks) {
-        constexpr chain16        c        = chain16{};
+        constexpr chain16        c{};
         const std::vector<float> in       = input(960, 12);
         const std::vector<float> whole    = process_in(c, in, {960});
         const std::vector<float> by_stage = run_in<down2_d1>(run_in<down3_relaxed>(in, {960}), {320});
@@ -539,18 +531,18 @@ namespace {
         auto m = std::make_unique<catenae::memory_of<C>>();
         c.reset(m->state);
         std::vector<float> got(C::max_outputs_for(in.size() / 2) * 2);
-        got.resize(c.process(*m, catenae::span<const float>(in), catenae::span<float>(got)) * 2);
+        got.resize(c.process(*m, in, got) * 2);
         std::vector<float> burst(C::max_outputs_for(1) * 2);
         calls = 0;
         while (c.flush_remaining(m->state) > 0 && calls < 10000) {
-            const std::size_t n = c.flush(*m, catenae::span<float>(burst));
+            const std::size_t n = c.flush(*m, burst);
             got.insert(got.end(), burst.begin(), burst.begin() + static_cast<std::ptrdiff_t>(n * 2));
             ++calls;
         }
         // After the tail, zeros write only silence.
         const std::vector<float> zeros(2 * 120, 0.0f);
         std::vector<float>       more(C::max_outputs_for(120) * 2);
-        const std::size_t        extra = c.process(*m, catenae::span<const float>(zeros), catenae::span<float>(more));
+        const std::size_t        extra = c.process(*m, zeros, more);
         for (std::size_t i = 0; i < extra * 2; ++i) {
             EXPECT_FALSE(more[i] < 0.0f || more[i] > 0.0f) << i;
         }
@@ -561,8 +553,8 @@ namespace {
     // writes what the input padded with the chain's tail writes, and then the output is silence
     // (no residue: an FIR's tail is exact).
     TEST(rational_chain, FlushDrainsTheTailToSilence) {
-        constexpr chain16 c16 = chain16{};
-        constexpr chain31 c31 = chain31{};
+        constexpr chain16 c16{};
+        constexpr chain31 c31{};
         // down2 at N = 7: 6; down3 at N = 5: 4 + ceil((6 + 2/3) x 3) = 24 input frames.
         EXPECT_EQ(c16.tail_frames(), 24u);
         // 3/2 at N = 5: its row of 2; up2 at N = 7: its row of 4 + ceil(2 / 2) = 5.
@@ -589,7 +581,7 @@ namespace {
 
     // A static chain's memory, constant-initialised in .bss, runs once reset.
     TEST(rational_chain, StaticMemoryIsPlainStorage) {
-        constexpr chain31 c = chain31{};
+        constexpr chain31 c{};
         c.reset(s_memory31.state);
         std::array<float, 64 * 2>  in{};
         std::array<float, 192 * 2> out{};

@@ -37,7 +37,9 @@
 #include <cstdint>
 
 #include "catenae/check.h"
+#include "catenae/detail/with.h"
 #include "catenae/expected.h"
+#include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/table_view.h"
@@ -60,6 +62,16 @@ namespace catenae_fit::bridge {
     struct spec {
         double passband_hz;       ///< the edge of the flat passband, in Hz
         double stopband_atten_db; ///< the prototype's stopband target, in dB
+
+        /// A copy with this `passband_hz`.
+        constexpr spec with_passband_hz(double value) const noexcept {
+            return catenae::detail::with(*this, &spec::passband_hz, value);
+        }
+
+        /// A copy with this `stopband_atten_db`.
+        constexpr spec with_stopband_atten_db(double value) const noexcept {
+            return catenae::detail::with(*this, &spec::stopband_atten_db, value);
+        }
     };
 
     namespace detail {

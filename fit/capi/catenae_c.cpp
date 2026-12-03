@@ -33,14 +33,14 @@ namespace catenae_c_types {
 
     /// The rational skeleton's 3/2 converter, stereo.
     using rational_3_2 = catenae_fit::rational::converter<float, 2, catenae::ratio_t<3, 2>>;
-    inline constexpr rational_3_2 rational_3_2_configuration = rational_3_2{};
+    inline constexpr rational_3_2 rational_3_2_configuration{};
 
     /// The bridge skeleton at 8 taps, stereo, in a chain so that it has process. Its shipped
     /// configuration runs a placeholder ROM table (PLAN.md 9.2's pattern), a triangle the
     /// compiler computes, each branch summing to 1; make() replaces it with a designed table in
     /// the caller's storage.
     using bridge_design = catenae_fit::bridge::design<float, 8>;
-    using bridge_stage  = catenae_fit::bridge::bridge_to_48k<2, 8>;
+    using bridge_stage  = catenae_fit::bridge::bridge_to_48k<float, 2, 8>;
 
     constexpr bridge_design::table_type placeholder_table() noexcept {
         bridge_design::table_type rom{};
@@ -208,9 +208,8 @@ namespace {
         if (!aligned<T>(configuration)) {
             return CATENAE_C_MISALIGNED;
         }
-        std::launder(static_cast<T*>(configuration))
-            ->template stage<0>()
-            .set_design(std::launder(static_cast<T*>(configuration))->template stage<0>().design().with_level(value));
+        auto& level = std::launder(static_cast<T*>(configuration))->template stage<0>();
+        level.set_design(level.design().with_level(value));
         return CATENAE_C_OK;
     }
 
@@ -235,14 +234,14 @@ namespace {
             || !aligned<catenae_c_types::bridge_48k>(configuration)) {
             return CATENAE_C_MISALIGNED;
         }
-        const auto made =
-            design_t::make(catenae_fit::bridge::spec{passband_hz, stopband_atten_db},
-                           catenae::span<coeff>(static_cast<coeff*>(table), table_size / sizeof(coeff)),
-                           catenae::span<double>(static_cast<double*>(scratch), scratch_size / sizeof(double)));
+        const auto made = catenae_c_types::bridge_stage::make(
+            catenae_fit::bridge::spec{}.with_passband_hz(passband_hz).with_stopband_atten_db(stopband_atten_db),
+            catenae::span<coeff>(static_cast<coeff*>(table), table_size / sizeof(coeff)),
+            catenae::span<double>(static_cast<double*>(scratch), scratch_size / sizeof(double)));
         if (!made) {
             return rejected(made.error());
         }
-        ::new (configuration) catenae_c_types::bridge_48k(catenae::chain(catenae_c_types::bridge_stage{*made}));
+        ::new (configuration) catenae_c_types::bridge_48k(*made);
         return CATENAE_C_OK;
     }
 

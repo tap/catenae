@@ -13,7 +13,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -35,12 +34,12 @@ namespace {
 
     // T1: every kernel meets the stage contract as the harness reads it.
     TEST(trial_taptools, TheStagesMeetTheContract) {
-        const svf<2> filter{*svf_design<float>::make(svf_defaults, 48000.0)};
+        const svf<float, 2> filter{*svf_design<float>::make(svf_defaults, 48000.0)};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(filter));
         EXPECT_TRUE(catenae_test::counts_are_exact(filter));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(filter, true));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(filter));
-        const svf_modulated<1> swept{*svf_design<float>::make(svf_defaults, 48000.0)};
+        const svf<float, 1, true> swept{*svf_design<float>::make(svf_defaults, 48000.0)};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(swept));
         EXPECT_TRUE(catenae_test::counts_are_exact(swept));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(swept));
@@ -48,19 +47,20 @@ namespace {
         echo.time_ms      = 10.0;
         echo.feedback     = 0.5;
         echo.mix          = 50.0;
-        const delay_line<2, 4800> line{*delay_design<float>::make(echo, 48000.0)};
+        const delay_line<float, 2, 4800> line{*delay_design<float>::make(echo, 48000.0)};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(line));
         EXPECT_TRUE(catenae_test::counts_are_exact(line));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(line, true));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(line));
-        const vco_driven driven{*vco_design<float>::make(vco_defaults, 48000.0)};
+        const vco_driven<float> driven{*vco_design<float>::make(vco_defaults, 48000.0)};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(driven));
         EXPECT_TRUE(catenae_test::counts_are_exact(driven));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(driven));
-        static_assert(catenae::stage_traits<svf<2>>::is_in_place
-                          && !catenae::stage_traits<svf_modulated<2>>::is_in_place,
+        static_assert(catenae::stage_traits<svf<float, 2>>::is_in_place
+                          && !catenae::stage_traits<svf<float, 2, true>>::is_in_place,
                       "a control channel makes the ports differ, so the stage is not in place");
-        static_assert(catenae::generator_traits<vco>::opted_in && catenae::stage_traits<vco_driven>::opted_in,
+        static_assert(catenae::generator_traits<vco<float>>::opted_in
+                          && catenae::stage_traits<vco_driven<float>>::opted_in,
                       "the oscillator is a generator free-running and a stage when it is driven");
         static_assert(sizeof(vco_design<double>) <= catenae::max_configuration_bytes, "a design is a configuration");
     }
@@ -77,7 +77,7 @@ namespace {
         typename Stage::state st{};
         catenae::no_workspace ws{};
         stage.reset(st);
-        static_cast<void>(stage.run(st, ws, catenae::span<const double>(in), catenae::span<double>(out)));
+        static_cast<void>(stage.run(st, ws, in, out));
         double peak = 0.0;
         for (std::size_t n = frames / 2; n < frames; ++n) {
             peak = std::fmax(peak, std::fabs(out[n]));
@@ -91,11 +91,11 @@ namespace {
             svf_params p   = svf_defaults;
             p.order        = order;
             p.frequency_hz = 1000.0;
-            const svf_f64<1> low{*svf_design<double>::make(p, 48000.0)};
+            const svf<double, 1> low{*svf_design<double>::make(p, 48000.0)};
             EXPECT_NEAR(response_db(low, 1000.0 / 48000.0), -3.0103, 0.01) << order;
             EXPECT_NEAR(response_db(low, 100.0 / 48000.0), 0.0, 0.01) << order;
             p.mode = svf_mode::highpass;
-            const svf_f64<1> high{*svf_design<double>::make(p, 48000.0)};
+            const svf<double, 1> high{*svf_design<double>::make(p, 48000.0)};
             EXPECT_NEAR(response_db(high, 1000.0 / 48000.0), -3.0103, 0.01) << order;
         }
     }
@@ -103,8 +103,8 @@ namespace {
     // T3: a new design is ramped to from the next call, over the design's ramp time.
     TEST(trial_taptools, ANewDesignIsRampedTo) {
         svf_params            p = svf_defaults;
-        svf_f64<1>            filter{*svf_design<double>::make(p, 48000.0)};
-        svf_f64<1>::state     st{};
+        svf<double, 1>        filter{*svf_design<double>::make(p, 48000.0)};
+        svf<double, 1>::state st{};
         catenae::no_workspace ws{};
         filter.reset(st);
         EXPECT_EQ(st.parameter[0].current, 1000.0);
@@ -112,9 +112,9 @@ namespace {
         filter.set_design(*svf_design<double>::make(p, 48000.0));
         std::vector<double> block(480, 0.0);
         // 20 ms at 48 kHz is 960 frames: half way after 480, there after 960.
-        static_cast<void>(filter.run(st, ws, catenae::span<const double>(block), catenae::span<double>(block)));
+        static_cast<void>(filter.run(st, ws, block, block));
         EXPECT_NEAR(st.parameter[0].current, 1500.0, 1e-9);
-        static_cast<void>(filter.run(st, ws, catenae::span<const double>(block), catenae::span<double>(block)));
+        static_cast<void>(filter.run(st, ws, block, block));
         EXPECT_EQ(st.parameter[0].current, 2000.0);
         // A value outside the range is held to it, and a rate that is not one has no design.
         p.frequency_hz = 1.0e6;
@@ -130,7 +130,7 @@ namespace {
             p.time_ms      = 10.0; // 480 frames at 48 kHz
             p.mix          = 100.0;
             p.interp       = interp;
-            using line_t   = delay_line_f64<1, 4800>;
+            using line_t   = delay_line<double, 1, 4800>;
             const line_t line{*delay_design<double>::make(p, 48000.0)};
             auto         st = std::make_unique<line_t::state>();
             line.reset(*st);
@@ -138,7 +138,7 @@ namespace {
             std::vector<double>   in(1000, 0.0);
             in[0] = 1.0;
             std::vector<double> out(1000);
-            static_cast<void>(line.run(*st, ws, catenae::span<const double>(in), catenae::span<double>(out)));
+            static_cast<void>(line.run(*st, ws, in, out));
             for (std::size_t n = 0; n < out.size(); ++n) {
                 ASSERT_EQ(out[n], n == 480 ? 1.0 : 0.0) << n;
             }
@@ -149,11 +149,10 @@ namespace {
             std::vector<double> far_in(6000, 0.0);
             far_in[0] = 1.0;
             std::vector<double> far_out(6000);
-            static_cast<void>(
-                long_line.run(*st, ws, catenae::span<const double>(far_in), catenae::span<double>(far_out)));
+            static_cast<void>(long_line.run(*st, ws, far_in, far_out));
             EXPECT_EQ(far_out[4800], 1.0);
         }
-        static_assert(sizeof(delay_line_f64<1, 4800>::state) > 4800 * sizeof(double),
+        static_assert(sizeof(delay_line<double, 1, 4800>::state) > 4800 * sizeof(double),
                       "the line is in the state: its size is the type's");
     }
 
@@ -161,7 +160,7 @@ namespace {
     TEST(trial_taptools, TheOscillatorHeadsAChain) {
         constexpr double rate = 48000.0;
         auto             voice =
-            catenae::emit{vco{*vco_design<float>::make(vco_defaults, rate)}} | catenae::gain<float, 1>{0.5f, 0};
+            catenae::emit{vco<float>{*vco_design<float>::make(vco_defaults, rate)}} | catenae::gain<float, 1>{0.5f, 0};
         using voice_t = decltype(voice);
         auto memory   = std::make_unique<catenae::memory_of<voice_t>>();
         voice.reset(memory->state);
@@ -194,10 +193,10 @@ namespace {
     /// (D50); a new design comes from the control thread through a mailbox (D44).
     class host {
       public:
-        using filter_t = decltype(catenae::chain(svf<1>{*svf_design<float>::make(svf_defaults, 48000.0)}));
+        using filter_t = catenae::chain<svf<float, 1>>;
 
         host(double rate, std::size_t channels)
-        : m_filter(catenae::chain(svf<1>{*svf_design<float>::make(svf_defaults, rate)}))
+        : m_filter(svf<float, 1>{*svf_design<float>::make(svf_defaults, rate)})
         , m_voices(channels) {
             for (auto& voice : m_voices) {
                 m_filter.reset(voice);
@@ -212,7 +211,7 @@ namespace {
         /// The audio thread: `frames` frames of each channel, from its own vector to its own.
         void perform(const float* const* in, float* const* out, std::size_t frames) noexcept {
             static_cast<void>(m_mail.take(
-                [this](const svf_design<float>& d) noexcept { m_filter.template stage<0>().set_design(d); }));
+                [this](const svf_design<float>& d) noexcept { m_filter.stage<svf<float, 1>>().set_design(d); }));
             for (std::size_t c = 0; c < m_voices.size(); ++c) {
                 static_cast<void>(m_filter.process(m_voices[c], m_workspace, catenae::span<const float>(in[c], frames),
                                                    catenae::span<float>(out[c], frames)));
@@ -262,8 +261,8 @@ namespace {
         }
 
         // The same filter with its channel count in its type, over interleaved frames.
-        svf<3>                filter{*svf_design<float>::make(svf_defaults, rate)};
-        svf<3>::state         st{};
+        svf<float, 3>         filter{*svf_design<float>::make(svf_defaults, rate)};
+        svf<float, 3>::state  st{};
         catenae::no_workspace ws{};
         filter.reset(st);
         std::vector<float> interleaved(frames * channels);

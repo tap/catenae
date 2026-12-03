@@ -135,7 +135,7 @@ and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_trai
 `double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
 `trial/`: three of TapTools' kernels (`svf`, `delay`, `vco`) as throwaway stages on catenae's
 contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
-kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T13) in
+kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:

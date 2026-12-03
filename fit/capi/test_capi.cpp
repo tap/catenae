@@ -11,10 +11,8 @@
 
 #include <gtest/gtest.h>
 
-#include "bridge/bridge.h"
 #include "capi/catenae_c.h"
 #include "capi/catenae_c_consumer.h"
-#include "catenae/compiler.h"
 #include "rational/chain.h"
 #include "strip.h"
 
@@ -79,7 +77,8 @@ namespace {
         // In C++: the same strip, its level set the same way.
         auto                                        strip = example::strip;
         static catenae::memory_of<example::strip_t> memory{};
-        strip.stage<0>().set_design(strip.stage<0>().design().with_level(0.5f));
+        auto&                                       level = strip.stage<catenae::gain<float, 2>>();
+        level.set_design(level.design().with_level(0.5f));
         strip.reset(memory.state);
         std::array<float, 2 * k_frames> direct{};
         strip.process(memory, in, direct);
@@ -110,11 +109,11 @@ namespace {
                                                  in.data(), in.size(), out.data(), out.size(), &written),
                   CATENAE_C_OK);
         using converter_t = catenae_fit::rational::converter<float, 2, catenae::ratio_t<3, 2>>;
-        constexpr auto                         chain = converter_t{};
+        constexpr converter_t                  chain{};
         static catenae::memory_of<converter_t> memory{};
         chain.reset(memory.state);
         std::array<float, 2 * 96> direct{};
-        const std::size_t made = chain.process(memory, catenae::span<const float>(in), catenae::span<float>(direct));
+        const std::size_t         made = chain.process(memory, in, direct);
         EXPECT_EQ(written, made * 2);
         EXPECT_EQ(std::memcmp(out.data(), direct.data(), sizeof direct), 0);
     }

@@ -14,10 +14,8 @@
 
 #include <gtest/gtest.h>
 
-#include "catenae/chain.h"
 #include "catenae/fed_by.h"
 #include "catenae/handoff.h"
-#include "catenae/span.h"
 #include "catenae_test/harness.h"
 #include "rational/chain.h"
 
@@ -100,7 +98,7 @@ namespace {
         std::vector<float> tail;
         std::vector<float> burst(C::max_outputs_for(1) * 2);
         while (!catenae::flushed(c, st)) {
-            const std::size_t n = catenae::flush(c, st, ws, catenae::span<float>(burst));
+            const std::size_t n = catenae::flush(c, st, ws, burst);
             tail.insert(tail.end(), burst.begin(), burst.begin() + static_cast<std::ptrdiff_t>(n * 2));
         }
         return tail;
@@ -133,14 +131,14 @@ namespace {
                 for (float& v : frames) {
                     v = source.next<float>();
                 }
-                EXPECT_EQ(link.push(*link_state, catenae::span<const float>(frames)), push);
+                EXPECT_EQ(link.push(*link_state, frames), push);
                 next_push += period;
                 continue;
             }
             const std::size_t  n = sizes[asked % sizes.size()];
             std::vector<float> part(n * 2);
             const std::size_t  before = Link::pulls().size();
-            EXPECT_EQ(catenae::fed_by(link, *link_state, c, *st, *ws, catenae::span<float>(part)), n);
+            EXPECT_EQ(catenae::fed_by(link, *link_state, c, *st, *ws, part), n);
             record.out.insert(record.out.end(), part.begin(), part.end());
             record.pulls.emplace_back(Link::pulls().begin() + static_cast<std::ptrdiff_t>(before), Link::pulls().end());
             ++asked;
@@ -158,12 +156,12 @@ namespace {
     /// one call, from reset.
     template <typename C>
     std::vector<float> straight(std::vector<float> in) {
-        constexpr C c = C{};
+        constexpr C c{};
         in.resize(in.size() + c.practical_tail_frames() * 2, 0.0f);
         auto m = std::make_unique<catenae::memory_of<C>>();
         c.reset(m->state);
         std::vector<float> out(C::max_outputs_for(in.size() / 2) * 2);
-        out.resize(c.process(*m, catenae::span<const float>(in), catenae::span<float>(out)) * 2);
+        out.resize(c.process(*m, in, out) * 2);
         return out;
     }
 
@@ -179,8 +177,8 @@ namespace {
     // on a group's first frame); the handoff never runs dry once it pays out; and what the
     // requests delivered is what the chain writes straight over the frames it was given.
     TEST(rational_pull, ThreeOverTwoPullsVaryAndEachRequestIsExact) {
-        using link_t              = recording<catenae::handoff<float, 2, 128, 80, 32>, 2>;
-        constexpr conv32  c       = conv32{};
+        using link_t = recording<catenae::handoff<float, 2, 128, 80, 32>, 2>;
+        constexpr conv32  c{};
         const run_record  rec     = drive<link_t, 64>(c, {64}, 48);
         const std::size_t cycle[] = {43, 42, 43};
         for (std::size_t i = 0; i < rec.pulls.size(); ++i) {
@@ -205,7 +203,7 @@ namespace {
     TEST(rational_pull, AHoldoverCoversSomeRequestsAndNoneUnderruns) {
         using link_t               = recording<catenae::handoff<float, 2, 64, 40, 16>, 2>;
         constexpr std::size_t most = catenae::fed_by_workspace<chain31, 64>::largest_pull;
-        constexpr chain31     c    = chain31{};
+        constexpr chain31     c{};
         const run_record      rec  = drive<link_t, 64>(c, {64, 1, 2, 30, 64, 5, 1, 17}, 64);
         std::size_t           none = 0;
         std::set<std::size_t> sizes;
@@ -239,7 +237,7 @@ namespace {
         static_assert(
             catenae::detail::most_frames_in(chain16::rate_ratio, chain16::max_shortfall, chain16::max_lead, 64) == 389,
             "(64 + 5/6) x 6 from any state");
-        constexpr chain16  c = chain16{};
+        constexpr chain16  c{};
         auto               m = std::make_unique<catenae::memory_of<chain16>>();
         std::vector<float> one(2, 0.5f);
         std::vector<float> out(chain16::max_outputs_for(1) * 2);
@@ -247,7 +245,7 @@ namespace {
         std::size_t most = 0;
         for (std::size_t at = 0; at < 2 * chain16::input_group; ++at) {
             most = std::max(most, c.frames_needed(m->state, 64));
-            static_cast<void>(c.process(*m, catenae::span<const float>(one), catenae::span<float>(out)));
+            static_cast<void>(c.process(*m, one, out));
         }
         EXPECT_EQ(most, 384u);
     }

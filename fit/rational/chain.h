@@ -15,10 +15,6 @@
 #ifndef CATENAE_FIT_RATIONAL_CHAIN_H
 #define CATENAE_FIT_RATIONAL_CHAIN_H
 
-#include <cstddef>
-#include <utility>
-
-#include "catenae/chain.h"
 #include "rational/design.h"
 #include "rational/ratio.h"
 #include "rational/stage.h"

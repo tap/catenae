@@ -18,13 +18,9 @@
 #include <gtest/gtest.h>
 
 #include "bridge/bridge.h"
-#include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/expected.h"
 #include "catenae/gain.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
-#include "catenae/table_view.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
 
@@ -35,12 +31,12 @@ namespace {
     constexpr std::size_t k_taps = 8;
     using design_t               = br::design<float, k_taps>;
     using table_t                = design_t::table_type;
-    using mono_t                 = br::bridge_to_48k<1, k_taps>;
-    using stereo_t               = br::bridge_to_48k<2, k_taps>;
+    using mono_t                 = br::bridge_to_48k<float, 1, k_taps>;
+    using stereo_t               = br::bridge_to_48k<float, 2, k_taps>;
     using strip_t                = catenae::chain<stereo_t, catenae::gain<float, 2>>;
 
     /// A spec 8 taps can meet: Kaiser's estimate reaches 44.5 dB at a 10 kHz passband.
-    constexpr br::spec k_spec{10000.0, 40.0};
+    constexpr br::spec k_spec = br::spec{}.with_passband_hz(10000.0).with_stopband_atten_db(40.0);
 
     /// A ROM table the compiler computes, with no libm: a triangle centred on the prototype's
     /// middle, so linear phase like make()'s, each branch normalised to 1.
@@ -163,13 +159,18 @@ namespace {
         const double        nan = std::numeric_limits<double>::quiet_NaN();
         EXPECT_EQ(design_t::make(k_spec, short_table, m.scratch).error(), catenae::status::size_mismatch);
         EXPECT_EQ(design_t::make(k_spec, m.table, short_scratch).error(), catenae::status::size_mismatch);
-        EXPECT_EQ(design_t::make(br::spec{nan, 40.0}, m.table, m.scratch).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(design_t::make(br::spec{10000.0, -1.0}, m.table, m.scratch).error(),
+        EXPECT_EQ(design_t::make(k_spec.with_passband_hz(nan), m.table, m.scratch).error(),
                   catenae::status::invalid_argument);
-        EXPECT_EQ(design_t::make(br::spec{0.0, 40.0}, m.table, m.scratch).error(), catenae::status::invalid_argument);
-        EXPECT_EQ(design_t::make(br::spec{24000.0, 40.0}, m.table, m.scratch).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design_t::make(k_spec.with_stopband_atten_db(-1.0), m.table, m.scratch).error(),
+                  catenae::status::invalid_argument);
+        EXPECT_EQ(design_t::make(k_spec.with_passband_hz(0.0), m.table, m.scratch).error(),
+                  catenae::status::invalid_argument);
+        EXPECT_EQ(design_t::make(k_spec.with_passband_hz(24000.0), m.table, m.scratch).error(),
+                  catenae::status::out_of_range);
         // bridge's economy spec needs its 38 taps; 8 cannot reach 70 dB at an 18 kHz passband.
-        EXPECT_EQ(design_t::make(br::spec{18000.0, 70.0}, m.table, m.scratch).error(), catenae::status::out_of_range);
+        EXPECT_EQ(design_t::make(br::spec{}.with_passband_hz(18000.0).with_stopband_atten_db(70.0), m.table, m.scratch)
+                      .error(),
+                  catenae::status::out_of_range);
         for (const float v : m.table) {
             ASSERT_EQ(v, 7.0f);
         }
@@ -224,28 +225,27 @@ namespace {
 
     TEST(fit_bridge, OutputIsUpfirdnSampleForSample) {
         made_table m;
-        const auto made = design_t::make(k_spec, m.table, m.scratch);
-        ASSERT_TRUE(made.has_value());
-        const stereo_t    stage{*made};
+        const auto stage = stereo_t::make(k_spec, m.table, m.scratch);
+        ASSERT_TRUE(stage.has_value());
         const std::size_t frames  = 1500;
         const auto        x       = noise(frames, 2, 21);
         const std::size_t outputs = stereo_t::max_outputs_for(frames); // from reset: exactly this many
-        const auto        h       = prototype_of(made->table());
+        const auto        h       = prototype_of(stage->design().table());
         const auto        y       = upfirdn<float>(h, x, 2, outputs);
         const auto        y_f64   = upfirdn<double>(h, x, 2, outputs);
         // In one call, frame by frame, and at block sizes that do and do not divide the group.
-        EXPECT_TRUE(bit_equal(run_in(stage, x, {frames}), y));
-        EXPECT_TRUE(bit_equal(run_in(stage, x, std::vector<std::size_t>(frames, 1)), y));
+        EXPECT_TRUE(bit_equal(run_in(*stage, x, {frames}), y));
+        EXPECT_TRUE(bit_equal(run_in(*stage, x, std::vector<std::size_t>(frames, 1)), y));
         for (const std::size_t block : {7u, 64u, 146u, 147u, 148u, 480u}) {
             std::vector<std::size_t> sizes(frames / block, block);
             sizes.push_back(frames % block);
-            EXPECT_TRUE(bit_equal(run_in(stage, x, sizes), y)) << block;
+            EXPECT_TRUE(bit_equal(run_in(*stage, x, sizes), y)) << block;
         }
         for (std::uint32_t seed = 30; seed < 34; ++seed) {
-            EXPECT_TRUE(bit_equal(run_in(stage, x, catenae_test::chunks(frames, 300, seed)), y)) << seed;
+            EXPECT_TRUE(bit_equal(run_in(*stage, x, catenae_test::chunks(frames, 300, seed)), y)) << seed;
         }
         // Through a chain's process, in its 64-frame blocks, at calls of 100.
-        const auto                          strip = catenae::chain(stage);
+        const auto                          strip = catenae::chain(*stage);
         catenae::memory_of<decltype(strip)> memory{};
         strip.reset(memory.state);
         std::vector<float> through(outputs * 2);
@@ -268,13 +268,12 @@ namespace {
 
     TEST(fit_bridge, AnImpulseReadsThePrototypeEveryMthPoint) {
         made_table m;
-        const auto made = design_t::make(k_spec, m.table, m.scratch);
-        ASSERT_TRUE(made.has_value());
-        const mono_t       stage{*made};
+        const auto stage = mono_t::make(k_spec, m.table, m.scratch);
+        ASSERT_TRUE(stage.has_value());
         std::vector<float> x(20, 0.0f);
         x[0]           = 1.0f;
-        const auto out = run_in(stage, x, {20});
-        const auto h   = prototype_of(made->table());
+        const auto out = run_in(*stage, x, {20});
+        const auto h   = prototype_of(stage->design().table());
         ASSERT_EQ(out.size(), mono_t::max_outputs_for(20));
         for (std::size_t n = 0; n < out.size(); ++n) {
             const float expected = n * br::decimation < h.size() ? h[n * br::decimation] : 0.0f;
@@ -284,21 +283,19 @@ namespace {
 
     TEST(fit_bridge, CountsAreExactFromEveryPositionACallCanLeave) {
         made_table m;
-        const auto made = design_t::make(k_spec, m.table, m.scratch);
-        ASSERT_TRUE(made.has_value());
-        const mono_t          stage{*made};
+        const auto stage = mono_t::make(k_spec, m.table, m.scratch);
+        ASSERT_TRUE(stage.has_value());
         const auto            x = noise(147 + 200, 1, 22);
         mono_t::state         st{};
         mono_t::workspace     ws{};
         std::vector<float>    out(mono_t::max_outputs_for(200));
         std::array<bool, 160> seen{};
-        catenae::stage_traits<mono_t>::reset(stage, st);
+        stage->reset(st);
         for (std::size_t from = 0; from < 147; ++from) {
             seen[st.position] = true;
             for (std::size_t n = 0; n <= 200; ++n) {
-                mono_t::state     copy = st;
-                const std::size_t wrote =
-                    stage.run(copy, ws, catenae::span<const float>(x.data() + from, n), catenae::span<float>(out));
+                mono_t::state     copy  = st;
+                const std::size_t wrote = stage->run(copy, ws, catenae::span<const float>(x.data() + from, n), out);
                 ASSERT_EQ(wrote, mono_t::outputs_for(st, n)) << "position " << st.position << ", n " << n;
                 ASSERT_LE(wrote, mono_t::max_outputs_for(n));
             }
@@ -307,8 +304,7 @@ namespace {
                 ASSERT_GE(mono_t::outputs_for(st, need), k);
                 ASSERT_TRUE(need == 0 || mono_t::outputs_for(st, need - 1) < k) << k;
             }
-            static_cast<void>(
-                stage.run(st, ws, catenae::span<const float>(x.data() + from, 1), catenae::span<float>(out)));
+            static_cast<void>(stage->run(st, ws, catenae::span<const float>(x.data() + from, 1), out));
         }
         std::size_t positions = 0;
         for (const bool s : seen) {
@@ -326,37 +322,35 @@ namespace {
                           && !traits::is_frame_synchronous && !traits::is_in_place && !traits::rests_at_zero,
                       "an output is written when the first frame it needs arrives (PLAN.md 12)");
         made_table m;
-        const auto made = design_t::make(k_spec, m.table, m.scratch);
-        ASSERT_TRUE(made.has_value());
-        const stereo_t stage{*made};
+        const auto stage = stereo_t::make(k_spec, m.table, m.scratch);
+        ASSERT_TRUE(stage.has_value());
         // Frame by frame from reset, O(N) = ceil(160 N / 147): never behind, at most 146/147 ahead.
-        const auto counts = catenae_test::counts_by(stage, 1, 3 * 147);
+        const auto counts = catenae_test::counts_by(*stage, 1, 3 * 147);
         for (std::size_t n = 0; n < counts.size(); ++n) {
             ASSERT_EQ(counts[n], (n * 160 + 146) / 147) << n;
         }
-        EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
-        EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
-        EXPECT_TRUE(catenae_test::counts_are_exact(stage));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(*stage, true));
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(*stage));
+        EXPECT_TRUE(catenae_test::counts_are_exact(*stage));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(*stage));
     }
 
     TEST(fit_bridge, LatencyIsThePrototypesCentre) {
         static_assert(catenae::stage_traits<stereo_t>::has_exact_latency && stereo_t::exact_latency.up == 1279
                           && stereo_t::exact_latency.down == 294,
                       "(160 x 8 - 1) / (2 x 147) output frames, a constant of the type");
-        using six_t = br::bridge_to_48k<2, 6>;
+        using six_t = br::bridge_to_48k<float, 2, 6>;
         static_assert(six_t::exact_latency.up == 137 && six_t::exact_latency.down == 42,
                       "959/294, reduced: the tap count is the type's");
         static_assert(strip_t::has_exact_latency && strip_t::exact_latency == (catenae::ratio{1279, 294}),
                       "and a gain after it adds none");
         made_table m;
-        const auto made = design_t::make(k_spec, m.table, m.scratch);
-        ASSERT_TRUE(made.has_value());
-        const stereo_t stage{*made};
-        EXPECT_FLOAT_EQ(stage.latency().nominal, 1279.0f / 294.0f);
-        EXPECT_FLOAT_EQ(stage.latency().deviation, 0.0f);
+        const auto stage = stereo_t::make(k_spec, m.table, m.scratch);
+        ASSERT_TRUE(stage.has_value());
+        EXPECT_FLOAT_EQ(stage->latency().nominal, 1279.0f / 294.0f);
+        EXPECT_FLOAT_EQ(stage->latency().deviation, 0.0f);
         // The prototype is symmetric about (L T - 1) / 2, which is what makes the delay exact.
-        const auto h = prototype_of(made->table());
+        const auto h = prototype_of(stage->design().table());
         for (std::size_t j = 0; j < h.size(); ++j) {
             ASSERT_EQ(std::memcmp(&h[j], &h[h.size() - 1 - j], sizeof(float)), 0) << j;
         }
@@ -364,18 +358,17 @@ namespace {
 
     TEST(fit_bridge, AfterTapsLessOneZerosTheOutputIsSilence) {
         made_table m;
-        const auto made = design_t::make(k_spec, m.table, m.scratch);
-        ASSERT_TRUE(made.has_value());
-        const stereo_t stage{*made};
-        EXPECT_EQ(stage.tail_frames(), k_taps - 1);
-        EXPECT_EQ(stage.practical_tail_frames(), k_taps - 1);
-        EXPECT_FLOAT_EQ(stage.flush_residue(), 0.0f);
+        const auto stage = stereo_t::make(k_spec, m.table, m.scratch);
+        ASSERT_TRUE(stage.has_value());
+        EXPECT_EQ(stage->tail_frames(), k_taps - 1);
+        EXPECT_EQ(stage->practical_tail_frames(), k_taps - 1);
+        EXPECT_FLOAT_EQ(stage->flush_residue(), 0.0f);
         auto x = noise(300, 2, 23);
         x.resize((300 + k_taps - 1 + 200) * 2, 0.0f);
         std::vector<std::size_t> sizes = {300};
         sizes.insert(sizes.end(), k_taps - 1, 1u); // the tail, a frame at a time
         sizes.push_back(200);
-        const auto        out  = run_in(stage, x, sizes);
+        const auto        out  = run_in(*stage, x, sizes);
         const std::size_t tail = stereo_t::max_outputs_for(300 + k_taps - 1);
         ASSERT_EQ(out.size(), stereo_t::max_outputs_for(300 + k_taps - 1 + 200) * 2);
         // The last frame the tail writes still holds the last real frame; everything after is 0.
@@ -387,9 +380,9 @@ namespace {
 
     TEST(fit_bridge, InAChainItProcessesAndFlushes) {
         made_table m;
-        const auto made = design_t::make(k_spec, m.table, m.scratch);
+        const auto made = stereo_t::make(k_spec, m.table, m.scratch);
         ASSERT_TRUE(made.has_value());
-        const auto strip = stereo_t{*made} | catenae::gain<float, 2>{0.5f, 0};
+        const auto strip = *made | catenae::gain<float, 2>{0.5f, 0};
         static_assert(std::is_same<std::remove_const_t<decltype(strip)>, strip_t>::value, "bridge | gain");
         static_assert(strip_t::input_group == 147 && strip_t::max_lead == (catenae::ratio{146, 147}),
                       "the chain composes the stage's numbers");
@@ -400,16 +393,16 @@ namespace {
         std::vector<float>        out;
         std::array<float, 70 * 2> block{}; // max_outputs_for(64)
         for (std::size_t at = 0; at < frames; at += 64) {
-            const std::size_t n     = std::min<std::size_t>(64, frames - at);
-            const std::size_t wrote = strip.process(memory, catenae::span<const float>(x.data() + at * 2, n * 2),
-                                                    catenae::span<float>(block));
+            const std::size_t n = std::min<std::size_t>(64, frames - at);
+            const std::size_t wrote =
+                strip.process(memory, catenae::span<const float>(x.data() + at * 2, n * 2), block);
             out.insert(out.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(wrote * 2));
         }
         EXPECT_EQ(strip.flush_remaining(memory.state), k_taps - 1);
         std::array<float, 3 * 2> piece{}; // room for a burst (2 frames) and one more
         std::size_t              calls = 0;
         while (strip.flush_remaining(memory.state) > 0) {
-            const std::size_t wrote = strip.flush(memory, catenae::span<float>(piece));
+            const std::size_t wrote = strip.flush(memory, piece);
             out.insert(out.end(), piece.begin(), piece.begin() + static_cast<std::ptrdiff_t>(wrote * 2));
             ++calls;
         }
@@ -417,7 +410,8 @@ namespace {
         // What zero-padding the input by the tail writes, at the gain's half.
         auto padded = x;
         padded.resize((frames + k_taps - 1) * 2, 0.0f);
-        auto y = upfirdn<float>(prototype_of(made->table()), padded, 2, stereo_t::max_outputs_for(frames + k_taps - 1));
+        auto y = upfirdn<float>(prototype_of(made->design().table()), padded, 2,
+                                stereo_t::max_outputs_for(frames + k_taps - 1));
         for (float& v : y) {
             v *= 0.5f;
         }
@@ -443,17 +437,14 @@ namespace {
         s_rom_strip.reset(s_rom_memory.state);
         const auto         x = noise(400, 2, 25);
         std::vector<float> out(stereo_t::max_outputs_for(400) * 2);
-        EXPECT_EQ(s_rom_strip.process(s_rom_memory, catenae::span<const float>(x), catenae::span<float>(out)),
-                  stereo_t::max_outputs_for(400));
-        EXPECT_TRUE(bit_equal(out, upfirdn<float>(prototype_of(catenae::span<const float>(k_rom)), x, 2,
-                                                  stereo_t::max_outputs_for(400))));
+        EXPECT_EQ(s_rom_strip.process(s_rom_memory, x, out), stereo_t::max_outputs_for(400));
+        EXPECT_TRUE(bit_equal(out, upfirdn<float>(prototype_of(k_rom), x, 2, stereo_t::max_outputs_for(400))));
         // A table made at run time, taken between calls: the ROM one was the placeholder.
         const auto made = design_t::make(k_spec, s_rom_retable, s_rom_scratch);
         ASSERT_TRUE(made.has_value());
-        s_rom_strip.stage<0>().set_design(*made);
+        s_rom_strip.stage<stereo_t>().set_design(*made);
         s_rom_strip.reset(s_rom_memory.state);
-        EXPECT_EQ(s_rom_strip.process(s_rom_memory, catenae::span<const float>(x), catenae::span<float>(out)),
-                  stereo_t::max_outputs_for(400));
+        EXPECT_EQ(s_rom_strip.process(s_rom_memory, x, out), stereo_t::max_outputs_for(400));
         EXPECT_TRUE(bit_equal(out, upfirdn<float>(prototype_of(made->table()), x, 2, stereo_t::max_outputs_for(400))));
     }
 
@@ -477,13 +468,12 @@ namespace {
 
     TEST(fit_bridge, AMadeTableLeavesNothingToRunTimeButMake) {
         static_assert(std::is_same<decltype(s_made_strip), strip_t>::value, "the same strip type");
-        EXPECT_EQ(s_made_strip.stage<0>().design().table().data(), s_made_table.data());
+        EXPECT_EQ(s_made_strip.stage<stereo_t>().design().table().data(), s_made_table.data());
         const auto         x = noise(400, 2, 26);
         std::vector<float> out(stereo_t::max_outputs_for(400) * 2, 1.0f);
         // Bound and not yet made: an all-zero table, a filter that writes silence.
         s_made_strip.reset(s_made_memory.state);
-        EXPECT_EQ(s_made_strip.process(s_made_memory, catenae::span<const float>(x), catenae::span<float>(out)),
-                  stereo_t::max_outputs_for(400));
+        EXPECT_EQ(s_made_strip.process(s_made_memory, x, out), stereo_t::max_outputs_for(400));
         for (const float v : out) {
             ASSERT_EQ(v, 0.0f);
         }
@@ -492,8 +482,7 @@ namespace {
         ASSERT_TRUE(made.has_value());
         EXPECT_EQ(made->table().data(), s_made_table.data());
         s_made_strip.reset(s_made_memory.state);
-        EXPECT_EQ(s_made_strip.process(s_made_memory, catenae::span<const float>(x), catenae::span<float>(out)),
-                  stereo_t::max_outputs_for(400));
+        EXPECT_EQ(s_made_strip.process(s_made_memory, x, out), stereo_t::max_outputs_for(400));
         EXPECT_TRUE(bit_equal(out, upfirdn<float>(prototype_of(made->table()), x, 2, stereo_t::max_outputs_for(400))));
     }
 

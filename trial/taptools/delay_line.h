@@ -62,11 +62,11 @@ namespace catenae_trial {
             const double values[] = {params.time_ms, params.feedback, params.mix, params.smooth_ms, rate};
             for (const double v : values) {
                 if (!(v > -1.0e300 && v < 1.0e300)) {
-                    return catenae::unexpected<catenae::status>(catenae::status::invalid_argument);
+                    return catenae::unexpected(catenae::status::invalid_argument);
                 }
             }
             if (!(rate > 0.0)) {
-                return catenae::unexpected<catenae::status>(catenae::status::out_of_range);
+                return catenae::unexpected(catenae::status::out_of_range);
             }
             delay_design d{};
             d.m_target[0] = static_cast<S>(params.time_ms < 0.0 ? 0.0 : params.time_ms);
@@ -106,7 +106,7 @@ namespace catenae_trial {
     /// TapTools' delay line over `Ch` channels, at most `MaxFrames` frames long;
     /// `Modulated` adds a channel to the input that carries the delay in ms.
     template <typename S, std::size_t Ch, std::size_t MaxFrames, bool Modulated = false>
-    class basic_delay_line {
+    class delay_line : public catenae::one_to_one {
         static_assert(MaxFrames >= 8, "a delay line holds at least 8 frames, as TapTools' does");
         static constexpr std::size_t k_in   = Ch + (Modulated ? 1 : 0);
         static constexpr std::size_t k_size = MaxFrames + 4;
@@ -116,13 +116,8 @@ namespace catenae_trial {
         using output_port = catenae::port<S, Ch>;   ///< the audio
         using design_type = delay_design<S>;
 
-        static constexpr catenae::ratio rate_ratio{1, 1};
-        static constexpr std::size_t    input_group = 1;
-        static constexpr catenae::ratio max_shortfall{0, 1};
-        static constexpr catenae::ratio max_lead{0, 1};
-        static constexpr std::size_t    output_quantum    = 1;
-        static constexpr bool           is_in_place       = !Modulated;
-        static constexpr bool           has_exact_latency = false;
+        static constexpr bool is_in_place       = !Modulated;
+        static constexpr bool has_exact_latency = false;
 
         /// One channel's line.
         struct line {
@@ -140,7 +135,7 @@ namespace catenae_trial {
 
         using workspace = catenae::no_workspace;
 
-        explicit constexpr basic_delay_line(const design_type& design) noexcept
+        explicit constexpr delay_line(const design_type& design) noexcept
         : m_design(design) {}
 
         constexpr const design_type& design() const noexcept {
@@ -194,18 +189,6 @@ namespace catenae_trial {
                 }
             }
             return frames;
-        }
-
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
-            return n;
-        }
-
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
-            return k;
-        }
-
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
-            return n;
         }
 
         catenae::stage_latency latency() const noexcept {
@@ -290,20 +273,13 @@ namespace catenae_trial {
         design_type m_design;
     };
 
-    template <std::size_t Ch, std::size_t MaxFrames>
-    using delay_line = basic_delay_line<float, Ch, MaxFrames>;
-    template <std::size_t Ch, std::size_t MaxFrames>
-    using delay_line_f64 = basic_delay_line<double, Ch, MaxFrames>;
-    template <std::size_t Ch, std::size_t MaxFrames>
-    using delay_line_modulated_f64 = basic_delay_line<double, Ch, MaxFrames, true>;
-
 } // namespace catenae_trial
 
 
 namespace catenae {
 
     template <typename S, std::size_t Ch, std::size_t MaxFrames, bool Modulated>
-    struct is_stage<catenae_trial::basic_delay_line<S, Ch, MaxFrames, Modulated>>
+    struct is_stage<catenae_trial::delay_line<S, Ch, MaxFrames, Modulated>>
     : std::bool_constant<std::is_floating_point<S>::value> {};
 
 } // namespace catenae

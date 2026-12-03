@@ -30,21 +30,10 @@
 #ifndef CATENAE_FIT_BRIDGE_BRIDGE_H
 #define CATENAE_FIT_BRIDGE_BRIDGE_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
 #include "bridge/design.h"
 #include "bridge/schedule.h"
-#include "catenae/chain.h"
-#include "catenae/namespace.h"
-#include "catenae/narrow.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/detail/made.h"
+#include "catenae/stage.h"
 
 namespace catenae_fit::bridge {
 
@@ -129,6 +118,14 @@ namespace catenae_fit::bridge {
         /// array overload and its deleted rvalue twin was needed).
         explicit constexpr bridge(view_type rom) noexcept
         : m_design(Design::from_table(rom)) {}
+
+        /// The stage of the design `Design::make(wanted, storage, scratch)` makes, which views
+        /// `storage`, or the designer's status (CAT-STAGE-017). Outside the audio path.
+        static catenae::expected<bridge, catenae::status> make(const spec&                           wanted,
+                                                               catenae::span<typename Design::coeff> storage,
+                                                               catenae::span<double>                 scratch) noexcept {
+            return catenae::detail::made<bridge>(Design::make(wanted, storage, scratch));
+        }
 
         /// The design it runs.
         constexpr const Design& design() const noexcept {
@@ -265,9 +262,9 @@ namespace catenae_fit::bridge {
         Design m_design; // a view of the table (D54: the table is never in the configuration)
     };
 
-    /// 44.1 -> 48 kHz in float, `Taps` per phase.
-    template <std::size_t Ch, std::size_t Taps>
-    using bridge_to_48k = bridge<float, Ch, design<float, Taps>>;
+    /// 44.1 -> 48 kHz, `Taps` per phase.
+    template <typename S, std::size_t Ch, std::size_t Taps>
+    using bridge_to_48k = bridge<S, Ch, design<S, Taps>>;
 
 } // namespace catenae_fit::bridge
 

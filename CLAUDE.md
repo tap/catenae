@@ -45,7 +45,7 @@ the EBU's ballistics, `autocorrelation` and `cross_correlation`, the bus-meters 
 true peak and loudness (ITU-R BS.1770-4: Annex 2's interpolator in every format, the
 K-weighting carried to any rate, the gated integrated value from a histogram, the
 programme-meters example); then `stft` and `istft` (Griffin and Lim's least-squares synthesis,
-a hop that divides the frame and is at most half of it) with their windows (five named ones
+a hop that divides the segment and is at most half of it) with their windows (five named ones
 constant in the core up to 8192 samples, `make()` beyond and for Kaiser's), and the spectral
 gate of PLAN.md 9.5, an example, bare at its hop and inside `steady`. **C6** is done too, in
 five pull requests (its row in `PLAN.md` lists them and the maintainer's choices): the first

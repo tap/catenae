@@ -1118,10 +1118,11 @@ from the second audit), which `oversample<4, ...>` makes whole (D39).
 ### 9.5 A transform-domain region, bare and steady
 
 ```cpp
-// Mono. 512-sample Hann frames every 128 samples: 257 bins of complex<float> per frame.
-constexpr auto gate = stft<512, 128, 1>{window::hann}
+// Mono. Segments of 512 frames under the Hann window, one every 128: 257 bins of
+// complex<float> per frame of the spectrum.
+constexpr auto gate = stft<float, 512, 128, 1>{window::hann}
                     | spectral_gate<257, 1>{k_gate_design}
-                    | istft<512, 128, 1>{window::hann};
+                    | istft<float, 512, 128, 1>{window::hann};
 
 //   stft:          port<float, 1>           ->  spectrum<float, 1, 257>
 //   spectral_gate: spectrum<float, 1, 257>  ->  spectrum<float, 1, 257>
@@ -1136,7 +1137,7 @@ constexpr auto denoise = chain(steady{gate});                 // 127 frames late
 static_assert(decltype(denoise)::is_frame_synchronous);
 
 // What does not compile:
-//   stft<512, 128, 1>{window::hann} | gain<1>{0.5f, 96}
+//   stft<float, 512, 128, 1>{window::hann} | gain<float, 1>{0.5f, 96}
 //     error: catenae: a spectrum cannot feed a time-domain port
 //     note:  in instantiation of joint<0, spectrum<float, 1, 257>, port<float, 1>>
 //   gate.process(s_gate, block_in, block_out)        with two std::array<float, 64>
@@ -1379,8 +1380,14 @@ are in `assets/icon/`.
    page each have a length ceiling checked in CI.
 5. **A guide page answers one question**, starts with the answer, and every listing is
    included from an example the build compiles and the battery runs.
-6. **One glossary**: stage, configuration, state, workspace, reset, chain, junction, mailbox,
-   port, frame, input group, shortfall, lead, design, tail, residue.
+6. **One glossary** (`docs/contracts/glossary.md`, whose rows the guide prints as a page of its
+   own): the words of a signal (sample, frame, block, port, format, level), of a stage (stage,
+   configuration, state, workspace, reset, design, spec, designer, profile, kernel, latency,
+   input group, shortfall, lead, tail, residue), of a chain and what stands beside one (chain,
+   strip, generator, analyzer, tap, junction, mailbox), of the transform domain (bin, segment,
+   hop, window) and the check level. A word has the one sense its row gives, or the two the row
+   names and tells apart; a length or a time is counted in frames, and the N frames a transform
+   reads are its segment (the maintainer's choices, 2026-12-03).
 7. **Built as strictly as code**: Doxygen's warnings are errors, links are checked, the
    README's quick start is compiled.
 

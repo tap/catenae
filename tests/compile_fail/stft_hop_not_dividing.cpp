@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
-// An STFT of 512-sample frames every 100 samples: the hop does not divide the frame.
+// An STFT of segments of 512 frames, one every 100: the hop does not divide the segment.
 // Verifies CAT-STFT-004.
-// Expect: catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it
+// Expect: catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it
 
 #include "catenae/stft.h"
 

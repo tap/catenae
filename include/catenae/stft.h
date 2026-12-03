@@ -5,18 +5,18 @@
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
 /// | Ports      | `stft`: `port<S, Ch>` into `spectrum<S, Ch, N/2 + 1>`; `istft` the reverse   |
-/// | Geometry   | frames of N, a power of two from 16 to 65536, every `Hop` frames; Hop        |
-/// |            | divides N and is at most N/2, so every sample is in two frames at least      |
+/// | Geometry   | a segment of N frames, a power of two from 16 to 65536, each `Hop` frames;   |
+/// |            | Hop divides N and is at most N/2, so a frame is in two segments at least     |
 /// | Analysis   | per channel, the last N samples times the window w, through the forward      |
-/// |            | transform (D25): frame k's window is the samples k Hop + Hop - N to k Hop +  |
+/// |            | transform (D25): frame k's segment is the samples k Hop + Hop - N to k Hop + |
 /// |            | Hop - 1 since reset, samples before reset being 0. It is stamped by its      |
-/// |            | first sample: so its exact latency is (N - Hop) / Hop of its frames          |
+/// |            | segment's first: so its exact latency is (N - Hop) / Hop of its frames       |
 /// | Synthesis  | per channel, each frame through the inverse, times w, overlap-added, and     |
 /// |            | each sample divided by sum_m w(n - m Hop)^2 (Griffin and Lim, "Signal        |
 /// |            | estimation from modified short-time Fourier transform", IEEE Trans. ASSP     |
 /// |            | 32(2), 1984): the least-squares signal of a modified spectrum, and the       |
-/// |            | input itself of an unmodified one. A frame's first Hop samples are complete  |
-/// |            | when it arrives, so they are written then: latency 0                         |
+/// |            | input itself of an unmodified one. A segment's first Hop frames are complete |
+/// |            | when its spectrum arrives, so they are written then: latency 0               |
 /// | Pair       | `stft | istft` is 1:1, its input group Hop, and its output the input N -     |
 /// |            | Hop frames later: for noise within [-1, 1], at most 4.2e-7 apart in float and |
 /// |            | 8.9e-16 in double over every window at 512 by hops of 256, 128 and 64 and    |
@@ -25,7 +25,7 @@
 /// |            | frame at a time; `istft`: Hop/1, frame by frame, Hop frames at a time        |
 /// | Configured | a `window_design<S, N>`, which views its table, so both hold a view (D54);   |
 /// |            | `stft{window::hann}` takes a named window's constant                         |
-/// | State      | `stft`: per channel the window's samples and the hop's count, at rest all    |
+/// | State      | `stft`: per channel the segment's samples and the hop's count, at rest all   |
 /// |            | zero; `istft`: per channel the overlap-add, and the Hop divisors, scaled by  |
 /// |            | 2/N, that its `reset` computes in S from the window (q31: each a mantissa    |
 /// |            | and a shift, in integer arithmetic)                                          |
@@ -58,7 +58,7 @@
 /// @req{CAT-STFT-004} A geometry whose hop does not divide N, or is above N/2, does not compile,
 /// and neither does an `istft` in q15 (D38).
 ///
-/// @req{CAT-STFT-005} In q15 and q31, `stft` writes each frame's forward of its window's samples
+/// @req{CAT-STFT-005} In q15 and q31, `stft` writes each frame's forward of its segment's samples
 /// times the window, each product rounded once; `istft` in q31 writes the overlap-add of each
 /// block-floating inverse, shifted by its exponent before the sum and divided by the sum of
 /// squared windows, bit for bit for any chunking and within the floor its battery states.
@@ -80,7 +80,7 @@ namespace detail {
 
     CATENAE_BEGIN_FFT_NAMESPACE
 
-    /// What a frame geometry must be, asserted where a stage is formed: a length the format's
+    /// What an STFT's geometry must be, asserted where a stage is formed: a length the format's
     /// FFT engine takes as a constant plan (`fft_accepts_constant`).
     template <typename S, std::size_t N, std::size_t Hop>
     constexpr bool stft_geometry() noexcept {
@@ -205,7 +205,7 @@ template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 class stft {
     static_assert(Ch >= 1, "catenae: an STFT has at least one channel");
     static_assert(detail::stft_geometry<S, N, Hop>(),
-                  "catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it and at most "
+                  "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
                   "half of it");
 
   public:
@@ -227,7 +227,7 @@ class stft {
     static constexpr bool        is_in_place       = false; ///< two port types
     static constexpr bool        has_exact_latency = true;  ///< every frequency alike
 
-    /// (N - Hop) / Hop of its frames: a frame is stamped by its window's first sample.
+    /// (N - Hop) / Hop of its frames: a frame is stamped by its segment's first.
     static constexpr ratio exact_latency =
         reduce(ratio{static_cast<std::uint32_t>(N - Hop), static_cast<std::uint32_t>(Hop)});
     static constexpr bool rests_at_zero = true; ///< silence before, nothing gathered
@@ -368,7 +368,7 @@ class istft {
     static_assert(!std::is_same<S, q15>::value,
                   "catenae: a q15 spectrum is for analysis only: there is no istft in q15 (D38)");
     static_assert(detail::stft_geometry<S, N, Hop>(),
-                  "catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it and at most "
+                  "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
                   "half of it");
 
   public:
@@ -389,7 +389,7 @@ class istft {
     static constexpr std::size_t output_quantum    = Hop;                        ///< a hop at a time
     static constexpr bool        is_in_place       = false;                      ///< two port types
     static constexpr bool        has_exact_latency = true;                       ///< every frequency alike
-    static constexpr ratio       exact_latency{0, 1}; ///< a frame's first Hop samples, when it arrives
+    static constexpr ratio       exact_latency{0, 1}; ///< a segment's first Hop frames, with its spectrum
 
     /// The overlap-add's guard bits in q31: log2(N / Hop), for the sum of N / Hop frames.
     static constexpr int guard_bits = detail::stft_log2(N / Hop);
@@ -469,7 +469,7 @@ class istft {
         return n * Hop;
     }
 
-    /// None: a frame's first Hop samples are written when it arrives.
+    /// None: a segment's first Hop frames are written when its spectrum arrives.
     stage_latency latency() const noexcept {
         return {0.0f, 0.0f};
     }
@@ -520,7 +520,7 @@ class istft {
             const int         e = inverse(plan, ws);
             value_type* const a = st.sum.data() + c * N;
             if constexpr (format_traits<S>::is_fixed_point) {
-                // The inverse times 2^(e + 1) is the windowed frame (the forward's 2^-(log2 N
+                // The inverse times 2^(e + 1) is the windowed segment (the forward's 2^-(log2 N
                 // + 1) against the sum's N): the product with w, Q0.62, shifted to the
                 // overlap-add's Q(g).(31 - g) in one rounding.
                 const int s = 30 + guard_bits - e;

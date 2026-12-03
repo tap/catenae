@@ -1,9 +1,9 @@
 // Copyright 2026 Timothy Place
 //
-// An inverse STFT whose hop is its whole frame: no sample is in two frames, and a window that is
+// An inverse STFT whose hop is its whole segment: no frame is in two segments, and a window that is
 // 0 at n = 0 leaves a zero sum of squares.
 // Verifies CAT-STFT-004.
-// Expect: catenae: an STFT's frame is a power of two from 16 to 65536, its hop dividing it and at most half
+// Expect: catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most half
 
 #include "catenae/stft.h"
 

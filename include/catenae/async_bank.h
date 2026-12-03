@@ -53,6 +53,14 @@
 /// @req{CAT-ASYNC-BANK-005} A bank's phases, taps, phase bits, table size and group delay are
 /// its card's, constants of its type; a ROM bank holds nothing, and a made one views the caller's
 /// table and is one pointer.
+///
+/// @req{CAT-ASYNC-BANK-006} Each ROM bank's double prototype meets its spec: the passband within
+/// 0.01 dB of 1, the stopband under the attenuation less 1 dB to three times the rate, and, with
+/// image zeros, under -150 dB at each multiple of the rate, each branch's sum within 1e-9 of 1.
+///
+/// @req{CAT-ASYNC-BANK-007} Program-weighted (24 pink tones, 60 Hz to 16 kHz, at +200 ppm) the
+/// converter keeps over 128 dB on balanced and 125 dB on program, whose worst sine, at 19.5 kHz
+/// of 48 kHz, is between 70 and 96 dB, in float and double.
 //
 // Copyright 2026 Timothy Place
 

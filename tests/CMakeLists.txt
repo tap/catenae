@@ -327,6 +327,22 @@ catenae_add_gtest_executable(catenae_tests_async_banks
         test_async_program.cpp
         test_async_transparent.cpp)
 target_include_directories(catenae_tests_async_banks PRIVATE support fixtures)
+# The converter measured on its own output (the audit of 2026-12-01, findings 15 and 16): tones
+# across the band, a program-weighted comb, its banks' responses, a drifting clock, slips, full
+# scale and non-finite input. An image apart: the hosted legs link all four banks into it, and
+# the emulated ones, where the long runs are compiled out, only the two small ones.
+catenae_add_gtest_executable(catenae_tests_async_quality
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_async_bank_response.cpp
+        test_async_channels.cpp
+        test_async_lifecycle.cpp
+        test_async_non_finite.cpp
+        test_async_saturation.cpp
+        test_async_tones.cpp
+        test_async_tracking.cpp)
+target_include_directories(catenae_tests_async_quality PRIVATE support fixtures)
 
 # Every stage a template on its sample format, its contract (not its arithmetic) instantiated
 # for q31 (D47): an object built on every leg.

@@ -253,4 +253,33 @@ namespace {
         EXPECT_LE(std::fabs(measured - static_cast<double>(latency.nominal)), static_cast<double>(latency.range));
     }
 
+
+    /// A frame pushed and a frame pulled through two locals, the call a sample loop makes.
+    template <typename S>
+    S one_frame(const catenae::async<S, 1, 256, 48, 1, catenae::async_balanced>&           j,
+                typename catenae::async<S, 1, 256, 48, 1, catenae::async_balanced>::state& st, S x) {
+        static_cast<void>(j.push(st, catenae::span<const S>(&x, 1)));
+        S y = S(1);
+        static_cast<void>(j.pull(st, catenae::span<S>(&y, 1)));
+        return y;
+    }
+
+
+    // A frame at a time through locals is silence while the junction fills: 40 frames against a
+    // target of 48. The shape is the test as much as the value: inlined at -O3, GCC 13 warned in
+    // the resampler's float dot that a fifth partial sum would be reached
+    // (-Waggressive-loop-optimizations), an error in a build that holds warnings to be errors, as
+    // this one does.
+    // Verifies CAT-ASYNC-004.
+    TEST(async_lifecycle, AFrameAtATimeThroughLocalsIsSilenceWhileItFills) {
+        const catenae::async<float, 1, 256, 48, 1, catenae::async_balanced>  jf{};
+        const catenae::async<double, 1, 256, 48, 1, catenae::async_balanced> jd{};
+        auto sf = std::make_unique<catenae::async<float, 1, 256, 48, 1, catenae::async_balanced>::state>();
+        auto sd = std::make_unique<catenae::async<double, 1, 256, 48, 1, catenae::async_balanced>::state>();
+        for (int n = 0; n < 40; ++n) {
+            EXPECT_EQ(one_frame<float>(jf, *sf, 0.5f), 0.0f) << "frame " << n;
+            EXPECT_EQ(one_frame<double>(jd, *sd, 0.5), 0.0) << "frame " << n;
+        }
+    }
+
 } // namespace

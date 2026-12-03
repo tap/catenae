@@ -201,14 +201,12 @@ namespace {
         quantised_sine_agrees<std::int32_t>(0.2873, 188.44 - 0.5, 2.04e-4 * 2.0, 2.58e-3 * 2.0);
     }
 
+#ifndef CATENAE_TEST_EMULATED // three joint fits of 32,768 frames: the hosted legs' test
     // The joint fit over integer ranges is the double instrument on the same fractions, and a
     // quantised comb scores at its format's floor: DspTap measured 83.86 dB in Q15 and 180.15 dB in
     // Q31 (12 pink tones, 32,768 frames at 48 kHz, peak sum 0.5), pinned 1 dB under.
     // Verifies CAT-MEASURE-003.
     TEST(analysis, AQuantisedCombScoresAtItsFormatsFloor) {
-        if (k_short) {
-            GTEST_SKIP() << "three joint fits of 32,768 frames: the hosted legs' test";
-        }
         const an::tone_comb comb = an::tone_comb::pink(12, 40.0, 20000.0, 0.5);
         std::vector<double> exact(32768);
         for (std::size_t i = 0; i < exact.size(); ++i) {
@@ -224,5 +222,6 @@ namespace {
         EXPECT_GT(snr_q15, 83.86 - 1.0);
         EXPECT_GT(snr_q31, 180.15 - 1.0);
     }
+#endif
 
 } // namespace

@@ -263,7 +263,9 @@ namespace detail {
                     s[2] += row[t + 2] * x[(t + 2) * Ch];
                     s[3] += row[t + 3] * x[(t + 3) * Ch];
                 }
-                for (std::size_t k = 0; t < Taps; ++t, ++k) {
+                // The taps past a multiple of 4, counted by a constant: GCC 13 at -O3, counting to
+                // `Taps` by t alone, warns that a fifth sum would be reached.
+                for (std::size_t k = 0; k < Taps % 4; ++k, ++t) {
                     s[k] += row[t] * x[t * Ch];
                 }
                 return (s[0] + s[1]) + (s[2] + s[3]);

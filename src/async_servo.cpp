@@ -60,6 +60,9 @@ namespace detail {
             }
             const std::uint32_t hold = servo.hold_frames(st.stage);
             const std::uint32_t step = hold - st.held > frames ? frames : hold - st.held;
+            if (step == 0u) { // a pull of no frame: nothing to average, and no 0 / 0 where none is held
+                return false;
+            }
             st.average_sum += st.estimate * static_cast<float>(step);
             st.held += step;
             st.average = st.average_sum / static_cast<float>(st.held);

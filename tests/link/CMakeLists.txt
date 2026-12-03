@@ -2,18 +2,21 @@
 #
 # The link tests of PLAN.md section 3.4. The compiled core and the trapping handler are built
 # again here in three configurations: each check level with the default FFT back ends, and
-# boundary with every FFT left out (`fftnone`). Three probes are compiled in each:
+# boundary with every FFT left out (`fftnone`). Four probes:
 #
 #   calls_core         calls catenae::version(): the compiled core
 #   runtime_check      holds a check of a run-time value: references check_failed
 #   compile_time_only  every check it has is evaluated while compiling: references nothing
+#   calls_transform    runs a float transform: the compiled core's FFT
 #
-# Each probe is linked against the core and handler of each check level, and the compile-time
-# probe against nothing at all. A probe that references the core or the handler links only at
-# its own level, and fails at the other naming the missing symbol, its level in its name; the
-# compile-time probe links everywhere. The core-calling probe is also linked across the FFT
-# choices, and links only where they are the same (CAT-ABI-002). On the bare-metal legs this is
-# the build's -Os and --gc-sections (cmake/arm-cortex-*.cmake).
+# Each of the first three is linked against the core and handler of each check level, and the
+# compile-time probe against nothing at all. A probe that references the core or the handler
+# links only at its own level, and fails at the other naming the missing symbol, its level in
+# its name; the compile-time probe links everywhere. Across the FFT choices only the transforms
+# differ (CAT-ABI-002): the core-calling probe links against a core with other choices, and the
+# transform-calling one links against its own and fails against the other, the back ends in the
+# missing symbol's name. On the bare-metal legs this is the build's -Os and --gc-sections
+# (cmake/arm-cortex-*.cmake).
 file(GLOB _catenae_link_core_sources CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/*.cpp")
 set(_catenae_link_levels boundary audit)
 set(_catenae_link_configs boundary audit fftnone)
@@ -82,18 +85,23 @@ foreach(_level IN LISTS _catenae_link_levels)
         else()
             # GNU ld, lld and ld64 print the demangled name, MSVC's linker the decorated one too.
             catenae_link_case(calls_core ${_level} ${_against}
-                              "catenae::${_level}_[a-z_]+::version|version@${_level}_[a-z_]+@catenae")
+                              "catenae::${_level}::version|version@${_level}@catenae")
             catenae_link_case(runtime_check ${_level} ${_against}
-                              "catenae::${_level}_[a-z_]+::check_failed|check_failed@${_level}_[a-z_]+@catenae")
+                              "catenae::${_level}::check_failed|check_failed@${_level}@catenae")
         endif()
         catenae_link_case(compile_time_only ${_level} ${_against} "")
     endforeach()
     catenae_link_case(compile_time_only ${_level} none "")
 endforeach()
 
-# Across the FFT choices: the core-calling probe links only against a core with the same ones.
+# Across the FFT choices: what is not a transform does not carry them, and links either way.
 catenae_link_case(calls_core fftnone fftnone "")
-# The boundary core's tag names this build's back ends (catenae/namespace.h).
-set(_tag "boundary_${CATENAE_FFT_F32}_${CATENAE_FFT_F64}_${CATENAE_FFT_Q15}_${CATENAE_FFT_Q31}")
-catenae_link_case(calls_core boundary fftnone "catenae::${_tag}::version|version@${_tag}@catenae")
-catenae_link_case(calls_core fftnone boundary "catenae::boundary_none_none_none_none::version|version@boundary_none_none_none_none@catenae")
+catenae_link_case(calls_core boundary fftnone "")
+catenae_link_case(calls_core fftnone boundary "")
+# A transform's name carries this build's back ends (catenae/namespace.h): it links against its
+# own core, and not against one built with other choices.
+if(NOT CATENAE_FFT_F32 STREQUAL "none")
+    set(_tag "fft_${CATENAE_FFT_F32}_${CATENAE_FFT_F64}_${CATENAE_FFT_Q15}_${CATENAE_FFT_Q31}")
+    catenae_link_case(calls_transform boundary boundary "")
+    catenae_link_case(calls_transform boundary fftnone "${_tag}")
+endif()

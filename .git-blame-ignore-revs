@@ -1,0 +1,6 @@
+# Commits that only move code: git blame --ignore-revs-file .git-blame-ignore-revs
+# (or once: git config blame.ignoreRevsFile .git-blame-ignore-revs).
+
+# Open catenae's namespace with CATENAE_BEGIN_NAMESPACE and CATENAE_END_NAMESPACE: every library
+# file re-indented, with no change to a declaration.
+edbaaaf6e77940e0da7da2f6a414018653db396d

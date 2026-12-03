@@ -148,6 +148,16 @@ library's own stage headers include it) and
 default generators do not share a sequence (CAT-NOISE-004); and a fixed block through a
 frame-synchronous chain returns nothing, its count being its type's (CAT-CHAIN-015), so such a call
 is written without a cast to void.
+After the review three more things changed, each the maintainer's choice. A library file opens
+catenae's namespace with `CATENAE_BEGIN_NAMESPACE` and closes it with `CATENAE_END_NAMESPACE`
+(`catenae/namespace.h`, public, where `detail/abi.h` was), its contents at the left margin; the
+conversion is the one commit `.git-blame-ignore-revs` lists. The inline namespace is the check
+level alone (`catenae::boundary::gain`), and the FFT back ends are a second inline namespace,
+`CATENAE_BEGIN_FFT_NAMESPACE`, around the transforms and the classes that hold one, where a
+header's `detail` opens it inside `detail` and a trait is specialised after it closes
+(`scripts/check_fft_namespace.py`). And the examples, the guide, the bench and the trial are held
+to the public surface: no `catenae/detail/` header, no `catenae::detail` name and neither macro
+(`scripts/check_detail.py`); a trait is specialised in plain `namespace catenae`.
 
 ## How to work here
 
@@ -235,6 +245,7 @@ python3 scripts/check_guards.py                              # D40
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
+python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the @req trace
 python3 scripts/check_budgets.py                             # the length budgets

@@ -71,6 +71,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+CATENAE_BEGIN_FFT_NAMESPACE
+
 /// The longest block an FFT FIR runs: its transform of twice that is the longest with
 /// constant tables (`fft_max_table_size`).
 inline constexpr std::size_t max_fft_fir_block = fft_max_table_size / 2;
@@ -86,7 +88,10 @@ constexpr std::size_t fft_fir_block_for(std::size_t taps) noexcept {
     return block;
 }
 
+CATENAE_END_FFT_NAMESPACE
+
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
 
     /// Whether a part, in units of 2^-29, rounds half away from zero into int32: below 4.
     constexpr bool fft_fir_fits_q229(double scaled) noexcept {
@@ -109,7 +114,10 @@ namespace detail {
         return finite && fir_same(h[0].im, C{}) && fir_same(h[Bins - 1].im, C{});
     }
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
+
+CATENAE_BEGIN_FFT_NAMESPACE
 
 /// @brief The spectrum an FFT FIR multiplies by: of a `fir_design<S, Taps, Phase>`'s taps
 /// over a transform of 2 Block, times 2 / (2 Block), viewed. A class, not an aggregate:
@@ -239,6 +247,8 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
 /// Any FIR's spectrum: its latency the design's, not its type's.
 template <typename S, std::size_t Taps, std::size_t Block>
 using fft_fir_any_design = fft_fir_design<S, Taps, Block, fir_phase::any>;
+
+CATENAE_END_FFT_NAMESPACE
 
 /// A design always views its spectrum.
 template <typename S, std::size_t Taps, std::size_t Block, fir_phase Phase>

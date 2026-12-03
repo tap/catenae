@@ -34,6 +34,8 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
+
     namespace {
         /// The longest length, whose setup serves every length to it.
         constexpr vDSP_Length k_vdsp_log2_max = 16u;
@@ -197,6 +199,7 @@ namespace detail {
     }
 #endif
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
 
 CATENAE_END_NAMESPACE

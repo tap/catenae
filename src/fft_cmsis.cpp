@@ -44,6 +44,8 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
+
     namespace {
         // The instance structures of the tested window, v1.18.0 (PLAN.md 7.2): they change
         // layout with the library's configuration, Helium's carrying its reordered twiddles,
@@ -191,6 +193,7 @@ namespace detail {
     }
 #endif
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
 
 CATENAE_END_NAMESPACE

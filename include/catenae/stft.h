@@ -74,6 +74,8 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
+
     /// What a frame geometry must be, asserted where a stage is formed: a length the format's
     /// FFT engine takes as a constant plan (`fft_accepts_constant`).
     template <typename S, std::size_t N, std::size_t Hop>
@@ -181,7 +183,11 @@ namespace detail {
         }
         return {static_cast<std::int32_t>(m), k};
     }
+
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
+
+CATENAE_BEGIN_FFT_NAMESPACE
 
 /// @brief Frames of N windowed samples every `Hop`, into spectra, over a `port<S, Ch>`.
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
@@ -505,6 +511,8 @@ template <std::size_t N, std::size_t Hop, std::size_t Ch>
 using istft_f64 = basic_istft<double, N, Hop, Ch>; ///< in double
 template <std::size_t N, std::size_t Hop, std::size_t Ch>
 using istft_q31 = basic_istft<q31, N, Hop, Ch>; ///< in Q31, over the block-floating inverse
+
+CATENAE_END_FFT_NAMESPACE
 
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 struct is_stage<basic_stft<S, N, Hop, Ch>> : std::true_type {};

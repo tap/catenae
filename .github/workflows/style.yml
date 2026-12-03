@@ -85,6 +85,9 @@ jobs:
       - name: The examples, the guide, the bench and the trial use the public surface alone
         if: ${{ !cancelled() }}
         run: python3 scripts/check_detail.py
+      - name: What holds a transform is in the FFT namespace (CAT-ABI-002)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_fft_namespace.py
       - name: Raw signed shifts
         if: ${{ !cancelled() }}
         run: python3 scripts/check_shifts.py -p build

@@ -75,6 +75,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
 
     /// The fixed-point engine's tables and transforms over D25's frame of complex<int32_t>.
     struct fixed_fft {
@@ -606,6 +607,7 @@ namespace detail {
         return fixed_fft::inverse(w, post, frame, n);
     }
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
 
 CATENAE_END_NAMESPACE

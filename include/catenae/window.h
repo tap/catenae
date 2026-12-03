@@ -71,6 +71,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+CATENAE_BEGIN_FFT_NAMESPACE
+
 /// The named windows' shapes.
 enum class window_shape : std::uint8_t {
     hann,            ///< 0.5 - 0.5 cos t
@@ -149,7 +151,11 @@ CATENAE_WINDOW_EXTERN_LENGTHS(q31)
 #undef CATENAE_WINDOW_EXTERN_LENGTHS
 #undef CATENAE_WINDOW_EXTERN_SHAPES
 
+CATENAE_END_FFT_NAMESPACE
+
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
+
     // The compiled windows (src/window.cpp): the tables' own arithmetic, into a caller's
     // N/2 + 1 values. Preconditions: n a power of two from 16 to 2^20, half of n/2 + 1.
 
@@ -189,7 +195,11 @@ namespace detail {
         }
         return ok;
     }
+
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
+
+CATENAE_BEGIN_FFT_NAMESPACE
 
 /// @brief A periodic window of length N in S: a view of its N/2 + 1 values, from a named
 /// window's constant, `make()` or a checked table.
@@ -258,6 +268,8 @@ class window_design {
 
     table_type m_half;
 };
+
+CATENAE_END_FFT_NAMESPACE
 
 /// A window design views its table.
 template <typename S, std::size_t N>

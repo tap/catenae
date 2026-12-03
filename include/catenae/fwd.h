@@ -2,7 +2,7 @@
 /// @brief How a consumer forward-declares a catenae type (PLAN.md section 3.4).
 ///
 /// Every name of catenae is declared in an inline namespace that carries the build's
-/// configuration (catenae/namespace.h), so a declaration written as `namespace catenae {
+/// check level (catenae/namespace.h), so a declaration written as `namespace catenae {
 /// class span; }` would name another entity. Include this header instead. It is also the one
 /// place that gives each template its default arguments; the defining headers include it.
 ///

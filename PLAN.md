@@ -279,13 +279,22 @@ for every divisor of the group.
   safe state. A trapping default ships as a separate source file.
 - **One level per configuration.** Checks are inline functions. `CATENAE_CHECKS` is
   `boundary` (the default) or `audit`, independent of the build type, written into
-  `catenae/config.h` by each build system. The level and the FFT choices are spelled into an
-  inline namespace by one hand-written header from `config.h`'s macros. No definition is
-  shared across configurations, and a file that calls the compiled core or contains a
-  run-time check does not link against another configuration. A file whose checks are all
-  compile-time references nothing and links anywhere: nothing in it differs by level. C0b
-  has a link test of each case, including the one that links, on an embedded leg at `-Os`
-  with `--gc-sections`. `catenae/fwd.h` is how a consumer forward-declares a catenae type.
+  `catenae/config.h` by each build system. One hand-written header, `catenae/namespace.h`,
+  spells `config.h`'s macros into two inline namespaces: the level, `catenae::boundary` or
+  `catenae::audit`, around every declaration; and the four FFT choices, `fft_own_own_own_own`
+  by default, around the transforms and the classes that hold one (`fft.h`, `window.h`,
+  `stft.h`, `fft_fir.h`, `fft_fir_design.h`). A library file opens and closes catenae's
+  namespace with that header's two macros, `CATENAE_BEGIN_NAMESPACE` and
+  `CATENAE_END_NAMESPACE`, and does not spell either namespace; a consumer writes plain
+  `namespace catenae` to specialise a trait (the maintainer's choices, 2026-12-02, after the
+  review of ergonomics: until then one namespace carried the level and the four choices on
+  every name). No definition is shared across configurations: a file that calls the compiled
+  core or contains a run-time check does not link against the other level, and one that
+  calls a transform does not link against a core built with another FFT choice. A file whose
+  checks are all compile-time references nothing and links anywhere: nothing in it differs
+  by level. C0b has a link test of each case, including the one that links, on an embedded
+  leg at `-Os` with `--gc-sections`. `catenae/fwd.h` is how a consumer forward-declares a
+  catenae type.
 
 ## 4. The chain
 
@@ -600,9 +609,9 @@ raises the crest factor again.
 | Only the storage type (`float`, `double`, `int16_t`, `int32_t`) and sizes passed at run time | Compiled, explicitly instantiated for the four | The FFT engines, bulk `pack` / `unpack`, the analysis instruments |
 | Nothing | Compiled | The designers (Kaiser, Nyquist, Butterworth, biquad) and group delay, which are design-time arithmetic in `double`; the asynchronous converter's servo, which does not depend on the storage type (section 12) |
 
-- **One definition per image.** A compiled FFT has one back end per library build and needs
-  no tag of its own on every class that embeds it: the library-wide inline namespace of
-  section 3.4 carries the choice.
+- **One definition per image.** A compiled FFT has one back end per library build, and a
+  class that embeds one needs no tag written on it: the headers that hold a transform declare
+  in the FFT inline namespace of section 3.4, which carries the choice.
 - **The numeric contract is the library's.** The compiled core is built with catenae's own
   contraction policy, so its bit pins hold whatever the consumer passes.
 - **ROM.** Compiled code is one copy, built with `-ffunction-sections -fdata-sections`, and
@@ -637,8 +646,8 @@ raises the crest factor again.
   defaulting to `own`: `CATENAE_FFT_F32` (`own`, `cmsis`, `vdsp`, `none`), `CATENAE_FFT_F64`
   (`own`, `vdsp`, `none`), `CATENAE_FFT_Q15` and `CATENAE_FFT_Q31` (`own`, `cmsis`, `none`).
   `none` leaves that type's FFT out of the build, and a stage that needs it fails to compile
-  with a message naming the option. The choices are in `catenae/config.h` and the inline
-  namespace of section 3.4.
+  with a message naming the option. The choices are in `catenae/config.h` and the
+  transforms' inline namespace of section 3.4.
 - **No silent fallback.** A length outside a back end's range fails to compile where it is a
   template argument and is a `status` from `make()` where it is not.
 - **Not vendored**, because an embedded consumer nearly always has CMSIS-DSP already and a
@@ -748,7 +757,7 @@ The principle is D45's; the form below is tried at CF and fixed at C6.
   the manifest says which do.
 - **`init` is `reset`, and it checks.** Each entry exports
   `init(configuration, configuration_size, state, state_size)`, which returns a status: C
-  names do not carry the inline namespace of section 3.4, so this is where a header built
+  names do not carry the inline namespaces of section 3.4, so this is where a header built
   for another target, level or back end is caught, at run time.
 - **Wrappers return a status.** A wrong size from a C or Python caller is a status, not the
   handler: a notebook kernel must survive it.

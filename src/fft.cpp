@@ -15,6 +15,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+CATENAE_BEGIN_FFT_NAMESPACE
+
 #if CATENAE_FFT_F32 == CATENAE_FFT_OWN
 #define CATENAE_FFT_DEFINE_F32(n) template struct fft_tables<float, n>;
 CATENAE_FFT_LENGTHS(CATENAE_FFT_DEFINE_F32)
@@ -41,5 +43,7 @@ template int  fft_plan<double>::run_inverse(complex<double>*, complex<double>*) 
 #if CATENAE_FFT_F64 != CATENAE_FFT_NONE
 template expected<fft_plan<double>, status> fft_plan<double>::make(std::size_t, span<double>) noexcept;
 #endif
+
+CATENAE_END_FFT_NAMESPACE
 
 CATENAE_END_NAMESPACE

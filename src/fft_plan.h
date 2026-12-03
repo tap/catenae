@@ -23,6 +23,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
 
     /// Whether S is a fixed-point FFT format.
     template <typename S>
@@ -75,7 +76,10 @@ namespace detail {
         }
     }
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
+
+CATENAE_BEGIN_FFT_NAMESPACE
 
 template <typename S, std::size_t N>
 CATENAE_CONSTINIT const std::array<storage_t<S>, fft_table_size<S>(N)> fft_tables<S, N>::values =
@@ -147,6 +151,8 @@ int fft_plan<S>::run_inverse(complex_type* frame, scratch_type* scratch) const n
         return detail::vdsp_inverse(m_size, frame, scratch);
     }
 }
+
+CATENAE_END_FFT_NAMESPACE
 
 CATENAE_END_NAMESPACE
 

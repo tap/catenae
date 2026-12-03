@@ -20,6 +20,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
 
     /// CMSIS-DSP's float forward: its output, N values with the Nyquist bin's real part in
     /// bin 0's imaginary slot, written into the scratch and unpacked into the frame.
@@ -46,6 +47,7 @@ namespace detail {
     /// vDSP's double inverse. @return 1, as the own engine's.
     int vdsp_inverse(std::size_t n, complex<double>* frame, complex<double>* scratch) noexcept;
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
 
 CATENAE_END_NAMESPACE

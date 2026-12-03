@@ -20,6 +20,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
 
     /// frame[k] = frame[k] h[k] for k below `bins`: (a + ib)(c + id) is (ac - bd) + i(ad + bc),
     /// each product rounded, then each sum. Precondition: both hold `bins` values.
@@ -42,6 +43,7 @@ namespace detail {
         return clamp_sat<std::int32_t>(shift_right(x + shift_left(std::int64_t{1}, -k - 1), -k));
     }
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
 
 CATENAE_END_NAMESPACE

@@ -72,6 +72,8 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
+
     /// An FFT FIR's workspace: the frame, and the transforms' scratch where the engine takes
     /// some (a zero-length array is no plain member on every library).
     template <typename C, std::size_t Frame, typename Scratch, std::size_t ScratchSize>
@@ -83,7 +85,11 @@ namespace detail {
     struct fft_fir_workspace<C, Frame, Scratch, 0> {
         std::array<C, Frame> frame; ///< the window, then its bins, then its samples
     };
+
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
+
+CATENAE_BEGIN_FFT_NAMESPACE
 
 /// @brief An FIR of `Taps` taps by overlap-save in blocks of `Block` frames over a
 /// `port<S, Ch>`, from the spectrum its design holds.
@@ -268,6 +274,8 @@ template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_fo
 using fft_fir_any = basic_fft_fir_any<float, Ch, Taps, Block>; ///< any FIR, in float (D24)
 template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
 using fft_fir_any_f64 = basic_fft_fir_any<double, Ch, Taps, Block>; ///< any FIR, in double
+
+CATENAE_END_FFT_NAMESPACE
 
 template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block, fir_phase Phase>
 struct is_stage<basic_fft_fir<S, Ch, Taps, Block, Phase>> : std::true_type {};

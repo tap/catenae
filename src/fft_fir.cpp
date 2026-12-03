@@ -27,6 +27,8 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
+
     namespace {
 
         /// (a + ib)(c + id), bin by bin, in place.
@@ -97,6 +99,7 @@ namespace detail {
         return s;
     }
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
 
 CATENAE_END_NAMESPACE

@@ -33,8 +33,8 @@ size differs between targets, so the capacity is what a C caller declares
 checked against. `share` names the entry whose workspace this one may use on the same thread.
 
 `catenae_c_manifest()` returns the rows as lines a binding reads (`notebooks/catenae_py.py`
-builds its whole interface from them), `catenae_c_build()` the version, the inline namespace
-(the check level and each format's FFT back end) and the flush-to-zero setting, and
+builds its whole interface from them), `catenae_c_build()` the version, the configuration
+(the check level and each format's FFT back end, `CATENAE_CONFIGURATION`) and the flush-to-zero setting, and
 `catenae_c_entries()` and `catenae_c_functions()` the counts. `catenae_c_set_flush_to_zero(on)`
 sets the calling thread's, for a host whose runtime does not.
 
@@ -84,7 +84,7 @@ the five of `catenae_c.cpp`. `catenae_c_functions()` and `catenae_c_entries()` c
 `capi/exports.txt` lists them (on Linux the battery reads the library's dynamic symbols,
 `capi.TheSharedTargetExportsTheManifest`).
 
-@req{CAT-CAPI-004} `catenae_c_build()` names the version, the inline namespace and the
+@req{CAT-CAPI-004} `catenae_c_build()` names the version, the configuration and the
 flush-to-zero setting the library was built with.
 
 @req{CAT-CAPI-005} Storage that is not the entry's and buffers that cannot be run are statuses:

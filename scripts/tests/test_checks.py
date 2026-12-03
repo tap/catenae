@@ -265,6 +265,28 @@ class Detail(Tree):
                            "guide/src/page.md:3: names catenae::detail", "5 finding(s).")
 
 
+class FftNamespace(Tree):
+    FFT = '#include "catenae/namespace.h"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_BEGIN_FFT_NAMESPACE\nclass fft_plan;\n' \
+          "CATENAE_END_FFT_NAMESPACE\nCATENAE_END_NAMESPACE\n"
+
+    def test_a_header_that_holds_a_transform_in_the_fft_namespace_passes(self):
+        write(self.root, {"include/catenae/fft.h": self.FFT,
+                          "include/catenae/stft.h": '#include "catenae/fft.h"\n' + self.FFT,
+                          "include/catenae/gain.h": "CATENAE_BEGIN_NAMESPACE\nclass gain;\nCATENAE_END_NAMESPACE\n",
+                          "include/catenae/catenae.h": '#include "catenae/fft.h"\n#include "catenae/stft.h"\n',
+                          "src/fft.cpp": '#include "fft_plan.h"\n' + self.FFT, "src/fft_plan.h": self.FFT})
+        self.assertPasses(run("check_fft_namespace.py", "--root", str(self.root)))
+
+    def test_one_that_holds_a_transform_outside_it_is_refused_and_so_is_what_includes_it(self):
+        outside = "CATENAE_BEGIN_NAMESPACE\nclass denoise;\nCATENAE_END_NAMESPACE\n"
+        write(self.root, {"include/catenae/fft.h": self.FFT,
+                          "include/catenae/stft.h": '#include "catenae/fft.h"\n' + outside,
+                          "src/denoise.cpp": '#include "catenae/stft.h"\n' + outside})
+        self.assertRefuses(run("check_fft_namespace.py", "--root", str(self.root)),
+                           "include/catenae/stft.h: holds a transform", "src/denoise.cpp: holds a transform",
+                           "2 finding(s).")
+
+
 class SteadyFigure(unittest.TestCase):
     TRACE = ("call,frames_in,bare_out,fifo_held,steady_out\n"
              "1,64,0,63,64\n2,64,128,127,64\n"

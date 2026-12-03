@@ -34,6 +34,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
 
     namespace {
 
@@ -231,7 +232,10 @@ namespace detail {
         fill_kaiser_of(beta, n, half);
     }
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
+
+CATENAE_BEGIN_FFT_NAMESPACE
 
 template <typename S, window_shape Shape, std::size_t N>
 CATENAE_CONSTINIT const std::array<storage_t<S>, N / 2 + 1> window_tables<S, Shape, N>::values =
@@ -261,5 +265,7 @@ CATENAE_WINDOW_LENGTHS(q15)
 CATENAE_WINDOW_LENGTHS(q31)
 #undef CATENAE_WINDOW_LENGTHS
 #undef CATENAE_WINDOW_SHAPES
+
+CATENAE_END_FFT_NAMESPACE
 
 CATENAE_END_NAMESPACE

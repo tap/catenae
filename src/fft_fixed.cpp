@@ -16,6 +16,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+CATENAE_BEGIN_FFT_NAMESPACE
+
 static_assert(detail::fixed_fft::table_size(4) == detail::fft_fixed_table_size(4), "");
 static_assert(detail::fixed_fft::table_size(16) == detail::fft_fixed_table_size(16), "");
 static_assert(detail::fixed_fft::table_size(65536) == detail::fft_fixed_table_size(65536), "");
@@ -44,5 +46,7 @@ template int  fft_plan<q31>::run_inverse(complex<std::int32_t>*, complex<std::in
 #if CATENAE_FFT_Q31 != CATENAE_FFT_NONE
 template expected<fft_plan<q31>, status> fft_plan<q31>::make(std::size_t, span<std::int32_t>) noexcept;
 #endif
+
+CATENAE_END_FFT_NAMESPACE
 
 CATENAE_END_NAMESPACE

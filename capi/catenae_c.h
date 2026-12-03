@@ -241,7 +241,7 @@ CATENAE_C_MANIFEST(CATENAE_C_DECLARE_CHAIN, CATENAE_C_DECLARE_JUNCTION, CATENAE_
  *   setter <name> <parameter> <value type>
  *   reader <name> <reader> <value type> <count> */
 CATENAE_C_API const char* catenae_c_manifest(void);
-/* This build: its version and inline namespace (its check level and FFT back ends), and whether
+/* This build: its version and configuration (its check level and FFT back ends), and whether
  * it was built for hosts that flush subnormal results to zero, as "catenae 0.0.0 boundary_own_own_own_own ftz=1". */
 CATENAE_C_API const char* catenae_c_build(void);
 /* The manifest's own count: its chains and junctions, and the functions the library exports. */

@@ -90,6 +90,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
+    CATENAE_BEGIN_FFT_NAMESPACE
 
     /// The floating engine over D25's frame, for T = float or double.
     template <typename T>
@@ -683,6 +684,7 @@ namespace detail {
         }
     };
 
+    CATENAE_END_FFT_NAMESPACE
 } // namespace detail
 
 CATENAE_END_NAMESPACE

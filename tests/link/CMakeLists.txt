@@ -97,7 +97,10 @@ endforeach()
 
 # A handler that returns (CAT-CHECK-006): the probe, with its own handler in place of the
 # trapping one, is built at each level and run, and must be stopped behind the handler. Run on a
-# host only: under an emulator the trap is the emulator's to report.
+# host only: under an emulator the trap is the emulator's to report. The test names the
+# directory the program is built into, not $<TARGET_FILE>: CTest (CMake 4) takes a target's file
+# in a test's command as a file that must exist before the test starts, and this one is built by
+# the test.
 if(NOT CMAKE_CROSSCOMPILING)
     foreach(_level IN LISTS _catenae_link_levels)
         set(_target catenae_link_handler_returns_${_level})
@@ -107,7 +110,8 @@ if(NOT CMAKE_CROSSCOMPILING)
         target_link_libraries(${_target} PRIVATE catenae_test_warnings catenae_no_exceptions)
         add_test(NAME link.handler_returns.${_level}_is_stopped
                  COMMAND "${CMAKE_COMMAND}" -DBUILD_DIR=${PROJECT_BINARY_DIR} -DTARGET=${_target} -DCONFIG=$<CONFIG>
-                         -DPROGRAM=$<TARGET_FILE:${_target}> -P "${PROJECT_SOURCE_DIR}/tests/support/expect_trap.cmake")
+                         -DPROGRAM_DIR=${CMAKE_CURRENT_BINARY_DIR}
+                         -P "${PROJECT_SOURCE_DIR}/tests/support/expect_trap.cmake")
         set_tests_properties(link.handler_returns.${_level}_is_stopped PROPERTIES
             LABELS link RESOURCE_LOCK catenae_build_tree TIMEOUT 300)
     endforeach()

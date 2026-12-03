@@ -178,14 +178,15 @@ a superblock of 147 frames: 160 out; DC 0.5 within 8.9e-08
 
 The ratios are 160/147 and 147/160 only. There are four quality profiles and no custom
 design. Q15's floor is the weakest of the three formats, -75.4 dB. Two economy tables are
-31,784 bytes of ROM, and transparent's are larger. `float` is held to `double` within its
-floor; it is not bit-identical across targets.
+31,784 bytes of ROM, and transparent's are larger. `double` and the fixed formats give the
+same bits on every target CI runs, and the battery holds each to a pin. `float` adds in
+`float`, as [What arithmetic costs](what_arithmetic_costs.md) explains: it is held to
+`double` within its floor, and is not bit-identical across targets.
 
 The bridge converts a number. It assumes both rates come from one clock. When they come
 from two independent clocks, it does not absorb the drift between them: the asynchronous
 converter of [Two clocks](two_clocks.md) does. [Threads and clocks](threads_and_clocks.md)
-is about two call sites, and [Moving from SampleRateTap](moving_from_samplerate_tap.md) maps that
-library's names to these.
+is about two call sites.
 
 The cards are on the pages of [`bridge.h`](api/bridge_8h.html),
 [`bridge_chain.h`](api/bridge__chain_8h.html) and [`profile.h`](api/profile_8h.html).

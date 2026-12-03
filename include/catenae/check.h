@@ -74,7 +74,8 @@ enum class check : std::uint8_t {
 /// Where every failed check goes. Defined by the integrator: it is where their system
 /// enters its safe state, and it must not return. It is not declared `[[noreturn]]`, whose
 /// promise a compiler builds on: the checks trap behind it, so a handler that returns stops
-/// there instead of running on.
+/// there instead of running on. (Clang's `-Wmissing-noreturn` suggests the attribute at a
+/// handler's definition, where it cannot be added: DEV-019.)
 void check_failed(check code) noexcept;
 
 

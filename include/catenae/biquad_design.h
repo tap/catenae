@@ -14,8 +14,7 @@
 /// |             | cutoff, bilinear with pre-warping, poles in increasing radius (Oppenheim and  |
 /// |             | Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap, NOTICE.md)  |
 /// | Frequencies | cycles per sample, `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4  |
-/// |             | in float, q31 and Q4.27, 1e-3 in q15 (its reasons beside it). A float design's |
-/// |             | gain is the double one's from about 1e-3 only: `min_frequency`'s numbers      |
+/// |             | in float (its gain holds from 1e-3), q31 and Q4.27, 1e-3 in q15 (reasons beside it) |
 /// | Rejects     | `status::invalid_argument`: a NaN or infinite argument, a Q not above 0;      |
 /// |             | `status::out_of_range`: a frequency outside the bounds, coefficients that in S |
 /// |             | are not finite or put a pole on or outside the unit circle, and in fixed point |
@@ -25,12 +24,10 @@
 /// |             | over the points of 1,025 from 0 to 1/2 within 3 dB of the largest gain (all of |
 /// |             | them for peaking, shelving and all-pass); a Butterworth's over 1,025 points  |
 /// |             | from 0 to its cutoff, DspTap's definition                                     |
-/// | Numbers     | the tails, the residue and `make()`'s cost: the class's card               |
-/// | Table       | `from_table(rows, numbers)` checks, exactly in S, each row's poles inside the |
-/// |             | unit circle and its coefficients finite: a failing table does not initialise a |
-/// |             | constant, and one met at run time reaches `check::table_rejected`; in fixed   |
-/// |             | point `from_table(rows, numbers, k)`, a gain shift of 0 to 3                   |
-/// | Formats     | float, double, q15, q31 and Q4.27, the fixed-point ones on the class's card  |
+/// | Table       | `from_table(rows, numbers)` checks, exactly in S, each row's poles inside the unit circle |
+/// |             | and its coefficients finite: a failing table does not initialise a constant, and one met |
+/// |             | at run time reaches `check::table_rejected`; in fixed point a gain shift k of 0 to 3 too |
+/// | Formats     | float, double, q15, q31 and Q4.27; fixed point, tails, residue and cost: the class's card |
 /// | Rationale   | D24, D37, D47, D54, PLAN.md 3.3                                               |
 ///
 /// @req{CAT-BIQUAD-DESIGN-001} Each of the cookbook's nine is its formula: at the battery's
@@ -65,6 +62,14 @@
 ///
 /// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and none
 /// in floating point, any other refused as `check::table_rejected`; the examples' tables are make()'s.
+///
+/// @req{CAT-BIQUAD-DESIGN-010} In fixed point a numerator's zero at z = 1 or z = -1 is exact in the
+/// rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers: a high-pass's or a band-pass's output
+/// from a constant input, and a low-pass's from one that alternates, decays to 0 in q15, q31 and Q4.27.
+///
+/// @req{CAT-BIQUAD-DESIGN-011} A float design's settled gain is the double design's within the bound
+/// `min_frequency` states for its frequency, 0.1 dB from 1e-3 of the rate; below 1e-3 it is not, more
+/// than 1 dB off somewhere between 1e-4 and 2e-4, where the double design is within 1e-6 dB.
 
 // Copyright 2026 Timothy Place
 
@@ -161,12 +166,6 @@ struct biquad_numbers {
 /// from 2e-4 and 4.28 dB from 1e-4 to 2e-4 (a 20 Hz low-pass at 192 kHz: -4.3 dB at -80 dBFS), as
 /// `biquad_design.AFloatDesignsLowFrequencyGainIsAsStated` prints them. Below 1e-3 use double,
 /// q31 or Q4.27, which hold.
-///
-/// @req{CAT-BIQUAD-DESIGN-011} A float design's settled gain is the double design's within the
-/// bound for its frequency: 0.1 dB from 1e-3 of the rate, 0.05 from 2e-3 and 0.005 from
-/// 5e-3, for Butterworth low-passes and a low shelf at steps of 0, -40 and -80 dBFS. Below 1e-3
-/// it is not: more than 1 dB off somewhere between 1e-4 and 2e-4, where the double design is
-/// within 1e-6 dB.
 template <typename S>
 inline constexpr double min_frequency =
     std::is_same<S, double>::value ? 1e-5 : (std::is_same<S, q15>::value ? 1e-3 : 1e-4);
@@ -386,11 +385,6 @@ class k_weighting_design; // catenae/loudness_design.h
 /// |             | cookbook section 28.2 M, 1,380 B; order 2, 4, 8, 16: 9.8, 16.8, 33.0, |
 /// |             | 74.8 M, 1,300, 2,168, 6,120, 22,008 B; in q31 (Bench run 46172876014) |
 /// |             | 30.8 M, 1,908 B; 12.4, 22.5, 50.4, 146.0 M, order 16's 22,592 B      |
-///
-/// @req{CAT-BIQUAD-DESIGN-010} In fixed point a section whose exact numerator has a zero at z = 1
-/// or z = -1 has it exactly in its rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers:
-/// a high-pass's or a band-pass's output from a constant input, and a low-pass's from one that
-/// alternates, decays to 0 in q15, q31 and Q4.27.
 template <typename S, std::size_t Sections = 1>
 class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {
     static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");

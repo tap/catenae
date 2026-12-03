@@ -13,10 +13,19 @@
 CATENAE_BEGIN_NAMESPACE
 
 
+// Clang's -Wmissing-noreturn suggests the attribute at a handler that does not return; the
+// declaration withholds it on purpose (catenae/check.h, DEV-019).
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wmissing-noreturn" // DEV-019
+#endif
 void check_failed(check code) noexcept {
     static_cast<void>(code);
     CATENAE_TRAP();
 }
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 
 CATENAE_END_NAMESPACE

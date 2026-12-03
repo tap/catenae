@@ -41,6 +41,11 @@ namespace catenae_test {
 CATENAE_BEGIN_NAMESPACE
 
 
+// The declaration withholds [[noreturn]] on purpose (catenae/check.h, DEV-019).
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wmissing-noreturn" // DEV-019
+#endif
 void check_failed(check code) noexcept {
     catenae_test::check_trap& t = catenae_test::trap();
     ++t.failures;
@@ -51,6 +56,9 @@ void check_failed(check code) noexcept {
     }
     std::abort();
 }
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 
 CATENAE_END_NAMESPACE

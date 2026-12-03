@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The length budgets (PLAN.md section 11.2, rule 4), enforced like the size ceilings.
 
     scripts/check_budgets.py [--root DIR]
 
   README.md                       at most 1,000 words
-  a guide page (guide/src/*.md)   at most 1,500 words, not counting its included listings
+  a guide page (guide/src/*.md)   at most 1,600 words, not counting its included listings
                                   ({{#include ...}} and the other mdBook directives) or any
                                   fenced code; SUMMARY.md, the table of contents, is not a page
   a header comment                at most 60 lines: each run of consecutive `///` lines in a
                                   header of include/ (a card and its requirements, or a
-                                  member's comment)
+                                  member's comment), not counting a bare `///`, which is spacing
 
 A word is a whitespace-separated token with a letter or a digit in it.
 """
@@ -43,13 +43,13 @@ def prose(markdown: str) -> str:
 
 
 def comment_runs(text: str) -> list[tuple[int, int]]:
-    """(first line, length) of each run of consecutive /// lines."""
+    """(first line, length) of each run of consecutive /// lines; a bare /// is not counted."""
     runs, start, length = [], None, 0
     for number, line in enumerate(text.splitlines() + [""], 1):
         if line.lstrip().startswith("///"):
             if start is None:
                 start, length = number, 0
-            length += 1
+            length += line.strip() != "///"
         elif start is not None:
             runs.append((start, length))
             start = None

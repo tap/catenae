@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The check scripts' own battery: each refuses what it exists to refuse, and passes what it
 must pass. Every tree is written into a temporary directory, so nothing deliberately wrong
 is committed where the real checks, the formatter or clang-tidy would see it.
@@ -58,7 +58,7 @@ class Tree(unittest.TestCase):
 class Guards(Tree):
     GOOD = """
         /// @file good.h
-        // Copyright 2026 Timothy Place and the catenae contributors
+        // Copyright 2026 Timothy Place
         #ifndef CATENAE_DETAIL_GOOD_H
         #define CATENAE_DETAIL_GOOD_H
         int f();
@@ -200,12 +200,134 @@ class Budgets(Tree):
         write(self.root, {"README.md": "word " * 1000,
                           "guide/src/SUMMARY.md": "word " * 5000,
                           "guide/src/page.md": "word " * 1600 + "\n{{#include ../../examples/x.cpp}}\n```cpp\n" + "code " * 900 + "\n```\n",
-                          "include/catenae/h.h": "/// line\n" * 60})
+                          "include/catenae/h.h": "/// line\n" * 30 + "///\n" * 5 + "/// line\n" * 30})
         self.assertPasses(run("check_budgets.py", "--root", str(self.root)))
         write(self.root, {"README.md": "word " * 1001, "guide/src/page.md": "word " * 1601,
                           "include/catenae/h.h": "/// line\n" * 61})
         self.assertRefuses(run("check_budgets.py", "--root", str(self.root)),
                            "README.md: 1001 words", "guide/src/page.md: 1601 words", "include/catenae/h.h:1: a header comment of 61 lines")
+
+
+class Layout(Tree):
+    GOOD = """
+        /// @file good.h
+        /// @brief A header as STYLE.md section 2 lays it out.
+        ///
+        /// @req{CAT-GOOD-001} The first.
+        ///
+        /// @req{CAT-GOOD-002} The second.
+        //
+        // Copyright 2026 Timothy Place
+
+        #ifndef CATENAE_GOOD_H
+        #define CATENAE_GOOD_H
+
+        #include "catenae/namespace.h"
+
+        CATENAE_BEGIN_NAMESPACE
+
+
+        namespace detail {
+
+            /// One.
+            inline constexpr int k_one = 1;
+
+            /// Two.
+            inline constexpr int k_two = 2;
+
+        } // namespace detail
+
+
+        /// A thing. It holds a number.
+        struct thing {
+            int number; ///< the number
+
+            /// The number.
+            constexpr int get() const noexcept {
+                return number;
+            }
+        };
+
+
+        template <typename T>
+        struct is_thing : std::false_type {};
+
+        template <>
+        struct is_thing<thing> : std::true_type {};
+
+
+        CATENAE_END_NAMESPACE
+
+        #endif // CATENAE_GOOD_H
+        """
+    BAD = """
+        /// @file bad.h
+        /// @brief Every rule broken once.
+        /// @req{CAT-BAD-001} No bare line above it.
+        // Copyright 2026 Timothy Place and others
+        #ifndef CATENAE_BAD_H
+        #define CATENAE_BAD_H
+
+        CATENAE_BEGIN_NAMESPACE
+
+        namespace detail {
+            /// One.
+            inline constexpr int k_one = 1;
+            /// Two.
+            inline constexpr int k_two = 2;
+        } // namespace detail
+
+        /// @brief A thing.
+        struct thing {
+            int number;
+        };
+        template <typename T>
+        struct is_thing : std::false_type {};
+
+
+        template <>
+        struct is_thing<thing> : std::true_type {};
+
+        CATENAE_END_NAMESPACE
+
+        #endif // CATENAE_BAD_H
+        """
+    GENERATOR = """
+        /// @file generator.cpp
+        /// @brief What a generator writes is its own text.
+        //
+        // Copyright 2026 Timothy Place
+
+        const char* const k_head = R"(/// @file made.h
+        /// @brief A header.
+        /// @req{CAT-MADE-001} As the generator writes it.
+        // Copyright 2026 Timothy Place
+        namespace detail {
+        /// @brief A constant.
+        }
+        )";
+        """
+
+    def test_a_file_laid_out_passes_and_a_raw_string_is_not_read(self):
+        write(self.root, {"include/catenae/good.h": self.GOOD, "tools/tablegen/generator.cpp": self.GENERATOR,
+                          "tests/compile_fail/case.cpp": "// Copyright 2026 Timothy Place\n//\n// A case.\n// Expect: x\n\nint x;\n"})
+        self.assertPasses(run("check_layout.py", "--root", str(self.root)))
+
+    def test_each_rule_is_refused_and_fix_makes_the_layout(self):
+        write(self.root, {"include/catenae/bad.h": self.BAD})
+        self.assertRefuses(run("check_layout.py", "--root", str(self.root)),
+                           "bad.h:4: the banner", "bad.h:3: a bare `///` stands above each @req",
+                           "bad.h:17: @brief is written under @file only",
+                           "bad.h:13: a blank line stands above a `///` comment",
+                           "bad.h:11: a blank line follows a namespace's opening brace",
+                           "bad.h:10: two blank lines around a definition", "bad.h:24: two blank lines around")
+        self.assertPasses(run("check_layout.py", "--root", str(self.root), "--fix"))
+        self.assertPasses(run("check_layout.py", "--root", str(self.root)))
+        fixed = (self.root / "include/catenae/bad.h").read_text()
+        self.assertIn("//\n// Copyright 2026 Timothy Place\n\n#ifndef", fixed)
+        self.assertIn("CATENAE_BEGIN_NAMESPACE\n\n\nnamespace detail {\n\n", fixed)
+        self.assertIn("};\n\n\ntemplate <typename T>\nstruct is_thing : std::false_type {};\n\ntemplate <>", fixed)
+        self.assertIn("/// A thing.\nstruct thing {", fixed)
 
 
 class Slots(Tree):

@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The reference (D46, PLAN.md section 11): Doxygen over the public headers, warnings as errors.
 # Run from the repository root: doxygen docs/Doxyfile. Settings not named here are Doxygen's
@@ -15,6 +15,9 @@ STRIP_FROM_PATH        = include
 STRIP_FROM_INC_PATH    = include
 FULL_PATH_NAMES        = YES
 MARKDOWN_SUPPORT       = YES
+# A declaration's comment opens with its summary sentence and has no @brief (STYLE.md section
+# 3): the first sentence is the brief, whatever the comment's length.
+JAVADOC_AUTOBRIEF      = YES
 # The requirements page (PLAN.md section 11.2): each @req{ID} is an entry of the
 # "Requirements" list, under its identifier. @req is an alias of \xrefitem, not a built-in.
 ALIASES                = "req{1}=\xrefitem req \"Requirement\" \"Requirements\" <b>\1</b>"

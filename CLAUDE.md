@@ -193,6 +193,16 @@ stage. `narrow`, `round_sat` and `clamp_sat` are public (`catenae/narrow.h`, bro
 An explicit seed reproduces: two generators given one draw one sequence, and no salt is added.
 The bench is built at `boundary` only, and `-DCATENAE_BUILD_BENCH=ON -DCATENAE_CHECKS=audit` is
 refused at configure. A guide page's budget is 1600 words.
+And the layout of a file, the maintainer's choices of 2026-12-03 from his own edit of `mix.h`
+(`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
+initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each
+definition at the left margin and the inside of the namespace macros; one stands inside a
+namespace's braces and above a `///` comment; a bare `///` stands above each `@req`; `@brief` is
+written under `@file` only, a declaration's comment opening with its summary sentence; and the
+banner is a bare `//`, the copyright line and a blank line (`scripts/check_layout.py`, which
+`--fix` makes, then `clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
+lists. A generator writes its output in this layout itself: its raw strings are its own text,
+which the check does not read. `catenae/detail/convert.h` is gone: `k_never` is `chain.h`'s.
 
 ## How to work here
 
@@ -242,7 +252,7 @@ refused at configure. A guide page's budget is 1600 words.
   sources: code is carried in by copy, ported, and recorded in `NOTICE.md` with the commit
   it came from (D3, D14).
 - **No license is chosen yet (D33).** Add no license file and no SPDX or other license
-  identifier. The banner is `Copyright 2026 Timothy Place and the catenae contributors`.
+  identifier. The banner is `Copyright 2026 Timothy Place`.
 - Published literature only, cited; honest limits stated and pinned by a test (D12).
 
 ## The guide's chapters (D53)
@@ -278,6 +288,7 @@ python3 -m unittest discover -s scripts/tests                # the scripts' own 
 python3 scripts/check_naming.py -p build-tidy                # D30 (needs a Clang compile database)
 python3 scripts/check_shifts.py -p build-tidy                # raw signed shifts
 python3 scripts/check_guards.py                              # D40
+python3 scripts/check_layout.py                              # STYLE.md 2: blank lines, the banner (--fix makes them)
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial

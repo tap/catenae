@@ -24,7 +24,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | # | Decision |
 |---|---|
 | D1 | The name is `catenae`; the repository is `tap/catenae`. |
-| D14 | catenae is not part of the TapHouse family. Its namespace is `catenae::` and its banner is `Copyright 2026 Timothy Place and the catenae contributors`. |
+| D14 | catenae is not part of the TapHouse family. Its namespace is `catenae::` and its banner is `Copyright 2026 Timothy Place` (the maintainer alone since 2026-12-03, where it also named the contributors). |
 | D33 | The license is not chosen. It is decided after the coding is complete; until then there is no license file and no SPDX line. `NOTICE.md` records where every carried file came from and the license it had there (DspTap and SampleRateTap are MIT). |
 | D3 | DspTap and SampleRateTap are sources of material, not dependencies: no submodule, no link. Code is carried in by copy, ported, and recorded in `NOTICE.md` with the commit it came from. |
 | D15 | catenae and SampleRateTap coexist for good. Neither depends on the other, and catenae's contracts owe `tap::dsp::sync_stage` nothing. |
@@ -38,7 +38,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D21 | No exceptions and no RTTI, ever. Every build is `-fno-exceptions -fno-rtti`; there is no second configuration. Whatever can fail returns a `status` or an `expected<T, status>`, and only outside the audio path. |
 | D22 | No heap. The library never calls `new`, `malloc` or an allocating container. Memory is a state whose size is fixed by template arguments, a constant table in ROM, or storage the caller supplies. |
 | D23 | Written with MISRA C++:2023 and ASIL B in mind, as a precaution: there is no requirement and no checker. What is expensive to retrofit is designed in (section 8); nothing is claimed. |
-| D20 | Naming and formatting are the Tap rules, enforced by `.clang-format` and `.clang-tidy` in CI; the files are owned here, with no drift check against TapHouse. |
+| D20 | Naming and formatting are the Tap rules, enforced by `.clang-format` and `.clang-tidy` in CI; the files are owned here, with no drift check against TapHouse. The layout differs from the Tap copy where the maintainer chose (2026-12-03, `STYLE.md` section 2), and `scripts/check_layout.py` holds what `.clang-format` cannot. |
 | D30 | Public constants have no prefix and read as the standard library's traits do (`rate_ratio`, `is_in_place`). `k_` is for private members and `detail`. A script in the tidy job enforces it, because `clang-tidy` cannot see a constant's access. |
 | D40 | Include guards in the C++ Core Guidelines' style, not `#pragma once`: `CATENAE_<PATH>_<FILE>_H`, spelled from the header's path, checked in the tidy job. |
 | D31 | Warnings are errors and the sets are strict (section 7.3), on catenae's code and on a consumer's view of each header. A suppression is a recorded deviation. |
@@ -247,6 +247,19 @@ for every divisor of the group.
   sequence, by design: a seed reproduces, no salt is added, and the cards say so. The harness
   is built at `boundary` alone, and a configure that asks for it at `audit` stops with the
   reason. A guide page's budget is 1600 words, where it was 1500.
+- **The layout of a file** (the maintainer's choices, 2026-12-03, from his own edit of
+  `mix.h`). A function with a body is never on one line; constructor initializers stand at the
+  constructor's indent; two blank lines set off each definition at the left margin and the
+  inside of the namespace macros, and one stands inside a namespace's braces and above a `///`
+  comment; `@brief` is written under `@file` only, the reference taking a comment's first
+  sentence as its brief; a bare `///` stands above each `@req`; and the banner is a bare
+  `//`, the copyright line, which names the maintainer alone, and a blank line.
+  `.clang-format` holds the first two and `scripts/check_layout.py` the rest, in the style
+  job; its `--fix` makes them. The conversion is one commit, which `.git-blame-ignore-revs`
+  lists. A header comment's budget of 60 lines counts lines of text, a bare `///` being
+  spacing. `catenae/stage.h` also brings `namespace.h`, `sample_traits.h` and
+  `table_view.h`, so a stage's header names none of them, and `detail/convert.h` is gone,
+  `k_never` being `chain.h`'s.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no

@@ -38,110 +38,106 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/abi.h"
 #include "catenae/fwd.h"
+#include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace wire {
+CATENAE_BEGIN_NAMESPACE
 
-            /// The order of a sample's bytes on the wire.
-            enum class order : std::uint8_t {
-                little, ///< least significant byte first
-                big,    ///< most significant byte first
-            };
+namespace wire {
 
-            /// Where a sample narrower than its word sits in it.
-            enum class justify : std::uint8_t {
-                lsb, ///< at the least significant end; the bytes above it are the sign's extension
-                msb, ///< at the most significant end; the bytes below it are zero
-            };
+    /// The order of a sample's bytes on the wire.
+    enum class order : std::uint8_t {
+        little, ///< least significant byte first
+        big,    ///< most significant byte first
+    };
 
-            /// @brief A wire format: `Bits` of signed two's complement in `Bytes` bytes, in `Order`.
-            template <std::size_t Bytes, std::size_t Bits, order Order, justify Justify = justify::lsb>
-            struct format {
-                static_assert((Bytes == 2 && Bits == 16) || (Bytes == 3 && Bits == 24) || (Bytes == 4 && Bits == 24)
-                                  || (Bytes == 4 && Bits == 32),
-                              "catenae: a wire format is 16-bit, 24-bit packed, 24 bits in 32, or 32-bit (D8)");
-                static_assert(Justify == justify::lsb || Bytes * 8 > Bits,
-                              "catenae: only a sample narrower than its word is justified");
+    /// Where a sample narrower than its word sits in it.
+    enum class justify : std::uint8_t {
+        lsb, ///< at the least significant end; the bytes above it are the sign's extension
+        msb, ///< at the most significant end; the bytes below it are zero
+    };
 
-                static constexpr std::size_t bytes_per_sample = Bytes;   ///< bytes a sample takes
-                static constexpr std::size_t bits             = Bits;    ///< bits of the sample
-                static constexpr order       byte_order       = Order;   ///< the order of its bytes
-                static constexpr justify     justification    = Justify; ///< where a narrow sample sits
-                /// The format it unpacks to and packs from (D29).
-                using native = std::conditional_t<Bits == 16, q15, q31>;
-            };
+    /// @brief A wire format: `Bits` of signed two's complement in `Bytes` bytes, in `Order`.
+    template <std::size_t Bytes, std::size_t Bits, order Order, justify Justify = justify::lsb>
+    struct format {
+        static_assert((Bytes == 2 && Bits == 16) || (Bytes == 3 && Bits == 24) || (Bytes == 4 && Bits == 24)
+                          || (Bytes == 4 && Bits == 32),
+                      "catenae: a wire format is 16-bit, 24-bit packed, 24 bits in 32, or 32-bit (D8)");
+        static_assert(Justify == justify::lsb || Bytes * 8 > Bits,
+                      "catenae: only a sample narrower than its word is justified");
 
-            using s16le = format<2, 16, order::little>; ///< 16-bit, little-endian
-            using s16be = format<2, 16, order::big>;    ///< 16-bit, big-endian
-            /// 24-bit in three bytes, little-endian.
-            using s24le_packed = format<3, 24, order::little>;
-            /// 24-bit in three bytes, big-endian.
-            using s24be_packed = format<3, 24, order::big>;
-            /// 24 bits at the least significant end of a 32-bit word, little-endian (ALSA's S24_LE).
-            using s24le_in32_lsb = format<4, 24, order::little, justify::lsb>;
-            /// 24 bits at the least significant end of a 32-bit word, big-endian.
-            using s24be_in32_lsb = format<4, 24, order::big, justify::lsb>;
-            /// 24 bits at the most significant end of a 32-bit word, little-endian.
-            using s24le_in32_msb = format<4, 24, order::little, justify::msb>;
-            /// 24 bits at the most significant end of a 32-bit word, big-endian.
-            using s24be_in32_msb = format<4, 24, order::big, justify::msb>;
-            using s32le          = format<4, 32, order::little>; ///< 32-bit, little-endian
-            using s32be          = format<4, 32, order::big>;    ///< 32-bit, big-endian
+        static constexpr std::size_t bytes_per_sample = Bytes;   ///< bytes a sample takes
+        static constexpr std::size_t bits             = Bits;    ///< bits of the sample
+        static constexpr order       byte_order       = Order;   ///< the order of its bytes
+        static constexpr justify     justification    = Justify; ///< where a narrow sample sits
+        /// The format it unpacks to and packs from (D29).
+        using native = std::conditional_t<Bits == 16, q15, q31>;
+    };
 
-            /// Whether a type is a wire format.
-            template <typename T>
-            struct is_format : std::false_type {};
-            template <std::size_t Bytes, std::size_t Bits, order Order, justify Justify>
-            struct is_format<format<Bytes, Bits, Order, Justify>> : std::true_type {};
+    using s16le = format<2, 16, order::little>; ///< 16-bit, little-endian
+    using s16be = format<2, 16, order::big>;    ///< 16-bit, big-endian
+    /// 24-bit in three bytes, little-endian.
+    using s24le_packed = format<3, 24, order::little>;
+    /// 24-bit in three bytes, big-endian.
+    using s24be_packed = format<3, 24, order::big>;
+    /// 24 bits at the least significant end of a 32-bit word, little-endian (ALSA's S24_LE).
+    using s24le_in32_lsb = format<4, 24, order::little, justify::lsb>;
+    /// 24 bits at the least significant end of a 32-bit word, big-endian.
+    using s24be_in32_lsb = format<4, 24, order::big, justify::lsb>;
+    /// 24 bits at the most significant end of a 32-bit word, little-endian.
+    using s24le_in32_msb = format<4, 24, order::little, justify::msb>;
+    /// 24 bits at the most significant end of a 32-bit word, big-endian.
+    using s24be_in32_msb = format<4, 24, order::big, justify::msb>;
+    using s32le          = format<4, 32, order::little>; ///< 32-bit, little-endian
+    using s32be          = format<4, 32, order::big>;    ///< 32-bit, big-endian
 
-        } // namespace wire
+    /// Whether a type is a wire format.
+    template <typename T>
+    struct is_format : std::false_type {};
+    template <std::size_t Bytes, std::size_t Bits, order Order, justify Justify>
+    struct is_format<format<Bytes, Bits, Order, Justify>> : std::true_type {};
 
-        namespace detail {
+} // namespace wire
 
-            /// The native value of a wire format's samples, as raw storage.
-            template <typename Format>
-            using wire_native_t = storage_t<typename Format::native>;
+namespace detail {
 
-            /// `count` samples read from the wire into their native format. Compiled: one
-            /// definition per format, in src/wire.cpp (CAT-WIRE-001 to 003).
-            template <typename Format>
-            void wire_unpack(const std::byte* in, wire_native_t<Format>* out, std::size_t count) noexcept;
-            /// `count` native samples written to the wire (CAT-WIRE-001 to 004).
-            template <typename Format>
-            void wire_pack(const wire_native_t<Format>* in, std::byte* out, std::size_t count) noexcept;
+    /// The native value of a wire format's samples, as raw storage.
+    template <typename Format>
+    using wire_native_t = storage_t<typename Format::native>;
 
-            // The formats compiled in src/wire.cpp; nothing else is.
-            extern template void wire_unpack<wire::s16le>(const std::byte*, std::int16_t*, std::size_t) noexcept;
-            extern template void wire_unpack<wire::s16be>(const std::byte*, std::int16_t*, std::size_t) noexcept;
-            extern template void wire_unpack<wire::s24le_packed>(const std::byte*, std::int32_t*, std::size_t) noexcept;
-            extern template void wire_unpack<wire::s24be_packed>(const std::byte*, std::int32_t*, std::size_t) noexcept;
-            extern template void wire_unpack<wire::s24le_in32_lsb>(const std::byte*, std::int32_t*,
-                                                                   std::size_t) noexcept;
-            extern template void wire_unpack<wire::s24be_in32_lsb>(const std::byte*, std::int32_t*,
-                                                                   std::size_t) noexcept;
-            extern template void wire_unpack<wire::s24le_in32_msb>(const std::byte*, std::int32_t*,
-                                                                   std::size_t) noexcept;
-            extern template void wire_unpack<wire::s24be_in32_msb>(const std::byte*, std::int32_t*,
-                                                                   std::size_t) noexcept;
-            extern template void wire_unpack<wire::s32le>(const std::byte*, std::int32_t*, std::size_t) noexcept;
-            extern template void wire_unpack<wire::s32be>(const std::byte*, std::int32_t*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s16le>(const std::int16_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s16be>(const std::int16_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s24le_packed>(const std::int32_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s24be_packed>(const std::int32_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s24le_in32_lsb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s24be_in32_lsb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s24le_in32_msb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s24be_in32_msb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s32le>(const std::int32_t*, std::byte*, std::size_t) noexcept;
-            extern template void wire_pack<wire::s32be>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    /// `count` samples read from the wire into their native format. Compiled: one
+    /// definition per format, in src/wire.cpp (CAT-WIRE-001 to 003).
+    template <typename Format>
+    void wire_unpack(const std::byte* in, wire_native_t<Format>* out, std::size_t count) noexcept;
+    /// `count` native samples written to the wire (CAT-WIRE-001 to 004).
+    template <typename Format>
+    void wire_pack(const wire_native_t<Format>* in, std::byte* out, std::size_t count) noexcept;
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    // The formats compiled in src/wire.cpp; nothing else is.
+    extern template void wire_unpack<wire::s16le>(const std::byte*, std::int16_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s16be>(const std::byte*, std::int16_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s24le_packed>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s24be_packed>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s24le_in32_lsb>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s24be_in32_lsb>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s24le_in32_msb>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s24be_in32_msb>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s32le>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_unpack<wire::s32be>(const std::byte*, std::int32_t*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s16le>(const std::int16_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s16be>(const std::int16_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s24le_packed>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s24be_packed>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s24le_in32_lsb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s24be_in32_lsb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s24le_in32_msb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s24be_in32_msb>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s32le>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+    extern template void wire_pack<wire::s32be>(const std::int32_t*, std::byte*, std::size_t) noexcept;
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_WIRE_H

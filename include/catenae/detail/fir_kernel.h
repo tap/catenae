@@ -32,77 +32,77 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 #include "catenae/sample_traits.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// The output for the window `x` of Taps samples, x[Taps - 1] the newest, through the
-            /// taps `h`: four partial sums in a floating format, the traits' mac chain in a fixed one.
-            template <typename S, std::size_t Taps>
-            inline S fir_dot(const typename sample_traits<S>::coeff* h, const S* x) noexcept {
-                using traits = sample_traits<S>;
-                static_assert(Taps >= 1, "catenae: an FIR has at least one tap");
-                if constexpr (traits::is_fixed_point) {
-                    typename traits::accum acc{};
-                    for (std::size_t k = 0; k < Taps; ++k) {
-                        acc = traits::mac(acc, x[Taps - 1 - k], h[k]);
-                    }
-                    return traits::finalize(acc);
-                }
-                else {
-                    S           s0{};
-                    S           s1{};
-                    S           s2{};
-                    S           s3{};
-                    std::size_t k = 0;
-                    for (; k + 4 <= Taps; k += 4) {
-                        s0 += h[k] * x[Taps - 1 - k];
-                        s1 += h[k + 1] * x[Taps - 2 - k];
-                        s2 += h[k + 2] * x[Taps - 3 - k];
-                        s3 += h[k + 3] * x[Taps - 4 - k];
-                    }
-                    if constexpr (Taps % 4 >= 1) {
-                        s0 += h[k] * x[Taps - 1 - k];
-                    }
-                    if constexpr (Taps % 4 >= 2) {
-                        s1 += h[k + 1] * x[Taps - 2 - k];
-                    }
-                    if constexpr (Taps % 4 >= 3) {
-                        s2 += h[k + 2] * x[Taps - 3 - k];
-                    }
-                    return (s0 + s1) + (s2 + s3);
-                }
+namespace detail {
+
+    /// The output for the window `x` of Taps samples, x[Taps - 1] the newest, through the
+    /// taps `h`: four partial sums in a floating format, the traits' mac chain in a fixed one.
+    template <typename S, std::size_t Taps>
+    inline S fir_dot(const typename sample_traits<S>::coeff* h, const S* x) noexcept {
+        using traits = sample_traits<S>;
+        static_assert(Taps >= 1, "catenae: an FIR has at least one tap");
+        if constexpr (traits::is_fixed_point) {
+            typename traits::accum acc{};
+            for (std::size_t k = 0; k < Taps; ++k) {
+                acc = traits::mac(acc, x[Taps - 1 - k], h[k]);
             }
-
-            /// n frames of Ch interleaved channels through the taps `h`. `lines` holds Ch lines
-            /// of 2 Taps values, one after another; `write` is the slot the next frame takes.
-            template <typename S, std::size_t Taps, std::size_t Ch>
-            inline void fir_block(const typename sample_traits<S>::coeff* h, S* lines, std::uint32_t& write,
-                                  const S* in, std::size_t n, S* out) noexcept {
-                static_assert(Taps >= 1 && Ch >= 1, "catenae: an FIR has a tap and a channel");
-                if (n == 0) {
-                    return; // nothing to filter, and an empty buffer's pointer may be null
-                }
-                const std::size_t w0 = write;
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    S*          line = lines + c * 2 * Taps;
-                    std::size_t w    = w0;
-                    for (std::size_t f = 0; f < n; ++f) {
-                        const S x       = in[f * Ch + c];
-                        line[w]         = x;
-                        line[w + Taps]  = x;
-                        out[f * Ch + c] = fir_dot<S, Taps>(h, line + w + 1);
-                        w               = w + 1 == Taps ? 0 : w + 1;
-                    }
-                }
-                write = static_cast<std::uint32_t>((w0 + n % Taps) % Taps);
+            return traits::finalize(acc);
+        }
+        else {
+            S           s0{};
+            S           s1{};
+            S           s2{};
+            S           s3{};
+            std::size_t k = 0;
+            for (; k + 4 <= Taps; k += 4) {
+                s0 += h[k] * x[Taps - 1 - k];
+                s1 += h[k + 1] * x[Taps - 2 - k];
+                s2 += h[k + 2] * x[Taps - 3 - k];
+                s3 += h[k + 3] * x[Taps - 4 - k];
             }
+            if constexpr (Taps % 4 >= 1) {
+                s0 += h[k] * x[Taps - 1 - k];
+            }
+            if constexpr (Taps % 4 >= 2) {
+                s1 += h[k + 1] * x[Taps - 2 - k];
+            }
+            if constexpr (Taps % 4 >= 3) {
+                s2 += h[k + 2] * x[Taps - 3 - k];
+            }
+            return (s0 + s1) + (s2 + s3);
+        }
+    }
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// n frames of Ch interleaved channels through the taps `h`. `lines` holds Ch lines
+    /// of 2 Taps values, one after another; `write` is the slot the next frame takes.
+    template <typename S, std::size_t Taps, std::size_t Ch>
+    inline void fir_block(const typename sample_traits<S>::coeff* h, S* lines, std::uint32_t& write, const S* in,
+                          std::size_t n, S* out) noexcept {
+        static_assert(Taps >= 1 && Ch >= 1, "catenae: an FIR has a tap and a channel");
+        if (n == 0) {
+            return; // nothing to filter, and an empty buffer's pointer may be null
+        }
+        const std::size_t w0 = write;
+        for (std::size_t c = 0; c < Ch; ++c) {
+            S*          line = lines + c * 2 * Taps;
+            std::size_t w    = w0;
+            for (std::size_t f = 0; f < n; ++f) {
+                const S x       = in[f * Ch + c];
+                line[w]         = x;
+                line[w + Taps]  = x;
+                out[f * Ch + c] = fir_dot<S, Taps>(h, line + w + 1);
+                w               = w + 1 == Taps ? 0 : w + 1;
+            }
+        }
+        write = static_cast<std::uint32_t>((w0 + n % Taps) % Taps);
+    }
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_FIR_KERNEL_H

@@ -8,17 +8,15 @@
 // once, with no message, since there are no strings in ROM.
 #include "catenae/check.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        void check_failed(check code) noexcept {
-            static_cast<void>(code);
+void check_failed(check code) noexcept {
+    static_cast<void>(code);
 #if defined(_MSC_VER) && !defined(__clang__)
-            __fastfail(7); // FAST_FAIL_FATAL_APP_EXIT
+    __fastfail(7); // FAST_FAIL_FATAL_APP_EXIT
 #else
-            __builtin_trap();
+    __builtin_trap();
 #endif
-        }
+}
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE

@@ -48,232 +48,228 @@
 #define CATENAE_GAIN_H
 
 #include "catenae/compiler.h"
-#include "catenae/detail/abi.h"
 #include "catenae/detail/bits.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain.h"
+#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        namespace detail {
-            /// The type a gain's level is held in: the sample's, for a floating format; Q4.27 in
-            /// an int32 for a fixed-point one.
-            template <typename S>
-            using gain_level_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
-            /// A ramp's step: the level's type, or 64 bits for a fixed-point level, whose
-            /// difference may not fit its own type.
-            template <typename S>
-            using gain_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
-        } // namespace detail
+namespace detail {
+    /// The type a gain's level is held in: the sample's, for a floating format; Q4.27 in
+    /// an int32 for a fixed-point one.
+    template <typename S>
+    using gain_level_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
+    /// A ramp's step: the level's type, or 64 bits for a fixed-point level, whose
+    /// difference may not fit its own type.
+    template <typename S>
+    using gain_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
+} // namespace detail
 
-        /// @brief A level applied to every channel of a `port<S, Ch>`, ramped when it changes.
-        template <typename S, std::size_t Ch>
-        class basic_gain {
-          public:
-            using input_port  = port<S, Ch>;             ///< what it reads
-            using output_port = port<S, Ch>;             ///< what it writes
-            using level_type  = detail::gain_level_t<S>; ///< what a level is held in
+/// @brief A level applied to every channel of a `port<S, Ch>`, ramped when it changes.
+template <typename S, std::size_t Ch>
+class basic_gain {
+  public:
+    using input_port  = port<S, Ch>;             ///< what it reads
+    using output_port = port<S, Ch>;             ///< what it writes
+    using level_type  = detail::gain_level_t<S>; ///< what a level is held in
 
-          private:
-            using value_type                 = storage_t<S>;
-            using step_type                  = detail::gain_step_t<S>;
-            static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
+  private:
+    using value_type                 = storage_t<S>;
+    using step_type                  = detail::gain_step_t<S>;
+    static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
-          public:
-            static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-            static constexpr std::size_t input_group = 1;       ///< frame by frame
-            static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-            static constexpr ratio       max_lead{0, 1};        ///< never ahead
-            static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-            static constexpr bool        is_in_place       = true;
-            static constexpr bool        has_exact_latency = true;
-            static constexpr ratio       exact_latency{0, 1};
+  public:
+    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
+    static constexpr std::size_t input_group = 1;       ///< frame by frame
+    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
+    static constexpr ratio       max_lead{0, 1};        ///< never ahead
+    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
+    static constexpr bool        is_in_place       = true;
+    static constexpr bool        has_exact_latency = true;
+    static constexpr ratio       exact_latency{0, 1};
 
-            /// Where the ramp has got to.
-            struct state {
-                level_type    current;   ///< the level applied to the last frame
-                level_type    goal;      ///< the level being ramped to
-                step_type     step;      ///< per frame, while a ramp runs
-                std::uint32_t remaining; ///< frames of ramp left
-            };
-            using workspace = no_workspace; ///< nothing
+    /// Where the ramp has got to.
+    struct state {
+        level_type    current;   ///< the level applied to the last frame
+        level_type    goal;      ///< the level being ramped to
+        step_type     step;      ///< per frame, while a ramp runs
+        std::uint32_t remaining; ///< frames of ramp left
+    };
+    using workspace = no_workspace; ///< nothing
 
-            /// A gain at `level`, which ramps over `ramp_frames` frames when it is changed.
-            constexpr basic_gain(level_type level, std::uint32_t ramp_frames) noexcept
-                : m_level(level)
-                , m_ramp_frames(ramp_frames) {}
+    /// A gain at `level`, which ramps over `ramp_frames` frames when it is changed.
+    constexpr basic_gain(level_type level, std::uint32_t ramp_frames) noexcept
+        : m_level(level)
+        , m_ramp_frames(ramp_frames) {}
 
-            /// The configured level.
-            constexpr level_type level() const noexcept { return m_level; }
-            /// A new level, ramped to from the next run(). Between calls only.
-            constexpr void set_level(level_type level) noexcept { m_level = level; }
-            /// The ramp's length in frames.
-            constexpr std::uint32_t ramp_frames() const noexcept { return m_ramp_frames; }
+    /// The configured level.
+    constexpr level_type level() const noexcept { return m_level; }
+    /// A new level, ramped to from the next run(). Between calls only.
+    constexpr void set_level(level_type level) noexcept { m_level = level; }
+    /// The ramp's length in frames.
+    constexpr std::uint32_t ramp_frames() const noexcept { return m_ramp_frames; }
 
-            /// At the configured level, with no ramp running.
-            void reset(state& st) const noexcept {
+    /// At the configured level, with no ramp running.
+    void reset(state& st) const noexcept {
+        st.current   = m_level;
+        st.goal      = m_level;
+        st.step      = step_type{};
+        st.remaining = 0;
+    }
+
+    /// Every frame times the level, ramping when it has changed.
+    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+        if (!detail::same_bits(st.goal, m_level)) {
+            st.goal = m_level;
+            if (m_ramp_frames == 0) {
                 st.current   = m_level;
-                st.goal      = m_level;
-                st.step      = step_type{};
                 st.remaining = 0;
             }
-
-            /// Every frame times the level, ramping when it has changed.
-            std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                if (!detail::same_bits(st.goal, m_level)) {
-                    st.goal = m_level;
-                    if (m_ramp_frames == 0) {
-                        st.current   = m_level;
-                        st.remaining = 0;
-                    }
-                    else {
-                        st.step      = ramp_step(m_level, st.current, m_ramp_frames);
-                        st.remaining = m_ramp_frames;
-                    }
-                }
-                // A store through `out` may be a store to the state for all the compiler knows, so
-                // each frame's level is a local: a ramp's frames take the frame-by-frame path, which
-                // reads its counters from the state, and the steady rest reads the state once.
-                const std::size_t       frames = in.size() / Ch;
-                const value_type* const from   = in.data();
-                value_type* const       to     = out.data();
-                // The loops index raw pointers, which span's audit check no longer sees, and tell
-                // the compiler the two buffers are one or apart: both are checked here at audit.
-                detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-                detail::check_audit(one_or_apart(from, to, in.size()), check::buffers_overlap);
-                std::size_t frame = 0;
-                for (; frame < frames && st.remaining > 0; ++frame) {
-                    --st.remaining;
-                    st.current             = ramp_level(st.goal, st.step, st.remaining);
-                    const level_type level = st.current;
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        to[frame * Ch + c] = times(from[frame * Ch + c], level);
-                    }
-                }
-                // The rest is at one level. `in` and `out` are one buffer or do not overlap
-                // (AOU-007, `is_in_place`), and each case has a loop that says so.
-                const std::size_t done = frame * Ch;
-                const std::size_t left = (frames - frame) * Ch;
-                if (from == to) {
-                    scale_in_place(to + done, left, st.current);
-                }
-                else {
-                    scale(from + done, to + done, left, st.current);
-                }
-                return frames;
+            else {
+                st.step      = ramp_step(m_level, st.current, m_ramp_frames);
+                st.remaining = m_ramp_frames;
             }
-
-            /// n frames in, n out.
-            static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-            /// k frames out need k in.
-            static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-            /// n, from any state.
-            static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-            /// None.
-            stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-            /// None.
-            std::size_t tail_frames() const noexcept { return 0; }
-            /// None.
-            std::size_t practical_tail_frames() const noexcept { return 0; }
-            /// None.
-            float flush_residue() const noexcept { return 0.0f; }
-
-          private:
-            /// A ramp's step from `start` to `goal` over `frames`: in fixed point in 64 bits,
-            /// truncated toward zero.
-            static constexpr step_type ramp_step(level_type goal, level_type start, std::uint32_t frames) noexcept {
-                if constexpr (k_is_fixed) {
-                    return (static_cast<std::int64_t>(goal) - start) / static_cast<std::int64_t>(frames);
-                }
-                else {
-                    return (goal - start) / static_cast<level_type>(frames);
-                }
+        }
+        // A store through `out` may be a store to the state for all the compiler knows, so
+        // each frame's level is a local: a ramp's frames take the frame-by-frame path, which
+        // reads its counters from the state, and the steady rest reads the state once.
+        const std::size_t       frames = in.size() / Ch;
+        const value_type* const from   = in.data();
+        value_type* const       to     = out.data();
+        // The loops index raw pointers, which span's audit check no longer sees, and tell
+        // the compiler the two buffers are one or apart: both are checked here at audit.
+        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        detail::check_audit(one_or_apart(from, to, in.size()), check::buffers_overlap);
+        std::size_t frame = 0;
+        for (; frame < frames && st.remaining > 0; ++frame) {
+            --st.remaining;
+            st.current             = ramp_level(st.goal, st.step, st.remaining);
+            const level_type level = st.current;
+            for (std::size_t c = 0; c < Ch; ++c) {
+                to[frame * Ch + c] = times(from[frame * Ch + c], level);
             }
+        }
+        // The rest is at one level. `in` and `out` are one buffer or do not overlap
+        // (AOU-007, `is_in_place`), and each case has a loop that says so.
+        const std::size_t done = frame * Ch;
+        const std::size_t left = (frames - frame) * Ch;
+        if (from == to) {
+            scale_in_place(to + done, left, st.current);
+        }
+        else {
+            scale(from + done, to + done, left, st.current);
+        }
+        return frames;
+    }
 
-            /// The level with `left` frames of ramp to go: the goal less that many steps.
-            static constexpr level_type ramp_level(level_type goal, step_type step, std::uint32_t left) noexcept {
-                if constexpr (k_is_fixed) {
-                    // Between the start and the goal, so inside the level's type.
-                    return detail::narrow<level_type>(static_cast<std::int64_t>(goal)
-                                                      - step * static_cast<std::int64_t>(left));
-                }
-                else {
-                    return goal - step * static_cast<level_type>(left);
-                }
+    /// n frames in, n out.
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
+    /// k frames out need k in.
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
+    /// n, from any state.
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
+    /// None.
+    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
+    /// None.
+    std::size_t tail_frames() const noexcept { return 0; }
+    /// None.
+    std::size_t practical_tail_frames() const noexcept { return 0; }
+    /// None.
+    float flush_residue() const noexcept { return 0.0f; }
+
+  private:
+    /// A ramp's step from `start` to `goal` over `frames`: in fixed point in 64 bits,
+    /// truncated toward zero.
+    static constexpr step_type ramp_step(level_type goal, level_type start, std::uint32_t frames) noexcept {
+        if constexpr (k_is_fixed) {
+            return (static_cast<std::int64_t>(goal) - start) / static_cast<std::int64_t>(frames);
+        }
+        else {
+            return (goal - start) / static_cast<level_type>(frames);
+        }
+    }
+
+    /// The level with `left` frames of ramp to go: the goal less that many steps.
+    static constexpr level_type ramp_level(level_type goal, step_type step, std::uint32_t left) noexcept {
+        if constexpr (k_is_fixed) {
+            // Between the start and the goal, so inside the level's type.
+            return detail::narrow<level_type>(static_cast<std::int64_t>(goal) - step * static_cast<std::int64_t>(left));
+        }
+        else {
+            return goal - step * static_cast<level_type>(left);
+        }
+    }
+
+    /// A sample times a level: in fixed point one rounding, half up, and saturation.
+    static constexpr value_type times(value_type x, level_type level) noexcept {
+        if constexpr (k_is_fixed) {
+            return detail::apply_q4_27(x, level);
+        }
+        else {
+            return x * level;
+        }
+    }
+
+    /// Whether `count` samples at `a` and at `b` are one buffer or do not overlap, by
+    /// address (relational operators on unrelated pointers are unspecified).
+    static bool one_or_apart(const value_type* a, const value_type* b, std::size_t count) noexcept {
+        const auto x     = reinterpret_cast<std::uintptr_t>(a);
+        const auto y     = reinterpret_cast<std::uintptr_t>(b);
+        const auto bytes = count * sizeof(value_type);
+        return x == y || x + bytes <= y || y + bytes <= x;
+    }
+
+    /// Samples a steady level is applied to at a time: a fixed count the compiler
+    /// unrolls, a whole number of every vector width in use.
+    static constexpr std::size_t k_run = 16;
+
+    /// `count` samples times `level`, from one buffer to another that it does not overlap.
+    static void scale(const value_type* CATENAE_RESTRICT from, value_type* CATENAE_RESTRICT to, std::size_t count,
+                      level_type level) noexcept {
+        std::size_t i = 0;
+        for (; i + k_run <= count; i += k_run) {
+            for (std::size_t j = 0; j < k_run; ++j) {
+                to[i + j] = times(from[i + j], level);
             }
+        }
+        for (; i < count; ++i) {
+            to[i] = times(from[i], level);
+        }
+    }
 
-            /// A sample times a level: in fixed point one rounding, half up, and saturation.
-            static constexpr value_type times(value_type x, level_type level) noexcept {
-                if constexpr (k_is_fixed) {
-                    return detail::apply_q4_27(x, level);
-                }
-                else {
-                    return x * level;
-                }
+    /// `count` samples times `level`, where they stand.
+    static void scale_in_place(value_type* CATENAE_RESTRICT samples, std::size_t count, level_type level) noexcept {
+        std::size_t i = 0;
+        for (; i + k_run <= count; i += k_run) {
+            for (std::size_t j = 0; j < k_run; ++j) {
+                samples[i + j] = times(samples[i + j], level);
             }
+        }
+        for (; i < count; ++i) {
+            samples[i] = times(samples[i], level);
+        }
+    }
 
-            /// Whether `count` samples at `a` and at `b` are one buffer or do not overlap, by
-            /// address (relational operators on unrelated pointers are unspecified).
-            static bool one_or_apart(const value_type* a, const value_type* b, std::size_t count) noexcept {
-                const auto x     = reinterpret_cast<std::uintptr_t>(a);
-                const auto y     = reinterpret_cast<std::uintptr_t>(b);
-                const auto bytes = count * sizeof(value_type);
-                return x == y || x + bytes <= y || y + bytes <= x;
-            }
+    level_type    m_level;
+    std::uint32_t m_ramp_frames;
+};
 
-            /// Samples a steady level is applied to at a time: a fixed count the compiler
-            /// unrolls, a whole number of every vector width in use.
-            static constexpr std::size_t k_run = 16;
+template <std::size_t Ch>
+using gain = basic_gain<float, Ch>; ///< in float (D24)
+template <std::size_t Ch>
+using gain_f64 = basic_gain<double, Ch>; ///< in double
+template <std::size_t Ch>
+using gain_q15 = basic_gain<q15, Ch>; ///< in Q15, its level Q4.27
+template <std::size_t Ch>
+using gain_q31 = basic_gain<q31, Ch>; ///< in Q31, its level Q4.27
+template <std::size_t Ch>
+using gain_q4_27 = basic_gain<q4_27, Ch>; ///< in Q4.27, its level Q4.27
 
-            /// `count` samples times `level`, from one buffer to another that it does not overlap.
-            static void scale(const value_type* CATENAE_RESTRICT from, value_type* CATENAE_RESTRICT to,
-                              std::size_t count, level_type level) noexcept {
-                std::size_t i = 0;
-                for (; i + k_run <= count; i += k_run) {
-                    for (std::size_t j = 0; j < k_run; ++j) {
-                        to[i + j] = times(from[i + j], level);
-                    }
-                }
-                for (; i < count; ++i) {
-                    to[i] = times(from[i], level);
-                }
-            }
+template <typename S, std::size_t Ch>
+struct is_stage<basic_gain<S, Ch>> : std::true_type {};
 
-            /// `count` samples times `level`, where they stand.
-            static void scale_in_place(value_type* CATENAE_RESTRICT samples, std::size_t count,
-                                       level_type level) noexcept {
-                std::size_t i = 0;
-                for (; i + k_run <= count; i += k_run) {
-                    for (std::size_t j = 0; j < k_run; ++j) {
-                        samples[i + j] = times(samples[i + j], level);
-                    }
-                }
-                for (; i < count; ++i) {
-                    samples[i] = times(samples[i], level);
-                }
-            }
-
-            level_type    m_level;
-            std::uint32_t m_ramp_frames;
-        };
-
-        template <std::size_t Ch>
-        using gain = basic_gain<float, Ch>; ///< in float (D24)
-        template <std::size_t Ch>
-        using gain_f64 = basic_gain<double, Ch>; ///< in double
-        template <std::size_t Ch>
-        using gain_q15 = basic_gain<q15, Ch>; ///< in Q15, its level Q4.27
-        template <std::size_t Ch>
-        using gain_q31 = basic_gain<q31, Ch>; ///< in Q31, its level Q4.27
-        template <std::size_t Ch>
-        using gain_q4_27 = basic_gain<q4_27, Ch>; ///< in Q4.27, its level Q4.27
-
-        template <typename S, std::size_t Ch>
-        struct is_stage<basic_gain<S, Ch>> : std::true_type {};
-
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_GAIN_H

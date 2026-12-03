@@ -37,7 +37,7 @@ include(cmake/catenae_flags.cmake)
 include(cmake/catenae_warnings.cmake)
 
 # The check level (D27, PLAN.md section 3.4): boundary, the default, or audit, independent of the
-# build type. It is written into catenae/config.h, which catenae/detail/abi.h spells into the
+# build type. It is written into catenae/config.h, which catenae/namespace.h spells into the
 # inline namespace, so code built at one level does not link against the other.
 set(CATENAE_CHECKS boundary CACHE STRING "catenae's check level: boundary or audit")
 set_property(CACHE CATENAE_CHECKS PROPERTY STRINGS boundary audit)

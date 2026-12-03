@@ -35,19 +35,17 @@ namespace catenae_test {
 
 } // namespace catenae_test
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        void check_failed(check code) noexcept {
-            catenae_test::check_trap& t = catenae_test::trap();
-            ++t.failures;
-            t.code = code;
-            if (t.armed) {
-                t.armed = false;
-                std::longjmp(t.resume, 1);
-            }
-            std::abort();
-        }
+void check_failed(check code) noexcept {
+    catenae_test::check_trap& t = catenae_test::trap();
+    ++t.failures;
+    t.code = code;
+    if (t.armed) {
+        t.armed = false;
+        std::longjmp(t.resume, 1);
+    }
+    std::abort();
+}
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE

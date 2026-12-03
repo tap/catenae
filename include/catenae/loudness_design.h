@@ -61,59 +61,57 @@
 #include <type_traits>
 
 #include "catenae/biquad_design.h"
-#include "catenae/detail/abi.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/recursive_tail.h"
 #include "catenae/expected.h"
+#include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            // The compiled designer (src/loudness_design.cpp): design-time arithmetic in double.
+namespace detail {
 
-            /// BS.1770-4's Tables 1 and 2, the shelf then the high-pass, at 48 kHz, as published.
-            std::array<biquad_row<double>, 2> k_weighting_tables() noexcept;
-            /// The K-weighting's two sections at `sample_rate_hz`, normalised, in double; the
-            /// card's statuses, `low` the format's `min_frequency`. Checks the rate, not the
-            /// format: `make()` does that.
-            expected<std::array<biquad_row<double>, 2>, status> k_weighting_sections(double sample_rate_hz,
-                                                                                     double low) noexcept;
-            /// The latency by the card's rule.
-            stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept;
+    // The compiled designer (src/loudness_design.cpp): design-time arithmetic in double.
 
-        } // namespace detail
+    /// BS.1770-4's Tables 1 and 2, the shelf then the high-pass, at 48 kHz, as published.
+    std::array<biquad_row<double>, 2> k_weighting_tables() noexcept;
+    /// The K-weighting's two sections at `sample_rate_hz`, normalised, in double; the
+    /// card's statuses, `low` the format's `min_frequency`. Checks the rate, not the
+    /// format: `make()` does that.
+    expected<std::array<biquad_row<double>, 2>, status> k_weighting_sections(double sample_rate_hz,
+                                                                             double low) noexcept;
+    /// The latency by the card's rule.
+    stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept;
 
-        /// @brief The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
-        template <typename S>
-        class k_weighting_design {
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
-                              || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
-                          "catenae: a K-weighting design is float, double, q15, q31 or Q4.27");
+} // namespace detail
 
-          public:
-            using design_type = biquad_design<S, 2>; ///< what make() returns
+/// @brief The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
+template <typename S>
+class k_weighting_design {
+    static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                      || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                  "catenae: a K-weighting design is float, double, q15, q31 or Q4.27");
 
-            /// The K-weighting at `sample_rate_hz` (the card's statuses). Outside the audio path.
-            static expected<design_type, status> make(double sample_rate_hz) noexcept {
-                const expected<std::array<detail::biquad_row<double>, 2>, status> exact =
-                    detail::k_weighting_sections(sample_rate_hz, min_frequency<S>);
-                if (!exact) {
-                    return unexpected(exact.error());
-                }
-                // Taken once, where the compiler sees it is there: no check is left to reach a handler.
-                const std::array<detail::biquad_row<double>, 2> sections = *exact;
-                return design_type::from_double(
-                    sections,
-                    detail::k_weighting_latency(span<const detail::biquad_row<double>>(sections), sample_rate_hz));
-            }
-        };
+  public:
+    using design_type = biquad_design<S, 2>; ///< what make() returns
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// The K-weighting at `sample_rate_hz` (the card's statuses). Outside the audio path.
+    static expected<design_type, status> make(double sample_rate_hz) noexcept {
+        const expected<std::array<detail::biquad_row<double>, 2>, status> exact =
+            detail::k_weighting_sections(sample_rate_hz, min_frequency<S>);
+        if (!exact) {
+            return unexpected(exact.error());
+        }
+        // Taken once, where the compiler sees it is there: no check is left to reach a handler.
+        const std::array<detail::biquad_row<double>, 2> sections = *exact;
+        return design_type::from_double(
+            sections, detail::k_weighting_latency(span<const detail::biquad_row<double>>(sections), sample_rate_hz));
+    }
+};
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_LOUDNESS_DESIGN_H

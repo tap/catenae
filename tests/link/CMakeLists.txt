@@ -93,7 +93,7 @@ endforeach()
 
 # Across the FFT choices: the core-calling probe links only against a core with the same ones.
 catenae_link_case(calls_core fftnone fftnone "")
-# The boundary core's tag names this build's back ends (detail/abi.h).
+# The boundary core's tag names this build's back ends (catenae/namespace.h).
 set(_tag "boundary_${CATENAE_FFT_F32}_${CATENAE_FFT_F64}_${CATENAE_FFT_Q15}_${CATENAE_FFT_Q31}")
 catenae_link_case(calls_core boundary fftnone "catenae::${_tag}::version|version@${_tag}@catenae")
 catenae_link_case(calls_core fftnone boundary "catenae::boundary_none_none_none_none::version|version@boundary_none_none_none_none@catenae")

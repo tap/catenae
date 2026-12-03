@@ -16,47 +16,46 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// False, for a static_assert that fires only when its template is instantiated.
-            template <typename... Ts>
-            inline constexpr bool k_never = false;
+namespace detail {
 
-            /// Whether an integer is below zero, with no comparison an unsigned type makes trivially.
-            template <typename I>
-            constexpr bool is_negative(I value) noexcept {
-                if constexpr (std::is_signed<I>::value) {
-                    return value < I{};
-                }
-                else {
-                    static_cast<void>(value);
-                    return false;
-                }
-            }
+    /// False, for a static_assert that fires only when its template is instantiated.
+    template <typename... Ts>
+    inline constexpr bool k_never = false;
 
-            /// `from` as a `To`; the value must be one `To` holds (checked at the audit level).
-            template <typename To, typename From>
-            constexpr To narrow(From from) noexcept {
-                static_assert(std::is_integral<To>::value && std::is_integral<From>::value,
-                              "catenae: narrow converts between integer types");
-                if constexpr (std::is_same<To, From>::value) {
-                    return from;
-                }
-                else {
-                    const auto to = static_cast<To>(from);
-                    // Same value, and same sign: the round trip and the comparison with zero.
-                    check_audit(static_cast<From>(to) == from && is_negative(to) == is_negative(from),
-                                check::invariant);
-                    return to;
-                }
-            }
+    /// Whether an integer is below zero, with no comparison an unsigned type makes trivially.
+    template <typename I>
+    constexpr bool is_negative(I value) noexcept {
+        if constexpr (std::is_signed<I>::value) {
+            return value < I{};
+        }
+        else {
+            static_cast<void>(value);
+            return false;
+        }
+    }
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// `from` as a `To`; the value must be one `To` holds (checked at the audit level).
+    template <typename To, typename From>
+    constexpr To narrow(From from) noexcept {
+        static_assert(std::is_integral<To>::value && std::is_integral<From>::value,
+                      "catenae: narrow converts between integer types");
+        if constexpr (std::is_same<To, From>::value) {
+            return from;
+        }
+        else {
+            const auto to = static_cast<To>(from);
+            // Same value, and same sign: the round trip and the comparison with zero.
+            check_audit(static_cast<From>(to) == from && is_negative(to) == is_negative(from), check::invariant);
+            return to;
+        }
+    }
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_CONVERT_H

@@ -20,8 +20,8 @@
 #include "catenae/async.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
-#include "catenae/detail/abi.h"
 #include "catenae/expected.h"
+#include "catenae/namespace.h"
 #include "catenae_c.h"
 #include "strip.h"
 
@@ -157,7 +157,7 @@ namespace {
     TEST(capi, TheBuildNamesItsVersionLevelAndBackEnds) {
         const std::string build = catenae_c_build();
         EXPECT_EQ(build.rfind("catenae ", 0), 0u) << build;
-        EXPECT_NE(build.find(CATENAE_C_TEST_STRINGIFY(CATENAE_ABI)), std::string::npos) << build;
+        EXPECT_NE(build.find(CATENAE_C_TEST_STRINGIFY(CATENAE_CONFIGURATION)), std::string::npos) << build;
         EXPECT_NE(build.find(CATENAE_FLUSH_TO_ZERO ? " ftz=1" : " ftz=0"), std::string::npos) << build;
     }
 

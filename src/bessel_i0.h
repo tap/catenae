@@ -9,30 +9,30 @@
 #ifndef CATENAE_SRC_BESSEL_I0_H
 #define CATENAE_SRC_BESSEL_I0_H
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// I0(x) by its power series.
-            inline double bessel_i0(double x) noexcept {
-                const double half_x = 0.5 * x;
-                double       term   = 1.0;
-                double       sum    = 1.0;
-                for (int k = 1; k < 1000; ++k) {
-                    const double r = half_x / static_cast<double>(k);
-                    term *= r * r;
-                    sum += term;
-                    if (term < 1e-21 * sum) {
-                        break;
-                    }
-                }
-                return sum;
+namespace detail {
+
+    /// I0(x) by its power series.
+    inline double bessel_i0(double x) noexcept {
+        const double half_x = 0.5 * x;
+        double       term   = 1.0;
+        double       sum    = 1.0;
+        for (int k = 1; k < 1000; ++k) {
+            const double r = half_x / static_cast<double>(k);
+            term *= r * r;
+            sum += term;
+            if (term < 1e-21 * sum) {
+                break;
             }
+        }
+        return sum;
+    }
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_SRC_BESSEL_I0_H

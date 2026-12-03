@@ -61,135 +61,132 @@
 
 #include "catenae/biquad_design.h"
 #include "catenae/compiler.h"
-#include "catenae/detail/abi.h"
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/iir_fixed.h"
+#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief A cascade of `Sections` biquads over a `port<S, Ch>`, from a design.
-        template <typename S, std::size_t Ch, std::size_t Sections = 1>
-        class basic_biquad {
-            static_assert(Ch >= 1, "catenae: a biquad has at least one channel");
+/// @brief A cascade of `Sections` biquads over a `port<S, Ch>`, from a design.
+template <typename S, std::size_t Ch, std::size_t Sections = 1>
+class basic_biquad {
+    static_assert(Ch >= 1, "catenae: a biquad has at least one channel");
 
-          public:
-            using input_port  = port<S, Ch>;                ///< what it reads
-            using output_port = port<S, Ch>;                ///< what it writes
-            using design_type = biquad_design<S, Sections>; ///< what it runs
+  public:
+    using input_port  = port<S, Ch>;                ///< what it reads
+    using output_port = port<S, Ch>;                ///< what it writes
+    using design_type = biquad_design<S, Sections>; ///< what it runs
 
-          private:
-            using value_type                         = storage_t<S>;
-            static constexpr bool k_fixed            = format_traits<S>::is_fixed_point;
-            using history_type                       = typename detail::biquad_history<S>::type;
-            static constexpr std::size_t k_histories = k_fixed ? detail::k_fixed_joints<Sections> : 2 * Sections;
+  private:
+    using value_type                         = storage_t<S>;
+    static constexpr bool k_fixed            = format_traits<S>::is_fixed_point;
+    using history_type                       = typename detail::biquad_history<S>::type;
+    static constexpr std::size_t k_histories = k_fixed ? detail::k_fixed_joints<Sections> : 2 * Sections;
 
-          public:
-            static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-            static constexpr std::size_t input_group = 1;       ///< frame by frame
-            static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-            static constexpr ratio       max_lead{0, 1};        ///< never ahead
-            static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-            static constexpr bool        is_in_place       = true;
-            static constexpr bool        has_exact_latency = false; ///< a recursion delays each frequency its own way
-            static constexpr bool        rests_at_zero     = true;  ///< an empty history
+  public:
+    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
+    static constexpr std::size_t input_group = 1;       ///< frame by frame
+    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
+    static constexpr ratio       max_lead{0, 1};        ///< never ahead
+    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
+    static constexpr bool        is_in_place       = true;
+    static constexpr bool        has_exact_latency = false; ///< a recursion delays each frequency its own way
+    static constexpr bool        rests_at_zero     = true;  ///< an empty history
 
-            /// Every channel's history, channel after channel: in floating point z1 then z2 of each
-            /// section; in fixed point the joints 0 to Sections, then their previous values.
-            struct state {
-                std::array<history_type, Ch * k_histories> z; ///< the histories
-            };
-            using workspace = no_workspace; ///< nothing
+    /// Every channel's history, channel after channel: in floating point z1 then z2 of each
+    /// section; in fixed point the joints 0 to Sections, then their previous values.
+    struct state {
+        std::array<history_type, Ch * k_histories> z; ///< the histories
+    };
+    using workspace = no_workspace; ///< nothing
 
-            /// A cascade running `design`.
-            explicit constexpr basic_biquad(const design_type& design) noexcept
-                : m_design(design) {}
+    /// A cascade running `design`.
+    explicit constexpr basic_biquad(const design_type& design) noexcept
+        : m_design(design) {}
 
-            /// The design it runs.
-            constexpr const design_type& design() const noexcept { return m_design; }
-            /// A new design, applied from the next run() to the state as it stands. Between calls
-            /// only; it cannot fail.
-            constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    /// The design it runs.
+    constexpr const design_type& design() const noexcept { return m_design; }
+    /// A new design, applied from the next run() to the state as it stands. Between calls
+    /// only; it cannot fail.
+    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
 
-            /// Every frame through the sections.
-            std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                if constexpr (detail::k_audit_level) {
-                    detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-                    if constexpr (!k_fixed) {
-                        detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
-                    }
-                }
-                const std::size_t frames = in.size() / Ch;
-                if constexpr (k_fixed) {
-                    detail::biquad_fixed_block<value_type, Sections, Ch>(m_design.table(), m_design.gain_shift(),
-                                                                         st.z.data(), in.data(), frames, out.data());
-                }
-                else {
-                    detail::biquad_cascade_block<value_type, Sections, Ch>(m_design.table(), st.z.data(), in.data(),
-                                                                           frames, out.data());
-                }
-                return frames;
+    /// Every frame through the sections.
+    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+        if constexpr (detail::k_audit_level) {
+            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+            if constexpr (!k_fixed) {
+                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
             }
+        }
+        const std::size_t frames = in.size() / Ch;
+        if constexpr (k_fixed) {
+            detail::biquad_fixed_block<value_type, Sections, Ch>(m_design.table(), m_design.gain_shift(), st.z.data(),
+                                                                 in.data(), frames, out.data());
+        }
+        else {
+            detail::biquad_cascade_block<value_type, Sections, Ch>(m_design.table(), st.z.data(), in.data(), frames,
+                                                                   out.data());
+        }
+        return frames;
+    }
 
-            /// n frames in, n out.
-            static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-            /// k frames out need k in.
-            static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-            /// n, from any state.
-            static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-            /// The design's `{nominal, deviation}`.
-            stage_latency latency() const noexcept { return m_design.latency(); }
-            /// The design's exact tail.
-            std::size_t tail_frames() const noexcept { return m_design.tail_frames(); }
-            /// The design's practical tail.
-            std::size_t practical_tail_frames() const noexcept { return m_design.practical_tail_frames(); }
-            /// The design's residue bound.
-            float flush_residue() const noexcept { return m_design.flush_residue(); }
+    /// n frames in, n out.
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
+    /// k frames out need k in.
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
+    /// n, from any state.
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
+    /// The design's `{nominal, deviation}`.
+    stage_latency latency() const noexcept { return m_design.latency(); }
+    /// The design's exact tail.
+    std::size_t tail_frames() const noexcept { return m_design.tail_frames(); }
+    /// The design's practical tail.
+    std::size_t practical_tail_frames() const noexcept { return m_design.practical_tail_frames(); }
+    /// The design's residue bound.
+    float flush_residue() const noexcept { return m_design.flush_residue(); }
 
-          private:
-            design_type m_design;
-        };
+  private:
+    design_type m_design;
+};
 
-        namespace detail {
-            /// The sections of an even-order Butterworth.
-            template <std::size_t Order>
-            struct butterworth_sections_of {
-                static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0,
-                              "catenae: a Butterworth is of even order 2 to 16");
-                static constexpr std::size_t k_value = Order / 2;
-            };
-        } // namespace detail
+namespace detail {
+    /// The sections of an even-order Butterworth.
+    template <std::size_t Order>
+    struct butterworth_sections_of {
+        static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
+        static constexpr std::size_t k_value = Order / 2;
+    };
+} // namespace detail
 
-        template <std::size_t Ch, std::size_t Sections = 1>
-        using biquad = basic_biquad<float, Ch, Sections>; ///< in float (D24)
-        template <std::size_t Ch, std::size_t Sections = 1>
-        using biquad_f64 = basic_biquad<double, Ch, Sections>; ///< in double
-        template <std::size_t Ch, std::size_t Sections = 1>
-        using biquad_q15 = basic_biquad<q15, Ch, Sections>; ///< in Q15: Q2.29 joints
-        template <std::size_t Ch, std::size_t Sections = 1>
-        using biquad_q31 = basic_biquad<q31, Ch, Sections>; ///< in Q31: Q2.60 joints
-        template <std::size_t Ch, std::size_t Sections = 1>
-        using biquad_q4_27 = basic_biquad<q4_27, Ch, Sections>; ///< in Q4.27: q31's integers
+template <std::size_t Ch, std::size_t Sections = 1>
+using biquad = basic_biquad<float, Ch, Sections>; ///< in float (D24)
+template <std::size_t Ch, std::size_t Sections = 1>
+using biquad_f64 = basic_biquad<double, Ch, Sections>; ///< in double
+template <std::size_t Ch, std::size_t Sections = 1>
+using biquad_q15 = basic_biquad<q15, Ch, Sections>; ///< in Q15: Q2.29 joints
+template <std::size_t Ch, std::size_t Sections = 1>
+using biquad_q31 = basic_biquad<q31, Ch, Sections>; ///< in Q31: Q2.60 joints
+template <std::size_t Ch, std::size_t Sections = 1>
+using biquad_q4_27 = basic_biquad<q4_27, Ch, Sections>; ///< in Q4.27: q31's integers
 
-        template <typename S, std::size_t Ch, std::size_t Order>
-        using basic_butterworth = basic_biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value>; ///< of order N
-        template <std::size_t Ch, std::size_t Order>
-        using butterworth = basic_butterworth<float, Ch, Order>; ///< in float (D24)
-        template <std::size_t Ch, std::size_t Order>
-        using butterworth_f64 = basic_butterworth<double, Ch, Order>; ///< in double
-        template <std::size_t Ch, std::size_t Order>
-        using butterworth_q15 = basic_butterworth<q15, Ch, Order>; ///< in Q15
-        template <std::size_t Ch, std::size_t Order>
-        using butterworth_q31 = basic_butterworth<q31, Ch, Order>; ///< in Q31
-        template <std::size_t Ch, std::size_t Order>
-        using butterworth_q4_27 = basic_butterworth<q4_27, Ch, Order>; ///< in Q4.27
+template <typename S, std::size_t Ch, std::size_t Order>
+using basic_butterworth = basic_biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value>; ///< of order N
+template <std::size_t Ch, std::size_t Order>
+using butterworth = basic_butterworth<float, Ch, Order>; ///< in float (D24)
+template <std::size_t Ch, std::size_t Order>
+using butterworth_f64 = basic_butterworth<double, Ch, Order>; ///< in double
+template <std::size_t Ch, std::size_t Order>
+using butterworth_q15 = basic_butterworth<q15, Ch, Order>; ///< in Q15
+template <std::size_t Ch, std::size_t Order>
+using butterworth_q31 = basic_butterworth<q31, Ch, Order>; ///< in Q31
+template <std::size_t Ch, std::size_t Order>
+using butterworth_q4_27 = basic_butterworth<q4_27, Ch, Order>; ///< in Q4.27
 
-        template <typename S, std::size_t Ch, std::size_t Sections>
-        struct is_stage<basic_biquad<S, Ch, Sections>> : std::true_type {};
+template <typename S, std::size_t Ch, std::size_t Sections>
+struct is_stage<basic_biquad<S, Ch, Sections>> : std::true_type {};
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_BIQUAD_H

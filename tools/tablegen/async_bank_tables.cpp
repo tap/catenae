@@ -70,18 +70,18 @@ namespace {
             return {};
         }
         char head[160];
-        std::snprintf(head, sizeof head, "            const %s k_async_%s_%s[%zu * %zu] = {\n", type_name(coeff{}),
-                      name, suffix, rows, Taps);
+        std::snprintf(head, sizeof head, "    const %s k_async_%s_%s[%zu * %zu] = {\n", type_name(coeff{}), name,
+                      suffix, rows, Taps);
         std::string s = head;
         for (std::size_t i = 0; i < values.size(); i += 8) {
-            std::string line = "                ";
+            std::string line = "        ";
             for (std::size_t j = i; j < i + 8 && j < values.size(); ++j) {
                 line += literal(values[j]);
                 line += j + 1 < values.size() ? (j + 1 < i + 8 ? ", " : ",") : "";
             }
             s += line + "\n";
         }
-        s += "            };\n";
+        s += "    };\n";
         return s;
     }
 
@@ -102,18 +102,18 @@ namespace {
 
 #include "catenae/async_bank.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            // clang-format off
+namespace detail {
+
+    // clang-format off
 )";
 
-    const char* const k_tail = R"(            // clang-format on
+    const char* const k_tail = R"(    // clang-format on
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 )";
 
     template <catenae::async_bank_id Id>

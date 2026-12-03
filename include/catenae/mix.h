@@ -45,221 +45,216 @@
 #ifndef CATENAE_MIX_H
 #define CATENAE_MIX_H
 
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
+#include "catenae/namespace.h"
 #include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 #include "catenae/table_view.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        namespace detail {
-            /// A mix's coefficient: the sample's own type when it floats, its FIR datapath's in
-            /// fixed point (Q1.14 in an int16 for q15, Q1.30 in an int32 for q31 and Q4.27).
-            template <typename S>
-            using mix_coefficient_t = typename sample_traits<storage_t<S>>::coeff;
-            /// A ramp's step: the coefficient's type, or 64 bits in fixed point.
-            template <typename S>
-            using mix_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
+namespace detail {
+    /// A mix's coefficient: the sample's own type when it floats, its FIR datapath's in
+    /// fixed point (Q1.14 in an int16 for q15, Q1.30 in an int32 for q31 and Q4.27).
+    template <typename S>
+    using mix_coefficient_t = typename sample_traits<storage_t<S>>::coeff;
+    /// A ramp's step: the coefficient's type, or 64 bits in fixed point.
+    template <typename S>
+    using mix_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
 
-            /// Whether a mix of these sizes holds its matrix by value: its configuration, the
-            /// matrix and the ramp's length, within the 512 bytes a stage may be (D54).
-            template <typename S, std::size_t In, std::size_t Out>
-            struct mix_by_value {
-                struct probe {
-                    std::array<mix_coefficient_t<S>, Out * In> matrix;
-                    std::uint32_t                              ramp;
-                };
-                static constexpr bool k_value = sizeof(probe) <= max_configuration_bytes;
-            };
-        } // namespace detail
+    /// Whether a mix of these sizes holds its matrix by value: its configuration, the
+    /// matrix and the ramp's length, within the 512 bytes a stage may be (D54).
+    template <typename S, std::size_t In, std::size_t Out>
+    struct mix_by_value {
+        struct probe {
+            std::array<mix_coefficient_t<S>, Out * In> matrix;
+            std::uint32_t                              ramp;
+        };
+        static constexpr bool k_value = sizeof(probe) <= max_configuration_bytes;
+    };
+} // namespace detail
 
-        /// @brief `Out` weighted sums of a `port<S, In>`'s channels, ramped when they change.
-        template <typename S, std::size_t In, std::size_t Out>
-        class basic_mix {
-            static_assert(In >= 1 && Out >= 1, "catenae: a mix has at least one input and one output");
+/// @brief `Out` weighted sums of a `port<S, In>`'s channels, ramped when they change.
+template <typename S, std::size_t In, std::size_t Out>
+class basic_mix {
+    static_assert(In >= 1 && Out >= 1, "catenae: a mix has at least one input and one output");
 
-          public:
-            using input_port       = port<S, In>;                            ///< what it reads
-            using output_port      = port<S, Out>;                           ///< what it writes
-            using coefficient_type = detail::mix_coefficient_t<S>;           ///< one weight
-            using matrix_type      = std::array<coefficient_type, Out * In>; ///< row o, then column i
-            /// True when the matrix is held by value, false when by view (CAT-MIX-003).
-            static constexpr bool holds_by_value = detail::mix_by_value<S, In, Out>::k_value;
-            /// What the configuration holds: the matrix, or a view of the caller's.
-            using matrix_holder =
-                std::conditional_t<holds_by_value, matrix_type, table_view<coefficient_type, Out * In>>;
+  public:
+    using input_port       = port<S, In>;                            ///< what it reads
+    using output_port      = port<S, Out>;                           ///< what it writes
+    using coefficient_type = detail::mix_coefficient_t<S>;           ///< one weight
+    using matrix_type      = std::array<coefficient_type, Out * In>; ///< row o, then column i
+    /// True when the matrix is held by value, false when by view (CAT-MIX-003).
+    static constexpr bool holds_by_value = detail::mix_by_value<S, In, Out>::k_value;
+    /// What the configuration holds: the matrix, or a view of the caller's.
+    using matrix_holder = std::conditional_t<holds_by_value, matrix_type, table_view<coefficient_type, Out * In>>;
 
-          private:
-            using value_type                 = storage_t<S>;
-            using traits                     = sample_traits<value_type>;
-            using step_type                  = detail::mix_step_t<S>;
-            using steps_type                 = std::array<step_type, Out * In>;
-            static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
+  private:
+    using value_type                 = storage_t<S>;
+    using traits                     = sample_traits<value_type>;
+    using step_type                  = detail::mix_step_t<S>;
+    using steps_type                 = std::array<step_type, Out * In>;
+    static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
-          public:
-            static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-            static constexpr std::size_t input_group = 1;       ///< frame by frame
-            static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-            static constexpr ratio       max_lead{0, 1};        ///< never ahead
-            static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-            static constexpr bool        is_in_place       = false;
-            static constexpr bool        has_exact_latency = true;
-            static constexpr ratio       exact_latency{0, 1};
+  public:
+    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
+    static constexpr std::size_t input_group = 1;       ///< frame by frame
+    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
+    static constexpr ratio       max_lead{0, 1};        ///< never ahead
+    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
+    static constexpr bool        is_in_place       = false;
+    static constexpr bool        has_exact_latency = true;
+    static constexpr ratio       exact_latency{0, 1};
 
-            /// Where the ramp has got to.
-            struct state {
-                matrix_type   current;   ///< the matrix applied to the last frame
-                matrix_type   goal;      ///< the matrix being ramped to
-                steps_type    step;      ///< per frame, while a ramp runs
-                std::uint32_t remaining; ///< frames of ramp left
-            };
-            using workspace = no_workspace; ///< nothing
+    /// Where the ramp has got to.
+    struct state {
+        matrix_type   current;   ///< the matrix applied to the last frame
+        matrix_type   goal;      ///< the matrix being ramped to
+        steps_type    step;      ///< per frame, while a ramp runs
+        std::uint32_t remaining; ///< frames of ramp left
+    };
+    using workspace = no_workspace; ///< nothing
 
-            /// A mix through `matrix`, which ramps over `ramp_frames` frames when it is changed.
-            constexpr basic_mix(matrix_holder matrix, std::uint32_t ramp_frames) noexcept
-                : m_matrix(matrix)
-                , m_ramp_frames(ramp_frames) {}
+    /// A mix through `matrix`, which ramps over `ramp_frames` frames when it is changed.
+    constexpr basic_mix(matrix_holder matrix, std::uint32_t ramp_frames) noexcept
+        : m_matrix(matrix)
+        , m_ramp_frames(ramp_frames) {}
 
-            /// The configured matrix's coefficient for output `o` from input `i`.
-            constexpr coefficient_type at(std::size_t o, std::size_t i) const noexcept { return m_matrix[o * In + i]; }
-            /// A new matrix, ramped to from the next run(). Between calls only.
-            constexpr void set_matrix(matrix_holder matrix) noexcept { m_matrix = matrix; }
-            /// The ramp's length in frames.
-            constexpr std::uint32_t ramp_frames() const noexcept { return m_ramp_frames; }
+    /// The configured matrix's coefficient for output `o` from input `i`.
+    constexpr coefficient_type at(std::size_t o, std::size_t i) const noexcept { return m_matrix[o * In + i]; }
+    /// A new matrix, ramped to from the next run(). Between calls only.
+    constexpr void set_matrix(matrix_holder matrix) noexcept { m_matrix = matrix; }
+    /// The ramp's length in frames.
+    constexpr std::uint32_t ramp_frames() const noexcept { return m_ramp_frames; }
 
-            /// At the configured matrix, with no ramp running.
-            void reset(state& st) const noexcept {
-                for (std::size_t k = 0; k < Out * In; ++k) {
-                    st.current[k] = m_matrix[k];
-                    st.goal[k]    = m_matrix[k];
-                    st.step[k]    = step_type{};
-                }
+    /// At the configured matrix, with no ramp running.
+    void reset(state& st) const noexcept {
+        for (std::size_t k = 0; k < Out * In; ++k) {
+            st.current[k] = m_matrix[k];
+            st.goal[k]    = m_matrix[k];
+            st.step[k]    = step_type{};
+        }
+        st.remaining = 0;
+    }
+
+    /// Every frame's outputs, each the weighted sum of its inputs, ramping when the
+    /// matrix has changed.
+    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+        if (!same_as_goal(st)) {
+            for (std::size_t k = 0; k < Out * In; ++k) {
+                st.goal[k] = m_matrix[k];
+            }
+            if (m_ramp_frames == 0) {
+                st.current   = st.goal;
                 st.remaining = 0;
             }
-
-            /// Every frame's outputs, each the weighted sum of its inputs, ramping when the
-            /// matrix has changed.
-            std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                if (!same_as_goal(st)) {
-                    for (std::size_t k = 0; k < Out * In; ++k) {
-                        st.goal[k] = m_matrix[k];
-                    }
-                    if (m_ramp_frames == 0) {
-                        st.current   = st.goal;
-                        st.remaining = 0;
-                    }
-                    else {
-                        for (std::size_t k = 0; k < Out * In; ++k) {
-                            st.step[k] = ramp_step(st.goal[k], st.current[k], m_ramp_frames);
-                        }
-                        st.remaining = m_ramp_frames;
-                    }
+            else {
+                for (std::size_t k = 0; k < Out * In; ++k) {
+                    st.step[k] = ramp_step(st.goal[k], st.current[k], m_ramp_frames);
                 }
-                const std::size_t frames = in.size() / In;
-                for (std::size_t frame = 0; frame < frames; ++frame) {
-                    if (st.remaining > 0) {
-                        --st.remaining;
-                        for (std::size_t k = 0; k < Out * In; ++k) {
-                            st.current[k] = ramp_level(st.goal[k], st.step[k], st.remaining);
-                        }
-                    }
-                    for (std::size_t o = 0; o < Out; ++o) {
-                        out[frame * Out + o] = row_sum(st.current.data() + o * In, in.data() + frame * In);
-                    }
-                }
-                return frames;
+                st.remaining = m_ramp_frames;
             }
-
-            /// n frames in, n out.
-            static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-            /// k frames out need k in.
-            static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-            /// n, from any state.
-            static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-            /// None.
-            stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-            /// None.
-            std::size_t tail_frames() const noexcept { return 0; }
-            /// None.
-            std::size_t practical_tail_frames() const noexcept { return 0; }
-            /// None.
-            float flush_residue() const noexcept { return 0.0f; }
-
-          private:
-            /// A coefficient's ramp step from `start` to `goal` over `frames`: in fixed point in
-            /// 64 bits, truncated toward zero.
-            static constexpr step_type ramp_step(coefficient_type goal, coefficient_type start,
-                                                 std::uint32_t frames) noexcept {
-                if constexpr (k_is_fixed) {
-                    return (static_cast<std::int64_t>(goal) - start) / static_cast<std::int64_t>(frames);
-                }
-                else {
-                    return (goal - start) / static_cast<coefficient_type>(frames);
+        }
+        const std::size_t frames = in.size() / In;
+        for (std::size_t frame = 0; frame < frames; ++frame) {
+            if (st.remaining > 0) {
+                --st.remaining;
+                for (std::size_t k = 0; k < Out * In; ++k) {
+                    st.current[k] = ramp_level(st.goal[k], st.step[k], st.remaining);
                 }
             }
-
-            /// A coefficient with `left` frames of ramp to go: the goal less that many steps.
-            static constexpr coefficient_type ramp_level(coefficient_type goal, step_type step,
-                                                         std::uint32_t left) noexcept {
-                if constexpr (k_is_fixed) {
-                    // Between the start and the goal, so inside the coefficient's type.
-                    return detail::narrow<coefficient_type>(static_cast<std::int64_t>(goal)
-                                                            - step * static_cast<std::int64_t>(left));
-                }
-                else {
-                    return goal - step * static_cast<coefficient_type>(left);
-                }
+            for (std::size_t o = 0; o < Out; ++o) {
+                out[frame * Out + o] = row_sum(st.current.data() + o * In, in.data() + frame * In);
             }
+        }
+        return frames;
+    }
 
-            /// One output: its row's weighted sum of a frame, i ascending; in fixed point the FIR
-            /// datapath's, rounded once.
-            static value_type row_sum(const coefficient_type* row, const value_type* frame) noexcept {
-                if constexpr (k_is_fixed) {
-                    typename traits::accum acc{};
-                    for (std::size_t i = 0; i < In; ++i) {
-                        acc = traits::mac(acc, frame[i], row[i]);
-                    }
-                    return traits::finalize(acc);
-                }
-                else {
-                    value_type sum{};
-                    for (std::size_t i = 0; i < In; ++i) {
-                        sum += row[i] * frame[i];
-                    }
-                    return sum;
-                }
+    /// n frames in, n out.
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
+    /// k frames out need k in.
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
+    /// n, from any state.
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
+    /// None.
+    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
+    /// None.
+    std::size_t tail_frames() const noexcept { return 0; }
+    /// None.
+    std::size_t practical_tail_frames() const noexcept { return 0; }
+    /// None.
+    float flush_residue() const noexcept { return 0.0f; }
+
+  private:
+    /// A coefficient's ramp step from `start` to `goal` over `frames`: in fixed point in
+    /// 64 bits, truncated toward zero.
+    static constexpr step_type ramp_step(coefficient_type goal, coefficient_type start, std::uint32_t frames) noexcept {
+        if constexpr (k_is_fixed) {
+            return (static_cast<std::int64_t>(goal) - start) / static_cast<std::int64_t>(frames);
+        }
+        else {
+            return (goal - start) / static_cast<coefficient_type>(frames);
+        }
+    }
+
+    /// A coefficient with `left` frames of ramp to go: the goal less that many steps.
+    static constexpr coefficient_type ramp_level(coefficient_type goal, step_type step, std::uint32_t left) noexcept {
+        if constexpr (k_is_fixed) {
+            // Between the start and the goal, so inside the coefficient's type.
+            return detail::narrow<coefficient_type>(static_cast<std::int64_t>(goal)
+                                                    - step * static_cast<std::int64_t>(left));
+        }
+        else {
+            return goal - step * static_cast<coefficient_type>(left);
+        }
+    }
+
+    /// One output: its row's weighted sum of a frame, i ascending; in fixed point the FIR
+    /// datapath's, rounded once.
+    static value_type row_sum(const coefficient_type* row, const value_type* frame) noexcept {
+        if constexpr (k_is_fixed) {
+            typename traits::accum acc{};
+            for (std::size_t i = 0; i < In; ++i) {
+                acc = traits::mac(acc, frame[i], row[i]);
             }
-
-            /// Whether the state's goal is the configured matrix, bit for bit: a held matrix or
-            /// the caller's, read in place.
-            bool same_as_goal(const state& st) const noexcept {
-                return std::memcmp(st.goal.data(), m_matrix.data(), sizeof(matrix_type)) == 0;
+            return traits::finalize(acc);
+        }
+        else {
+            value_type sum{};
+            for (std::size_t i = 0; i < In; ++i) {
+                sum += row[i] * frame[i];
             }
+            return sum;
+        }
+    }
 
-            matrix_holder m_matrix;
-            std::uint32_t m_ramp_frames;
-        };
+    /// Whether the state's goal is the configured matrix, bit for bit: a held matrix or
+    /// the caller's, read in place.
+    bool same_as_goal(const state& st) const noexcept {
+        return std::memcmp(st.goal.data(), m_matrix.data(), sizeof(matrix_type)) == 0;
+    }
 
-        template <std::size_t In, std::size_t Out>
-        using mix = basic_mix<float, In, Out>; ///< in float (D24)
-        template <std::size_t In, std::size_t Out>
-        using mix_f64 = basic_mix<double, In, Out>; ///< in double
-        template <std::size_t In, std::size_t Out>
-        using mix_q15 = basic_mix<q15, In, Out>; ///< in Q15, Q1.14 coefficients
-        template <std::size_t In, std::size_t Out>
-        using mix_q31 = basic_mix<q31, In, Out>; ///< in Q31, Q1.30 coefficients
-        template <std::size_t In, std::size_t Out>
-        using mix_q4_27 = basic_mix<q4_27, In, Out>; ///< in Q4.27, Q1.30 coefficients
+    matrix_holder m_matrix;
+    std::uint32_t m_ramp_frames;
+};
 
-        template <typename S, std::size_t In, std::size_t Out>
-        struct is_stage<basic_mix<S, In, Out>> : std::true_type {};
-        /// A mix whose matrix is too large to hold by value views the caller's.
-        template <typename S, std::size_t In, std::size_t Out>
-        struct holds_view<basic_mix<S, In, Out>> : std::bool_constant<!basic_mix<S, In, Out>::holds_by_value> {};
+template <std::size_t In, std::size_t Out>
+using mix = basic_mix<float, In, Out>; ///< in float (D24)
+template <std::size_t In, std::size_t Out>
+using mix_f64 = basic_mix<double, In, Out>; ///< in double
+template <std::size_t In, std::size_t Out>
+using mix_q15 = basic_mix<q15, In, Out>; ///< in Q15, Q1.14 coefficients
+template <std::size_t In, std::size_t Out>
+using mix_q31 = basic_mix<q31, In, Out>; ///< in Q31, Q1.30 coefficients
+template <std::size_t In, std::size_t Out>
+using mix_q4_27 = basic_mix<q4_27, In, Out>; ///< in Q4.27, Q1.30 coefficients
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+template <typename S, std::size_t In, std::size_t Out>
+struct is_stage<basic_mix<S, In, Out>> : std::true_type {};
+/// A mix whose matrix is too large to hold by value views the caller's.
+template <typename S, std::size_t In, std::size_t Out>
+struct holds_view<basic_mix<S, In, Out>> : std::bool_constant<!basic_mix<S, In, Out>::holds_by_value> {};
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_MIX_H

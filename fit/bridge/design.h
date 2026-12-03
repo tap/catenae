@@ -232,12 +232,12 @@ namespace catenae_fit::bridge {
 
 } // namespace catenae_fit::bridge
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        /// A design views the caller's table (CF finding F8, made): a mailbox refuses it.
-        template <typename S, std::size_t Taps>
-        struct holds_view<catenae_fit::bridge::design<S, Taps>> : std::true_type {};
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_BEGIN_NAMESPACE
+
+/// A design views the caller's table (CF finding F8, made): a mailbox refuses it.
+template <typename S, std::size_t Taps>
+struct holds_view<catenae_fit::bridge::design<S, Taps>> : std::true_type {};
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_FIT_BRIDGE_DESIGN_H

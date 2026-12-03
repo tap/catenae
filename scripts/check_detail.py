@@ -11,8 +11,8 @@ pages, this fails on
 
   - an #include of a header under catenae/detail/,
   - a name in catenae::detail,
-  - the build's inline namespace, CATENAE_ABI, opened or named: a trait is specialised in
-    plain `namespace catenae`.
+  - the macros the library opens its namespace with (catenae/namespace.h): a trait is
+    specialised in plain `namespace catenae`.
 
 A comment may name a detail header (a probe says what it measures), and so may the guide's
 prose. The battery and the tools are not read here: a test may reach an internal to pin it, and
@@ -31,7 +31,8 @@ GUIDE = "guide/src"
 RULES = (
     (re.compile(r'#\s*include\s*[<"]catenae/detail/'), "includes a header under catenae/detail/"),
     (re.compile(r"\bcatenae\s*::\s*detail\b"), "names catenae::detail"),
-    (re.compile(r"\bCATENAE_ABI\b"), "names the build's inline namespace, CATENAE_ABI"),
+    (re.compile(r"\bCATENAE_(?:BEGIN|END)(?:_[A-Z]+)?_NAMESPACE\b"),
+     "opens catenae's namespace with the library's macros"),
 )
 
 

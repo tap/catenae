@@ -5,23 +5,23 @@
 
 #include <cmath>
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            float amplitude_db(float ratio) noexcept {
-                return 20.0f * std::log10(ratio);
-            }
-            double amplitude_db(double ratio) noexcept {
-                return 20.0 * std::log10(ratio);
-            }
-            float power_db(float ratio) noexcept {
-                return 10.0f * std::log10(ratio);
-            }
-            double power_db(double ratio) noexcept {
-                return 10.0 * std::log10(ratio);
-            }
+namespace detail {
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    float amplitude_db(float ratio) noexcept {
+        return 20.0f * std::log10(ratio);
+    }
+    double amplitude_db(double ratio) noexcept {
+        return 20.0 * std::log10(ratio);
+    }
+    float power_db(float ratio) noexcept {
+        return 10.0f * std::log10(ratio);
+    }
+    double power_db(double ratio) noexcept {
+        return 10.0 * std::log10(ratio);
+    }
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE

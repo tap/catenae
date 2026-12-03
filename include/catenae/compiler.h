@@ -38,7 +38,7 @@
 #include <type_traits>
 
 #include "catenae/config.h"
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
 #if defined(_MSC_VER) && !defined(__clang__)
 #include <cstring>
@@ -80,191 +80,190 @@
 #define CATENAE_RESTRICT __restrict__
 #endif
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
+
+namespace detail {
 
 #if defined(_MSC_VER) && !defined(__clang__)
-            // MSVC's interlocked intrinsics act on a long, which is 32 bits on every Windows
-            // target. Each is a full barrier, at least the order each function names.
-            static_assert(sizeof(long) == sizeof(std::uint32_t), "catenae: a long is 32 bits on MSVC");
-            inline volatile long* as_interlocked(std::uint32_t& word) noexcept {
-                return reinterpret_cast<volatile long*>(&word);
-            }
-            inline std::uint32_t atomic_load_acquire(std::uint32_t& word) noexcept {
-                return static_cast<std::uint32_t>(_InterlockedOr(as_interlocked(word), 0));
-            }
-            inline std::uint32_t atomic_load_relaxed(std::uint32_t& word) noexcept {
-                return static_cast<std::uint32_t>(_InterlockedOr(as_interlocked(word), 0));
-            }
-            inline void atomic_store_release(std::uint32_t& word, std::uint32_t value) noexcept {
-                static_cast<void>(_InterlockedExchange(as_interlocked(word), static_cast<long>(value)));
-            }
-            inline void atomic_store_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
-                static_cast<void>(_InterlockedExchange(as_interlocked(word), static_cast<long>(value)));
-            }
-            inline std::uint32_t atomic_exchange_acq_rel(std::uint32_t& word, std::uint32_t value) noexcept {
-                return static_cast<std::uint32_t>(_InterlockedExchange(as_interlocked(word), static_cast<long>(value)));
-            }
-            inline std::uint32_t atomic_fetch_add_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
-                return static_cast<std::uint32_t>(
-                    _InterlockedExchangeAdd(as_interlocked(word), static_cast<long>(value)));
-            }
-            // A float as the long its bits are (MSVC does not optimise by type-based aliasing),
-            // its bits copied in and out (DEV-006).
-            static_assert(sizeof(float) == sizeof(long), "catenae: a float is 32 bits");
-            inline volatile long* as_interlocked(float& word) noexcept {
-                return reinterpret_cast<volatile long*>(&word);
-            }
-            inline float float_of_long(long bits) noexcept {
-                float value;
-                std::memcpy(&value, &bits, sizeof value);
-                return value;
-            }
-            inline long long_of_float(float value) noexcept {
-                long bits;
-                std::memcpy(&bits, &value, sizeof bits);
-                return bits;
-            }
-            inline float atomic_load_acquire(float& word) noexcept {
-                return float_of_long(_InterlockedOr(as_interlocked(word), 0));
-            }
-            inline float atomic_load_relaxed(float& word) noexcept {
-                return float_of_long(_InterlockedOr(as_interlocked(word), 0));
-            }
-            inline void atomic_store_release(float& word, float value) noexcept {
-                static_cast<void>(_InterlockedExchange(as_interlocked(word), long_of_float(value)));
-            }
-            inline void atomic_store_relaxed(float& word, float value) noexcept {
-                static_cast<void>(_InterlockedExchange(as_interlocked(word), long_of_float(value)));
-            }
+    // MSVC's interlocked intrinsics act on a long, which is 32 bits on every Windows
+    // target. Each is a full barrier, at least the order each function names.
+    static_assert(sizeof(long) == sizeof(std::uint32_t), "catenae: a long is 32 bits on MSVC");
+    inline volatile long* as_interlocked(std::uint32_t& word) noexcept {
+        return reinterpret_cast<volatile long*>(&word);
+    }
+    inline std::uint32_t atomic_load_acquire(std::uint32_t& word) noexcept {
+        return static_cast<std::uint32_t>(_InterlockedOr(as_interlocked(word), 0));
+    }
+    inline std::uint32_t atomic_load_relaxed(std::uint32_t& word) noexcept {
+        return static_cast<std::uint32_t>(_InterlockedOr(as_interlocked(word), 0));
+    }
+    inline void atomic_store_release(std::uint32_t& word, std::uint32_t value) noexcept {
+        static_cast<void>(_InterlockedExchange(as_interlocked(word), static_cast<long>(value)));
+    }
+    inline void atomic_store_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
+        static_cast<void>(_InterlockedExchange(as_interlocked(word), static_cast<long>(value)));
+    }
+    inline std::uint32_t atomic_exchange_acq_rel(std::uint32_t& word, std::uint32_t value) noexcept {
+        return static_cast<std::uint32_t>(_InterlockedExchange(as_interlocked(word), static_cast<long>(value)));
+    }
+    inline std::uint32_t atomic_fetch_add_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
+        return static_cast<std::uint32_t>(_InterlockedExchangeAdd(as_interlocked(word), static_cast<long>(value)));
+    }
+    // A float as the long its bits are (MSVC does not optimise by type-based aliasing),
+    // its bits copied in and out (DEV-006).
+    static_assert(sizeof(float) == sizeof(long), "catenae: a float is 32 bits");
+    inline volatile long* as_interlocked(float& word) noexcept {
+        return reinterpret_cast<volatile long*>(&word);
+    }
+    inline float float_of_long(long bits) noexcept {
+        float value;
+        std::memcpy(&value, &bits, sizeof value);
+        return value;
+    }
+    inline long long_of_float(float value) noexcept {
+        long bits;
+        std::memcpy(&bits, &value, sizeof bits);
+        return bits;
+    }
+    inline float atomic_load_acquire(float& word) noexcept {
+        return float_of_long(_InterlockedOr(as_interlocked(word), 0));
+    }
+    inline float atomic_load_relaxed(float& word) noexcept {
+        return float_of_long(_InterlockedOr(as_interlocked(word), 0));
+    }
+    inline void atomic_store_release(float& word, float value) noexcept {
+        static_cast<void>(_InterlockedExchange(as_interlocked(word), long_of_float(value)));
+    }
+    inline void atomic_store_relaxed(float& word, float value) noexcept {
+        static_cast<void>(_InterlockedExchange(as_interlocked(word), long_of_float(value)));
+    }
 #else
-            static_assert(__atomic_always_lock_free(sizeof(std::uint32_t), nullptr),
-                          "catenae: a junction needs lock-free 32-bit atomic operations (PLAN.md section 6.1)");
-            /// The word, read with acquire order: what the other side released before it is visible.
-            inline std::uint32_t atomic_load_acquire(std::uint32_t& word) noexcept {
-                return __atomic_load_n(&word, __ATOMIC_ACQUIRE);
-            }
-            /// The word, read with no ordering: a value this side wrote, or a report.
-            inline std::uint32_t atomic_load_relaxed(std::uint32_t& word) noexcept {
-                return __atomic_load_n(&word, __ATOMIC_RELAXED);
-            }
-            /// The word, written with release order: what this side wrote before it is published.
-            inline void atomic_store_release(std::uint32_t& word, std::uint32_t value) noexcept {
-                __atomic_store_n(&word, value, __ATOMIC_RELEASE);
-            }
-            /// The word, written with no ordering.
-            inline void atomic_store_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
-                __atomic_store_n(&word, value, __ATOMIC_RELAXED);
-            }
-            /// The word swapped for a value, acquiring and releasing; returns what it held.
-            inline std::uint32_t atomic_exchange_acq_rel(std::uint32_t& word, std::uint32_t value) noexcept {
-                return __atomic_exchange_n(&word, value, __ATOMIC_ACQ_REL);
-            }
-            /// The word incremented with no ordering, wrapping; returns what it held.
-            inline std::uint32_t atomic_fetch_add_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
-                return __atomic_fetch_add(&word, value, __ATOMIC_RELAXED);
-            }
+    static_assert(__atomic_always_lock_free(sizeof(std::uint32_t), nullptr),
+                  "catenae: a junction needs lock-free 32-bit atomic operations (PLAN.md section 6.1)");
+    /// The word, read with acquire order: what the other side released before it is visible.
+    inline std::uint32_t atomic_load_acquire(std::uint32_t& word) noexcept {
+        return __atomic_load_n(&word, __ATOMIC_ACQUIRE);
+    }
+    /// The word, read with no ordering: a value this side wrote, or a report.
+    inline std::uint32_t atomic_load_relaxed(std::uint32_t& word) noexcept {
+        return __atomic_load_n(&word, __ATOMIC_RELAXED);
+    }
+    /// The word, written with release order: what this side wrote before it is published.
+    inline void atomic_store_release(std::uint32_t& word, std::uint32_t value) noexcept {
+        __atomic_store_n(&word, value, __ATOMIC_RELEASE);
+    }
+    /// The word, written with no ordering.
+    inline void atomic_store_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
+        __atomic_store_n(&word, value, __ATOMIC_RELAXED);
+    }
+    /// The word swapped for a value, acquiring and releasing; returns what it held.
+    inline std::uint32_t atomic_exchange_acq_rel(std::uint32_t& word, std::uint32_t value) noexcept {
+        return __atomic_exchange_n(&word, value, __ATOMIC_ACQ_REL);
+    }
+    /// The word incremented with no ordering, wrapping; returns what it held.
+    inline std::uint32_t atomic_fetch_add_relaxed(std::uint32_t& word, std::uint32_t value) noexcept {
+        return __atomic_fetch_add(&word, value, __ATOMIC_RELAXED);
+    }
 
-            static_assert(sizeof(float) == sizeof(std::uint32_t) && __atomic_always_lock_free(sizeof(float), nullptr),
-                          "catenae: a float is one lock-free 32-bit word");
-            /// The float, read with acquire order.
-            inline float atomic_load_acquire(float& word) noexcept {
-                float value;
-                __atomic_load(&word, &value, __ATOMIC_ACQUIRE);
-                return value;
-            }
-            /// The float, read with no ordering: a number the other side measured.
-            inline float atomic_load_relaxed(float& word) noexcept {
-                float value;
-                __atomic_load(&word, &value, __ATOMIC_RELAXED);
-                return value;
-            }
-            /// The float, written with release order.
-            inline void atomic_store_release(float& word, float value) noexcept {
-                __atomic_store(&word, &value, __ATOMIC_RELEASE);
-            }
-            /// The float, written with no ordering: a number this side measured.
-            inline void atomic_store_relaxed(float& word, float value) noexcept {
-                __atomic_store(&word, &value, __ATOMIC_RELAXED);
-            }
+    static_assert(sizeof(float) == sizeof(std::uint32_t) && __atomic_always_lock_free(sizeof(float), nullptr),
+                  "catenae: a float is one lock-free 32-bit word");
+    /// The float, read with acquire order.
+    inline float atomic_load_acquire(float& word) noexcept {
+        float value;
+        __atomic_load(&word, &value, __ATOMIC_ACQUIRE);
+        return value;
+    }
+    /// The float, read with no ordering: a number the other side measured.
+    inline float atomic_load_relaxed(float& word) noexcept {
+        float value;
+        __atomic_load(&word, &value, __ATOMIC_RELAXED);
+        return value;
+    }
+    /// The float, written with release order.
+    inline void atomic_store_release(float& word, float value) noexcept {
+        __atomic_store(&word, &value, __ATOMIC_RELEASE);
+    }
+    /// The float, written with no ordering: a number this side measured.
+    inline void atomic_store_relaxed(float& word, float value) noexcept {
+        __atomic_store(&word, &value, __ATOMIC_RELAXED);
+    }
 #endif
 
-            /// Whether a control bit of this target governs the subnormal results of S's
-            /// arithmetic: float and double on x86-64 and AArch64; on 32-bit Arm, float with a
-            /// single-precision FPU and double with a double-precision one (__ARM_FP's bits 2
-            /// and 3); nothing else, with software float, on Hexagon or for a fixed-point S.
-            template <typename S>
-            inline constexpr bool k_subnormal_control =
+    /// Whether a control bit of this target governs the subnormal results of S's
+    /// arithmetic: float and double on x86-64 and AArch64; on 32-bit Arm, float with a
+    /// single-precision FPU and double with a double-precision one (__ARM_FP's bits 2
+    /// and 3); nothing else, with software float, on Hexagon or for a fixed-point S.
+    template <typename S>
+    inline constexpr bool k_subnormal_control =
 #if defined(CATENAE_FP_CONTROL_X86_64) || defined(CATENAE_FP_CONTROL_AARCH64)
-                std::is_same<S, float>::value || std::is_same<S, double>::value;
+        std::is_same<S, float>::value || std::is_same<S, double>::value;
 #elif defined(CATENAE_FP_CONTROL_AARCH32)
-                (std::is_same<S, float>::value && (__ARM_FP & 4) != 0)
-                || (std::is_same<S, double>::value && (__ARM_FP & 8) != 0);
+        (std::is_same<S, float>::value && (__ARM_FP & 4) != 0)
+        || (std::is_same<S, double>::value && (__ARM_FP & 8) != 0);
 #else
-                false;
+        false;
 #endif
 
-            /// The bits a host sets to flush subnormals: MXCSR's FTZ and DAZ on x86-64, FZ
-            /// (bit 24) of FPCR on AArch64 and of FPSCR on 32-bit Arm; 0 where there are none.
-            inline constexpr std::uint64_t k_flush_to_zero_bits =
+    /// The bits a host sets to flush subnormals: MXCSR's FTZ and DAZ on x86-64, FZ
+    /// (bit 24) of FPCR on AArch64 and of FPSCR on 32-bit Arm; 0 where there are none.
+    inline constexpr std::uint64_t k_flush_to_zero_bits =
 #if defined(CATENAE_FP_CONTROL_X86_64)
-                0x8040u;
+        0x8040u;
 #elif defined(CATENAE_FP_CONTROL_AARCH64) || defined(CATENAE_FP_CONTROL_AARCH32)
-                std::uint64_t{1} << 24u;
+        std::uint64_t{1} << 24u;
 #else
-                0u;
+        0u;
 #endif
 
-            /// The calling thread's floating-point control register (MXCSR, FPCR, FPSCR), read
-            /// without side effects; 0 where the target has none (DEV-005). Never written here.
-            inline std::uint64_t floating_point_control() noexcept {
+    /// The calling thread's floating-point control register (MXCSR, FPCR, FPSCR), read
+    /// without side effects; 0 where the target has none (DEV-005). Never written here.
+    inline std::uint64_t floating_point_control() noexcept {
 #if defined(CATENAE_FP_CONTROL_X86_64)
-                return _mm_getcsr();
+        return _mm_getcsr();
 #elif defined(CATENAE_FP_CONTROL_AARCH64)
 #if defined(_MSC_VER) && !defined(__clang__)
-                return static_cast<std::uint64_t>(_ReadStatusReg(ARM64_FPCR));
+        return static_cast<std::uint64_t>(_ReadStatusReg(ARM64_FPCR));
 #else
-                std::uint64_t value = 0;
-                __asm__ volatile("mrs %0, fpcr" : "=r"(value));
-                return value;
+        std::uint64_t value = 0;
+        __asm__ volatile("mrs %0, fpcr" : "=r"(value));
+        return value;
 #endif
 #elif defined(CATENAE_FP_CONTROL_AARCH32)
-                return __builtin_arm_get_fpscr();
+        return __builtin_arm_get_fpscr();
 #else
-                return 0;
+        return 0;
 #endif
-            }
+    }
 
-            /// Whether S's subnormal results are flushed to zero on the calling thread now:
-            /// the control bits, all of them set, where a bit governs S; false for a floating
-            /// S no bit governs, where gradual underflow is all there is.
-            template <typename S>
-            inline bool subnormals_flushed() noexcept {
-                if constexpr (k_subnormal_control<S>) {
-                    return (floating_point_control() & k_flush_to_zero_bits) == k_flush_to_zero_bits;
-                }
-                else {
-                    return false;
-                }
-            }
+    /// Whether S's subnormal results are flushed to zero on the calling thread now:
+    /// the control bits, all of them set, where a bit governs S; false for a floating
+    /// S no bit governs, where gradual underflow is all there is.
+    template <typename S>
+    inline bool subnormals_flushed() noexcept {
+        if constexpr (k_subnormal_control<S>) {
+            return (floating_point_control() & k_flush_to_zero_bits) == k_flush_to_zero_bits;
+        }
+        else {
+            return false;
+        }
+    }
 
-            /// Whether the calling thread's setting is the one the build states (AOU-008):
-            /// with CATENAE_FLUSH_TO_ZERO on, every bit set; off, none of them. True where no
-            /// bit governs S: there is nothing to differ.
-            template <typename S>
-            inline bool flush_to_zero_as_stated() noexcept {
-                if constexpr (k_subnormal_control<S>) {
-                    const std::uint64_t bits = floating_point_control() & k_flush_to_zero_bits;
-                    return bits == (CATENAE_FLUSH_TO_ZERO != 0 ? k_flush_to_zero_bits : std::uint64_t{0});
-                }
-                else {
-                    return true;
-                }
-            }
+    /// Whether the calling thread's setting is the one the build states (AOU-008):
+    /// with CATENAE_FLUSH_TO_ZERO on, every bit set; off, none of them. True where no
+    /// bit governs S: there is nothing to differ.
+    template <typename S>
+    inline bool flush_to_zero_as_stated() noexcept {
+        if constexpr (k_subnormal_control<S>) {
+            const std::uint64_t bits = floating_point_control() & k_flush_to_zero_bits;
+            return bits == (CATENAE_FLUSH_TO_ZERO != 0 ? k_flush_to_zero_bits : std::uint64_t{0});
+        }
+        else {
+            return true;
+        }
+    }
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_COMPILER_H

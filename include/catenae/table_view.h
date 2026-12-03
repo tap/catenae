@@ -33,64 +33,62 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/abi.h"
 #include "catenae/fwd.h"
+#include "catenae/namespace.h"
 #include "catenae/span.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// Whether a copy of a T refers to storage it does not own: false unless its author
-        /// specialises it. A mailbox refuses such a value (D44); a table design is replaced
-        /// through the acknowledgement of PLAN.md 6.3 instead.
-        template <typename T>
-        struct holds_view : std::false_type {};
+/// Whether a copy of a T refers to storage it does not own: false unless its author
+/// specialises it. A mailbox refuses such a value (D44); a table design is replaced
+/// through the acknowledgement of PLAN.md 6.3 instead.
+template <typename T>
+struct holds_view : std::false_type {};
 
-        /// @brief N values of `const T` that a configuration reads and does not own.
-        template <typename T, std::size_t N>
-        class table_view {
-            static_assert(!std::is_const<T>::value && !std::is_volatile<T>::value,
-                          "catenae: a table_view is of the values' own type; it reads them as const");
-            static_assert(N >= 1, "catenae: a table_view views at least one value");
+/// @brief N values of `const T` that a configuration reads and does not own.
+template <typename T, std::size_t N>
+class table_view {
+    static_assert(!std::is_const<T>::value && !std::is_volatile<T>::value,
+                  "catenae: a table_view is of the values' own type; it reads them as const");
+    static_assert(N >= 1, "catenae: a table_view views at least one value");
 
-          public:
-            using value_type                    = T; ///< what the table holds
-            static constexpr std::size_t extent = N; ///< how many
+  public:
+    using value_type                    = T; ///< what the table holds
+    static constexpr std::size_t extent = N; ///< how many
 
-            /// A table in an array that outlives the view: a constant, a static, ROM.
-            constexpr table_view(const std::array<T, N>& table) noexcept // implicit, as span's (DEV-012)
-                : m_values(table.data()) {}
-            /// A temporary table: refused, the view would outlive it.
-            table_view(const std::array<T, N>&&) = delete;
-            /// A table in a built-in array that outlives the view.
-            constexpr table_view(const T (&table)[N]) noexcept // implicit, as span's (DEV-012)
-                : m_values(table) {}
-            /// A temporary built-in array: refused.
-            table_view(const T (&&)[N]) = delete;
-            /// Storage the caller wrote, a design's make() among them: writable, so not a temporary.
-            explicit constexpr table_view(span<T, N> written) noexcept
-                : m_values(written.data()) {}
+    /// A table in an array that outlives the view: a constant, a static, ROM.
+    constexpr table_view(const std::array<T, N>& table) noexcept // implicit, as span's (DEV-012)
+        : m_values(table.data()) {}
+    /// A temporary table: refused, the view would outlive it.
+    table_view(const std::array<T, N>&&) = delete;
+    /// A table in a built-in array that outlives the view.
+    constexpr table_view(const T (&table)[N]) noexcept // implicit, as span's (DEV-012)
+        : m_values(table) {}
+    /// A temporary built-in array: refused.
+    table_view(const T (&&)[N]) = delete;
+    /// Storage the caller wrote, a design's make() among them: writable, so not a temporary.
+    explicit constexpr table_view(span<T, N> written) noexcept
+        : m_values(written.data()) {}
 
-            /// The value at `i`; past the table is an audit check.
-            constexpr const T& operator[](std::size_t i) const noexcept {
-                detail::check_audit(i < N, check::index_out_of_range);
-                return m_values[i];
-            }
-            /// The first value.
-            constexpr const T* data() const noexcept { return m_values; }
-            /// N.
-            static constexpr std::size_t size() noexcept { return N; }
-            /// The table as a span, for a kernel that reads it.
-            constexpr span<const T, N> values() const noexcept { return span<const T, N>(m_values, N); }
+    /// The value at `i`; past the table is an audit check.
+    constexpr const T& operator[](std::size_t i) const noexcept {
+        detail::check_audit(i < N, check::index_out_of_range);
+        return m_values[i];
+    }
+    /// The first value.
+    constexpr const T* data() const noexcept { return m_values; }
+    /// N.
+    static constexpr std::size_t size() noexcept { return N; }
+    /// The table as a span, for a kernel that reads it.
+    constexpr span<const T, N> values() const noexcept { return span<const T, N>(m_values, N); }
 
-          private:
-            const T* m_values; // the caller's table
-        };
+  private:
+    const T* m_values; // the caller's table
+};
 
-        template <typename T, std::size_t N>
-        struct holds_view<table_view<T, N>> : std::true_type {};
+template <typename T, std::size_t N>
+struct holds_view<table_view<T, N>> : std::true_type {};
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_TABLE_VIEW_H

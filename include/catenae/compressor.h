@@ -55,125 +55,123 @@
 
 #include <cmath>
 
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
 #include "catenae/dynamics_design.h"
+#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief A feed-forward compressor over a `port<S, Ch>`, from a design.
-        template <typename S, std::size_t Ch>
-        class basic_compressor {
-            static_assert(Ch >= 1, "catenae: a compressor has at least one channel");
+/// @brief A feed-forward compressor over a `port<S, Ch>`, from a design.
+template <typename S, std::size_t Ch>
+class basic_compressor {
+    static_assert(Ch >= 1, "catenae: a compressor has at least one channel");
 
-          public:
-            using input_port  = port<S, Ch>;          ///< what it reads
-            using output_port = port<S, Ch>;          ///< what it writes
-            using design_type = compressor_design<S>; ///< what it runs
+  public:
+    using input_port  = port<S, Ch>;          ///< what it reads
+    using output_port = port<S, Ch>;          ///< what it writes
+    using design_type = compressor_design<S>; ///< what it runs
 
-          private:
-            using value_type                 = storage_t<S>;
-            using level_type                 = typename design_type::value_type;
-            static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
+  private:
+    using value_type                 = storage_t<S>;
+    using level_type                 = typename design_type::value_type;
+    static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
 
-          public:
-            static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-            static constexpr std::size_t input_group = 1;       ///< frame by frame
-            static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-            static constexpr ratio       max_lead{0, 1};        ///< never ahead
-            static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-            static constexpr bool        is_in_place       = true;
-            static constexpr bool        has_exact_latency = true;
-            static constexpr ratio       exact_latency{0, 1};
-            static constexpr bool        rests_at_zero = true; ///< no reduction
+  public:
+    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
+    static constexpr std::size_t input_group = 1;       ///< frame by frame
+    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
+    static constexpr ratio       max_lead{0, 1};        ///< never ahead
+    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
+    static constexpr bool        is_in_place       = true;
+    static constexpr bool        has_exact_latency = true;
+    static constexpr ratio       exact_latency{0, 1};
+    static constexpr bool        rests_at_zero = true; ///< no reduction
 
-            /// The detector.
-            struct state {
-                level_type held;    ///< y1, the release stage
-                level_type reduced; ///< y, the reduction applied, nepers
-            };
-            using workspace = no_workspace; ///< nothing
+    /// The detector.
+    struct state {
+        level_type held;    ///< y1, the release stage
+        level_type reduced; ///< y, the reduction applied, nepers
+    };
+    using workspace = no_workspace; ///< nothing
 
-            /// A compressor running `design`.
-            explicit constexpr basic_compressor(const design_type& design) noexcept
-                : m_design(design) {}
+    /// A compressor running `design`.
+    explicit constexpr basic_compressor(const design_type& design) noexcept
+        : m_design(design) {}
 
-            /// The design it runs.
-            constexpr const design_type& design() const noexcept { return m_design; }
-            /// A new design, applied from the next run() to the state as it stands. Between calls
-            /// only; it cannot fail.
-            constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    /// The design it runs.
+    constexpr const design_type& design() const noexcept { return m_design; }
+    /// A new design, applied from the next run() to the state as it stands. Between calls
+    /// only; it cannot fail.
+    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
 
-            /// Every frame times its gain.
-            std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-                const typename design_type::numbers_type& n      = m_design.numbers();
-                const std::size_t                         frames = in.size() / Ch;
-                level_type                                held   = st.held;    // locals: a store through
-                level_type                                y      = st.reduced; // `out` may alias the state
-                const value_type* const                   from   = in.data();
-                value_type* const                         to     = out.data();
-                for (std::size_t f = 0; f < frames; ++f) {
-                    if constexpr (k_is_fixed) {
-                        const std::int32_t x =
-                            detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from + f * Ch);
-                        detail::detect_rise(detail::compressor_reduction(x, n), held, y, n);
-                        const std::int32_t g = detail::exp2_q4_27(n.makeup - y);
-                        for (std::size_t c = 0; c < Ch; ++c) {
-                            to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], g);
-                        }
-                    }
-                    else {
-                        const level_type x = detail::frame_level<value_type, Ch>(from + f * Ch);
-                        detail::detect_rise(detail::compressor_reduction(x, n), held, y, n);
-                        const level_type g = std::exp(n.makeup - y);
-                        for (std::size_t c = 0; c < Ch; ++c) {
-                            to[f * Ch + c] = from[f * Ch + c] * g;
-                        }
-                    }
+    /// Every frame times its gain.
+    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+        detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+        const typename design_type::numbers_type& n      = m_design.numbers();
+        const std::size_t                         frames = in.size() / Ch;
+        level_type                                held   = st.held;    // locals: a store through
+        level_type                                y      = st.reduced; // `out` may alias the state
+        const value_type* const                   from   = in.data();
+        value_type* const                         to     = out.data();
+        for (std::size_t f = 0; f < frames; ++f) {
+            if constexpr (k_is_fixed) {
+                const std::int32_t x =
+                    detail::frame_level_fixed<value_type, Ch, format_traits<S>::fraction_bits>(from + f * Ch);
+                detail::detect_rise(detail::compressor_reduction(x, n), held, y, n);
+                const std::int32_t g = detail::exp2_q4_27(n.makeup - y);
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    to[f * Ch + c] = detail::apply_q4_27(from[f * Ch + c], g);
                 }
-                st.held    = held;
-                st.reduced = y;
-                return frames;
             }
+            else {
+                const level_type x = detail::frame_level<value_type, Ch>(from + f * Ch);
+                detail::detect_rise(detail::compressor_reduction(x, n), held, y, n);
+                const level_type g = std::exp(n.makeup - y);
+                for (std::size_t c = 0; c < Ch; ++c) {
+                    to[f * Ch + c] = from[f * Ch + c] * g;
+                }
+            }
+        }
+        st.held    = held;
+        st.reduced = y;
+        return frames;
+    }
 
-            /// n frames in, n out.
-            static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-            /// k frames out need k in.
-            static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-            /// n, from any state.
-            static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-            /// None.
-            stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-            /// None: silence in is silence out.
-            std::size_t tail_frames() const noexcept { return 0; }
-            /// None.
-            std::size_t practical_tail_frames() const noexcept { return 0; }
-            /// None.
-            float flush_residue() const noexcept { return 0.0f; }
+    /// n frames in, n out.
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
+    /// k frames out need k in.
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
+    /// n, from any state.
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
+    /// None.
+    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
+    /// None: silence in is silence out.
+    std::size_t tail_frames() const noexcept { return 0; }
+    /// None.
+    std::size_t practical_tail_frames() const noexcept { return 0; }
+    /// None.
+    float flush_residue() const noexcept { return 0.0f; }
 
-          private:
-            design_type m_design;
-        };
+  private:
+    design_type m_design;
+};
 
-        template <std::size_t Ch>
-        using compressor = basic_compressor<float, Ch>; ///< in float (D24)
-        template <std::size_t Ch>
-        using compressor_f64 = basic_compressor<double, Ch>; ///< in double
-        template <std::size_t Ch>
-        using compressor_q15 = basic_compressor<q15, Ch>; ///< in Q15
-        template <std::size_t Ch>
-        using compressor_q31 = basic_compressor<q31, Ch>; ///< in Q31
-        template <std::size_t Ch>
-        using compressor_q4_27 = basic_compressor<q4_27, Ch>; ///< in Q4.27
+template <std::size_t Ch>
+using compressor = basic_compressor<float, Ch>; ///< in float (D24)
+template <std::size_t Ch>
+using compressor_f64 = basic_compressor<double, Ch>; ///< in double
+template <std::size_t Ch>
+using compressor_q15 = basic_compressor<q15, Ch>; ///< in Q15
+template <std::size_t Ch>
+using compressor_q31 = basic_compressor<q31, Ch>; ///< in Q31
+template <std::size_t Ch>
+using compressor_q4_27 = basic_compressor<q4_27, Ch>; ///< in Q4.27
 
-        template <typename S, std::size_t Ch>
-        struct is_stage<basic_compressor<S, Ch>> : std::true_type {};
+template <typename S, std::size_t Ch>
+struct is_stage<basic_compressor<S, Ch>> : std::true_type {};
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_COMPRESSOR_H

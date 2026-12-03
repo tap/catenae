@@ -246,7 +246,7 @@ class Detail(Tree):
                                              "    template <> struct is_stage<mine> : std::true_type {};\n"
                                              "} // namespace catenae\n"
                                              "auto x = mine_detail::step(); // catenae::detail::narrow would not do\n",
-                          "guide/src/page.md": "The tag is in `include/catenae/detail/abi.h`, as CATENAE_ABI.\n"
+                          "guide/src/page.md": "The level is in `include/catenae/namespace.h`, behind CATENAE_BEGIN_NAMESPACE.\n"
                                                "```cpp\n#include \"catenae/gain.h\"\n```\n",
                           "tests/test_x.cpp": '#include "catenae/detail/convert.h"\n'
                                               "auto y = catenae::detail::narrow<int>(1L);\n"})
@@ -255,13 +255,14 @@ class Detail(Tree):
     def test_a_detail_include_a_detail_name_and_the_inline_namespace_are_refused(self):
         write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/convert.h"\n'
                                                      "auto v = catenae::detail::narrow<short>(1);\n",
-                          "trial/kernel.h": "namespace catenae {\n    inline namespace CATENAE_ABI {\n    }\n}\n",
+                          "trial/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
                           "guide/src/page.md": "Prose.\n```cpp\nusing namespace catenae::detail;\n```\n"})
         self.assertRefuses(run("check_detail.py", "--root", str(self.root)),
                            "bench/icount/a_main.cpp:1: includes a header under catenae/detail/",
                            "bench/icount/a_main.cpp:2: names catenae::detail",
-                           "trial/kernel.h:2: names the build's inline namespace, CATENAE_ABI",
-                           "guide/src/page.md:3: names catenae::detail", "4 finding(s).")
+                           "trial/kernel.h:2: opens catenae's namespace with the library's macros",
+                           "trial/kernel.h:3: opens catenae's namespace with the library's macros",
+                           "guide/src/page.md:3: names catenae::detail", "5 finding(s).")
 
 
 class SteadyFigure(unittest.TestCase):

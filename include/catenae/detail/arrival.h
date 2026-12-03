@@ -21,92 +21,92 @@
 #include <cstdint>
 
 #include "catenae/check.h"
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
+#include "catenae/namespace.h"
 #include "catenae/ratio.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// One stage's published arrival numbers.
-            struct arrival_leaf {
-                ratio       rate;
-                std::size_t group;
-                ratio       shortfall;
-                ratio       lead;
-                std::size_t quantum;
-            };
+namespace detail {
 
-            /// How far output can trail and lead what is owed, and the multiples it is written in.
-            struct pace {
-                ratio       shortfall;
-                ratio       lead;
-                std::size_t quantum;
-            };
+    /// One stage's published arrival numbers.
+    struct arrival_leaf {
+        ratio       rate;
+        std::size_t group;
+        ratio       shortfall;
+        ratio       lead;
+        std::size_t quantum;
+    };
 
-            /// One stage fed in whole multiples of q: the law of PLAN.md section 3.2.
-            constexpr pace leaf_at(const arrival_leaf& stage, std::size_t q) noexcept {
-                if (q % stage.group == 0) {
-                    // Whole groups in: exactly q L/M out, every call.
-                    const std::uint64_t made = std::uint64_t{q} * stage.rate.up;
-                    check_audit(made % stage.rate.down == 0, check::invariant);
-                    return pace{ratio{0, 1}, ratio{0, 1}, narrow<std::size_t>(made / stage.rate.down)};
-                }
-                const std::uint64_t whole = gcd(q, stage.group);
-                const ratio         scale = reduce64(stage.group - whole, std::uint64_t{stage.group} - 1);
-                return pace{stage.shortfall * scale, stage.lead * scale, stage.quantum};
-            }
+    /// How far output can trail and lead what is owed, and the multiples it is written in.
+    struct pace {
+        ratio       shortfall;
+        ratio       lead;
+        std::size_t quantum;
+    };
 
-            /// The smallest n for which the frames reaching every stage are whole groups of it.
-            constexpr std::size_t composed_group(const arrival_leaf* stages, std::size_t count) noexcept {
-                std::uint64_t n = 1;
-                ratio         before{1, 1}; // from the chain's input to this stage's input
-                for (std::size_t i = 0; i < count; ++i) {
-                    const std::uint64_t need = std::uint64_t{before.down} * stages[i].group;
-                    n *= need / gcd(n * before.up, need);
-                    before = before * stages[i].rate;
-                }
-                return narrow<std::size_t>(n);
-            }
+    /// One stage fed in whole multiples of q: the law of PLAN.md section 3.2.
+    constexpr pace leaf_at(const arrival_leaf& stage, std::size_t q) noexcept {
+        if (q % stage.group == 0) {
+            // Whole groups in: exactly q L/M out, every call.
+            const std::uint64_t made = std::uint64_t{q} * stage.rate.up;
+            check_audit(made % stage.rate.down == 0, check::invariant);
+            return pace{ratio{0, 1}, ratio{0, 1}, narrow<std::size_t>(made / stage.rate.down)};
+        }
+        const std::uint64_t whole = gcd(q, stage.group);
+        const ratio         scale = reduce64(stage.group - whole, std::uint64_t{stage.group} - 1);
+        return pace{stage.shortfall * scale, stage.lead * scale, stage.quantum};
+    }
 
-            /// The chain's shortfall, lead and quantum when its input arrives in multiples of q.
-            constexpr pace composed_pace(const arrival_leaf* stages, std::size_t count, std::size_t q) noexcept {
-                pace total{ratio{0, 1}, ratio{0, 1}, q};
-                for (std::size_t i = 0; i < count; ++i) {
-                    const pace mine = leaf_at(stages[i], total.quantum);
-                    // Carry what is already summed to this stage's output rate, then add its own.
-                    total = pace{total.shortfall * stages[i].rate + mine.shortfall,
-                                 total.lead * stages[i].rate + mine.lead, mine.quantum};
-                }
-                return total;
-            }
+    /// The smallest n for which the frames reaching every stage are whole groups of it.
+    constexpr std::size_t composed_group(const arrival_leaf* stages, std::size_t count) noexcept {
+        std::uint64_t n = 1;
+        ratio         before{1, 1}; // from the chain's input to this stage's input
+        for (std::size_t i = 0; i < count; ++i) {
+            const std::uint64_t need = std::uint64_t{before.down} * stages[i].group;
+            n *= need / gcd(n * before.up, need);
+            before = before * stages[i].rate;
+        }
+        return narrow<std::size_t>(n);
+    }
 
-            /// The product of the stages' ratios.
-            constexpr ratio composed_rate(const arrival_leaf* stages, std::size_t count) noexcept {
-                ratio rate{1, 1};
-                for (std::size_t i = 0; i < count; ++i) {
-                    rate = rate * stages[i].rate;
-                }
-                return rate;
-            }
+    /// The chain's shortfall, lead and quantum when its input arrives in multiples of q.
+    constexpr pace composed_pace(const arrival_leaf* stages, std::size_t count, std::size_t q) noexcept {
+        pace total{ratio{0, 1}, ratio{0, 1}, q};
+        for (std::size_t i = 0; i < count; ++i) {
+            const pace mine = leaf_at(stages[i], total.quantum);
+            // Carry what is already summed to this stage's output rate, then add its own.
+            total = pace{total.shortfall * stages[i].rate + mine.shortfall, total.lead * stages[i].rate + mine.lead,
+                         mine.quantum};
+        }
+        return total;
+    }
 
-            /// The most input frames a stage needs, from any state, to write k frames: its output
-            /// over n frames is at least n L/M less its shortfall and its lead together.
-            constexpr std::size_t most_frames_in(ratio rate, ratio shortfall, ratio lead, std::size_t k) noexcept {
-                if (k == 0) {
-                    return 0;
-                }
-                const std::uint64_t den = std::uint64_t{shortfall.down} * lead.down;
-                const std::uint64_t num = std::uint64_t{k} * den + std::uint64_t{shortfall.up} * lead.down
-                                          + std::uint64_t{lead.up} * shortfall.down;
-                const std::uint64_t top    = num * rate.down;
-                const std::uint64_t bottom = den * rate.up;
-                return narrow<std::size_t>((top + bottom - 1) / bottom);
-            }
+    /// The product of the stages' ratios.
+    constexpr ratio composed_rate(const arrival_leaf* stages, std::size_t count) noexcept {
+        ratio rate{1, 1};
+        for (std::size_t i = 0; i < count; ++i) {
+            rate = rate * stages[i].rate;
+        }
+        return rate;
+    }
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// The most input frames a stage needs, from any state, to write k frames: its output
+    /// over n frames is at least n L/M less its shortfall and its lead together.
+    constexpr std::size_t most_frames_in(ratio rate, ratio shortfall, ratio lead, std::size_t k) noexcept {
+        if (k == 0) {
+            return 0;
+        }
+        const std::uint64_t den = std::uint64_t{shortfall.down} * lead.down;
+        const std::uint64_t num =
+            std::uint64_t{k} * den + std::uint64_t{shortfall.up} * lead.down + std::uint64_t{lead.up} * shortfall.down;
+        const std::uint64_t top    = num * rate.down;
+        const std::uint64_t bottom = den * rate.up;
+        return narrow<std::size_t>((top + bottom - 1) / bottom);
+    }
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_ARRIVAL_H

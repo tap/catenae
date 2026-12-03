@@ -141,7 +141,7 @@ The choice is written into `catenae/config.h` and into the inline namespace ever
 catenae name lives in: the check level, then the engine of `float`, `double`, `q15` and
 `q31`. The default build is `boundary_own_own_own_own`, and that M55 build
 `boundary_cmsis_own_cmsis_cmsis`. An object compiled for one choice does not link
-against a core built for another (`include/catenae/detail/abi.h`, CAT-ABI-002).
+against a core built for another (`include/catenae/namespace.h`, CAT-ABI-002).
 
 ### No silent fallback
 

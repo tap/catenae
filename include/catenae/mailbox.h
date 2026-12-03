@@ -38,86 +38,84 @@
 #include <new>
 #include <type_traits>
 
-#include "catenae/detail/abi.h"
 #include "catenae/fwd.h"
+#include "catenae/namespace.h"
 #include "catenae/table_view.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief One value handed from one thread to one other: the newest wins, nobody waits.
-        template <typename T>
-        class mailbox {
-            static_assert(std::is_trivially_copyable<T>::value && std::is_trivially_destructible<T>::value,
-                          "catenae: a mailbox carries a trivially copyable, trivially destructible value");
-            static_assert(!holds_view<T>::value,
-                          "catenae: a mailbox carries a value that owns what it refers to, not one that holds a "
-                          "view; a table design is replaced through an acknowledgement (PLAN.md 6.3)");
-            static_assert(std::atomic<std::uint32_t>::is_always_lock_free,
-                          "catenae: a mailbox needs lock-free 32-bit atomic operations (PLAN.md section 6.1)");
+/// @brief One value handed from one thread to one other: the newest wins, nobody waits.
+template <typename T>
+class mailbox {
+    static_assert(std::is_trivially_copyable<T>::value && std::is_trivially_destructible<T>::value,
+                  "catenae: a mailbox carries a trivially copyable, trivially destructible value");
+    static_assert(!holds_view<T>::value,
+                  "catenae: a mailbox carries a value that owns what it refers to, not one that holds a "
+                  "view; a table design is replaced through an acknowledgement (PLAN.md 6.3)");
+    static_assert(std::atomic<std::uint32_t>::is_always_lock_free,
+                  "catenae: a mailbox needs lock-free 32-bit atomic operations (PLAN.md section 6.1)");
 
-          public:
-            /// Empty: a constant constructor, so a static mailbox is in .bss with no start-up code.
-            constexpr mailbox() noexcept = default;
+  public:
+    /// Empty: a constant constructor, so a static mailbox is in .bss with no start-up code.
+    constexpr mailbox() noexcept = default;
 
-            /// The posting thread, and only it. Never waits; a value not yet taken is replaced.
-            void post(const T& value) noexcept {
-                // The value begins its lifetime in the poster's slot (assignment could not, for a
-                // T with no trivial default constructor), then that slot becomes the middle one.
-                ::new (static_cast<void*>(m_slots[m_poster].bytes)) T(value);
-                const std::uint32_t was = m_middle.exchange(to_middle(m_poster) | k_fresh, std::memory_order_acq_rel);
-                m_poster                = middle_of(was); // the old middle slot is the poster's now
-            }
+    /// The posting thread, and only it. Never waits; a value not yet taken is replaced.
+    void post(const T& value) noexcept {
+        // The value begins its lifetime in the poster's slot (assignment could not, for a
+        // T with no trivial default constructor), then that slot becomes the middle one.
+        ::new (static_cast<void*>(m_slots[m_poster].bytes)) T(value);
+        const std::uint32_t was = m_middle.exchange(to_middle(m_poster) | k_fresh, std::memory_order_acq_rel);
+        m_poster                = middle_of(was); // the old middle slot is the poster's now
+    }
 
-            /// The taking thread, and only it. If a value has arrived since the last take, calls
-            /// `apply(value)` and returns true; otherwise returns false. Never waits.
-            template <typename Apply>
-            bool take(Apply&& apply) noexcept {
-                if ((m_middle.load(std::memory_order_acquire) & k_fresh) == 0u) {
-                    return false;
-                }
-                const std::uint32_t was    = m_middle.exchange(to_middle(taker_of(m_taker)), std::memory_order_acq_rel);
-                const std::uint32_t newest = middle_of(was); // the newest value's slot is the taker's now
-                m_taker                    = to_taker(newest);
-                apply(*std::launder(static_cast<const T*>(static_cast<const void*>(m_slots[newest].bytes))));
-                return true;
-            }
+    /// The taking thread, and only it. If a value has arrived since the last take, calls
+    /// `apply(value)` and returns true; otherwise returns false. Never waits.
+    template <typename Apply>
+    bool take(Apply&& apply) noexcept {
+        if ((m_middle.load(std::memory_order_acquire) & k_fresh) == 0u) {
+            return false;
+        }
+        const std::uint32_t was    = m_middle.exchange(to_middle(taker_of(m_taker)), std::memory_order_acq_rel);
+        const std::uint32_t newest = middle_of(was); // the newest value's slot is the taker's now
+        m_taker                    = to_taker(newest);
+        apply(*std::launder(static_cast<const T*>(static_cast<const void*>(m_slots[newest].bytes))));
+        return true;
+    }
 
-            /// Empty again. Only while neither side runs.
-            void reset() noexcept {
-                m_middle.store(0u, std::memory_order_release);
-                m_poster = 0u;
-                m_taker  = 0u;
-            }
+    /// Empty again. Only while neither side runs.
+    void reset() noexcept {
+        m_middle.store(0u, std::memory_order_release);
+        m_poster = 0u;
+        m_taker  = 0u;
+    }
 
-          private:
-            // The three slots are a permutation of 0, 1 and 2, counted round a ring of three with a
-            // compare rather than a division. Each is stored so that all zero is the arrangement at
-            // rest (the poster's slot 0, the middle 1, the taker's 2), and a static mailbox is in
-            // .bss: the poster's index as itself, the middle's as the slot before it, the taker's
-            // as the slot after it. Above the middle's index, a bit says it holds a value no take
-            // has seen.
-            static constexpr std::uint32_t k_slot_bits = 3u;
-            static constexpr std::uint32_t k_fresh     = 4u;
-            static constexpr std::uint32_t after(std::uint32_t slot) noexcept { return slot == 2u ? 0u : slot + 1u; }
-            static constexpr std::uint32_t before(std::uint32_t slot) noexcept { return slot == 0u ? 2u : slot - 1u; }
-            static constexpr std::uint32_t to_middle(std::uint32_t slot) noexcept { return before(slot); }
-            static constexpr std::uint32_t middle_of(std::uint32_t word) noexcept { return after(word & k_slot_bits); }
-            static constexpr std::uint32_t to_taker(std::uint32_t slot) noexcept { return after(slot); }
-            static constexpr std::uint32_t taker_of(std::uint32_t stored) noexcept { return before(stored); }
+  private:
+    // The three slots are a permutation of 0, 1 and 2, counted round a ring of three with a
+    // compare rather than a division. Each is stored so that all zero is the arrangement at
+    // rest (the poster's slot 0, the middle 1, the taker's 2), and a static mailbox is in
+    // .bss: the poster's index as itself, the middle's as the slot before it, the taker's
+    // as the slot after it. Above the middle's index, a bit says it holds a value no take
+    // has seen.
+    static constexpr std::uint32_t k_slot_bits = 3u;
+    static constexpr std::uint32_t k_fresh     = 4u;
+    static constexpr std::uint32_t after(std::uint32_t slot) noexcept { return slot == 2u ? 0u : slot + 1u; }
+    static constexpr std::uint32_t before(std::uint32_t slot) noexcept { return slot == 0u ? 2u : slot - 1u; }
+    static constexpr std::uint32_t to_middle(std::uint32_t slot) noexcept { return before(slot); }
+    static constexpr std::uint32_t middle_of(std::uint32_t word) noexcept { return after(word & k_slot_bits); }
+    static constexpr std::uint32_t to_taker(std::uint32_t slot) noexcept { return after(slot); }
+    static constexpr std::uint32_t taker_of(std::uint32_t stored) noexcept { return before(stored); }
 
-            /// Room for one T, its lifetime begun by a post.
-            struct slot {
-                alignas(T) unsigned char bytes[sizeof(T)];
-            };
+    /// Room for one T, its lifetime begun by a post.
+    struct slot {
+        alignas(T) unsigned char bytes[sizeof(T)];
+    };
 
-            std::array<slot, 3>        m_slots{};     // three values' room; which is whose, the indices say
-            std::atomic<std::uint32_t> m_middle{0u};  // a word of its own, shared by both sides
-            std::uint32_t              m_poster = 0u; // touched by the posting thread only
-            std::uint32_t              m_taker  = 0u; // touched by the taking thread only
-        };
+    std::array<slot, 3>        m_slots{};     // three values' room; which is whose, the indices say
+    std::atomic<std::uint32_t> m_middle{0u};  // a word of its own, shared by both sides
+    std::uint32_t              m_poster = 0u; // touched by the posting thread only
+    std::uint32_t              m_taker  = 0u; // touched by the taking thread only
+};
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_MAILBOX_H

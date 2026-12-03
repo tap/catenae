@@ -60,224 +60,221 @@
 #ifndef CATENAE_FFT_FIR_H
 #define CATENAE_FFT_FIR_H
 
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/fft_fir_kernel.h"
 #include "catenae/fft.h"
 #include "catenae/fft_fir_design.h"
 #include "catenae/fir_design.h"
+#include "catenae/namespace.h"
 #include "catenae/stage.h"
 #include "catenae/table_view.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
-            /// An FFT FIR's workspace: the frame, and the transforms' scratch where the engine takes
-            /// some (a zero-length array is no plain member on every library).
-            template <typename C, std::size_t Frame, typename Scratch, std::size_t ScratchSize>
-            struct fft_fir_workspace {
-                std::array<C, Frame>             frame;   ///< the window, then its bins, then its samples
-                std::array<Scratch, ScratchSize> scratch; ///< the transforms' (`fft_scratch_size`)
-            };
-            template <typename C, std::size_t Frame, typename Scratch>
-            struct fft_fir_workspace<C, Frame, Scratch, 0> {
-                std::array<C, Frame> frame; ///< the window, then its bins, then its samples
-            };
-        } // namespace detail
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief An FIR of `Taps` taps by overlap-save in blocks of `Block` frames over a
-        /// `port<S, Ch>`, from the spectrum its design holds.
-        template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps),
-                  fir_phase Phase = fir_phase::linear>
-        class basic_fft_fir {
-            static_assert(Ch >= 1, "catenae: an FFT FIR has at least one channel");
+namespace detail {
+    /// An FFT FIR's workspace: the frame, and the transforms' scratch where the engine takes
+    /// some (a zero-length array is no plain member on every library).
+    template <typename C, std::size_t Frame, typename Scratch, std::size_t ScratchSize>
+    struct fft_fir_workspace {
+        std::array<C, Frame>             frame;   ///< the window, then its bins, then its samples
+        std::array<Scratch, ScratchSize> scratch; ///< the transforms' (`fft_scratch_size`)
+    };
+    template <typename C, std::size_t Frame, typename Scratch>
+    struct fft_fir_workspace<C, Frame, Scratch, 0> {
+        std::array<C, Frame> frame; ///< the window, then its bins, then its samples
+    };
+} // namespace detail
 
-          public:
-            using input_port  = port<S, Ch>;                           ///< what it reads
-            using output_port = port<S, Ch>;                           ///< what it writes
-            using design_type = fft_fir_design<S, Taps, Block, Phase>; ///< what it runs
+/// @brief An FIR of `Taps` taps by overlap-save in blocks of `Block` frames over a
+/// `port<S, Ch>`, from the spectrum its design holds.
+template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps),
+          fir_phase Phase = fir_phase::linear>
+class basic_fft_fir {
+    static_assert(Ch >= 1, "catenae: an FFT FIR has at least one channel");
 
-          private:
-            using value_type   = storage_t<S>;
-            using complex_type = complex<value_type>;
-            /// The format of its transforms: q31's for Q4.27 too, the same integers.
-            using fft_format = std::conditional_t<std::is_same<S, q4_27>::value, q31, S>;
-            /// The transforms' scratch entries: none on the own engines.
-            static constexpr std::size_t k_scratch = fft_scratch_size<fft_format>(2 * Block);
+  public:
+    using input_port  = port<S, Ch>;                           ///< what it reads
+    using output_port = port<S, Ch>;                           ///< what it writes
+    using design_type = fft_fir_design<S, Taps, Block, Phase>; ///< what it runs
 
-          public:
-            static constexpr ratio       rate_ratio{1, 1};                                        ///< 1:1
-            static constexpr std::size_t input_group = Block;                                     ///< a block
-            static constexpr ratio       max_shortfall{static_cast<std::uint32_t>(Block - 1), 1}; ///< waiting
-            static constexpr ratio       max_lead{0, 1};                                          ///< never ahead
-            static constexpr std::size_t output_quantum    = Block;                               ///< a block whole
-            static constexpr bool        is_in_place       = false;                               ///< it bursts
-            static constexpr bool        has_exact_latency = Phase == fir_phase::linear;          ///< linear phase only
-            /// (Taps - 1) / 2 frames for linear phase, reduced; 0 otherwise.
-            static constexpr ratio exact_latency =
-                has_exact_latency ? reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2}) : ratio{0, 1};
-            static constexpr bool rests_at_zero = true; ///< silence before, nothing gathered
+  private:
+    using value_type   = storage_t<S>;
+    using complex_type = complex<value_type>;
+    /// The format of its transforms: q31's for Q4.27 too, the same integers.
+    using fft_format = std::conditional_t<std::is_same<S, q4_27>::value, q31, S>;
+    /// The transforms' scratch entries: none on the own engines.
+    static constexpr std::size_t k_scratch = fft_scratch_size<fft_format>(2 * Block);
 
-            /// What one instance remembers.
-            struct state {
-                std::array<value_type, Ch * Block> held;     ///< this block's frames so far, interleaved
-                std::array<value_type, Ch * Block> previous; ///< the block before, channel after channel
-                std::uint32_t                      count;    ///< the frames in `held`, below Block
-            };
-            /// What a call needs: one channel's frame at a time, and the transforms' scratch where the
-            /// engine takes some.
-            using workspace = detail::fft_fir_workspace<complex_type, Block + 1,
-                                                        typename fft_plan<fft_format>::scratch_type, k_scratch>;
+  public:
+    static constexpr ratio       rate_ratio{1, 1};                                        ///< 1:1
+    static constexpr std::size_t input_group = Block;                                     ///< a block
+    static constexpr ratio       max_shortfall{static_cast<std::uint32_t>(Block - 1), 1}; ///< waiting
+    static constexpr ratio       max_lead{0, 1};                                          ///< never ahead
+    static constexpr std::size_t output_quantum    = Block;                               ///< a block whole
+    static constexpr bool        is_in_place       = false;                               ///< it bursts
+    static constexpr bool        has_exact_latency = Phase == fir_phase::linear;          ///< linear phase only
+    /// (Taps - 1) / 2 frames for linear phase, reduced; 0 otherwise.
+    static constexpr ratio exact_latency =
+        has_exact_latency ? reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2}) : ratio{0, 1};
+    static constexpr bool rests_at_zero = true; ///< silence before, nothing gathered
 
-            /// An FFT FIR running `design`.
-            explicit constexpr basic_fft_fir(const design_type& design) noexcept
-                : m_design(design) {}
+    /// What one instance remembers.
+    struct state {
+        std::array<value_type, Ch * Block> held;     ///< this block's frames so far, interleaved
+        std::array<value_type, Ch * Block> previous; ///< the block before, channel after channel
+        std::uint32_t                      count;    ///< the frames in `held`, below Block
+    };
+    /// What a call needs: one channel's frame at a time, and the transforms' scratch where the
+    /// engine takes some.
+    using workspace =
+        detail::fft_fir_workspace<complex_type, Block + 1, typename fft_plan<fft_format>::scratch_type, k_scratch>;
 
-            /// The design it runs.
-            constexpr const design_type& design() const noexcept { return m_design; }
-            /// A new design, applied from the next block to the window as it stands. Between
-            /// calls only; it cannot fail.
-            constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    /// An FFT FIR running `design`.
+    explicit constexpr basic_fft_fir(const design_type& design) noexcept
+        : m_design(design) {}
 
-            /// The frames into the block; each block, when its last frame arrives, out whole.
-            std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
-                const std::size_t frames = in.size() / Ch;
-                if constexpr (detail::k_audit_level) {
-                    detail::check_audit(st.count < Block, check::invariant);
-                    detail::check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
-                }
-                const value_type* from    = in.data();
-                value_type* const to      = out.data();
-                std::size_t       count   = st.count;
-                std::size_t       left    = frames;
-                std::size_t       written = 0;
-                while (left > 0) {
-                    const std::size_t take = std::min(left, Block - count);
-                    std::copy(from, from + take * Ch, st.held.data() + count * Ch);
-                    from += take * Ch;
-                    left -= take;
-                    count += take;
-                    if (count == Block) {
-                        block(st, ws, to + written * Ch);
-                        written += Block;
-                        count = 0;
-                    }
-                }
-                st.count = detail::narrow<std::uint32_t>(count);
-                return written;
+    /// The design it runs.
+    constexpr const design_type& design() const noexcept { return m_design; }
+    /// A new design, applied from the next block to the window as it stands. Between
+    /// calls only; it cannot fail.
+    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+
+    /// The frames into the block; each block, when its last frame arrives, out whole.
+    std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
+        const std::size_t frames = in.size() / Ch;
+        if constexpr (detail::k_audit_level) {
+            detail::check_audit(st.count < Block, check::invariant);
+            detail::check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);
+        }
+        const value_type* from    = in.data();
+        value_type* const to      = out.data();
+        std::size_t       count   = st.count;
+        std::size_t       left    = frames;
+        std::size_t       written = 0;
+        while (left > 0) {
+            const std::size_t take = std::min(left, Block - count);
+            std::copy(from, from + take * Ch, st.held.data() + count * Ch);
+            from += take * Ch;
+            left -= take;
+            count += take;
+            if (count == Block) {
+                block(st, ws, to + written * Ch);
+                written += Block;
+                count = 0;
             }
+        }
+        st.count = detail::narrow<std::uint32_t>(count);
+        return written;
+    }
 
-            /// Whole blocks: what the frames so far and n more complete.
-            static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept {
-                return (st.count + n) / Block * Block;
-            }
-            /// The frames that complete enough blocks for k.
-            static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
-                return k == 0 ? 0 : (k + Block - 1) / Block * Block - st.count;
-            }
-            /// From any state: up to Block - 1 frames gathered, then n.
-            static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
-                return (Block - 1 + n) / Block * Block;
-            }
-            /// From rest, a block is written when its last frame arrives.
-            static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return n / Block * Block; }
-            /// The design's `{nominal, deviation}`: (Taps - 1) / 2 and 0 for linear phase.
-            stage_latency latency() const noexcept { return m_design.latency(); }
-            /// 2 Block - 1: the last window holding a sample written, the rest are zeros.
-            std::size_t tail_frames() const noexcept { return 2 * Block - 1; }
-            /// 2 Block - 1, as exact.
-            std::size_t practical_tail_frames() const noexcept { return 2 * Block - 1; }
-            /// None: a window of zeros transforms to zero.
-            float flush_residue() const noexcept { return 0.0f; }
+    /// Whole blocks: what the frames so far and n more complete.
+    static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept {
+        return (st.count + n) / Block * Block;
+    }
+    /// The frames that complete enough blocks for k.
+    static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
+        return k == 0 ? 0 : (k + Block - 1) / Block * Block - st.count;
+    }
+    /// From any state: up to Block - 1 frames gathered, then n.
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return (Block - 1 + n) / Block * Block; }
+    /// From rest, a block is written when its last frame arrives.
+    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return n / Block * Block; }
+    /// The design's `{nominal, deviation}`: (Taps - 1) / 2 and 0 for linear phase.
+    stage_latency latency() const noexcept { return m_design.latency(); }
+    /// 2 Block - 1: the last window holding a sample written, the rest are zeros.
+    std::size_t tail_frames() const noexcept { return 2 * Block - 1; }
+    /// 2 Block - 1, as exact.
+    std::size_t practical_tail_frames() const noexcept { return 2 * Block - 1; }
+    /// None: a window of zeros transforms to zero.
+    float flush_residue() const noexcept { return 0.0f; }
 
-          private:
-            /// The forward over the workspace's frame, with its scratch where the engine takes some.
-            template <typename Plan>
-            static void forward(const Plan& plan, workspace& ws) noexcept {
-                if constexpr (k_scratch > 0) {
-                    plan.forward(ws.frame, ws.scratch);
-                }
-                else {
-                    plan.forward(ws.frame);
-                }
-            }
+  private:
+    /// The forward over the workspace's frame, with its scratch where the engine takes some.
+    template <typename Plan>
+    static void forward(const Plan& plan, workspace& ws) noexcept {
+        if constexpr (k_scratch > 0) {
+            plan.forward(ws.frame, ws.scratch);
+        }
+        else {
+            plan.forward(ws.frame);
+        }
+    }
 
-            /// The inverse, likewise. @return its exponent.
-            template <typename Plan>
-            static int inverse(const Plan& plan, workspace& ws) noexcept {
-                if constexpr (k_scratch > 0) {
-                    return plan.inverse(ws.frame, ws.scratch);
-                }
-                else {
-                    return plan.inverse(ws.frame);
-                }
-            }
+    /// The inverse, likewise. @return its exponent.
+    template <typename Plan>
+    static int inverse(const Plan& plan, workspace& ws) noexcept {
+        if constexpr (k_scratch > 0) {
+            return plan.inverse(ws.frame, ws.scratch);
+        }
+        else {
+            return plan.inverse(ws.frame);
+        }
+    }
 
-            /// The block just completed, each channel through its window, out interleaved.
-            void block(state& st, workspace& ws, value_type* to) const noexcept {
-                constexpr std::size_t half = Block / 2;
-                constexpr auto        plan = fft_plan<fft_format>::template of<2 * Block>();
-                complex_type* const   f    = ws.frame.data();
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    value_type* const       before = st.previous.data() + c * Block;
-                    const value_type* const now    = st.held.data() + c; // every Ch-th
-                    for (std::size_t n = 0; n < half; ++n) {             // {x[2n], x[2n + 1]}, the window
-                        f[n]        = complex_type{before[2 * n], before[2 * n + 1]};
-                        f[half + n] = complex_type{now[2 * n * Ch], now[(2 * n + 1) * Ch]};
-                    }
-                    for (std::size_t i = 0; i < Block; ++i) {
-                        before[i] = now[i * Ch];
-                    }
-                    forward(plan, ws);
-                    if constexpr (format_traits<S>::is_fixed_point) {
-                        // The forward's 2^-(log2 N + 1), the spectrum's Q2.29, the product's 2^-s
-                        // and the inverse's 2^e: the output is the inverse's frame x 2^(e + s - 28).
-                        const int s = detail::fft_fir_product(f, m_design.data(), Block + 1);
-                        const int e = inverse(plan, ws);
-                        const int k = e + s - 28;
-                        for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
-                            to[2 * n * Ch + c]       = detail::fft_fir_out(f[half + n].re, k);
-                            to[(2 * n + 1) * Ch + c] = detail::fft_fir_out(f[half + n].im, k);
-                        }
-                    }
-                    else {
-                        detail::fft_fir_product(f, m_design.data(), Block + 1);
-                        const int e = inverse(plan, ws); // 2/N, so 2^-e, is in the spectrum
-                        detail::check_audit(e == 1, check::invariant);
-                        for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
-                            to[2 * n * Ch + c]       = f[half + n].re;
-                            to[(2 * n + 1) * Ch + c] = f[half + n].im;
-                        }
-                    }
+    /// The block just completed, each channel through its window, out interleaved.
+    void block(state& st, workspace& ws, value_type* to) const noexcept {
+        constexpr std::size_t half = Block / 2;
+        constexpr auto        plan = fft_plan<fft_format>::template of<2 * Block>();
+        complex_type* const   f    = ws.frame.data();
+        for (std::size_t c = 0; c < Ch; ++c) {
+            value_type* const       before = st.previous.data() + c * Block;
+            const value_type* const now    = st.held.data() + c; // every Ch-th
+            for (std::size_t n = 0; n < half; ++n) {             // {x[2n], x[2n + 1]}, the window
+                f[n]        = complex_type{before[2 * n], before[2 * n + 1]};
+                f[half + n] = complex_type{now[2 * n * Ch], now[(2 * n + 1) * Ch]};
+            }
+            for (std::size_t i = 0; i < Block; ++i) {
+                before[i] = now[i * Ch];
+            }
+            forward(plan, ws);
+            if constexpr (format_traits<S>::is_fixed_point) {
+                // The forward's 2^-(log2 N + 1), the spectrum's Q2.29, the product's 2^-s
+                // and the inverse's 2^e: the output is the inverse's frame x 2^(e + s - 28).
+                const int s = detail::fft_fir_product(f, m_design.data(), Block + 1);
+                const int e = inverse(plan, ws);
+                const int k = e + s - 28;
+                for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
+                    to[2 * n * Ch + c]       = detail::fft_fir_out(f[half + n].re, k);
+                    to[(2 * n + 1) * Ch + c] = detail::fft_fir_out(f[half + n].im, k);
                 }
             }
+            else {
+                detail::fft_fir_product(f, m_design.data(), Block + 1);
+                const int e = inverse(plan, ws); // 2/N, so 2^-e, is in the spectrum
+                detail::check_audit(e == 1, check::invariant);
+                for (std::size_t n = 0; n < half; ++n) { // the window's last Block samples
+                    to[2 * n * Ch + c]       = f[half + n].re;
+                    to[(2 * n + 1) * Ch + c] = f[half + n].im;
+                }
+            }
+        }
+    }
 
-            design_type m_design;
-        };
+    design_type m_design;
+};
 
-        template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using fft_fir = basic_fft_fir<float, Ch, Taps, Block>; ///< linear phase, in float (D24)
-        template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using fft_fir_f64 = basic_fft_fir<double, Ch, Taps, Block>; ///< linear phase, in double
-        template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using fft_fir_q31 = basic_fft_fir<q31, Ch, Taps, Block>; ///< linear phase, in Q31
-        template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using fft_fir_q4_27 = basic_fft_fir<q4_27, Ch, Taps, Block>; ///< linear phase, in Q4.27: q31's integers
+template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+using fft_fir = basic_fft_fir<float, Ch, Taps, Block>; ///< linear phase, in float (D24)
+template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+using fft_fir_f64 = basic_fft_fir<double, Ch, Taps, Block>; ///< linear phase, in double
+template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+using fft_fir_q31 = basic_fft_fir<q31, Ch, Taps, Block>; ///< linear phase, in Q31
+template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+using fft_fir_q4_27 = basic_fft_fir<q4_27, Ch, Taps, Block>; ///< linear phase, in Q4.27: q31's integers
 
-        template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using basic_fft_fir_any = basic_fft_fir<S, Ch, Taps, Block, fir_phase::any>; ///< any FIR
-        template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using fft_fir_any = basic_fft_fir_any<float, Ch, Taps, Block>; ///< any FIR, in float (D24)
-        template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
-        using fft_fir_any_f64 = basic_fft_fir_any<double, Ch, Taps, Block>; ///< any FIR, in double
+template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+using basic_fft_fir_any = basic_fft_fir<S, Ch, Taps, Block, fir_phase::any>; ///< any FIR
+template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+using fft_fir_any = basic_fft_fir_any<float, Ch, Taps, Block>; ///< any FIR, in float (D24)
+template <std::size_t Ch, std::size_t Taps, std::size_t Block = fft_fir_block_for(Taps)>
+using fft_fir_any_f64 = basic_fft_fir_any<double, Ch, Taps, Block>; ///< any FIR, in double
 
-        template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block, fir_phase Phase>
-        struct is_stage<basic_fft_fir<S, Ch, Taps, Block, Phase>> : std::true_type {};
-        /// An FFT FIR views its design's spectrum.
-        template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block, fir_phase Phase>
-        struct holds_view<basic_fft_fir<S, Ch, Taps, Block, Phase>> : std::true_type {};
+template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block, fir_phase Phase>
+struct is_stage<basic_fft_fir<S, Ch, Taps, Block, Phase>> : std::true_type {};
+/// An FFT FIR views its design's spectrum.
+template <typename S, std::size_t Ch, std::size_t Taps, std::size_t Block, fir_phase Phase>
+struct holds_view<basic_fft_fir<S, Ch, Taps, Block, Phase>> : std::true_type {};
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_FFT_FIR_H

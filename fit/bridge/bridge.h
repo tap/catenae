@@ -37,8 +37,8 @@
 #include "bridge/design.h"
 #include "bridge/schedule.h"
 #include "catenae/chain.h"
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
+#include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 #include "catenae/span.h"
@@ -242,15 +242,15 @@ namespace catenae_fit::bridge {
 
 } // namespace catenae_fit::bridge
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        /// The skeleton's battery pins float only (D29).
-        template <std::size_t Ch, typename Design>
-        struct is_stage<catenae_fit::bridge::basic_bridge<float, Ch, Design>> : std::true_type {};
-        /// The stage holds its design's view.
-        template <typename S, std::size_t Ch, typename Design>
-        struct holds_view<catenae_fit::bridge::basic_bridge<S, Ch, Design>> : holds_view<Design> {};
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_BEGIN_NAMESPACE
+
+/// The skeleton's battery pins float only (D29).
+template <std::size_t Ch, typename Design>
+struct is_stage<catenae_fit::bridge::basic_bridge<float, Ch, Design>> : std::true_type {};
+/// The stage holds its design's view.
+template <typename S, std::size_t Ch, typename Design>
+struct holds_view<catenae_fit::bridge::basic_bridge<S, Ch, Design>> : holds_view<Design> {};
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_FIT_BRIDGE_BRIDGE_H

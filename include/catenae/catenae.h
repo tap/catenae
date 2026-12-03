@@ -61,6 +61,7 @@
 #include "catenae/mailbox.h"
 #include "catenae/map.h"
 #include "catenae/mix.h"
+#include "catenae/namespace.h"
 #include "catenae/noise.h"
 #include "catenae/nyquist_tables.h"
 #include "catenae/oversample.h"

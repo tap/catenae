@@ -40,79 +40,77 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "catenae/detail/abi.h"
 #include "catenae/detail/xorshift.h"
 #include "catenae/generator_traits.h"
+#include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief Uniform white noise on each channel of a `port<S, Ch>`, each from its own sequence.
-        template <typename S, std::size_t Ch>
-        class basic_noise {
-          public:
-            using output_port = port<S, Ch>; ///< what it writes
-            using value_type  = S;           ///< float or double
+/// @brief Uniform white noise on each channel of a `port<S, Ch>`, each from its own sequence.
+template <typename S, std::size_t Ch>
+class basic_noise {
+  public:
+    using output_port = port<S, Ch>; ///< what it writes
+    using value_type  = S;           ///< float or double
 
-            /// Each channel's xorshift word.
-            struct state {
-                std::array<std::uint32_t, Ch> word; ///< xorshift32's, never 0 once reset
-            };
+    /// Each channel's xorshift word.
+    struct state {
+        std::array<std::uint32_t, Ch> word; ///< xorshift32's, never 0 once reset
+    };
 
-            /// Noise inside (-`amplitude`, `amplitude`), its sequence started from `seed`.
-            explicit constexpr basic_noise(S amplitude = S{1}, std::uint32_t seed = k_default_seed) noexcept
-                : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
-                , m_amplitude(amplitude)
-                , m_seed(seed) {}
+    /// Noise inside (-`amplitude`, `amplitude`), its sequence started from `seed`.
+    explicit constexpr basic_noise(S amplitude = S{1}, std::uint32_t seed = k_default_seed) noexcept
+        : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
+        , m_amplitude(amplitude)
+        , m_seed(seed) {}
 
-            /// The amplitude: the bound no sample reaches.
-            constexpr S amplitude() const noexcept { return m_amplitude; }
-            /// The configured seed.
-            constexpr std::uint32_t seed() const noexcept { return m_seed; }
-            /// A new amplitude, between calls; the sequence carries on.
-            constexpr void set_amplitude(S amplitude) noexcept {
-                m_amplitude = amplitude;
-                m_scale     = amplitude * static_cast<S>(detail::k_xorshift_unit);
+    /// The amplitude: the bound no sample reaches.
+    constexpr S amplitude() const noexcept { return m_amplitude; }
+    /// The configured seed.
+    constexpr std::uint32_t seed() const noexcept { return m_seed; }
+    /// A new amplitude, between calls; the sequence carries on.
+    constexpr void set_amplitude(S amplitude) noexcept {
+        m_amplitude = amplitude;
+        m_scale     = amplitude * static_cast<S>(detail::k_xorshift_unit);
+    }
+
+    /// Each channel's sequence at its start.
+    void reset(state& st) const noexcept {
+        for (std::size_t c = 0; c < Ch; ++c) {
+            st.word[c] = detail::xorshift32_start(m_seed, c);
+        }
+    }
+
+    /// Fills `out` with each channel's next draws.
+    void generate(state& st, span<S> out) const noexcept {
+        const std::size_t frames = out.size() / Ch;
+        for (std::size_t frame = 0; frame < frames; ++frame) {
+            for (std::size_t c = 0; c < Ch; ++c) {
+                out[frame * Ch + c] = static_cast<S>(detail::xorshift32_centred(st.word[c])) * m_scale;
             }
+        }
+    }
 
-            /// Each channel's sequence at its start.
-            void reset(state& st) const noexcept {
-                for (std::size_t c = 0; c < Ch; ++c) {
-                    st.word[c] = detail::xorshift32_start(m_seed, c);
-                }
-            }
+  private:
+    /// The seed a noise has unless it is given one: the fraction of the square root of 2,
+    /// and not `dither`'s or `pink_noise`'s (CAT-NOISE-004).
+    static constexpr std::uint32_t k_default_seed = 0x6A09E667u;
 
-            /// Fills `out` with each channel's next draws.
-            void generate(state& st, span<S> out) const noexcept {
-                const std::size_t frames = out.size() / Ch;
-                for (std::size_t frame = 0; frame < frames; ++frame) {
-                    for (std::size_t c = 0; c < Ch; ++c) {
-                        out[frame * Ch + c] = static_cast<S>(detail::xorshift32_centred(st.word[c])) * m_scale;
-                    }
-                }
-            }
+    S             m_scale;     ///< the amplitude times 2^-24
+    S             m_amplitude; ///< the bound
+    std::uint32_t m_seed;      ///< where the sequence starts
+};
 
-          private:
-            /// The seed a noise has unless it is given one: the fraction of the square root of 2,
-            /// and not `dither`'s or `pink_noise`'s (CAT-NOISE-004).
-            static constexpr std::uint32_t k_default_seed = 0x6A09E667u;
+template <std::size_t Ch>
+using noise = basic_noise<float, Ch>; ///< in float (D24)
+template <std::size_t Ch>
+using noise_f64 = basic_noise<double, Ch>; ///< in double
 
-            S             m_scale;     ///< the amplitude times 2^-24
-            S             m_amplitude; ///< the bound
-            std::uint32_t m_seed;      ///< where the sequence starts
-        };
+template <typename S, std::size_t Ch>
+struct is_generator<basic_noise<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
 
-        template <std::size_t Ch>
-        using noise = basic_noise<float, Ch>; ///< in float (D24)
-        template <std::size_t Ch>
-        using noise_f64 = basic_noise<double, Ch>; ///< in double
-
-        template <typename S, std::size_t Ch>
-        struct is_generator<basic_noise<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
-
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_NOISE_H

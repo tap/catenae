@@ -43,121 +43,118 @@
 #ifndef CATENAE_FIR_H
 #define CATENAE_FIR_H
 
-#include "catenae/detail/abi.h"
 #include "catenae/detail/fir_kernel.h"
 #include "catenae/fir_design.h"
+#include "catenae/namespace.h"
 #include "catenae/stage.h"
 #include "catenae/table_view.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief A direct-form FIR of `Taps` taps over a `port<S, Ch>`, from a design.
-        template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase = fir_phase::linear>
-        class basic_fir {
-            static_assert(Ch >= 1, "catenae: an FIR has at least one channel");
+/// @brief A direct-form FIR of `Taps` taps over a `port<S, Ch>`, from a design.
+template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase = fir_phase::linear>
+class basic_fir {
+    static_assert(Ch >= 1, "catenae: an FIR has at least one channel");
 
-          public:
-            using input_port  = port<S, Ch>;                ///< what it reads
-            using output_port = port<S, Ch>;                ///< what it writes
-            using design_type = fir_design<S, Taps, Phase>; ///< what it runs
+  public:
+    using input_port  = port<S, Ch>;                ///< what it reads
+    using output_port = port<S, Ch>;                ///< what it writes
+    using design_type = fir_design<S, Taps, Phase>; ///< what it runs
 
-          private:
-            using value_type = storage_t<S>;
+  private:
+    using value_type = storage_t<S>;
 
-          public:
-            static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-            static constexpr std::size_t input_group = 1;       ///< frame by frame
-            static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-            static constexpr ratio       max_lead{0, 1};        ///< never ahead
-            static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-            static constexpr bool        is_in_place       = true;
-            static constexpr bool        has_exact_latency = Phase == fir_phase::linear; ///< linear phase only
-            /// (Taps - 1) / 2 frames for linear phase, reduced; 0 otherwise.
-            static constexpr ratio exact_latency =
-                has_exact_latency ? reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2}) : ratio{0, 1};
-            static constexpr bool rests_at_zero = true; ///< an empty history
+  public:
+    static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
+    static constexpr std::size_t input_group = 1;       ///< frame by frame
+    static constexpr ratio       max_shortfall{0, 1};   ///< never behind
+    static constexpr ratio       max_lead{0, 1};        ///< never ahead
+    static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
+    static constexpr bool        is_in_place       = true;
+    static constexpr bool        has_exact_latency = Phase == fir_phase::linear; ///< linear phase only
+    /// (Taps - 1) / 2 frames for linear phase, reduced; 0 otherwise.
+    static constexpr ratio exact_latency =
+        has_exact_latency ? reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2}) : ratio{0, 1};
+    static constexpr bool rests_at_zero = true; ///< an empty history
 
-            /// Every channel's line, channel after channel, and the slot the next frame takes.
-            struct state {
-                std::array<value_type, Ch * 2 * Taps> lines; ///< 2 Taps values per channel
-                std::uint32_t                         write; ///< from 0 to Taps - 1
-            };
-            using workspace = no_workspace; ///< nothing
+    /// Every channel's line, channel after channel, and the slot the next frame takes.
+    struct state {
+        std::array<value_type, Ch * 2 * Taps> lines; ///< 2 Taps values per channel
+        std::uint32_t                         write; ///< from 0 to Taps - 1
+    };
+    using workspace = no_workspace; ///< nothing
 
-            /// An FIR running `design`.
-            explicit constexpr basic_fir(const design_type& design) noexcept
-                : m_design(design) {}
+    /// An FIR running `design`.
+    explicit constexpr basic_fir(const design_type& design) noexcept
+        : m_design(design) {}
 
-            /// The design it runs.
-            constexpr const design_type& design() const noexcept { return m_design; }
-            /// A new design, applied from the next run() to the history as it stands. Between
-            /// calls only; it cannot fail.
-            constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    /// The design it runs.
+    constexpr const design_type& design() const noexcept { return m_design; }
+    /// A new design, applied from the next run() to the history as it stands. Between
+    /// calls only; it cannot fail.
+    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
 
-            /// Every frame through the taps.
-            std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-                if constexpr (detail::k_audit_level) {
-                    detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-                    detail::check_audit(st.write < Taps, check::invariant);
-                }
-                const std::size_t frames = in.size() / Ch;
-                detail::fir_block<value_type, Taps, Ch>(m_design.data(), st.lines.data(), st.write, in.data(), frames,
-                                                        out.data());
-                return frames;
-            }
+    /// Every frame through the taps.
+    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+        if constexpr (detail::k_audit_level) {
+            detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
+            detail::check_audit(st.write < Taps, check::invariant);
+        }
+        const std::size_t frames = in.size() / Ch;
+        detail::fir_block<value_type, Taps, Ch>(m_design.data(), st.lines.data(), st.write, in.data(), frames,
+                                                out.data());
+        return frames;
+    }
 
-            /// n frames in, n out.
-            static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-            /// k frames out need k in.
-            static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-            /// n, from any state.
-            static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-            /// The design's `{nominal, deviation}`: (Taps - 1) / 2 and 0 for linear phase.
-            stage_latency latency() const noexcept { return m_design.latency(); }
-            /// Taps - 1.
-            std::size_t tail_frames() const noexcept { return Taps - 1; }
-            /// Taps - 1.
-            std::size_t practical_tail_frames() const noexcept { return Taps - 1; }
-            /// None: the history is silence after the tail.
-            float flush_residue() const noexcept { return 0.0f; }
+    /// n frames in, n out.
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
+    /// k frames out need k in.
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
+    /// n, from any state.
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
+    /// The design's `{nominal, deviation}`: (Taps - 1) / 2 and 0 for linear phase.
+    stage_latency latency() const noexcept { return m_design.latency(); }
+    /// Taps - 1.
+    std::size_t tail_frames() const noexcept { return Taps - 1; }
+    /// Taps - 1.
+    std::size_t practical_tail_frames() const noexcept { return Taps - 1; }
+    /// None: the history is silence after the tail.
+    float flush_residue() const noexcept { return 0.0f; }
 
-          private:
-            design_type m_design;
-        };
+  private:
+    design_type m_design;
+};
 
-        template <std::size_t Ch, std::size_t Taps>
-        using fir = basic_fir<float, Ch, Taps>; ///< linear phase, in float (D24)
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_f64 = basic_fir<double, Ch, Taps>; ///< linear phase, in double
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_q15 = basic_fir<q15, Ch, Taps>; ///< linear phase, in Q15 with Q1.14 taps
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_q31 = basic_fir<q31, Ch, Taps>; ///< linear phase, in Q31 with Q1.30 taps
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_q4_27 = basic_fir<q4_27, Ch, Taps>; ///< linear phase, in Q4.27 with Q1.30 taps
+template <std::size_t Ch, std::size_t Taps>
+using fir = basic_fir<float, Ch, Taps>; ///< linear phase, in float (D24)
+template <std::size_t Ch, std::size_t Taps>
+using fir_f64 = basic_fir<double, Ch, Taps>; ///< linear phase, in double
+template <std::size_t Ch, std::size_t Taps>
+using fir_q15 = basic_fir<q15, Ch, Taps>; ///< linear phase, in Q15 with Q1.14 taps
+template <std::size_t Ch, std::size_t Taps>
+using fir_q31 = basic_fir<q31, Ch, Taps>; ///< linear phase, in Q31 with Q1.30 taps
+template <std::size_t Ch, std::size_t Taps>
+using fir_q4_27 = basic_fir<q4_27, Ch, Taps>; ///< linear phase, in Q4.27 with Q1.30 taps
 
-        template <typename S, std::size_t Ch, std::size_t Taps>
-        using basic_fir_any = basic_fir<S, Ch, Taps, fir_phase::any>; ///< any FIR
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_any = basic_fir_any<float, Ch, Taps>; ///< any FIR, in float (D24)
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_any_f64 = basic_fir_any<double, Ch, Taps>; ///< any FIR, in double
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_any_q15 = basic_fir_any<q15, Ch, Taps>; ///< any FIR, in Q15
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_any_q31 = basic_fir_any<q31, Ch, Taps>; ///< any FIR, in Q31
-        template <std::size_t Ch, std::size_t Taps>
-        using fir_any_q4_27 = basic_fir_any<q4_27, Ch, Taps>; ///< any FIR, in Q4.27
+template <typename S, std::size_t Ch, std::size_t Taps>
+using basic_fir_any = basic_fir<S, Ch, Taps, fir_phase::any>; ///< any FIR
+template <std::size_t Ch, std::size_t Taps>
+using fir_any = basic_fir_any<float, Ch, Taps>; ///< any FIR, in float (D24)
+template <std::size_t Ch, std::size_t Taps>
+using fir_any_f64 = basic_fir_any<double, Ch, Taps>; ///< any FIR, in double
+template <std::size_t Ch, std::size_t Taps>
+using fir_any_q15 = basic_fir_any<q15, Ch, Taps>; ///< any FIR, in Q15
+template <std::size_t Ch, std::size_t Taps>
+using fir_any_q31 = basic_fir_any<q31, Ch, Taps>; ///< any FIR, in Q31
+template <std::size_t Ch, std::size_t Taps>
+using fir_any_q4_27 = basic_fir_any<q4_27, Ch, Taps>; ///< any FIR, in Q4.27
 
-        template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase>
-        struct is_stage<basic_fir<S, Ch, Taps, Phase>> : std::true_type {};
-        /// An FIR whose taps are too many to hold by value views the caller's.
-        template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase>
-        struct holds_view<basic_fir<S, Ch, Taps, Phase>>
-            : std::bool_constant<!fir_design<S, Taps, Phase>::holds_by_value> {};
+template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase>
+struct is_stage<basic_fir<S, Ch, Taps, Phase>> : std::true_type {};
+/// An FIR whose taps are too many to hold by value views the caller's.
+template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase>
+struct holds_view<basic_fir<S, Ch, Taps, Phase>> : std::bool_constant<!fir_design<S, Taps, Phase>::holds_by_value> {};
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_FIR_H

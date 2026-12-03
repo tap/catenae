@@ -209,48 +209,46 @@ namespace {
         const std::size_t         stored = (k.up + 1) / 2;
         char                      line[200];
         std::string               s;
-        s += comment(k.why, "        ");
-        s += "        template <>\n";
-        std::snprintf(line, sizeof line, "        struct bridge_design<%zu, %zu, %zu, %u> {\n", k.up, k.down, k.taps,
+        s += comment(k.why, "");
+        s += "template <>\n";
+        std::snprintf(line, sizeof line, "struct bridge_design<%zu, %zu, %zu, %u> {\n", k.up, k.down, k.taps,
                       k.attenuation_db);
         s += line;
-        s += "            /// L, the phases: the output rate over the input's in lowest terms, its numerator.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::size_t up = %zu;\n", k.up);
+        s += "    /// L, the phases: the output rate over the input's in lowest terms, its numerator.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::size_t up = %zu;\n", k.up);
         s += line;
-        s += "            /// M, the input frames a superblock of L outputs consumes.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::size_t down = %zu;\n", k.down);
+        s += "    /// M, the input frames a superblock of L outputs consumes.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::size_t down = %zu;\n", k.down);
         s += line;
-        s += "            /// T, the taps of each phase: the prototype is L T long.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::size_t taps_per_phase = %zu;\n", k.taps);
+        s += "    /// T, the taps of each phase: the prototype is L T long.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::size_t taps_per_phase = %zu;\n", k.taps);
         s += line;
-        s += "            /// The stopband the design was made for, in dB.\n";
-        std::snprintf(line, sizeof line, "            static constexpr unsigned attenuation_db = %u;\n",
-                      k.attenuation_db);
+        s += "    /// The stopband the design was made for, in dB.\n";
+        std::snprintf(line, sizeof line, "    static constexpr unsigned attenuation_db = %u;\n", k.attenuation_db);
         s += line;
-        s += "            /// The passband edge, in Hz at 44.1 <-> 48 kHz.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::uint32_t passband_hz = %u;\n",
+        s += "    /// The passband edge, in Hz at 44.1 <-> 48 kHz.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::uint32_t passband_hz = %u;\n",
                       static_cast<unsigned>(k.passband_hz));
         s += line;
-        s += "            /// ceil(L / 2), the rows stored: phase p >= stored_rows is row L - 1 - p read backward.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::size_t stored_rows = %zu;\n", stored);
+        s += "    /// ceil(L / 2), the rows stored: phase p >= stored_rows is row L - 1 - p read backward.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::size_t stored_rows = %zu;\n", stored);
         s += line;
         std::snprintf(line, sizeof line,
-                      "            /// Row p, taps p + t L for t = T - 1 down to 0 (the oldest sample's first), in "
+                      "    /// Row p, taps p + t L for t = T - 1 down to 0 (the oldest sample's first), in "
                       "double.\n");
         s += line;
-        std::snprintf(line, sizeof line, "            static constexpr std::array<double, %zu> rows = {{\n",
-                      rows.size());
+        std::snprintf(line, sizeof line, "    static constexpr std::array<double, %zu> rows = {{\n", rows.size());
         s += line;
         std::vector<std::string> words;
         for (const double v : rows) {
             std::snprintf(line, sizeof line, "%a,", v);
             words.emplace_back(line);
         }
-        for (const std::string& l : columns(words, 16)) {
+        for (const std::string& l : columns(words, 8)) {
             s += l + "\n";
         }
-        s += "            }};\n";
-        s += "        };\n";
+        s += "    }};\n";
+        s += "};\n";
         return s;
     }
 
@@ -284,28 +282,27 @@ namespace {
 #include <cstddef>
 #include <cstdint>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        namespace detail {
-            template <std::size_t Up, std::size_t Down, std::size_t TapsPerPhase, unsigned AttenuationDb>
-            inline constexpr bool k_no_bridge_table = false;
-        } // namespace detail
+namespace detail {
+    template <std::size_t Up, std::size_t Down, std::size_t TapsPerPhase, unsigned AttenuationDb>
+    inline constexpr bool k_no_bridge_table = false;
+} // namespace detail
 
-        /// @brief bridge's design at L/M = Up/Down of TapsPerPhase taps a phase for AttenuationDb: a
-        /// table the generator wrote, or no such type.
-        template <std::size_t Up, std::size_t Down, std::size_t TapsPerPhase, unsigned AttenuationDb>
-        struct bridge_design {
-            static_assert(detail::k_no_bridge_table<Up, Down, TapsPerPhase, AttenuationDb>,
-                          "catenae: no generated bridge table at this ratio, length and attenuation: a design is a "
-                          "type tools/tablegen wrote");
-        };
+/// @brief bridge's design at L/M = Up/Down of TapsPerPhase taps a phase for AttenuationDb: a
+/// table the generator wrote, or no such type.
+template <std::size_t Up, std::size_t Down, std::size_t TapsPerPhase, unsigned AttenuationDb>
+struct bridge_design {
+    static_assert(detail::k_no_bridge_table<Up, Down, TapsPerPhase, AttenuationDb>,
+                  "catenae: no generated bridge table at this ratio, length and attenuation: a design is a "
+                  "type tools/tablegen wrote");
+};
 )";
 
-    const char* const k_tail = R"(    } // namespace CATENAE_ABI
-} // namespace catenae
+    const char* const k_tail = R"(
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_BRIDGE_TABLES_H
 )";

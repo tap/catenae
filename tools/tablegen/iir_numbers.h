@@ -3,7 +3,8 @@
 /// long decay loop: the delay at DC and its deviation over the passband, the flush window in
 /// each format, and the practical tail. The generator computes them on the hosted Linux leg, as
 /// SampleRateTap computes the first three at run time, and writes them as constants.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // From SampleRateTap's rational/iir_stage.h and guard_band.h at 4496888 and DspTap's
 // iir_design.h and iir_kernels.h at 4b30a02 (NOTICE.md): the group delays
@@ -14,6 +15,7 @@
 // The practical tails are catenae's rules (the maintainer's choice for C7's third part): a
 // half-band's from its largest pole radius, full scale to 120 dB below plus a frame a section,
 // and the Chebyshev II's by recursive_tail.h's decay search, as a biquad design's is.
+
 #ifndef CATENAE_TOOLS_TABLEGEN_IIR_NUMBERS_H
 #define CATENAE_TOOLS_TABLEGEN_IIR_NUMBERS_H
 
@@ -151,7 +153,7 @@ namespace catenae_tablegen {
     /// full headroom, both ends of the range (SampleRateTap's fixed_first_order_decay's section).
     template <int Format>
     std::size_t first_order_decay(double a) noexcept {
-        const std::int32_t q     = catenae::detail::round_sat<std::int32_t>(a * 2147483648.0); // Q0.31
+        const std::int32_t q     = catenae::round_sat<std::int32_t>(a * 2147483648.0); // Q0.31
         std::size_t        worst = 0;
         if constexpr (Format == q15) {
             const std::int64_t top = std::int64_t{1} << 31u;
@@ -254,8 +256,8 @@ namespace catenae_tablegen {
                     rows[i][j] = v[j];
                 }
                 else {
-                    rows[i][j] = static_cast<double>(catenae::detail::round_sat<std::int32_t>(v[j] * 1073741824.0))
-                                 / 1073741824.0;
+                    rows[i][j] =
+                        static_cast<double>(catenae::round_sat<std::int32_t>(v[j] * 1073741824.0)) / 1073741824.0;
                 }
             }
         }

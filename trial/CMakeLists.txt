@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The trial (PLAN.md section 10, CG): three of TapTools' kernels as throwaway catenae stages,
 # built only with CATENAE_BUILD_TRIAL. They are not library code: nothing under include/ or

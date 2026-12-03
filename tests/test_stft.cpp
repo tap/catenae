@@ -1,6 +1,8 @@
 /// @file test_stft.cpp
 /// @brief The STFT and its inverse (include/catenae/stft.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -33,6 +35,7 @@ namespace {
 
     template <typename T>
     class stft : public ::testing::Test {};
+
     using floating = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(stft, floating, );
 
@@ -56,7 +59,7 @@ namespace {
         return out;
     }
 
-    /// The forward of each hop's window, written out: frame k's window is samples (k + 1) Hop - N
+    /// The forward of each hop's segment, written out: frame k's segment is samples (k + 1) Hop - N
     /// to (k + 1) Hop - 1, 0 before the first, each times w.
     template <typename T, std::size_t N, std::size_t Hop, std::size_t Ch>
     std::vector<catenae::complex<T>> expected_frames(const std::vector<T>& x, const catenae::window_design<T, N>& w) {
@@ -331,7 +334,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 400));
     }
 
-    // Verifies CAT-STFT-001, CAT-STFT-005: in q15 and q31 each frame is the forward of its window's
+    // Verifies CAT-STFT-001, CAT-STFT-005: in q15 and q31 each frame is the forward of its segment's
     // samples times w, each product rounded once, bit for bit in any chunking.
     TEST(stft_fixed, FramesAreTheWindowsForward) {
         expect_fixed_frames<catenae::q15>();

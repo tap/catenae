@@ -1,13 +1,14 @@
 /// @file dynamics.cpp
 /// @brief The dynamics strip of examples/dynamics_tables.h in a callback, and what its two
 /// choices buy: one level for the frame, and a limiter that looks ahead (guide: Dynamics).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
 #include <limits>
-#include <type_traits>
 #include <vector>
 
 #include "catenae/chain.h"
@@ -36,6 +37,7 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         dynamics_strip.process(s_voice, s_work, in, out);
     }
+
     // ANCHOR_END: callback
 
     // ANCHOR: unlinked
@@ -54,6 +56,12 @@ namespace {
                                                 .with_attack_frames(48.0)
                                                 .with_release_frames(2400.0)
                                                 .with_makeup_db(0.0);
+
+    // One call designs it and returns the stage, or the designer's status when the spec is refused.
+    catenae::expected<catenae::compressor<float, 2>, catenae::status> make_fast() noexcept {
+        return catenae::compressor<float, 2>::make(k_fast);
+    }
+
     // ANCHOR_END: fast
 
     constexpr double k_two_pi = 6.283185307179586;
@@ -79,7 +87,7 @@ namespace {
         c.reset(st[0]);
         std::vector<catenae::workspace_of<c_t>> ws(1);
         std::vector<float>                      out(in.size());
-        static_cast<void>(c.process(st[0], ws[0], catenae::span<const float>(in), catenae::span<float>(out)));
+        static_cast<void>(c.process(st[0], ws[0], in, out));
         return out;
     }
 
@@ -100,8 +108,8 @@ namespace {
     void balance(double& linked, double& unlinked) {
         const std::vector<float>            in = tone(48000, 1.0, 0.25); // left 0 dBFS, right -12 dBFS
         const catenae::compressor<float, 2> both(example::bus_design);
-        const unlinked_t                    each{catenae::compressor<float, 1>{example::bus_design},
-                              catenae::compressor<float, 1>{example::bus_design}};
+        const catenae::compressor<float, 1> mono(example::bus_design);
+        const unlinked_t                    each{mono, mono};
         const auto                          a = run(both, in);
         const auto                          b = run(each, in);
         linked                                = db(peak(a, 0, 24000) / peak(a, 1, 24000));
@@ -117,7 +125,7 @@ namespace {
             in[2 * f + 1] *= 20.0f;
         }
         const double ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
-        const auto   fast    = catenae::compressor<float, 2>::make(k_fast);
+        const auto   fast    = make_fast();
         const auto   a       = run(*fast, in);
         const auto   b       = run(catenae::limiter<float, 2, 48>(example::ceiling_design), in);
         fast_over            = db(std::fmax(peak(a, 0, 0), peak(a, 1, 0)) / ceiling);
@@ -145,6 +153,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     reset_voice();

@@ -1,6 +1,7 @@
 /// @file stack_meter.h
 /// @brief The measured stack high-water of one call, for the stack probes (bench/README.md).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Carried from SampleRateTap's tools/probe/stack_meter.h (NOTICE.md), names changed. Harness
 // code, never shipped: it reads the stack pointer and writes below it, which is sound only on
@@ -14,6 +15,7 @@
 // code through a noinline call, so its frames start at the pointer read here. The figure is
 // the high-water of the path f took, not a bound on every path: the static worst path
 // (scripts/ceilings.py) is that.
+
 #ifndef CATENAE_TOOLS_PROBE_STACK_METER_H
 #define CATENAE_TOOLS_PROBE_STACK_METER_H
 

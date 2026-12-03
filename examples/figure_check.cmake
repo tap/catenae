@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The guide's steady<> figure is drawn by scripts/figure_steady.py from what the example prints
 # (PLAN.md section 11.1), and both are committed. This runs the example, draws the figure again

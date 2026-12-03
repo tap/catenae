@@ -2,13 +2,15 @@
 /// @brief rational's memory, start-up and stack: the three rate changes from 48 kHz of
 /// examples/rate_within_a_family.h, stereo, in float; the FIR converters' image for the
 /// link-stage gate (D36).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice (bench/CMakeLists.txt; scripts/ceilings.py measures both): the size probe, whose
 // .rodata holds the designs' tables and whose .bss the three states and their workspaces, and the
 // stack probe, the painted high-water of reset (all three) and of one call of each: 64 frames up
 // by 2, 96 frames by 2/3, 64 frames up by 4. The designs are generated constants, so the gate
 // finds no software double.
+
 #include <array>
 
 #include "call_marker.h"
@@ -37,10 +39,12 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_up_by4(const block& in, std::array<float, 256 * 2>& out) noexcept;
 
     namespace {
+
         // Each path's state and workspace: plain storage, in .bss.
         CATENAE_CONSTINIT catenae::memory_of<to_96k_t> s_up2{};
         CATENAE_CONSTINIT catenae::memory_of<to_32k_t> s_two_thirds{};
         CATENAE_CONSTINIT catenae::memory_of<to_192k_t> s_up_by4{};
+
     } // namespace
 
     // Once, before the first callback.
@@ -66,6 +70,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block              in{};

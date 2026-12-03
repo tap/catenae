@@ -1,6 +1,8 @@
 /// @file test_planar_section.cpp
 /// @brief planar_section's contract (include/catenae/planar_section.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

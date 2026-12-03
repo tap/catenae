@@ -2,7 +2,8 @@
 /// @brief The recursive family in the ratchet: the order-4 Butterworth from its table and a
 /// gain, stereo, as the recursive probe's path (bench/probe/recursive_probe.cpp); and the same
 /// cascade in q15 and q31 from their tables (bench/probe/recursive_fixed_probe.cpp).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -12,6 +13,7 @@
 //   catenae_icount_recursive_q31  2: through butterworth<q31, 2, 4> alone
 //
 // Each prints a checksum of the samples written.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -33,6 +35,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -58,6 +61,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 
 } // namespace
+
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -86,6 +90,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     k_path.reset(s_memory.state);

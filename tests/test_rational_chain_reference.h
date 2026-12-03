@@ -2,7 +2,9 @@
 /// @brief rational's named chains against SampleRateTap's (CAT-RATIONAL-CHAIN-003): each chain run
 /// over the fingerprints' input and zero-padded to their length, its flush against that padding,
 /// and the checks every profile's battery makes (tests/test_rational_chain_reference_*.cpp).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_TEST_RATIONAL_CHAIN_REFERENCE_H
 #define CATENAE_TESTS_TEST_RATIONAL_CHAIN_REFERENCE_H
 
@@ -22,6 +24,7 @@
 #include "test_rational_reference.h"
 
 namespace catenae_test {
+
     namespace rational_chain_reference {
 
         namespace fp = rational_chain_fingerprints;
@@ -113,6 +116,7 @@ namespace catenae_test {
         }
 
     } // namespace rational_chain_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_RATIONAL_CHAIN_REFERENCE_H

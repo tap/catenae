@@ -1,7 +1,8 @@
 /// @file resample_main.cpp
 /// @brief The rate family in the ratchet: PLAN.md 9.4's four-times overdrive, and up2 and down2
 /// alone in three formats (guide: Rate and latency).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -13,6 +14,7 @@
 //   catenae_icount_up2_q31     5, catenae_icount_down2_q31 6: the same in Q31
 //
 // Each prints a checksum of the first and last value written each call.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -30,6 +32,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -83,6 +86,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<value, k_frames * 2> in{};
@@ -105,6 +109,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     k_stage.reset(s_state);

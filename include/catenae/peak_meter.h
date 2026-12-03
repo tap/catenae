@@ -23,12 +23,17 @@
 /// @req{CAT-PEAK-METER-001} After every `Hop` frames from reset, each channel's result is the
 /// largest magnitude among that channel's last `Window` frames, frames before reset counting as
 /// zero, bit for bit in every format, and `results_ready` has counted one result.
+///
 /// @req{CAT-PEAK-METER-002} A fixed-point magnitude saturates: the most negative value reads as
 /// the most positive; a NaN in the window is the channel's result.
+///
 /// @req{CAT-PEAK-METER-003} `dbfs` is 20 log10 of the peak over full scale: 1 for float and
 /// double, 2^F raw for `fixed<S, F>`.
+///
 /// @req{CAT-PEAK-METER-004} A window that is not a whole number of hops does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PEAK_METER_H
 #define CATENAE_PEAK_METER_H
 
@@ -46,7 +51,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief Each channel's largest magnitude over `Window` frames of a `port<S, Ch>`, every `Hop`.
+
+/// Each channel's largest magnitude over `Window` frames of a `port<S, Ch>`, every `Hop`.
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
 class peak_meter {
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
@@ -94,9 +100,14 @@ class peak_meter {
     }
 
     /// The latest result.
-    const result_type& result(const state& st) const noexcept { return st.latest; }
+    const result_type& result(const state& st) const noexcept {
+        return st.latest;
+    }
+
     /// Results since reset, a count that wraps.
-    std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+    std::uint32_t results_ready(const state& st) const noexcept {
+        return st.ready;
+    }
 
     /// 20 log10 of a peak over full scale. Off the audio path.
     static reading_type dbfs(value_type peak) noexcept {
@@ -124,8 +135,10 @@ class peak_meter {
     }
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window>
 struct is_analyzer<peak_meter<S, Ch, Hop, Window>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

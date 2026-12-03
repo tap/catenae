@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // An arm at 2:1 beside one at 1:1.
 // Verifies CAT-PARALLEL-001.
 // Expect: catenae: parallel<>'s arms run at one ratio
+
 #include "catenae/gain.h"
 #include "catenae/parallel.h"
 #include "catenae_fixtures/stages.h"

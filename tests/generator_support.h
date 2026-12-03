@@ -1,7 +1,9 @@
 /// @file generator_support.h
 /// @brief What the generators' batteries share: a toy generator in any format, a run of a
 /// generator in chunks, and a level meter over a run.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_GENERATOR_SUPPORT_H
 #define CATENAE_TESTS_GENERATOR_SUPPORT_H
 
@@ -33,10 +35,13 @@ namespace generator_test {
         };
 
         constexpr ramp(value_type start, value_type step) noexcept
-            : m_start(start)
-            , m_step(step) {}
+        : m_start(start)
+        , m_step(step) {}
 
-        void reset(state& st) const noexcept { st.next = m_start; }
+        void reset(state& st) const noexcept {
+            st.next = m_start;
+        }
+
         void generate(state& st, catenae::span<value_type> out) const noexcept {
             for (std::size_t frame = 0; frame < out.size() / Ch; ++frame) {
                 for (std::size_t c = 0; c < Ch; ++c) {
@@ -114,9 +119,12 @@ namespace generator_test {
 
 } // namespace generator_test
 
+
 namespace catenae {
+
     template <typename S, std::size_t Ch>
     struct is_generator<generator_test::ramp<S, Ch>> : std::true_type {};
+
 } // namespace catenae
 
 #endif // CATENAE_TESTS_GENERATOR_SUPPORT_H

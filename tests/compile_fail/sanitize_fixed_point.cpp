@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // sanitize over q31, where every value is a valid sample.
 // Verifies CAT-SANITIZE-002.
 // Expect: catenae: sanitize is for float and double: a fixed-point value is always valid
+
 #include "catenae/sanitize.h"
 
 #ifdef CATENAE_CF_CONTROL

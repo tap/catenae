@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 //
 // The references C8 checks the asynchronous converter's banks and resampler against (PLAN.md
 // section 10, C8): SampleRateTap's own polyphase_filter_bank and fractional_resampler, built
@@ -22,6 +22,7 @@
 //     256 frames at a deviation of +5e-3 and of -5e-3 (a slip each way within the run);
 //   - the same in float, stereo, as values: SampleRateTap accumulates in double and catenae in
 //     float (D36), so float is compared to a tolerance.
+
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -154,6 +155,7 @@ namespace {
 
 } // namespace
 
+
 int main() {
     const profile profiles[4] = {{"fast", as::filter_spec::fast()},
                                  {"balanced", as::filter_spec::balanced()},
@@ -162,13 +164,16 @@ int main() {
     std::printf(R"(/// @file async_fingerprints.h
 /// @brief SampleRateTap's asynchronous converter at 4496888, as fingerprints and values: written by
 /// tools/reference/srt_async_fingerprints.cpp, never edited by hand.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H
 
 #include <cstdint>
 
 namespace catenae_test {
+
     namespace async_reference {
 
         /// A bank's tables, FNV-1a-64 over each: double, float, Q1.14, Q1.30.
@@ -237,6 +242,7 @@ namespace catenae_test {
     std::printf(R"(        };
 
     } // namespace async_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H

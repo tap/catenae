@@ -1,6 +1,8 @@
 /// @file test_rational_chain_reference_transparent.cpp
 /// @brief transparent's 25 named chains against SampleRateTap's (tests/test_rational_chain_reference.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <gtest/gtest.h>
 
 #include "catenae/profile.h"

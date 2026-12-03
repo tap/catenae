@@ -41,32 +41,37 @@
 /// @req{CAT-RESAMPLE-001} Each machine is the formula its card writes: in double bit for bit
 /// against the reference summed in the card's order, every ratio of the battery, every channel
 /// alike; float within its stated floor of double; and the same bits for any chunking.
+///
 /// @req{CAT-RESAMPLE-002} The rows are the card's: going up the prototype's branches, a
 /// decimator's h / M, a mixed ratio's phases at unity; in Q15 and Q31 every row sums to its
 /// gain in the format exactly, and full-scale DC comes out at full scale.
+///
 /// @req{CAT-RESAMPLE-003} The arrival numbers, the counts from every state and from rest, the
 /// exact latency (N - 1) / (2 M) and the tail are the card's, and an impulse's peak lands on the
 /// latency.
+///
 /// @req{CAT-RESAMPLE-004} Only the charter's ratios, a design of the ratio's band and a pinned
 /// divisor compile; each refusal names its reason.
+///
 /// @req{CAT-RESAMPLE-005} At every profile, at design divisor 1, the sixteen stages are
 /// SampleRateTap's at 4496888: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within
 /// its measured floor of double; and any slack gives the same bits as SampleRateTap's 64.
+///
 /// @req{CAT-RESAMPLE-006} The sixteen at economy and the pair by 2 at transparent are scipy's
 /// upfirdn over a design written from the published math, in float and double within their
 /// measured floors.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_RESAMPLE_H
 #define CATENAE_RESAMPLE_H
 
-#include "catenae/detail/convert.h"
-#include "catenae/namespace.h"
 #include "catenae/nyquist_tables.h"
 #include "catenae/profile.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -138,8 +143,10 @@ namespace detail {
         static constexpr std::size_t k_rows    = k_is_dec ? k_down : k_up;
         static constexpr std::size_t k_row_len = (k_taps + k_rows - 1) / k_rows;
         static constexpr bool        k_is_q15  = std::is_same<value_type, std::int16_t>::value;
+
         /// A Q15 decimator: each branch quantized at unity, the 1/M in the rounding.
         static constexpr bool k_branch_quantized = k_is_dec && k_is_q15;
+
         /// A Q15 mixed ratio going down: its rows at a power-of-two gain.
         static constexpr bool        k_row_scaled      = !k_is_up && !k_is_dec && k_is_q15;
         static constexpr std::size_t k_mixed_down_gain = [] {
@@ -149,6 +156,7 @@ namespace detail {
             }
             return g;
         }();
+
         /// What the rows sum to in units of the format's unity, divided out in the rounding.
         static constexpr std::size_t k_table_gain =
             k_branch_quantized ? k_down : (k_row_scaled ? k_mixed_down_gain : 1);
@@ -345,6 +353,7 @@ namespace detail {
             }
             return s;
         }
+
         static constexpr std::array<resample_step, L> k_steps = make();
     };
 
@@ -376,7 +385,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief One Nyquist stage at the ratio `Ratio` over a `port<S, Ch>`, its filter `Design`,
+
+/// One Nyquist stage at the ratio `Ratio` over a `port<S, Ch>`, its filter `Design`,
 /// each history line `Slack` frames longer than a row (SampleRateTap's 64 unless named).
 template <typename S, std::size_t Ch, typename Ratio, typename Design, std::size_t Slack = 64>
 class resample {
@@ -413,14 +423,18 @@ class resample {
 
     static constexpr ratio       rate_ratio  = Ratio::value; ///< L/M
     static constexpr std::size_t input_group = k_down;       ///< M frames write exactly L
+
     /// Never behind: a group writes when its first frame arrives (PLAN.md 12).
     static constexpr ratio max_shortfall{0, 1};
+
     /// Up to (M - 1)/M ahead: one frame in from rest writes one out.
     static constexpr ratio max_lead{static_cast<std::uint32_t>(k_down - 1), static_cast<std::uint32_t>(k_down)};
+
     /// An interpolator writes L a frame; every other stage single frames.
     static constexpr std::size_t output_quantum    = k_down == 1 ? k_up : 1;
     static constexpr bool        is_in_place       = false;
     static constexpr bool        has_exact_latency = true;
+
     /// (N - 1)/2 samples at the composite rate: (N - 1)/(2 M) output frames.
     static constexpr ratio exact_latency =
         reduce(ratio{static_cast<std::uint32_t>((Design::taps - 1) / 2), static_cast<std::uint32_t>(k_down)});
@@ -434,6 +448,7 @@ class resample {
         std::uint32_t                                pending; ///< inputs before the next output
         std::uint32_t                                dphase;  ///< inputs since the last output (decimator)
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// Each line a row of silence and the pre-advance pending: the next frame writes.
@@ -500,6 +515,7 @@ class resample {
             return (k_up * (base + a + 1) - 1) / k_down - st.pos + 1;
         }
     }
+
     /// The smallest n with outputs_for(n) >= k.
     static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
         if (k == 0) {
@@ -513,29 +529,52 @@ class resample {
             return st.pending + (p + k - 1) * k_down / k_up - p * k_down / k_up;
         }
     }
+
     /// ceil(n L / M): from any state, n frames write no more.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return (n * k_up + k_down - 1) / k_down; }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return (n * k_up + k_down - 1) / k_down;
+    }
+
     /// From rest the first frame of a group writes: ceil(n L / M).
-    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return max_outputs_for(n); }
+    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+        return max_outputs_for(n);
+    }
+
     /// The exact latency, no deviation.
     stage_latency latency() const noexcept {
         return {static_cast<float>(exact_latency.up) / static_cast<float>(exact_latency.down), 0.0f};
     }
+
     /// The longest history a row reads: N - 1 decimating, T otherwise.
-    std::size_t tail_frames() const noexcept { return k_is_decimator ? Design::taps - 1 : k_row_len; }
+    std::size_t tail_frames() const noexcept {
+        return k_is_decimator ? Design::taps - 1 : k_row_len;
+    }
+
     /// The same: an FIR's output is silence after it.
-    std::size_t practical_tail_frames() const noexcept { return tail_frames(); }
+    std::size_t practical_tail_frames() const noexcept {
+        return tail_frames();
+    }
+
     /// None.
-    float flush_residue() const noexcept { return 0.0f; }
+    float flush_residue() const noexcept {
+        return 0.0f;
+    }
 
     /// Row r's tap t in storage order (t = 0 the oldest sample's); trimmed taps read 0.
     static constexpr coeff coefficient(std::size_t r, std::size_t t) noexcept {
         return rows::k_value.rows[r * k_row_len + t];
     }
+
     /// T, taps a row.
-    static constexpr std::size_t row_length() noexcept { return k_row_len; }
+    static constexpr std::size_t row_length() noexcept {
+        return k_row_len;
+    }
+
     /// What the rows sum to, in units of the format's unity (the card's Q15 gains).
-    static constexpr std::size_t table_gain() noexcept { return shape::k_table_gain; }
+    static constexpr std::size_t table_gain() noexcept {
+        return shape::k_table_gain;
+    }
+
     /// The multiplies an output costs, over a superblock of L outputs.
     static constexpr std::size_t macs_per_superblock() noexcept {
         std::size_t total = 0;
@@ -549,6 +588,7 @@ class resample {
     static value_type* line(state& st, std::size_t c, std::size_t sub) noexcept {
         return st.hist.data() + (c * k_lines + sub) * k_cap;
     }
+
     static const value_type* line(const state& st, std::size_t c, std::size_t sub) noexcept {
         return st.hist.data() + (c * k_lines + sub) * k_cap;
     }
@@ -631,16 +671,21 @@ class resample {
     }
 };
 
+
 namespace detail {
+
     template <bool Pinned, std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
     struct pinned_design {
         using type = void; ///< no design: nyquist_pin's assertion says why
     };
+
     template <std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
     struct pinned_design<true, Band, TapsPerBranch, AttenuationDb> {
         using type = nyquist_design<Band, TapsPerBranch, AttenuationDb>; ///< the generated table
     };
+
 } // namespace detail
+
 
 /// The design a profile pins for a band at a design divisor (`catenae/profile.h`, its pins
 /// SampleRateTap's): the passband is the profile's over the divisor times the stage's own
@@ -649,21 +694,25 @@ namespace detail {
 template <typename Profile, std::size_t Band, std::uint32_t Divisor>
 struct nyquist_pin {
     static_assert(is_profile_v<Profile>, "catenae: a profile is super_economy, economy, balanced or transparent");
+
     /// m, the taps per branch the profile pins here; 0 when it pins none.
     static constexpr std::size_t taps_per_branch =
         detail::rational_pinned_m(detail::profile_pins<Profile>::value, Band, Divisor);
     static_assert(taps_per_branch != 0,
                   "catenae: the profile pins no design at this band and design divisor: the bands are 2, 3, 4, "
                   "6 and 8, and the divisors within a family 1, 2, 3, 4, 6, 8 and 12");
+
     /// The design.
     using type =
         typename detail::pinned_design<taps_per_branch != 0, Band, taps_per_branch, Profile::attenuation_db>::type;
 };
+
+
 /// The pinned design of a profile, band and design divisor.
 template <typename Profile, std::size_t Band, std::uint32_t Divisor = 1>
 using nyquist_at = typename nyquist_pin<Profile, Band, Divisor>::type;
 
-/// @brief One stage at a compile-time L/M of the charter, its design the profile's pin at a
+/// One stage at a compile-time L/M of the charter, its design the profile's pin at a
 /// design divisor: the general form, a mixed ratio's (`ratio_t<3, 2>`, `ratio_t<8, 3>`, ...).
 template <typename S, std::size_t Ch, typename Ratio, typename Profile = economy, std::uint32_t Divisor = 1,
           std::size_t Slack = 64>
@@ -701,6 +750,7 @@ using down8 = rational<S, Ch, ratio_t<1, 8>, Profile, Divisor, Slack>; ///< down
 
 template <typename S, std::size_t Ch, typename Ratio, typename Design, std::size_t Slack>
 struct is_stage<resample<S, Ch, Ratio, Design, Slack>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

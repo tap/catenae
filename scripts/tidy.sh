@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 # Carried from SampleRateTap's scripts/tidy.sh (NOTICE.md): the compile database is configured
 # with clang++ (the GCC-only warnings are not clang's), with the bench targets, and excludes
 # only fetched dependencies.

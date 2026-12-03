@@ -26,7 +26,7 @@
 /// |             | `libm` can see it. A failing table does not initialise a constant, and one  |
 /// |             | met at run time reaches `check::table_rejected`                              |
 /// | Latency     | the taps design's: (Taps - 1) / 2 frames at linear phase, else as it states |
-/// | Cost        | `make()` runs in the caller's frame, outside the audio path: one double      |
+/// | Cost        | `make()` runs on the caller's stack, outside the audio path: one double      |
 /// |             | transform of N, software double on a single-precision FPU. Cortex-M33, worst |
 /// |             | call (Bench run 46028066821): 255 float taps in blocks of 256, 0.59 M        |
 /// |             | instructions and 872 B of stack                                              |
@@ -38,17 +38,22 @@
 /// taps zero-padded to 2 Block in double, times 1 / Block in float and double and in Q2.29 in q31
 /// and Q4.27, each part rounded once to S, and the design views that table; its latency is the
 /// taps design's.
+///
 /// @req{CAT-FFT-FIR-DESIGN-002} `from_table` accepts a table whose parts are finite and whose DC
 /// and Nyquist bins have zero imaginary parts, bit for bit, and refuses any other: in a constant
 /// it does not compile (`compile_fail/fft_fir_table_not_real.cpp`), at run time
 /// `check::table_rejected`.
+///
 /// @req{CAT-FFT-FIR-DESIGN-003} A block that is not a power of two from 2 to 32,768 at least
 /// Taps - 1 does not compile, and `fft_fir_block_for(taps)` is the smallest power of two at least
 /// max(taps - 1, 16).
+///
 /// @req{CAT-FFT-FIR-DESIGN-004} A design is float, double, q31 or Q4.27; in q31 and Q4.27 `make()`
 /// refuses a part of 4 or more with `status::out_of_range`, and a design in another format does
 /// not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FFT_FIR_DESIGN_H
 #define CATENAE_FFT_FIR_DESIGN_H
 
@@ -58,11 +63,11 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/expected.h"
 #include "catenae/fft.h"
 #include "catenae/fir_design.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
 #include "catenae/span.h"
@@ -71,11 +76,14 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 CATENAE_BEGIN_FFT_NAMESPACE
+
 
 /// The longest block an FFT FIR runs: its transform of twice that is the longest with
 /// constant tables (`fft_max_table_size`).
 inline constexpr std::size_t max_fft_fir_block = fft_max_table_size / 2;
+
 
 /// The default block for `taps` taps: the smallest power of two at least
 /// max(taps - 1, 16) (DspTap's).
@@ -88,9 +96,12 @@ constexpr std::size_t fft_fir_block_for(std::size_t taps) noexcept {
     return block;
 }
 
+
 CATENAE_END_FFT_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// Whether a part, in units of 2^-29, rounds half away from zero into int32: below 4.
@@ -115,11 +126,14 @@ namespace detail {
     }
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_BEGIN_FFT_NAMESPACE
 
-/// @brief The spectrum an FFT FIR multiplies by: of a `fir_design<S, Taps, Phase>`'s taps
+
+/// The spectrum an FFT FIR multiplies by: of a `fir_design<S, Taps, Phase>`'s taps
 /// over a transform of 2 Block, times 2 / (2 Block), viewed. A class, not an aggregate:
 /// only `make()` and `from_table()` produce one.
 template <typename S, std::size_t Taps, std::size_t Block, fir_phase Phase = fir_phase::linear>
@@ -142,6 +156,7 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
     static constexpr std::size_t bins      = Block + 1;                  ///< N/2 + 1, DC to Nyquist
     static constexpr fir_phase   phase     = Phase;                      ///< linear or any
     using table_type                       = std::array<bin_type, bins>; ///< the spectrum
+
     /// The complex doubles of the caller's make() works in: the frame, and the double
     /// transform's scratch where its engine takes some (`fft_scratch_size<double>`).
     static constexpr std::size_t workspace_size = bins + fft_scratch_size<double>(length);
@@ -179,7 +194,7 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
                 const double re = workspace[k].re * q229;
                 const double im = workspace[k].im * q229;
                 fits            = fits && detail::fft_fir_fits_q229(re) && detail::fft_fir_fits_q229(im);
-                table[k]        = bin_type{detail::round_sat<value_type>(re), detail::round_sat<value_type>(im)};
+                table[k]        = bin_type{round_sat<value_type>(re), round_sat<value_type>(im)};
             }
         }
         else {
@@ -220,9 +235,15 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
     }
 
     /// Bins 0 to Block.
-    constexpr span<const bin_type, bins> table() const noexcept { return m_spectrum.values(); }
+    constexpr span<const bin_type, bins> table() const noexcept {
+        return m_spectrum.values();
+    }
+
     /// The first bin, for a kernel.
-    constexpr const bin_type* data() const noexcept { return m_spectrum.data(); }
+    constexpr const bin_type* data() const noexcept {
+        return m_spectrum.data();
+    }
+
     /// `{nominal, deviation}`, in frames: (Taps - 1) / 2 and 0 for linear phase.
     constexpr stage_latency latency() const noexcept {
         if constexpr (Phase == fir_phase::linear) {
@@ -235,24 +256,30 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
 
   private:
     constexpr fft_fir_design(const table_view<bin_type, bins>& spectrum, stage_latency latency) noexcept
-        : stored_latency(latency)
-        , m_spectrum(spectrum) {}
+    : stored_latency(latency)
+    , m_spectrum(spectrum) {}
 
     /// A linear-phase design's latency.
-    static constexpr stage_latency made_latency() noexcept { return {static_cast<float>(Taps - 1) * 0.5f, 0.0f}; }
+    static constexpr stage_latency made_latency() noexcept {
+        return {static_cast<float>(Taps - 1) * 0.5f, 0.0f};
+    }
 
     table_view<bin_type, bins> m_spectrum;
 };
+
 
 /// Any FIR's spectrum: its latency the design's, not its type's.
 template <typename S, std::size_t Taps, std::size_t Block>
 using fft_fir_any_design = fft_fir_design<S, Taps, Block, fir_phase::any>;
 
+
 CATENAE_END_FFT_NAMESPACE
+
 
 /// A design always views its spectrum.
 template <typename S, std::size_t Taps, std::size_t Block, fir_phase Phase>
 struct holds_view<fft_fir_design<S, Taps, Block, Phase>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

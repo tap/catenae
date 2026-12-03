@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 # Carried from SampleRateTap's scripts/fetch_hexagon_toolchain.sh (NOTICE.md): the destination
 # is an argument, and the root it prints is what cmake/hexagon-linux-musl.cmake reads.
 #

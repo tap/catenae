@@ -17,18 +17,23 @@
 /// @req{CAT-MAILBOX-001} A take after a post calls its function once, with the newest value
 /// posted; a take with nothing new returns false and calls nothing. A value never taken is
 /// replaced by the next post. Neither side waits, and a mailbox starts empty.
+///
 /// @req{CAT-MAILBOX-002} Memory orders: a post writes its own slot and then exchanges it into
 /// the middle with acquire and release, so a take that exchanges it out (acquire and release)
 /// sees the whole value; a take first loads the middle word with acquire to see whether
 /// anything is new. Each side touches only its own slot, so a value is never read while it is
 /// written; two threads put two million 64-byte values through it, none torn, none out of order.
+///
 /// @req{CAT-MAILBOX-003} A post begins its value's lifetime with placement new in the poster's
 /// slot, never by assignment, and a take reads it through `std::launder` (DEV-013);
 /// `scripts/check_slots.py` refuses an assignment into a slot.
+///
 /// @req{CAT-MAILBOX-004} A mailbox of a type that holds a view (`holds_view<T>`, true for a
 /// `table_view`, and for a chain, `steady<>` or `parallel<>` with a stage that holds one) does
 /// not compile: a table design is replaced through the acknowledgement of PLAN.md 6.3.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_MAILBOX_H
 #define CATENAE_MAILBOX_H
 
@@ -44,7 +49,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief One value handed from one thread to one other: the newest wins, nobody waits.
+
+/// One value handed from one thread to one other: the newest wins, nobody waits.
 template <typename T>
 class mailbox {
     static_assert(std::is_trivially_copyable<T>::value && std::is_trivially_destructible<T>::value,
@@ -98,12 +104,30 @@ class mailbox {
     // has seen.
     static constexpr std::uint32_t k_slot_bits = 3u;
     static constexpr std::uint32_t k_fresh     = 4u;
-    static constexpr std::uint32_t after(std::uint32_t slot) noexcept { return slot == 2u ? 0u : slot + 1u; }
-    static constexpr std::uint32_t before(std::uint32_t slot) noexcept { return slot == 0u ? 2u : slot - 1u; }
-    static constexpr std::uint32_t to_middle(std::uint32_t slot) noexcept { return before(slot); }
-    static constexpr std::uint32_t middle_of(std::uint32_t word) noexcept { return after(word & k_slot_bits); }
-    static constexpr std::uint32_t to_taker(std::uint32_t slot) noexcept { return after(slot); }
-    static constexpr std::uint32_t taker_of(std::uint32_t stored) noexcept { return before(stored); }
+
+    static constexpr std::uint32_t after(std::uint32_t slot) noexcept {
+        return slot == 2u ? 0u : slot + 1u;
+    }
+
+    static constexpr std::uint32_t before(std::uint32_t slot) noexcept {
+        return slot == 0u ? 2u : slot - 1u;
+    }
+
+    static constexpr std::uint32_t to_middle(std::uint32_t slot) noexcept {
+        return before(slot);
+    }
+
+    static constexpr std::uint32_t middle_of(std::uint32_t word) noexcept {
+        return after(word & k_slot_bits);
+    }
+
+    static constexpr std::uint32_t to_taker(std::uint32_t slot) noexcept {
+        return after(slot);
+    }
+
+    static constexpr std::uint32_t taker_of(std::uint32_t stored) noexcept {
+        return before(stored);
+    }
 
     /// Room for one T, its lifetime begun by a post.
     struct slot {
@@ -115,6 +139,7 @@ class mailbox {
     std::uint32_t              m_poster = 0u; // touched by the posting thread only
     std::uint32_t              m_taker  = 0u; // touched by the taking thread only
 };
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,6 +1,8 @@
 /// @file test_rational_reference_super_economy.cpp
 /// @brief super_economy's sixteen stages against SampleRateTap's (tests/test_rational_reference.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <gtest/gtest.h>
 
 #include "catenae/profile.h"

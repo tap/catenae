@@ -46,14 +46,19 @@
 /// @req{CAT-TRUE-PEAK-001} After every `Hop` frames from reset, each channel's result is the
 /// largest magnitude among the four interpolated points of each of its last `Window` frames,
 /// the card's sums, frames before reset counting as zero, bit for bit in every format.
+///
 /// @req{CAT-TRUE-PEAK-002} At 48 kHz EBU Tech 3341's true-peak signals 15 to 23 read the
 /// card's numbers within 0.01 dB, each within the Tech's tolerance; a fixed-point format reads
 /// what float reads of the same values within its quantization; a fixed-point sum's extremes do
 /// not overflow; a NaN is its channel's result while it is in the window.
+///
 /// @req{CAT-TRUE-PEAK-003} `dbtp` is 20 log10 of the peak over full scale, 2^13 in the result's
 /// units for a fixed-point format times 2^F.
+///
 /// @req{CAT-TRUE-PEAK-004} A window that is not a whole number of hops does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TRUE_PEAK_METER_H
 #define CATENAE_TRUE_PEAK_METER_H
 
@@ -71,6 +76,7 @@
 #include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -116,7 +122,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief Each channel's largest interpolated magnitude over `Window` frames of a
+
+/// Each channel's largest interpolated magnitude over `Window` frames of a
 /// `port<S, Ch>`, every `Hop`, after BS.1770-4 Annex 2.
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
 class true_peak_meter {
@@ -177,9 +184,14 @@ class true_peak_meter {
     }
 
     /// The latest result.
-    const result_type& result(const state& st) const noexcept { return st.latest; }
+    const result_type& result(const state& st) const noexcept {
+        return st.latest;
+    }
+
     /// Results since reset, a count that wraps.
-    std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+    std::uint32_t results_ready(const state& st) const noexcept {
+        return st.ready;
+    }
 
     /// 20 log10 of a peak over full scale, in dB TP. Off the audio path.
     static reading_type dbtp(peak_type peak) noexcept {
@@ -234,8 +246,10 @@ class true_peak_meter {
     }
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window>
 struct is_analyzer<true_peak_meter<S, Ch, Hop, Window>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -40,32 +40,37 @@
 /// @req{CAT-EXPANDER-001} From reset each frame is multiplied by exp(-y), y the detector's value
 /// after the frame's reduction, by the card's equations in order; every channel takes the same
 /// gain, in place or not, and the output is the same bits for any chunking.
+///
 /// @req{CAT-EXPANDER-002} Settled on a steady level, its output level is the gain computer's
 /// static curve: unity above the knee, the ratio below it, the quadratic across it, never cut
 /// by more than the range; at a ratio of infinity it is a gate, cutting by the range below.
+///
 /// @req{CAT-EXPANDER-003} After the level falls, the reduction does not rise for the hold's
 /// frames; from reset the stage is closed; its exact latency is 0 and its tail 0.
+///
 /// @req{CAT-EXPANDER-004} A design set between calls applies from the next call to the state as
 /// it stands.
+///
 /// @req{CAT-EXPANDER-005} The float stage follows the double one within the bound its battery
 /// states; in q15, q31 and Q4.27 the stage runs the card's integer equations, and follows the
 /// double stage within the bounds its battery states.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXPANDER_H
 #define CATENAE_EXPANDER_H
 
 #include <cmath>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
 #include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief A downward expander over a `port<S, Ch>`, from a design.
+
+/// A downward expander over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch>
 class expander : public one_to_one_immediate {
     static_assert(Ch >= 1, "catenae: an expander has at least one channel");
@@ -89,11 +94,13 @@ class expander : public one_to_one_immediate {
         level_type    reduced; ///< y, the reduction applied, nepers
         std::uint32_t hold;    ///< frames before a rise in y1 may begin
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// An expander running `design`.
     explicit constexpr expander(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
+
     /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<expander, status> make(const expander_spec& spec) noexcept {
@@ -101,10 +108,15 @@ class expander : public one_to_one_immediate {
     }
 
     /// The design it runs.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, applied from the next run() to the state as it stands. Between calls
     /// only; it cannot fail.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
 
     /// Closed: the reduction at the range, no hold running.
     void reset(state& st) const noexcept {
@@ -152,8 +164,10 @@ class expander : public one_to_one_immediate {
     design_type m_design;
 };
 
+
 template <typename S, std::size_t Ch>
 struct is_stage<expander<S, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

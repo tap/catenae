@@ -1,14 +1,15 @@
 /// @file overdrive.cpp
 /// @brief PLAN.md 9.4's chain: a tanh overdrive at four times the rate, two voices sharing one
 /// workspace, and a dry path lined up with it (guide: Rate and latency).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "overdrive.h"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
@@ -21,6 +22,7 @@
 
 namespace {
 
+    using example::clip_t;
     using example::overdrive;
     using example::overdrive_t;
     using example::soft_clip;
@@ -39,14 +41,15 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         overdrive.process(s_voice_a, s_work, in, out);
     }
+
     // ANCHOR_END: voices
 
     // ANCHOR: bare
     // The same parts without oversample: the inner pair relaxed, and half a frame short of whole.
     constexpr auto bare = catenae::up2<float, 2>{} | catenae::up2<float, 2, catenae::economy, 2>{}
-                          | catenae::map<float, 2, soft_clip>{soft_clip{4.0f}}
-                          | catenae::down2<float, 2, catenae::economy, 2>{} | catenae::down2<float, 2>{};
-    static_assert(decltype(bare)::exact_latency == (catenae::ratio{47, 2}));
+                          | clip_t{soft_clip{4.0f}} | catenae::down2<float, 2, catenae::economy, 2>{}
+                          | catenae::down2<float, 2>{};
+    static_assert(decltype(bare)::exact_latency == catenae::ratio{47, 2});
     // ANCHOR_END: bare
 
     // ANCHOR: dry_wet
@@ -54,7 +57,7 @@ namespace {
     // the two meet in time, and a mix adds them, half of each.
     constexpr auto wet_and_dry = catenae::parallel{overdrive, catenae::gain<float, 2>{1.0f, 0}}
                                  | catenae::mix<float, 4, 2>{{0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.5f, 0.0f, 0.5f}, 0};
-    static_assert(decltype(wet_and_dry)::exact_latency == (catenae::ratio{24, 1}));
+    static_assert(decltype(wet_and_dry)::exact_latency == catenae::ratio{24, 1});
     // ANCHOR_END: dry_wet
 
     constexpr std::size_t k_period = 512; // the analysis length: 69 cycles of the tone exactly
@@ -114,6 +117,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     static std::array<float, 4 * k_period> oversampled{};

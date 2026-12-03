@@ -20,7 +20,9 @@
 /// | Method     | TapTools' `delay.h` at a2b2260: a 4-point, 3rd-order Hermite read (Laakso,    |
 /// |            | Valimaki, Karjalainen and Laine, "Splitting the Unit Delay", IEEE SP Mag.     |
 /// |            | 13(1), 1996), or a truncated one; a DC blocker in the loop; equal-power mix   |
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TRIAL_TAPTOOLS_DELAY_LINE_H
 #define CATENAE_TRIAL_TAPTOOLS_DELAY_LINE_H
 
@@ -50,7 +52,7 @@ namespace catenae_trial {
     /// TapTools' defaults: no delay asked for, no feedback, dry, Hermite, 20 ms ramps.
     inline constexpr delay_params delay_defaults = {0.0, 0.0, 0.0, delay_interp::hermite, 20.0};
 
-    /// @brief A delay's targets at one sample rate, in the stage's sample type.
+    /// A delay's targets at one sample rate, in the stage's sample type.
     template <typename S>
     class delay_design {
       public:
@@ -60,11 +62,11 @@ namespace catenae_trial {
             const double values[] = {params.time_ms, params.feedback, params.mix, params.smooth_ms, rate};
             for (const double v : values) {
                 if (!(v > -1.0e300 && v < 1.0e300)) {
-                    return catenae::unexpected<catenae::status>(catenae::status::invalid_argument);
+                    return catenae::unexpected(catenae::status::invalid_argument);
                 }
             }
             if (!(rate > 0.0)) {
-                return catenae::unexpected<catenae::status>(catenae::status::out_of_range);
+                return catenae::unexpected(catenae::status::out_of_range);
             }
             delay_design d{};
             d.m_target[0] = static_cast<S>(params.time_ms < 0.0 ? 0.0 : params.time_ms);
@@ -76,10 +78,21 @@ namespace catenae_trial {
             return d;
         }
 
-        constexpr S            target(std::size_t parameter) const noexcept { return m_target[parameter]; }
-        constexpr S            rate() const noexcept { return m_rate; }
-        constexpr bool         hermite() const noexcept { return m_hermite != 0; }
-        constexpr std::int32_t smooth_frames() const noexcept { return m_smooth; }
+        constexpr S target(std::size_t parameter) const noexcept {
+            return m_target[parameter];
+        }
+
+        constexpr S rate() const noexcept {
+            return m_rate;
+        }
+
+        constexpr bool hermite() const noexcept {
+            return m_hermite != 0;
+        }
+
+        constexpr std::int32_t smooth_frames() const noexcept {
+            return m_smooth;
+        }
 
       private:
         constexpr delay_design() noexcept = default;
@@ -90,10 +103,10 @@ namespace catenae_trial {
         std::int32_t     m_smooth{};
     };
 
-    /// @brief TapTools' delay line over `Ch` channels, at most `MaxFrames` frames long;
+    /// TapTools' delay line over `Ch` channels, at most `MaxFrames` frames long;
     /// `Modulated` adds a channel to the input that carries the delay in ms.
     template <typename S, std::size_t Ch, std::size_t MaxFrames, bool Modulated = false>
-    class basic_delay_line {
+    class delay_line : public catenae::one_to_one {
         static_assert(MaxFrames >= 8, "a delay line holds at least 8 frames, as TapTools' does");
         static constexpr std::size_t k_in   = Ch + (Modulated ? 1 : 0);
         static constexpr std::size_t k_size = MaxFrames + 4;
@@ -103,13 +116,8 @@ namespace catenae_trial {
         using output_port = catenae::port<S, Ch>;   ///< the audio
         using design_type = delay_design<S>;
 
-        static constexpr catenae::ratio rate_ratio{1, 1};
-        static constexpr std::size_t    input_group = 1;
-        static constexpr catenae::ratio max_shortfall{0, 1};
-        static constexpr catenae::ratio max_lead{0, 1};
-        static constexpr std::size_t    output_quantum    = 1;
-        static constexpr bool           is_in_place       = !Modulated;
-        static constexpr bool           has_exact_latency = false;
+        static constexpr bool is_in_place       = !Modulated;
+        static constexpr bool has_exact_latency = false;
 
         /// One channel's line.
         struct line {
@@ -118,19 +126,26 @@ namespace catenae_trial {
             S                     dc_x1; ///< the loop's DC blocker
             S                     dc_y1;
         };
+
         /// The ramps (time, feedback, mix) and every channel's line.
         struct state {
             std::array<ramp<S>, 3> parameter;
             std::array<line, Ch>   channel;
         };
+
         using workspace = catenae::no_workspace;
 
-        explicit constexpr basic_delay_line(const design_type& design) noexcept
-            : m_design(design) {}
+        explicit constexpr delay_line(const design_type& design) noexcept
+        : m_design(design) {}
 
-        constexpr const design_type& design() const noexcept { return m_design; }
+        constexpr const design_type& design() const noexcept {
+            return m_design;
+        }
+
         /// A new design, between calls: its parameters are ramped to from the next call.
-        constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+        constexpr void set_design(const design_type& design) noexcept {
+            m_design = design;
+        }
 
         /// As TapTools' prepare(): the ramps at their targets, the lines empty. In place: the
         /// state is too large to build a second one beside it.
@@ -176,10 +191,10 @@ namespace catenae_trial {
             return frames;
         }
 
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
         /// The frames an echo at the design's time and feedback takes to fall 120 dB.
         std::size_t tail_frames() const noexcept {
             const double delay = std::fmin(
@@ -189,8 +204,14 @@ namespace catenae_trial {
             const double repeats = fb > 0.0 ? std::ceil(std::log(1.0e-6) / std::log(fb)) : 0.0;
             return static_cast<std::size_t>(std::ceil(delay * (repeats + 1.0))) + 4;
         }
-        std::size_t practical_tail_frames() const noexcept { return tail_frames(); }
-        float       flush_residue() const noexcept { return 1.0e-6f; }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return tail_frames();
+        }
+
+        float flush_residue() const noexcept {
+            return 1.0e-6f;
+        }
 
       private:
         static constexpr S k_pi      = S(3.14159265358979323846);
@@ -252,19 +273,15 @@ namespace catenae_trial {
         design_type m_design;
     };
 
-    template <std::size_t Ch, std::size_t MaxFrames>
-    using delay_line = basic_delay_line<float, Ch, MaxFrames>;
-    template <std::size_t Ch, std::size_t MaxFrames>
-    using delay_line_f64 = basic_delay_line<double, Ch, MaxFrames>;
-    template <std::size_t Ch, std::size_t MaxFrames>
-    using delay_line_modulated_f64 = basic_delay_line<double, Ch, MaxFrames, true>;
-
 } // namespace catenae_trial
 
+
 namespace catenae {
+
     template <typename S, std::size_t Ch, std::size_t MaxFrames, bool Modulated>
-    struct is_stage<catenae_trial::basic_delay_line<S, Ch, MaxFrames, Modulated>>
-        : std::bool_constant<std::is_floating_point<S>::value> {};
+    struct is_stage<catenae_trial::delay_line<S, Ch, MaxFrames, Modulated>>
+    : std::bool_constant<std::is_floating_point<S>::value> {};
+
 } // namespace catenae
 
 #endif // CATENAE_TRIAL_TAPTOOLS_DELAY_LINE_H

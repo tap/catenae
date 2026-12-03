@@ -14,7 +14,9 @@
 /// what each block wrote, so the junction holds what the chain alone would write, in order; it
 /// returns the frames the junction kept. A chain whose output port is not the junction's sink
 /// port does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FEEDING_H
 #define CATENAE_FEEDING_H
 
@@ -32,11 +34,13 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// What `feeding` needs while a call runs: the chain's workspace and one block of its
 /// output, on its way to the junction.
 template <typename Chain>
 struct feeding_scratch {
     using output_port = typename Chain::output_port; ///< the chain's output, the junction's sink
+
     /// The most frames one block of the chain writes: the largest push it makes.
     static constexpr std::size_t largest_push = Chain::max_outputs_for(Chain::block);
 
@@ -45,14 +49,17 @@ struct feeding_scratch {
         made; ///< one block's output, in transit
 };
 
+
 /// The producer side's state: the chain's own.
 template <typename Chain>
 using feeding_state = state_of<std::remove_cv_t<Chain>>;
+
 /// The producer side's workspace.
 template <typename Chain>
 using feeding_workspace = feeding_scratch<std::remove_cv_t<Chain>>;
 
-/// @brief Runs `chain` over `in` a block at a time and pushes what it writes into
+
+/// Runs `chain` over `in` a block at a time and pushes what it writes into
 /// `junction`, on the junction's producer thread. Returns the frames the junction kept.
 template <typename Junction, typename Chain>
 [[nodiscard]] std::size_t feeding(const Junction& junction, state_of<Junction>& junction_state, const Chain& chain,
@@ -76,6 +83,7 @@ template <typename Junction, typename Chain>
     }
     return kept;
 }
+
 
 CATENAE_END_NAMESPACE
 

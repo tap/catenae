@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // One arm writes planar channels and the other interleaved: one layout a side.
 // Verifies CAT-PARALLEL-001.
 // Expect: catenae: parallel<>'s arms write one sample format and one layout
+
 #include "catenae/gain.h"
 #include "catenae/interleave.h"
 #include "catenae/parallel.h"

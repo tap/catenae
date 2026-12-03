@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Fixed point
 
@@ -144,6 +144,13 @@ above. q15's floor is its output's rounding too, -101 dBFS for this section down
 lowest frequency. A q15 low-pass does rise there: the card's Butterworth floors at 1e-3
 are -93.8 dB at order 2 and -71.6 at order 16.
 
+A fixed-point [stage of your own](writing_a_stage.md) makes the same conversions, and
+`catenae/stage.h` brings a function for each. `round_sat<I>(x)` is a `double` rounded
+half away from zero and saturated at `I`'s limits: how a coefficient or a level becomes
+a fixed-point word. `clamp_sat<I>(a)` is a 64-bit accumulator saturated at `I`'s limits,
+the last step of a sum of products after its one rounding. `narrow<To>(v)` is an integer
+as another integer type with its value unchanged, which the audit check level checks.
+
 ### The dynamics need no libm
 
 In fixed point the compressor, the limiter and the expander work in an integer log
@@ -196,7 +203,7 @@ build/examples/catenae_example_fixed_point
 
 The cards are on the pages of [`biquad.h`](api/biquad_8h.html),
 [`biquad_design.h`](api/biquad__design_8h.html),
-[`dynamics_design.h`](api/dynamics__design_8h.html) and
-[`sample_format.h`](api/sample__format_8h.html).
+[`dynamics_design.h`](api/dynamics__design_8h.html),
+[`narrow.h`](api/narrow_8h.html) and [`sample_format.h`](api/sample__format_8h.html).
 
 [Its notebook](https://github.com/tap/catenae/blob/main/notebooks/fixed_point.ipynb) measures this page's numbers again, on the shipping code.

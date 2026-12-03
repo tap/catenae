@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # The audio callback
 
@@ -7,7 +7,7 @@ yours, the *callback*, with a block of input and room for a block of output, and
 the output before the device runs out of the last one. That is a deadline, and it comes
 round again every block, for as long as the device runs.
 
-A late block is not a slow frame that the user forgives. It is a click, or a gap. So the
+A late block is not a pause that the user forgives. It is a click, or a gap. So the
 constraint is strict: nothing in the callback may take longer than its worst case allows,
 and that rules out anything that can fail, wait or allocate. This chapter shows what that
 does to a filter whose cutoff the user can turn.
@@ -25,15 +25,16 @@ The designer is given a number from a control, so it can be given a bad one: a c
 above half the sample rate has no filter. A designer written for the desktop throws, or
 returns an error code that the four lines pass on or drop.
 
-On a desktop this is correct, and you would not see it in a profile. The design is calls to `tan` and `sin` and some matrix arithmetic, in `double`, and it
-runs only when the control moves.
+On a desktop this is correct, and a profiler would not show it. The designer is calls
+to `tan` and `sin` and some matrix arithmetic, in `double`, and it runs only when the
+control moves.
 
 ## What it costs on the target
 
 The target is again the Cortex-M33, whose floating-point unit has `float` and no
 `double`. The designer works in `double`, so on this core every one of its additions and
-multiplications is a library routine. The harness counts the instructions of the worst single call of the
-designer, `make()`, and measures its stack.
+multiplications is a library routine. The harness counts the instructions of the worst
+single call of the designer, `make()`, and measures its stack.
 
 | On the Cortex-M33 | Instructions | Stack, bytes |
 |---|--:|--:|
@@ -66,14 +67,14 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 
 Read the four lines against the table.
 
-- **One design costs about 3,900 callbacks.** The block in which the control moves does
-  the work of 3,900 blocks. No deadline sized for the filter survives that.
+- **Making one design costs about 3,900 callbacks.** The block in which the control moves
+  does the work of 3,900 blocks. No deadline sized for the filter survives that.
 - **The cost depends on the core, not on your code.** The Cortex-M55 has `double` in
   hardware, and the same order-4 `make()` is 481,214 instructions there. Code that met
   its deadline on one core misses it on the other, unchanged.
 - **The stack is the callback's.** 2,008 bytes at order 4, and 22,008 at order 16, land
   on whatever stack the callback runs on, often an interrupt's, which is sized for the
-  filtering and not for the design.
+  filtering and not for the designer.
 - **It can fail where nothing can be done.** If the designer refuses the cutoff, the
   callback still owes a block. It has no one to report to and no time to ask.
 
@@ -144,7 +145,13 @@ show it, clamp the control, or ignore it. The callback is not involved, and keep
 design it has.
 
 `stage<lowpass_t>()` reaches the strip's one stage of that type, as `std::get<T>` reads a
-tuple; none or two of a type does not compile. `stage<0>()` reaches it by position.
+tuple; none or two of a type does not compile. `stage<0>()` would reach it by position.
+
+When a strip has two stages of one type, each can be given a name. The name is a type of
+the caller's: `using trim = catenae::named<struct trim_name, catenae::gain<float, 2>>;`
+makes `trim` a gain with a name, and `strip.stage<trim_name>()` reaches it. The name adds
+no byte to the strip and no instruction to a call; the card is on
+[`named.h`'s page](api/named_8h.html).
 
 `set_design` copies the design into the configuration. It takes a finished design, so it
 has nothing to check or refuse. The new coefficients apply from the next block, to the
@@ -154,7 +161,7 @@ smoothing it is not this stage's work.
 Every stage with parameters is set this one way. The strip's gain has a design too, a
 `gain_design<float>`. It is two numbers, a level and a ramp, so no designer makes it, and
 `with_level` returns a copy with that one member replaced. With `fader` for
-`s_strip.stage<1>()`, the level changes as
+`s_strip.stage<catenae::gain<float, 2>>()`, the level changes as
 `fader.set_design(fader.design().with_level(0.5f))`. A designer's spec, when it is more
 than one number, is written by its members' names in the same way:
 `fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0)` is the next chapter's.
@@ -200,7 +207,7 @@ A host calls this once on each audio thread, before the first callback. The buil
 what the host does, with `CATENAE_FLUSH_TO_ZERO`, on by default. At the *audit* check
 level, a build option for testing, every recursive stage compares the thread's setting
 with that statement on each run, and stops in the check handler (`check::flush_to_zero`)
-if they differ. The shipping level reads nothing.
+if they differ. The shipping check level, *boundary*, reads nothing.
 
 ### What was given up
 

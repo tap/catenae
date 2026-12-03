@@ -24,7 +24,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | # | Decision |
 |---|---|
 | D1 | The name is `catenae`; the repository is `tap/catenae`. |
-| D14 | catenae is not part of the TapHouse family. Its namespace is `catenae::` and its banner is `Copyright 2026 Timothy Place and the catenae contributors`. |
+| D14 | catenae is not part of the TapHouse family. Its namespace is `catenae::` and its banner is `Copyright 2026 Timothy Place` (the maintainer alone since 2026-12-03, where it also named the contributors). |
 | D33 | The license is not chosen. It is decided after the coding is complete; until then there is no license file and no SPDX line. `NOTICE.md` records where every carried file came from and the license it had there (DspTap and SampleRateTap are MIT). |
 | D3 | DspTap and SampleRateTap are sources of material, not dependencies: no submodule, no link. Code is carried in by copy, ported, and recorded in `NOTICE.md` with the commit it came from. |
 | D15 | catenae and SampleRateTap coexist for good. Neither depends on the other, and catenae's contracts owe `tap::dsp::sync_stage` nothing. |
@@ -38,7 +38,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D21 | No exceptions and no RTTI, ever. Every build is `-fno-exceptions -fno-rtti`; there is no second configuration. Whatever can fail returns a `status` or an `expected<T, status>`, and only outside the audio path. |
 | D22 | No heap. The library never calls `new`, `malloc` or an allocating container. Memory is a state whose size is fixed by template arguments, a constant table in ROM, or storage the caller supplies. |
 | D23 | Written with MISRA C++:2023 and ASIL B in mind, as a precaution: there is no requirement and no checker. What is expensive to retrofit is designed in (section 8); nothing is claimed. |
-| D20 | Naming and formatting are the Tap rules, enforced by `.clang-format` and `.clang-tidy` in CI; the files are owned here, with no drift check against TapHouse. |
+| D20 | Naming and formatting are the Tap rules, enforced by `.clang-format` and `.clang-tidy` in CI; the files are owned here, with no drift check against TapHouse. The layout differs from the Tap copy where the maintainer chose (2026-12-03, `STYLE.md` section 2), and `scripts/check_layout.py` holds what `.clang-format` cannot. |
 | D30 | Public constants have no prefix and read as the standard library's traits do (`rate_ratio`, `is_in_place`). `k_` is for private members and `detail`. A script in the tidy job enforces it, because `clang-tidy` cannot see a constant's access. |
 | D40 | Include guards in the C++ Core Guidelines' style, not `#pragma once`: `CATENAE_<PATH>_<FILE>_H`, spelled from the header's path, checked in the tidy job. |
 | D31 | Warnings are errors and the sets are strict (section 7.3), on catenae's code and on a consumer's view of each header. A suppression is a recorded deviation. |
@@ -236,6 +236,30 @@ for every divisor of the group.
   the stage or the designer's status, `compressor<float, 2>::make(spec)`, as `async` and
   `loudness_meter` already had; `butterworth` has none, being an alias of `biquad` whose
   order its sections do not determine.
+- **A stage by a name, and what else the review left** (the maintainer's choices, 2026-12-03).
+  `named<Name, Stage>` (`catenae/named.h`) is the stage with a name a chain finds it by,
+  `strip.stage<Name>()`, the name a type of the caller's and `name<Name>(stage)` deducing the
+  stage's: it adds no byte and no instruction, and is what two stages of one type want. There
+  is no name at run time and none from a string. `narrow`, `round_sat` and `clamp_sat` are
+  public (`catenae/narrow.h`, which `catenae/stage.h` brings), where they were `detail`'s:
+  the examples and the guide are held to the public surface, and a stage's author in fixed
+  point needs them; the signed shifts stay `detail`'s. Two generators given one seed draw one
+  sequence, by design: a seed reproduces, no salt is added, and the cards say so. The harness
+  is built at `boundary` alone, and a configure that asks for it at `audit` stops with the
+  reason. A guide page's budget is 1600 words, where it was 1500.
+- **The layout of a file** (the maintainer's choices, 2026-12-03, from his own edit of
+  `mix.h`). A function with a body is never on one line; constructor initializers stand at the
+  constructor's indent; two blank lines set off each definition at the left margin and the
+  inside of the namespace macros, and one stands inside a namespace's braces and above a `///`
+  comment; `@brief` is written under `@file` only, the reference taking a comment's first
+  sentence as its brief; a bare `///` stands above each `@req`; and the banner is a bare
+  `//`, the copyright line, which names the maintainer alone, and a blank line.
+  `.clang-format` holds the first two and `scripts/check_layout.py` the rest, in the style
+  job; its `--fix` makes them. The conversion is one commit, which `.git-blame-ignore-revs`
+  lists. A header comment's budget of 60 lines counts lines of text, a bare `///` being
+  spacing. `catenae/stage.h` also brings `namespace.h`, `sample_traits.h` and
+  `table_view.h`, so a stage's header names none of them, and `detail/convert.h` is gone,
+  `k_never` being `chain.h`'s.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no
@@ -1094,10 +1118,11 @@ from the second audit), which `oversample<4, ...>` makes whole (D39).
 ### 9.5 A transform-domain region, bare and steady
 
 ```cpp
-// Mono. 512-sample Hann frames every 128 samples: 257 bins of complex<float> per frame.
-constexpr auto gate = stft<512, 128, 1>{window::hann}
+// Mono. Segments of 512 frames under the Hann window, one every 128: 257 bins of
+// complex<float> per frame of the spectrum.
+constexpr auto gate = stft<float, 512, 128, 1>{window::hann}
                     | spectral_gate<257, 1>{k_gate_design}
-                    | istft<512, 128, 1>{window::hann};
+                    | istft<float, 512, 128, 1>{window::hann};
 
 //   stft:          port<float, 1>           ->  spectrum<float, 1, 257>
 //   spectral_gate: spectrum<float, 1, 257>  ->  spectrum<float, 1, 257>
@@ -1112,7 +1137,7 @@ constexpr auto denoise = chain(steady{gate});                 // 127 frames late
 static_assert(decltype(denoise)::is_frame_synchronous);
 
 // What does not compile:
-//   stft<512, 128, 1>{window::hann} | gain<1>{0.5f, 96}
+//   stft<float, 512, 128, 1>{window::hann} | gain<float, 1>{0.5f, 96}
 //     error: catenae: a spectrum cannot feed a time-domain port
 //     note:  in instantiation of joint<0, spectrum<float, 1, 257>, port<float, 1>>
 //   gate.process(s_gate, block_in, block_out)        with two std::array<float, 64>
@@ -1355,8 +1380,14 @@ are in `assets/icon/`.
    page each have a length ceiling checked in CI.
 5. **A guide page answers one question**, starts with the answer, and every listing is
    included from an example the build compiles and the battery runs.
-6. **One glossary**: stage, configuration, state, workspace, reset, chain, junction, mailbox,
-   port, frame, input group, shortfall, lead, design, tail, residue.
+6. **One glossary** (`docs/contracts/glossary.md`, whose rows the guide prints as a page of its
+   own): the words of a signal (sample, frame, block, port, format, level), of a stage (stage,
+   configuration, state, workspace, reset, design, spec, designer, profile, kernel, latency,
+   input group, shortfall, lead, tail, residue), of a chain and what stands beside one (chain,
+   strip, generator, analyzer, tap, junction, mailbox), of the transform domain (bin, segment,
+   hop, window) and the check level. A word has the one sense its row gives, or the two the row
+   names and tells apart; a length or a time is counted in frames, and the N frames a transform
+   reads are its segment (the maintainer's choices, 2026-12-03).
 7. **Built as strictly as code**: Doxygen's warnings are errors, links are checked, the
    README's quick start is compiled.
 

@@ -1,7 +1,9 @@
 /// @file audio_callback.cpp
 /// @brief The C ABI's section for notebooks/audio_callback.ipynb: the Butterworth strip of
 /// examples/audio_callback.cpp, as the guide's "The audio callback" runs it.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <type_traits>
 
 #include "catenae/biquad.h"
@@ -22,7 +24,10 @@ namespace catenae_c_types {
     /// The strip; make(cutoff) is the example's retune(), a design made at run time.
     struct lowpass {
         using type = std::remove_const_t<decltype(lowpass_strip)>; // a copy it retunes
-        static type shipped() noexcept { return lowpass_strip; }
+
+        static type shipped() noexcept {
+            return lowpass_strip;
+        }
 
         static catenae::expected<type, catenae::status> make(double cutoff) noexcept {
             const auto designed = catenae::butterworth_design<float, 4>::make(cutoff);
@@ -36,5 +41,6 @@ namespace catenae_c_types {
     };
 
 } // namespace catenae_c_types
+
 
 CATENAE_C_DEFINE_SECTION(CATENAE_C_AUDIO_CALLBACK)

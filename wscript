@@ -1,5 +1,5 @@
 #! /usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """catenae's waf build (D26, PLAN.md section 7.4): the same files as CMakeLists.txt.
 
     waf configure --std=17 --gtest=/path/to/googletest   # --std 17, 20 or 23

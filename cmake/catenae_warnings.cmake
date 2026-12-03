@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The warning sets of PLAN.md section 7.3, read from tools/warnings/ (their one home, shared
 # with the wscript), as three interface targets:

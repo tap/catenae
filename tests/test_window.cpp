@@ -1,6 +1,8 @@
 /// @file test_window.cpp
 /// @brief The STFT's windows (include/catenae/window.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -28,8 +30,10 @@ namespace {
     /// (CATENAE_TEST_MAX_FFT_N): every shape at 8192 in both formats is 245,820 bytes of flash, which
     /// the M55's image does not have room for beside the rest of the battery.
     constexpr std::size_t k_longest = CATENAE_TEST_MAX_FFT_N < 8192 ? CATENAE_TEST_MAX_FFT_N : 8192;
+
     /// make()'s length past the constants checked.
     constexpr std::size_t k_made = 2 * k_longest;
+
     /// The longest q15 and q31 constants checked: 8192 hosted and on Hexagon, and 512 on the
     /// bare-metal legs, the M55's code region having no room for every fixed-point shape at 4096
     /// (61,470 bytes) beside the rest of the battery; make() is checked against the formula there.
@@ -37,6 +41,7 @@ namespace {
 
     template <typename T>
     class window : public ::testing::Test {};
+
     using floating = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(window, floating, );
 

@@ -1,10 +1,12 @@
 /// @file fft_plan.h
 /// @brief The FFT plans' compiled members and the constant tables' definition, for every format.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A private header of the compiled core. fft.cpp instantiates it for float and double and
 // fft_fixed.cpp for q15 and q31, so each format's tables are evaluated in one file and the two
 // files compile apart; the definitions are one, so the amalgamation holds them once.
+
 #ifndef CATENAE_SRC_FFT_PLAN_H
 #define CATENAE_SRC_FFT_PLAN_H
 
@@ -14,7 +16,6 @@
 #include <type_traits>
 
 #include "catenae/compiler.h"
-#include "catenae/detail/convert.h"
 #include "catenae/fft.h"
 #include "fft_backends.h"
 #include "fft_fixed.h"
@@ -22,7 +23,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// Whether S is a fixed-point FFT format.
@@ -77,13 +80,17 @@ namespace detail {
     }
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
 
+
 CATENAE_BEGIN_FFT_NAMESPACE
+
 
 template <typename S, std::size_t N>
 CATENAE_CONSTINIT const std::array<storage_t<S>, fft_table_size<S>(N)> fft_tables<S, N>::values =
     detail::make_fft_table<S, N>();
+
 
 template <typename S>
 expected<fft_plan<S>, status> fft_plan<S>::make(std::size_t n, span<value_type> workspace) noexcept {
@@ -102,6 +109,7 @@ expected<fft_plan<S>, status> fft_plan<S>::make(std::size_t n, span<value_type> 
     }
 }
 
+
 template <typename S>
 void fft_plan<S>::run_forward(complex_type* frame) const noexcept {
     if constexpr (std::is_same<S, q31>::value) {
@@ -112,6 +120,7 @@ void fft_plan<S>::run_forward(complex_type* frame) const noexcept {
         detail::srdif<value_type>::forward(m_tables, m_size, frame);
     }
 }
+
 
 template <typename S>
 void fft_plan<S>::run_forward(complex_type* frame, scratch_type* scratch) const noexcept {
@@ -128,6 +137,7 @@ void fft_plan<S>::run_forward(complex_type* frame, scratch_type* scratch) const 
     }
 }
 
+
 template <typename S>
 int fft_plan<S>::run_inverse(complex_type* frame) const noexcept {
     if constexpr (std::is_same<S, q31>::value) {
@@ -139,6 +149,7 @@ int fft_plan<S>::run_inverse(complex_type* frame) const noexcept {
         return 1;
     }
 }
+
 
 template <typename S>
 int fft_plan<S>::run_inverse(complex_type* frame, scratch_type* scratch) const noexcept {
@@ -152,7 +163,9 @@ int fft_plan<S>::run_inverse(complex_type* frame, scratch_type* scratch) const n
     }
 }
 
+
 CATENAE_END_FFT_NAMESPACE
+
 
 CATENAE_END_NAMESPACE
 

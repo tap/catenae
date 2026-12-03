@@ -2,7 +2,8 @@
 /// @brief The FFT FIR in the ratchet: the 255-tap low-pass of examples/long_filter.h in a
 /// callback by fast convolution and frame by frame, the worst single callback, and what its
 /// design's make() costs (guide: Long filters).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -21,6 +22,7 @@
 //
 // Each but the make() runs 1000 callbacks of 64 stereo frames of noise and folds the first and
 // last value each callback writes into a checksum; every design is a table.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -45,6 +47,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -94,6 +97,7 @@ namespace {
         const double scaled = static_cast<double>(part) * 256.0 * 536870912.0;
         return static_cast<std::int32_t>(scaled < 0.0 ? scaled - 0.5 : scaled + 0.5);
     }
+
     /// The ROM spectrum as the q31 design's table.
     constexpr std::array<catenae::complex<std::int32_t>, 257> q31_spectrum() noexcept {
         std::array<catenae::complex<std::int32_t>, 257> t{};
@@ -102,6 +106,7 @@ namespace {
         }
         return t;
     }
+
     constexpr std::array<catenae::complex<std::int32_t>, 257> k_q31_table = q31_spectrum();
     constexpr auto k_q31_design = catenae::fft_fir_design<catenae::q31, 255, 256>::from_table(
         catenae::table_view<catenae::complex<std::int32_t>, 257>(k_q31_table));
@@ -115,6 +120,7 @@ namespace {
 #endif
 
 } // namespace
+
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -154,6 +160,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #endif
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

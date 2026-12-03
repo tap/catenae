@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // Two threads through a handoff, and a third reading its report, for the thread sanitizer:
 // a ramp goes in, and every real frame that comes out must be later than the one before it
 // (frames are discarded at a start, never reordered or torn; what a full ring refuses is sent again).

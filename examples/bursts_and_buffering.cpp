@@ -1,12 +1,13 @@
 /// @file bursts_and_buffering.cpp
 /// @brief A stage that works in blocks, bare and inside steady<>, call by call (guide: Bursts
 /// and buffering). Its trace is what scripts/figure_steady.py draws guide/src/figures/steady.svg from.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <type_traits>
 
 #include "block_region.h"
 #include "catenae/chain.h"
@@ -23,7 +24,7 @@ namespace {
 
     static_assert(region_t::input_group == 128, "owed exactly only in whole hops");
     static_assert(!region_t::is_frame_synchronous, "64 frames in give 0 or 128 out");
-    static_assert(region_t::max_shortfall.up == 127 && region_t::max_shortfall.down == 1, "up to 127 behind");
+    static_assert(region_t::max_shortfall == catenae::ratio{127, 1}, "up to 127 behind");
     // ANCHOR_END: bare
 
     // ANCHOR: steady
@@ -32,7 +33,7 @@ namespace {
 
     static_assert(smooth_t::is_frame_synchronous, "n frames out for every n in");
     static_assert(catenae::steady<example::block_region<128>>::added_latency_frames == 127, "primed by 127");
-    static_assert(smooth_t::exact_latency.up == 127 && smooth_t::exact_latency.down == 1, "and it says so");
+    static_assert(smooth_t::exact_latency == catenae::ratio{127, 1}, "and it says so");
     // ANCHOR_END: steady
 
     // ANCHOR: callback
@@ -42,6 +43,7 @@ namespace {
     void audio_callback(const std::array<float, 64>& in, std::array<float, 64>& out) noexcept {
         smooth.process(s_smooth, in, out);
     }
+
     // ANCHOR_END: callback
 
     CATENAE_CONSTINIT catenae::memory_of<region_t> s_region{};
@@ -60,6 +62,7 @@ namespace {
     // ANCHOR_END: pull
 
 } // namespace
+
 
 int main() {
     region.reset(s_region.state);
@@ -103,12 +106,12 @@ int main() {
     reset(region, s_pull);
     std::array<float, 64> pushed{};
     for (int i = 0; i < 4; ++i) {
-        static_cast<void>(ring.push(s_ring, catenae::span<const float>(pushed)));
+        static_cast<void>(ring.push(s_ring, pushed));
     }
     std::array<float, 64> request{};
     for (unsigned n = 1; n <= 4; ++n) {
         const std::uint32_t before = ring.report(s_ring).fill_frames;
-        static_cast<void>(catenae::fed_by(ring, s_ring, region, s_pull, s_pull_work, catenae::span<float>(request)));
+        static_cast<void>(catenae::fed_by(ring, s_ring, region, s_pull, s_pull_work, request));
         const std::uint32_t pulled = before - ring.report(s_ring).fill_frames;
         std::printf("pull,%u,%u\n", n, static_cast<unsigned>(pulled));
         ok = ok && pulled == (n % 2 == 1 ? 128u : 0u);

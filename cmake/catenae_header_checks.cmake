@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # A consumer's view (PLAN.md section 7.3): each public header compiled alone, under the
 # compiler's whole set and the library-only flags, at the build's standard. Each check

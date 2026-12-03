@@ -2,7 +2,9 @@
 /// @brief 44.1 kHz and 48 kHz each way: a 44.1 kHz callback into a 48 kHz path, its counts per
 /// call and per superblock, a click's delay, and the chain to 96 kHz (guide: Between 44.1 and
 /// 48 kHz).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "between_44k1_and_48k.h"
 
 #include <array>
@@ -25,6 +27,7 @@ namespace {
     void convert_superblock(const std::array<float, 147 * 2>& in, std::array<float, 160 * 2>& out) noexcept {
         static_cast<void>(to_48k.process(s_to_48k, in, out));
     }
+
     // ANCHOR_END: superblock
 
     // ANCHOR: callback
@@ -35,6 +38,7 @@ namespace {
     std::size_t audio_callback(catenae::span<const float> in, catenae::span<float> out) noexcept {
         return to_48k.process(s_to_48k, in, out); // the frames written
     }
+
     // ANCHOR_END: callback
 
     /// 147 callbacks of 64 frames, 9,408 frames at 44.1 kHz: exactly 10,240 at 48 kHz, each call
@@ -54,8 +58,7 @@ namespace {
                 in[0] = 1.0f;
                 in[1] = 1.0f;
             }
-            const std::size_t written = audio_callback(catenae::span<const float>(in.data(), in.size()),
-                                                       catenae::span<float>(out.data(), out.size()));
+            const std::size_t written = audio_callback(in, out);
             for (std::size_t f = 0; f < written; ++f) {
                 if (std::fabs(out[2 * f]) > height) {
                     height = std::fabs(out[2 * f]);
@@ -84,10 +87,8 @@ namespace {
         in.fill(0.5f);
         std::size_t written = 0;
         for (int call = 0; call < 16; ++call) {
-            const std::size_t up = audio_callback(catenae::span<const float>(in.data(), in.size()),
-                                                  catenae::span<float>(mid.data(), mid.size()));
-            written              = example::to_44k1.process(back, catenae::span<const float>(mid.data(), 2 * up),
-                                                            catenae::span<float>(out.data(), out.size()));
+            const std::size_t up = audio_callback(in, mid);
+            written              = example::to_44k1.process(back, catenae::span<const float>(mid.data(), 2 * up), out);
         }
         const float last = out[2 * (written - 1)];
         std::printf("44.1 -> 48 -> 44.1 kHz: DC 0.5 comes back as %.6f\n", static_cast<double>(last));
@@ -123,6 +124,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     const bool counted = counts_and_click();

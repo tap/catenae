@@ -1,18 +1,20 @@
 /// @file test_convert_shift.cpp
-/// @brief The integer helpers' contract (catenae/detail/convert.h and catenae/detail/shift.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+/// @brief The integer helpers' contract (catenae/narrow.h and catenae/detail/shift.h).
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <limits>
 
 #include <gtest/gtest.h>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/shift.h"
+#include "catenae/narrow.h"
 #include "catenae_test/check_trap.h"
 
 namespace {
 
-    using catenae::detail::narrow;
+    using catenae::narrow;
     using catenae::detail::shift_left;
     using catenae::detail::shift_right;
 
@@ -47,6 +49,31 @@ namespace {
         else {
             CATENAE_EXPECT_NO_CHECK(static_cast<void>(narrow<std::int16_t>(32768)));
         }
+    }
+
+    // Verifies CAT-NARROW-001.
+    TEST(convert, RoundSatAndClampSatStopAtTheTargetsLimits) {
+        using catenae::clamp_sat;
+        using catenae::round_sat;
+        constexpr auto lo16 = std::numeric_limits<std::int16_t>::min();
+        constexpr auto hi16 = std::numeric_limits<std::int16_t>::max();
+        constexpr auto lo32 = std::numeric_limits<std::int32_t>::min();
+        constexpr auto hi32 = std::numeric_limits<std::int32_t>::max();
+        static_assert(round_sat<std::int16_t>(0.5) == 1 && round_sat<std::int16_t>(-0.5) == -1, "half away from zero");
+        static_assert(round_sat<std::int16_t>(2.4) == 2 && round_sat<std::int16_t>(-2.6) == -3, "to the nearest");
+        static_assert(round_sat<std::int16_t>(1e9) == hi16 && round_sat<std::int16_t>(-1e9) == lo16, "saturated");
+        static_assert(round_sat<std::int32_t>(1e12) == hi32 && round_sat<std::int32_t>(-1e12) == lo32, "at 32 bits");
+        static_assert(round_sat<std::int32_t>(0.25 * 2147483648.0) == 536870912, "a quarter in Q1.31");
+        static_assert(clamp_sat<std::int16_t>(123) == 123 && clamp_sat<std::int16_t>(-123) == -123, "a value it holds");
+        static_assert(clamp_sat<std::int16_t>(40000) == hi16 && clamp_sat<std::int16_t>(-40000) == lo16, "saturated");
+        static_assert(clamp_sat<std::int32_t>(std::int64_t{1} << 40) == hi32
+                          && clamp_sat<std::int32_t>(-(std::int64_t{1} << 40)) == lo32,
+                      "at 32 bits");
+        // At run time as in a constant expression, and with no check at either level.
+        volatile double x = 32767.5;
+        CATENAE_EXPECT_NO_CHECK(EXPECT_EQ(round_sat<std::int16_t>(x), hi16));
+        volatile std::int64_t a = -32769;
+        CATENAE_EXPECT_NO_CHECK(EXPECT_EQ(clamp_sat<std::int16_t>(a), lo16));
     }
 
     // Verifies CAT-SHIFT-001.

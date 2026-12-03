@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # catenae's reference build (D26, PLAN.md section 7.4). `add_subdirectory` gives one target,
 # catenae::catenae: the headers of include/ and the compiled core of src/, built from source
@@ -193,6 +193,13 @@ if(CATENAE_BUILD_EXAMPLES)
     add_subdirectory(examples)
 endif()
 if(CATENAE_BUILD_BENCH)
+    # The harness measures the shipping level. Most of its images link no check handler: at
+    # boundary no check is left in them, and that they link is the evidence. At audit each would
+    # want a handler, and would count what no baseline records.
+    if(NOT CATENAE_CHECKS STREQUAL "boundary")
+        message(FATAL_ERROR "CATENAE_BUILD_BENCH measures the shipping level: configure it with "
+                            "CATENAE_CHECKS=boundary (bench/README.md), or leave the bench out of an audit build")
+    endif()
     add_subdirectory(bench)
 endif()
 if(CATENAE_BUILD_CAPI)

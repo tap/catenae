@@ -1,8 +1,10 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A mailbox of a chain with a stage that holds its table by view: the chain holds a view, and
 // a table design is replaced through an acknowledgement instead (PLAN.md 6.3).
 // Verifies CAT-MAILBOX-004.
 // Expect: catenae: a mailbox carries a value that owns what it refers to, not one that holds a view
+
 #include "catenae/chain.h"
 #include "catenae/gain.h"
 #include "catenae/mailbox.h"
@@ -15,6 +17,8 @@ using posted_t = catenae::chain<catenae::gain<float, 2>, catenae_fixtures::table
 #endif
 
 catenae::mailbox<posted_t>& levels() noexcept;
+
+
 catenae::mailbox<posted_t>& levels() noexcept {
     static catenae::mailbox<posted_t> box;
     return box;

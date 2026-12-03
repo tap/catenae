@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The battery, GoogleTest 1.14 at a pinned commit. Two modes, one registration helper, carried
 # from DspTap's tests/CMakeLists.txt (NOTICE.md).
@@ -102,7 +102,6 @@ catenae_add_gtest_executable(catenae_tests
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
-        test_analyzer_traits.cpp
         test_biquad.cpp
         test_biquad_design.cpp
         test_biquad_fixed.cpp
@@ -112,10 +111,8 @@ catenae_add_gtest_executable(catenae_tests
         test_check.cpp
         test_compiler.cpp
         test_convert.cpp
-        test_correlation.cpp
         test_convert_shift.cpp
         test_delay.cpp
-        test_designs.cpp
         test_dither.cpp
         test_dynamics.cpp
         test_dynamics_design.cpp
@@ -138,19 +135,15 @@ catenae_add_gtest_executable(catenae_tests
         test_harness.cpp
         test_interleave.cpp
         test_log_domain.cpp
-        test_loudness.cpp
         test_junction_traits.cpp
         test_mailbox.cpp
         test_map.cpp
-        test_meters.cpp
         test_mix.cpp
-        test_one_to_one.cpp
         test_oversample.cpp
         test_pack.cpp
         test_parallel.cpp
         test_planar_section.cpp
         test_port.cpp
-        test_ppm.cpp
         test_ratio.cpp
         test_resample.cpp
         test_sample_format.cpp
@@ -161,8 +154,6 @@ catenae_add_gtest_executable(catenae_tests
         test_steady.cpp
         test_stft.cpp
         test_table_view.cpp
-        test_tap.cpp
-        test_true_peak.cpp
         test_unpack.cpp
         test_version.cpp
         test_window.cpp
@@ -229,6 +220,35 @@ catenae_add_gtest_executable(catenae_tests_generators
         test_pink_noise.cpp
         test_tone.cpp)
 target_include_directories(catenae_tests_generators PRIVATE support fixtures)
+
+# What the review of ergonomics added (2026-12-03): the one surface for parameters, the base a
+# frame-by-frame stage names, and a stage found by a name. An image of their own, as the
+# generators are: with them the battery's passed the M55's 2 MB of code at the audit level.
+catenae_add_gtest_executable(catenae_tests_surface
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_designs.cpp
+        test_named.cpp
+        test_one_to_one.cpp)
+target_include_directories(catenae_tests_surface PRIVATE support fixtures)
+
+# The analyzers (C5): the contract, `tap`, the meters, the correlations, true peak and loudness.
+# An image of their own, as the generators are, so that the battery's keeps room in the M55's
+# 2 MB of code at the audit level.
+catenae_add_gtest_executable(catenae_tests_analyzers
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_analyzer_traits.cpp
+        test_correlation.cpp
+        test_loudness.cpp
+        test_meters.cpp
+        test_ppm.cpp
+        test_tap.cpp
+        test_true_peak.cpp)
+# test_loudness.cpp and test_ppm.cpp read the examples' designs (examples/loudness.h, meters.h).
+target_include_directories(catenae_tests_analyzers PRIVATE support fixtures ../examples)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.

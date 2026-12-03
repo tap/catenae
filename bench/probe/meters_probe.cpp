@@ -2,12 +2,14 @@
 /// @brief The link-stage gate's probe image for the analyzers (D36, PLAN.md 7.3): the stereo
 /// bus's meters of examples/meters.h, peak, RMS, the EBU PPM from its table and the
 /// cross-correlation, in float.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. The PPM's design is a table, so no designer is
 // reachable; the readings' conversions to decibels are off the audio path and not in this image.
 // The designer's cost is the designers probe's (designers_probe.cpp).
+
 #include <array>
 #include <cstddef>
 
@@ -31,7 +33,9 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::memory_of<example::bus_meters_t> s_memory{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -43,6 +47,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

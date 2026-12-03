@@ -25,3 +25,5 @@
 - [Moving from SampleRateTap](moving_from_samplerate_tap.md)
 - [Measuring](measuring.md)
 - [Writing a stage](writing_a_stage.md)
+
+[Glossary](glossary.md)

@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Bursts and buffering
 
@@ -9,8 +9,9 @@ it is full. This chapter's constraint is a callback that must return n frames fo
 around a stage that works in blocks.
 
 The example is a block stage of 128 frames, standing in for a transform-domain region (an
-`stft`, a spectral gain and an `istft`, which arrive at a later milestone). It gathers 128
-frames, then writes all 128 at once, halved. The host calls with 64 frames.
+`stft`, a spectral gain and an `istft`, which [The transform domain](transform_domain.md)
+builds). It gathers 128 frames, then writes all 128 at once, halved. The host calls with
+64 frames.
 
 ## What you would naturally write
 
@@ -208,9 +209,9 @@ the host that defeats a guess.
 
 The FIFO's two numbers are derived from what the configuration publishes, so they are as
 right as those are. That the FIFO never runs short or over is one of the library's own
-promises, checked at the audit level as `check::fifo_short` and `check::fifo_over`. The
-boundary build, the one that ships, does not. A stage of your own that publishes a wrong
-shortfall is caught by an audit build, and by the generic tests in
+promises, checked at the audit check level as `check::fifo_short` and `check::fifo_over`.
+The boundary build, the one that ships, does not. A stage of your own that publishes a
+wrong shortfall is caught by an audit build, and by the generic tests in
 [Writing a stage](writing_a_stage.md).
 
 The cards and the requirements are on [`steady`'s page](api/steady_8h.html) and

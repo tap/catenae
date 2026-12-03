@@ -1,6 +1,8 @@
 /// @file test_emit.cpp
 /// @brief emit's and inject's contracts (include/catenae/emit.h, include/catenae/inject.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstddef>
 #include <cstdint>
 #include <limits>

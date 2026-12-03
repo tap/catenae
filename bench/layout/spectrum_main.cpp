@@ -2,7 +2,8 @@
 /// @brief The split-complex measurement (PLAN.md 5.2, D25): two coefficient loops over D25's
 /// frame, real and imaginary parts adjacent, and over split real and imaginary arrays, vDSP's
 /// form, counted on every ratchet key. Informational, never a gate.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare metal has no argv):
 //
@@ -23,6 +24,7 @@
 // stage written in a header would be. The checksum folds each channel's real and imaginary parts
 // bin by bin, so the two forms of a pair print one checksum exactly when their outputs are
 // bit-identical.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -48,6 +50,7 @@
 #endif
 
 extern "C" void catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -124,6 +127,7 @@ namespace {
 
 } // namespace
 
+
 // One frame's loop, between the markers: what is counted.
 extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
     catenae_call_begin();
@@ -163,6 +167,7 @@ extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
     }
     catenae_call_end();
 }
+
 
 int main() {
     std::uint32_t seed = 0x2545F491u;

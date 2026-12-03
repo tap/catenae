@@ -28,13 +28,18 @@
 /// @req{CAT-RMS-METER-001} After every `Hop` frames from reset, each channel's result is the sum
 /// of its last `Window` frames' squares, frames before reset counting as zero: each hop summed
 /// in frame order and the hops oldest first, in the format's own type, bit for bit.
+///
 /// @req{CAT-RMS-METER-002} In a fixed-point format the squares sum in 64 bits: Q15's exactly, a
 /// 32-bit format's each rounded half up by s = floor(log2 Window) bits, and a window of the most
 /// negative value does not overflow.
+///
 /// @req{CAT-RMS-METER-003} `dbfs` is 10 log10 of the window's mean square over full scale
 /// squared: a full-scale sine reads -3.01 dB in every format.
+///
 /// @req{CAT-RMS-METER-004} A window that is not a whole number of hops does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_RMS_METER_H
 #define CATENAE_RMS_METER_H
 
@@ -52,7 +57,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief Each channel's sum of squares over `Window` frames of a `port<S, Ch>`, every `Hop`.
+
+/// Each channel's sum of squares over `Window` frames of a `port<S, Ch>`, every `Hop`.
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window = Hop>
 class rms_meter {
     static_assert(Hop >= 1 && Window >= Hop && Window % Hop == 0,
@@ -70,6 +76,7 @@ class rms_meter {
     static constexpr std::size_t hop_frames    = Hop;                      ///< a result every Hop frames
     static constexpr std::size_t window_frames = Window;                   ///< over the last Window
     static constexpr bool        rests_at_zero = true;                     ///< all zero is at rest
+
     /// The bits each square is shifted right by: s for a 32-bit format, else 0.
     static constexpr int shift = k_shift;
 
@@ -107,9 +114,14 @@ class rms_meter {
     }
 
     /// The latest result.
-    const result_type& result(const state& st) const noexcept { return st.latest; }
+    const result_type& result(const state& st) const noexcept {
+        return st.latest;
+    }
+
     /// Results since reset, a count that wraps.
-    std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+    std::uint32_t results_ready(const state& st) const noexcept {
+        return st.ready;
+    }
 
     /// The mean square over full scale squared of a window's energy.
     static reading_type mean_square(sum_type energy) noexcept {
@@ -119,8 +131,11 @@ class rms_meter {
             / static_cast<reading_type>(Window);
         return static_cast<reading_type>(energy) * per_unit;
     }
+
     /// 10 log10 of the mean square over full scale squared. Off the audio path.
-    static reading_type dbfs(sum_type energy) noexcept { return detail::power_db(mean_square(energy)); }
+    static reading_type dbfs(sum_type energy) noexcept {
+        return detail::power_db(mean_square(energy));
+    }
 
   private:
     /// The hop's sums into the window, and the window's sums as the result.
@@ -141,8 +156,10 @@ class rms_meter {
     }
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Hop, std::size_t Window>
 struct is_analyzer<rms_meter<S, Ch, Hop, Window>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -2,12 +2,14 @@
 /// @brief The link-stage gate's probe image for gain, mix and the dynamics in fixed point (C6,
 /// D47): the strip of examples/dynamics_tables.h in q31 from its tables, and a q31 gain and a
 /// q31 mid/side matrix, stereo.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Every design is a table, so no designer is reachable: the audio path is the integer log
 // domain (catenae/detail/log_domain.h) and the stages' headers, and the gate
 // (scripts/link_gate.py) finds no software-double or double-libm routine in it. What the
 // dynamics' make() costs is the designers_fixed probe's.
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -42,9 +44,11 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_mix_q31(const block& in, block& out) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::memory_of<example::dynamics_strip_q31_t> s_strip{};
         CATENAE_CONSTINIT gain_t::state s_gain{};
         CATENAE_CONSTINIT mix_t::state s_mix{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -52,14 +56,17 @@ namespace catenae_probe {
         gain.reset(s_gain);
         mid_side.reset(s_mix);
     }
+
     CATENAE_PROBE_NOINLINE void probe_process_q31(const block& in, block& out) noexcept {
         example::dynamics_strip_q31.process(s_strip, in, out);
     }
+
     CATENAE_PROBE_NOINLINE void probe_gain_q31(const block& in, block& out) noexcept {
         catenae::no_workspace ws;
         static_cast<void>(
             gain.run(s_gain, ws, catenae::span<const std::int32_t>(in), catenae::span<std::int32_t>(out)));
     }
+
     CATENAE_PROBE_NOINLINE void probe_mix_q31(const block& in, block& out) noexcept {
         catenae::no_workspace ws;
         static_cast<void>(
@@ -67,6 +74,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

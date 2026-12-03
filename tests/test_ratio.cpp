@@ -1,6 +1,8 @@
 /// @file test_ratio.cpp
 /// @brief ratio's contract (include/catenae/ratio.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <type_traits>
 

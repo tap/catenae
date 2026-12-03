@@ -23,7 +23,9 @@
 /// | State      | per channel an xorshift word and a value a section; at rest seeded (`reset`)   |
 /// | Limits     | a clip tilts the spectrum up: against the noise at 12 dB, the octaves move by  |
 /// |            | at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB (the top octave most),     |
-/// |            | and +1.1 and -0.5 dB at 3 dB; a filter after it raises the crest factor        |
+/// |            | and +1.1 and -0.5 dB at 3 dB; a filter after it raises the crest factor.       |
+/// |            | Two generators given one seed draw one sequence, by design, so that a seed     |
+/// |            | reproduces: give each of two that must differ a seed of its own                |
 /// |            | again, so shape the spectrum first and clip last                               |
 /// | Starts     | at rest: the lowest octaves reach their level after about 1 / `lowest_pole`    |
 /// |            | frames (0.26 s at 48 kHz at 7 sections)                                        |
@@ -33,22 +35,28 @@
 /// @req{CAT-PINK-001} The sections' response is 1 / sqrt(f) from `low_edge` to the Nyquist
 /// frequency within 0.07 dB peak to peak, at every section count from 3 to 10; the stored poles
 /// are exp(-2 pi f) at 0.326566 x 4^-k of the rate to the last bit and each zero its pole's square.
+///
 /// @req{CAT-PINK-002} The output is the channel's white draws through those sections, times
 /// the design's gain, clipped at `peak()`: a reference recursion in the test reproduces it to
 /// 2e-4 of the RMS in `float` and 1e-12 in `double`, on every channel, in any chunking, and one
 /// seed gives one sequence after every reset.
+///
 /// @req{CAT-PINK-003} Over 2^22 frames the RMS is the design's within 0.1 dB and the crest factor
 /// the design's within 0.1 dB, at 12, 9, 6 and 3 dB; over 2^18 frames both are within 0.3 dB; no
 /// sample exceeds `peak()`, and the largest is `peak()`.
+///
 /// @req{CAT-PINK-004} `make()` refuses an RMS that is not finite or not above 0
 /// (`invalid_argument`) and a crest factor below 3 dB, above 12 dB or not finite (`out_of_range`);
 /// the default design is `make({0.1, 12.0})`'s.
+///
 /// @req{CAT-PINK-005} Over 2^22 frames at 12 dB, the power in each of the nine octaves below a
 /// quarter of the rate is their mean's within 0.2 dB. A clip's effect is within the card's
 /// limits: against the same noise at 12 dB the power in each of the ten octaves below the
 /// Nyquist frequency moves by at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB, and +1.1 and
 /// -0.5 dB at 3 dB.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PINK_NOISE_H
 #define CATENAE_PINK_NOISE_H
 
@@ -68,6 +76,7 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// What a pink noise is designed from.
 struct pink_noise_spec {
     double rms;      ///< the RMS level, full scale 1 (0.1 is -20 dB re full scale)
@@ -84,6 +93,7 @@ struct pink_noise_spec {
     }
 };
 
+
 namespace detail {
 
     /// The ladder's poles: exp(-2 pi f) at f = 0.326566 x 4^-k of the rate, k from 0. A
@@ -92,8 +102,10 @@ namespace detail {
         0.12849379123848517, 0.5987155471205653, 0.8796403323328614, 0.9684479484525901, 0.9920169000321721,
         0.9979982223547681,  0.9994991794825066, 0.9998747713492679, 0.999968691367002,  0.9999921727498522,
     };
+
     /// The frequency of the ladder's first pole, as a fraction of the rate.
     inline constexpr double k_pink_anchor = 0.326566;
+
     /// The two sections above the ladder, fitted (minimax, with the ladder) so that the
     /// slope holds to the Nyquist frequency: their poles and their zeros.
     inline constexpr std::array<double, 2> k_pink_top_poles = {-0.816195, -0.188995};
@@ -151,7 +163,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief The level and the clip of a pink noise over `Sections` ladder sections, in the
+
+/// The level and the clip of a pink noise over `Sections` ladder sections, in the
 /// generator's sample type. A class, not an aggregate: only `make()` and the default
 /// produce one.
 template <typename S, std::size_t Sections = 7>
@@ -172,6 +185,7 @@ class pink_noise_design {
         }
         return p;
     }
+
     static constexpr std::array<double, sections> make_zeros() noexcept {
         std::array<double, sections> z{};
         z[0] = detail::k_pink_top_zeros[0];
@@ -181,6 +195,7 @@ class pink_noise_design {
         }
         return z;
     }
+
     static constexpr double make_lowest_pole() noexcept {
         double f = detail::k_pink_anchor;
         for (std::size_t k = 1; k < Sections; ++k) {
@@ -192,12 +207,16 @@ class pink_noise_design {
   public:
     /// The sections' poles, each section (1 - zero z^-1) / (1 - pole z^-1).
     static constexpr std::array<double, sections> poles = make_poles();
+
     /// The sections' zeros, in the poles' order.
     static constexpr std::array<double, sections> zeros = make_zeros();
+
     /// The lowest pole's frequency, as a fraction of the rate: the spectrum is flat below it.
     static constexpr double lowest_pole = make_lowest_pole();
+
     /// Where the spectrum is pink from, as a fraction of the rate: four times the lowest pole.
     static constexpr double low_edge = 4.0 * make_lowest_pole();
+
     /// The standard deviation of the sections' output for draws inside (-1, 1): the root of
     /// the response's energy over 3, less the 2^-48 the draws' variance is short of 1/3.
     static constexpr double sigma =
@@ -205,10 +224,10 @@ class pink_noise_design {
 
     /// 0.1 RMS (-20 dB re full scale) at a crest factor of 12 dB: `make({0.1, 12.0})`'s.
     constexpr pink_noise_design() noexcept
-        : m_gain(static_cast<S>(0.1 / (sigma * detail::k_pink_rms_kept_12db)))
-        , m_peak(static_cast<S>(0.1 * detail::k_pink_clip_12db / detail::k_pink_rms_kept_12db))
-        , m_rms(0.1f)
-        , m_crest_db(12.0f) {}
+    : m_gain(static_cast<S>(0.1 / (sigma * detail::k_pink_rms_kept_12db)))
+    , m_peak(static_cast<S>(0.1 * detail::k_pink_clip_12db / detail::k_pink_rms_kept_12db))
+    , m_rms(0.1f)
+    , m_crest_db(12.0f) {}
 
     /// The design of `spec`, or why there is none (CAT-PINK-004). Off the audio path: it
     /// runs a bisection in `double` through `erfc` and `exp`.
@@ -222,20 +241,31 @@ class pink_noise_design {
     }
 
     /// What the sections' output is multiplied by.
-    constexpr S gain() const noexcept { return m_gain; }
+    constexpr S gain() const noexcept {
+        return m_gain;
+    }
+
     /// The clip level: no sample exceeds it in magnitude.
-    constexpr S peak() const noexcept { return m_peak; }
+    constexpr S peak() const noexcept {
+        return m_peak;
+    }
+
     /// The RMS level designed for.
-    constexpr float rms() const noexcept { return m_rms; }
+    constexpr float rms() const noexcept {
+        return m_rms;
+    }
+
     /// The crest factor designed for, in dB.
-    constexpr float crest_db() const noexcept { return m_crest_db; }
+    constexpr float crest_db() const noexcept {
+        return m_crest_db;
+    }
 
   private:
     constexpr pink_noise_design(S gain, S peak, float rms, float crest_db) noexcept
-        : m_gain(gain)
-        , m_peak(peak)
-        , m_rms(rms)
-        , m_crest_db(crest_db) {}
+    : m_gain(gain)
+    , m_peak(peak)
+    , m_rms(rms)
+    , m_crest_db(crest_db) {}
 
     S     m_gain;
     S     m_peak;
@@ -243,7 +273,8 @@ class pink_noise_design {
     float m_crest_db;
 };
 
-/// @brief Pink noise at a design's level and crest factor on each channel of a
+
+/// Pink noise at a design's level and crest factor on each channel of a
 /// `port<S, Ch>`, each from its own sequence, over `Sections` ladder sections.
 template <typename S, std::size_t Ch, std::size_t Sections = 7>
 class pink_noise {
@@ -254,8 +285,10 @@ class pink_noise {
 
     /// The first-order sections a sample passes through.
     static constexpr std::size_t sections = design_type::sections;
+
     /// Where the spectrum is pink from, as a fraction of the rate.
     static constexpr double low_edge = design_type::low_edge;
+
     /// The lowest pole's frequency, as a fraction of the rate.
     static constexpr double lowest_pole = design_type::lowest_pole;
 
@@ -267,27 +300,40 @@ class pink_noise {
 
     /// A pink noise of `design`, its sequence started from `seed`.
     explicit constexpr pink_noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
-        : m_design(design)
-        , m_seed(seed) {}
+    : m_design(design)
+    , m_seed(seed) {}
+
     /// The pink noise of the design `design_type::make(spec)` makes, its sequence started
     /// from `seed`, or the designer's status. Off the audio path.
     static expected<pink_noise, status> make(const pink_noise_spec& spec,
                                              std::uint32_t          seed = k_default_seed) noexcept {
         return detail::made<pink_noise>(design_type::make(spec), seed);
     }
+
     /// The default design's pink noise: 0.1 RMS at a crest factor of 12 dB.
     constexpr pink_noise() noexcept
-        : m_design()
-        , m_seed(k_default_seed) {}
+    : m_design()
+    , m_seed(k_default_seed) {}
 
     /// The design.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, between calls: the level and the clip change at once, the noise carries on.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
+
     /// The configured seed.
-    constexpr std::uint32_t seed() const noexcept { return m_seed; }
+    constexpr std::uint32_t seed() const noexcept {
+        return m_seed;
+    }
+
     /// The clip level: no sample exceeds it in magnitude.
-    constexpr S peak() const noexcept { return m_design.peak(); }
+    constexpr S peak() const noexcept {
+        return m_design.peak();
+    }
 
     /// Each channel's sequence at its start and its sections empty.
     void reset(state& st) const noexcept {
@@ -334,6 +380,7 @@ class pink_noise {
         }
         return to;
     }
+
     static constexpr std::array<S, sections> k_poles = narrowed(design_type::poles);
     static constexpr std::array<S, sections> k_zeros = narrowed(design_type::zeros);
 
@@ -341,8 +388,10 @@ class pink_noise {
     std::uint32_t m_seed;   ///< where the sequence starts
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Sections>
 struct is_generator<pink_noise<S, Ch, Sections>> : std::bool_constant<std::is_floating_point<S>::value> {};
+
 
 CATENAE_END_NAMESPACE
 

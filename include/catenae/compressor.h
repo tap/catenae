@@ -39,32 +39,37 @@
 /// @req{CAT-COMPRESSOR-001} From reset each frame is multiplied by exp(M - y), y the detector's
 /// value after the frame's reduction, by the card's equations in order; every channel takes the
 /// same gain, in place or not, and the output is the same bits for any chunking.
+///
 /// @req{CAT-COMPRESSOR-002} Settled on a steady level, its output level is the gain computer's
 /// static curve: unity below the knee, the ratio above it, the paper's quadratic across it, and
 /// the make-up gain added.
+///
 /// @req{CAT-COMPRESSOR-003} Its exact latency is 0 and its tail 0; silence after any input
 /// brings its state to rest, exactly 0, in finite time.
+///
 /// @req{CAT-COMPRESSOR-004} A design set between calls applies from the next call to the state
 /// as it stands.
+///
 /// @req{CAT-COMPRESSOR-005} The float stage follows the double one within the bound its battery
 /// states; in q15, q31 and Q4.27 the stage runs the card's integer equations, and follows the
 /// double stage within the bounds its battery states.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_COMPRESSOR_H
 #define CATENAE_COMPRESSOR_H
 
 #include <cmath>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
 #include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief A feed-forward compressor over a `port<S, Ch>`, from a design.
+
+/// A feed-forward compressor over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch>
 class compressor : public one_to_one_immediate {
     static_assert(Ch >= 1, "catenae: a compressor has at least one channel");
@@ -88,11 +93,13 @@ class compressor : public one_to_one_immediate {
         level_type held;    ///< y1, the release stage
         level_type reduced; ///< y, the reduction applied, nepers
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// A compressor running `design`.
     explicit constexpr compressor(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
+
     /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<compressor, status> make(const compressor_spec& spec) noexcept {
@@ -100,10 +107,15 @@ class compressor : public one_to_one_immediate {
     }
 
     /// The design it runs.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, applied from the next run() to the state as it stands. Between calls
     /// only; it cannot fail.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
 
     /// Every frame times its gain.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
@@ -142,8 +154,10 @@ class compressor : public one_to_one_immediate {
     design_type m_design;
 };
 
+
 template <typename S, std::size_t Ch>
 struct is_stage<compressor<S, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -2,7 +2,9 @@
 /// @brief The coverage matrix's chains through bridge against SampleRateTap's
 /// (CAT-BRIDGE-CHAIN-003): each row's chain at a profile from rest over the fingerprints' input,
 /// and the checks every profile's battery makes (tests/test_bridge_chain_reference_*.cpp).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_TEST_BRIDGE_CHAIN_REFERENCE_H
 #define CATENAE_TESTS_TEST_BRIDGE_CHAIN_REFERENCE_H
 
@@ -23,6 +25,7 @@
 #include "test_rational_reference.h"
 
 namespace catenae_test {
+
     namespace bridge_chain_reference {
 
         namespace fp = bridge_chain_fingerprints;
@@ -31,6 +34,7 @@ namespace catenae_test {
 
         /// The generator's chain input: the first 480 frames of the shared stream.
         constexpr std::size_t frames = 480;
+
         /// The rows.
         constexpr std::size_t row_count = sizeof m::rows / sizeof m::rows[0];
 
@@ -45,12 +49,14 @@ namespace catenae_test {
         /// A row's chain at a tier and a profile in the format S.
         template <typename S, std::size_t Row, bool Tier120, typename Profile, typename Index>
         struct row_chain;
+
         template <typename S, std::size_t Row, bool Tier120, typename Profile, std::size_t... K>
         struct row_chain<S, Row, Tier120, Profile, std::index_sequence<K...>> {
             using type =
                 catenae::bridge_chain<S, channels, Profile,
                                       catenae::ratio_t<stage_up<Row, Tier120, K>, stage_down<Row, Tier120, K>>...>;
         };
+
         template <typename S, std::size_t Row, bool Tier120, typename Profile>
         using row_chain_t =
             typename row_chain<S, Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>>>::type;
@@ -159,6 +165,7 @@ namespace catenae_test {
         }
 
     } // namespace bridge_chain_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_BRIDGE_CHAIN_REFERENCE_H

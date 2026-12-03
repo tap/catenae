@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // convert from double: not among the four formats convert pins (D29).
 // Verifies CAT-CONVERT-006.
 // Expect: catenae: convert is among float, q15, q31 and Q4.27
+
 #include "catenae/convert.h"
 
 #ifdef CATENAE_CF_CONTROL

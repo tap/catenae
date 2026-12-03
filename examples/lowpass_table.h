@@ -1,7 +1,8 @@
 /// @file lowpass_table.h
 /// @brief A design that is a table in ROM: the order-4 Butterworth low-pass at 0.1 of the
 /// sample rate in float, as `butterworth_design<float, 4>::make(0.1)` gives it (PLAN.md 9.2).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The rows and numbers were printed, in hexadecimal so that every bit is written, by make() on
 // the hosted Linux leg's build (GCC 13, glibc's tan and sin), the fixed-point rows as integers;
@@ -9,6 +10,7 @@
 // make() on every leg, bit for bit there and within a float ulp where another libm rounds the
 // double design differently (test_biquad.cpp, ATableDesignIsWhatMakeGives). Nothing here runs a
 // designer: an image whose designs are all tables links no software double and no libm.
+
 #ifndef CATENAE_EXAMPLES_LOWPASS_TABLE_H
 #define CATENAE_EXAMPLES_LOWPASS_TABLE_H
 

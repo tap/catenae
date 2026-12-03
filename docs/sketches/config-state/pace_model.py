@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 # The composition rules for max_shortfall and max_lead, checked by brute force on a count model:
 # leading and trailing decimators, L/M stages, interpolators and block stages, in chains of up
 # to five. Throwaway; run by verify.sh. It must print "too small 0" on every line.

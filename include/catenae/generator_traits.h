@@ -13,7 +13,9 @@
 /// | Rationale | D55, D34, D49                                                                  |
 ///
 /// The requirements are on the generator contract's page, CAT-GENERATOR-001 onwards.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_GENERATOR_TRAITS_H
 #define CATENAE_GENERATOR_TRAITS_H
 
@@ -27,18 +29,23 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// Whether a type is a generator; its author specialises it.
 template <typename T>
 struct is_generator : std::false_type {};
 
+
 namespace detail {
+
     template <typename T, typename S, typename O>
     using generate_op =
         std::enable_if_t<noexcept(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>())),
                          decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>()))>;
+
 } // namespace detail
 
-/// @brief A generator's contract, read through its members and checked when instantiated.
+
+/// A generator's contract, read through its members and checked when instantiated.
 template <typename T>
 struct generator_traits {
     using output_port = detail::detected_t<detail::output_port_op, T>; ///< what it writes
@@ -73,9 +80,11 @@ struct generator_traits {
                   "catenae: a generator's configuration is at most 512 bytes; a table is held by view (D54)");
 
     static constexpr bool rests_at_zero = k_declares_rest; ///< D49
+
     /// Whether the generator's author opted it in.
     static constexpr bool opted_in = is_generator<T>::value;
 };
+
 
 CATENAE_END_NAMESPACE
 

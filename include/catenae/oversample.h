@@ -22,21 +22,24 @@
 /// @req{CAT-OVERSAMPLE-001} `oversample<Factor, Stage>` is its parts in order with the card's
 /// delay: 1:1, frame-synchronous, its exact latency whole (19 frames at 2 times and 24 at 4
 /// around a stage of no latency), and its output the same bits for any chunking.
+///
 /// @req{CAT-OVERSAMPLE-002} Its impulse response through a linear stage is symmetric about its
 /// latency, so a `parallel` dry arm aligned by type lines up with it.
+///
 /// @req{CAT-OVERSAMPLE-003} A factor other than 2 or 4, a stage that changes the rate or is not
 /// frame-synchronous, and a latency no inner delay makes whole do not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_OVERSAMPLE_H
 #define CATENAE_OVERSAMPLE_H
 
 #include "catenae/delay.h"
-#include "catenae/namespace.h"
 #include "catenae/resample.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -47,6 +50,7 @@ namespace detail {
         std::size_t frames;
         std::size_t rate;
     };
+
     constexpr oversample_delay whole_by(ratio t, std::size_t factor) noexcept {
         const ratio r = reduce(t);
         if (r.down == 1) {
@@ -86,9 +90,11 @@ namespace detail {
         static constexpr ratio at_base(std::uint32_t rate) noexcept {
             return stage_traits<P>::exact_latency * ratio{1, rate};
         }
+
         /// The stage's, at the inner rate: 0 when it has none.
         static constexpr ratio k_stage =
             traits::has_exact_latency ? at_base<Stage>(static_cast<std::uint32_t>(Factor)) : ratio{0, 1};
+
         /// The bare chain's latency, base-rate frames.
         static constexpr ratio            k_bare = Factor == 2 ? at_base<up_outer>(2) + k_stage + at_base<down_outer>(1)
                                                                : at_base<up_outer>(2) + at_base<up_inner>(4) + k_stage
@@ -107,11 +113,13 @@ namespace detail {
         /// rate, or after the inner down2 at the doubled rate.
         template <bool AtInner, bool AtTwo, std::size_t F = Factor>
         struct chain_of;
+
         template <bool AtInner, bool AtTwo>
         struct chain_of<AtInner, AtTwo, 2> {
             using type = std::conditional_t<AtInner, chain_body<default_block, up_outer, Stage, delay_t, down_outer>,
                                             chain_body<default_block, up_outer, Stage, down_outer>>;
         };
+
         template <bool AtInner, bool AtTwo>
         struct chain_of<AtInner, AtTwo, 4> {
             using type = std::conditional_t<
@@ -120,6 +128,7 @@ namespace detail {
                     AtTwo, chain_body<default_block, up_outer, up_inner, Stage, down_inner, delay_t, down_outer>,
                     chain_body<default_block, up_outer, up_inner, Stage, down_inner, down_outer>>>;
         };
+
         using body = typename chain_of<k_at_inner, k_at_two>::type;
 
         /// The chain of the parts around `stage`.
@@ -146,7 +155,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief `Stage` at `Factor` times its port's rate, between half-bands, its latency
+
+/// `Stage` at `Factor` times its port's rate, between half-bands, its latency
 /// made whole.
 template <std::size_t Factor, typename Stage>
 class oversample : public detail::oversample_plan<Factor, Stage>::body {
@@ -157,30 +167,42 @@ class oversample : public detail::oversample_plan<Factor, Stage>::body {
   public:
     using inner_stage                   = Stage;  ///< the stage it runs at the inner rate
     static constexpr std::size_t factor = Factor; ///< 2 or 4
+
     /// The frames of delay it adds at `delay_rate` times its port's rate, 0 for none.
     static constexpr std::size_t delay_frames = plan::k_delay.frames;
+
     /// Where the delay runs, as a multiple of the port's rate.
     static constexpr std::size_t delay_rate = plan::k_delay.rate;
+
     /// The parts' latency without the delay, base-rate frames.
     static constexpr ratio bare_latency = plan::k_bare;
 
     /// The oversampler around `stage`.
     explicit constexpr oversample(const Stage& stage) noexcept
-        : body(plan::make(stage)) {}
+    : body(plan::make(stage)) {}
 
     /// The stage it runs.
-    constexpr const Stage& inner() const noexcept { return this->template stage<k_inner_index>(); }
+    constexpr const Stage& inner() const noexcept {
+        return this->template stage<k_inner_index>();
+    }
+
     /// The stage it runs, to change a parameter between calls.
-    constexpr Stage& inner() noexcept { return this->template stage<k_inner_index>(); }
+    constexpr Stage& inner() noexcept {
+        return this->template stage<k_inner_index>();
+    }
 };
+
 
 template <std::size_t Factor, typename Stage>
 struct is_stage<oversample<Factor, Stage>> : std::true_type {};
+
 template <std::size_t Factor, typename Stage>
 struct is_chain<oversample<Factor, Stage>> : std::true_type {};
+
 /// An oversampler holds a view when its stage does.
 template <std::size_t Factor, typename Stage>
 struct holds_view<oversample<Factor, Stage>> : holds_view<Stage> {};
+
 
 CATENAE_END_NAMESPACE
 

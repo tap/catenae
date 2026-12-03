@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Builds the published site (D46): the guide (mdBook) at its root and the reference (Doxygen)
 # under api/, into build-docs/site, with every warning an error and every internal link

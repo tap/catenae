@@ -8,3 +8,8 @@ edbaaaf6e77940e0da7da2f6a414018653db396d
 # One template a stage, its sample type first (D24): basic_<name> and the format aliases removed,
 # every use rewritten by a script, with no change to a declaration's meaning.
 4e4cd8064693b5265b864859aeb0a7d58c4bb8b8
+
+# The maintainer's layout (STYLE.md section 2): functions expanded, two blank lines around a
+# definition, the banner and the comments respaced by .clang-format and scripts/check_layout.py,
+# with no change to a declaration.
+d7f47c47782ede8b861ffd21ca14569a2e4723ae

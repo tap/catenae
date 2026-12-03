@@ -1,27 +1,34 @@
 /// @file meter.cpp
 /// @brief The meters' conversions to decibels, off the audio path (include/catenae/detail/meter.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "catenae/detail/meter.h"
 
 #include <cmath>
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
 
     float amplitude_db(float ratio) noexcept {
         return 20.0f * std::log10(ratio);
     }
+
     double amplitude_db(double ratio) noexcept {
         return 20.0 * std::log10(ratio);
     }
+
     float power_db(float ratio) noexcept {
         return 10.0f * std::log10(ratio);
     }
+
     double power_db(double ratio) noexcept {
         return 10.0 * std::log10(ratio);
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

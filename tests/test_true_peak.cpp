@@ -1,6 +1,8 @@
 /// @file test_true_peak.cpp
 /// @brief The true-peak meter's contract (include/catenae/true_peak_meter.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -22,6 +24,7 @@ namespace {
 
     template <typename S>
     class true_peak : public ::testing::Test {};
+
     TYPED_TEST_SUITE(true_peak, formats, );
 
     constexpr std::size_t k_ch     = 2;
@@ -277,6 +280,7 @@ namespace {
 
     template <typename S>
     class true_peak_fixed : public ::testing::Test {};
+
     using fixed_formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(true_peak_fixed, fixed_formats, );
 

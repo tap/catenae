@@ -2,7 +2,8 @@
 /// @brief What the designers' make() costs in stack (PLAN.md 3.3: on each design's card): one
 /// cookbook section, the Butterworth at each section count, three FIR designs, the three dynamics
 /// designs, an FFT FIR's spectrum, the EBU's peak programme meter and the K-weighting.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Each call is one make() through the compiled designers (src/biquad_design.cpp) and the
 // header tail search (catenae/detail/recursive_tail.h), whose matrices are on the stack: its
@@ -15,6 +16,7 @@
 // the K-weighting's makes its two sections again and searches their tails, as a cascade's does.
 // This image links the designers' software double and libm; the recursive and FIR probes are
 // the ones the link-stage gate reads.
+
 #include <array>
 #include <cstddef>
 
@@ -52,62 +54,78 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE bool probe_k_weighting() noexcept;
 
     namespace {
+
         using long_fir = catenae::fir_design<float, 1023>;
         std::array<float, 1023>                      s_fir_table{};
         std::array<double, long_fir::workspace_size> s_fir_workspace{};
         using spectrum = catenae::fft_fir_design<float, 255, 256>;
         spectrum::table_type                                           s_spectrum{};
         std::array<catenae::complex<double>, spectrum::workspace_size> s_spectrum_workspace{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE bool probe_cookbook() noexcept {
         return catenae::biquad_design<float>::make({catenae::biquad_response::peaking, 0.05, 2.0, 6.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_butterworth_2() noexcept {
         return catenae::butterworth_design<float, 2>::make(0.1).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_butterworth_4() noexcept {
         return catenae::butterworth_design<float, 4>::make(0.1).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_butterworth_8() noexcept {
         return catenae::butterworth_design<float, 8>::make(0.1).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_butterworth_16() noexcept {
         return catenae::butterworth_design<float, 16>::make(0.1).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_fir_63() noexcept {
         return catenae::fir_design<float, 63>::make(catenae::fir_lowpass{0.1, 60.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_fir_q15_255() noexcept {
         return catenae::fir_design<catenae::q15, 255>::make(catenae::fir_lowpass{0.05, 80.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_fir_1023() noexcept {
         return long_fir::make(catenae::fir_lowpass{0.02, 100.0}, catenae::span<float, 1023>(s_fir_table),
                               catenae::span<double, long_fir::workspace_size>(s_fir_workspace))
             .has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_compressor() noexcept {
         return catenae::compressor_design<float>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_limiter() noexcept {
         return catenae::limiter_design<float>::make({-1.0, 2400.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_expander() noexcept {
         return catenae::expander_design<float>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_fft_fir_255() noexcept {
         return spectrum::make(example::long_lowpass, catenae::span<spectrum::bin_type, spectrum::bins>(s_spectrum),
                               catenae::span<catenae::complex<double>, spectrum::workspace_size>(s_spectrum_workspace))
             .has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_ppm() noexcept {
         return catenae::ppm_design<float>::make(catenae::ebu_ppm(48000.0)).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_k_weighting() noexcept {
         return catenae::k_weighting_design<float>::make(48000.0).has_value();
     }
 
 } // namespace catenae_probe
+
 
 int main() {
 #if CATENAE_PROBE_STACK

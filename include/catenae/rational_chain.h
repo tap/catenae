@@ -27,13 +27,17 @@
 /// @req{CAT-RATIONAL-CHAIN-001} Each stage's design divisor is its lower rate over the chain's
 /// lowest, rounded down to 2^a 3^b, and a chain whose divisor the profiles do not pin does not
 /// compile, with the reason.
+///
 /// @req{CAT-RATIONAL-CHAIN-002} The named chains are the coverage matrix's: every within-family
 /// row's chain at each tier is a single stage or one of the 25, and each row's ratio, divisors,
 /// MACs per output and latency at every profile are SampleRateTap's.
+///
 /// @req{CAT-RATIONAL-CHAIN-003} The 25 at every profile are SampleRateTap's chains: double, Q15 and
 /// Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
 /// its measured floor of double; and scipy's at economy, within their floors.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_RATIONAL_CHAIN_H
 #define CATENAE_RATIONAL_CHAIN_H
 
@@ -50,6 +54,7 @@
 #include "catenae/sample_format.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -127,16 +132,19 @@ namespace detail {
 
     template <typename S, std::size_t Ch, typename Profile, typename Index, typename... Rs>
     struct rational_chain_of;
+
     template <typename S, std::size_t Ch, typename Profile, std::size_t... I, typename... Rs>
     struct rational_chain_of<S, Ch, Profile, std::index_sequence<I...>, Rs...> {
         static_assert(sizeof...(Rs) >= 1, "catenae: a rational chain has at least one stage");
+
         /// The chain: each stage at the profile and its design divisor.
         using type = chain<rational<S, Ch, Rs, Profile, rational_chain_rates<Rs...>::divisors()[I]>...>;
     };
 
 } // namespace detail
 
-/// @brief rational's stages at the ratios `Ratios`, in order, over `port<S, Ch>`, at
+
+/// rational's stages at the ratios `Ratios`, in order, over `port<S, Ch>`, at
 /// `Profile`, each designed at its own design divisor: a `chain<>`.
 template <typename S, std::size_t Ch, typename Profile, typename... Ratios>
 using rational_chain =
@@ -248,6 +256,7 @@ using up_by16 = up2_up4_up2<S, Ch, Profile>; ///< 16/1 at 70 dB: up2_up4_up2
 
 template <typename S, std::size_t Ch, typename Profile = transparent>
 using up_by16_transparent = up2_up8<S, Ch, Profile>; ///< 16/1 at 120 dB: up2_up8
+
 
 CATENAE_END_NAMESPACE
 

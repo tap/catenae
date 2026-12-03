@@ -1,7 +1,9 @@
 /// @file fft_back_end.cpp
 /// @brief One transform, written once, on whichever engine the build chose for float: the own
 /// engine, CMSIS-DSP or vDSP (guide: FFT back ends).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cinttypes>
 #include <cmath>
@@ -30,6 +32,7 @@ namespace {
     void analyse() noexcept {
         k_plan.forward(s_frame, s_scratch); // the same call on every engine
     }
+
     // ANCHOR_END: transform
 
     // ANCHOR: engine
@@ -42,6 +45,7 @@ namespace {
     constexpr double k_two_pi = 6.283185307179586;
 
 } // namespace
+
 
 int main() {
     // A tone at bin 37 of half full scale, beside a quieter one at bin 101.

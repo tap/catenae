@@ -1,11 +1,13 @@
 /// @file test_sample_traits.cpp
 /// @brief The kernels' sample arithmetic (include/catenae/sample_traits.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Ported from DspTap's tests/test_sample_traits.cpp at b26a7db (NOTICE.md), its constants
 // renamed for D30 and its float accumulator changed for D36: catenae's float profile
 // accumulates in float, where DspTap's accumulates in double. Every number is a contract
 // point (Q formats, rounding mode, saturation, accumulator pre-shift).
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -63,7 +65,7 @@ namespace {
 
     // Verifies CAT-TRAITS-001.
     TEST(sample_traits, RoundSatRoundsHalfAwayFromZero) {
-        using catenae::detail::round_sat;
+        using catenae::round_sat;
         EXPECT_EQ(round_sat<std::int16_t>(0.5), 1);
         EXPECT_EQ(round_sat<std::int16_t>(-0.5), -1);
         EXPECT_EQ(round_sat<std::int16_t>(0.49), 0);

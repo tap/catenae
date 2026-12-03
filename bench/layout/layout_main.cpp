@@ -1,7 +1,8 @@
 /// @file layout_main.cpp
 /// @brief Interleaved against planar: C1's stages at 1, 2, 6 and 12 channels, counted on every
 /// ratchet key (PLAN.md section 5.1; bench/README.md, "The layout benchmark").
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Carried from DspTap's bench/layout/layout_main.cpp (NOTICE.md) and rewritten on catenae's
 // stages. Informational, never a gate. One scenario per binary, chosen at compile time (bare
@@ -39,6 +40,7 @@
 // The checksum folds each channel's output in frame order into its own FNV-1a-64 (a word at a
 // time), then the channel hashes in order, so the two layouts of a pair print the same checksum exactly when
 // their outputs are bit-identical. Nothing in the streaming path is double.
+
 #include <array>
 #include <cinttypes>
 #include <cmath>
@@ -86,6 +88,7 @@
 
 extern "C" void catenae_host_counted() noexcept;
 
+
 namespace {
 
     constexpr std::size_t k_ch     = CATENAE_LAYOUT_CH;
@@ -98,7 +101,9 @@ namespace {
 
 #if CATENAE_LAYOUT_KIND == 2 || CATENAE_LAYOUT_KIND == 3
     struct halve {
-        constexpr float operator()(float x) const noexcept { return x * 0.5f; }
+        constexpr float operator()(float x) const noexcept {
+            return x * 0.5f;
+        }
     };
 #endif
 
@@ -196,6 +201,7 @@ namespace {
 
 } // namespace
 
+
 // One step, between the markers: what is counted.
 extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
     catenae_call_begin();
@@ -208,6 +214,7 @@ extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
 #endif
     catenae_call_end();
 }
+
 
 int main() {
 #if CATENAE_LAYOUT_PLANAR == 1

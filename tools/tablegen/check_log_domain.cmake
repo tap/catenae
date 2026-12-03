@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The integer log domain's polynomials are generated (tools/tablegen/log_domain_tables.cpp) and
 # committed. This runs the generator and fails when the committed header is not what it writes

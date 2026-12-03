@@ -10,16 +10,19 @@
 /// @req{CAT-SHIFT-001} `shift_right(v, b)` is floor(v / 2^b) for every value of a signed type,
 /// negative ones included, and `shift_left(v, b)` is v x 2^b, both evaluated in a constant
 /// expression; `bits` is from 0 to the type's width less 2, and the product must fit.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_SHIFT_H
 #define CATENAE_DETAIL_SHIFT_H
 
 #include <type_traits>
 
-#include "catenae/detail/convert.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -47,6 +50,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

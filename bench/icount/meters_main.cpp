@@ -1,7 +1,8 @@
 /// @file meters_main.cpp
 /// @brief The analyzers in the ratchet: the stereo bus's meters of examples/meters.h in float,
 /// and peak, RMS and correlation in Q15 and Q31 (guide: Meters).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -14,6 +15,7 @@
 // Each runs 1000 callbacks of 64 stereo frames of noise, a result every 480 frames over 4800,
 // and folds every result into a checksum as it completes, so the checksum is a fingerprint of
 // what the meters read.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -36,6 +38,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -101,6 +104,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<value_type, 64 * 2> block{};
@@ -126,6 +130,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

@@ -1,7 +1,8 @@
 /// @file fir_design_main.cpp
 /// @brief What one FIR make() costs, in instructions (PLAN.md 3.3: on the design's card): the
 /// worst single call over a few cutoffs.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv), each a
 // callmax_ scenario: every make() is bracketed by tools/probe/call_marker.h's markers and the
@@ -15,6 +16,7 @@
 //
 // Each a low-pass at 0.05, 0.1, 0.2 and 0.4, 80 dB down; the taps go through an FNV-1a-64 fold,
 // so the checksum is a bit-exact fingerprint of what make() returned on the target.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -30,6 +32,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -60,6 +63,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::uint64_t hash = k_fnv_basis;
@@ -76,6 +80,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

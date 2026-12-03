@@ -1,7 +1,8 @@
 /// @file dynamics_kernel.h
 /// @brief The dynamics stages' per-frame arithmetic: a frame's level, the gain computers and
 /// the smooth decoupled peak detector, in the log domain (nepers).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Giannoulis, Massberg and Reiss ("Digital Dynamic Range Compressor Design: A Tutorial and
 // Analysis", JAES 60(6), 2012): the gain computer takes the level x in dB to the reduction
@@ -17,6 +18,7 @@
 // In fixed point the same equations run in integers, in bits as Q8.24 (log_domain.h): a frame's
 // level is log2 of its largest magnitude; each one-pole is y += c (x - y) / 2^31 with c = 2^31 - alpha,
 // floored, so a value never passes its target and both directions round toward less reduction.
+
 #ifndef CATENAE_DETAIL_DYNAMICS_KERNEL_H
 #define CATENAE_DETAIL_DYNAMICS_KERNEL_H
 
@@ -24,13 +26,14 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain.h"
 #include "catenae/detail/shift.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -217,6 +220,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

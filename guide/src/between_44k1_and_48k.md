@@ -1,11 +1,11 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Between 44.1 and 48 kHz
 
 The ratio is the type: `bridge_to_48k` is 160/147, `bridge_to_44k1` is 147/160, and there
-is no other. Its filter is a table in ROM, chosen by a profile. 147 frames in are 160 out
-exactly, and a callback of another length writes a count that varies by one. A chain
-across the two rate families is one type through it.
+is no other. Its filter is a table in ROM, chosen by a quality profile. 147 frames in are
+160 out exactly, and a callback of another length writes a count that varies by one. A
+chain across the two rate families is one type through it.
 
 ## What you would naturally write
 
@@ -176,10 +176,10 @@ a superblock of 147 frames: 160 out; DC 0.5 within 8.9e-08
 
 ### What was given up
 
-The ratios are 160/147 and 147/160 only. There are four profiles and no custom design.
-Q15's floor is the weakest of the three formats, -75.4 dB. Two economy tables are 31,784
-bytes of ROM, and transparent's are larger. `float` is held to `double` within its floor;
-it is not bit-identical across targets.
+The ratios are 160/147 and 147/160 only. There are four quality profiles and no custom
+design. Q15's floor is the weakest of the three formats, -75.4 dB. Two economy tables are
+31,784 bytes of ROM, and transparent's are larger. `float` is held to `double` within its
+floor; it is not bit-identical across targets.
 
 The bridge converts a number. It assumes both rates come from one clock. When they come
 from two independent clocks, it does not absorb the drift between them: the asynchronous

@@ -1,6 +1,8 @@
 /// @file test_fir.cpp
 /// @brief fir's contract (include/catenae/fir.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -26,6 +28,7 @@ namespace {
 
     template <typename T>
     class fir_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(fir_formats, formats, );
 

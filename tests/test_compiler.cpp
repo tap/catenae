@@ -1,6 +1,8 @@
 /// @file test_compiler.cpp
 /// @brief The compiler-extension header's contract (include/catenae/compiler.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -52,10 +54,12 @@ namespace {
     // Verifies CAT-COMPILER-003.
     TEST(compiler, LoadsAndStoresActOnAPlainFloat) {
         using namespace catenae::detail;
+
         struct report_words {
             float         ppm;
             std::uint32_t count;
         };
+
         static_assert(std::is_trivially_default_constructible<report_words>::value, "plain storage");
         report_words words{};
         atomic_store_relaxed(words.ppm, -123.25f);

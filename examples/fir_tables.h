@@ -1,7 +1,8 @@
 /// @file fir_tables.h
 /// @brief Designs that are tables in ROM: the 63-tap low-pass at 0.1 of the sample rate, 60 dB
-/// down, in float and in Q15, as `fir_design<S, 63>::make(fir_lowpass{0.1, 60.0})` gives them.
-// Copyright 2026 Timothy Place and the catenae contributors
+/// down, in float and in Q15, as `fir_design<S, 63>::make()` gives them for that `fir_lowpass`.
+//
+// Copyright 2026 Timothy Place
 //
 // The taps were printed, the float ones in hexadecimal so that every bit is written, by make()
 // on the hosted Linux leg's build (GCC 13, glibc's sin, sqrt and pow); the battery checks them
@@ -10,6 +11,7 @@
 // ATableDesignIsWhatMakeGives). Nothing here runs a designer: an image whose designs are all
 // tables links no software double and no libm. The near-zero float taps are the design's zeros
 // of sinc, where sin(pi n) in double is not exactly 0; in Q15 they round to 0.
+
 #ifndef CATENAE_EXAMPLES_FIR_TABLES_H
 #define CATENAE_EXAMPLES_FIR_TABLES_H
 

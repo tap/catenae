@@ -1,4 +1,4 @@
-/* Copyright 2026 Timothy Place and the catenae contributors
+/* Copyright 2026 Timothy Place
  *
  * The shared target's exports (capi/CMakeLists.txt): the C ABI's functions, and nothing of the
  * static core or the C++ runtime it links. */

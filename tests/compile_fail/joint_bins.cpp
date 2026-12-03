@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A spectrum of 257 bins written into a stage that reads 129.
 // Verifies CAT-CHAIN-001 and CAT-PORT-003.
 // Expect: catenae: one stage's output and the next stage's input have different numbers of bins
+
 #include "cf_ports.h"
 #ifdef CATENAE_CF_CONTROL
 using out_port = catenae::spectrum<float, 1, 129>;

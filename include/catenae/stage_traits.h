@@ -14,7 +14,9 @@
 /// | Rationale | D10, D34, D35, D39, D49, D50, D54                                                    |
 ///
 /// The requirements are on the stage contract's page, CAT-STAGE-001 onwards.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_STAGE_TRAITS_H
 #define CATENAE_STAGE_TRAITS_H
 
@@ -24,18 +26,20 @@
 #include <type_traits>
 #include <utility>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/detect.h"
 #include "catenae/fwd.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// Whether a type is a stage that may join a chain; its author specialises it (D10).
 template <typename T>
 struct is_stage : std::false_type {};
+
 /// A const stage is the stage it is, so a trait reads a `constexpr` chain through `decltype`.
 template <typename T>
 struct is_stage<const T> : is_stage<T> {};
@@ -44,11 +48,14 @@ struct is_stage<const T> : is_stage<T> {};
 /// the chain at C1.
 template <typename T>
 struct is_chain : std::false_type {};
+
 /// A const chain is a chain.
 template <typename T>
 struct is_chain<const T> : is_chain<T> {};
 
+
 namespace detail {
+
     /// A stage as another holds it: its own type. The traits read the const type that `decltype`
     /// gives a constant, but nothing holds one (CAT-CHAIN-017).
     template <typename T>
@@ -58,12 +65,16 @@ namespace detail {
                       "gives a constant: let the constructor deduce it, or write std::remove_const_t");
         using type = T;
     };
+
     template <typename T>
     using held_t = typename held<T>::type;
+
 } // namespace detail
+
 
 /// The workspace of a stage that needs none (D50).
 struct no_workspace {};
+
 
 /// A stage's latency in output frames: its nominal value and the deviation from it (D39).
 struct stage_latency {
@@ -71,8 +82,10 @@ struct stage_latency {
     float deviation; ///< how far the delay departs from it; 0 when exact
 };
 
+
 /// The largest configuration of a stage that is not a chain, in bytes (D54).
 inline constexpr std::size_t max_configuration_bytes = 512;
+
 
 namespace detail {
 
@@ -137,22 +150,31 @@ namespace detail {
 
     template <typename T, bool = k_is_detected_exact<const std::size_t, input_group_op, T>>
     struct input_group_of : std::integral_constant<std::size_t, 1> {};
+
     template <typename T>
     struct input_group_of<T, true> : std::integral_constant<std::size_t, T::input_group> {};
+
     template <typename T, bool = k_is_detected_exact<const std::size_t, output_quantum_op, T>>
     struct output_quantum_of : std::integral_constant<std::size_t, 1> {};
+
     template <typename T>
     struct output_quantum_of<T, true> : std::integral_constant<std::size_t, T::output_quantum> {};
+
     template <typename T, bool = k_is_detected_exact<const bool, is_in_place_op, T>>
     struct is_in_place_of : std::false_type {};
+
     template <typename T>
     struct is_in_place_of<T, true> : std::bool_constant<T::is_in_place> {};
+
     template <typename T, bool = k_is_detected_exact<const bool, has_exact_latency_op, T>>
     struct has_exact_latency_of : std::false_type {};
+
     template <typename T>
     struct has_exact_latency_of<T, true> : std::bool_constant<T::has_exact_latency> {};
+
     template <typename T, bool = k_is_detected_exact<const bool, rests_at_zero_op, T>>
     struct rests_at_zero_of : std::false_type {};
+
     template <typename T>
     struct rests_at_zero_of<T, true> : std::bool_constant<T::rests_at_zero> {};
 
@@ -166,6 +188,7 @@ namespace detail {
             return ratio{1, 1};
         }
     }
+
     template <typename T>
     constexpr ratio max_shortfall_of() noexcept {
         if constexpr (k_is_detected_exact<const ratio, max_shortfall_op, T>) {
@@ -175,6 +198,7 @@ namespace detail {
             return ratio{0, 1};
         }
     }
+
     template <typename T>
     constexpr ratio max_lead_of() noexcept {
         if constexpr (k_is_detected_exact<const ratio, max_lead_op, T>) {
@@ -184,6 +208,7 @@ namespace detail {
             return ratio{0, 1};
         }
     }
+
     template <typename T>
     constexpr ratio exact_latency_of() noexcept {
         if constexpr (k_is_detected_exact<const ratio, exact_latency_op, T>) {
@@ -213,7 +238,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief A stage's contract, read through its members and checked when instantiated.
+
+/// A stage's contract, read through its members and checked when instantiated.
 template <typename T>
 struct stage_traits {
     using input_port  = detail::detected_t<detail::input_port_op, T>;  ///< the port it reads
@@ -319,8 +345,10 @@ struct stage_traits {
     static constexpr bool        has_exact_latency = detail::has_exact_latency_of<T>::value; ///< D39
     static constexpr ratio       exact_latency     = detail::exact_latency_of<T>();          ///< D39, when exact
     static constexpr bool        rests_at_zero     = k_declares_rest;                        ///< D49
+
     /// Derived, never declared: every call of n frames writes exactly n L/M (D35).
     static constexpr bool is_frame_synchronous = input_group == 1;
+
     /// Whether the stage's author opted it in (D10); a format its battery does not pin is not.
     static constexpr bool opted_in = is_stage<T>::value;
 
@@ -332,7 +360,7 @@ struct stage_traits {
             return T::outputs_from_rest(n);
         }
         else {
-            return detail::narrow<std::size_t>(std::uint64_t{n} * rate_ratio.up / rate_ratio.down);
+            return narrow<std::size_t>(std::uint64_t{n} * rate_ratio.up / rate_ratio.down);
         }
     }
 
@@ -348,10 +376,12 @@ struct stage_traits {
     }
 };
 
+
 /// A const stage's contract is the stage's: `stage_traits<decltype(strip)>` for a `constexpr`
 /// chain `strip`, with no `std::remove_cv_t` (CAT-CHAIN-017).
 template <typename T>
 struct stage_traits<const T> : stage_traits<T> {};
+
 
 CATENAE_END_NAMESPACE
 

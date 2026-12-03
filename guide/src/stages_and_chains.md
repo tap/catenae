@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Stages and chains
 
@@ -26,7 +26,7 @@ The strip is then three nodes, joined when the program starts.
 {{#include ../../examples/run_time_graph_main.cpp:built}}
 ```
 
-This is a sound design. A node of a new kind can be added without recompiling the graph,
+This is sound. A node of a new kind can be added without recompiling the graph,
 and the order of the nodes can be decided as the program runs. Nothing here allocates: the
 nodes are static, and the graph holds eight pointers.
 
@@ -152,8 +152,9 @@ the output buffer can be the input buffer. The third says the strip delays every
 frequency by exactly 32 frames. That is the delay's 32 and nothing from the other two.
 
 A chain is itself a stage, so a chain can be an operand of `|` like any other. A stage
-from a namespace of your own joins through `catenae::chain(a) | b`.
-[Writing a stage](writing_a_stage.md) explains why.
+from a namespace of your own joins one of the library's the same way; two of your own
+join through `catenae::chain(a) | b`. [Writing a stage](writing_a_stage.md) explains
+why.
 
 ### The caller's buffers
 

@@ -17,15 +17,18 @@
 /// |            | same bits for any split of a block                                           |
 /// | Buffers    | `in` and `out` are one buffer or do not overlap; neither overlaps the lines |
 /// | Method     | the fixed-point dot is DspTap's `dot_row` (`fir_kernels.h`) at b26a7db,     |
-/// |            | NOTICE.md, without its SMLALD and Helium paths (C6); the four sums are new  |
+/// |            | NOTICE.md, without its SMLALD and Helium paths; the four sums are new       |
 ///
 /// @req{CAT-FIR-KERNEL-001} `fir_dot` is the sum the card states, in the card's order: in
 /// float and double the four partial sums combined as (s0 + s1) + (s2 + s3), bit for bit at
 /// contraction off; in Q15 and Q31 `sample_traits`' mac chain and its one rounding, bit for bit.
+///
 /// @req{CAT-FIR-KERNEL-002} Per channel, `fir_block` is the frame kernel frame after frame:
 /// the output and the history it leaves are bit for bit the same for any split of the frames
 /// into calls, in place or not, at every tap count from 1.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_FIR_KERNEL_H
 #define CATENAE_DETAIL_FIR_KERNEL_H
 
@@ -36,6 +39,7 @@
 #include "catenae/sample_traits.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -102,6 +106,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

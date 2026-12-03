@@ -1,14 +1,13 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Moving from SampleRateTap
 
 The filters do not change, and in `double` and fixed point neither does a bit of their
-output. catenae carries
-SampleRateTap's designs, kernels and machines by copy, from SampleRateTap at commit 4496888
-and DspTap at 4b30a02 (`NOTICE.md` records both), into one namespace, `catenae`, in C++17.
-What changes is the shape around them: a converter object becomes a constant, a state and a
-workspace; a profile becomes a type; a call names the memory it runs on; and `float` adds
-up in `float`.
+output. catenae carries SampleRateTap's designs, kernels and machines by copy, from
+SampleRateTap at commit 4496888 and DspTap at 4b30a02 (`NOTICE.md` records both), into one
+namespace, `catenae`, in C++17. What changes is the shape around them: a converter object
+becomes a constant, a state and a workspace; a quality profile becomes a type; a call
+names the memory it runs on; and `float` adds up in `float`.
 
 This page covers the two synchronous engines, `tap::sr::rational` and `tap::sr::bridge`.
 Each has a page of its own for a reader starting fresh:
@@ -52,7 +51,7 @@ Nothing allocates and nothing throws. There is also nothing to validate: a ratio
 the charter, or a profile that is not one of the four, does not compile.
 [Where memory lives](where_memory_lives.md) explains the three parts.
 
-## A profile becomes a type
+## A quality profile becomes a type
 
 SampleRateTap's profiles are values: `profile::economy()`, `balanced()`, `transparent()`,
 `super_economy()`, and custom profiles searched at construction. catenae's are the types
@@ -82,7 +81,8 @@ Q4.27, which runs as Q31's words.
 Four things in the table need a sentence each.
 
 - `ratio_t<L, M>` is the ratio type. Where SampleRateTap's stage takes a design divisor,
-  it is catenae's last template argument: `rational<S, Ch, Ratio, Profile, Divisor>`.
+  catenae's takes it after the profile: `rational<S, Ch, Ratio, Profile, Divisor, Slack>`.
+  The divisor is 1 by default.
 - In `rational_chain` the profile comes before the ratios. Each stage is designed at the
   divisor the rule computes, when the type is formed.
 - SampleRateTap constructs its guard band filter with
@@ -90,7 +90,9 @@ Four things in the table need a sentence each.
   it serves, the profile and the form (`guard_phase::nonlinear` or `linear`) are template
   arguments. The custom form designed at run time is not carried.
 - `Slack`, SampleRateTap's 64 spare frames on each history line, is the last template
-  argument of a FIR stage and of bridge. It is 64 by default.
+  argument of `resample`, of `rational` and `up2` to `down8`, of `guard_band`, and of
+  `bridge`, `bridge_to_48k` and `bridge_to_44k1`. It is 64 by default. The recursive
+  half-bands, their cascades and the chains have no such argument.
 
 | SampleRateTap, `tap::sr::bridge` | catenae |
 |---|---|
@@ -155,7 +157,7 @@ with fingerprints of SampleRateTap's own stages at 4496888, in
 `tests/support/rational_fingerprints.h` and its siblings, which
 `tools/reference/srt_rational_fingerprints.cpp` makes. Q4.27 gives Q31's words.
 
-`float` is the exception, by design. SampleRateTap's float bridge accumulates in `double`.
+`float` is the exception, on purpose. SampleRateTap's float bridge accumulates in `double`.
 catenae's `float` accumulates in `float`, in four partial sums (the plan's decision D36).
 `float` is therefore held to catenae's `double` within a measured floor, and is not
 bit-identical to SampleRateTap's. The floors are measured in the notebooks of

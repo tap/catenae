@@ -1,6 +1,8 @@
 /// @file test_correlation.cpp
 /// @brief The correlators' contracts (include/catenae/autocorrelation.h, cross_correlation.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -22,6 +24,7 @@ namespace {
 
     template <typename S>
     class correlation : public ::testing::Test {};
+
     TYPED_TEST_SUITE(correlation, formats, );
 
     constexpr std::size_t k_hop    = 32;
@@ -41,6 +44,7 @@ namespace {
         }
         return a;
     }
+
     template <typename V, std::size_t N, std::size_t M>
     std::array<std::array<V, M>, N> add(std::array<std::array<V, M>, N> a, const std::array<std::array<V, M>, N>& b) {
         for (std::size_t i = 0; i < N; ++i) {
@@ -48,6 +52,7 @@ namespace {
         }
         return a;
     }
+
     template <typename V, std::size_t L>
     catenae::cross_sums<V, L> add(catenae::cross_sums<V, L> a, const catenae::cross_sums<V, L>& b) {
         a.lags = add(a.lags, b.lags);

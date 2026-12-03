@@ -1,6 +1,6 @@
 # Cards and requirements {#conventions}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 How a contract is written down (PLAN.md section 11.2, rules 1 to 3).
 
@@ -26,7 +26,11 @@ fields, then its requirements. A stage's card has these fields, in this order, e
 A header of the vocabulary (a span, a ratio, the traits) has a card of the same shape with
 the fields its contract needs. A card states the present: what the code used to do is the
 changelog's, and why it is so is the plan's, by decision number. A run of `///` lines is at
-most 60 lines (`scripts/check_budgets.py`).
+most 60 lines of text, a bare `///` not counted (`scripts/check_budgets.py`).
+
+`@brief` is the card's alone, under `@file`. A declaration's comment opens with its summary
+sentence, which the reference takes as its brief, and a blank line stands above it unless it
+opens its block (`scripts/check_layout.py`, `STYLE.md` sections 2 and 3).
 
 ## Requirements
 
@@ -34,7 +38,8 @@ A requirement is one promise with one identifier, `CAT-<AREA>-<nnn>`, written
 `@req{CAT-<AREA>-<nnn>}` in a `///` comment of the header, or on the contract's page when the
 promise is the contract's (`docs/contracts/`). It names its classes of input and its boundary
 values: "512 compiles, 516 does not", not "at most about 512". Doxygen collects every one onto
-the requirements page. An identifier is never reused: a promise withdrawn leaves a gap.
+the requirements page. An identifier is never reused: a promise withdrawn leaves a gap. A bare
+`///` stands above each requirement.
 
 A test cites the requirements it pins on the comment line directly above it,
 `// Verifies CAT-SPAN-004.`; a compile-fail case (`tests/compile_fail/`) or a link probe

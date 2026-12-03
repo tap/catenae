@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // float written into a stage that reads double.
 // Verifies CAT-CHAIN-001 and CAT-PORT-003.
 // Expect: catenae: one stage's output and the next stage's input carry different sample formats
+
 #include "cf_ports.h"
 #ifdef CATENAE_CF_CONTROL
 using out_port = catenae::port<float, 2>;

@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """What the check scripts share: the files they read and the clang-query runner.
 
 The checks of PLAN.md section 7.3 that a compiler cannot make (D30's prefixes, D40's guards,

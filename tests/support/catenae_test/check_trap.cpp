@@ -1,6 +1,8 @@
 /// @file check_trap.cpp
 /// @brief The battery's definition of check_failed (check_trap.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "catenae_test/check_trap.h"
 
 #include <csetjmp>
@@ -35,7 +37,9 @@ namespace catenae_test {
 
 } // namespace catenae_test
 
+
 CATENAE_BEGIN_NAMESPACE
+
 
 void check_failed(check code) noexcept {
     catenae_test::check_trap& t = catenae_test::trap();
@@ -47,5 +51,6 @@ void check_failed(check code) noexcept {
     }
     std::abort();
 }
+
 
 CATENAE_END_NAMESPACE

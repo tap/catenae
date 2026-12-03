@@ -1,10 +1,12 @@
 /// @file bits.h
 /// @brief Whether two values have the same bits: a floating comparison with no `==` (DEV-006).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A stage that notices a changed parameter compares the stored value's bits, not its value:
 // `==` on floating values is a warning under the sets (-Wfloat-equal), and a bit comparison
 // is what "unchanged" means for a parameter (a NaN set again is unchanged; -0 is not +0).
+
 #ifndef CATENAE_DETAIL_BITS_H
 #define CATENAE_DETAIL_BITS_H
 
@@ -14,6 +16,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -25,6 +28,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

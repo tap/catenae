@@ -1,7 +1,8 @@
 /// @file cx_math.h
 /// @brief DspTap's libm-free double math, carried for the table generator: the transcendentals its
 /// closed-form recursive designs need, so the generated tables are DspTap's constant evaluation's bits.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Carried from DspTap's include/tap/dsp/detail/cx_math.h at 4b30a02 (NOTICE.md), unchanged but for
 // what C++17 lacks: std::bit_cast is a memcpy (bits_of, double_of), std::bit_width a loop, and so
@@ -10,6 +11,7 @@
 // arithmetic, round to nearest, so the two give the same bits (tablegen checks the generated
 // designs against DspTap's pinned constants). DspTap's own description follows.
 //
+
 #ifndef CATENAE_TOOLS_TABLEGEN_CX_MATH_H
 #define CATENAE_TOOLS_TABLEGEN_CX_MATH_H
 
@@ -66,6 +68,7 @@
 #include <limits>
 
 namespace catenae_tablegen {
+
     namespace cx {
 
         /// The bits of a double, and the double of bits (DspTap's bit_cast, C++20).
@@ -74,11 +77,13 @@ namespace catenae_tablegen {
             std::memcpy(&b, &x, sizeof b);
             return b;
         }
+
         inline double double_of(std::uint64_t b) noexcept {
             double x = 0.0;
             std::memcpy(&x, &b, sizeof x);
             return x;
         }
+
         /// The bits a value needs (DspTap's bit_width, C++20).
         inline int bit_width(std::uint64_t x) noexcept {
             int w = 0;
@@ -136,6 +141,7 @@ namespace catenae_tablegen {
             constexpr std::uint64_t frac_mask = (std::uint64_t{1} << 52) - 1u;
             return ((bits >> 52) & 0x7ffu) == 0 ? (bits & frac_mask) : ((bits & frac_mask) | (std::uint64_t{1} << 52));
         }
+
         inline int significand_scale(std::uint64_t bits) noexcept {
             const int field = static_cast<int>((bits >> 52) & 0x7ffu);
             return (field == 0 ? 1 : field) - 1075;
@@ -155,6 +161,7 @@ namespace catenae_tablegen {
             double hi = 0.0;
             double lo = 0.0;
         };
+
         inline two_product exact_product(double a, double b) noexcept {
             const std::uint64_t abits = bits_of(a);
             const std::uint64_t bbits = bits_of(b);
@@ -486,6 +493,7 @@ namespace catenae_tablegen {
         }
 
     } // namespace cx
+
 } // namespace catenae_tablegen
 
 #endif // CATENAE_TOOLS_TABLEGEN_CX_MATH_H

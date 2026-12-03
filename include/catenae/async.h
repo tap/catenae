@@ -9,9 +9,9 @@
 /// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's |
 /// |            | gains by `make(rate, spec)`, a constant expression; a made bank's view       |
 /// | State      | the ring, its words, the servo's and the resampler's memory; at rest all zero |
-/// | Fill       | silence until the backlog holds `Target` and a window of the bank's taps;    |
+/// | Fill       | silence until the backlog holds `Target` and a history of the bank's taps;   |
 /// |            | then the oldest frames above them are discarded, as a handoff's are (D51),   |
-/// |            | the window primed, the servo seeded, and 64 frames fade in                   |
+/// |            | the history primed, the servo seeded, and 64 frames fade in                  |
 /// | Rate       | each output frame advances the read position 1 + the servo's estimate input  |
 /// |            | frames (catenae/detail/async_resampler.h, catenae/async_servo.h)             |
 /// | Serves     | pulls of up to `Target` - `Push` - 8 frames, any pattern (`serves`); a push  |
@@ -42,23 +42,31 @@
 /// and 42 in turn, at +/-200 ppm, it locks (track or quiet) within 5 s, never underruns, and its
 /// estimate over whole beats is within 1 ppm; with pulls of 31, or at +/-1,000 ppm, it never
 /// underruns and its estimate is within 5 ppm.
+///
 /// @req{CAT-ASYNC-002} Behind `fed_by` it locks with no underrun at CF's patterns: a 128-frame
 /// block at 64-frame requests, a chain by 4 at 102, by 3/2 at 64, and the block in `steady<>` at
 /// 160; bare behind the block at 160 it is served, and at +200 ppm stays in acquisition (F1).
+///
 /// @req{CAT-ASYNC-003} `serves(p, q)` is true exactly when p + `Push` + 8 is at most `Target`;
 /// a larger pull, a push above `Push`, or input not of whole frames is a boundary failure, and
 /// `fed_by` behind a target too small does not compile.
+///
 /// @req{CAT-ASYNC-004} Silence until the backlog holds `Target` and the bank's taps, then 64
 /// frames fade in; an underrun, an overrun, a resync at the high water each count once;
 /// `restart` empties it and forgets; `reset` leaves every word zero but the ring's frames.
+///
 /// @req{CAT-ASYNC-005} Two threads move every frame through it untorn and in order, `report`
 /// readable from a third, under the thread sanitizer and with a timer interrupt as producer.
+///
 /// @req{CAT-ASYNC-006} A 997 Hz sine at half scale, +200 ppm, a frame a push and pull, comes
 /// out after 40 s at the card's SNR in each format, and at no less than SampleRateTap's
 /// converter of the profile less 1 dB in float, q15 and q31.
+///
 /// @req{CAT-ASYNC-007} The step is the estimate times 2^64 toward zero, the cast's value at every
 /// float within the clamp, from the float's bits: the float image links no software double.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_ASYNC_H
 #define CATENAE_ASYNC_H
 
@@ -87,6 +95,7 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// Where the converter is, as its report's first word.
 enum class async_phase : std::uint32_t {
     filling, ///< buffering until the backlog reaches its target (zero: at rest)
@@ -94,6 +103,7 @@ enum class async_phase : std::uint32_t {
     track,   ///< locked, following the beat of pushes against pulls
     quiet,   ///< locked, narrow
 };
+
 
 /// What any thread may read of an `async`: each field one 32-bit word, read on its own.
 struct async_report {
@@ -105,15 +115,21 @@ struct async_report {
     std::uint32_t resyncs;     ///< backlogs dropped to the target at the high water
 };
 
+
 namespace detail {
+
     /// A bank's table in S: a ROM bank's constant, or a made bank's view.
     template <typename S, typename Bank>
     struct async_table_of {
-        static const async_coefficient_t<S>* get(const Bank&) noexcept { return Bank::template table<S>().data(); }
+        static const async_coefficient_t<S>* get(const Bank&) noexcept {
+            return Bank::template table<S>().data();
+        }
     };
+
     template <typename S, typename B, std::size_t Phases, std::size_t Taps>
     struct async_table_of<S, async_bank_design<B, Phases, Taps>> {
         static_assert(std::is_same<B, S>::value, "catenae: an async's made bank is of its own sample format");
+
         static const async_coefficient_t<S>* get(const async_bank_design<B, Phases, Taps>& bank) noexcept {
             return bank.table().data();
         }
@@ -152,9 +168,11 @@ namespace detail {
             return static_cast<T>(shift_right<std::int64_t>(static_cast<std::int64_t>(x) * k + 32, 6));
         }
     }
+
 } // namespace detail
 
-/// @brief The asynchronous converter for `Ch` channels of S: a ring of `Capacity` frames,
+
+/// The asynchronous converter for `Ch` channels of S: a ring of `Capacity` frames,
 /// pushes of up to `Push`, a backlog held at `Target`, a fractional resampler over
 /// `Bank` and a servo between them.
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push,
@@ -172,6 +190,7 @@ class async {
   public:
     /// Frames a target holds beyond a pull and a push: what the servo's breathing takes.
     static constexpr std::size_t margin_frames = 8;
+
     /// The backlog above which it drops to `Target`: SampleRateTap's high water.
     static constexpr std::size_t high_water_frames =
         3 * Target > 2 * Target + Bank::taps ? 3 * Target : 2 * Target + Bank::taps;
@@ -209,13 +228,14 @@ class async {
         async_servo_state      servo;     ///< the loop's memory
         typename kernel::state resampler; ///< the history, the chunk, the phase
     };
+
     using report_type = async_report; ///< what report returns
 
     /// The default configuration: the servo's defaults at 48 kHz, a ROM bank.
     template <typename B = Bank, std::enable_if_t<std::is_empty<B>::value, int> = 0>
     constexpr async() noexcept
-        : m_servo(*async_servo::make(async_servo_spec{}, 48000.0, static_cast<std::uint32_t>(Push)))
-        , m_bank() {}
+    : m_servo(*async_servo::make(async_servo_spec{}, 48000.0, static_cast<std::uint32_t>(Push)))
+    , m_bank() {}
 
     /// A configuration at `rate_hz`, the servo's tuning `spec`: the servo's statuses.
     /// Outside the audio path; a constant expression.
@@ -247,9 +267,14 @@ class async {
     }
 
     /// The offset and drift it follows, in ppm.
-    float tolerance_ppm() const noexcept { return m_servo.tolerance_ppm(); }
+    float tolerance_ppm() const noexcept {
+        return m_servo.tolerance_ppm();
+    }
+
     /// The servo's gains.
-    constexpr const async_servo& servo() const noexcept { return m_servo; }
+    constexpr const async_servo& servo() const noexcept {
+        return m_servo;
+    }
 
     /// The producer's thread, and only it: up to `Push` frames. Returns the frames kept;
     /// the rest, the newest, are dropped and counted as one overrun.
@@ -356,8 +381,8 @@ class async {
 
   private:
     constexpr async(const async_servo& servo, const Bank& bank) noexcept
-        : m_servo(servo)
-        , m_bank(bank) {}
+    : m_servo(servo)
+    , m_bank(bank) {}
 
     /// The ring's backlog as the consumer sees it, and the frames staged in the resampler.
     static std::uint32_t backlog_of(state& st) noexcept {
@@ -371,7 +396,7 @@ class async {
         return static_cast<float>(static_cast<std::uint32_t>(st.resampler.phase >> 40u)) * 0x1p-24f;
     }
 
-    /// The target and a window are buffered: the oldest frames above them discarded, as a
+    /// The target and a history are buffered: the oldest frames above them discarded, as a
     /// handoff discards them (D51), so a start sees `Target` whenever it comes; then prime,
     /// seed the servo, keep its estimate.
     void start(state& st) const noexcept {
@@ -381,7 +406,7 @@ class async {
         const std::uint32_t needed = static_cast<std::uint32_t>(Target + Bank::taps);
         detail::atomic_store_release(st.tail, head - tail > needed ? head - needed : tail);
         auto pop = [&st](value_type* dst, std::size_t most) noexcept { return pop_frames(st, dst, most); };
-        static_cast<void>(kernel::prime(st.resampler, pop)); // the backlog holds a window
+        static_cast<void>(kernel::prime(st.resampler, pop)); // the backlog holds a history
         detail::async_servo_restart(m_servo, st.servo, true, static_cast<float>(backlog_of(st)));
         st.running   = 1u;
         st.fade_left = static_cast<std::uint32_t>(fade_frames);
@@ -450,10 +475,13 @@ class async {
     Bank        m_bank;
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank>
 struct is_junction<async<S, Ch, Capacity, Target, Push, Bank>> : std::true_type {};
+
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push, typename Bank>
 struct holds_view<async<S, Ch, Capacity, Target, Push, Bank>> : holds_view<Bank> {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -26,30 +26,37 @@
 /// @req{CAT-PLANAR-001} Each channel's output is the mono chain's output over that channel alone,
 /// from its own reset, bit for bit, in place or not, for any chunking; with stages whose kernels
 /// do not depend on the channel count it is the Ch-channel stage's output bit for bit.
+///
 /// @req{CAT-PLANAR-002} Its ratio, input group, shortfall, lead, quantum, latency and tails are
 /// the mono chain's, rate changers and block stages included, and it is in place exactly when the
 /// mono chain is.
+///
 /// @req{CAT-PLANAR-003} A stage of more than one channel, or a port that is not time-domain
 /// audio, does not compile as a mono stage.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PLANAR_SECTION_H
 #define CATENAE_PLANAR_SECTION_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// Whether a port is one channel of interleaved time-domain audio.
     template <typename P>
     struct mono_audio : std::false_type {};
+
     template <typename S>
     struct mono_audio<port<S, 1, layout::interleaved>> : std::true_type {};
+
 } // namespace detail
 
-/// @brief Mono stages over each channel of an interleaved `Ch`-channel port: a chain of
+
+/// Mono stages over each channel of an interleaved `Ch`-channel port: a chain of
 /// them, one state per channel, presented as one interleaved stage.
 template <std::size_t Ch, typename... Stages>
 class planar_section {
@@ -81,6 +88,7 @@ class planar_section {
     static constexpr bool        is_in_place       = mono_traits::is_in_place;       ///< the mono chain's
     static constexpr bool        has_exact_latency = mono_traits::has_exact_latency; ///< the mono chain's
     static constexpr ratio       exact_latency     = mono_traits::exact_latency;     ///< the mono chain's
+
     /// The frames of each channel copied out at a time.
     static constexpr std::size_t block = k_piece;
 
@@ -88,6 +96,7 @@ class planar_section {
     struct state {
         std::array<state_of<mono_type>, Ch> channels; ///< channel after channel
     };
+
     /// What a call needs: the mono chain's workspace, and one piece of each channel.
     struct workspace {
         workspace_of<mono_type>            mono; ///< shared by the channels in turn
@@ -97,15 +106,21 @@ class planar_section {
 
     /// The mono stages, in order.
     explicit constexpr planar_section(const Stages&... stages) noexcept
-        : m_mono(stages...) {}
+    : m_mono(stages...) {}
+
     /// The mono chain.
     explicit constexpr planar_section(const mono_type& mono) noexcept
-        : m_mono(mono) {}
+    : m_mono(mono) {}
 
     /// What every channel runs.
-    constexpr const mono_type& mono() const noexcept { return m_mono; }
+    constexpr const mono_type& mono() const noexcept {
+        return m_mono;
+    }
+
     /// What every channel runs, to change a parameter between calls.
-    constexpr mono_type& mono() noexcept { return m_mono; }
+    constexpr mono_type& mono() noexcept {
+        return m_mono;
+    }
 
     /// Each channel's state, reset by the mono chain.
     void reset(state& st) const noexcept {
@@ -151,26 +166,46 @@ class planar_section {
     constexpr std::size_t outputs_for(const state& st, std::size_t n) const noexcept {
         return m_mono.outputs_for(st.channels[0], n);
     }
+
     /// The mono chain's.
     constexpr std::size_t frames_needed(const state& st, std::size_t k) const noexcept {
         return m_mono.frames_needed(st.channels[0], k);
     }
+
     /// The mono chain's.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return mono_type::max_outputs_for(n); }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return mono_type::max_outputs_for(n);
+    }
+
     /// The mono chain's.
-    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return mono_type::outputs_from_rest(n); }
+    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+        return mono_type::outputs_from_rest(n);
+    }
+
     /// The mono chain's.
-    stage_latency latency() const noexcept { return m_mono.latency(); }
+    stage_latency latency() const noexcept {
+        return m_mono.latency();
+    }
+
     /// The mono chain's.
-    std::size_t tail_frames() const noexcept { return m_mono.tail_frames(); }
+    std::size_t tail_frames() const noexcept {
+        return m_mono.tail_frames();
+    }
+
     /// The mono chain's.
-    std::size_t practical_tail_frames() const noexcept { return m_mono.practical_tail_frames(); }
+    std::size_t practical_tail_frames() const noexcept {
+        return m_mono.practical_tail_frames();
+    }
+
     /// The mono chain's.
-    float flush_residue() const noexcept { return m_mono.flush_residue(); }
+    float flush_residue() const noexcept {
+        return m_mono.flush_residue();
+    }
 
   private:
     mono_type m_mono;
 };
+
 
 /// The planar_section over a mono chain: `planar<2>(a | b)`.
 template <std::size_t Ch, typename... Stages>
@@ -178,14 +213,18 @@ constexpr planar_section<Ch, Stages...> planar(const chain<Stages...>& mono) noe
     return planar_section<Ch, Stages...>(mono);
 }
 
+
 template <std::size_t Ch, typename... Stages>
 struct is_stage<planar_section<Ch, Stages...>> : std::true_type {};
+
 /// It holds a chain of stages, and is sized as one (D54).
 template <std::size_t Ch, typename... Stages>
 struct is_chain<planar_section<Ch, Stages...>> : std::true_type {};
+
 /// It holds a view when one of its stages does.
 template <std::size_t Ch, typename... Stages>
 struct holds_view<planar_section<Ch, Stages...>> : holds_view<chain<Stages...>> {};
+
 
 CATENAE_END_NAMESPACE
 

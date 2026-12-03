@@ -1,7 +1,9 @@
 /// @file test_resample.cpp
 /// @brief resample's contract (include/catenae/resample.h) and its generated designs
 /// (include/catenae/nyquist_tables.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -25,6 +27,7 @@ namespace {
 
     template <typename T>
     class resample_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(resample_formats, formats, );
 

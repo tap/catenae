@@ -1,7 +1,9 @@
 /// @file catenae_c.cpp
 /// @brief The fit milestone's C ABI (PLAN.md section 7.5): the definitions, expanded from
 /// catenae_manifest.h.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "catenae_c.h"
 
 #include <cstddef>
@@ -31,14 +33,15 @@ namespace catenae_c_types {
 
     /// The rational skeleton's 3/2 converter, stereo.
     using rational_3_2 = catenae_fit::rational::converter<float, 2, catenae::ratio_t<3, 2>>;
-    inline constexpr rational_3_2 rational_3_2_configuration = rational_3_2{};
+    inline constexpr rational_3_2 rational_3_2_configuration{};
 
     /// The bridge skeleton at 8 taps, stereo, in a chain so that it has process. Its shipped
     /// configuration runs a placeholder ROM table (PLAN.md 9.2's pattern), a triangle the
     /// compiler computes, each branch summing to 1; make() replaces it with a designed table in
     /// the caller's storage.
     using bridge_design = catenae_fit::bridge::design<float, 8>;
-    using bridge_stage  = catenae_fit::bridge::bridge_to_48k<2, 8>;
+    using bridge_stage  = catenae_fit::bridge::bridge_to_48k<float, 2, 8>;
+
     constexpr bridge_design::table_type placeholder_table() noexcept {
         bridge_design::table_type rom{};
         constexpr std::size_t     taps       = bridge_design::taps;
@@ -59,6 +62,7 @@ namespace catenae_c_types {
         }
         return rom;
     }
+
     inline constexpr bridge_design::table_type bridge_placeholder = placeholder_table();
     inline constexpr auto bridge_48k_configuration                = catenae::chain(bridge_stage{bridge_placeholder});
     using bridge_48k                                              = decltype(bridge_48k_configuration);
@@ -66,24 +70,29 @@ namespace catenae_c_types {
     /// Each entry's configuration as the library ships it, which configuration_copy constructs.
     template <typename T>
     struct shipped;
+
     template <>
     struct shipped<rational_3_2> {
         static constexpr const rational_3_2& value = rational_3_2_configuration;
     };
+
     template <>
     struct shipped<bridge_48k> {
         static constexpr const bridge_48k& value = bridge_48k_configuration;
     };
+
     template <>
     struct shipped<strip> {
         static constexpr const strip& value = example::strip;
     };
+
     template <>
     struct shipped<strip_mono> {
         static constexpr const strip_mono& value = strip_mono_configuration;
     };
 
 } // namespace catenae_c_types
+
 
 namespace {
 
@@ -199,9 +208,8 @@ namespace {
         if (!aligned<T>(configuration)) {
             return CATENAE_C_MISALIGNED;
         }
-        std::launder(static_cast<T*>(configuration))
-            ->template stage<0>()
-            .set_design(std::launder(static_cast<T*>(configuration))->template stage<0>().design().with_level(value));
+        auto& level = std::launder(static_cast<T*>(configuration))->template stage<0>();
+        level.set_design(level.design().with_level(value));
         return CATENAE_C_OK;
     }
 
@@ -226,18 +234,19 @@ namespace {
             || !aligned<catenae_c_types::bridge_48k>(configuration)) {
             return CATENAE_C_MISALIGNED;
         }
-        const auto made =
-            design_t::make(catenae_fit::bridge::spec{passband_hz, stopband_atten_db},
-                           catenae::span<coeff>(static_cast<coeff*>(table), table_size / sizeof(coeff)),
-                           catenae::span<double>(static_cast<double*>(scratch), scratch_size / sizeof(double)));
+        const auto made = catenae_c_types::bridge_stage::make(
+            catenae_fit::bridge::spec{}.with_passband_hz(passband_hz).with_stopband_atten_db(stopband_atten_db),
+            catenae::span<coeff>(static_cast<coeff*>(table), table_size / sizeof(coeff)),
+            catenae::span<double>(static_cast<double*>(scratch), scratch_size / sizeof(double)));
         if (!made) {
             return rejected(made.error());
         }
-        ::new (configuration) catenae_c_types::bridge_48k(catenae::chain(catenae_c_types::bridge_stage{*made}));
+        ::new (configuration) catenae_c_types::bridge_48k(*made);
         return CATENAE_C_OK;
     }
 
 } // namespace
+
 
 // What a manifest's capacities promise, checked where the definitions are compiled.
 #define CATENAE_C_CHECK(name, in_ch, out_ch, ccap, calign, scap, salign, wcap, walign, share)                          \
@@ -263,6 +272,7 @@ static_assert(catenae_c_types::bridge_design::table_size() * sizeof(catenae_c_ty
                   && catenae_c_types::bridge_design::workspace_size() * sizeof(double)
                          <= catenae_c_bridge_48k_scratch_capacity,
               "manifest: bridge_48k's table or scratch exceeds its capacity");
+
 
 extern "C" {
 
@@ -328,9 +338,12 @@ CATENAE_C_DESIGNS(CATENAE_C_DEFINE_DESIGN)
 // The async skeleton's junction and maker, and the definitions that expanded them, left with it
 // at C8; the manifest's junction and maker lists are empty, and count none.
 #define CATENAE_C_COUNT(...) +1
+
 size_t catenae_c_entries(void) {
     return 0 CATENAE_C_MANIFEST(CATENAE_C_COUNT) CATENAE_C_JUNCTIONS(CATENAE_C_COUNT);
 }
+
+
 // Nine functions a chain entry, ten a junction, three a design, one a maker or a setter, and
 // these two.
 size_t catenae_c_functions(void) {
@@ -338,6 +351,7 @@ size_t catenae_c_functions(void) {
            + 3 * (0 CATENAE_C_DESIGNS(CATENAE_C_COUNT)) + (0 CATENAE_C_MAKERS(CATENAE_C_COUNT))
            + (0 CATENAE_C_PARAMETERS(CATENAE_C_COUNT)) + 2;
 }
+
 #undef CATENAE_C_COUNT
 
 } // extern "C"

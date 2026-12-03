@@ -1,12 +1,14 @@
 /// @file denoise_probe.cpp
 /// @brief The link-stage gate's probe image for the transform domain (D36, PLAN.md 7.3): PLAN.md
 /// 9.5's region of examples/spectral_gate.h inside steady, in float.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. The windows are the core's float constants, the gate's
 // design a constant, the transforms the core's float plan, and the inverse's divisors are
 // computed in float by its reset.
+
 #include <array>
 #include <cstddef>
 
@@ -30,7 +32,9 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::memory_of<example::denoise_t> s_memory{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -42,6 +46,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

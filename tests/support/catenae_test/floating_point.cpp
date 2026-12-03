@@ -1,6 +1,8 @@
 /// @file floating_point.cpp
 /// @brief The battery's flush-to-zero setting: the build's statement, applied at start-up.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "catenae_test/floating_point.h"
 
 #include <cstdint>
@@ -35,11 +37,16 @@ namespace catenae_test {
     }
 
     namespace {
+
         /// The host's setting before any test runs, as the build states it.
         struct apply_the_build {
-            apply_the_build() noexcept { static_cast<void>(set_flush_to_zero(CATENAE_FLUSH_TO_ZERO != 0)); }
+            apply_the_build() noexcept {
+                static_cast<void>(set_flush_to_zero(CATENAE_FLUSH_TO_ZERO != 0));
+            }
         };
+
         const apply_the_build k_at_start_up;
+
     } // namespace
 
 } // namespace catenae_test

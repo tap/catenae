@@ -2,13 +2,15 @@
 /// @brief The link-stage gate's probe image for the FFT FIR (D36, PLAN.md 7.3): the 255-tap
 /// low-pass of examples/long_filter.h by fast convolution in steady<>, from its spectrum in ROM,
 /// in float.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. This image's design is a table, so no designer is
 // reachable: the audio path is the float transforms and the product of the compiled core, and
 // the stage's and steady<>'s copies. The spectrum's make() is the designers probe's
 // (designers_probe.cpp).
+
 #include <array>
 #include <cstddef>
 
@@ -32,7 +34,9 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::memory_of<example::long_filter_t> s_memory{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -44,6 +48,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

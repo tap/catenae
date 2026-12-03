@@ -40,11 +40,15 @@
 /// bits in Q15 and 96 in Q31, and past it read modulo the accumulator before the rounding, for
 /// joints and coefficients across their ranges, the extremes included; the output is the last
 /// joint times 2^k rounded half up and saturated.
+///
 /// @req{CAT-IIR-FIXED-002} Per channel, the block kernel is the frame kernel frame after frame:
 /// output and state the same bits for any split of the frames and any channel count.
+///
 /// @req{CAT-IIR-FIXED-003} A joint past its word, 4 full scales in Q15 and 8 in Q31, wraps modulo
 /// the word, defined on every compiler; the output alone saturates.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_IIR_FIXED_H
 #define CATENAE_DETAIL_IIR_FIXED_H
 
@@ -61,6 +65,7 @@
 #include "catenae/sample_format.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -139,12 +144,14 @@ namespace detail {
         static constexpr joint input(std::int16_t x) noexcept {
             return shift_left(static_cast<std::int32_t>(x), k_input_shift);
         }
+
         /// Q2.29 times 2^k -> Q0.15, round half up, saturating, for a gain shift k of 0 to 3.
         static constexpr std::int16_t output(joint y, int k) noexcept {
             const std::int64_t r =
                 shift_right(static_cast<std::int64_t>(y) + shift_left(std::int64_t{1}, 13 - k), 14 - k);
             return r > 32767 ? std::int16_t{32767} : (r < -32768 ? std::int16_t{-32768} : static_cast<std::int16_t>(r));
         }
+
         /// trunc((b0 v + b1 v1 + b2 v2 - a1 y1 - a2 y2) / 2^30), toward zero; n1 and n2 are
         /// -a1 and -a2.
         static constexpr joint section(joint v, joint v1, joint v2, joint y1, joint y2, std::int32_t b0,
@@ -169,6 +176,7 @@ namespace detail {
         static constexpr joint input(std::int32_t x) noexcept {
             return shift_left(static_cast<std::int64_t>(x), k_input_shift);
         }
+
         /// Q2.60 times 2^k -> Q0.31, round half up, saturating, for a gain shift k of 0 to 3:
         /// floor((y + 2^(28 - k)) / 2^(29 - k)), taken as floor((floor(y / 2^(28 - k)) + 1) / 2)
         /// so that no sum can overflow.
@@ -179,6 +187,7 @@ namespace detail {
                        : (r < std::numeric_limits<std::int32_t>::min() ? std::numeric_limits<std::int32_t>::min()
                                                                        : static_cast<std::int32_t>(r));
         }
+
         /// The Q15 ladder's section, every product exact and the sum exact, modulo 2^64 after
         /// the shift.
         static constexpr joint section(joint v, joint v1, joint v2, joint y1, joint y2, std::int32_t b0,
@@ -199,6 +208,7 @@ namespace detail {
     struct biquad_history {
         using type = storage_t<S>;
     };
+
     template <typename S>
     struct biquad_history<S, true> {
         using type = typename iir_ladder<storage_t<S>>::joint;
@@ -294,6 +304,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

@@ -32,7 +32,18 @@ warnings enforce it (PLAN.md section 7.3).
   body is braced and expanded onto its own lines, guard clauses included.
 - **Brace-init spacing:** `float x{0.0f}`, not `x {0.0f}`.
 - **Column alignment:** consecutive declarations, assignments and trailing comments align.
-- **Constructor initializers:** comma-first, one per line.
+- **Constructor initializers:** comma-first, one per line, at the constructor's own indent.
+- **Functions:** a function with a body is never on one line, an accessor included; an empty
+  body, `{}`, stays on its line.
+- **Blank lines** (`scripts/check_layout.py`, which `--fix` makes):
+  - At the left margin, two blank lines stand on each side of a definition that closes with
+    a brace on a line of its own (a class, a function, a namespace), after the macro that
+    opens catenae's namespace and before the one that closes it. Declarations that fit a
+    line (an alias, a constant, a trait's specialisation) are grouped, one blank line apart
+    at most.
+  - A blank line follows a namespace's opening brace and stands above its closing one.
+  - A blank line stands above a `///` comment, unless the comment opens its block; and, by
+    review, between one member's definition and the next.
 - **Pointers/references:** bound to the type: `const float* p`, `T& r`.
 - **Member order:** `public`, `protected`, `private`; types, then constructors, then
   functions, then data members.
@@ -47,15 +58,21 @@ warnings enforce it (PLAN.md section 7.3).
   `CATENAE_DETAIL_CX_MATH_H`), or from the repository root for a header outside it
   (`tools/probe/stack_meter.h` is `CATENAE_TOOLS_PROBE_STACK_METER_H`). The `#endif` names it.
   `scripts/check_guards.py` checks both.
-- **Banner** (D14, D33): the `@file` / `@brief` pair, then the copyright line. There is no
-  license yet, so there is no SPDX line or any other license identifier.
+- **Banner** (D14, D33): the `@file` / `@brief` pair and the card, a bare `//`, the copyright
+  line, then a blank line. A note under the copyright line follows another bare `//`. There
+  is no license yet, so there is no SPDX line or any other license identifier.
 
   ```cpp
   /// @file version.h
   /// @brief The version a translation unit was compiled against, and the one it linked.
-  // Copyright 2026 Timothy Place and the catenae contributors
+  //
+  // Copyright 2026 Timothy Place
+
+  #ifndef CATENAE_VERSION_H
   ```
 - **Doc comments:** `///` with `@`-style commands (`@param`, `@return`, `@pre`, `@req`).
+  `@brief` is written under `@file` only: a declaration's comment opens with its summary
+  sentence, which the reference takes as the brief. A bare `///` stands above each `@req`.
 - **Include ordering:** the file's own header (in a `.cpp`), the C++ standard library,
   third-party headers, then catenae's, a blank line between groups.
 

@@ -1,10 +1,12 @@
 /// @file test_fft_fixed.cpp
 /// @brief The real FFT's contract in q15 and q31 (include/catenae/fft.h, src/fft_fixed.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The golden model is the double engine on the same input read as fractions of full scale
 // (its own floor, about 1e-16, is far below every fixed-point one). Each measured floor is
 // printed as a "[ floor ]" line and pinned at about twice its value on x86-64.
+
 #include <array>
 #include <cmath>
 #include <cstddef>

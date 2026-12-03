@@ -1,6 +1,8 @@
 /// @file test_fwd_alone.h
 /// @brief What test_fwd_alone.cpp defines, declared with catenae/fwd.h alone.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_TEST_FWD_ALONE_H
 #define CATENAE_TESTS_TEST_FWD_ALONE_H
 

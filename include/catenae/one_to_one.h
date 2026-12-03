@@ -25,7 +25,9 @@
 /// @req{CAT-STAGE-016} A stage that derives from `one_to_one` or `one_to_one_immediate` meets
 /// the stage contract with the members the base declares, read by `stage_traits` as its own; a
 /// member the stage declares itself is the one read; and the base adds no byte to it.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_ONE_TO_ONE_H
 #define CATENAE_ONE_TO_ONE_H
 
@@ -37,7 +39,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief How the output of a frame-by-frame stage arrives: one frame out for each frame in.
+
+/// How the output of a frame-by-frame stage arrives: one frame out for each frame in.
 struct one_to_one {
     static constexpr ratio       rate_ratio{1, 1};    ///< 1:1
     static constexpr std::size_t input_group = 1;     ///< frame by frame
@@ -50,30 +53,47 @@ struct one_to_one {
     static constexpr std::size_t outputs_for(const State&, std::size_t n) noexcept {
         return n;
     }
+
     /// k frames out need k in, from any state.
     template <typename State>
     static constexpr std::size_t frames_needed(const State&, std::size_t k) noexcept {
         return k;
     }
+
     /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return n;
+    }
 };
 
-/// @brief A frame-by-frame stage with no latency and no tail: each frame out answers the frame
+
+/// A frame-by-frame stage with no latency and no tail: each frame out answers the frame
 /// in, and silence in is silence out at once.
 struct one_to_one_immediate : one_to_one {
     static constexpr bool  has_exact_latency = true; ///< it has one, and it is none
     static constexpr ratio exact_latency{0, 1};      ///< none
 
     /// None.
-    static constexpr stage_latency latency() noexcept { return {0.0f, 0.0f}; }
+    static constexpr stage_latency latency() noexcept {
+        return {0.0f, 0.0f};
+    }
+
     /// None.
-    static constexpr std::size_t tail_frames() noexcept { return 0; }
+    static constexpr std::size_t tail_frames() noexcept {
+        return 0;
+    }
+
     /// None.
-    static constexpr std::size_t practical_tail_frames() noexcept { return 0; }
+    static constexpr std::size_t practical_tail_frames() noexcept {
+        return 0;
+    }
+
     /// None.
-    static constexpr float flush_residue() noexcept { return 0.0f; }
+    static constexpr float flush_residue() noexcept {
+        return 0.0f;
+    }
 };
+
 
 CATENAE_END_NAMESPACE
 

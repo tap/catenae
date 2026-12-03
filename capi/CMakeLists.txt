@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The C ABI (PLAN.md section 7.5, D45): catenae_manifest.h expanded into the C header and, a
 # notebook's section a file, into the definitions here. They compile on every leg that builds

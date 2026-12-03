@@ -2,12 +2,14 @@
 /// @brief PLAN.md 9.4's memory, start-up and stack: the four-times overdrive of
 /// examples/overdrive.h, two voices and one workspace; the rate family's image for the
 /// link-stage gate (D36).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice (bench/CMakeLists.txt; scripts/ceilings.py measures both): the size probe, whose
 // .rodata holds the configuration and whose .bss the two voices and the workspace, and the
 // stack probe, the painted high-water of reset (both voices) and of one callback. The designs
 // are generated constants and the soft clip is tanhf, so the gate finds no software double.
+
 #include <array>
 
 #include "call_marker.h"
@@ -29,11 +31,13 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;
 
     namespace {
+
         // Two voices, each its state, and the thread's workspace, which both use: plain
         // storage, in .bss.
         CATENAE_CONSTINIT catenae::state_of<example::overdrive_t> s_voice_a{};
         CATENAE_CONSTINIT catenae::state_of<example::overdrive_t> s_voice_b{};
         CATENAE_CONSTINIT catenae::workspace_of<example::overdrive_t> s_work{};
+
     } // namespace
 
     // Once, before the first callback.
@@ -48,6 +52,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

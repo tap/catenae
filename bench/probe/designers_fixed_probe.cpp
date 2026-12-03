@@ -3,7 +3,8 @@
 /// card): one cookbook section, the order-16 Butterworth and the K-weighting in q31, their
 /// L-infinity scaling and Q2.30 rounding included, the EBU PPM's Q0.31 numbers, and the
 /// dynamics' three designs in q31.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Each call is one make() through the compiled designers (src/biquad_design.cpp), the peak
 // search and the header tail search (catenae/detail/recursive_tail.h), its matrices on the
@@ -11,6 +12,7 @@
 // (scripts/ceilings.py). Painted over 32 KiB, as the designers probe is. This image links the
 // designers' software double and libm; the recursive_fixed probe is the one the link-stage gate
 // reads.
+
 #include <cstddef>
 
 #include "call_marker.h"
@@ -40,26 +42,33 @@ namespace catenae_probe {
         return catenae::biquad_design<catenae::q31>::make({catenae::biquad_response::high_shelf, 0.05, 0.7071, 6.0})
             .has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_butterworth_16_q31() noexcept {
         return catenae::butterworth_design<catenae::q31, 16>::make(0.1).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_k_weighting_q31() noexcept {
         return catenae::k_weighting_design<catenae::q31>::make(48000.0).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_ppm_q31() noexcept {
         return catenae::ppm_design<catenae::q31>::make(catenae::ebu_ppm(48000.0)).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_compressor_q31() noexcept {
         return catenae::compressor_design<catenae::q31>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_limiter_q31() noexcept {
         return catenae::limiter_design<catenae::q31>::make({-1.0, 2400.0}).has_value();
     }
+
     CATENAE_PROBE_NOINLINE bool probe_expander_q31() noexcept {
         return catenae::expander_design<catenae::q31>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0}).has_value();
     }
 
 } // namespace catenae_probe
+
 
 int main() {
 #if CATENAE_PROBE_STACK

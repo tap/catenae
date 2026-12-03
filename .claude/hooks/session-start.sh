@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 # SessionStart hook for Claude Code on the web, carried from SampleRateTap (NOTICE.md).
 #
 # A fresh web-session container clones the repository with no pre-commit hook installed, so

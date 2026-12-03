@@ -1,13 +1,14 @@
 /// @file planar.cpp
 /// @brief A mono strip over every channel of a port by planar_section, beside the interleaved
 /// strip of the same stages at the port's channel count (guide: Channels).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
@@ -45,6 +46,7 @@ namespace {
     CATENAE_CONSTINIT std::array<float, 64 * 6> s_b{};
 
 } // namespace
+
 
 int main() {
     six_from_mono.reset(s_section.state);

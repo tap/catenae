@@ -1,6 +1,7 @@
 /// @file fft_probe.cpp
 /// @brief The FFT's size and stack probe, and the FFT family's image for the link-stage gate.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A float transform of 512 from the constant tables, both ways, and a plan of 512 made at run
 // time into static storage (bench/CMakeLists.txt builds it twice; scripts/ceilings.py measures
@@ -12,6 +13,7 @@
 //
 // The image is the FFT family's for the link-stage gate (D36): float arithmetic and integer
 // tables only, so no software-double or libm routine may link (link_gate.FftImageHasNoSoftwareDouble).
+
 #include <cstddef>
 
 #include "call_marker.h"
@@ -34,9 +36,11 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_make() noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::complex<float> s_frame[fft_n / 2u + 1u]{};
         CATENAE_CONSTINIT float                   s_workspace[catenae::fft_workspace_size<float>(fft_n)]{};
         volatile int                              g_sink = 0;
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_forward() noexcept {
@@ -53,6 +57,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     for (std::size_t i = 0; i < catenae_probe::fft_n / 2u; ++i) {

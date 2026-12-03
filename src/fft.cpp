@@ -1,12 +1,14 @@
 /// @file fft.cpp
 /// @brief The floating FFT: the constant tables of every length and the float and double plans.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Each table is computed by the engine's own constexpr statements (src/fft_srdif.h, through
 // src/fft_plan.h, which holds the plans' members for every format) while this file compiles,
 // and is constant-initialized: in .rodata, one section per length and format, so an image keeps
 // only the lengths it uses. The build raises the compiler's constant-evaluation limits for the
 // core (cmake/catenae_flags.cmake, the wscript): the longest table is 65536 / 8 angles.
+
 #include "catenae/fft.h"
 
 #include <cstddef>
@@ -14,6 +16,7 @@
 #include "fft_plan.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 CATENAE_BEGIN_FFT_NAMESPACE
 
@@ -45,5 +48,6 @@ template expected<fft_plan<double>, status> fft_plan<double>::make(std::size_t, 
 #endif
 
 CATENAE_END_FFT_NAMESPACE
+
 
 CATENAE_END_NAMESPACE

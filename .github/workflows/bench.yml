@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The harness (PLAN.md section 10, C0a; bench/README.md): the instruction-count ratchet, the
 # size and stack probes with their ceilings, the link-stage gate, and the layout benchmark's

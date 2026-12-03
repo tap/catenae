@@ -5,11 +5,13 @@
 /// @req{CAT-ABI-001} A file built at one level that calls the compiled core does not link
 /// against a core built at the other; one whose checks are all evaluated while it compiles
 /// links against either, or against nothing.
+///
 /// @req{CAT-ABI-002} The transforms, and each class that holds one, are declared in a second
 /// inline namespace named for the FFT back end of float, double, q15 and q31
 /// (`fft_own_own_own_own`), so a file that calls the compiled core's transforms does not link
 /// against a core built with another FFT choice.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Every declaration of catenae lives in an inline namespace named for the check level,
 // `catenae::boundary` or `catenae::audit` (D27), opened and closed by CATENAE_BEGIN_NAMESPACE
@@ -27,6 +29,7 @@
 // The macros are the library's own. A consumer reads every name as `catenae::name`, specialises a
 // trait in plain `namespace catenae { ... }`, and forward-declares a catenae name only through
 // catenae/fwd.h.
+
 #ifndef CATENAE_NAMESPACE_H
 #define CATENAE_NAMESPACE_H
 
@@ -122,12 +125,13 @@
                                   CATENAE_DETAIL_NAMESPACE_Q31)
 
 /// @namespace catenae
-/// @brief Everything catenae declares.
+/// Everything catenae declares.
 
 /// Opens catenae's namespace: `catenae`, and inside it the inline namespace of the check level.
 #define CATENAE_BEGIN_NAMESPACE                                                                                        \
     namespace catenae {                                                                                                \
         inline namespace CATENAE_DETAIL_NAMESPACE_LEVEL {
+
 /// Closes what CATENAE_BEGIN_NAMESPACE opened.
 #define CATENAE_END_NAMESPACE                                                                                          \
     }                                                                                                                  \

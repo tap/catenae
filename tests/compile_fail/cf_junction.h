@@ -1,11 +1,13 @@
 /// @file cf_junction.h
 /// @brief A conforming junction for the compile-fail battery, each member a knob a case may turn.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 //   CF_OMIT_<MEMBER>  CLOCKING, CAPACITY, STATE
 //   CF_OPT_IN         specialise is_junction for it, before the traits below first read it
 //   CF_TYPES          nested types, before the members that name them
 //   CF_MEMBERS        members, after the rest
+
 #ifndef CATENAE_TESTS_COMPILE_FAIL_CF_JUNCTION_H
 #define CATENAE_TESTS_COMPILE_FAIL_CF_JUNCTION_H
 
@@ -54,6 +56,7 @@ namespace cf {
             st.written += static_cast<std::uint32_t>(n);
             return n;
         }
+
         std::size_t pull(state& st, catenae::span<float> out) const noexcept {
             const std::size_t n = out.size() < st.written - st.read ? out.size() : st.written - st.read;
             for (std::size_t i = 0; i < n; ++i) {
@@ -62,11 +65,27 @@ namespace cf {
             st.read += static_cast<std::uint32_t>(n);
             return n;
         }
-        static constexpr bool     serves(std::size_t largest_pull, std::size_t) noexcept { return largest_pull <= 8; }
-        std::uint32_t             report(const state& st) const noexcept { return st.written - st.read; }
-        catenae::junction_latency latency(const state&) const noexcept { return {0.0f, 0.0f}; }
-        void                      reset(state& st) const noexcept { st.written = st.read = 0; }
-        void                      restart(state& st) const noexcept { st.read = st.written; }
+
+        static constexpr bool serves(std::size_t largest_pull, std::size_t) noexcept {
+            return largest_pull <= 8;
+        }
+
+        std::uint32_t report(const state& st) const noexcept {
+            return st.written - st.read;
+        }
+
+        catenae::junction_latency latency(const state&) const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        void reset(state& st) const noexcept {
+            st.written = st.read = 0;
+        }
+
+        void restart(state& st) const noexcept {
+            st.read = st.written;
+        }
+
         CF_MEMBERS
     };
 
@@ -76,8 +95,10 @@ namespace cf {
 // Here, and not in a case: the traits below instantiate is_junction<cf::junction>, and a
 // specialisation after that is ill-formed (MSVC refuses it, C2908).
 namespace catenae {
+
     template <>
     struct is_junction<cf::junction> : std::true_type {};
+
 } // namespace catenae
 #endif
 

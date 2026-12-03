@@ -1,6 +1,7 @@
 /// @file fft_srdif.h
 /// @brief The floating real FFT engine: a split-radix DIF kernel of length N/2 and the real post-pass.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Ported from DspTap's detail::srdif_rdft (include/tap/dsp/fft/srdif.h, NOTICE.md). A private
 // header of the compiled core, instantiated for float and double in fft.cpp.
@@ -52,6 +53,7 @@
 // ((1 - sin theta_k) / 2, cos theta_k / 2), N/2 values; small, the fused pass's twiddles at
 // M = 32 (12 values) and M = 64 (36); kernel, twelve values per jj in [1, M/16) for the
 // run-time fused pass (M >= 128). small and kernel are read out of post's imaginary parts.
+
 #ifndef CATENAE_SRC_FFT_SRDIF_H
 #define CATENAE_SRC_FFT_SRDIF_H
 
@@ -89,7 +91,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// The floating engine over D25's frame, for T = float or double.
@@ -104,9 +108,11 @@ namespace detail {
         static constexpr std::size_t small_size(std::size_t m) noexcept {
             return m >= 64u ? 48u : (m == 32u ? 12u : 0u);
         }
+
         static constexpr std::size_t kernel_size(std::size_t m) noexcept {
             return m >= 128u ? 12u * (m / 16u - 1u) : 0u;
         }
+
         static constexpr std::size_t table_size(std::size_t n) noexcept {
             return n / 2u + small_size(n / 2u) + kernel_size(n / 2u);
         }
@@ -685,7 +691,9 @@ namespace detail {
     };
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

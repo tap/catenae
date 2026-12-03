@@ -1,6 +1,8 @@
 /// @file test_fft_fir_design.cpp
 /// @brief fft_fir_design's contract (include/catenae/fft_fir_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -26,6 +28,7 @@ namespace {
 
     template <typename T>
     class fft_fir_design_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(fft_fir_design_formats, formats, );
 

@@ -1,7 +1,9 @@
 /// @file test_rational_scipy.cpp
 /// @brief rational's single stages against scipy (CAT-RESAMPLE-006): the reference independent
 /// of both libraries, tests/support/rational_vectors.h.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cinttypes>
 #include <cstddef>
 #include <cstdint>

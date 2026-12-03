@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // An arm in float beside one in double: one sample format a side.
 // Verifies CAT-PARALLEL-001.
 // Expect: catenae: parallel<>'s arms read one sample format and one layout
+
 #include "catenae/gain.h"
 #include "catenae/parallel.h"
 

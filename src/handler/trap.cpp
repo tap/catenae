@@ -1,14 +1,17 @@
 /// @file trap.cpp
 /// @brief A default check_failed that traps: link it when the system has no safe state of its own.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Not part of the compiled core (PLAN.md section 3.4): the library defines no handler, and an
 // integrator defines check_failed where their system enters its safe state. This file is the
 // shipped default for the rest, the target catenae::trap_handler: it stops the program at
 // once, with no message, since there are no strings in ROM.
+
 #include "catenae/check.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 void check_failed(check code) noexcept {
     static_cast<void>(code);
@@ -18,5 +21,6 @@ void check_failed(check code) noexcept {
     __builtin_trap();
 #endif
 }
+
 
 CATENAE_END_NAMESPACE

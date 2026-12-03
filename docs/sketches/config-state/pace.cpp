@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // The numbers a chain publishes about how its output arrives, checked against what the real
 // stages do: input_group, max_shortfall and max_lead by counting, steady<> by comparing its
 // output with one straight run delayed by its stated latency, and the pull side by comparing

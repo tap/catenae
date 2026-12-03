@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // An inject over a generator whose port is planar: an inject adds into interleaved audio.
 // Verifies CAT-INJECT-003.
 // Expect: catenae: an inject adds into interleaved audio
+
 #include <array>
 #include <cstddef>
 #include <type_traits>
@@ -9,6 +11,7 @@
 #include "catenae/inject.h"
 
 namespace cf {
+
 #ifdef CATENAE_CF_CONTROL
     constexpr catenae::layout k_layout = catenae::layout::interleaved;
 #else
@@ -18,15 +21,18 @@ namespace cf {
       public:
         using output_port                   = catenae::port<float, 2, k_layout>;
         static constexpr bool rests_at_zero = true;
+
         struct state {
             std::size_t frames;
         };
+
         void generate(state& st, catenae::span<float> out) const noexcept {
             for (float& v : out) {
                 v = 0.0f;
             }
             st.frames += out.size() / 2;
         }
+
         void generate(state& st, std::array<catenae::span<float>, 2> out) const noexcept {
             for (float& v : out[0]) {
                 v = 0.0f;
@@ -37,15 +43,23 @@ namespace cf {
             st.frames += out[0].size();
         }
     };
+
 } // namespace cf
+
 
 namespace catenae {
+
     template <>
     struct is_generator<cf::silence> : std::true_type {};
+
 } // namespace catenae
 
+
 namespace cf {
+
     using inject_t = catenae::inject<2, silence>;
+
 } // namespace cf
+
 
 static_assert(catenae::stage_traits<cf::inject_t>::opted_in, "a stage");

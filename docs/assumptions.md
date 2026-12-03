@@ -1,6 +1,6 @@
 # Assumptions of use {#assumptions}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 What catenae requires of its integrator and cannot check, or checks only at the `audit`
 level (PLAN.md section 8). An identifier is never reused.

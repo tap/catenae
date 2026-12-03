@@ -30,29 +30,34 @@
 /// @req{CAT-FIR-001} From reset each channel's output is its input through the design's taps
 /// by the kernel's sum; every channel alike, in place or not, the same bits for any chunking,
 /// in every format.
+///
 /// @req{CAT-FIR-002} `fir` has exact latency (Taps - 1) / 2: a linear-phase design delays an
 /// impulse by it, and `latency()` is it with no deviation; `fir_any` has none, and reports its
 /// design's.
+///
 /// @req{CAT-FIR-003} After Taps - 1 zero frames the output is silence, exactly: both tails are
 /// Taps - 1 and the residue 0.
+///
 /// @req{CAT-FIR-004} A design set between calls applies from the next call to the history as it
 /// stands; the output is that of a stage of the new design run from the same history.
+///
 /// @req{CAT-FIR-005} The float stage follows the double one within its stated floor, and each
 /// fixed format the double one within its stated floor in LSBs.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FIR_H
 #define CATENAE_FIR_H
 
 #include "catenae/detail/fir_kernel.h"
 #include "catenae/detail/made.h"
 #include "catenae/fir_design.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief A direct-form FIR of `Taps` taps over a `port<S, Ch>`, from a design.
+
+/// A direct-form FIR of `Taps` taps over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase = fir_phase::linear>
 class fir : public one_to_one {
     static_assert(Ch >= 1, "catenae: an FIR has at least one channel");
@@ -68,6 +73,7 @@ class fir : public one_to_one {
   public:
     static constexpr bool is_in_place       = true;
     static constexpr bool has_exact_latency = Phase == fir_phase::linear; ///< linear phase only
+
     /// (Taps - 1) / 2 frames for linear phase, reduced; 0 otherwise.
     static constexpr ratio exact_latency =
         has_exact_latency ? reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2}) : ratio{0, 1};
@@ -78,17 +84,20 @@ class fir : public one_to_one {
         std::array<value_type, Ch * 2 * Taps> lines; ///< 2 Taps values per channel
         std::uint32_t                         write; ///< from 0 to Taps - 1
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// An FIR running `design`.
     explicit constexpr fir(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
+
     /// The stage of the design `design_type::make(spec)` makes, held by value, or the
     /// designer's status. Outside the audio path.
     template <typename Spec>
     static expected<fir, status> make(const Spec& spec) noexcept {
         return detail::made<fir>(design_type::make(spec));
     }
+
     /// The stage of a longer design, its taps written into `table`, which the stage views,
     /// through `workspace`; or the designer's status. Outside the audio path.
     template <typename Spec>
@@ -98,10 +107,15 @@ class fir : public one_to_one {
     }
 
     /// The design it runs.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, applied from the next run() to the history as it stands. Between
     /// calls only; it cannot fail.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
 
     /// Every frame through the taps.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
@@ -116,26 +130,40 @@ class fir : public one_to_one {
     }
 
     /// The design's `{nominal, deviation}`: (Taps - 1) / 2 and 0 for linear phase.
-    stage_latency latency() const noexcept { return m_design.latency(); }
+    stage_latency latency() const noexcept {
+        return m_design.latency();
+    }
+
     /// Taps - 1.
-    std::size_t tail_frames() const noexcept { return Taps - 1; }
+    std::size_t tail_frames() const noexcept {
+        return Taps - 1;
+    }
+
     /// Taps - 1.
-    std::size_t practical_tail_frames() const noexcept { return Taps - 1; }
+    std::size_t practical_tail_frames() const noexcept {
+        return Taps - 1;
+    }
+
     /// None: the history is silence after the tail.
-    float flush_residue() const noexcept { return 0.0f; }
+    float flush_residue() const noexcept {
+        return 0.0f;
+    }
 
   private:
     design_type m_design;
 };
+
 
 template <typename S, std::size_t Ch, std::size_t Taps>
 using fir_any = fir<S, Ch, Taps, fir_phase::any>; ///< any FIR
 
 template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase>
 struct is_stage<fir<S, Ch, Taps, Phase>> : std::true_type {};
+
 /// An FIR whose taps are too many to hold by value views the caller's.
 template <typename S, std::size_t Ch, std::size_t Taps, fir_phase Phase>
 struct holds_view<fir<S, Ch, Taps, Phase>> : std::bool_constant<!fir_design<S, Taps, Phase>::holds_by_value> {};
+
 
 CATENAE_END_NAMESPACE
 

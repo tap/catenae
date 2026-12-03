@@ -1,11 +1,12 @@
 /// @file between_44k1_and_48k.h
 /// @brief 44.1 kHz and 48 kHz, each way, as types: bridge at 160/147 and 147/160, and a chain
 /// across the families through it (guide: Between 44.1 and 48 kHz).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXAMPLES_BETWEEN_44K1_AND_48K_H
 #define CATENAE_EXAMPLES_BETWEEN_44K1_AND_48K_H
 
-#include <type_traits>
 
 #include "catenae/bridge.h"
 #include "catenae/bridge_chain.h"
@@ -24,9 +25,9 @@ namespace example {
     using to_48k_t  = decltype(to_48k);
     using to_44k1_t = decltype(to_44k1);
 
-    static_assert(to_48k_t::rate_ratio == (catenae::ratio{160, 147}));
-    static_assert(to_48k_t::exact_latency == (catenae::ratio{6079, 294})); // 20.68 frames at 48 kHz
-    static_assert(to_44k1_t::exact_latency == (catenae::ratio{1705, 64})); // 26.64 frames at 44.1 kHz
+    static_assert(to_48k_t::rate_ratio == catenae::ratio{160, 147});
+    static_assert(to_48k_t::exact_latency == catenae::ratio{6079, 294}); // 20.68 frames at 48 kHz
+    static_assert(to_44k1_t::exact_latency == catenae::ratio{1705, 64}); // 26.64 frames at 44.1 kHz
     // ANCHOR_END: bridge
 
     // ANCHOR: across
@@ -36,8 +37,8 @@ namespace example {
         catenae::bridge_chain<float, 2, catenae::economy, catenae::ratio_t<160, 147>, catenae::ratio_t<2, 1>>{};
     using across_to_96k_t = decltype(across_to_96k);
 
-    static_assert(across_to_96k_t::rate_ratio == (catenae::ratio{320, 147}));
-    static_assert(across_to_96k_t::exact_latency == (catenae::ratio{8872, 147})); // 60.35 frames at 96 kHz
+    static_assert(across_to_96k_t::rate_ratio == catenae::ratio{320, 147});
+    static_assert(across_to_96k_t::exact_latency == catenae::ratio{8872, 147}); // 60.35 frames at 96 kHz
     // ANCHOR_END: across
 
 } // namespace example

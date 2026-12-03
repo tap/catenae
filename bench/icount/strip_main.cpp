@@ -1,13 +1,15 @@
 /// @file strip_main.cpp
 /// @brief The strip of examples/strip.h, as a chain and as a graph joined at run time: what
 /// the guide's "Stages and chains" chapter measures.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 //   catenae_icount_strip_chain  CATENAE_STRIP_GRAPH=0: the chain, 1000 blocks of 64 stereo frames
 //   catenae_icount_strip_graph  CATENAE_STRIP_GRAPH=1: the same arithmetic as virtual nodes
 //                               joined at run time (examples/run_time_graph.h)
 //
 // The two print the same checksum: the same output, bit for bit (a test pins it on the host).
+
 #include <array>
 #include <cinttypes>
 #include <cstdint>
@@ -24,6 +26,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -52,6 +55,7 @@ namespace {
 
 } // namespace
 
+
 // ANCHOR: counted
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -74,6 +78,8 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
+
 // ANCHOR_END: counted
 
 int main() {

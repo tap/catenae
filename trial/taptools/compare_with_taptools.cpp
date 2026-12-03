@@ -2,14 +2,15 @@
 /// @brief The trial's stages against TapTools' own kernels, sample for sample: built only where
 /// a TapTools checkout is given (trial/CMakeLists.txt, CATENAE_TRIAL_TAPTOOLS), at C++20, which
 /// TapTools needs and catenae's headers compile at.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Each scenario runs a TapTools kernel in double and the trial's stage in double over the same
 // input, a setter called between 64-frame blocks on both, and counts the samples that are not
 // bit for bit the same. The float stage is run beside them and its largest distance from
 // TapTools' double printed, a number and not a gate. The exit status is 0 when every double
 // scenario has no differing sample.
-#include <array>
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -18,8 +19,6 @@
 #include <memory>
 #include <vector>
 
-#include "catenae/chain.h"
-#include "catenae/emit.h"
 #include "trial/taptools/delay_line.h"
 #include "trial/taptools/svf.h"
 #include "trial/taptools/taptools_kernels.h"
@@ -116,9 +115,9 @@ namespace {
 
     template <typename S, std::size_t Ch, bool Modulated>
     std::vector<S> run_svf(double rate, svf_mode mode, int order, const std::vector<double>& in) {
-        constexpr std::size_t       width = Ch + (Modulated ? 1 : 0);
-        basic_svf<S, Ch, Modulated> stage{*svf_design<S>::make(svf_at(0, mode, order), rate)};
-        auto                        st = std::make_unique<typename basic_svf<S, Ch, Modulated>::state>();
+        constexpr std::size_t width = Ch + (Modulated ? 1 : 0);
+        svf<S, Ch, Modulated> stage{*svf_design<S>::make(svf_at(0, mode, order), rate)};
+        auto                  st = std::make_unique<typename svf<S, Ch, Modulated>::state>();
         stage.reset(*st);
         catenae::no_workspace ws{};
         std::vector<S>        x(in.begin(), in.end());
@@ -221,7 +220,7 @@ namespace {
     template <typename S, std::size_t MaxFrames, bool Modulated>
     std::vector<S> run_delay(double rate, delay_interp interp, const std::vector<double>& in) {
         constexpr std::size_t width = Modulated ? 2 : 1;
-        using stage_t               = basic_delay_line<S, 1, MaxFrames, Modulated>;
+        using stage_t               = delay_line<S, 1, MaxFrames, Modulated>;
         stage_t stage{*delay_design<S>::make(delay_at(0, interp), rate)};
         auto    st = std::make_unique<typename stage_t::state>();
         stage.reset(*st);
@@ -333,7 +332,7 @@ namespace {
         std::vector<S> out(k_frames);
         vco_state<S>   st{};
         if (fm_sync == nullptr) {
-            basic_vco<S> g{design(0)};
+            vco<S> g{design(0)};
             g.reset(st);
             for (std::size_t b = 0; b < k_blocks; ++b) {
                 g.set_design(design(b));
@@ -341,7 +340,7 @@ namespace {
             }
         }
         else {
-            basic_vco_driven<S> stage{design(0)};
+            vco_driven<S> stage{design(0)};
             stage.reset(st);
             catenae::no_workspace ws{};
             std::vector<S>        x(fm_sync->begin(), fm_sync->end());
@@ -386,6 +385,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     for (const double rate : {44100.0, 48000.0, 96000.0}) {

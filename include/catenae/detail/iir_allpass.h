@@ -23,7 +23,9 @@
 /// | Method     | DspTap's `iir_kernels.h` at 4b30a02 (NOTICE.md): `iir_traits`,               |
 /// |            | `allpass1_path`, `allpass2_path` and the output means, their arithmetic bit  |
 /// |            | for bit; the rounding choices are Jackson's (1969, 1970)                     |
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_IIR_ALLPASS_H
 #define CATENAE_DETAIL_IIR_ALLPASS_H
 
@@ -38,6 +40,7 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
 
     /// The section arithmetic of a storage type.
@@ -51,14 +54,31 @@ namespace detail {
         using coeff1 = F; ///< a first-order coefficient
         using coeff2 = F; ///< a second-order coefficient
 
-        static constexpr coeff1 make_coeff1(double a) noexcept { return static_cast<F>(a); }
-        static constexpr coeff2 make_coeff2(double c) noexcept { return static_cast<F>(c); }
-        static constexpr state  input(F x) noexcept { return x; }
-        static constexpr F      output(state y) noexcept { return y; }
-        static constexpr F      output_mean2(state a, state b) noexcept { return static_cast<F>(0.5) * (a + b); }
+        static constexpr coeff1 make_coeff1(double a) noexcept {
+            return static_cast<F>(a);
+        }
+
+        static constexpr coeff2 make_coeff2(double c) noexcept {
+            return static_cast<F>(c);
+        }
+
+        static constexpr state input(F x) noexcept {
+            return x;
+        }
+
+        static constexpr F output(state y) noexcept {
+            return y;
+        }
+
+        static constexpr F output_mean2(state a, state b) noexcept {
+            return static_cast<F>(0.5) * (a + b);
+        }
 
         /// y = x1 + a (x - y1).
-        static constexpr state allpass1(state x, state x1, state y1, coeff1 a) noexcept { return x1 + a * (x - y1); }
+        static constexpr state allpass1(state x, state x1, state y1, coeff1 a) noexcept {
+            return x1 + a * (x - y1);
+        }
+
         /// y = c2 (x - y2) + c1 (x1 - y1) + x2.
         static constexpr state allpass2(state x, state x1, state x2, state y1, state y2, coeff2 c1,
                                         coeff2 c2) noexcept {
@@ -68,6 +88,7 @@ namespace detail {
 
     template <>
     struct allpass_arithmetic<float> : floating_allpass<float> {};
+
     template <>
     struct allpass_arithmetic<double> : floating_allpass<double> {};
 
@@ -86,12 +107,20 @@ namespace detail {
         static constexpr coeff1 make_coeff1(double a) noexcept {
             return round_sat<std::int32_t>(a * 2147483648.0); // 2^31
         }
+
         static constexpr coeff2 make_coeff2(double c) noexcept {
             return round_sat<std::int32_t>(c * 1073741824.0); // 2^30
         }
-        static constexpr state input(std::int16_t x) noexcept { return iir_ladder<std::int16_t>::input(x); }
+
+        static constexpr state input(std::int16_t x) noexcept {
+            return iir_ladder<std::int16_t>::input(x);
+        }
+
         /// Q2.29 to Q0.15, round half up, saturating.
-        static constexpr std::int16_t output(state y) noexcept { return iir_ladder<std::int16_t>::output(y, 0); }
+        static constexpr std::int16_t output(state y) noexcept {
+            return iir_ladder<std::int16_t>::output(y, 0);
+        }
+
         /// (a + b) / 2 to Q0.15, round half up, saturating.
         static constexpr std::int16_t output_mean2(state a, state b) noexcept {
             const std::int64_t s = static_cast<std::int64_t>(a) + b;
@@ -104,6 +133,7 @@ namespace detail {
             const std::int64_t p = static_cast<std::int64_t>(a) * (static_cast<std::int64_t>(x) - y1);
             return low_word(static_cast<std::int64_t>(x1) + shift_right(p, 31));
         }
+
         /// y = trunc((x2 2^30 + c2 (x - y2) + c1 (x1 - y1)) / 2^30), toward zero.
         static constexpr state allpass2(state x, state x1, state x2, state y1, state y2, coeff2 c1,
                                         coeff2 c2) noexcept {
@@ -124,12 +154,20 @@ namespace detail {
         static constexpr coeff1 make_coeff1(double a) noexcept {
             return round_sat<std::int32_t>(a * 2147483648.0); // 2^31
         }
+
         static constexpr coeff2 make_coeff2(double c) noexcept {
             return round_sat<std::int32_t>(c * 1073741824.0); // 2^30
         }
-        static constexpr state input(std::int32_t x) noexcept { return iir_ladder<std::int32_t>::input(x); }
+
+        static constexpr state input(std::int32_t x) noexcept {
+            return iir_ladder<std::int32_t>::input(x);
+        }
+
         /// Q2.60 to Q0.31, round half up, saturating.
-        static constexpr std::int32_t output(state y) noexcept { return iir_ladder<std::int32_t>::output(y, 0); }
+        static constexpr std::int32_t output(state y) noexcept {
+            return iir_ladder<std::int32_t>::output(y, 0);
+        }
+
         /// (a + b) / 2 to Q0.31, round half up, saturating: the sum taken as 2 (a / 2 + b / 2)
         /// floored plus the low bits, so it never overflows.
         static constexpr std::int32_t output_mean2(state a, state b) noexcept {
@@ -153,12 +191,14 @@ namespace detail {
             return twos_complement<std::int64_t>((static_cast<std::uint64_t>(ph) << 1u)
                                                  + static_cast<std::uint64_t>(shift_right(pl, 31)));
         }
+
         /// y = x1 + floor(a (x - y1) / 2^31), the product exact.
         static constexpr state allpass1(state x, state x1, state y1, coeff1 a) noexcept {
             return twos_complement<std::int64_t>(
                 static_cast<std::uint64_t>(x1)
                 + static_cast<std::uint64_t>(mul_q31_floor(a, wrapping_difference(x, y1))));
         }
+
         /// y = trunc((x2 2^30 + c2 (x - y2) + c1 (x1 - y1)) / 2^30), exact, toward zero.
         static constexpr state allpass2(state x, state x1, state x2, state y1, state y2, coeff2 c1,
                                         coeff2 c2) noexcept {
@@ -215,6 +255,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,6 +1,8 @@
 /// @file test_table_view.cpp
 /// @brief table_view's and holds_view's contract (include/catenae/table_view.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <type_traits>

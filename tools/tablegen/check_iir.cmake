@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The recursive designs are generated (tools/tablegen/iir_tables.cpp) and committed. This runs the
 # generator and fails when the committed header is not what it writes now, so the half-bands and

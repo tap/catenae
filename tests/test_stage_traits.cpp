@@ -1,6 +1,8 @@
 /// @file test_stage_traits.cpp
 /// @brief stage_traits' contract (include/catenae/stage_traits.h), read on the fixture stages.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -43,25 +45,50 @@ namespace {
         struct state {
             float current; // the level now, moving toward the configuration's
         };
+
         using workspace = catenae::no_workspace;
 
         explicit gain(float level) noexcept
-            : m_level(level) {}
+        : m_level(level) {}
 
-        void        reset(state& st) const noexcept { st.current = m_level; }
+        void reset(state& st) const noexcept {
+            st.current = m_level;
+        }
+
         std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
             for (std::size_t i = 0; i < in.size(); ++i) {
                 out[i] = in[i] * st.current;
             }
             return in.size() / 2;
         }
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 0; }
-        std::size_t                  practical_tail_frames() const noexcept { return 0; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
 
       private:
         float m_level;

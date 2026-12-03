@@ -1,7 +1,9 @@
 /// @file test_gain_mix_fixed.cpp
 /// @brief `gain` and `mix` in q15, q31 and Q4.27: each sample one rounding of its exact product
 /// or sum, the ramps CAT-GAIN-002's and CAT-MIX-002's in integers, and the generic harness.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +24,7 @@ namespace {
 
     template <typename T>
     class gain_mix_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(gain_mix_formats, formats, );
 

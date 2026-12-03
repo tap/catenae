@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Dynamics
 
@@ -104,7 +104,8 @@ The tables above are designs in flash, with the spec each came from in its comme
 `exp` and `expm1`, and it can refuse. On the M33 the worst call is 11,225 instructions
 and 452 bytes of stack for a compressor, 6,617 and 300 for a limiter, and 11,262 and 476
 for an expander. That belongs outside the callback, and `set_design()` applies the result
-between calls. `compressor<float, 2>::make(spec)` returns the stage itself, or the status.
+between calls. Where there is no stage yet, `compressor<float, 2>::make(spec)` makes the
+stage itself; the next section's listing has that call.
 
 Times are in frames, not milliseconds. The caller knows its rate, and converts: 48 frames
 is 1 ms at 48 kHz.
@@ -131,6 +132,9 @@ You would use the compressor you have, with a ratio of infinity and a short atta
 {{#include ../../examples/dynamics.cpp:fast}}
 ```
 
+The designer accepts this spec, so the `expected` that `make_fast()` returns holds the
+stage.
+
 ### What it costs on the target
 
 The example plays a quiet tone, then 480 frames at +6 dBFS. That compressor lets the
@@ -148,8 +152,8 @@ largest output sample is 0.891186, under the ceiling of 0.891251.
 
 The look-ahead is in the type, from 1 frame to 4,096, and it is the stage's exact
 latency. The strip's second assertion is that number: 48 frames, the limiter's alone,
-because the compressor and the expander have none. A dry path beside the strip is lined
-up by `parallel`, as in [Rate and latency](rate_and_latency.md).
+because the compressor and the expander have a latency of exactly 0. A dry path beside the
+strip is lined up by `parallel`, as in [Rate and latency](rate_and_latency.md).
 
 ### Why the ceiling holds
 

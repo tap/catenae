@@ -12,11 +12,15 @@
 ///
 /// @req{CAT-PORT-001} A port's value type is its format's storage; a frame is `Ch` values of an
 /// audio port, `Ch * Bins` of a spectrum and `Ch * bytes_per_sample` bytes of a wire port.
+///
 /// @req{CAT-PORT-002} An interleaved audio port is viewed as one span, a planar one as an array
 /// of `Ch` spans, a spectrum as one span of complex values and a wire port as one span of bytes.
+///
 /// @req{CAT-PORT-003} Two ports join only when they are the same type; each way they can differ
 /// (kind, sample format, channel count, layout, bins) fails with its own fixed message.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PORT_H
 #define CATENAE_PORT_H
 
@@ -32,12 +36,14 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// What a port carries (D17).
 enum class signal_kind : std::uint8_t {
     audio,    ///< time-domain samples
     spectrum, ///< frames of transform coefficients
     wire,     ///< packed bytes, only at a chain's edges (D8)
 };
+
 
 /// Time-domain audio in sample format `S`, `Ch` channels, interleaved or planar.
 template <typename S, std::size_t Ch, layout L>
@@ -51,13 +57,16 @@ struct port {
     static constexpr std::size_t channels         = Ch;                 ///< channels, a constant (D42)
     static constexpr layout      arrangement      = L;                  ///< interleaved or planar
     static constexpr std::size_t values_per_frame = Ch;                 ///< values in one frame
+
     /// What a stage reads: one span, or Ch spans when planar.
     using input_view =
         std::conditional_t<L == layout::interleaved, span<const value_type>, std::array<span<const value_type>, Ch>>;
+
     /// What a stage writes.
     using output_view =
         std::conditional_t<L == layout::interleaved, span<value_type>, std::array<span<value_type>, Ch>>;
 };
+
 
 /// Frames of `Bins` transform coefficients per channel, channels end to end (D25).
 template <typename S, std::size_t Ch, std::size_t Bins>
@@ -74,8 +83,10 @@ struct spectrum {
     using output_view                             = span<value_type>;       ///< what a stage writes
 };
 
+
 /// The wire formats, written with unpack and pack at C2 (D8).
 namespace wire {}
+
 
 /// Packed bytes in a wire format: the outer port of `unpack` and `pack` only (D8).
 template <typename Format, std::size_t Ch>
@@ -91,17 +102,23 @@ struct wire_port {
     using output_view                             = span<std::byte>;          ///< what pack writes
 };
 
+
 /// Whether a type is a port.
 template <typename T>
 struct is_port : std::false_type {};
+
 template <typename S, std::size_t Ch, layout L>
 struct is_port<port<S, Ch, L>> : std::true_type {};
+
 template <typename S, std::size_t Ch, std::size_t Bins>
 struct is_port<spectrum<S, Ch, Bins>> : std::true_type {};
+
 template <typename F, std::size_t Ch>
 struct is_port<wire_port<F, Ch>> : std::true_type {};
 
+
 namespace detail {
+
     /// What a joint compares, safe for any type (a non-port compares as a non-port).
     template <typename T, bool = is_port<T>::value>
     struct port_facts {
@@ -112,6 +129,7 @@ namespace detail {
         static constexpr std::size_t k_bins        = 0;
         using format                               = void;
     };
+
     template <typename S, std::size_t Ch, layout L>
     struct port_facts<port<S, Ch, L>, true> {
         static constexpr bool        k_is_port     = true;
@@ -121,6 +139,7 @@ namespace detail {
         static constexpr std::size_t k_bins        = 0;
         using format                               = S;
     };
+
     template <typename S, std::size_t Ch, std::size_t Bins>
     struct port_facts<spectrum<S, Ch, Bins>, true> {
         static constexpr bool        k_is_port     = true;
@@ -130,6 +149,7 @@ namespace detail {
         static constexpr std::size_t k_bins        = Bins;
         using format                               = S;
     };
+
     template <typename F, std::size_t Ch>
     struct port_facts<wire_port<F, Ch>, true> {
         static constexpr bool        k_is_port     = true;
@@ -139,7 +159,9 @@ namespace detail {
         static constexpr std::size_t k_bins        = 0;
         using format                               = F;
     };
+
 } // namespace detail
+
 
 /// The joint between stage `Index`'s output port and the next stage's input port. Forming
 /// it proves the two are one type, or fails with the message for the way they differ.
@@ -168,6 +190,7 @@ struct joint {
     static constexpr std::size_t index = Index; ///< the stage whose output it is
     static constexpr bool        value = true;  ///< formed: the ports meet
 };
+
 
 CATENAE_END_NAMESPACE
 

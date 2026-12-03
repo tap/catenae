@@ -1,4 +1,4 @@
-/* Copyright 2026 Timothy Place and the catenae contributors
+/* Copyright 2026 Timothy Place
  * Carried from DspTap's platform/mps3_an547.ld (NOTICE.md): .rodata in its own output section,
  * placed in ITCM. */
 /* Linker script for the Arm MPS3 AN547 FPGA image (Cortex-M55) as modeled

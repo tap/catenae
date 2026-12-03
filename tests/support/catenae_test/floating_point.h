@@ -1,7 +1,8 @@
 /// @file floating_point.h
 /// @brief The battery as a host: it sets the thread's flush-to-zero bits, which catenae only
 /// reads (AOU-008, PLAN.md 3.4).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // At start-up every test executable sets the bits to the build's statement
 // (CATENAE_FLUSH_TO_ZERO), as a host does on its audio threads before they run, so the
@@ -12,6 +13,7 @@
 //
 // Where no bit governs a type (software float, Hexagon) the setting is the target's and these
 // do nothing; catenae::detail::k_subnormal_control<S> says which.
+
 #ifndef CATENAE_TESTS_SUPPORT_CATENAE_TEST_FLOATING_POINT_H
 #define CATENAE_TESTS_SUPPORT_CATENAE_TEST_FLOATING_POINT_H
 
@@ -25,8 +27,12 @@ namespace catenae_test {
     class flush_to_zero_scope {
       public:
         explicit flush_to_zero_scope(bool on) noexcept
-            : m_was(set_flush_to_zero(on)) {}
-        ~flush_to_zero_scope() { static_cast<void>(set_flush_to_zero(m_was)); }
+        : m_was(set_flush_to_zero(on)) {}
+
+        ~flush_to_zero_scope() {
+            static_cast<void>(set_flush_to_zero(m_was));
+        }
+
         flush_to_zero_scope(const flush_to_zero_scope&)            = delete;
         flush_to_zero_scope& operator=(const flush_to_zero_scope&) = delete;
 

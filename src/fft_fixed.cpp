@@ -1,6 +1,7 @@
 /// @file fft_fixed.cpp
 /// @brief The fixed-point FFT: the constant tables of every length and the q15 and q31 plans.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Each table is computed by the engine's own constexpr statements (src/fft_fixed.h, through
 // src/fft_plan.h) while this file compiles, and is constant-initialized: in .rodata, one section
@@ -8,6 +9,7 @@
 // Q1.30 value as one int32; a q15 table holds the same values as two int16 halves, low first,
 // since its values are int16. The build raises this file's constant-evaluation limits as it
 // does fft.cpp's.
+
 #include <cstddef>
 #include <cstdint>
 
@@ -16,7 +18,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 CATENAE_BEGIN_FFT_NAMESPACE
+
 
 static_assert(detail::fixed_fft::table_size(4) == detail::fft_fixed_table_size(4), "");
 static_assert(detail::fixed_fft::table_size(16) == detail::fft_fixed_table_size(16), "");
@@ -48,5 +52,6 @@ template expected<fft_plan<q31>, status> fft_plan<q31>::make(std::size_t, span<s
 #endif
 
 CATENAE_END_FFT_NAMESPACE
+
 
 CATENAE_END_NAMESPACE

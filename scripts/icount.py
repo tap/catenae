@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The deterministic instruction-count ratchet (bench/README.md).
 
 Carried from SampleRateTap's scripts/icount.py (NOTICE.md), with DspTap's keys and its

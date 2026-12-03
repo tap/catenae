@@ -1,6 +1,6 @@
 # The chain contract {#chain_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 A chain is a type the caller writes (D13): `a | b | c` over configurations builds
 `chain<A, B, C>` (`catenae/chain.h`). It holds its stages' configurations and nothing else,
@@ -19,7 +19,7 @@ of each.
 | `reset(state)` | Each stage resets its own part and the state is ready (audit: `check::state_not_reset`). |
 | `flush(state, workspace, out[, tail::exact])` | The end of the stream, resumable: zeros until `out` cannot take another burst or the tail is fed. Finished when `flush_remaining(state)` is 0. |
 | `stage<I>()`, `stage_state<I>(state)` | One stage's configuration, and its part of a state, by position. |
-| `stage<T>()`, `stage_state<T>(state)` | The same by type, for the one stage of type `T`, as `std::get<T>` reads a tuple: `strip.stage<gain<float, 2>>()`. A chain with none of that type, or with two, does not compile; two of one type are named by position. |
+| `stage<T>()`, `stage_state<T>(state)` | The same by type, for the one stage of type `T`, as `std::get<T>` reads a tuple: `strip.stage<gain<float, 2>>()`. A chain with none of that type, or with two, does not compile; two of one type are reached by position, or by a name each: `named<Name, Stage>` (`catenae/named.h`) is the stage with a name, a type of the caller's that adds no byte, and `strip.stage<Name>()` reaches it. |
 | The arrival numbers, latency, tails | Composed from the stages' (PLAN.md section 4). |
 
 ## Requirements

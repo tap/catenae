@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 //
 // The table generator for the recursive designs (PLAN.md 3.3, 12): writes include/catenae/iir_tables.h.
 // The nonlinear half-bands and the guard band's Chebyshev II are computed here by DspTap's closed
@@ -7,6 +7,7 @@
 // carried (iir_carried.h). Every value is written in hexadecimal, so every bit is.
 //
 //   catenae_tablegen_iir include/catenae/iir_tables.h
+
 #include <cstddef>
 #include <cstdio>
 #include <limits>
@@ -28,6 +29,7 @@ namespace {
         int         pass_den;
         const char* profile;
     };
+
     constexpr spec k_specs[] = {
         {70, 1, 3, "super_economy"}, {70, 3, 8, "economy"}, {70, 19, 48, "balanced"}, {120, 5, 12, "transparent"}};
     constexpr int k_divisors[] = {1, 2, 4, 8};
@@ -40,6 +42,7 @@ namespace {
         int pass_den;
         int order;
     };
+
     constexpr guard_spec k_guard[] = {{70, 1, 3, 5},   {70, 1, 3, 7},   {70, 3, 8, 7},
                                       {70, 19, 48, 7}, {120, 5, 12, 7}, {120, 5, 12, 11}};
 
@@ -64,14 +67,14 @@ namespace {
     /// A std::array<std::size_t, 4> member on one line: float, double, Q15 and Q31.
     void per_format(std::FILE* f, const char* doc, const char* name, const std::size_t (&v)[4]) {
         std::fprintf(f,
-                     "    /// %s\n"
+                     "\n    /// %s\n"
                      "    static constexpr std::array<std::size_t, 4> %s = {{%zu, %zu, %zu, %zu}};\n",
                      doc, name, v[0], v[1], v[2], v[3]);
     }
 
     /// A double member, in hexadecimal.
     void number(std::FILE* f, const char* doc, const char* name, double v) {
-        std::fprintf(f, "    /// %s\n    static constexpr double %s = %s;\n", doc, name, hex(v).c_str());
+        std::fprintf(f, "\n    /// %s\n    static constexpr double %s = %s;\n", doc, name, hex(v).c_str());
     }
 
     void nonlinear(std::FILE* f) {
@@ -86,13 +89,13 @@ namespace {
                              "struct nonlinear_halfband_design<%d, %d, %d, %d> {\n"
                              "    /// N, odd.\n"
                              "    static constexpr int order = %d;\n"
-                             "    /// (N - 1) / 2.\n"
+                             "\n    /// (N - 1) / 2.\n"
                              "    static constexpr std::size_t count = %zu;\n"
-                             "    /// The passband edge over the higher rate.\n"
+                             "\n    /// The passband edge over the higher rate.\n"
                              "    static constexpr double f_pass = %s;\n"
-                             "    /// The closed form's attenuation.\n"
+                             "\n    /// The closed form's attenuation.\n"
                              "    static constexpr double stopband_db = %s;\n"
-                             "    /// Ascending: even indices path 0's sections, odd indices path 1's.\n"
+                             "\n    /// Ascending: even indices path 0's sections, odd indices path 1's.\n"
                              "    static constexpr std::array<double, %zu> coefficients = {{\n",
                              s.profile, d, x.order, x.count, s.stop_db, s.pass_num, s.pass_den, d, x.order, x.count,
                              hex(x.f_pass).c_str(), hex(x.stopband_db).c_str(), x.count);
@@ -115,8 +118,8 @@ namespace {
                 per_format(f, "Path frames to an exactly zero state, in float, double, Q15 and Q31.", "flush_path",
                            flush);
                 std::fprintf(f,
-                             "    /// Path frames from full scale to 120 dB below.\n"
-                             "    static constexpr std::size_t practical_path = %zu;\n};\n\n",
+                             "\n    /// Path frames from full scale to 120 dB below.\n"
+                             "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
                              tg::radius_practical_frames(r, x.count));
             }
         }
@@ -136,15 +139,15 @@ namespace {
                          "struct near_linear_halfband_design<%d, %d, %d, %d> {\n"
                          "    /// N: multiplies per decimated output.\n"
                          "    static constexpr int order = %d;\n"
-                         "    /// K, path 0's delay in path samples.\n"
+                         "\n    /// K, path 0's delay in path samples.\n"
                          "    static constexpr int delay = %d;\n"
-                         "    /// Attained on 16384 points.\n"
+                         "\n    /// Attained on 16384 points.\n"
                          "    static constexpr double stopband_db = %s;\n"
-                         "    /// Over the passband, high-rate samples.\n"
+                         "\n    /// Over the passband, high-rate samples.\n"
                          "    static constexpr double delay_deviation = %s;\n"
-                         "    /// The largest, in path samples.\n"
+                         "\n    /// The largest, in path samples.\n"
                          "    static constexpr double pole_radius = %s;\n"
-                         "    /// (c1, c2) per second-order section by pole radius, then c1 of the first-order one.\n"
+                         "\n    /// (c1, c2) per second-order section by pole radius, then c1 of the first-order one.\n"
                          "    static constexpr std::array<double, %zu> sections = {{\n",
                          name, r.divisor, r.order, r.delay, r.stop_db, r.pass_num, r.pass_den, r.divisor, r.order,
                          r.delay, hex(r.stopband_db).c_str(), hex(r.delay_deviation).c_str(),
@@ -161,8 +164,8 @@ namespace {
                        "Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.",
                        "flush_path", flush);
             std::fprintf(f,
-                         "    /// Path frames from full scale to 120 dB below, the delay path's aside.\n"
-                         "    static constexpr std::size_t practical_path = %zu;\n};\n\n",
+                         "\n    /// Path frames from full scale to 120 dB below, the delay path's aside.\n"
+                         "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
                          tg::radius_practical_frames(r.pole_radius, sections));
         }
     }
@@ -189,17 +192,17 @@ namespace {
                          "struct guard_band_cheby2_design<%d, %d, %d, %d> {\n"
                          "    /// N, odd.\n"
                          "    static constexpr int order = %d;\n"
-                         "    /// (n + 1) / 2 sections.\n"
+                         "\n    /// (n + 1) / 2 sections.\n"
                          "    static constexpr std::size_t count = %zu;\n"
-                         "    /// Where it reaches A, a fraction of its rate.\n"
+                         "\n    /// Where it reaches A, a fraction of its rate.\n"
                          "    static constexpr double stop_edge = %s;\n"
-                         "    /// (b0, b1, b2, a1, a2) per section, the first-order one with b2 = a2 = 0.\n"
+                         "\n    /// (b0, b1, b2, a1, a2) per section, the first-order one with b2 = a2 = 0.\n"
                          "    static constexpr std::array<double, %zu> sections = {{\n",
                          g.order, g.stop_db, g.pass_num, g.pass_den, d.count, g.stop_db, g.pass_num, g.pass_den,
                          g.order, g.order, d.count, hex(d.stop_edge).c_str(), 5 * d.count);
             values(f, flat, 5 * d.count, "s");
             std::fprintf(f,
-                         "    }};\n    /// Each section's pole radius.\n"
+                         "    }};\n\n    /// Each section's pole radius.\n"
                          "    static constexpr std::array<double, %zu> pole_radius = {{\n",
                          d.count);
             values(f, d.pole_radius.data(), d.count, "r");
@@ -223,7 +226,7 @@ namespace {
             }
             per_format(f, "Frames from full scale to 120 dB below, in float, double, Q15 and Q31.", "practical_frames",
                        practical);
-            std::fprintf(f, "};\n\n");
+            std::fprintf(f, "};\n\n\n");
         }
     }
 
@@ -237,35 +240,36 @@ namespace {
                          "struct %s<%d, %d, %d, %d> {\n"
                          "    /// The Chebyshev II whose stop edge it matches.\n"
                          "    static constexpr int order = %d;\n"
-                         "    /// A fraction of its rate.\n"
+                         "\n    /// A fraction of its rate.\n"
                          "    static constexpr double stop_edge = %s;\n"
-                         "    /// Passband, peak to peak, attained.\n"
+                         "\n    /// Passband, peak to peak, attained.\n"
                          "    static constexpr double ripple_db = %s;\n"
-                         "    /// Attained, from the stop edge.\n"
+                         "\n    /// Attained, from the stop edge.\n"
                          "    static constexpr double stopband_db = %s;\n"
-                         "    /// h[0] to h[N - 1], symmetric.\n"
+                         "\n    /// h[0] to h[N - 1], symmetric.\n"
                          "    static constexpr std::array<double, %zu> taps = {{\n",
                          r.order, r.stop_db, r.pass_num, r.pass_den, r.tap_count, type, r.stop_db, r.pass_num,
                          r.pass_den, r.order, r.order, hex(r.stop_edge).c_str(), hex(r.ripple_db).c_str(),
                          hex(r.stopband_db).c_str(), r.tap_count);
             values(f, r.taps, r.tap_count, "h");
-            std::fprintf(f, "    }};\n};\n\n");
+            std::fprintf(f, "    }};\n};\n\n\n");
         }
     }
 
     void primary(std::FILE* f, const char* type, const char* key, const char* doc) {
         std::fprintf(f,
-                     "/// @brief %s: a generated table, or no such type.\n"
+                     "/// %s: a generated table, or no such type.\n"
                      "template <unsigned AttenuationDb, unsigned PassNum, unsigned PassDen, unsigned %s>\n"
                      "struct %s {\n"
                      "    static_assert(detail::k_no_iir_table<AttenuationDb, PassNum, PassDen, %s>,\n"
                      "                  \"catenae: no generated recursive design at this key: the designs are \"\n"
                      "                  \"the four profiles' (tools/tablegen/iir_tables.cpp)\");\n"
-                     "};\n\n",
+                     "};\n\n\n",
                      doc, key, type, key);
     }
 
 } // namespace
+
 
 int main(int argc, char** argv) {
     if (argc != 2) {
@@ -299,10 +303,12 @@ int main(int argc, char** argv) {
 /// @req{CAT-IIR-TABLES-001} The nonlinear half-bands and the Chebyshev II designs are the bits
 /// DspTap's constant evaluation gives at 4b30a02: each design's FNV-1a-64 fingerprint is DspTap's
 /// pin for it (DspTap's tests/support/iir_constexpr_pins.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Generated by tools/tablegen/iir_tables.cpp; regenerate with
 //   catenae_tablegen_iir include/catenae/iir_tables.h
+
 #ifndef CATENAE_IIR_TABLES_H
 #define CATENAE_IIR_TABLES_H
 
@@ -313,10 +319,14 @@ int main(int argc, char** argv) {
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     template <unsigned AttenuationDb, unsigned PassNum, unsigned PassDen, unsigned Key>
     inline constexpr bool k_no_iir_table = false;
+
 } // namespace detail
+
 
 )");
     primary(f, "nonlinear_halfband_design", "Divisor", "A profile's nonlinear two-path half-band at a design divisor");

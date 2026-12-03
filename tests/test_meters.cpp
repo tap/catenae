@@ -1,6 +1,8 @@
 /// @file test_meters.cpp
 /// @brief The peak and RMS meters' contracts (include/catenae/peak_meter.h, rms_meter.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -21,6 +23,7 @@ namespace {
 
     template <typename S>
     class meters : public ::testing::Test {};
+
     TYPED_TEST_SUITE(meters, formats, );
 
     constexpr std::size_t k_ch     = 2;

@@ -1,4 +1,4 @@
-/* Copyright 2026 Timothy Place and the catenae contributors
+/* Copyright 2026 Timothy Place
  * Carried from DspTap's platform/cortexm_startup.c (NOTICE.md): the fault marker renamed.
  *
  * Minimal bare-metal startup for Cortex-M targets under QEMU (Cortex-M4 on
@@ -57,6 +57,7 @@ void* __dso_handle;
 
 /* Referenced by newlib's fini machinery; nothing to do without crti/crtn. */
 void _init(void) {}
+
 void _fini(void) {}
 
 void* _sbrk(ptrdiff_t increment) {

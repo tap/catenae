@@ -2,7 +2,8 @@
 /// @brief The FFT back ends' parity battery (D28, PLAN.md 7.2): each format this build gives
 /// CMSIS-DSP or vDSP re-presents the own engines' contract (include/catenae/fft.h) within its
 /// stated tolerance of the double engine.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The own engines' bits are pinned by tests/test_fft.cpp and tests/test_fft_fixed.cpp, which run
 // only the formats a build leaves to them (catenae_test/fft_engines.h); a back end's bits are its
@@ -16,6 +17,7 @@
 // vDSP dispatches on the alignment of its buffers, and its two kernels are not equally accurate:
 // TheScratchsPlaceDoesNotMoveTheBits and AnOnBinTonesEmptyBinsTrackTheDouble are DspTap's gates for
 // it (tests/test_fft_backend.cpp there, tap/MuTap#31), run here on every back end.
+
 #include <algorithm>
 #include <array>
 #include <cmath>

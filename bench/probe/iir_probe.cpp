@@ -2,12 +2,14 @@
 /// @brief The recursive half-band's memory, start-up and stack: the monitor path of
 /// examples/rate_within_a_family.h, 96 kHz to 48 kHz by the half-band and its guard band filter,
 /// stereo, in float; the recursive converters' image for the link-stage gate (D36).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice (bench/CMakeLists.txt; scripts/ceilings.py measures both): the size probe, whose
 // .rodata holds the coefficients and whose .bss the state and workspace, and the stack probe, the
 // painted high-water of reset and of one call of 128 frames in. The coefficients are constants
 // made at compile time, so the gate finds no software double.
+
 #include <array>
 
 #include "call_marker.h"
@@ -32,8 +34,10 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block_in& in, block_out& out) noexcept;
 
     namespace {
+
         // The path's state and workspace: plain storage, in .bss.
         CATENAE_CONSTINIT catenae::memory_of<monitor_t> s_monitor{};
+
     } // namespace
 
     // Once, before the first callback.
@@ -47,6 +51,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block_in  in{};

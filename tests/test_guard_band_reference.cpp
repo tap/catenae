@@ -1,7 +1,9 @@
 /// @file test_guard_band_reference.cpp
 /// @brief The guard band filter against SampleRateTap's (CAT-GUARD-BAND-003): both forms at the
 /// six named settings, run from rest over the fingerprints' input and then their tail of zeros.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>

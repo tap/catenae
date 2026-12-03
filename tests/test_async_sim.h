@@ -2,7 +2,9 @@
 /// @brief Two clocks on one thread for the asynchronous converter's battery: a producer pushing
 /// blocks at the input clock and a consumer pulling at the output clock, directly or through
 /// `feeding` and `fed_by`, whichever clock is due next running.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_TEST_ASYNC_SIM_H
 #define CATENAE_TESTS_TEST_ASYNC_SIM_H
 
@@ -24,6 +26,7 @@
 #include "catenae/sample_format.h"
 
 namespace catenae_test {
+
     namespace async_sim {
 
         constexpr double rate = 48000.0;
@@ -183,6 +186,7 @@ namespace catenae_test {
         }
 
     } // namespace async_sim
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_ASYNC_SIM_H

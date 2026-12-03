@@ -2,7 +2,9 @@
 /// @brief PLAN.md 9.5's region in a callback: a spectral gate between an STFT and its inverse,
 /// bare for a host whose block is the hop and inside `steady` for one whose block is not
 /// (guide: The transform domain).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -28,6 +30,7 @@ namespace {
     void hop_callback(const std::array<float, 128>& in, std::array<float, 128>& out) noexcept {
         static_cast<void>(gate.process(s_gate, in, out));
     }
+
     // ANCHOR_END: bare
 
     // ANCHOR: steady
@@ -37,6 +40,7 @@ namespace {
     void ms_callback(const std::array<float, 48>& in, std::array<float, 48>& out) noexcept {
         denoise.process(s_denoise, in, out);
     }
+
     // ANCHOR_END: steady
 
     constexpr std::size_t k_frames = 96 * 128; // 12,288 frames: 96 hops, 256 callbacks of 48
@@ -55,6 +59,7 @@ namespace {
     CATENAE_CONSTINIT std::array<float, k_frames> s_steady{};
 
 } // namespace
+
 
 int main() {
     // A tone at bin 32's centre (3 kHz at 48 kHz), 12 dB below full scale, in noise 40 dB below.

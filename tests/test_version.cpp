@@ -1,6 +1,8 @@
 /// @file test_version.cpp
 /// @brief The version's contract (include/catenae/version.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <type_traits>
 

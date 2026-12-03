@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // unpack given a sample format where a wire format belongs.
 // Verifies CAT-WIRE-005.
 // Expect: catenae: unpack reads a wire format
+
 #include "catenae/unpack.h"
 
 #ifdef CATENAE_CF_CONTROL

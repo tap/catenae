@@ -1,6 +1,7 @@
 /// @file chain.h
 /// @brief The rational engine's chains as alias templates that compute each stage's design (CF).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // SampleRateTap's basic_chain<S, Ch, R...> (rational/include/tap/sr/rational/chain.h at
 // 4496888) is a class over DspTap's chain<> whose constructor designs each stage at its
@@ -10,13 +11,10 @@
 // table each stage runs (PLAN.md 3.3: the two up2 of a four-times oversampler are different
 // types). The named chains are aliases of it, with SampleRateTap's names; a one-stage chain is
 // its converter.
+
 #ifndef CATENAE_FIT_RATIONAL_CHAIN_H
 #define CATENAE_FIT_RATIONAL_CHAIN_H
 
-#include <cstddef>
-#include <utility>
-
-#include "catenae/chain.h"
 #include "rational/design.h"
 #include "rational/ratio.h"
 #include "rational/stage.h"
@@ -27,6 +25,7 @@ namespace catenae_fit::rational {
 
         template <typename S, std::size_t Ch, typename Profile, typename Indices, typename... Rs>
         struct chain_of;
+
         template <typename S, std::size_t Ch, typename Profile, std::size_t... I, typename... Rs>
         struct chain_of<S, Ch, Profile, std::index_sequence<I...>, Rs...> {
             using rates = chain_rates<Rs...>;

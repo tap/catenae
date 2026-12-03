@@ -2,7 +2,7 @@
  * @brief The fit milestone's C ABI from C: storage declared with the manifest's macros, an
  * entry configured, reset and run. Compiled as C11 into the fit tests.
  *
- * Copyright 2026 Timothy Place and the catenae contributors
+ * Copyright 2026 Timothy Place
  */
 #include "catenae_c.h"
 #include "catenae_c_consumer.h"

@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The asynchronous converter's four ROM banks are generated (tools/tablegen/async_bank_tables.cpp)
 # and committed as sources of the core. This runs the generator and fails when a committed file

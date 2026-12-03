@@ -1,6 +1,7 @@
 /// @file cf_stage.h
 /// @brief A conforming stage for the compile-fail battery, each member a knob a case may turn.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A case defines one or more of these before including this file, and only when
 // CATENAE_CF_CONTROL is not defined, so that its control is this stage as it stands:
@@ -9,6 +10,7 @@
 //                     STATE, WORKSPACE, REST, RUN
 //   CF_TYPES          nested types, before the members that name them
 //   CF_MEMBERS        members, after the rest
+
 #ifndef CATENAE_TESTS_COMPILE_FAIL_CF_STAGE_H
 #define CATENAE_TESTS_COMPILE_FAIL_CF_STAGE_H
 
@@ -69,17 +71,39 @@ namespace cf {
             return in.size();
         }
 #endif
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 1; }
-        std::size_t                  practical_tail_frames() const noexcept { return 1; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 1;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 1;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
+
         CF_MEMBERS
     };
 
 } // namespace cf
+
 
 // Reading a constant of the traits instantiates them, and with them every assertion.
 static_assert(catenae::stage_traits<cf::stage>::input_group >= 1, "the traits instantiate");

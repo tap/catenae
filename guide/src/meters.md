@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Meters
 
@@ -72,8 +72,8 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 An *analyzer* reads a signal and writes nothing. `tap<Ch, Analyzer>` is the stage that
 holds one; `tap{meter}` takes the channel count from the meter. It is 1:1 and in place,
-with no latency, and its output is its input bit for bit. So a meter goes anywhere in a
-chain, and the audio is the same with or without it.
+with a latency of exactly 0, and its output is its input bit for bit. So a meter goes
+anywhere in a chain, and the audio is the same with or without it.
 
 ```cpp
 {{#include ../../examples/meters.h:meters}}
@@ -120,9 +120,11 @@ posts the struct.
 {{#include ../../examples/meters.cpp:post}}
 ```
 
-`stage<I>()` reaches a tap by position, and `stage_state<I>()` its part of the chain's
-state. All four meters have the same hop, the chain's second assertion, so the RMS
-meter's count serves for all.
+Each tap was given a name where the chain was written, `name<rms>(tap{...})`: a type
+that is declared and never defined. `stage<example::rms>()` reaches the tap of that
+name, and `stage_state<example::rms>()` its part of the chain's state, so no call
+depends on the meters' order. All four meters have the same hop, the chain's second
+assertion, so the RMS meter's count serves for all.
 
 The mailbox has one poster and one taker, and neither waits. The four results are posted
 together, so they arrive together, from the same hop. A reading never taken is replaced

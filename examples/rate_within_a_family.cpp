@@ -2,7 +2,9 @@
 /// @brief Rate changes inside one family: a 48 kHz callback into 96 kHz, the 2/3 and by-4
 /// conversions counted, and the recursive monitor path's delay against the FIR's (guide:
 /// Changing the rate within a family).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "rate_within_a_family.h"
 
 #include <array>
@@ -26,6 +28,7 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 128 * 2>& out) noexcept {
         to_96k.process(s_up, in, out);
     }
+
     // ANCHOR_END: callback
 
     /// The frame where channel 0 of `y` is largest.
@@ -88,6 +91,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
 #if CATENAE_FLUSH_TO_ZERO

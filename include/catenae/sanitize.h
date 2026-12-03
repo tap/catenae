@@ -21,40 +21,49 @@
 /// @req{CAT-SANITIZE-001} NaN (quiet or signalling, any payload, either sign), both infinities
 /// and every subnormal become +0; every finite normal value and both zeros pass unchanged, bit
 /// for bit, in float and in double.
+///
 /// @req{CAT-SANITIZE-002} The result does not depend on the host's floating-point settings,
 /// and `sanitize` twice is `sanitize` once; it takes only float and double.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_SANITIZE_H
 #define CATENAE_SANITIZE_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// The bits of an IEEE 754 binary32 or binary64 value, and its exponent field and
     /// magnitude within them.
     template <typename S>
     struct ieee_fields;
+
     template <>
     struct ieee_fields<float> {
         using bits                        = std::uint32_t;
         static constexpr bits k_exponent  = 0x7F800000u;
         static constexpr bits k_magnitude = 0x7FFFFFFFu;
     };
+
     template <>
     struct ieee_fields<double> {
         using bits                        = std::uint64_t;
         static constexpr bits k_exponent  = 0x7FF0000000000000u;
         static constexpr bits k_magnitude = 0x7FFFFFFFFFFFFFFFu;
     };
+
     static_assert(sizeof(float) == 4 && sizeof(double) == 8 && std::numeric_limits<float>::is_iec559
                       && std::numeric_limits<double>::is_iec559,
                   "catenae: float and double are IEEE 754 binary32 and binary64");
+
 } // namespace detail
 
-/// @brief Every NaN, infinity and subnormal of a `port<S, Ch>` replaced with zero.
+
+/// Every NaN, infinity and subnormal of a `port<S, Ch>` replaced with zero.
 template <typename S, std::size_t Ch>
 class sanitize : public one_to_one_immediate {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value,
@@ -69,6 +78,7 @@ class sanitize : public one_to_one_immediate {
 
     /// Nothing.
     struct state {};
+
     using workspace = no_workspace; ///< nothing
 
     /// Every sample, made one a later stage can trust.
@@ -95,8 +105,10 @@ class sanitize : public one_to_one_immediate {
     static constexpr bits_t k_magnitude = detail::ieee_fields<S>::k_magnitude;
 };
 
+
 template <typename S, std::size_t Ch>
 struct is_stage<sanitize<S, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

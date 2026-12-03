@@ -1,7 +1,8 @@
 /// @file fft_main.cpp
 /// @brief The ratchet's FFT workloads: a forward and an inverse transform over 2^20 samples, in
 /// every format.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bench/CMakeLists.txt):
 //
@@ -19,6 +20,7 @@
 // on catenae's plan and frame. Each frame is filled from xorshift32, transformed both ways, and
 // folded into an FNV-1a-64 checksum by the bits of one bin and one sample, so the printed
 // checksum fingerprints the arithmetic and the DONE line is the guest's completion marker.
+
 #include <cinttypes>
 #include <cstddef>
 #include <cstdint>
@@ -42,6 +44,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -128,6 +131,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     constexpr auto plan = catenae::fft_plan<format>::of<k_n>(); // N in its type: a static frame
@@ -153,6 +157,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

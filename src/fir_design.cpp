@@ -1,7 +1,8 @@
 /// @file fir_design.cpp
 /// @brief The FIR designer: a Kaiser-windowed ideal response, in double (PLAN.md 7.1:
 /// design-time arithmetic, compiled once).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The window and its parameter are Kaiser's ("Nonrecursive digital filter design using the
 // I0-sinh window function", 1974), the ideal responses the window method's (Oppenheim and
@@ -9,6 +10,7 @@
 // sinc are carried from DspTap's kaiser.h at b26a7db (NOTICE.md; bessel_i0 now in src/bessel_i0.h,
 // which the STFT's Kaiser window shares), with design_prototype's
 // window argument; the four responses and their normalisation are new here.
+
 #include "catenae/fir_design.h"
 
 #include <cmath>
@@ -20,6 +22,7 @@
 #include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -126,5 +129,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

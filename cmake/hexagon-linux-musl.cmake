@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Cross-compilation toolchain for Qualcomm Hexagon: triple hexagon-unknown-linux-musl, built
 # with the CodeLinaro "toolchain for hexagon" (clang + musl sysroot + LLVM runtimes), run under

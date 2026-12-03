@@ -2,7 +2,7 @@
  * @brief The C ABI's manifest (PLAN.md section 7.5, D45): one list, expanded twice, written per
  * notebook.
  *
- * Copyright 2026 Timothy Place and the catenae contributors
+ * Copyright 2026 Timothy Place
  *
  * Plain C, macros only, so both the C header (catenae_c.h) and the C++ definitions
  * (capi/<notebook>.cpp) expand it, with no generator and no step that reads a built object. Each

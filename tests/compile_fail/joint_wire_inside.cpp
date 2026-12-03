@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A wire port at a joint, wire to wire: only unpack reads one and pack writes one.
 // Verifies CAT-CHAIN-001 and CAT-PORT-003.
 // Expect: catenae: a wire port joins nothing inside a chain
+
 #include "cf_ports.h"
 #ifdef CATENAE_CF_CONTROL
 using out_port = catenae::port<float, 2>;

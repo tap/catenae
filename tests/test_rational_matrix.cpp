@@ -1,7 +1,9 @@
 /// @file test_rational_matrix.cpp
 /// @brief The coverage matrix's rows within a family, pinned with catenae's own types
 /// (CAT-RATIONAL-CHAIN-002), and the chains' design divisors (CAT-RATIONAL-CHAIN-001).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +29,7 @@ namespace {
         std::uint64_t num; ///< the numerator
         std::uint64_t den; ///< the denominator
     };
+
     constexpr std::uint64_t gcd(std::uint64_t a, std::uint64_t b) {
         while (b != 0) {
             const std::uint64_t t = a % b;
@@ -35,13 +38,16 @@ namespace {
         }
         return a;
     }
+
     constexpr fraction reduced(std::uint64_t num, std::uint64_t den) {
         const std::uint64_t g = gcd(num, den) == 0 ? 1 : gcd(num, den);
         return {num / g, den / g};
     }
+
     constexpr fraction plus(fraction a, fraction b) {
         return reduced(a.num * b.den + b.num * a.den, a.den * b.den);
     }
+
     constexpr fraction times(fraction a, fraction b) {
         return reduced(a.num * b.num, a.den * b.den);
     }
@@ -51,6 +57,7 @@ namespace {
     constexpr m::stage stage_at(std::size_t k) {
         return Tier120 ? m::rows[Row].tier120[k] : m::rows[Row].tier70[k];
     }
+
     template <std::size_t Row, bool Tier120>
     constexpr std::size_t stages_of() {
         return Tier120 ? m::rows[Row].tier120_stages : m::rows[Row].tier70_stages;
@@ -69,11 +76,13 @@ namespace {
     /// A row's chain at a tier, built from its ratios in catenae's types.
     template <std::size_t Row, bool Tier120, typename Profile, typename Index>
     struct row_chain;
+
     template <std::size_t Row, bool Tier120, typename Profile, std::size_t... K>
     struct row_chain<Row, Tier120, Profile, std::index_sequence<K...>> {
         using rates = catenae::detail::rational_chain_rates<stage_ratio<Row, Tier120, K>...>;
         using type  = catenae::rational_chain<double, 1, Profile, stage_ratio<Row, Tier120, K>...>;
     };
+
     template <std::size_t Row, bool Tier120, typename Profile>
     using row_chain_at = row_chain<Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>()>>;
 
@@ -81,6 +90,7 @@ namespace {
     /// the chain's output rate, summed (SampleRateTap's macs_per_output_exact).
     template <typename Chain>
     struct cost_of;
+
     template <typename... Ss>
     struct cost_of<catenae::chain<Ss...>> {
         static constexpr fraction macs() {
@@ -104,6 +114,7 @@ namespace {
     /// The 25 named chains, as the families they are.
     template <template <typename, std::size_t, typename> class F>
     struct named {};
+
     using named_chains =
         std::tuple<named<catenae::up2_ratio3over2>, named<catenae::up2_up2>, named<catenae::up2_up3>,
                    named<catenae::up2_up4>, named<catenae::up3_up4>, named<catenae::up2_up6>,
@@ -119,6 +130,7 @@ namespace {
     /// Which named chain a chain is, or named_count when none.
     template <typename Chain, typename Profile, typename Named>
     struct which_named;
+
     template <typename Chain, typename Profile, template <typename, std::size_t, typename> class... F>
     struct which_named<Chain, Profile, std::tuple<named<F>...>> {
         static constexpr std::size_t value() {
@@ -163,6 +175,7 @@ namespace {
         return {{measure<Row, false, catenae::super_economy>()..., measure<Row, false, catenae::economy>()...,
                  measure<Row, false, catenae::balanced>()..., measure<Row, true, catenae::transparent>()...}};
     }
+
     constexpr std::array<measured, 4 * row_count> k_measured = measure_all(std::make_index_sequence<row_count>{});
 
     // Verifies CAT-RATIONAL-CHAIN-002.

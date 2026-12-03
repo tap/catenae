@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The Nyquist tables are generated (tools/tablegen/nyquist_tables.cpp) and committed. This runs
 # the generator and fails when either committed file is not what it writes now, so the tables

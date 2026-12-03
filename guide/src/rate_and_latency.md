@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Rate and latency
 
@@ -28,10 +28,11 @@ harmonics have room, and filter back down. Each doubling and each halving is a f
 {{#include ../../examples/overdrive.cpp:bare}}
 ```
 
-`up2<float, 2>` is a stereo half-band that doubles the rate, and `down2<float, 2>` halves it. The
-second argument relaxes the inner pair: at the doubled rate the audio is a smaller part
-of the band, so a shorter filter does. This is a sound design, and it removes the
-aliases.
+`up2<float, 2>` is a stereo half-band that doubles the rate, and `down2<float, 2>` halves
+it. `clip_t` is the clip as a stage, `map<float, 2, soft_clip>`: the function on each
+sample of a stereo frame. The last argument relaxes the inner pair: at the doubled rate
+the audio is a smaller part of the band, so a shorter filter does. This is sound, and it
+removes the aliases.
 
 Then the dry path. The four filters delay the overdriven signal, so the dry signal has to
 wait for it. You would work out the delay, or feed the chain a click and count, put a
@@ -39,7 +40,7 @@ delay line of that many frames on the dry path, and add the two.
 
 Look at the last line of the listing. The filters' delays are 19/2, 9/4, 9/4 and 19/2
 frames at the base rate, and their sum is 47/2: 23.5 frames. A delay line holds whole
-frames. Take the clip out and feed the chain a click: its two largest output samples are
+frames. Take the clip out and feed the chain a click: its two largest outputs are at
 frames 23 and 24, equal. You would pick one.
 
 ## What it costs on the target
@@ -99,7 +100,7 @@ half frame is the cost nobody chose.
 
 The wet path is 23.5 frames late. A dry path delayed by 23 frames is half a frame early,
 and by 24 it is half a frame late. No whole delay lines the two up, and they are added
-together half a sample apart. Nothing reports it. The program runs, both paths are heard,
+together half a frame apart. Nothing reports it. The program runs, both paths are heard,
 and the number that was wrong was a comment beside a delay line, or a click counted by
 eye.
 
@@ -203,7 +204,7 @@ included.
 
 The half-bands are pinned at one design: 70 dB of rejection, the passband to 3/8 of the
 chain's lowest rate, 39 taps for the outer pair and 19 for the inner. The other three
-profiles are in [Changing the rate within a family](rate_within_a_family.md).
+quality profiles are in [Changing the rate within a family](rate_within_a_family.md).
 `oversample` is two times or four, and nothing else. `parallel` aligns by whole frames
 only, and has two arms.
 

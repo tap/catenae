@@ -1,7 +1,9 @@
 /// @file flush_to_zero.h
 /// @brief What a host does once on each audio thread before it runs: flush subnormal results
 /// to zero (guide: The audio callback). catenae only reads the setting (AOU-008).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXAMPLES_FLUSH_TO_ZERO_H
 #define CATENAE_EXAMPLES_FLUSH_TO_ZERO_H
 
@@ -32,6 +34,7 @@ namespace example {
         __builtin_arm_set_fpscr(__builtin_arm_get_fpscr() | (1u << 24u));
 #endif
     }
+
     // ANCHOR_END: host
 
 } // namespace example

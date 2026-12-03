@@ -2,7 +2,9 @@
 /// @brief What one would naturally write to change a setting from another thread, and what the
 /// thread sanitizer says about it (guide: Threads and clocks). Built and run only where the build
 /// is under the thread sanitizer, and passes only when the sanitizer reports the race.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstdio>
 #include <thread>
@@ -16,6 +18,7 @@ namespace {
         float level;
         float pan;
     };
+
     settings      s_settings{1.0f, 0.0f};
     volatile bool s_changed = false;
 
@@ -28,15 +31,18 @@ namespace {
 
     // Audio thread, at the top of its callback: copy the settings if they changed.
     settings s_in_use{1.0f, 0.0f};
-    void     audio_callback() noexcept {
+
+    void audio_callback() noexcept {
         if (s_changed) {
             s_in_use  = s_settings;
             s_changed = false;
         }
     }
+
     // ANCHOR_END: racy
 
 } // namespace
+
 
 int main() {
     std::thread control([] {

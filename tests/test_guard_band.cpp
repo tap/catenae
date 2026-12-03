@@ -1,7 +1,9 @@
 /// @file test_guard_band.cpp
 /// @brief The guard band filter's contract (include/catenae/guard_band.h): both forms' arithmetic,
 /// the stage contract, the order, latency and tails, and the FIR's taps in each format.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -26,6 +28,7 @@ namespace {
 
     template <typename T>
     class guard_band_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(guard_band_formats, formats, );
 

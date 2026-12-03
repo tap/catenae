@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Cross-compilation toolchain for Arm Cortex-M55 (bare metal, newlib + semihosting), executed
 # on QEMU's MPS3 AN547 board model: Helium (integer and floating-point MVE), a

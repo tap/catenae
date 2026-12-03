@@ -1,7 +1,9 @@
 /// @file meter.h
 /// @brief What the meters and the correlators share: the type a window's sum is held in, the
 /// one rounding point of a 32-bit fixed-point product, a magnitude and a largest-of (C5, D47).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_METER_H
 #define CATENAE_DETAIL_METER_H
 
@@ -18,6 +20,7 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
 
     // The compiled conversions to decibels (src/meter.cpp), for a reading off the audio
@@ -26,10 +29,13 @@ namespace detail {
 
     /// 20 log10(ratio).
     float amplitude_db(float ratio) noexcept;
+
     /// 20 log10(ratio).
     double amplitude_db(double ratio) noexcept;
+
     /// 10 log10(ratio).
     float power_db(float ratio) noexcept;
+
     /// 10 log10(ratio).
     double power_db(double ratio) noexcept;
 
@@ -144,6 +150,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

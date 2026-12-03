@@ -1,12 +1,13 @@
 /// @file audio_callback.cpp
 /// @brief A filter whose design is a table in ROM, a callback that cannot fail, and a redesign
 /// made off the audio path that can (guide: The audio callback; PLAN.md 9.2).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
@@ -23,16 +24,16 @@ namespace {
     // ANCHOR: strip
     // A configuration whose parameters will change is a variable. It starts from a design that is
     // a table in ROM: no designer has run, and none need be linked.
-    using lowpass_t = catenae::butterworth<float, 2, 4>;
-    CATENAE_CONSTINIT auto s_strip =
-        catenae::chain(lowpass_t{example::lowpass_at_0_1}) | catenae::gain<float, 2>{1.0f, 96};
-    using strip_t = decltype(s_strip);
+    using lowpass_t                = catenae::butterworth<float, 2, 4>;
+    CATENAE_CONSTINIT auto s_strip = lowpass_t{example::lowpass_at_0_1} | catenae::gain<float, 2>{1.0f, 96};
+    using strip_t                  = decltype(s_strip);
     CATENAE_CONSTINIT catenae::memory_of<strip_t> s_memory{};
 
     // The audio callback: 64 stereo frames in and out. Nothing here can fail, wait or allocate.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         s_strip.process(s_memory, in, out);
     }
+
     // ANCHOR_END: strip
 
     // ANCHOR: redesign
@@ -45,6 +46,7 @@ namespace {
         s_strip.stage<lowpass_t>().set_design(*designed); // between callbacks: a step under a live history
         return catenae::status{};
     }
+
     // ANCHOR_END: redesign
 
     /// The gain of the strip at a tone of `frequency` cycles per sample, from its last 32 frames
@@ -70,6 +72,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
 #if CATENAE_FLUSH_TO_ZERO

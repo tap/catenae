@@ -45,7 +45,7 @@ the EBU's ballistics, `autocorrelation` and `cross_correlation`, the bus-meters 
 true peak and loudness (ITU-R BS.1770-4: Annex 2's interpolator in every format, the
 K-weighting carried to any rate, the gated integrated value from a histogram, the
 programme-meters example); then `stft` and `istft` (Griffin and Lim's least-squares synthesis,
-a hop that divides the frame and is at most half of it) with their windows (five named ones
+a hop that divides the segment and is at most half of it) with their windows (five named ones
 constant in the core up to 8192 samples, `make()` beyond and for Kaiser's), and the spectral
 gate of PLAN.md 9.5, an example, bare at its hop and inside `steady`. **C6** is done too, in
 five pull requests (its row in `PLAN.md` lists them and the maintainer's choices): the first
@@ -135,14 +135,14 @@ and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_trai
 `double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
 `trial/`: three of TapTools' kernels (`svf`, `delay`, `vco`) as throwaway stages on catenae's
 contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
-kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T13) in
+kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
-traits, the formats and the checks, and the eight standard headers a stage commonly names, so a
-stage's header lists none of those and only `<cmath>` where it calls the maths library; the
-library's own stage headers include it) and
+traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
+eight standard headers a stage commonly names, so a stage's header lists none of those and only
+`<cmath>` where it calls the maths library; the library's own stage headers include it) and
 `catenae/catenae.h` is every public header, kept whole by `scripts/check_umbrella.py`; `dither`,
 `noise` and `pink_noise` each have a private default seed of their own (dither's value unchanged), so
 default generators do not share a sequence (CAT-NOISE-004); and a fixed block through a
@@ -185,6 +185,35 @@ reading a const type as the type (CAT-CHAIN-017), so no test or example writes
 compile; a mutable copy names its own type too. `tap{analyzer}` deduces its channel
 count (CAT-TAP-004). And a stage whose design a designer makes has a static `make()` that returns
 the stage or the designer's status (`detail/made.h`, CAT-STAGE-017); a new such stage gets one.
+And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
+(`catenae/named.h`) is a stage with a name a chain finds it by, `strip.stage<Name>()`, the name a
+type, at no byte and no instruction (CAT-NAMED-001 to 003); `name<Name>(stage)` deduces the
+stage. `narrow`, `round_sat` and `clamp_sat` are public (`catenae/narrow.h`, brought by
+`catenae/stage.h`), so library code writes them unqualified; the signed shifts stay in `detail`.
+An explicit seed reproduces: two generators given one draw one sequence, and no salt is added.
+The bench is built at `boundary` only, and `-DCATENAE_BUILD_BENCH=ON -DCATENAE_CHECKS=audit` is
+refused at configure. A guide page's budget is 1600 words.
+And the layout of a file, the maintainer's choices of 2026-12-03 from his own edit of `mix.h`
+(`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
+initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each
+definition at the left margin and the inside of the namespace macros; one stands inside a
+namespace's braces and above a `///` comment; a bare `///` stands above each `@req`; `@brief` is
+written under `@file` only, a declaration's comment opening with its summary sentence; and the
+banner is a bare `//`, the copyright line and a blank line (`scripts/check_layout.py`, which
+`--fix` makes, then `clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
+lists. A generator writes its output in this layout itself: its raw strings are its own text,
+which the check does not read. `catenae/detail/convert.h` is gone: `k_never` is `chain.h`'s.
+And the words, the maintainer's choices the same day (PLAN.md 11.2, rule 6). The glossary
+(`docs/contracts/glossary.md`) has a row for each word the pages use in a fixed sense, in five
+tables, and the guide prints the same rows as its Glossary page. A length or a time is counted
+in frames, never in samples; the N frames a transform reads are its *segment*; a *design* is what
+a stage is configured by, a *spec* what a *designer* is asked for; and *profile* has the two
+senses its row tells apart, a format's and a converter's quality tier. A new word gets its row
+in the change that brings it. The examples, the trial and the fit skeletons are written in the
+shortest forms the library has: `catenae/stage.h` alone in a stage's header, a stage found by
+its name or its type, the stage's own `make()`, a container passed where a span is taken, and no
+wrapper or cast the library does not ask for; an example that changes keeps to them. The
+analyzers' tests are an image of their own, `catenae_tests_analyzers`.
 
 ## How to work here
 
@@ -234,7 +263,7 @@ the stage or the designer's status (`detail/made.h`, CAT-STAGE-017); a new such 
   sources: code is carried in by copy, ported, and recorded in `NOTICE.md` with the commit
   it came from (D3, D14).
 - **No license is chosen yet (D33).** Add no license file and no SPDX or other license
-  identifier. The banner is `Copyright 2026 Timothy Place and the catenae contributors`.
+  identifier. The banner is `Copyright 2026 Timothy Place`.
 - Published literature only, cited; honest limits stated and pinned by a test (D12).
 
 ## The guide's chapters (D53)
@@ -270,6 +299,7 @@ python3 -m unittest discover -s scripts/tests                # the scripts' own 
 python3 scripts/check_naming.py -p build-tidy                # D30 (needs a Clang compile database)
 python3 scripts/check_shifts.py -p build-tidy                # raw signed shifts
 python3 scripts/check_guards.py                              # D40
+python3 scripts/check_layout.py                              # STYLE.md 2: blank lines, the banner (--fix makes them)
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
 python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial

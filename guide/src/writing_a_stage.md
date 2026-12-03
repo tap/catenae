@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Writing a stage
 
@@ -92,10 +92,11 @@ With that, the stage joins a chain beside the library's own.
 {{#include ../../examples/writing_a_stage.cpp:chain}}
 ```
 
-The first thing to see is `catenae::chain(...)`. The `|` that builds a chain is declared
-in the `catenae` namespace, and the compiler finds an operator through the namespaces of
-its operands. Two stages of your own namespace find nothing, and the expression does not
-compile. `catenae::chain()` makes the left operand the library's, a chain of one, and
+The first thing to see is that the stage stands bare on the left of `|`. The `|` that
+builds a chain is declared in the `catenae` namespace, and the compiler finds an operator
+through the namespaces of its operands: here through `gain`'s. Two stages of your own
+namespace find nothing, and that expression does not compile.
+`catenae::chain(first) | second` makes the left operand the library's, a chain of one, and
 every `|` after it has a chain on its left. `using catenae::operator|;` in your own scope
 also works.
 

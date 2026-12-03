@@ -49,33 +49,40 @@
 /// earlier times exp(-y), y the card's gain after the current frame, held within the ceiling;
 /// every channel takes the same gain, in place or not, and the output is the same bits for any
 /// chunking.
+///
 /// @req{CAT-LIMITER-002} No output sample exceeds the ceiling in magnitude, and under one design
 /// the last hold moves no sample by more than 4 ULP.
+///
 /// @req{CAT-LIMITER-003} Below the threshold the output is the input delayed by `Lookahead`
 /// frames, bit for bit; its exact latency and its tail are `Lookahead` frames.
+///
 /// @req{CAT-LIMITER-004} A design set between calls applies from the next call to the state as
 /// it stands.
+///
 /// @req{CAT-LIMITER-005} The float stage follows the double one within the bound its battery
 /// states; in q15, q31 and Q4.27 the stage runs the card's integer window, holds no sample above
 /// its ceiling, and follows the double stage within the bounds its battery states.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_LIMITER_H
 #define CATENAE_LIMITER_H
 
 #include <cmath>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
 #include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// A limiter's grid: 2^12 steps a neper.
     inline constexpr std::uint32_t k_limiter_grid = 4096;
+
     /// The most a limiter's required reduction is taken as, nepers.
     inline constexpr std::uint32_t k_limiter_max_reduction = 128;
 
@@ -84,9 +91,11 @@ namespace detail {
         std::uint32_t frame; ///< frames since reset, modulo 2^32
         std::uint32_t value; ///< the required reduction, in grid steps
     };
+
 } // namespace detail
 
-/// @brief A look-ahead peak limiter over a `port<S, Ch>`, `Lookahead` frames ahead.
+
+/// A look-ahead peak limiter over a `port<S, Ch>`, `Lookahead` frames ahead.
 template <typename S, std::size_t Ch, std::size_t Lookahead>
 class limiter : public one_to_one {
     static_assert(Ch >= 1, "catenae: a limiter has at least one channel");
@@ -103,6 +112,7 @@ class limiter : public one_to_one {
     static constexpr bool        k_is_fixed = format_traits<S>::is_fixed_point;
     static constexpr std::size_t k_window   = Lookahead + 1; ///< frames a maximum is taken over
     static constexpr auto        k_ahead_32 = static_cast<std::uint32_t>(Lookahead);
+
     /// A grid step, nepers (2^-12) in a floating format; unused in fixed point, whose grid is
     /// 2^12 of Q8.24's steps.
     static constexpr level_type k_step =
@@ -128,11 +138,13 @@ class limiter : public one_to_one {
         std::uint32_t                                   head;     ///< the wedge's oldest
         std::uint32_t                                   count;    ///< candidates in the wedge
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// A limiter running `design`.
     explicit constexpr limiter(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
+
     /// The stage of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<limiter, status> make(const limiter_spec& spec) noexcept {
@@ -140,10 +152,15 @@ class limiter : public one_to_one {
     }
 
     /// The design it runs.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, applied from the next run() to the state as it stands. Between calls
     /// only; it cannot fail.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
 
     /// Every frame, `Lookahead` frames late, times its gain.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
@@ -162,13 +179,24 @@ class limiter : public one_to_one {
     }
 
     /// The look-ahead, exactly.
-    stage_latency latency() const noexcept { return {static_cast<float>(Lookahead), 0.0f}; }
+    stage_latency latency() const noexcept {
+        return {static_cast<float>(Lookahead), 0.0f};
+    }
+
     /// The line empties.
-    std::size_t tail_frames() const noexcept { return Lookahead; }
+    std::size_t tail_frames() const noexcept {
+        return Lookahead;
+    }
+
     /// The same.
-    std::size_t practical_tail_frames() const noexcept { return Lookahead; }
+    std::size_t practical_tail_frames() const noexcept {
+        return Lookahead;
+    }
+
     /// None.
-    float flush_residue() const noexcept { return 0.0f; }
+    float flush_residue() const noexcept {
+        return 0.0f;
+    }
 
   private:
     /// The next slot of a ring of the window's length.
@@ -188,7 +216,7 @@ class limiter : public one_to_one {
             for (std::size_t c = 0; c < Ch; ++c) {
                 const std::int32_t v = detail::apply_q4_27(d[c], g);
                 d[c]                 = from[c];
-                to[c] = detail::narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
+                to[c]                = narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
             }
         }
         else {
@@ -256,8 +284,10 @@ class limiter : public one_to_one {
     design_type m_design;
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Lookahead>
 struct is_stage<limiter<S, Ch, Lookahead>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,6 +1,6 @@
 # The junction contract {#junction_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 A junction is where two call sites meet: one thread pushes, one other thread pulls (D19). Like
 a stage it is a configuration and a state. `junction_traits<T>`

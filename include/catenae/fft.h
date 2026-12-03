@@ -29,33 +29,44 @@
 /// imaginary parts of DC and Nyquist zero, within the floor its battery pins against a
 /// double-length reference (in q15 and q31, the samples and the bins read as fractions of full
 /// scale), and on a back end within the tolerance its parity battery pins against the double one.
+///
 /// @req{CAT-FFT-002} The inverse returns e, and the frame it writes times 2^e is
 /// sum X[k] exp(+i 2 pi k n / N) over the full spectrum: a forward then an inverse gives
 /// N x 2^-e = (N/2) x in float and double, where e is 1 at every length. The own q31 inverse is
 /// block floating, e from 1 to log2 N + 2, the larger the louder the spectrum; CMSIS-DSP's is fixed,
 /// e log2 N, or log2 N + 1 built for Helium; a forward then an inverse gives x 2^-(e + 1).
+///
 /// @req{CAT-FFT-003} The own engines' output bits are a function of the input and the length
 /// alone, pinned per length from 4 to 2^20 in float, double, q15 and q31.
+///
 /// @req{CAT-FFT-004} `make()` accepts a length exactly when `fft_accepts<S>(n)` and returns
 /// `status::out_of_range` otherwise and `status::size_mismatch` for a workspace below
 /// `fft_workspace_size<S>(n)`; `of<N>()` compiles exactly when `fft_accepts_constant<S>(N)`.
+///
 /// @req{CAT-FFT-005} An own plan made at run time holds the same tables, bit for bit, as
 /// `fft_tables<S, N>`, and transforms to the same bits.
+///
 /// @req{CAT-FFT-006} A plan is a trivially copyable constant: a view of its tables and its
 /// length. A transform writes only the frame and the scratch it is given, so plans and tables
 /// are shared by any number of threads at once.
+///
 /// @req{CAT-FFT-007} The fixed-point formats' forward grows the output by a constant of the
 /// length: `fft_forward_exponent<q15>(n)` is log2 n, `<q31>` log2 n + 1, and 0 for float and
 /// double. Its bound: no forward saturates, whatever its input.
+///
 /// @req{CAT-FFT-008} A plan from `of<N>()` has N in its type: a frame of static extent other
 /// than N/2 + 1, as a span, a `std::array` or an array, does not compile, and it converts
 /// explicitly to the `fft_plan<S>` of the same length and tables.
+///
 /// @req{CAT-FFT-009} A transform given a frame of dynamic extent other than N/2 + 1 fails the
 /// boundary check `check::fft_frame_size`, in every build, before it writes anything.
+///
 /// @req{CAT-FFT-010} Where the engine takes scratch, a transform takes `fft_scratch_size<S>(n)`
 /// entries; scratch of another size fails `check::fft_scratch_size` before anything is written,
 /// the form without scratch does not compile, and neither does a q15 inverse (D38).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FFT_H
 #define CATENAE_FFT_H
 
@@ -72,19 +83,25 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 CATENAE_BEGIN_FFT_NAMESPACE
+
 
 /// The shortest length the own engines transform.
 inline constexpr std::size_t fft_min_size = 4;
+
 /// The longest length a plan made at run time transforms: 2^20.
 inline constexpr std::size_t fft_max_size = 1048576;
+
 /// The longest length with constant tables in the compiled core.
 inline constexpr std::size_t fft_max_table_size = 65536;
+
 
 /// Whether `make()` accepts n: a power of two from 4 to 2^20.
 constexpr bool fft_supports(std::size_t n) noexcept {
     return n >= fft_min_size && n <= fft_max_size && (n & (n - 1u)) == 0u;
 }
+
 
 /// Whether the compiled core holds constant tables of length n: a power of two from 4 to
 /// 65536.
@@ -92,14 +109,18 @@ constexpr bool fft_has_tables(std::size_t n) noexcept {
     return fft_supports(n) && n <= fft_max_table_size;
 }
 
+
 /// The bins of a length-n frame: n/2 + 1, DC to Nyquist (D25).
 constexpr std::size_t fft_bins(std::size_t n) noexcept {
     return n / 2u + 1u;
 }
 
+
 CATENAE_END_FFT_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// log2 n, for a power of two.
@@ -128,24 +149,28 @@ namespace detail {
     /// Whether this build carries an FFT for S, and on which engine.
     template <typename S>
     struct fft_format;
+
     template <>
     struct fft_format<float> {
         static constexpr bool       k_built  = CATENAE_FFT_F32 != CATENAE_FFT_NONE;
         static constexpr bool       k_ready  = true;
         static constexpr fft_engine k_engine = fft_engine_of(CATENAE_FFT_F32);
     };
+
     template <>
     struct fft_format<double> {
         static constexpr bool       k_built  = CATENAE_FFT_F64 != CATENAE_FFT_NONE;
         static constexpr bool       k_ready  = true;
         static constexpr fft_engine k_engine = fft_engine_of(CATENAE_FFT_F64);
     };
+
     template <>
     struct fft_format<q15> {
         static constexpr bool       k_built  = CATENAE_FFT_Q15 != CATENAE_FFT_NONE;
         static constexpr bool       k_ready  = true;
         static constexpr fft_engine k_engine = fft_engine_of(CATENAE_FFT_Q15);
     };
+
     template <>
     struct fft_format<q31> {
         static constexpr bool       k_built  = CATENAE_FFT_Q31 != CATENAE_FFT_NONE;
@@ -164,20 +189,26 @@ namespace detail {
         static constexpr fft_engine k_engine = fft_format<S>::k_engine;
         static constexpr bool       k_own    = k_engine == fft_engine::own;
         static constexpr bool       k_q15    = std::is_same<S, q15>::value;
+
         /// The shortest length: 4 for the own engines and vDSP, 32 for CMSIS-DSP.
         static constexpr std::size_t k_min = k_engine == fft_engine::cmsis ? 32u : 4u;
+
         /// The longest length make() takes: 2^20 for the own engines, 65536 for vDSP, and
         /// for CMSIS-DSP 4096 in float and 8192 in q15 and q31.
         static constexpr std::size_t k_max =
             k_own ? 1048576u
                   : (k_engine == fft_engine::vdsp ? 65536u : (std::is_same<S, float>::value ? 4096u : 8192u));
+
         /// The longest constant plan: 65536 for the own engines, the longest length otherwise.
         static constexpr std::size_t k_max_constant = k_own ? 65536u : k_max;
+
         /// Whether a transform takes scratch: the own engines' q15 forward and every back end.
         static constexpr bool k_scratch = !k_own || k_q15;
+
         /// A scratch entry: q15's own forward widens to complex<int32_t>; CMSIS-DSP's q15
         /// works in q15; every other format in its own storage.
         using scratch_type = std::conditional_t<k_q15 && k_own, complex<std::int32_t>, complex<storage_t<S>>>;
+
         /// The scratch entries a length-n transform is given.
         static constexpr std::size_t scratch_size(std::size_t n) noexcept {
             if constexpr (k_own) {
@@ -229,9 +260,12 @@ namespace detail {
     };
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
 
+
 CATENAE_BEGIN_FFT_NAMESPACE
+
 
 /// How many bits the forward grows a length-n spectrum by, a constant of the format and
 /// the length, so a spectrum's format is its type (D38): 0 for float and double, log2 n
@@ -250,6 +284,7 @@ constexpr int fft_forward_exponent(std::size_t n) noexcept {
     }
 }
 
+
 /// Whether `fft_plan<S>::make(n, workspace)` takes n: a power of two in the range of this
 /// build's engine for S, 4 to 2^20 on the own engines, 4 to 65536 on vDSP, and on
 /// CMSIS-DSP 32 to 4096 in float and 32 to 8192 in q15 and q31 (PLAN.md 7.2).
@@ -259,12 +294,14 @@ constexpr bool fft_accepts(std::size_t n) noexcept {
     return n >= traits::k_min && n <= traits::k_max && (n & (n - 1u)) == 0u;
 }
 
+
 /// Whether `fft_plan<S>::of<N>()` compiles for n: a length `fft_accepts`, and on the own
 /// engines one with constant tables, to 65536.
 template <typename S>
 constexpr bool fft_accepts_constant(std::size_t n) noexcept {
     return fft_accepts<S>(n) && n <= detail::fft_engine_traits<S>::k_max_constant;
 }
+
 
 /// The values of `storage_t<S>` a length-n plan's tables hold: none on a back end, whose
 /// tables are its own.
@@ -286,6 +323,7 @@ constexpr std::size_t fft_table_size(std::size_t n) noexcept {
     }
 }
 
+
 /// The entries of `fft_plan<S>::scratch_type` a length-n transform is given, this build's
 /// engine's: on the own engines N/2 for q15's forward, its block widened to Q2.29, and
 /// none for float, double and q31; on CMSIS-DSP N/2 in float and N in q15 and q31, its
@@ -296,11 +334,13 @@ constexpr std::size_t fft_scratch_size(std::size_t n) noexcept {
     return detail::fft_engine_traits<S>::scratch_size(n);
 }
 
+
 /// The values of `storage_t<S>` `fft_plan<S>::make(n, workspace)` needs: its tables.
 template <typename S>
 constexpr std::size_t fft_workspace_size(std::size_t n) noexcept {
     return fft_table_size<S>(n);
 }
+
 
 /// The constant tables of one length and format, in ROM and shared by every plan of
 /// that length. Defined in the compiled core, so an image holds only the lengths it uses.
@@ -308,14 +348,17 @@ template <typename S, std::size_t N>
 struct fft_tables {
     static_assert(detail::fft_checked<S>::k_ok, "");
     static_assert(fft_has_tables(N), "catenae: an FFT's constant tables are a power of two from 4 to 65536");
+
     /// The tables (src/fft_srdif.h says what is where).
     static const std::array<storage_t<S>, fft_table_size<S>(N)> values;
 };
 
+
 template <typename S, std::size_t N>
 class fft_fixed_plan;
 
-/// @brief A real FFT of one length: a view of its tables and the length.
+
+/// A real FFT of one length: a view of its tables and the length.
 template <typename S>
 class fft_plan {
     static_assert(detail::fft_checked<S>::k_ok, "");
@@ -340,7 +383,9 @@ class fft_plan {
     static expected<fft_plan, status> make(std::size_t n, span<value_type> workspace) noexcept;
 
     /// The length N.
-    constexpr std::size_t size() const noexcept { return m_size; }
+    constexpr std::size_t size() const noexcept {
+        return m_size;
+    }
 
     /// The forward transform in place over `frame`, N/2 + 1 values: the samples in, as
     /// {x[2n], x[2n + 1]} in entries 0 to N/2 - 1, and the bins out. A frame of any
@@ -399,8 +444,8 @@ class fft_plan {
     friend class fft_fixed_plan;
 
     constexpr fft_plan(const value_type* tables, std::size_t n) noexcept
-        : m_tables(tables)
-        , m_size(n) {}
+    : m_tables(tables)
+    , m_size(n) {}
 
     /// The transforms over a frame of fft_bins(m_size) values, in the compiled core: without
     /// scratch on the own engines, with it on the own q15 forward and every back end.
@@ -413,7 +458,8 @@ class fft_plan {
     std::size_t       m_size;   ///< N
 };
 
-/// @brief A real FFT whose length N is in its type, over `fft_tables<S, N>` on the own
+
+/// A real FFT whose length N is in its type, over `fft_tables<S, N>` on the own
 /// engines: a frame or scratch of static extent is checked when it compiles, one of dynamic
 /// extent when it runs.
 template <typename S, std::size_t N>
@@ -433,16 +479,22 @@ class fft_fixed_plan {
     using value_type   = storage_t<S>;                  ///< a sample
     using complex_type = complex<value_type>;           ///< a bin
     using scratch_type = typename traits::scratch_type; ///< an entry of a transform's scratch
+
     /// The bins of a frame: N/2 + 1.
     static constexpr std::size_t bins = fft_bins(N);
+
     /// The entries of a transform's scratch: `fft_scratch_size<S>(N)`.
     static constexpr std::size_t scratch_size = fft_scratch_size<S>(N);
 
     /// The length N.
-    static constexpr std::size_t size() noexcept { return N; }
+    static constexpr std::size_t size() noexcept {
+        return N;
+    }
 
     /// The same plan, for code that takes any length: `fft_plan<S>(fixed)`.
-    constexpr explicit operator fft_plan<S>() const noexcept { return plan(); }
+    constexpr explicit operator fft_plan<S>() const noexcept {
+        return plan();
+    }
 
     /// The forward transform in place over `frame` (see fft_plan<S>::forward), where the
     /// engine takes no scratch.
@@ -460,11 +512,13 @@ class fft_fixed_plan {
             plan().run_forward(frame.data());
         }
     }
+
     /// The same over a `std::array`.
     template <std::size_t E>
     void forward(std::array<complex_type, E>& frame) const noexcept {
         forward(span<complex_type, E>(frame));
     }
+
     /// The same over an array.
     template <std::size_t E>
     void forward(complex_type (&frame)[E]) const noexcept {
@@ -490,11 +544,13 @@ class fft_fixed_plan {
             }
         }
     }
+
     /// The same over two `std::array`s.
     template <std::size_t E, std::size_t ES>
     void forward(std::array<complex_type, E>& frame, std::array<scratch_type, ES>& scratch) const noexcept {
         forward(span<complex_type, E>(frame), span<scratch_type, ES>(scratch));
     }
+
     /// The same over two arrays.
     template <std::size_t E, std::size_t ES>
     void forward(complex_type (&frame)[E], scratch_type (&scratch)[ES]) const noexcept {
@@ -516,11 +572,13 @@ class fft_fixed_plan {
             return plan().run_inverse(frame.data());
         }
     }
+
     /// The same over a `std::array`. @return e.
     template <std::size_t E>
     [[nodiscard]] int inverse(std::array<complex_type, E>& frame) const noexcept {
         return inverse(span<complex_type, E>(frame));
     }
+
     /// The same over an array. @return e.
     template <std::size_t E>
     [[nodiscard]] int inverse(complex_type (&frame)[E]) const noexcept {
@@ -546,12 +604,14 @@ class fft_fixed_plan {
             }
         }
     }
+
     /// The same over two `std::array`s. @return e.
     template <std::size_t E, std::size_t ES>
     [[nodiscard]] int inverse(std::array<complex_type, E>&  frame,
                               std::array<scratch_type, ES>& scratch) const noexcept {
         return inverse(span<complex_type, E>(frame), span<scratch_type, ES>(scratch));
     }
+
     /// The same over two arrays. @return e.
     template <std::size_t E, std::size_t ES>
     [[nodiscard]] int inverse(complex_type (&frame)[E], scratch_type (&scratch)[ES]) const noexcept {
@@ -577,6 +637,7 @@ class fft_fixed_plan {
         }
     }
 };
+
 
 /// The lengths the compiled core holds tables for, one explicit instantiation each.
 #define CATENAE_FFT_LENGTHS(X)                                                                                         \
@@ -636,6 +697,7 @@ extern template expected<fft_plan<q31>, status> fft_plan<q31>::make(std::size_t,
 #endif
 
 CATENAE_END_FFT_NAMESPACE
+
 
 CATENAE_END_NAMESPACE
 

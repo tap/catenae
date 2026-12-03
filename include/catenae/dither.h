@@ -21,9 +21,10 @@
 /// | Tail       | 0 frames                                                                       |
 /// | Formats    | float and double (`Bits` from 2 to 24), with the noise exact to 2^-24 LSB; q31 |
 /// |            | and Q4.27 (`Bits` from 2 to F), exact, the sum saturated at the format's limits |
-/// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
+/// | Limits     | a channel repeats after 2^32 - 1 frames (24.9 hours at 48 kHz); xorshift32 is  |
 /// |            | not a cryptographic source and fails some statistical batteries (Marsaglia),   |
-/// |            | which TPDF's two moments do not need                                           |
+/// |            | which TPDF's two moments do not need. Two dithers given one seed draw one      |
+/// |            | sequence, by design, so that a seed reproduces: give each its own              |
 /// | Method     | TPDF dither (Lipshitz, Wannamaker and Vanderkooy, "Quantization and Dither: A  |
 /// |            | Theoretical Survey", JAES 40(5), 1992); xorshift (Marsaglia, "Xorshift RNGs",  |
 /// |            | J. Stat. Softw. 8(14), 2003)                                                   |
@@ -32,32 +33,39 @@
 /// @req{CAT-DITHER-001} The noise is triangular over (-1, 1) LSB at `Bits`: every value within
 /// it, its mean 0 and its variance 1/6 LSB^2 over 2^20 samples, and its histogram the
 /// triangle's within the statistical tolerance the test states.
+///
 /// @req{CAT-DITHER-002} Quantized after it, the output's mean follows the input below one LSB
 /// (0.3 LSB in gives 0.3 LSB out on average, where without dither it gives 0), and the total
 /// error's variance is 1/4 LSB^2 whatever the input.
+///
 /// @req{CAT-DITHER-003} The noise is a function of the seed alone: one seed gives one sequence
 /// after every reset, in any chunking; channels run their own generators, uncorrelated.
+///
 /// @req{CAT-DITHER-004} In a fixed format the noise is whole raw units within
 /// (-2^(F - Bits + 1), 2^(F - Bits + 1)) and the sum saturates at the format's limits.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DITHER_H
 #define CATENAE_DITHER_H
 
 #include "catenae/detail/shift.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// The formats dither's battery pins (D29).
     template <typename S>
     inline constexpr bool k_dithers = std::is_same<S, float>::value || std::is_same<S, double>::value
                                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value;
+
 } // namespace detail
 
-/// @brief TPDF noise of one LSB at `Bits` bits added to every sample of a `port<S, Ch>`.
+
+/// TPDF noise of one LSB at `Bits` bits added to every sample of a `port<S, Ch>`.
 template <typename S, std::size_t Ch, int Bits>
 class dither : public one_to_one_immediate {
     using traits     = format_traits<S>;
@@ -75,14 +83,17 @@ class dither : public one_to_one_immediate {
     struct state {
         std::array<std::uint32_t, Ch> generator; ///< xorshift32's word, never 0 once reset
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// A dither whose noise starts from `seed`.
     explicit constexpr dither(std::uint32_t seed = k_default_seed) noexcept
-        : m_seed(seed) {}
+    : m_seed(seed) {}
 
     /// The configured seed.
-    constexpr std::uint32_t seed() const noexcept { return m_seed; }
+    constexpr std::uint32_t seed() const noexcept {
+        return m_seed;
+    }
 
     /// Each channel's generator at its start.
     void reset(state& st) const noexcept {
@@ -107,6 +118,7 @@ class dither : public one_to_one_immediate {
     /// The seed a dither has unless it is given one: its own, so that a default dither and
     /// a default `noise` or `pink_noise` do not draw one sequence (CAT-NOISE-004).
     static constexpr std::uint32_t k_default_seed = 0x2545F491u;
+
     /// The spacing of the channels' starting words: 2^32 over the golden ratio.
     static constexpr std::uint32_t k_spread = 0x9E3779B9u;
 
@@ -126,7 +138,7 @@ class dither : public one_to_one_immediate {
             const std::int64_t a     = next(generator) >> (32 - width);
             const std::int64_t b     = next(generator) >> (32 - width);
             const std::int64_t sum   = std::int64_t{x} + (a - b);
-            return detail::clamp_sat<value_type>(sum);
+            return clamp_sat<value_type>(sum);
         }
         else {
             // Two uniforms of 2^24 steps of an LSB; an LSB is 2^-(Bits - 1), so a step is
@@ -142,8 +154,10 @@ class dither : public one_to_one_immediate {
     std::uint32_t m_seed;
 };
 
+
 template <typename S, std::size_t Ch, int Bits>
 struct is_stage<dither<S, Ch, Bits>> : std::bool_constant<detail::k_dithers<S>> {};
+
 
 CATENAE_END_NAMESPACE
 

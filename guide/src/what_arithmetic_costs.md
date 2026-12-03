@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # What arithmetic costs
 
@@ -19,7 +19,7 @@ keep them so and still add the products up in a `double`, to be safe: a long sum
 carried from did exactly that.
 
 Fixed point, samples held as integers, looks like an optimisation from another decade.
-You would reach for it later, if a profile ever asked.
+You would reach for it later, if a profiler ever asked.
 
 On a desktop all of this is right. The host's column in the table below says so: the
 `double` filter costs about three times the `float` one, and nobody would notice.
@@ -68,9 +68,9 @@ Read the natural filter against the table.
   `float` image for software-`double` routines. Its first run refused catenae's own: one
   truncation in `convert` had linked 19 of them.
 - **Fixed point is not the fast choice here.** Q15 is 354 instructions an output on the
-  M33 and Q31 is 672, both dearer than `float`. The Q15 kernel is scalar so far: one
-  multiplication into a 64-bit sum per tap. The paired and vector kernels that make it
-  cheap arrive at a later milestone (C6).
+  M33 and Q31 is 672, both dearer than `float`. The Q15 kernel is scalar: one
+  multiplication into a 64-bit sum per tap. The library has no paired or vector kernel
+  for it.
 - **Fixed point is the only choice somewhere else.** The first row is a core with no
   floating-point unit at all. `float` is software there, and costs about 15 times Q15.
 
@@ -94,10 +94,11 @@ your back: a path changes format where it says `convert`, and nowhere else.
 {{#include ../../examples/arithmetic_costs.cpp:golden}}
 ```
 
-The `double` filter is the *golden model*. It is not the one you ship to an M33. It is
-what every other format is tested against, and the distance is a number the battery pins.
-A profile is then a measured departure from the truth, not a separate implementation that
-happens to sound alike.
+The `double` filter is the *golden model*. The stage's own `make()` makes it here: it
+takes the spec and returns the filter, or the designer's `status`. The golden model is
+not the one you ship to an M33. It is what every other format is tested against, and the
+distance is a number the battery pins. Another format's profile is then a measured
+departure from the truth, not a separate implementation that happens to sound alike.
 
 ### The float profile
 
@@ -122,7 +123,7 @@ running sum adds each small product to a large total, and rounds each time. cate
 four partial sums, every fourth tap in each, and combines them as (s0 + s1) + (s2 + s3).
 At 773 taps one running sum in `float` measured -131.4 dBFS from the exact answer, and
 the four sums -142.7; a `double` accumulator gives -156.3. The order is part of the
-numeric design. It was fixed before any floor was recorded, and it is one a vector unit
+`float` profile. It was fixed before any floor was recorded, and it is one a vector unit
 can keep.
 
 The battery pins the result: at 63 taps, on noise at -6 dBFS, the `float` filter measured
@@ -189,9 +190,9 @@ It runs on every CI leg, the Cortex-M ones included.
 ### What was given up
 
 The `float` filter is noisier than the one with a `double` accumulator, by 13.6 dB at
-773 taps, and its bits are not the same on every core. Fixed point is not yet faster than `float` where
-there is a floating-point unit. And a format is in every type along the path: changing it
-is an edit, not a flag.
+773 taps, and its bits are not the same on every core. In fixed point this filter is not
+faster than in `float` on any core measured here that has a floating-point unit. And a
+format is in every type along the path: changing it is an edit, not a flag.
 
 The cards are on the pages of [`fir.h`](api/fir_8h.html),
 [`sample_traits.h`](api/sample__traits_8h.html) and

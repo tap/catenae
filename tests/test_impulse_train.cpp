@@ -1,6 +1,8 @@
 /// @file test_impulse_train.cpp
 /// @brief impulse_train's contract (include/catenae/impulse_train.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <type_traits>
@@ -15,6 +17,7 @@ namespace {
 
     template <typename S>
     class impulse_train : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(impulse_train, formats, );
 

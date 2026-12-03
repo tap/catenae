@@ -2,7 +2,9 @@
 /// @brief The C ABI's section for notebooks/transform_domain.ipynb: the spectral gate's region of
 /// examples/spectral_gate.h, bare and in steady<>, and the STFT pair at 512 by three hops in float
 /// and double under any of the five named windows or Kaiser's.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -18,6 +20,7 @@
 namespace catenae_c_types {
 
     namespace transform {
+
         template <typename S, std::size_t Hop>
         using pair_t = decltype(catenae::stft<S, 512, Hop, 1>{catenae::window::hann}
                                 | catenae::istft<S, 512, Hop, 1>{catenae::window::hann});
@@ -54,7 +57,11 @@ namespace catenae_c_types {
             using type   = pair_t<S, Hop>;
             using design = catenae::window_design<S, 512>;
             using value  = typename design::value_type;
-            static type shipped() noexcept { return pair_over<S, Hop>(design(catenae::window::hann)); }
+
+            static type shipped() noexcept {
+                return pair_over<S, Hop>(design(catenae::window::hann));
+            }
+
             static catenae::expected<type, catenae::status> window(std::uint8_t shape) noexcept {
                 const auto w = named<S>(shape);
                 if (!w) {
@@ -62,9 +69,11 @@ namespace catenae_c_types {
                 }
                 return pair_over<S, Hop>(*w);
             }
+
             static constexpr catenae_c_design_layout kaiser_layout() noexcept {
                 return {sizeof(value) * design::half_size, alignof(value), 0, 1};
             }
+
             static catenae::expected<type, catenae::status> kaiser(void*  table, std::size_t, void*, std::size_t,
                                                                    double beta) noexcept {
                 const auto w = design::make(
@@ -76,26 +85,40 @@ namespace catenae_c_types {
                 return pair_over<S, Hop>(*w);
             }
         };
+
     } // namespace transform
 
     /// The region bare: 128 out for 128 in.
     struct gate {
         using type = example::gate_t;
-        static type shipped() noexcept { return example::gate; }
+
+        static type shipped() noexcept {
+            return example::gate;
+        }
     };
+
     /// The region in steady<>: n out for n in, 127 frames later.
     struct denoise {
         using type = example::denoise_t;
-        static type shipped() noexcept { return example::denoise; }
+
+        static type shipped() noexcept {
+            return example::denoise;
+        }
     };
 
     struct pair_256 : transform::pair_entry<float, 256> {};
+
     struct pair_128 : transform::pair_entry<float, 128> {};
+
     struct pair_64 : transform::pair_entry<float, 64> {};
+
     struct pair_256_f64 : transform::pair_entry<double, 256> {};
+
     struct pair_128_f64 : transform::pair_entry<double, 128> {};
+
     struct pair_64_f64 : transform::pair_entry<double, 64> {};
 
 } // namespace catenae_c_types
+
 
 CATENAE_C_DEFINE_SECTION(CATENAE_C_TRANSFORM_DOMAIN)

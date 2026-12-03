@@ -1,6 +1,8 @@
 /// @file test_convert.cpp
 /// @brief convert's numeric contract (include/catenae/convert.h), pinned value by value.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <cstring>
 #include <limits>

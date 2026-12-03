@@ -1,6 +1,8 @@
 /// @file writing_a_stage.cpp
 /// @brief A stage of one's own, in a chain beside the library's (guide: Writing a stage).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstdio>
 
@@ -11,15 +13,17 @@
 namespace {
 
     // ANCHOR: chain
-    // A stage of another namespace joins a chain through chain(): its | is catenae's.
-    constexpr auto edges = catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0};
+    // A stage of another namespace joins a chain as the library's do: the | is catenae's, found
+    // through gain. Two stages of another namespace need catenae::chain(first) | second.
+    constexpr auto edges = example::difference<2>{} | catenae::gain<float, 2>{0.5f, 0};
     using edges_t        = decltype(edges);
-    static_assert(edges_t::exact_latency.up == 1 && edges_t::exact_latency.down == 2, "the stage's half frame");
+    static_assert(edges_t::exact_latency == catenae::ratio{1, 2}, "the stage's half frame");
     // ANCHOR_END: chain
 
     CATENAE_CONSTINIT catenae::memory_of<edges_t> s_edges{};
 
 } // namespace
+
 
 int main() {
     edges.reset(s_edges.state);

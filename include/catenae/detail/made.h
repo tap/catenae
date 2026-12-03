@@ -1,12 +1,14 @@
 /// @file made.h
 /// @brief What a stage's `make()` returns: the stage of the design its designer made, or the
 /// designer's status.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A design that a designer makes can fail, so `design_type::make()` returns an `expected`, and a
 // caller who wants the stage would name the design's type, test the result and construct the
 // stage from it. A stage's own `make()` is those three steps: the designer's arguments in, the
 // stage or the status out (CAT-STAGE-017).
+
 #ifndef CATENAE_DETAIL_MADE_H
 #define CATENAE_DETAIL_MADE_H
 
@@ -14,6 +16,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -27,6 +30,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

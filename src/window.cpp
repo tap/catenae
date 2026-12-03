@@ -1,7 +1,8 @@
 /// @file window.cpp
 /// @brief The STFT's windows: the five named windows' constants at every power of two from 16
 /// to 8192, the same arithmetic into a caller's table, and Kaiser's (include/catenae/window.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The windows are Harris's ("On the use of windows for harmonic analysis with the discrete
 // Fourier transform", Proc. IEEE 66(1), 1978), periodic: the cosine sums of t = 2 pi n / N, each
@@ -15,6 +16,7 @@
 // (1974), its I0 the FIR designer's.
 // Each table is constant-initialized, one section per shape, length and format, so an image
 // keeps only the tables it names.
+
 #include "catenae/window.h"
 
 #include <array>
@@ -25,7 +27,7 @@
 
 #include "bessel_i0.h"
 #include "catenae/compiler.h"
-#include "catenae/detail/convert.h"
+#include "catenae/narrow.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
 #include "catenae/span.h"
@@ -33,7 +35,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     namespace {
@@ -77,7 +81,7 @@ namespace detail {
         template <int L>
         struct tabled_octants {
             static constexpr fft_trig::octant_values at(std::uint64_t k, int l) noexcept {
-                const std::size_t at = detail::narrow<std::size_t>(k); // within the table, on a 32-bit target too
+                const std::size_t at = narrow<std::size_t>(k); // within the table, on a 32-bit target too
                 return l == L ? octant_table<L>::k_values[at] : octant_table<L + 1>::k_values[at];
             }
         };
@@ -164,6 +168,7 @@ namespace detail {
         }
         return t;
     }
+
     template <window_shape Shape, std::size_t N>
     inline constexpr std::array<double, N / 2 + 1> k_window_values = make_window_values<Shape, N>();
 
@@ -178,28 +183,34 @@ namespace detail {
     }
 
     namespace {
+
         template <typename T>
         void fill_named(window_shape shape, std::size_t n, span<T> half) noexcept {
             for (std::size_t i = 0; i < half.size(); ++i) {
                 half[i] = window_sample<T>(window_value<direct_octants>(shape, i, n), i);
             }
         }
+
     } // namespace
 
     void fill_window(window_shape shape, std::size_t n, span<float> half) noexcept {
         fill_named(shape, n, half);
     }
+
     void fill_window(window_shape shape, std::size_t n, span<double> half) noexcept {
         fill_named(shape, n, half);
     }
+
     void fill_window(window_shape shape, std::size_t n, span<std::int16_t> half) noexcept {
         fill_named(shape, n, half);
     }
+
     void fill_window(window_shape shape, std::size_t n, span<std::int32_t> half) noexcept {
         fill_named(shape, n, half);
     }
 
     namespace {
+
         /// Kaiser's w[i] for 0 <= i <= n / 2: the argument 2i / n - 1 is exact for a power
         /// of two n.
         double kaiser_value(double beta, double i0_beta, std::size_t i, std::size_t n) noexcept {
@@ -207,9 +218,11 @@ namespace detail {
             const double arg = 1.0 - t * t;
             return bessel_i0(beta * std::sqrt(arg > 0.0 ? arg : 0.0)) / i0_beta;
         }
+
     } // namespace
 
     namespace {
+
         template <typename T>
         void fill_kaiser_of(double beta, std::size_t n, span<T> half) noexcept {
             const double i0_beta = bessel_i0(beta);
@@ -217,25 +230,32 @@ namespace detail {
                 half[i] = window_sample<T>(kaiser_value(beta, i0_beta, i, n), i);
             }
         }
+
     } // namespace
 
     void fill_kaiser(double beta, std::size_t n, span<float> half) noexcept {
         fill_kaiser_of(beta, n, half);
     }
+
     void fill_kaiser(double beta, std::size_t n, span<double> half) noexcept {
         fill_kaiser_of(beta, n, half);
     }
+
     void fill_kaiser(double beta, std::size_t n, span<std::int16_t> half) noexcept {
         fill_kaiser_of(beta, n, half);
     }
+
     void fill_kaiser(double beta, std::size_t n, span<std::int32_t> half) noexcept {
         fill_kaiser_of(beta, n, half);
     }
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
 
+
 CATENAE_BEGIN_FFT_NAMESPACE
+
 
 template <typename S, window_shape Shape, std::size_t N>
 CATENAE_CONSTINIT const std::array<storage_t<S>, N / 2 + 1> window_tables<S, Shape, N>::values =
@@ -267,5 +287,6 @@ CATENAE_WINDOW_LENGTHS(q31)
 #undef CATENAE_WINDOW_SHAPES
 
 CATENAE_END_FFT_NAMESPACE
+
 
 CATENAE_END_NAMESPACE

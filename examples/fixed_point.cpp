@@ -2,7 +2,9 @@
 /// @brief The codec path of examples/fixed_point.h in a callback; what q15 refuses; and each
 /// format's arithmetic in the path's 20 Hz high-pass against a double model of its own
 /// coefficients (guide: Fixed point).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "fixed_point.h"
 
 #include <array>
@@ -10,7 +12,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
@@ -32,6 +33,7 @@ namespace {
     void codec_callback(const std::array<std::byte, 64 * 8>& in, std::array<std::byte, 64 * 8>& out) noexcept {
         codec_path_q31.process(s_path, in, out);
     }
+
     // ANCHOR_END: callback
 
     constexpr std::size_t   k_callbacks = 375; // half a second at 48 kHz
@@ -99,8 +101,8 @@ namespace {
                     xd[k] = static_cast<double>(x[k]);
                 }
             }
-            static_cast<void>(stage.process(s_stage, x, y));
-            static_cast<void>(exact.process(s_exact, xd, yd));
+            stage.process(s_stage, x, y);
+            exact.process(s_exact, xd, yd);
             for (std::size_t k = 0; at >= frames / 4 && k < 64; ++k) {
                 double out = 0.0;
                 if constexpr (fixed) {
@@ -120,6 +122,7 @@ namespace {
     CATENAE_CONSTINIT std::array<std::byte, 64 * 8> s_out{};
 
 } // namespace
+
 
 int main() {
     example::flush_subnormals_on_this_thread(); // the float floor runs a float biquad (AOU-008)

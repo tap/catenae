@@ -1,12 +1,14 @@
 /// @file recursive_probe.cpp
 /// @brief The link-stage gate's probe image for the recursive family (D36, PLAN.md 7.3, 9.2):
 /// a biquad cascade from a table in ROM and a gain, as 9.2's strip has them.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. This image's design is a table
 // (examples/lowpass_table.h), so no designer is reachable: the audio path is the header
 // kernel alone. The designers' cost is the designers probe's (designers_probe.cpp).
+
 #include <array>
 #include <cstddef>
 #include <type_traits>
@@ -38,7 +40,9 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::memory_of<recursive_path_t> s_memory{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -50,6 +54,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

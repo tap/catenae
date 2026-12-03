@@ -2,7 +2,8 @@
 /// @brief The recursive cascades against SampleRateTap's (CAT-IIR-HALFBAND-005): down and up by
 /// 4, 8 and 16, both variants, run from rest over the fingerprints' 480 frames and then flushed;
 /// the checks every profile's battery makes (tests/test_iir_chain_reference_*.cpp).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // DspTap's chain flushes stage by stage: each stage its window of zeros in turn, run through the
 // stages after it. catenae's chain flushes by zeros at its input. The pins are checked against
@@ -14,6 +15,7 @@
 // A double flush runs to double's smallest normal: up by 16 at transparent writes 228,058 frames.
 // So every run here is a stream, a block at a time, hashed and compared as it goes, which keeps a
 // bare-metal leg's heap to a few blocks.
+
 #ifndef CATENAE_TESTS_TEST_IIR_CHAIN_REFERENCE_H
 #define CATENAE_TESTS_TEST_IIR_CHAIN_REFERENCE_H
 
@@ -38,6 +40,7 @@
 #include "test_rational_chain_reference.h"
 
 namespace catenae_test {
+
     namespace iir_chain_reference {
 
         namespace fp = catenae_test::iir_chain_fingerprints;
@@ -162,6 +165,7 @@ namespace catenae_test {
         /// A cascade's stages, as catenae's chain holds them, run by DspTap's rule.
         template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile, typename Index>
         struct stagewise_of;
+
         template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile, std::size_t... I>
         struct stagewise_of<S, Phase, Factor, Up, Profile, std::index_sequence<I...>> {
             using type = stagewise<
@@ -172,6 +176,7 @@ namespace catenae_test {
                     catenae::iir_down2<S, rr::channels, Profile, static_cast<std::uint32_t>((Factor / 2) >> I),
                                        Phase>>...>;
         };
+
         template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile>
         using by_stage =
             typename stagewise_of<S, Phase, Factor, Up, Profile,
@@ -182,7 +187,7 @@ namespace catenae_test {
         class padded {
           public:
             explicit padded(std::size_t want)
-                : m_want(want) {
+            : m_want(want) {
                 m_chain.reset(m_memory->state);
             }
 
@@ -362,6 +367,7 @@ namespace catenae_test {
         }
 
     } // namespace iir_chain_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_IIR_CHAIN_REFERENCE_H

@@ -33,35 +33,40 @@
 /// @req{CAT-MIX-001} From reset, output o of every frame is the sum over i ascending of
 /// m[o][i] x[i], in the format's own type: a stereo pair to mono at one half each, a mono
 /// input to two outputs, and a 3 x 2 matrix with every coefficient distinct.
+///
 /// @req{CAT-MIX-002} A matrix set between calls (`set_design()`) is reached over the ramp's R frames, every
 /// coefficient as `gain`'s level (CAT-GAIN-002): frame R applies the new matrix exactly, R = 0
 /// jumps, and the output is the same for any chunking, a ramp that spans calls included.
+///
 /// @req{CAT-MIX-003} A matrix whose configuration fits 512 bytes is held by value; a larger one
 /// is held by `table_view`, refused from a temporary, and the stage then holds a view.
+///
 /// @req{CAT-MIX-004} In q15 the coefficients are Q1.14, in q31 and Q4.27 Q1.30, and each output is
 /// `sample_traits`' dot product of its row and the frame, rounded once and saturated; the ramp is
 /// CAT-MIX-002's in integers, its step truncated toward zero.
+///
 /// @req{CAT-MIX-005} `design()` is the matrix and the ramp's length as configured, and a mix
 /// made from a design is the mix made from that matrix and length; a design of a matrix held
 /// by view holds a view too.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_MIX_H
 #define CATENAE_MIX_H
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/with.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// A mix's coefficient: the sample's own type when it floats, its FIR datapath's in
     /// fixed point (Q1.14 in an int16 for q15, Q1.30 in an int32 for q31 and Q4.27).
     template <typename S>
     using mix_coefficient_t = typename sample_traits<storage_t<S>>::coeff;
+
     /// A ramp's step: the coefficient's type, or 64 bits in fixed point.
     template <typename S>
     using mix_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
@@ -74,20 +79,24 @@ namespace detail {
             std::array<mix_coefficient_t<S>, Out * In> matrix;
             std::uint32_t                              ramp;
         };
+
         static constexpr bool k_value = sizeof(probe) <= max_configuration_bytes;
     };
+
 } // namespace detail
 
-/// @brief What a mix is configured with: its matrix and how long a change of matrix takes.
-///
+
+/// What a mix is configured with: its matrix and how long a change of matrix takes.
 /// An aggregate, `{matrix, ramp_frames}`, and what `mix<S, In, Out>::design()` returns
 /// and `set_design()` takes.
 template <typename S, std::size_t In, std::size_t Out>
 struct mix_design {
     using coefficient_type = detail::mix_coefficient_t<S>;           ///< one weight
     using matrix_type      = std::array<coefficient_type, Out * In>; ///< row o, then column i
+
     /// True when the matrix is held by value, false when by view (CAT-MIX-003).
     static constexpr bool holds_by_value = detail::mix_by_value<S, In, Out>::k_value;
+
     /// What a design holds: the matrix, or a view of the caller's.
     using matrix_holder = std::conditional_t<holds_by_value, matrix_type, table_view<coefficient_type, Out * In>>;
 
@@ -105,7 +114,8 @@ struct mix_design {
     }
 };
 
-/// @brief `Out` weighted sums of a `port<S, In>`'s channels, ramped when they change.
+
+/// `Out` weighted sums of a `port<S, In>`'s channels, ramped when they change.
 template <typename S, std::size_t In, std::size_t Out>
 class mix : public one_to_one_immediate {
     static_assert(In >= 1 && Out >= 1, "catenae: a mix has at least one input and one output");
@@ -116,8 +126,10 @@ class mix : public one_to_one_immediate {
     using design_type      = mix_design<S, In, Out>;                 ///< what it is configured with
     using coefficient_type = typename design_type::coefficient_type; ///< one weight
     using matrix_type      = typename design_type::matrix_type;      ///< row o, then column i
+
     /// True when the matrix is held by value, false when by view (CAT-MIX-003).
     static constexpr bool holds_by_value = design_type::holds_by_value;
+
     /// What the configuration holds: the matrix, or a view of the caller's.
     using matrix_holder = typename design_type::matrix_holder;
 
@@ -138,24 +150,37 @@ class mix : public one_to_one_immediate {
         steps_type    step;      ///< per frame, while a ramp runs
         std::uint32_t remaining; ///< frames of ramp left
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// A mix through `matrix`, which ramps over `ramp_frames` frames when it is changed.
     constexpr mix(matrix_holder matrix, std::uint32_t ramp_frames) noexcept
-        : m_design{matrix, ramp_frames} {}
+    : m_design{matrix, ramp_frames} {}
+
     /// A mix through a design's matrix, at its ramp.
     explicit constexpr mix(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
 
     /// The matrix and the ramp's length, as configured.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design: its matrix is ramped to from the next run(), over its ramp's length.
     /// Between calls only.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
+
     /// The configured matrix's coefficient for output `o` from input `i`.
-    constexpr coefficient_type at(std::size_t o, std::size_t i) const noexcept { return m_design.matrix[o * In + i]; }
+    constexpr coefficient_type at(std::size_t o, std::size_t i) const noexcept {
+        return m_design.matrix[o * In + i];
+    }
+
     /// The ramp's length in frames.
-    constexpr std::uint32_t ramp_frames() const noexcept { return m_design.ramp_frames; }
+    constexpr std::uint32_t ramp_frames() const noexcept {
+        return m_design.ramp_frames;
+    }
 
     /// At the configured matrix, with no ramp running.
     void reset(state& st) const noexcept {
@@ -216,8 +241,7 @@ class mix : public one_to_one_immediate {
     static constexpr coefficient_type ramp_level(coefficient_type goal, step_type step, std::uint32_t left) noexcept {
         if constexpr (k_is_fixed) {
             // Between the start and the goal, so inside the coefficient's type.
-            return detail::narrow<coefficient_type>(static_cast<std::int64_t>(goal)
-                                                    - step * static_cast<std::int64_t>(left));
+            return narrow<coefficient_type>(static_cast<std::int64_t>(goal) - step * static_cast<std::int64_t>(left));
         }
         else {
             return goal - step * static_cast<coefficient_type>(left);
@@ -252,14 +276,18 @@ class mix : public one_to_one_immediate {
     design_type m_design;
 };
 
+
 template <typename S, std::size_t In, std::size_t Out>
 struct is_stage<mix<S, In, Out>> : std::true_type {};
+
 /// A mix whose matrix is too large to hold by value views the caller's.
 template <typename S, std::size_t In, std::size_t Out>
 struct holds_view<mix<S, In, Out>> : std::bool_constant<!mix<S, In, Out>::holds_by_value> {};
+
 /// And so does its design.
 template <typename S, std::size_t In, std::size_t Out>
 struct holds_view<mix_design<S, In, Out>> : std::bool_constant<!mix_design<S, In, Out>::holds_by_value> {};
+
 
 CATENAE_END_NAMESPACE
 

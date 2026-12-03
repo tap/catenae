@@ -1,6 +1,8 @@
 /// @file test_steady.cpp
 /// @brief steady<>'s contract (include/catenae/steady.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -217,6 +219,7 @@ namespace {
     struct trails_unannounced : block_stage<1, 8> {
         static constexpr ratio max_shortfall{0, 1};
     };
+
     /// A 1:1 stage that says it never leads, and gains a frame on every call: the FIFO runs over.
     struct gains_a_frame : block_stage<1, 1> {
         std::size_t run(state& st, workspace& ws, catenae::span<const float> in,
@@ -225,17 +228,25 @@ namespace {
             out[made]              = made > 0 ? out[made - 1] : 0.0f;
             return made + 1;
         }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n + 1; }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n + 1;
+        }
     };
 
 } // namespace
 
+
 namespace catenae {
+
     template <>
     struct is_stage<trails_unannounced> : std::true_type {};
+
     template <>
     struct is_stage<gains_a_frame> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace {
 

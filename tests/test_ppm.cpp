@@ -1,7 +1,9 @@
 /// @file test_ppm.cpp
 /// @brief The peak programme meter's contract and its design's (include/catenae/ppm_meter.h,
 /// ppm_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -24,6 +26,7 @@ namespace {
 
     template <typename T>
     class ppm : public ::testing::Test {};
+
     using floating = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(ppm, floating, );
 
@@ -92,12 +95,14 @@ namespace {
         const double rate   = 48000.0;
         const auto   design = *catenae::ppm_design<sample>::make(catenae::ebu_ppm(rate));
         const double steady = largest_db(design, rate, 500.0, burst<sample>(rate, 500.0));
+
         // EBU Tech 3205-E Table 2, in dB below the steady reading, beside what this detector
         // reads: the first three within the table's tolerance, the last two below it (the card's
         // honest limit).
         struct row {
             double ms, table, tolerance, reads;
         };
+
         const std::array<row, 5> rows{{{100.0, 0.0, 0.5, -0.01},
                                        {10.0, -2.0, 0.5, -2.00},
                                        {5.0, -4.0, 0.75, -4.37},
@@ -259,6 +264,7 @@ namespace {
 
     template <typename T>
     class ppm_fixed : public ::testing::Test {};
+
     using fixed_formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(ppm_fixed, fixed_formats, );
 

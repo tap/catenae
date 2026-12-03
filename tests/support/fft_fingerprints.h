@@ -1,18 +1,21 @@
 /// @file fft_fingerprints.h
 /// @brief The FFT's output pins (tests/test_fft.cpp and test_fft_fixed.cpp, CAT-FFT-003).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // For each format and every power of two N = 4 to 2^20, FNV-1a-64 over the bits of every value
 // of a forward transform of a fixed input (N/2 + 1 bins), then of the inverse of that spectrum
 // (N/2 entries). One row for every compiler and target CI runs, at contraction off: the tables
 // are integer arithmetic and the statements IEEE operations in a fixed order. A pin that moves
 // is a numeric change to the engine; a host that needs a second row is a finding.
+
 #ifndef CATENAE_TESTS_SUPPORT_FFT_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_FFT_FINGERPRINTS_H
 
 #include <cstdint>
 
 namespace catenae_test {
+
     namespace fft_fingerprints {
 
         /// The xorshift32 seed of the fixed input.
@@ -48,6 +51,7 @@ namespace catenae_test {
         };
 
     } // namespace fft_fingerprints
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_SUPPORT_FFT_FINGERPRINTS_H

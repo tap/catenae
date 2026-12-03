@@ -1,6 +1,8 @@
 /// @file test_sanitize.cpp
 /// @brief sanitize's contract (include/catenae/sanitize.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -19,6 +21,7 @@ namespace {
         std::memcpy(&value, &bits, sizeof value);
         return value;
     }
+
     template <typename B, typename T>
     B bits_of(T value) {
         B bits;

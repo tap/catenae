@@ -1,13 +1,15 @@
 /// @file bridge_probe.cpp
 /// @brief bridge's memory, start-up and stack: 44.1 kHz to 48 kHz and back, stereo, in float, as
 /// examples/between_44k1_and_48k.h writes them; bridge's image for the link-stage gate (D36).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice (bench/CMakeLists.txt; scripts/ceilings.py measures both): the size probe, whose
 // .rodata holds the two designs' tables and whose .bss the states and workspaces, and the stack
 // probe, the painted high-water of reset (both) and of one superblock each way: 147 frames up
 // into 160, 160 down into 147. The tables are generated constants, so the gate finds no software
 // double.
+
 #include <array>
 
 #include "between_44k1_and_48k.h"
@@ -34,9 +36,11 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_down(const block_48k& in, block_44k1& out) noexcept;
 
     namespace {
+
         // Each direction's state and workspace: plain storage, in .bss.
         CATENAE_CONSTINIT catenae::memory_of<to_48k_t> s_up{};
         CATENAE_CONSTINIT catenae::memory_of<to_44k1_t> s_down{};
+
     } // namespace
 
     // Once, before the first call.
@@ -56,6 +60,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     static catenae_probe::block_44k1 low{};

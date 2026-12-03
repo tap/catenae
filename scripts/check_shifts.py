@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """No raw shift of a signed value in the library (PLAN.md section 7.3).
 
     scripts/check_shifts.py -p BUILD [--root DIR]

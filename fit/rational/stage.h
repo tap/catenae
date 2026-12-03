@@ -18,7 +18,8 @@
 /// |            | upfirdn(h, x, up = L, down = M); rows tap-reversed and trimmed to their nonzero span |
 /// | Accumulator| float, in the carried tap order (D36; SampleRateTap's float accumulated in double) |
 ///
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Ported from SampleRateTap's rational/include/tap/sr/rational/stage.h at 4496888: the
 // schedule (schedule_entry with a 16-bit advance, make_schedule, and schedule_frames_needed
@@ -35,21 +36,11 @@
 // phases, each tap-reversed, normalized to unit sum when going down; every row trimmed to its
 // nonzero span; each tap rounded to float once. The rows are a constant of the stage's type,
 // in ROM, shared by every stage of that type.
+
 #ifndef CATENAE_FIT_RATIONAL_STAGE_H
 #define CATENAE_FIT_RATIONAL_STAGE_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <type_traits>
-
-#include "catenae/chain.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 #include "rational/design.h"
 #include "rational/ratio.h"
 
@@ -91,8 +82,10 @@ namespace catenae_fit::rational {
         struct geometry {
             static constexpr bool        k_is_decimator = R::up == 1;
             static constexpr std::size_t k_taps         = Design::taps;
+
             /// Rows: the M branches of a decimator, else the L phases.
             static constexpr std::size_t k_rows = k_is_decimator ? R::down : R::up;
+
             /// T: taps per row, ceil(N / M) decimating, ceil(N / L) otherwise.
             static constexpr std::size_t k_row_len = (k_taps + k_rows - 1) / k_rows;
         };
@@ -170,7 +163,7 @@ namespace catenae_fit::rational {
 
     } // namespace detail
 
-    /// @brief One Nyquist stage at ratio `Ratio` over `port<S, Ch>`, its filter `Design`.
+    /// One Nyquist stage at ratio `Ratio` over `port<S, Ch>`, its filter `Design`.
     template <typename S, std::size_t Ch, typename Ratio, typename Design>
     class stage {
         static_assert(std::is_same<S, float>::value, "catenae_fit::rational: the CF skeleton is float only");
@@ -206,15 +199,19 @@ namespace catenae_fit::rational {
 
         static constexpr catenae::ratio rate_ratio  = Ratio::value; ///< L/M
         static constexpr std::size_t    input_group = k_down;       ///< M frames write exactly L
+
         /// Never behind: a group's output is written when its first frame arrives (PLAN.md 12).
         static constexpr catenae::ratio max_shortfall{0, 1};
+
         /// Up to (M - 1) / M ahead: one frame in from rest writes one out.
         static constexpr catenae::ratio max_lead{static_cast<std::uint32_t>(k_down - 1),
                                                  static_cast<std::uint32_t>(k_down)};
+
         /// An interpolator writes L per frame; any other stage single frames.
         static constexpr std::size_t output_quantum    = k_down == 1 ? k_up : 1;
         static constexpr bool        is_in_place       = false;
         static constexpr bool        has_exact_latency = true;
+
         /// (N - 1) / 2 samples at the composite rate L f_in: (N - 1) / (2 M) output frames.
         static constexpr catenae::ratio exact_latency =
             catenae::reduce(catenae::ratio{(k_taps - 1) / 2, static_cast<std::uint32_t>(k_down)});
@@ -228,6 +225,7 @@ namespace catenae_fit::rational {
             std::uint32_t                           pending; ///< inputs before the next output
             std::uint32_t                           dphase;  ///< inputs since the last output (decimator)
         };
+
         using workspace = catenae::no_workspace; ///< nothing
 
         /// Each line holds a row of silence, the schedule at its start, the pre-advance pending:
@@ -291,6 +289,7 @@ namespace catenae_fit::rational {
                 return (k_up * (base + a + 1) - 1) / k_down - st.pos + 1;
             }
         }
+
         /// The smallest n with outputs_for(n) >= k.
         static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
             if (k == 0) {
@@ -305,18 +304,23 @@ namespace catenae_fit::rational {
                 return st.pending + (p + k - 1) * k_down / k_up - p * k_down / k_up;
             }
         }
+
         /// ceil(n L / M): from any state run reaches, n frames write no more.
         static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
             return (n * k_up + k_down - 1) / k_down;
         }
+
         /// From rest the first frame of a group writes its output: ceil(n L / M), the most from
         /// any state (CF finding F10, made: fed_by sizes its pull from it).
-        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return max_outputs_for(n); }
+        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+            return max_outputs_for(n);
+        }
 
         /// The exact latency as a float, deviation 0.
         catenae::stage_latency latency() const noexcept {
             return {static_cast<float>(exact_latency.up) / static_cast<float>(exact_latency.down), 0.0f};
         }
+
         /// SampleRateTap's window_frames: the longest history any row reads.
         ///
         /// CF finding 4: the contract asks for the zero frames "after which" the output is silence
@@ -325,18 +329,32 @@ namespace catenae_fit::rational {
         /// the least. SampleRateTap's is kept so that a one-stage chain's flush writes what its
         /// flush() writes; a chain of them does not (the composed tail is fed at the input,
         /// where DspTap's chain feeds each stage its window at its own input).
-        std::size_t tail_frames() const noexcept { return k_is_decimator ? k_taps - 1u : k_row_len; }
+        std::size_t tail_frames() const noexcept {
+            return k_is_decimator ? k_taps - 1u : k_row_len;
+        }
+
         /// The same: an FIR's output is exactly silence after its tail.
-        std::size_t practical_tail_frames() const noexcept { return tail_frames(); }
+        std::size_t practical_tail_frames() const noexcept {
+            return tail_frames();
+        }
+
         /// None.
-        float flush_residue() const noexcept { return 0.0f; }
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
 
         /// The table's row r at tap t in storage order (t = 0 the oldest sample's), for tests.
         static constexpr float coefficient(std::size_t r, std::size_t t) noexcept {
             return rows::k_value.rows[r * k_row_len + t];
         }
-        static constexpr std::size_t row_length() noexcept { return k_row_len; } ///< T
-        static constexpr std::size_t taps() noexcept { return k_taps; }          ///< N
+
+        static constexpr std::size_t row_length() noexcept {
+            return k_row_len;
+        } ///< T
+
+        static constexpr std::size_t taps() noexcept {
+            return k_taps;
+        } ///< N
 
       private:
         /// The loops' view of the state for one call: SampleRateTap's cursor, the stream state
@@ -349,8 +367,11 @@ namespace catenae_fit::rational {
             std::uint32_t                      dphase;
         };
 
-        static cursor open(state& st) noexcept { return cursor{st.hist.data(), st.end, st.pos, st.pending, st.dphase}; }
-        static void   close(const cursor& b, state& st) noexcept {
+        static cursor open(state& st) noexcept {
+            return cursor{st.hist.data(), st.end, st.pos, st.pending, st.dphase};
+        }
+
+        static void close(const cursor& b, state& st) noexcept {
             st.end     = b.end;
             st.pos     = b.pos;
             st.pending = b.pending;
@@ -425,9 +446,12 @@ namespace catenae_fit::rational {
 
 } // namespace catenae_fit::rational
 
+
 namespace catenae {
+
     template <typename S, std::size_t Ch, typename Ratio, typename Design>
     struct is_stage<catenae_fit::rational::stage<S, Ch, Ratio, Design>> : std::true_type {};
+
 } // namespace catenae
 
 #endif // CATENAE_FIT_RATIONAL_STAGE_H

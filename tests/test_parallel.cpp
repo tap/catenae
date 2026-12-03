@@ -1,6 +1,8 @@
 /// @file test_parallel.cpp
 /// @brief parallel<>'s contract (include/catenae/parallel.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -34,8 +36,11 @@ namespace parallel_fixture {
         static constexpr bool           has_exact_latency = true;
         static constexpr catenae::ratio exact_latency{0, 1};
         static constexpr bool           rests_at_zero = true;
+
         struct state {};
+
         using workspace = catenae::no_workspace;
+
         std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
             const std::size_t frames = in.size() / 2;
             for (std::size_t f = 0; f < frames; ++f) {
@@ -43,21 +48,46 @@ namespace parallel_fixture {
             }
             return frames;
         }
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 0; }
-        std::size_t                  practical_tail_frames() const noexcept { return 0; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
 
 } // namespace parallel_fixture
 
+
 namespace catenae {
+
     template <>
     struct is_stage<parallel_fixture::sum_to_mono> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace {
 

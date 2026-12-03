@@ -1,7 +1,9 @@
 /// @file test_bridge_chain_reference_super_economy.cpp
 /// @brief The coverage matrix's chains through bridge at super_economy against SampleRateTap's
 /// (tests/test_bridge_chain_reference.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <gtest/gtest.h>
 
 #include "catenae/profile.h"

@@ -39,13 +39,18 @@
 /// @req{CAT-PPM-DESIGN-001} `make()`'s attack makes the integration's 5 kHz burst read 2 dB below
 /// the steady reading, within 0.01 dB at 44.1, 48 and 96 kHz, and its release falls `return_db`
 /// in `return_ms`, within rounding to S; `ebu_ppm` is 10 ms and 24 dB in 2.8 s.
+///
 /// @req{CAT-PPM-DESIGN-002} `make()` rejects what its card names with the status it names.
+///
 /// @req{CAT-PPM-DESIGN-003} `from_table` accepts a design's own numbers bit for bit and refuses
 /// one out of range: in a constant it does not compile, at run time `check::table_rejected`.
+///
 /// @req{CAT-PPM-DESIGN-004} In fixed point `make()` rounds the double attack and release to Q0.31,
 /// 1 held at the largest value, `from_table` refuses a number of 0, and the examples' q31 table is
 /// `make()`'s.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PPM_DESIGN_H
 #define CATENAE_PPM_DESIGN_H
 
@@ -53,13 +58,13 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 /// What a peak programme meter is designed from.
 struct ppm_spec {
@@ -89,10 +94,12 @@ struct ppm_spec {
     }
 };
 
+
 /// The EBU's Type IIb meter (EBU Tech 3205-E, 3.3 and 3.10) at `sample_rate_hz`.
 constexpr ppm_spec ebu_ppm(double sample_rate_hz) noexcept {
     return {sample_rate_hz, 10.0, 24.0, 2800.0};
 }
+
 
 /// A peak programme meter's numbers.
 template <typename T>
@@ -101,7 +108,9 @@ struct ppm_numbers {
     T release; ///< y's factor per frame otherwise
 };
 
+
 namespace detail {
+
     /// What a meter's design holds its numbers in: the sample's own type when it floats,
     /// Q0.31 in an int32 for a fixed-point format.
     template <typename S>
@@ -134,9 +143,11 @@ namespace detail {
             return static_cast<T>(c);
         }
     }
+
 } // namespace detail
 
-/// @brief A peak programme meter's design in S.
+
+/// A peak programme meter's design in S.
 template <typename S>
 class ppm_design {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
@@ -169,14 +180,17 @@ class ppm_design {
     }
 
     /// The numbers its meter runs.
-    constexpr const numbers_type& numbers() const noexcept { return m_numbers; }
+    constexpr const numbers_type& numbers() const noexcept {
+        return m_numbers;
+    }
 
   private:
     constexpr explicit ppm_design(const numbers_type& numbers) noexcept
-        : m_numbers(numbers) {}
+    : m_numbers(numbers) {}
 
     numbers_type m_numbers;
 };
+
 
 CATENAE_END_NAMESPACE
 

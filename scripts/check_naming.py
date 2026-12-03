@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """D30's prefix rule, which clang-tidy cannot check because it cannot see a constant's access.
 
     scripts/check_naming.py -p BUILD [--root DIR]

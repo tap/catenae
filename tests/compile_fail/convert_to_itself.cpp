@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // convert from a format to the same format.
 // Verifies CAT-CONVERT-006.
 // Expect: catenae: convert is between two different formats
+
 #include "catenae/convert.h"
 
 #ifdef CATENAE_CF_CONTROL

@@ -1,6 +1,8 @@
 /// @file run_time_graph_main.cpp
 /// @brief The strawman run: the same strip as strip.h, joined at run time.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstdio>
 

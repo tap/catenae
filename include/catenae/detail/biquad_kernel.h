@@ -23,10 +23,13 @@
 /// `biquad_cascade_frame` frame after frame: the output and the state it leaves are bit for
 /// bit the same for any split of the frames into calls, any channel count and either format,
 /// at contraction off.
+///
 /// @req{CAT-BIQUAD-KERNEL-002} The cascade is the direct evaluation of its sections' transfer
 /// functions: each section's impulse response is its difference equation's, and a cascade's
 /// output is its sections' applied one after another, within the format's rounding.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_BIQUAD_KERNEL_H
 #define CATENAE_DETAIL_BIQUAD_KERNEL_H
 
@@ -38,6 +41,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -142,6 +146,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

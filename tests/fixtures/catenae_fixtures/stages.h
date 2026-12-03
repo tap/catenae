@@ -1,6 +1,7 @@
 /// @file stages.h
 /// @brief The battery's fixture stages: a block stage, a toy 1:2 and a toy 2:1 in both conventions.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // C1's named test fixtures (PLAN.md section 10), brought forward to C0b so the generic harness
 // (catenae_test/harness.h) proves itself on stages with real input groups, leads and trails.
@@ -16,6 +17,7 @@
 //                         max_shortfall 1/2, no lead.
 //   table_gain<Ch>        1:1, channel c times level c of a table it holds by view: the
 //                         smallest stage that says it holds one (holds_view).
+
 #ifndef CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_STAGES_H
 #define CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_STAGES_H
 
@@ -52,6 +54,7 @@ namespace catenae_fixtures {
             std::array<float, Hop * Ch> held;
             std::uint32_t               count; // frames held, below Hop
         };
+
         using workspace = catenae::no_workspace;
 
         std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
@@ -74,15 +77,34 @@ namespace catenae_fixtures {
         static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept {
             return (st.count + n) / Hop * Hop;
         }
+
         static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
             return k == 0 ? 0 : (k + Hop - 1) / Hop * Hop - st.count;
         }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return (Hop - 1 + n) / Hop * Hop; }
-        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return n / Hop * Hop; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return Hop - 1; }
-        std::size_t                  practical_tail_frames() const noexcept { return Hop - 1; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return (Hop - 1 + n) / Hop * Hop;
+        }
+
+        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+            return n / Hop * Hop;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return Hop - 1;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return Hop - 1;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
 
     /// 1:2, each frame written twice (a zero-order hold).
@@ -102,6 +124,7 @@ namespace catenae_fixtures {
         static constexpr bool           rests_at_zero = true;
 
         struct state {};
+
         using workspace = catenae::no_workspace;
 
         std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
@@ -115,13 +138,33 @@ namespace catenae_fixtures {
             return 2 * frames;
         }
 
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return 2 * n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return (k + 1) / 2; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return 2 * n; }
-        catenae::stage_latency       latency() const noexcept { return {0.5f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 0; }
-        std::size_t                  practical_tail_frames() const noexcept { return 0; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return 2 * n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return (k + 1) / 2;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return 2 * n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.5f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
 
     /// 2:1, keeping one frame of each pair. `WritesOnFirst`: the output is the pair's first frame,
@@ -144,6 +187,7 @@ namespace catenae_fixtures {
         struct state {
             std::uint32_t phase; // 0: the next frame is a pair's first
         };
+
         using workspace = catenae::no_workspace;
 
         std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
@@ -165,18 +209,35 @@ namespace catenae_fixtures {
             const bool next_writes = (st.phase == 0) == WritesOnFirst;
             return next_writes ? (n + 1) / 2 : n / 2;
         }
+
         static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
             const bool next_writes = (st.phase == 0) == WritesOnFirst;
             return k == 0 ? 0 : (next_writes ? 2 * k - 1 : 2 * k);
         }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return (n + 1) / 2; }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return (n + 1) / 2;
+        }
+
         static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
             return WritesOnFirst ? (n + 1) / 2 : n / 2;
         }
-        catenae::stage_latency latency() const noexcept { return {WritesOnFirst ? 0.0f : 0.5f, 0.0f}; }
-        std::size_t            tail_frames() const noexcept { return 0; }
-        std::size_t            practical_tail_frames() const noexcept { return 0; }
-        float                  flush_residue() const noexcept { return 0.0f; }
+
+        catenae::stage_latency latency() const noexcept {
+            return {WritesOnFirst ? 0.0f : 0.5f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
 
     template <std::size_t Ch>
@@ -201,11 +262,12 @@ namespace catenae_fixtures {
         static constexpr bool           rests_at_zero = true;
 
         struct state {};
+
         using workspace = catenae::no_workspace;
 
         /// Over the caller's levels, which outlive the stage: a temporary does not convert.
         explicit constexpr table_gain(catenae::table_view<float, Ch> levels) noexcept
-            : m_levels(levels) {}
+        : m_levels(levels) {}
 
         std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
             for (std::size_t i = 0; i < in.size(); ++i) {
@@ -214,13 +276,33 @@ namespace catenae_fixtures {
             return in.size() / Ch;
         }
 
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 0; }
-        std::size_t                  practical_tail_frames() const noexcept { return 0; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
 
       private:
         catenae::table_view<float, Ch> m_levels;
@@ -228,17 +310,24 @@ namespace catenae_fixtures {
 
 } // namespace catenae_fixtures
 
+
 namespace catenae {
+
     template <std::size_t Ch, std::size_t Hop>
     struct is_stage<catenae_fixtures::block_stage<Ch, Hop>> : std::true_type {};
+
     template <std::size_t Ch>
     struct is_stage<catenae_fixtures::up2_toy<Ch>> : std::true_type {};
+
     template <std::size_t Ch, bool WritesOnFirst>
     struct is_stage<catenae_fixtures::down2_toy<Ch, WritesOnFirst>> : std::true_type {};
+
     template <std::size_t Ch>
     struct is_stage<catenae_fixtures::table_gain<Ch>> : std::true_type {};
+
     template <std::size_t Ch>
     struct holds_view<catenae_fixtures::table_gain<Ch>> : std::true_type {};
+
 } // namespace catenae
 
 #endif // CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_STAGES_H

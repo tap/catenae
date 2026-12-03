@@ -1,11 +1,13 @@
 /// @file q31_traits.cpp
 /// @brief Each stage's contract instantiated for q31 (D47): compiled on every leg, run on none.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // From C1 every stage is a template on its sample format, and CI instantiates its contract,
 // not its arithmetic, for q31: stage_traits reads every member and asserts it. Since C6 every
 // stage here also runs in q31, and its battery pins that arithmetic.
 // Verifies CAT-STAGE-001.
+
 #include <cstdint>
 #include <type_traits>
 
@@ -49,7 +51,9 @@
 namespace {
 
     struct negate {
-        constexpr std::int32_t operator()(std::int32_t x) const noexcept { return x == INT32_MIN ? INT32_MAX : -x; }
+        constexpr std::int32_t operator()(std::int32_t x) const noexcept {
+            return x == INT32_MIN ? INT32_MAX : -x;
+        }
     };
 
     static_assert(negate{}(5) == -5, "the map's function, over Q31 storage");

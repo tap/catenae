@@ -1,7 +1,9 @@
 /// @file test_loudness.cpp
 /// @brief The loudness meter's contract and its K-weighting's (include/catenae/loudness_meter.h,
 /// loudness_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <complex>
@@ -28,6 +30,7 @@ namespace {
 
     template <typename T>
     class loudness : public ::testing::Test {};
+
     using floating = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(loudness, floating, );
 
@@ -62,6 +65,7 @@ namespace {
                 EXPECT_EQ(at48->table()[s][j], static_cast<sample>(k_tables[s][j])) << s << ", " << j;
             }
         }
+
         // Each section's f0, read back from its coefficients at any rate, is the shelf's 1681.974
         // Hz and the high-pass's 38.13547 Hz: the transform pre-warped at f0.
         struct row_at {
@@ -69,6 +73,7 @@ namespace {
             double in_double; // the card's
             double in_float;
         };
+
         for (const row_at r :
              {row_at{8000.0, 0.287, 0.287}, row_at{16000.0, 0.066, 0.066}, row_at{22050.0, 0.031, 0.031},
               row_at{32000.0, 0.0104, 0.0104}, row_at{44100.0, 0.0016, 0.0049}, row_at{96000.0, 0.0063, 0.028},
@@ -571,6 +576,7 @@ namespace {
 
     template <typename T>
     class loudness_fixed : public ::testing::Test {};
+
     using fixed_formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(loudness_fixed, fixed_formats, );
 

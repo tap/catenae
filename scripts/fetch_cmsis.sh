@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Fetches the CMSIS-DSP release the CMSIS-DSP legs build against, and the CMSIS-Core it needs, each
 # at a pinned commit (PLAN.md section 7.2: "CI fetches one pinned release"). catenae vendors

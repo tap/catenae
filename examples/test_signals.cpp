@@ -2,13 +2,14 @@
 /// @brief Generators in a chain: pink noise at a set level and crest factor at the head of one,
 /// a pilot tone added under a programme, a click that reads a latency, and a tone onto a
 /// 16-bit path (guide: Test signals).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/catenae.h"
 
@@ -18,19 +19,20 @@ namespace {
     // A stereo noise source: pink noise at the head of a chain, then a level that ramps. The
     // emit's input is only its clock, and every stage is in place, so the chain runs over the
     // buffer it fills.
+    struct noise; // what the chain finds the generator's stage by
     CATENAE_CONSTINIT auto s_source =
-        catenae::emit{catenae::pink_noise<float, 2>{}} | catenae::gain<float, 2>{1.0f, 96};
+        catenae::name<noise>(catenae::emit{catenae::pink_noise<float, 2>{}}) | catenae::gain<float, 2>{1.0f, 96};
     using source_t = decltype(s_source);
     CATENAE_CONSTINIT catenae::memory_of<source_t> s_source_memory{};
 
-    // Off the audio path, once: the level and the crest factor are a design, which can fail.
+    // Off the audio path, once: the level and the crest factor are a spec, whose design can fail.
     bool design_the_source(double rms, double crest_db) noexcept {
         const auto spec = catenae::pink_noise_spec{}.with_rms(rms).with_crest_db(crest_db);
         const auto made = catenae::pink_noise_design<float>::make(spec);
         if (!made) {
             return false;
         }
-        s_source.stage<0>().generator().set_design(*made);
+        s_source.stage<noise>().generator().set_design(*made);
         s_source.reset(s_source_memory.state);
         return true;
     }
@@ -38,6 +40,7 @@ namespace {
     void noise_callback(std::array<float, 64 * 2>& out) noexcept {
         s_source.process(s_source_memory, out, out);
     }
+
     // ANCHOR_END: source
 
     // ANCHOR: pilot
@@ -53,7 +56,7 @@ namespace {
     // A click through a chain reads its latency: one impulse, then the chain under test.
     constexpr auto clicked = catenae::emit{catenae::impulse_train<float, 2>{}} | catenae::delay<float, 2, 32>{};
     using clicked_t        = decltype(clicked);
-    static_assert(clicked_t::exact_latency.up == 32, "what the click should find");
+    static_assert(clicked_t::exact_latency == catenae::ratio{32, 1}, "what the click should find");
     CATENAE_CONSTINIT catenae::memory_of<clicked_t> s_click_memory{};
     // ANCHOR_END: click
 
@@ -69,6 +72,7 @@ namespace {
         static constexpr std::array<float, 64> clock{};
         to_sixteen.process(s_sixteen_memory, clock, out);
     }
+
     // ANCHOR_END: sixteen
 
     /// The RMS and the largest magnitude of the left channel over `blocks` callbacks.
@@ -89,6 +93,7 @@ namespace {
 
 } // namespace
 
+
 int main() {
     bool ok = true;
 
@@ -103,7 +108,7 @@ int main() {
                 peak, crest_db);
     ok = ok && std::fabs(level_db + 20.0) < 0.5 && std::fabs(crest_db - 6.0) < 0.5;
     // The largest sample is the design's peak: the clip is reached, and nothing passes it.
-    const auto clip = static_cast<double>(s_source.stage<0>().generator().peak());
+    const auto clip = static_cast<double>(s_source.stage<noise>().generator().peak());
     ok              = ok && !(peak < clip) && !(peak > clip);
 
     // A crest factor outside 3 to 12 dB is refused, and nothing changes.

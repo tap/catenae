@@ -1,6 +1,8 @@
 /// @file test_expected.cpp
 /// @brief status and expected's contract (include/catenae/expected.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <type_traits>
 #include <utility>

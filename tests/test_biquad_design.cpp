@@ -1,6 +1,8 @@
 /// @file test_biquad_design.cpp
 /// @brief The recursive designs' contract (include/catenae/biquad_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <complex>
@@ -21,6 +23,7 @@ namespace {
 
     template <typename T>
     class biquad_design_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(biquad_design_formats, formats, );
 
@@ -404,6 +407,7 @@ namespace {
         std::size_t first;
         std::size_t after_last;
     };
+
     /// p a, both D x D.
     template <std::size_t D>
     std::vector<double> product(const std::vector<double>& p, const std::vector<double>& a) {

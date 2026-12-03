@@ -1,4 +1,4 @@
-/* Copyright 2026 Timothy Place and the catenae contributors
+/* Copyright 2026 Timothy Place
  * Carried from DspTap's platform/mps2_an505.ld (NOTICE.md): .rodata in its own output section. */
 /* Linker script for the Arm MPS2+ AN505 FPGA image (Cortex-M33) as modeled
  * by QEMU's mps2-an505 machine. The board boots secure with the initial

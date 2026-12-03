@@ -1,41 +1,42 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # The transform domain
 
 Some processing is easier on a signal's spectrum than on its samples. The signal is cut
-into overlapping windowed frames, each frame is transformed, its bins are changed, and
-the frames are transformed back and added. This page is about what that region
-does to a callback, and the numbers it should state.
+into overlapping *segments*. Each is multiplied by a *window* and transformed into one
+frame of a spectrum, whose *bins* are changed, and the frames are transformed back and
+added. This page is about what that region does to a callback, and the numbers it should
+state.
 
-The example is a mono spectral gate in `float`: frames of 512 samples every 128, under
-the periodic Hann window, 257 bins a frame. A bin whose power reaches a threshold
-passes, and one below it is turned down 20 dB. The gate is the noise gate applied bin by
-bin, as in Zölzer (ed.), "DAFX: Digital Audio Effects" (2nd ed., chapter 7). The
-synthesis is the least-squares rule of Griffin and Lim, "Signal estimation from modified
-short-time Fourier transform" (1984). The windows are those of Harris, "On the use of
-windows for harmonic analysis with the discrete Fourier transform" (1978). Nothing is
-taken from a product.
+The example is a mono spectral gate in `float`: segments of 512 frames, one every 128,
+under the periodic Hann window, 257 bins to a frame of the spectrum. A bin whose power
+reaches a threshold passes, and one below it is turned down 20 dB. The gate is the noise
+gate applied bin by bin, as in Zölzer (ed.), "DAFX: Digital Audio Effects" (2nd ed.,
+chapter 7). The synthesis is the least-squares rule of Griffin and Lim, "Signal
+estimation from modified short-time Fourier transform" (1984). The windows are those of
+Harris, "On the use of windows for harmonic analysis with the discrete Fourier
+transform" (1978). Nothing is taken from a product.
 
 ## What you would naturally write
 
 You would write a class. Its constructor makes the window with `std::cos`, asks a
 desktop FFT library for a plan, and sizes a handful of vectors. Its callback collects
-samples, and processes a frame whenever a hop is full.
+frames, and processes a segment whenever a *hop* is full.
 
 ```cpp
 std::vector<float> window, fifo, overlap;          // sized in the constructor
 std::vector<std::complex<float>> bins;
 if (++filled == hop) {                             // in the callback
-    plan.forward(frame, bins);
+    plan.forward(segment, bins);
     for (auto& b : bins) { if (std::norm(b) < threshold) b *= floor; }
-    plan.inverse(bins, frame);
-    for (int i = 0; i < n; ++i) { overlap[i] += frame[i] * window[i] / 1.5f; }
+    plan.inverse(bins, segment);
+    for (int i = 0; i < n; ++i) { overlap[i] += segment[i] * window[i] / 1.5f; }
 }
 ```
 
-The 1.5 is the sum of the squared Hann windows at a hop of a quarter frame. You worked
-it out once, for this window and this overlap. The gate decides each bin afresh every
-frame.
+The 1.5 is the sum of the squared Hann windows at a hop of a quarter of the segment. You
+worked it out once, for this window and this overlap. The gate decides each bin afresh in
+every frame of the spectrum.
 
 ## What it costs on the target
 
@@ -47,17 +48,17 @@ frame.
   and the next runs two transforms of 512 points. The frames it returns are as uneven
   as the work, unless the class also keeps a FIFO of its own, whose delay nobody wrote
   down. [Bursts and buffering](bursts_and_buffering.md) has the terms.
-- **A latency that is nowhere.** The region is late by its frame less its hop, plus
+- **A latency that is nowhere.** The region is late by its segment less its hop, plus
   whatever the FIFO adds. A dry path beside it must be as late, and the class does not
   say what that is.
 - **A constant for one window.** Change the window or the hop and the 1.5 is wrong. The
   output is then scaled, or it ripples at the hop's rate, and nothing fails.
-- **A gate that chatters.** A bin of noise near the threshold passes in one frame and
-  not in the next. That switching is audible.
+- **A gate that chatters.** A bin of noise near the threshold passes in one frame of the
+  spectrum and not in the next. That switching is audible.
 
 Nothing removes the burst's work. The harness runs the region at the end of this page,
 the one inside `steady`, over 1000 callbacks of 64 frames: a tone in noise, 64,000
-samples, 500 hops (`bench/icount/denoise_main.cpp`). `denoise_f32` is the whole run, and
+frames, 500 hops (`bench/icount/denoise_main.cpp`). `denoise_f32` is the whole run, and
 `callmax_denoise_f32` its worst single callback. The counts are instructions executed,
 and on Hexagon packets.
 
@@ -69,7 +70,7 @@ and on Hexagon packets.
 | `m55` | 27,938,592 | 53,117 |
 | `hexagon` | 20,153,120 | 39,322 |
 
-On the Cortex-M33 that is 461 instructions a sample, and 29,475 a callback on average:
+On the Cortex-M33 that is 461 instructions a frame, and 29,475 a callback on average:
 the total divided by 64,000 and by 1000. The worst callback is 55,814, about 1.9 times
 the average by the ratio of the two. It is the one that completes a hop. A transform of
 512 points is 17,151 instructions at worst on the M33 (`callmax_fft_f32_512`), so the two
@@ -92,8 +93,8 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 ### A spectrum is a port
 
-`stft<float, 512, 128, 1>` takes a port of samples and writes a `spectrum<float, 1, 257>`:
-one frame of 257 complex bins for every 128 samples. `istft` is the reverse. A stage
+`stft<float, 512, 128, 1>` reads an audio port and writes a `spectrum<float, 1, 257>`:
+one frame of 257 complex bins for every 128 frames in. `istft` is the reverse. A stage
 between them reads and writes spectra, and is otherwise ordinary. The gate is one,
 written outside the library as [Writing a stage](writing_a_stage.md) describes, on the
 base `one_to_one_immediate`: frame by frame, no latency, no tail.
@@ -102,6 +103,10 @@ base `one_to_one_immediate`: frame by frame, no latency, no tail.
 {{#include ../../examples/spectral_gate.h:card}}
 {{#include ../../examples/spectral_gate.h:stage}}
 ```
+
+The stage names `bin` for what its ports' spans hold, which `run()` reads and writes. It
+names its `design_type` and has `set_design()`, as every stage whose parameters change
+does; each bin's openness is kept across a new design.
 
 A spectrum joins only a spectrum. `stft | gain` stops the compiler with "a spectrum
 cannot feed a time-domain port" (`tests/compile_fail/stft_spectrum_into_gain.cpp`).
@@ -138,16 +143,16 @@ work. The worst callback in the table is this chain's.
 
 ### The synthesis fits any window
 
-`istft` multiplies each inverse frame by the window, adds the overlapping frames, and
+`istft` multiplies each inverse segment by the window, adds the overlapping segments, and
 divides each sample by the sum of the squared windows that cover it. That is Griffin
 and Lim's rule: the least-squares signal of a changed spectrum, and the input itself of
 an unchanged one. Its `reset` computes the divisors from whichever window it holds, one
-for each sample of a hop.
+for each frame of a hop.
 
 So every window reconstructs at every legal hop. For noise within [-1, 1], `stft | istft`
 returns its input within 4.2e-7 in `float` and 8.9e-16 in `double`, over every window at
 512 by hops of 256, 128 and 64 (`ctest --test-dir build -R stft`). A legal hop divides
-the frame and is at most half of it, so every sample is in two frames at least. Any
+the segment and is at most half of it, so every frame is in two segments at least. Any
 other does not compile (`stft_hop_not_dividing.cpp` and `stft_hop_above_half.cpp`, in
 `tests/compile_fail/`).
 
@@ -182,14 +187,16 @@ its image on the M4, the M4F and the M33: `link_gate.DenoiseImageHasNoSoftwareDo
 {{#include ../../examples/spectral_gate.h:design}}
 ```
 
+`gate_spec` is what a caller asks for, in dB and in frames of the spectrum, with a
+`with_<member>()` setter for each member, written by hand here. `hann_gate` is the
+designer: it turns the threshold into a power, set against the bin a full-scale sine
+reaches under this window. It is `constexpr`, so the region's design is a constant.
+
 Each bin has an openness between 0 and 1. It rises by the attack step in a frame where
 the bin reaches the threshold, and falls by the release step in a frame where it does
 not. The bin's gain follows it, from the floor to 1. The example's gate opens over 2
 frames and closes over 8, so a bin near the threshold drifts and does not switch. At rest
-the state is all zero, every bin closed, so the stage needs no `reset`.
-
-The threshold is a power, set against the bin a full-scale sine reaches under this
-window. The design is a constant.
+the state is all zero, every bin closed, so the stage needs no `reset` of its own.
 
 ### What it does
 
@@ -218,8 +225,8 @@ power is left, which is 16.7 dB down. The battery's comment in
 - **Latency.** 384 frames bare and 511 in `steady`: 8 and 10.6 ms at 48 kHz, by
   arithmetic.
 - **An even load.** The callback that completes a hop does the work of two.
-- **A geometry chosen at run time.** The frame, the hop and the channel count are in the
-  type.
+- **A geometry chosen at run time.** The segment's length, the hop and the channel count
+  are in the type.
 - **Resynthesis from Q15.** In fixed point `stft` takes `q15` and `q31`, but `istft`
   only `q31`. The gate stays `float`.
 

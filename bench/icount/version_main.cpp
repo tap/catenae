@@ -1,6 +1,7 @@
 /// @file version_main.cpp
 /// @brief The ratchet's first workload: catenae::version(), the first compiled unit.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -13,6 +14,7 @@
 //
 // Every result goes through an integer FNV-1a-64 fold, so the printed checksum is a bit-exact
 // fingerprint of what the calls returned, and the DONE line is the guest's completion marker.
+
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>
@@ -25,6 +27,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -42,6 +45,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::uint64_t hash = k_fnv_basis;
@@ -57,6 +61,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

@@ -1,8 +1,11 @@
 /// @file calls_transform.cpp
 /// @brief A link-test probe that calls one of the compiled core's transforms
 /// (tests/link/CMakeLists.txt).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+//
 // Verifies CAT-ABI-002.
+
 #include <array>
 #include <cstddef>
 
@@ -19,6 +22,7 @@ namespace {
     std::array<scratch_type, catenae::fft_scratch_size<float>(k_n)> s_scratch{};
 
 } // namespace
+
 
 int main() {
     k_plan.forward(s_frame, s_scratch);

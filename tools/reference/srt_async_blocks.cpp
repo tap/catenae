@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 //
 // SampleRateTap's asynchronous converter in the scenario of examples/two_clocks.cpp and
 // notebooks/two_clocks.ipynb: stereo float on the balanced profile, a target of 128 frames, a
@@ -11,6 +11,7 @@
 //   g++-13 -std=c++20 -O2 -ffp-contract=off -I SampleRateTap/async/include
 //          -I dsptap-4b30a02/include -I tests/support tools/reference/srt_async_blocks.cpp -o blocks
 //   ./blocks
+
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -31,6 +32,7 @@ namespace {
     constexpr double      k_seconds = 60.0;
 
 } // namespace
+
 
 int main() {
     as::config cfg;

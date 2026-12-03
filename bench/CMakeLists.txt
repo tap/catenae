@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The harness's binaries (CATENAE_BUILD_BENCH; bench/README.md has the policy):
 #

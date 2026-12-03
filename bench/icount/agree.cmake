@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Off the bare-metal legs: two workloads of one computation must print the same checksum, the
 # same output bit for bit (bench/CMakeLists.txt names the pairs).

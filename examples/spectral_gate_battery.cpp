@@ -1,7 +1,9 @@
 /// @file spectral_gate_battery.cpp
 /// @brief The battery of the gate in spectral_gate.h and of PLAN.md 9.5's region around it
 /// (guide: The transform domain), run with the library's own on every leg.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -43,12 +45,13 @@ namespace {
         EXPECT_NEAR(example::amplitude_of_db(-40), 0.01, 1e-18);
         EXPECT_NEAR(example::amplitude_of_db(-6), 0.501187233627272285, 1e-16);
         EXPECT_NEAR(example::amplitude_of_db(-63), 7.07945784384138e-4, 1e-18);
-        constexpr example::gate_design d = example::hann_gate(512, -40, -20, 2, 8);
-        EXPECT_NEAR(d.open_power, 1.6384f, 1e-6f); // (128 x 0.01)^2
+        constexpr auto                 spec = example::gate_spec{}.with_attack_frames(2).with_release_frames(8);
+        constexpr example::gate_design d    = example::hann_gate(512, spec); // -40 dB and -20 dB by default
+        EXPECT_NEAR(d.open_power, 1.6384f, 1e-6f);                           // (128 x 0.01)^2
         EXPECT_NEAR(d.floor, 0.1f, 1e-8f);
         EXPECT_EQ(d.attack_step, 0.5f);
         EXPECT_EQ(d.release_step, 0.125f);
-        EXPECT_EQ(example::hann_gate(512, -40, -20, 0, 0).attack_step, 1.0f); // at least one frame
+        EXPECT_EQ(example::hann_gate(512, spec.with_attack_frames(0)).attack_step, 1.0f); // at least one frame
     }
 
     /// One bin through the gate, frame by frame: its gain each frame.
@@ -59,8 +62,7 @@ namespace {
         std::array<float, Frames>               g{};
         for (std::size_t k = 0; k < Frames; ++k) {
             std::array<cfloat, 3> frame{cfloat{level, 0.0f}, cfloat{0.0f, level}, cfloat{0.0f, 0.0f}};
-            const std::size_t     made =
-                stage.run(st, ws, catenae::span<const cfloat>(frame), catenae::span<cfloat>(frame)); // in place
+            const std::size_t     made = stage.run(st, ws, frame, frame); // in place
             EXPECT_EQ(made, 1u);
             g[k] = frame[0].re / level;
             EXPECT_EQ(frame[1].im, frame[0].re); // the same power, the same gain
@@ -87,13 +89,24 @@ namespace {
         EXPECT_EQ(st.openness[2], 0.0f);
     }
 
+    // The card's Configured: a design set between calls applies from the next, and the openness
+    // is kept, so an open bin under a new floor is still open.
+    TEST(spectral_gate, ANewDesignKeepsTheOpenness) {
+        example::spectral_gate<3, 1>        stage{example::gate_design{1.0f, 0.25f, 1.0f, 0.125f}};
+        example::spectral_gate<3, 1>::state st{};
+        EXPECT_EQ(gains<1>(stage, st, 1.0f)[0], 1.0f); // open in one frame
+        stage.set_design(example::gate_design{1.0f, 0.5f, 1.0f, 0.125f});
+        EXPECT_EQ(stage.design().floor, 0.5f);
+        EXPECT_EQ(gains<1>(stage, st, 0.5f)[0], 0.9375f); // closing by an eighth, from 1, over the new floor
+    }
+
     // The card's Limits: a NaN bin comes out NaN and closes; its neighbours are untouched.
     TEST(spectral_gate, NanBinComesOutNanAndCloses) {
         constexpr example::spectral_gate<3, 1>  stage{example::gate_design{0.0f, 0.5f, 1.0f, 1.0f}};
         example::spectral_gate<3, 1>::state     st{};
         example::spectral_gate<3, 1>::workspace ws{};
         std::array<cfloat, 3> frame{cfloat{std::nanf(""), 0.0f}, cfloat{0.5f, 0.0f}, cfloat{0.0f, 0.0f}};
-        stage.run(st, ws, catenae::span<const cfloat>(frame), catenae::span<cfloat>(frame));
+        stage.run(st, ws, frame, frame);
         EXPECT_TRUE(std::isnan(frame[0].re));
         EXPECT_EQ(st.openness[0], 0.0f);
         EXPECT_EQ(frame[1].re, 0.5f); // open from the first frame: a threshold of 0 and one frame
@@ -118,8 +131,7 @@ namespace {
         std::size_t        at = 0;
         for (std::size_t call = 0; at < in.size(); ++call) {
             const std::size_t n    = std::min(sizes[call % sizes.size()], in.size() - at);
-            const std::size_t made = c.process(*m, catenae::span<const float>(in.data() + at, n),
-                                               catenae::span<float>(block.data(), block.size()));
+            const std::size_t made = c.process(*m, catenae::span<const float>(in.data() + at, n), block);
             out.insert(out.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(made));
             at += n;
         }

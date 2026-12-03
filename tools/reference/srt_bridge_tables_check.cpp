@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 //
 // Every value of the generated include/catenae/bridge_tables.h against SampleRateTap's own phase
 // table at 4496888, bit for bit: each direction at each profile, the stored half of its rows in
@@ -12,6 +12,7 @@
 //          -I dsptap-4b30a02/include -I build/generated/include -I include
 //          tools/reference/srt_bridge_tables_check.cpp -o check
 //   ./check     # prints each design's count of differing values, 0 for all eight, and exits 0
+
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -39,6 +40,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     using catenae::bridge_design;

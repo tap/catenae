@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // A main() so that measure.sh can link two whole images and compare them: one whose designs
 // are all tables, and one that can also design a filter at run time. Throwaway.
 #include <array>

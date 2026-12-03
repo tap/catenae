@@ -1,20 +1,22 @@
 /// @file loudness.h
 /// @brief A stereo programme's loudness and true peak, each a tap in one chain, at 48 kHz, as
 /// ITU-R BS.1770-4 and EBU Tech 3341 measure them (guide: Loudness and true peak).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The K-weighting is BS.1770-4's Tables 1 and 2 in float, with the numbers make(48000.0) stores
 // beside them (printed by it on the hosted Linux leg's build, GCC 13, glibc); the battery checks
 // the table against make() on every leg (test_loudness.cpp, ExampleTableIsTheStandards). Nothing
 // here runs a designer: an image of this chain links no software double.
+
 #ifndef CATENAE_EXAMPLES_LOUDNESS_H
 #define CATENAE_EXAMPLES_LOUDNESS_H
 
-#include <type_traits>
 
 #include "catenae/biquad_design.h"
 #include "catenae/chain.h"
 #include "catenae/loudness_meter.h"
+#include "catenae/named.h"
 #include "catenae/tap.h"
 #include "catenae/true_peak_meter.h"
 
@@ -42,13 +44,18 @@ namespace example {
     using loudness_t  = catenae::loudness_meter<float, 2, 960, 5>;
     using true_peak_t = catenae::true_peak_meter<float, 2, 960, 48000>;
 
+    /// What the chain finds each meter by.
+    struct loudness;
+    struct true_peak;
+
     /// Each meter a tap: the audio passes through both unchanged.
     inline constexpr auto programme_meters =
-        catenae::tap{loudness_t::from_table(k_weighting_48k, {1.0f, 1.0f})} | catenae::tap{true_peak_t{}};
+        catenae::name<loudness>(catenae::tap{loudness_t::from_table(k_weighting_48k, {1.0f, 1.0f})})
+        | catenae::name<true_peak>(catenae::tap{true_peak_t{}});
     using programme_meters_t = decltype(programme_meters);
 
     static_assert(programme_meters_t::is_frame_synchronous
-                  && programme_meters_t::exact_latency == (catenae::ratio{0, 1}));
+                  && programme_meters_t::exact_latency == catenae::ratio{0, 1});
     static_assert(loudness_t::hop_frames == true_peak_t::hop_frames, "one hop for both");
     // ANCHOR_END: meters
 

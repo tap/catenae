@@ -1,6 +1,8 @@
 /// @file test_check.cpp
 /// @brief The checks' contract (include/catenae/check.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <type_traits>
 
@@ -17,6 +19,7 @@ namespace {
         catenae::detail::check_always(value >= 0, check::invariant);
         return value;
     }
+
     constexpr int passes_audit(int value) noexcept {
         catenae::detail::check_audit(value >= 0, check::invariant);
         return value;

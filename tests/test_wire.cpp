@@ -1,6 +1,8 @@
 /// @file test_wire.cpp
 /// @brief The wire formats' contract (include/catenae/wire.h, src/wire.cpp).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -69,6 +71,7 @@ namespace {
     std::array<std::byte, 4> le(std::uint32_t w) {
         return {b(w & 0xFFu), b((w >> 8) & 0xFFu), b((w >> 16) & 0xFFu), b(w >> 24)};
     }
+
     /// The low `n` bytes of a word, most significant first.
     std::array<std::byte, 4> be(std::uint32_t w, std::size_t n) {
         std::array<std::byte, 4> out{};

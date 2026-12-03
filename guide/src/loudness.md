@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Loudness and true peak
 
@@ -87,9 +87,12 @@ audio passes through both unchanged.
 {{#include ../../examples/loudness.h:meters}}
 ```
 
-`true_peak_meter<float, 2, 960, 48000>` has two channels, a hop of 960 frames and a window of
-48,000: a result every 20 ms, over the last second. `loudness_meter<float, 2, 960, 5>` has the
-same hop, and five hops to the standard's step of 100 ms.
+Each tap has a name, `loudness` or `true_peak`, a type the chain finds it by:
+`programme_meters.stage<example::loudness>()`.
+
+`true_peak_meter<float, 2, 960, 48000>` has two channels, a hop of 960 frames and a window
+of 48,000: a result every 20 ms, over the last second. `loudness_meter<float, 2, 960, 5>`
+has the same hop, and five hops to the standard's step of 100 ms.
 
 The step would do as the hop. The example's is shorter because a window is read only
 where a hop ends. With a hop of 100 ms, a 400 ms tone can sit up to 50 ms off the
@@ -174,8 +177,8 @@ whole programme since reset, the quiet half with the loud.
 The K-weighting is recursive, as a biquad is, and its state decays through subnormals
 when the programme goes silent. The example's `main` sets the processor's flush-to-zero
 mode once, before the first callback. [The audio callback](audio_callback.md) explains
-the mode. The build states it with `CATENAE_FLUSH_TO_ZERO`, and at the audit level the
-meter checks that the host does as the build says.
+the mode. The build states it with `CATENAE_FLUSH_TO_ZERO`, and at the audit check level
+the meter checks that the host does as the build says.
 
 ## What was given up
 

@@ -11,7 +11,9 @@
 /// |           | a stage that reads it is used                                                  |
 /// | Not       | `catenae/detail/`, which is the library's own                                  |
 /// | Rationale | PLAN.md section 11.2; the audit of 2026-12-01's review of ergonomics          |
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_CATENAE_H
 #define CATENAE_CATENAE_H
 
@@ -61,7 +63,9 @@
 #include "catenae/mailbox.h"
 #include "catenae/map.h"
 #include "catenae/mix.h"
+#include "catenae/named.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/noise.h"
 #include "catenae/nyquist_tables.h"
 #include "catenae/one_to_one.h"

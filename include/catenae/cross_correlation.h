@@ -32,11 +32,15 @@
 /// to `MaxLag` and both energies are the card's sums over the last `Window` frames, frames before
 /// reset counting as zero, each hop in frame order and the hops oldest first, in the format's
 /// own type, bit for bit; in a 32-bit format each product rounded half up by floor(log2 Window).
+///
 /// @req{CAT-CROSS-CORRELATION-002} `normalized` is r[k] / sqrt(energy_a energy_b), 0 where an
 /// energy is 0: b as a delayed by d frames reads 1 at k = d, within rounding, and -b reads -1.
+///
 /// @req{CAT-CROSS-CORRELATION-003} A channel `A` or `B` not below `Ch`, `A` equal to `B`, a
 /// `MaxLag` of 0 or a window that is not a whole number of hops does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_CROSS_CORRELATION_H
 #define CATENAE_CROSS_CORRELATION_H
 
@@ -56,6 +60,7 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// Two channels' cross-correlation sums: `lags[MaxLag + k]` is r[k], k from -MaxLag to MaxLag.
 template <typename V, std::size_t MaxLag>
 struct cross_sums {
@@ -64,7 +69,8 @@ struct cross_sums {
     V                             energy_b; ///< the sum of b[n]^2
 };
 
-/// @brief Channels `A` and `B` of a `port<S, Ch>`: their cross-correlation sums for lags
+
+/// Channels `A` and `B` of a `port<S, Ch>`: their cross-correlation sums for lags
 /// -`MaxLag` to `MaxLag` over `Window` frames, every `Hop`.
 template <typename S, std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop,
           std::size_t Window = Hop>
@@ -87,6 +93,7 @@ class cross_correlation {
     static constexpr std::size_t window_frames = Window;                       ///< over the last Window
     static constexpr std::size_t max_lag       = MaxLag;                       ///< the longest lag either way
     static constexpr bool        rests_at_zero = true;                         ///< all zero is at rest
+
     /// The bits each product is shifted right by: s for a 32-bit format, else 0.
     static constexpr int shift = k_shift;
 
@@ -144,9 +151,14 @@ class cross_correlation {
     }
 
     /// The latest result.
-    const result_type& result(const state& st) const noexcept { return st.latest; }
+    const result_type& result(const state& st) const noexcept {
+        return st.latest;
+    }
+
     /// Results since reset, a count that wraps.
-    std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+    std::uint32_t results_ready(const state& st) const noexcept {
+        return st.ready;
+    }
 
     /// r[k] / sqrt(energy_a energy_b), k from -MaxLag to MaxLag; 0 where an energy is 0.
     /// Off the audio path.
@@ -181,9 +193,11 @@ class cross_correlation {
     }
 };
 
+
 template <typename S, std::size_t Ch, std::size_t A, std::size_t B, std::size_t MaxLag, std::size_t Hop,
           std::size_t Window>
 struct is_analyzer<cross_correlation<S, Ch, A, B, MaxLag, Hop, Window>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

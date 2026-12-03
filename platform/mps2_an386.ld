@@ -1,4 +1,4 @@
-/* Copyright 2026 Timothy Place and the catenae contributors
+/* Copyright 2026 Timothy Place
  * Carried from DspTap's platform/mps2_an386.ld (NOTICE.md): .rodata in its own output section. */
 /* Linker script for the Arm MPS2 AN386 FPGA image (Cortex-M4) as modeled by
  * QEMU's mps2-an386 machine. Armv7E-M: VTOR resets to 0, so the vector table

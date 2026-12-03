@@ -1,10 +1,11 @@
 /// @file strip.h
 /// @brief The examples' stereo strip: a gain that ramps, a fixed delay, and a halving map.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXAMPLES_STRIP_H
 #define CATENAE_EXAMPLES_STRIP_H
 
-#include <type_traits>
 
 #include "catenae/delay.h"
 #include "catenae/gain.h"
@@ -15,7 +16,9 @@ namespace example {
     // ANCHOR: strip
     /// Half of what comes in: a fixed gain needs no class, only a map.
     struct halve {
-        constexpr float operator()(float x) const noexcept { return x * 0.5f; }
+        constexpr float operator()(float x) const noexcept {
+            return x * 0.5f;
+        }
     };
 
     // The configuration: a constant. Its type is the topology.
@@ -28,7 +31,7 @@ namespace example {
     // Proven when the type is formed: every joint is a port<float, 2> meeting a port<float, 2>.
     static_assert(strip_t::is_frame_synchronous, "n frames in, n out, every call");
     static_assert(strip_t::is_in_place, "every stage may write over its input, so the chain may");
-    static_assert(strip_t::exact_latency.up == 32 && strip_t::exact_latency.down == 1, "32 frames, exactly");
+    static_assert(strip_t::exact_latency == catenae::ratio{32, 1}, "32 frames, exactly");
     // ANCHOR_END: proven
 
 } // namespace example

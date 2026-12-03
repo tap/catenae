@@ -2,7 +2,9 @@
 /// @brief A fader posted from a control thread through a mailbox, and stereo frames handed from a
 /// producer thread to a consumer thread through a handoff (guide: Threads and clocks). Hosted
 /// builds with threads.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -38,10 +40,10 @@ namespace {
 
     // Audio thread, at the top of its callback: collect, apply, process.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(
-            s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<gain_t>().set_design(posted); }));
+        s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<gain_t>().set_design(posted); });
         s_strip.process(s_strip_memory, in, out);
     }
+
     // ANCHOR_END: mailbox
 
     // ANCHOR: junction
@@ -63,6 +65,7 @@ namespace {
     // ANCHOR_END: junction
 
 } // namespace
+
 
 int main() {
     bool ok = true;
@@ -98,8 +101,7 @@ int main() {
                 block[2 * i]     = static_cast<float>(next + i);
                 block[2 * i + 1] = -block[2 * i];
             }
-            static_cast<void>(catenae::feeding(ring, s_ring, input, s_into_ring, s_into_ring_work,
-                                                              catenae::span<const float>(block)));
+            static_cast<void>(catenae::feeding(ring, s_ring, input, s_into_ring, s_into_ring_work, block));
             std::this_thread::yield();
         }
         fed.store(true);

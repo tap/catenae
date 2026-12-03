@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # The edges
 
@@ -183,8 +183,10 @@ ramping as `gain`'s level does.
 
 The matrix is held by value while the configuration fits 512 bytes, which an 8 by 8
 matrix in `float` does. A larger one is held by `table_view`. The stage then says it
-holds a view, and a [mailbox](threads_and_clocks.md) refuses it. In `q31` the coefficients
-are Q1.30, and the ramped arithmetic arrives with a later milestone.
+holds a view, and a [mailbox](threads_and_clocks.md) refuses it.
+
+`mix` runs in `q15`, `q31` and Q4.27 too. The coefficients are Q1.14 in `q15` and Q1.30 in
+the other two. The ramp is the same ramp in integers, its step truncated toward zero.
 
 ### Noise before the one rounding
 
@@ -201,9 +203,9 @@ What it buys is pinned by `AQuantizedMeanFollowsTheInputBelowAnLsb` in
 tries.
 
 The source is xorshift32 (Marsaglia, 2003), one generator per channel, started from the
-configured seed, dither's own default unless one is given. The noise repeats after 2^32 - 1
-samples, 24.9 hours at 48 kHz. In `q31`
-and Q4.27 the noise is whole raw units, and the sum saturates.
+configured seed, dither's own default unless one is given. The noise repeats after
+2^32 - 1 frames, 24.9 hours at 48 kHz. In `q31` and Q4.27 the noise is whole raw units,
+and the sum saturates.
 
 The cards are on the pages of [`sanitize`](api/sanitize_8h.html),
 [`mix`](api/mix_8h.html) and [`dither`](api/dither_8h.html).

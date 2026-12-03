@@ -1,6 +1,8 @@
 /// @file test_iir_reference_nonlinear.cpp
 /// @brief The nonlinear half-bands by 2 against SampleRateTap's (tests/test_iir_reference.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <gtest/gtest.h>
 
 #include "catenae/iir_halfband.h"

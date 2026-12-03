@@ -1,6 +1,8 @@
 /// @file test_port.cpp
 /// @brief The ports' contract and the joint check (include/catenae/port.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

@@ -1,6 +1,7 @@
 /// @file arrival.h
 /// @brief How a chain's arrival numbers compose from its stages' (PLAN.md sections 3.2 and 4, D35).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A stage is reduced to its leaf: its ratio, input group, shortfall, lead and output quantum.
 // A chain is its stages' leaves end to end, a nested chain's composed through, so the rules
@@ -14,6 +15,7 @@
 //                   stage's numbers at its q (the law: scaled by (group - gcd(q, group)) /
 //                   (group - 1), none at whole groups), carried to the output rate, summed
 //   output_quantum  the q that leaves the last stage
+
 #ifndef CATENAE_DETAIL_ARRIVAL_H
 #define CATENAE_DETAIL_ARRIVAL_H
 
@@ -21,11 +23,12 @@
 #include <cstdint>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/ratio.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -106,6 +109,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

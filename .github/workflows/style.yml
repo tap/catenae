@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The house style and the checks a compiler cannot make (PLAN.md section 7.3, D20, D30, D31,
 # D40): clang-format through the pinned pre-commit hook, clang-tidy with every finding an
@@ -76,6 +76,9 @@ jobs:
       - name: Include guards (D40)
         if: ${{ !cancelled() }}
         run: python3 scripts/check_guards.py
+      - name: The layout clang-format cannot hold (STYLE.md section 2)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_layout.py
       - name: The mailbox's lifetime rule (CAT-MAILBOX-003)
         if: ${{ !cancelled() }}
         run: python3 scripts/check_slots.py

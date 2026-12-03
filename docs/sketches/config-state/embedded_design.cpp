@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // The designer, in a file of its own so that what it pulls in can be seen apart from the audio
 // path. Throwaway; built by measure.sh.
 #include "sketch.h"

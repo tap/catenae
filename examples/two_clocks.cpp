@@ -4,7 +4,9 @@
 /// its own clock and the device pulls 64 frames a callback of its own. Both run on one thread,
 /// whichever clock is due next, so two minutes of each take a few seconds and every count is the
 /// same on every run.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -15,7 +17,6 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/handoff.h"
-#include "catenae/span.h"
 
 namespace {
 
@@ -37,6 +38,7 @@ namespace {
     // resamples the stream by the ratio of the two clocks, which it measures from the backlog.
     constexpr catenae::async<float, 2, 1024, 128, 48> converter{};
     CATENAE_CONSTINIT catenae::state_of<decltype(converter)> s_converter{};
+
     // ANCHOR_END: converter
 
     /// What one run shows: its events, when the first came, and where it ended.
@@ -80,11 +82,11 @@ namespace {
         while (t_out < seconds) {
             if (t_in <= t_out) {
                 next_block(frame, stream_rate);
-                static_cast<void>(j.push(st, catenae::span<const float>(s_in)));
+                static_cast<void>(j.push(st, s_in));
                 t_in += static_cast<double>(push_frames) / stream_rate;
                 continue;
             }
-            static_cast<void>(j.pull(st, catenae::span<float>(s_out)));
+            static_cast<void>(j.pull(st, s_out));
             t_out += static_cast<double>(pull_frames) / device_rate;
             report(j, st, t_out, o);
         }
@@ -134,6 +136,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     bool ok = true;

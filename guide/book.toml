@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The guide (D46, PLAN.md section 11): mdBook, its code included from compiled examples.
 # Build from the repository root: mdbook build guide. The site puts it at /, with the

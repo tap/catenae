@@ -1,28 +1,74 @@
 # Glossary {#glossary}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
-The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in these senses.
+The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in these senses,
+and the guide prints the same rows. The contracts the words belong to are @ref stage_contract,
+@ref chain_contract, @ref generator_contract, @ref analyzer_contract, @ref junction_contract
+and @ref mailbox_contract.
+
+<!-- ANCHOR: words -->
+## A signal
 
 | Word | Meaning |
 |---|---|
+| **sample** | One value of one channel. A length or a time is counted in frames, never in samples: 64 stereo frames are 128 samples. |
 | **frame** | One sample of each channel, at one instant: `Ch` values of an audio port, `Ch` x `Bins` of a spectrum, `Ch` samples' bytes of a wire port. |
+| **block** | A run of consecutive frames handled together: what one call passes, and what a *block stage* takes at a time, its input group. A *fixed block* is one whose count of frames is in its type, so the compiler checks it. |
 | **port** | The type of what a stage reads or writes: its kind (audio, spectrum, wire), sample format, channel count and layout, all compile-time. |
+| **format** | The type a sample is held in, and its scale: `float`, `double`, or a fixed-point tag over an integer (`q15`, `q31`, `q4_27`). Also *sample format*. |
 | **wire format** | How samples sit in bytes outside a chain: their width, their packing and their byte order (`catenae::wire`). Only `unpack` reads one and only `pack` writes one (D8). |
 | **native format** | The sample format a wire format unpacks to and packs from: `q15` for 16-bit, `q31` for 24- and 32-bit (D29). |
-| **stage** | A unit of processing, read through `stage_traits`: a configuration, with a state and a workspace beside it (@ref stage_contract). |
+| **level** | A signal's magnitude, or a gain's: linear, 1.0 being full scale, unless dB is written. The build's *check level* is always written with both words. |
+| **crest factor** | A signal's peak over its RMS, in dB: 3.01 for a sine, 4.77 for uniform noise, and whatever a `pink_noise`'s design sets from 3 to 12. |
+
+## A stage
+
+| Word | Meaning |
+|---|---|
+| **stage** | A unit of processing, read through `stage_traits`: a configuration, with a state and a workspace beside it. The object a caller writes is the configuration. |
 | **configuration** | A stage's parameters: a small, trivially copyable constant, at most 512 bytes (D34, D54). |
 | **state** | What one instance of a stage remembers between calls: plain storage, apart from the configuration. All zero is "not yet reset". |
 | **workspace** | What one call needs and nothing keeps: plain storage, never reset (D50). |
 | **reset** | Bringing a state to rest, in place: zeroed when the stage rests at zero, by its `reset` otherwise (D49). |
-| **chain** | Stages composed with `a \| b \| c` into one stage, its joints proven when its type is formed. |
-| **junction** | Where two call sites meet, one thread each side, their clocks shared or independent (@ref junction_contract). |
-| **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
-| **generator** | What writes a signal and reads nothing: a configuration and a state with an output port and no input (D55). `emit` and `inject` put one in a chain. |
-| **crest factor** | A signal's peak over its RMS, in dB: 3.01 for a sine, 4.77 for uniform noise, and whatever a `pink_noise`'s design sets from 3 to 12. |
+| **design** | What a stage is configured by: the value of its `design_type`, which it is made from, `design()` returns and `set_design()` replaces. Where the parameters are themselves what the stage runs on, the design is those (`gain_design`: a level and a ramp). Where they are computed, it is the coefficients a designer made. |
+| **spec** | What a caller asks a designer for, in the caller's units: a cutoff in Hz, a threshold in dB. An aggregate, with a `with_<member>()` for each member. |
+| **designer** | What makes a design from a spec: a static `make()`, run once, outside the audio path, which returns the design or a `status`. |
+| **profile** | Two things, told apart by the word before it. A *format's* profile (the `float` profile, a fixed-point profile) is the arithmetic a stage does in that format: what it stores, what it accumulates in and where it rounds. `float` is the default one, and each fixed-point one is a design of its own (D24, D36, D47). A converter's *quality* profile is its named tier, a type: `economy` or `transparent` for `rational` and `bridge` (a stopband and a passband edge), `async_fast` or `async_transparent` for `async` (a bank). |
+| **golden model** | The `double` profile: nothing in it rounds, and the other profiles are measured against it (D24). |
+| **kernel** | The inner loop a stage runs, written once and shared by the stages over it: the biquad kernel, the FIR kernel. |
+| **latency** | How long after a frame enters a stage the output that answers it leaves, in output frames: *exact*, a ratio, when every frequency is delayed alike, and otherwise *nominal* with a stated deviation. |
 | **input group** | The smallest number of input frames after which a stage's output keeps pace exactly; 1 for a frame-synchronous stage. |
+| **frame-synchronous** | Of a stage or a chain whose input group is 1: every call writes all the output its input gives, so at 1:1 n frames in are n frames out. |
 | **shortfall** | How far a stage's output trails the input times its ratio, at most `max_shortfall`. |
 | **lead** | How far it runs ahead, at most `max_lead`. |
-| **design** | The coefficients a stage runs on, computed once by `make()`, outside the audio path, which can fail with a `status`. |
 | **tail** | The frames of silent input after which a stage's own output is silence within its residue. |
 | **residue** | The level left after the tail: 0 for a finite impulse response, a stated bound for a recursion. |
+
+## A chain, and what stands beside one
+
+| Word | Meaning |
+|---|---|
+| **chain** | Stages composed with `a \| b \| c` into one stage, its joints proven when its type is formed. |
+| **strip** | A chain that is one signal path from an input to an output, after a mixing desk's channel strip: the guide's example. A word of the guide's; the library has no type of that name. |
+| **generator** | What writes a signal and reads nothing: a configuration and a state with an output port and no input (D55). `emit` and `inject` put one in a chain. |
+| **analyzer** | What reads a signal and writes none: a configuration and a state with an input port, and results read between calls (D11). `tap` puts one in a chain. |
+| **tap** | The stage that holds an analyzer and passes its input through unchanged. Apart from that stage, a filter's *taps* are its coefficients. |
+| **junction** | Where two call sites meet, one thread each side, their clocks shared or independent. |
+| **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
+
+## The transform domain
+
+| Word | Meaning |
+|---|---|
+| **bin** | One complex coefficient of a spectrum: N/2 + 1 of them a channel for a real transform of N. |
+| **segment** | The N consecutive frames of input that one transform reads: an STFT's, which becomes one frame of its spectrum, N being the STFT's length, and an overlap-save filter's, two of its blocks. |
+| **hop** | The frames from one segment's start to the next: an STFT writes a frame of its spectrum each hop. An analyzer's hop (`hop_frames`) is the frames from one result to the next. |
+| **window** | The N weights a segment is multiplied by before its transform, and again after its inverse (`catenae::window`). An analyzer's `window_frames` is not one: it is a count, the frames one result is taken over. |
+
+## A build
+
+| Word | Meaning |
+|---|---|
+| **check level** | How much the library checks as it runs, chosen when it is built: `boundary`, where a caller's buffers enter, always on; `audit`, the library's own promises as well (D27). |
+<!-- ANCHOR_END: words -->

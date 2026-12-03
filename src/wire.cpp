@@ -1,12 +1,14 @@
 /// @file wire.cpp
 /// @brief The wire formats' bulk loops (include/catenae/wire.h), compiled once per format and
 /// direction (PLAN.md 7.1).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Written new (PLAN.md 12). A sample is assembled from its bytes in the format's order with
 // unsigned arithmetic, so the host's byte order never shows, and becomes a signed value through
 // one mapping of two's complement bits that every C++ standard defines. The only rounding is
 // q31 to 24 bits, half up and saturated, as convert narrows.
+
 #include "catenae/wire.h"
 
 #include <cstddef>
@@ -15,6 +17,7 @@
 #include "catenae/detail/shift.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -25,12 +28,14 @@ namespace detail {
         constexpr std::int32_t value_of32(std::uint32_t bits) noexcept {
             return bits <= 0x7FFFFFFFu ? static_cast<std::int32_t>(bits) : -static_cast<std::int32_t>(~bits) - 1;
         }
+
         /// The low 16 bits of `bits` as a 16-bit two's complement value.
         constexpr std::int16_t value_of16(std::uint32_t bits) noexcept {
             const std::uint32_t low = bits & 0xFFFFu;
             return static_cast<std::int16_t>(low <= 0x7FFFu ? static_cast<std::int32_t>(low)
                                                             : -static_cast<std::int32_t>(low ^ 0xFFFFu) - 1);
         }
+
         static_assert(value_of32(0x80000000u) == -2147483647 - 1 && value_of32(0xFFFFFFFFu) == -1,
                       "two's complement, 32 bits");
         static_assert(value_of16(0x8000u) == -32768 && value_of16(0xFFFFu) == -1 && value_of16(0x7FFFu) == 32767,
@@ -42,6 +47,7 @@ namespace detail {
             constexpr std::int32_t top = 0x7FFFFF80;
             return x >= top ? 0x7FFFFF : shift_right(x + 0x80, 8);
         }
+
         static_assert(round_to_24(0x7FFFFFFF) == 0x7FFFFF && round_to_24(-2147483647 - 1) == -0x800000,
                       "saturated at both ends");
         static_assert(round_to_24(0x180) == 2 && round_to_24(0x17F) == 1 && round_to_24(-0x80) == 0
@@ -64,6 +70,7 @@ namespace detail {
                 return ((w & 0xFFu) << 24) | ((w & 0xFF00u) << 8) | ((w >> 8) & 0xFF00u) | (w >> 24);
             }
         }
+
         static_assert(swapped<2>(0x1234u) == 0x3412u && swapped<3>(0x123456u) == 0x563412u
                           && swapped<4>(0x12345678u) == 0x78563412u,
                       "byte reversal");
@@ -77,6 +84,7 @@ namespace detail {
             }
             return Order == wire::order::little ? word : swapped<Bytes>(word);
         }
+
         /// The low `Bytes` bytes of `word` at `p`, in the order `Order`.
         template <std::size_t Bytes, wire::order Order>
         void write_word(std::uint32_t word, std::byte* p) noexcept {
@@ -157,5 +165,6 @@ namespace detail {
     template void wire_pack<wire::s32be>(const std::int32_t*, std::byte*, std::size_t) noexcept;
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

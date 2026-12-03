@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Cross-compilation toolchain for Arm Cortex-M33 (bare metal, newlib + semihosting), executed
 # on QEMU's MPS2+ AN505 board model: the Raspberry Pi Pico 2 (RP2350) class of core, a

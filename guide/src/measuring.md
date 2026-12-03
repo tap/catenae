@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Measuring
 
@@ -9,11 +9,11 @@ constraint is that a cost that is not measured is not known.
 ## What you would naturally write
 
 You would time it. Read a clock, run the callback some thousands of times, read the clock
-again, and divide. Run that a few times and take the best. To choose between two designs,
-time both and keep the faster. All of this happens on the desktop, because the code is
-already built there and the target is a board on another desk.
+again, and divide. Run that a few times and take the best. To choose between two forms of
+the code, time both and keep the faster. All of this happens on the desktop, because the
+code is already built there and the target is a board on another desk.
 
-This is a reasonable habit, and it answers a real question: which design is faster on
+This is a reasonable habit, and it answers a real question: which form is faster on
 this machine, today.
 
 It gives nothing that can be written down. The machine is shared with a browser, an
@@ -28,7 +28,7 @@ The noise can be removed. Count executed instructions instead of reading a clock
 desktop gives the same number on every run. The remaining cost is larger: the desktop's
 answer is not the target's. Three of catenae's own measurements show it.
 
-**The ranking of two designs.** [Stages and chains](stages_and_chains.md) counted its
+**The ranking of two forms.** [Stages and chains](stages_and_chains.md) counted its
 strip twice, as a chain and as a graph of virtual nodes joined at run time. On the x86-64
 host the chain is 11.1 % cheaper. On the Cortex-M33 it is 5.9 % dearer, on the Cortex-M4F
 4.0 %, and on the Cortex-M4 without a floating-point unit 1.9 %. On the Cortex-M55 it is

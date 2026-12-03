@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # FFT back ends
 
@@ -52,7 +52,7 @@ and they undo it.
   split complex, real parts in one array and imaginary parts in another, with DC and
   Nyquist packed together.
 - **Scalings that differ.** vDSP's forward transform is scaled by 2. CMSIS-DSP's `q15`
-  and `q31` halve at every stage, so the output's Q format depends on the length: in
+  and `q31` halve at every pass, so the output's Q format depends on the length: in
   `q15`, 6.10 at 32 points and 14.2 at 8192. They have no block floating.
 - **Lengths that differ.** CMSIS-DSP's `float` takes 32 to 4096, its fixed point 32 to
   8192. A length outside the range is found at run time, from the vendor's init.

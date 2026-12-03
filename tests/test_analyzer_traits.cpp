@@ -1,6 +1,8 @@
 /// @file test_analyzer_traits.cpp
 /// @brief analyzer_traits' contract (include/catenae/analyzer_traits.h), on the toy meter.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstdint>
 #include <type_traits>

@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The examples the guide includes (PLAN.md section 11.2, rule 5): every listing on a guide page
 # comes from a file here, which the build compiles and CTest runs. An example passes when it

@@ -1,6 +1,8 @@
 /// @file test_span.cpp
 /// @brief span's contract (include/catenae/span.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <iterator>

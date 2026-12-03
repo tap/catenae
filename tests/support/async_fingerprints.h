@@ -1,13 +1,16 @@
 /// @file async_fingerprints.h
 /// @brief SampleRateTap's asynchronous converter at 4496888, as fingerprints and values: written by
 /// tools/reference/srt_async_fingerprints.cpp, never edited by hand.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H
 
 #include <cstdint>
 
 namespace catenae_test {
+
     namespace async_reference {
 
         /// A bank's tables, FNV-1a-64 over each: double, float, Q1.14, Q1.30.
@@ -907,6 +910,7 @@ namespace catenae_test {
         };
 
     } // namespace async_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H

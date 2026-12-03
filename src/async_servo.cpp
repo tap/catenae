@@ -1,6 +1,7 @@
 /// @file async_servo.cpp
 /// @brief The asynchronous converter's servo update, in float (catenae/async_servo.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // SampleRateTap's pi_servo::update at 4496888 (NOTICE.md): the smoothers, the three stages with
 // their holds and hand-offs, the anti-windup clamp, in its order. Changed: float throughout, each
@@ -8,11 +9,13 @@
 // exp in double; the promotions judged on the quiet cascade's error; the estimate a stage hands
 // on the plain mean over its hold, where SampleRateTap's is an average with a fifth of the hold's
 // time constant; the demotions' threshold widened by half a push in make().
+
 #include "catenae/async_servo.h"
 
 #include <cstdint>
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -138,5 +141,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

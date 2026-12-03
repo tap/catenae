@@ -1,6 +1,8 @@
 /// @file test_junction_traits.cpp
 /// @brief junction_traits' contract (include/catenae/junction_traits.h), on the toy ring.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

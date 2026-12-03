@@ -2,7 +2,9 @@
 /// @brief A timer interrupt as the mailbox's poster and the handoff's producer, the main loop
 /// as the taker and the consumer: the single-core deployment AOU-001 describes (PLAN.md 6.3,
 /// 7.3). Built into the battery on the bare-metal legs only.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -36,6 +38,7 @@ namespace {
         std::uint32_t load;
         std::uint32_t val;
     };
+
     constexpr std::uintptr_t k_systick   = 0xE000E010u;
     constexpr std::uint32_t  k_enable    = 1u; // count
     constexpr std::uint32_t  k_interrupt = 2u; // raise SysTick at zero
@@ -47,8 +50,11 @@ namespace {
 
 } // namespace
 
+
 /// The timer's interrupt: one reading posted, and 16 frames pushed, each tick.
 extern "C" void SysTick_Handler(void);
+
+
 extern "C" void SysTick_Handler(void) { // the vector's name, which the startup declares weak
     const std::uint32_t done = catenae::detail::atomic_load_relaxed(s_ticks);
     if (done >= k_ticks) {
@@ -71,6 +77,7 @@ extern "C" void SysTick_Handler(void) { // the vector's name, which the startup 
         systick().ctrl = 0u; // the last tick: stop the timer
     }
 }
+
 
 namespace {
 

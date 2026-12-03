@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """Every suppression is a recorded deviation, and CI counts them (D31, PLAN.md section 7.3).
 
     scripts/check_suppressions.py [--root DIR] [--log docs/deviations.md]

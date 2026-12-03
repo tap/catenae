@@ -2,11 +2,14 @@
 /// @brief SampleRateTap's asynchronous converter at 4496888 in the scenario of
 /// tests/test_async_quality.h: written by tools/reference/srt_async_quality.cpp, never edited by
 /// hand.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H
 #define CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H
 
 namespace catenae_test {
+
     namespace async_reference {
 
         /// One profile's converter: its SNR in dB and its estimate at the end, in ppm.
@@ -26,6 +29,7 @@ namespace catenae_test {
         };
 
     } // namespace async_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H

@@ -19,25 +19,30 @@
 /// @req{CAT-INJECT-001} An inject's output is its input plus what its generator writes over the
 /// same frames, sample for sample, in place or not, for any chunking and any `Block`; it is 1:1
 /// with no latency and no tail.
+///
 /// @req{CAT-INJECT-002} In a fixed format the sum saturates: full scale plus a positive sample
 /// is full scale, and the most negative value plus a negative one is the most negative value.
+///
 /// @req{CAT-INJECT-003} An inject over a planar port, with a channel count that is not its
 /// generator's port's, or over a type that is not a generator, does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_INJECT_H
 #define CATENAE_INJECT_H
 
 #include "catenae/generator_traits.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// Whether a port is `port<S, Ch>`, interleaved: what inject adds into.
     template <typename Port>
     struct is_interleaved_audio : std::false_type {};
+
     template <typename S, std::size_t Ch>
     struct is_interleaved_audio<port<S, Ch, layout::interleaved>> : std::true_type {};
 
@@ -51,9 +56,11 @@ namespace detail {
             return clamp_sat<V>(std::int64_t{a} + std::int64_t{b});
         }
     }
+
 } // namespace detail
 
-/// @brief A generator's signal added to a `Ch`-channel port's audio, `Block` frames at a time.
+
+/// A generator's signal added to a `Ch`-channel port's audio, `Block` frames at a time.
 template <std::size_t Ch, typename Generator, std::size_t Block = 64>
 class inject : public one_to_one_immediate {
     using traits = generator_traits<Generator>;
@@ -80,15 +87,21 @@ class inject : public one_to_one_immediate {
 
     /// An inject over `generator`.
     explicit constexpr inject(const Generator& generator) noexcept
-        : m_generator(generator) {}
+    : m_generator(generator) {}
+
     /// An inject over a default generator, for one with nothing to configure.
     constexpr inject() noexcept
-        : m_generator(Generator{}) {}
+    : m_generator(Generator{}) {}
 
     /// The generator.
-    constexpr const Generator& generator() const noexcept { return m_generator; }
+    constexpr const Generator& generator() const noexcept {
+        return m_generator;
+    }
+
     /// The generator, to change between calls.
-    constexpr Generator& generator() noexcept { return m_generator; }
+    constexpr Generator& generator() noexcept {
+        return m_generator;
+    }
 
     /// At rest as the generator is: its own reset, or zero where it rests at zero.
     void reset(state& st) const noexcept {
@@ -117,12 +130,14 @@ class inject : public one_to_one_immediate {
     Generator m_generator;
 };
 
+
 /// `inject{generator}`: the channel count is the generator's port's, the block 64 frames.
 template <typename Generator>
 inject(const Generator&) -> inject<generator_traits<Generator>::output_port::channels, Generator>;
 
 template <std::size_t Ch, typename Generator, std::size_t Block>
 struct is_stage<inject<Ch, Generator, Block>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

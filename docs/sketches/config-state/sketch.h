@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 //
 // A THROWAWAY SKETCH for PLAN.md. It exists to show what the code would look like and to
 // measure where the memory lands. It is not the library: the rate changers are toys (a

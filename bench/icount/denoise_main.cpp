@@ -1,7 +1,8 @@
 /// @file denoise_main.cpp
 /// @brief The transform domain in the ratchet: PLAN.md 9.5's region of examples/spectral_gate.h
 /// inside steady, in a callback, and its worst single callback (guide: The transform domain).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -14,6 +15,7 @@
 //
 // The input is a tone at bin 32's centre in noise, as in examples/denoise.cpp; the checksum
 // folds the first and last value each callback writes.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -30,6 +32,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -54,6 +57,7 @@ namespace {
         0.0f, -0.0956708580f, -0.176776695f, -0.230969883f, -0.25f, -0.230969883f, -0.176776695f, -0.0956708580f};
 
 } // namespace
+
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -81,6 +85,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

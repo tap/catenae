@@ -1,7 +1,8 @@
 /// @file test_bridge_cross_validation.cpp
 /// @brief bridge against the asynchronous converter's fractional resampler at a pinned rate
 /// (CAT-BRIDGE-007): SampleRateTap's cross-validation (its R4), ported.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // SampleRateTap's bridge/tests/test_cross_validation.cpp at 4496888 (NOTICE.md): the resampler,
 // the async engine's datapath interpolating between the rows of a power-of-two phase table, is
@@ -15,6 +16,7 @@
 // output n is bridge's output n + 1. Its first step also carries delta = 1/(2L) - 1/(2 L_async)
 // input frames, the difference between the two tables' centres of the same continuous filter.
 // Here the steps are exact Q0.64 fractions, where SampleRateTap's are rounded doubles.
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>

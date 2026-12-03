@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The @req trace (PLAN.md sections 8 and 11.2): every requirement is cited by a test, and
 every test cites one.
 

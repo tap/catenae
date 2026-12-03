@@ -1,7 +1,9 @@
 /// @file test_bridge_reference.cpp
 /// @brief bridge against SampleRateTap's converter (CAT-BRIDGE-005): each direction at every
 /// profile from rest over the fingerprints' input, then its flush.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cinttypes>
 #include <cstddef>
 #include <cstdint>

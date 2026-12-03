@@ -47,6 +47,27 @@ A test cites the requirements it pins on the comment line directly above it,
 build when an identifier is declared twice, when one is cited by nothing, when a test cites
 none, or when a citation names an identifier nothing declares.
 
+## Measured numbers
+
+A quality a card states of a stage's own output (its SNR on a tone, its imaging and aliasing
+products, its program-weighted SNR) is measured by the battery's instruments,
+`tests/support/catenae_test/analysis.h`: a least-squares sine fit at a fixed or a tracked
+frequency, and the joint fit of a comb of tones. They are DspTap's, carried (`NOTICE.md`), and
+have a battery of their own, `tests/test_analysis.cpp`: an instrument that could not measure a
+clean signal cleanly would weaken every bound stated with it.
+
+@req{CAT-MEASURE-001} The sine fit recovers an exact tone in float to its storage's
+quantisation, above 100 dB, and, tracked, a tone 5 ppm from its guess to within 1e-10 of a
+cycle a frame, where the fit at the guess is below 80 dB.
+
+@req{CAT-MEASURE-002} An integer range is read as its Q0.15 or Q0.31 fractions, exactly: its
+fit is the double instrument's on those fractions bit for bit, a quantised sine's residual is
+1/sqrt(12) of an LSB within a factor of 2, and an exponent e reports the fit of x 2^e.
+
+@req{CAT-MEASURE-003} A comb's value is within the sum of its amplitudes, and the joint fit
+reaches the quantisation floor: above 90 dB on exact tones in float, and within 1 dB of
+83.86 dB in Q15 and of 180.15 dB in Q31 on a quantised comb of 12 tones.
+
 ## Other identifiers
 
 `AOU-<nnn>` is an assumption of use: what the library requires of its integrator and cannot

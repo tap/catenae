@@ -692,7 +692,7 @@ namespace {
     // Verifies CAT-BIQUAD-DESIGN-006.
     TYPED_TEST(fixed_formats, TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound) {
         // At the minimum frequency the worst passband departure, measured: 0.0060 dB at order 2 and
-        // 0.0448 at order 16 at 1e-4 (q31, Q4.27); 0.00021 and 0.00039 at 1e-3 (q15).
+        // 0.0448 at order 16 at 1e-4 (q31, Q4.27); under 0.00001 and 0.00039 at 1e-3 (q15).
         const auto worst = [](const auto& fixed, const auto& exact, double fc) {
             using design_t            = std::decay_t<decltype(fixed)>;
             constexpr std::size_t k   = design_t::sections;
@@ -715,6 +715,70 @@ namespace {
         const bool   q15 = std::is_same<TypeParam, catenae::q15>::value;
         EXPECT_LT(worst(butterworth_at<TypeParam, 2>(low), butterworth_at<double, 2>(low), low), q15 ? 3e-4 : 0.007);
         EXPECT_LT(worst(butterworth_at<TypeParam, 16>(low), butterworth_at<double, 16>(low), low), q15 ? 5e-4 : 0.05);
+    }
+
+    /// S's stage of `design` driven by 0.9 of full scale, constant or alternating in sign, for
+    /// three of its exact tails and 2,000 frames: the last output.
+    template <typename S, std::size_t K>
+    catenae::storage_t<S> settles_to(const catenae::biquad_design<S, K>& design, bool alternating) {
+        using raw = catenae::storage_t<S>;
+        const catenae::biquad<S, 1, K>           stage(design);
+        typename catenae::biquad<S, 1, K>::state st{};
+        catenae::no_workspace                    ws;
+        const raw                                level = static_cast<raw>(std::lround(0.9 * full_scale<S>()));
+        const std::size_t                        n     = 3 * design.tail_frames() + 2000;
+        raw                                      y     = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            const raw x = alternating && i % 2 != 0 ? static_cast<raw>(-level) : level;
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
+        }
+        return y;
+    }
+
+    /// Whether every section's numerator sums to 0 in integers, b1's sign turned for Nyquist.
+    template <typename Design>
+    bool numerators_sum_to_zero(const Design& design, bool at_nyquist) {
+        bool all = true;
+        for (const auto& row : design.table()) {
+            const std::int64_t b1 = at_nyquist ? -std::int64_t{row[1]} : std::int64_t{row[1]};
+            all                   = all && std::int64_t{row[0]} + b1 + std::int64_t{row[2]} == 0;
+        }
+        return all;
+    }
+
+    // The audit of 2026-12-01, finding 2: three roundings left a high-pass's numerator summing to
+    // an LSB of Q2.30, so 0.9 of full scale of DC came out of a 20 Hz high-pass in q31 77 dB down
+    // and stayed. Verifies CAT-BIQUAD-DESIGN-010.
+    TYPED_TEST(fixed_formats, ANumeratorsZeroAtDcOrNyquistIsExact) {
+        const double low = catenae::min_frequency<TypeParam>;
+        for (const double f :
+             k_short ? std::vector<double>{0.01} : std::vector<double>{low, 20.0 / 48000.0, 0.01, 0.2}) {
+            if (f < low) {
+                continue; // 20 Hz at 48 kHz is below q15's lowest
+            }
+            for (const double q : {0.7071, 3.0}) {
+                const auto high = cookbook<TypeParam>(biquad_response::highpass, f, q);
+                EXPECT_TRUE(numerators_sum_to_zero(high, false)) << f << " Q " << q;
+                EXPECT_EQ(settles_to(high, false), 0) << "a high-pass, DC in: " << f << " Q " << q;
+                const auto skirt = cookbook<TypeParam>(biquad_response::bandpass_skirt, f, q);
+                const auto peak  = cookbook<TypeParam>(biquad_response::bandpass_peak, f, q);
+                EXPECT_TRUE(numerators_sum_to_zero(skirt, false) && numerators_sum_to_zero(skirt, true)) << f;
+                EXPECT_TRUE(numerators_sum_to_zero(peak, false) && numerators_sum_to_zero(peak, true)) << f;
+                EXPECT_EQ(settles_to(peak, false), 0) << "a band-pass, DC in: " << f << " Q " << q;
+                EXPECT_EQ(settles_to(peak, true), 0) << "a band-pass, Nyquist in: " << f << " Q " << q;
+                const auto lowpass = cookbook<TypeParam>(biquad_response::lowpass, f, q);
+                EXPECT_TRUE(numerators_sum_to_zero(lowpass, true)) << f << " Q " << q;
+                EXPECT_EQ(settles_to(lowpass, true), 0) << "a low-pass, Nyquist in: " << f << " Q " << q;
+            }
+            const auto b2 = butterworth_at<TypeParam, 2>(f);
+            const auto b8 = butterworth_at<TypeParam, 8>(f);
+            EXPECT_TRUE(numerators_sum_to_zero(b2, true) && numerators_sum_to_zero(b8, true)) << f;
+            EXPECT_EQ(settles_to(b2, true), 0) << "order 2, Nyquist in: " << f;
+            EXPECT_EQ(settles_to(b8, true), 0) << "order 8, Nyquist in: " << f;
+        }
+        // A numerator with no such zero is the three roundings, as it was.
+        const auto notch = cookbook<TypeParam>(biquad_response::notch, 0.01, 0.7071);
+        EXPECT_FALSE(numerators_sum_to_zero(notch, false) || numerators_sum_to_zero(notch, true));
     }
 
     // Verifies CAT-BIQUAD-DESIGN-007.

@@ -176,7 +176,7 @@ against one constant on every CI leg.
 ```text
 the 20 Hz high-pass in q15: out_of_range
 its arithmetic against a double model of its rows: float -82.6 dBFS rms, q31 -197.5
-the codec path in q31, half a second: checksum 67cf11069b7e5d7c, every target's
+the codec path in q31, half a second: checksum efe576c4f7672b97, every target's
 CATENAE_EXAMPLE_DONE ok=1
 ```
 

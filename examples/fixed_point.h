@@ -32,11 +32,12 @@ namespace example {
         {{{0x1.ff0d96p-1f, -0x1.ff0d96p+0f, 0x1.ff0d96p-1f, -0x1.ff0d5cp+0f, 0x1.fe1b9ep-1f}}},
         {0x1.e54816p-11f, 0x1.bc3bd8p+8f, 98109, 10099, 0x1p-118f});
 
-    /// The same design in q31: scaled by the L-infinity rule and rounded to Q2.30, no gain
-    /// shift; its exact tail to one LSB of a Q2.60 joint, 26,764 frames. In q15 make() refuses
+    /// The same design in q31: scaled by the L-infinity rule and rounded to Q2.30, its zero at
+    /// DC kept exact (the numerator sums to 0, so b2 is an LSB from b0), no gain shift; its
+    /// exact tail to one LSB of a Q2.60 joint, 26,764 frames. In q15 make() refuses
     /// it: 20 Hz is 4.2e-4 of the rate, below q15's lowest, 1e-3.
     inline constexpr auto rumble_q31 = catenae::biquad_design<catenae::q31, 1>::from_table(
-        {{{1071755951, -2143511901, 1071755951, -2143508228, 1069773750}}},
+        {{{1071755951, -2143511901, 1071755950, -2143508228, 1069773750}}},
         {0x1.e54816p-11f, 0x1.bc3bd8p+8f, 26764, 10116, 0.0f});
     // ANCHOR_END: rumble
 

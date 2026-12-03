@@ -64,6 +64,11 @@
 ///
 /// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and none
 /// in floating point, any other refused as `check::table_rejected`; the examples' tables are make()'s.
+///
+/// @req{CAT-BIQUAD-DESIGN-010} In fixed point a section whose exact numerator has a zero at z = 1
+/// or z = -1 has it exactly in its rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers:
+/// a high-pass's or a band-pass's output from a constant input, and a low-pass's from one that
+/// alternates, decays to 0 in q15, q31 and Q4.27.
 
 // Copyright 2026 Timothy Place
 
@@ -252,7 +257,9 @@ namespace detail {
 
     /// Each coefficient times 2^30, rounded half away from zero, into `rows`, the last
     /// section's numerator times 2^-k for the least gain shift k, 0 to 3, that puts it in
-    /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it.
+    /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it. A
+    /// numerator with a zero at z = 1 or z = -1 keeps it exactly: b1 as rounded, and b2
+    /// what b0 leaves of it, within an LSB of its own rounding.
     int to_q2_30(span<const biquad_row<double>> exact, span<biquad_row<std::int32_t>> rows) noexcept;
 
     /// A design's gain shift: none in floating point, k in fixed point.
@@ -335,7 +342,10 @@ class k_weighting_design; // catenae/loudness_design.h
 /// | Numbers, and fixed point |                                                       |
 /// |-------------|--------------------------------------------------------------------|
 /// | Rows        | in fixed point Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half away |
-/// |             | from zero; the stability check holds in them                       |
+/// |             | from zero; the stability check holds in them. A numerator's zero at |
+/// |             | z = 1 or z = -1 is kept exact, b2 taking what b0 leaves of the      |
+/// |             | rounded b1, within an LSB of its own rounding: a high-pass passes   |
+/// |             | no DC, a low-pass nothing at Nyquist                                |
 /// | Scaling     | `make()` scales the sections by the L-infinity rule (Jackson 1970), |
 /// |             | each inner joint's peak gain 1 and the last carrying the design's   |
 /// |             | own, G: the cascade is the double design's (DspTap's               |

@@ -316,6 +316,38 @@ namespace detail {
         return peaks[k - 1];
     }
 
+    namespace {
+
+        /// Whether a + b + c is nothing beside its terms: within 2^-40 of their magnitudes, far
+        /// above double's rounding of a designed zero and far below any other numerator's sum
+        /// (a notch at the lowest frequency, 1e-4 of the rate, sums to 4e-7 of its terms).
+        bool sums_to_nothing(double a, double b, double c) noexcept {
+            return std::fabs(a + b + c) <= (std::fabs(a) + std::fabs(b) + std::fabs(c)) * 0x1p-40;
+        }
+
+        /// A rounded numerator given the zero its exact one has at z = 1 (its coefficients sum
+        /// to nothing) or at z = -1 (they do with b1's sign turned), where three roundings left
+        /// a sum of up to an LSB. The rounded b1 is kept and b2 takes what b0 leaves of it, at
+        /// most an LSB from its own rounding: the zero is exact, and the sum at the other end
+        /// of the band, twice b1, is within an LSB of the exact one where it was within 1.5.
+        /// False where that b2 leaves the word, which only a b2 at the word's end can.
+        bool keep_zeros(const biquad_row<double>& exact, biquad_row<std::int32_t>& row) noexcept {
+            const bool at_dc      = sums_to_nothing(exact[0], exact[1], exact[2]);
+            const bool at_nyquist = sums_to_nothing(exact[0], -exact[1], exact[2]);
+            if (!at_dc && !at_nyquist) {
+                return true;
+            }
+            const std::int64_t outer = at_dc ? -std::int64_t{row[1]} : std::int64_t{row[1]};
+            const std::int64_t b2    = outer - std::int64_t{row[0]};
+            if (b2 < std::numeric_limits<std::int32_t>::min() || b2 > std::numeric_limits<std::int32_t>::max()) {
+                return false;
+            }
+            row[2] = static_cast<std::int32_t>(b2);
+            return true;
+        }
+
+    } // namespace
+
     int to_q2_30(span<const biquad_row<double>> exact, span<biquad_row<std::int32_t>> rows) noexcept {
         constexpr double k_one = 1073741824.0; // 2^30
         const auto       fits  = [](double v, std::int32_t& out) noexcept {
@@ -332,6 +364,7 @@ namespace detail {
             for (std::size_t j = s == last ? 3 : 0; j < 5; ++j) {
                 ok = fits(exact[s][j] * k_one, rows[s][j]) && ok;
             }
+            ok = (s == last || !ok || keep_zeros(exact[s], rows[s])) && ok;
         }
         if (!ok) {
             return -1;
@@ -343,7 +376,7 @@ namespace detail {
             for (std::size_t j = 0; j < 3; ++j) {
                 all = fits(exact[last][j] * scale, rows[last][j]) && all;
             }
-            if (all) {
+            if (all && keep_zeros(exact[last], rows[last])) {
                 return k;
             }
         }

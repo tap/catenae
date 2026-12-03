@@ -1534,4 +1534,6 @@ delay whose length is set at run time (D43); a two-step pull (D52); ARMv6-M (sec
 a filter's redesign (section 9.2); a MISRA checker and a safety case (section 8); a fader's
 taper as a ramp law for `gain`, linear in the fader's position rather than in amplitude, Jamoma's
 MIDI gain ((p / 100)^4.817, 100 at 0 dB and 127 at +10 dB) the model (C6); fixed-point generators, a
-swept sine, and a pull entry for a chain that changes the rate after an `emit` (D55).
+swept sine, and a pull entry for a chain that changes the rate after an `emit` (D55); a float
+biquad form that holds its gain below 1e-3 of the rate (the audit of 2026-12-01, finding 3: the
+card of `biquad_design.h` states the direct form's error there and a test pins it).

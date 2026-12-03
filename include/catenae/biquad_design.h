@@ -14,7 +14,8 @@
 /// |             | cutoff, bilinear with pre-warping, poles in increasing radius (Oppenheim and  |
 /// |             | Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap, NOTICE.md)  |
 /// | Frequencies | cycles per sample, `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4  |
-/// |             | in float, q31 and Q4.27, 1e-3 in q15 (its reasons beside it)                  |
+/// |             | in float, q31 and Q4.27, 1e-3 in q15 (its reasons beside it). A float design's |
+/// |             | gain is the double one's from about 1e-3 only: `min_frequency`'s numbers      |
 /// | Rejects     | `status::invalid_argument`: a NaN or infinite argument, a Q not above 0;      |
 /// |             | `status::out_of_range`: a frequency outside the bounds, coefficients that in S |
 /// |             | are not finite or put a pole on or outside the unit circle, and in fixed point |
@@ -64,11 +65,6 @@
 ///
 /// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and none
 /// in floating point, any other refused as `check::table_rejected`; the examples' tables are make()'s.
-///
-/// @req{CAT-BIQUAD-DESIGN-010} In fixed point a section whose exact numerator has a zero at z = 1
-/// or z = -1 has it exactly in its rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers:
-/// a high-pass's or a band-pass's output from a constant input, and a low-pass's from one that
-/// alternates, decays to 0 in q15, q31 and Q4.27.
 
 // Copyright 2026 Timothy Place
 
@@ -156,6 +152,21 @@ struct biquad_numbers {
 /// design within 0.045 dB of the double one at every order (at 1e-5 a Butterworth's b0 is
 /// about one LSB). In q15 1e-3, where the noise of its Q2.29 joints, which poles near
 /// z = 1 amplify, leaves every order at least 12 bits (-71.6 dBFS at order 16).
+///
+/// Float's 1e-4 is stability alone. Single precision in a direct form: below about 1e-3 of the
+/// rate a float design's gain at and below its frequency departs from the double design's, by an
+/// amount that depends on the signal's level. The settled gain of a Butterworth low-pass (orders
+/// 2 and 8) and of a +6 dB low shelf from a step of 0, -40 and -80 dBFS, the worst of 12
+/// frequencies a band: 0.002 dB from 5e-3, 0.026 from 2e-3, 0.077 from 1e-3, 0.19 from 5e-4, 0.90
+/// from 2e-4 and 4.28 dB from 1e-4 to 2e-4 (a 20 Hz low-pass at 192 kHz: -4.3 dB at -80 dBFS), as
+/// `biquad_design.AFloatDesignsLowFrequencyGainIsAsStated` prints them. Below 1e-3 use double,
+/// q31 or Q4.27, which hold.
+///
+/// @req{CAT-BIQUAD-DESIGN-011} A float design's settled gain is the double design's within the
+/// bound for its frequency: 0.1 dB from 1e-3 of the rate, 0.05 from 2e-3 and 0.005 from
+/// 5e-3, for Butterworth low-passes and a low shelf at steps of 0, -40 and -80 dBFS. Below 1e-3
+/// it is not: more than 1 dB off somewhere between 1e-4 and 2e-4, where the double design is
+/// within 1e-6 dB.
 template <typename S>
 inline constexpr double min_frequency =
     std::is_same<S, double>::value ? 1e-5 : (std::is_same<S, q15>::value ? 1e-3 : 1e-4);
@@ -375,6 +386,11 @@ class k_weighting_design; // catenae/loudness_design.h
 /// |             | cookbook section 28.2 M, 1,380 B; order 2, 4, 8, 16: 9.8, 16.8, 33.0, |
 /// |             | 74.8 M, 1,300, 2,168, 6,120, 22,008 B; in q31 (Bench run 46172876014) |
 /// |             | 30.8 M, 1,908 B; 12.4, 22.5, 50.4, 146.0 M, order 16's 22,592 B      |
+///
+/// @req{CAT-BIQUAD-DESIGN-010} In fixed point a section whose exact numerator has a zero at z = 1
+/// or z = -1 has it exactly in its rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers:
+/// a high-pass's or a band-pass's output from a constant input, and a low-pass's from one that
+/// alternates, decays to 0 in q15, q31 and Q4.27.
 template <typename S, std::size_t Sections = 1>
 class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {
     static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");

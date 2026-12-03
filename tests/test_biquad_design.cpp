@@ -8,6 +8,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <type_traits>
@@ -15,6 +16,7 @@
 
 #include <gtest/gtest.h>
 
+#include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
 #include "catenae/check.h"
 #include "catenae_test/check_trap.h"
@@ -554,6 +556,79 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(d1::from_table(
                                  table{{{TypeParam(1), TypeParam(0), TypeParam(0), TypeParam(1), -tiny}}}, n)));
+    }
+
+    /// A stage's output from a step of `level` held 40 / f frames, in dB against the level.
+    template <typename Stage>
+    double settled_db(const Stage& stage, double f, double level) {
+        using value = typename Stage::input_port::value_type;
+        typename Stage::state st{};
+        catenae::no_workspace ws;
+        const auto            frames = static_cast<std::size_t>(40.0 / f);
+        const value           x      = static_cast<value>(level);
+        value                 y      = 0;
+        for (std::size_t i = 0; i < frames; ++i) {
+            static_cast<void>(stage.run(st, ws, catenae::span<const value>(&x, 1), catenae::span<value>(&y, 1)));
+        }
+        return 20.0 * std::log10(std::fabs(static_cast<double>(y)) / level);
+    }
+
+    /// The farthest the settled gain of S's Butterworth low-passes of order 2 and 8 and of its
+    /// +6 dB low shelf at `f` is from the design's, over steps of 0, -40 and -80 dBFS, in dB.
+    template <typename S>
+    double worst_settled_error_db(double f) {
+        const auto low2  = catenae::butterworth_design<S, 2>::make(f);
+        const auto low8  = catenae::butterworth_design<S, 8>::make(f);
+        const auto shelf = catenae::biquad_design<S>::make({biquad_response::low_shelf, f, 0.7071, 6.0});
+        EXPECT_TRUE(low2.has_value() && low8.has_value() && shelf.has_value()) << f;
+        double worst = 0.0;
+        for (const double level : {1.0, 1e-2, 1e-4}) {
+            worst = std::max(worst, std::fabs(settled_db(catenae::butterworth<S, 1, 2>(*low2), f, level)));
+            worst = std::max(worst, std::fabs(settled_db(catenae::butterworth<S, 1, 8>(*low8), f, level)));
+            worst = std::max(worst, std::fabs(settled_db(catenae::biquad<S, 1, 1>(*shelf), f, level) - 6.0));
+        }
+        return worst;
+    }
+
+    // The audit of 2026-12-01, finding 3: single precision in a direct form. make() gives a float
+    // design down to 1e-4 of the rate, stable, whose gain at and below its frequency is the double
+    // design's only from about 1e-3 up, and below that is off by decibels that depend on the
+    // signal's level. `min_frequency`'s comment states each band's worst and this pins it; it prints what it
+    // measures. Verifies CAT-BIQUAD-DESIGN-011.
+    TEST(biquad_design, AFloatDesignsLowFrequencyGainIsAsStated) {
+        struct band {
+            double from;
+            double to;
+            double bound_db;
+        };
+        // Measured on the hosted Linux leg (GCC 13, glibc): 4.28, 0.90, 0.19, 0.077, 0.026 and
+        // 0.002 dB. Another libm rounds a design's rows otherwise, so each bound has room.
+        const std::vector<band> bands = {{1e-4, 2e-4, 6.0}, {2e-4, 5e-4, 2.0},  {5e-4, 1e-3, 0.3},
+                                         {1e-3, 2e-3, 0.1}, {2e-3, 5e-3, 0.05}, {5e-3, 1e-2, 0.005}};
+#if defined(CATENAE_TEST_EMULATED)
+        const std::size_t first  = 3; // from 1e-3: a step at 1e-4 is 400,000 frames a design
+        const int         points = 2;
+#else
+        const std::size_t first  = 0;
+        const int         points = 12;
+#endif
+        for (std::size_t b = first; b < bands.size(); ++b) {
+            double worst = 0.0;
+            for (int i = 0; i < points; ++i) {
+                const double f = bands[b].from * std::pow(bands[b].to / bands[b].from, static_cast<double>(i) / points);
+                worst          = std::max(worst, worst_settled_error_db<float>(f));
+            }
+            if (b == 0) {
+                // 20 Hz at 192 kHz, the audit's case: -4.3 dB from a step of -80 dBFS.
+                worst = std::max(worst, worst_settled_error_db<float>(20.0 / 192000.0));
+                EXPECT_GT(worst, 1.0) << "the limit the card states; a kernel that holds it changes both";
+            }
+            std::printf("float, %.4f to %.4f of the rate: settled gain within %.3f dB\n", bands[b].from, bands[b].to,
+                        worst);
+            EXPECT_LE(worst, bands[b].bound_db) << bands[b].from;
+        }
+        // The double design holds where float does not.
+        EXPECT_LT(worst_settled_error_db<double>(bands[first].from), 1e-6);
     }
 
     // Verifies CAT-BIQUAD-DESIGN-006.

@@ -532,9 +532,15 @@ later, outside the charter, a jitter buffer.
 - A push the ring cannot hold is an overrun and drops the newest frames.
 - While it runs, the fill a pull sees stays within one push of `Target`: that is the
   latency's range, and `Target` its nominal value.
-- A consumer that stalls while the producer runs lets the fill, and so the latency, rise by
-  what it missed. It stays there until an overrun caps it at the capacity or the consumer
-  calls `restart`. `report` shows the fill.
+- A consumer that stalls while the producer runs finds more than `Target` + `Push` frames at
+  its next pull. That pull discards the oldest frames above `Target`, pays out from there and
+  counts a resync, so the fill a pull sees is within one push of `Target` again and the
+  latency is what `latency()` reports (the audit of 2026-12-01, finding 4; the maintainer's
+  choice of 2026-12-03, where a high-water trim had been deferred). A stall of one period
+  leaves the fill at `Target` + `Push`, the top of the range. A producer whose pushes come
+  early by more than `Push` frames is resynced too, so `Push` is given the jitter. After an
+  overrun the ring holds the oldest frames it kept, so what a start or a resync then pays
+  out is older than the present by what was dropped.
 - For the fill never to run out, `Target` is at least the largest pull, plus `Push`, less a
   number that divides every push and every pull (1 when their sizes vary); and the capacity
   holds `Target` and one push (asserted). 64-frame pushes and pulls need 64; 480-frame
@@ -1523,8 +1529,7 @@ The versions the plan was written against: DspTap 0.7.0, SampleRateTap 0.9.0.
 
 None gates a milestone. Deferred designs, each named where it is deferred: a block-floating
 forward transform and Q15 resynthesis (D38); a `parallel` that re-aligns at run time and a
-delay whose length is set at run time (D43); a two-step pull (D52); a high-water trim for a
-`handoff` whose consumer stalls (section 6.1); ARMv6-M (section 6.1); a Neon adapter and an HVX back end (section
+delay whose length is set at run time (D43); a two-step pull (D52); ARMv6-M (section 6.1); a Neon adapter and an HVX back end (section
 7.2); a jitter buffer (section 6.1); a stage with two audio inputs (section 2); smoothing of
 a filter's redesign (section 9.2); a MISRA checker and a safety case (section 8); a fader's
 taper as a ramp law for `gain`, linear in the fader's position rather than in amplitude, Jamoma's

@@ -7,10 +7,15 @@
 /// | Ports      | `port<S, Ch>` pushed, the same pulled                                           |
 /// | Clocks     | shared: one producer thread, one consumer thread, one clock                     |
 /// | Configured | by its template arguments: `Capacity` frames, a `Target` fill, the largest `Push` |
-/// | State      | the ring and five 32-bit words; at rest all zero                                |
-/// | Latency    | nominal `Target` frames, within `Push` of it while it runs                     |
+/// | State      | the ring and six 32-bit words; at rest all zero                                 |
+/// | Latency    | nominal `Target` frames, within `Push` of it while it runs                      |
 /// | Fill       | silence until `Target`; the oldest above it discarded when it starts paying out |
-/// | Limits     | a consumer that stalls raises the latency until an overrun or `restart`        |
+/// | Resync     | a pull that finds more than `Target` + `Push` frames, its consumer late by more |
+/// |            | than a push, discards the oldest above `Target` and counts one resync           |
+/// | Limits     | a producer whose pushes come early by more than `Push` frames is resynced: give |
+/// |            | `Push` the jitter. After an overrun the ring holds the oldest frames it kept,   |
+/// |            | so the `Target` frames a start or a resync then pays out are older than the     |
+/// |            | present by what was dropped                                                     |
 /// | Formats    | float, double, q15, q31, Q4.27                                                  |
 /// | Method     | a single-producer single-consumer ring over two indices that wrap               |
 /// | Rationale  | D19, D44, D51, D52                                                              |
@@ -19,7 +24,7 @@
 /// that finds them discards the oldest frames above `Target` and pays out. So a pull that
 /// starts, or starts again, sees exactly `Target` frames, with the producer 0, 2 or 100 periods
 /// ahead and with the consumer ahead; while it runs, the fill a pull sees stays within `Push`
-/// of `Target`.
+/// of `Target`, after a consumer's stall too (CAT-HANDOFF-006).
 ///
 /// @req{CAT-HANDOFF-002} A pull the ring cannot fill is an underrun: it delivers what there is,
 /// pads with silence, counts one underrun and fills to `Target` again. A push the ring cannot
@@ -41,6 +46,12 @@
 /// with release after reading, which the producer loads with acquire before it writes over
 /// those frames. A frame is never read while it is written, and two threads move every frame
 /// through it untorn and in order. Each other word has one writer: a relaxed load and store.
+///
+/// @req{CAT-HANDOFF-006} A pull that finds more than `Target` + `Push` frames while it runs is a
+/// resync: its consumer was late by more than a push, so it discards the oldest frames above
+/// `Target`, pays out from there and counts one resync. After a stall of any length the next
+/// pull sees `Target` again and `latency()` holds; a fill of `Target` + `Push` or less is left
+/// as it is. `reset` zeroes the count.
 //
 // Copyright 2026 Timothy Place
 
@@ -72,6 +83,7 @@ struct handoff_report {
     std::uint32_t fill_frames; ///< frames held, never under the truth, at most the capacity
     std::uint32_t underruns;   ///< pulls it could not fill
     std::uint32_t overruns;    ///< pushes it could not hold
+    std::uint32_t resyncs;     ///< pulls that found it late and dropped to the target
 };
 
 
@@ -89,9 +101,10 @@ class handoff {
     using source_port = port<S, Ch>; ///< what pull fills
 
   private:
-    using value_type                          = storage_t<S>;
-    static constexpr std::uint32_t k_capacity = static_cast<std::uint32_t>(Capacity);
-    static constexpr std::uint32_t k_target   = static_cast<std::uint32_t>(Target);
+    using value_type                            = storage_t<S>;
+    static constexpr std::uint32_t k_capacity   = static_cast<std::uint32_t>(Capacity);
+    static constexpr std::uint32_t k_target     = static_cast<std::uint32_t>(Target);
+    static constexpr std::uint32_t k_high_water = static_cast<std::uint32_t>(Target + Push);
 
   public:
     static constexpr clocks      clocking = clocks::shared;  ///< two threads, one clock
@@ -99,6 +112,9 @@ class handoff {
     static constexpr std::size_t capacity_frames = Capacity; ///< a power of two
     static constexpr std::size_t target_frames   = Target;   ///< the fill it pays out from
     static constexpr std::size_t largest_push    = Push;     ///< the producer's largest push
+
+    /// The fill above which a pull drops to `Target`: no pull sees more while it runs.
+    static constexpr std::size_t high_water_frames = Target + Push;
 
     /// The ring and the words its two sides share: plain storage, at rest all zero.
     struct state {
@@ -108,6 +124,7 @@ class handoff {
         std::uint32_t                         running;   ///< 1 while it pays out; the consumer's
         std::uint32_t                         underruns; ///< the consumer's count
         std::uint32_t                         overruns;  ///< the producer's count
+        std::uint32_t                         resyncs;   ///< the consumer's count
     };
 
     using report_type = handoff_report; ///< what report returns
@@ -154,6 +171,11 @@ class handoff {
             fill = k_target;
             detail::atomic_store_relaxed(st.running, 1u);
         }
+        else if (fill > k_high_water) {
+            tail = head - k_target; // late by more than a push: at the target again
+            fill = k_target;
+            detail::atomic_store_relaxed(st.resyncs, detail::atomic_load_relaxed(st.resyncs) + 1u);
+        }
         const std::size_t given = std::min(want, static_cast<std::size_t>(fill));
         copy_out(st, tail, out.data(), given);
         std::fill(out.begin() + static_cast<std::ptrdiff_t>(given * Ch), out.end(), value_type{});
@@ -179,6 +201,7 @@ class handoff {
         detail::atomic_store_relaxed(st.tail, 0u);
         detail::atomic_store_relaxed(st.running, 0u);
         detail::atomic_store_relaxed(st.underruns, 0u);
+        detail::atomic_store_relaxed(st.resyncs, 0u);
         detail::atomic_store_release(st.overruns, 0u);
     }
 
@@ -192,7 +215,8 @@ class handoff {
         const std::uint32_t head   = detail::atomic_load_acquire(shared.head);
         const std::uint32_t fill   = head - tail;
         return report_type{detail::atomic_load_relaxed(shared.running), fill < k_capacity ? fill : k_capacity,
-                           detail::atomic_load_relaxed(shared.underruns), detail::atomic_load_relaxed(shared.overruns)};
+                           detail::atomic_load_relaxed(shared.underruns), detail::atomic_load_relaxed(shared.overruns),
+                           detail::atomic_load_relaxed(shared.resyncs)};
     }
 
     /// `Target` frames, within `Push` of it while it runs.

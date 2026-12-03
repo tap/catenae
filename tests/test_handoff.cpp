@@ -220,7 +220,51 @@ namespace {
         EXPECT_EQ(b.seen().back(), 128u);
         b.link().reset(b.state());
         const auto rest = b.report();
-        EXPECT_EQ(rest.running + rest.fill_frames + rest.underruns + rest.overruns, 0u);
+        EXPECT_EQ(rest.running + rest.fill_frames + rest.underruns + rest.overruns + rest.resyncs, 0u);
+    }
+
+    // The audit of 2026-12-01, finding 4: after one stall of its consumer a handoff ran late for
+    // good, by up to its capacity, and latency() still said the target. Verifies CAT-HANDOFF-006.
+    TEST(handoff, AStalledConsumerIsAtTheTargetAgain) {
+        static_assert(link_t::high_water_frames == 192, "the target and a push");
+        for (const int stalled : {1, 2, 3, 20}) {
+            bench b;
+            for (int period = 0; period < 10; ++period) {
+                static_cast<void>(b.push());
+                static_cast<void>(b.pull());
+            }
+            EXPECT_EQ(b.seen().back(), 128u);
+            std::size_t pushed = 10 * 64;
+            for (int period = 0; period < stalled; ++period) {
+                pushed += b.push(); // the consumer is held up
+            }
+            pushed += b.push();
+            std::array<float, 64> block{};
+            ASSERT_EQ(b.link().pull(b.state(), catenae::span<float>(block)), 64u);
+            if (stalled == 1) {
+                // One period late: the pull finds the target and a push, the most the card allows.
+                EXPECT_EQ(b.report().resyncs, 0u);
+                EXPECT_EQ(b.report().fill_frames, 128u); // 192 seen, 64 paid out
+            }
+            else {
+                // Later than that: the oldest above the target are gone, and it pays out the target.
+                EXPECT_EQ(b.report().resyncs, 1u) << stalled;
+                EXPECT_EQ(b.report().fill_frames, 64u) << stalled;
+                EXPECT_EQ(block[0], static_cast<float>(pushed - 127)) << stalled;
+            }
+            EXPECT_EQ(b.report().overruns, stalled == 20 ? 6u : 0u) << stalled; // 1024 holds 16 pushes
+            for (int period = 0; period < 10; ++period) {
+                static_cast<void>(b.push());
+                static_cast<void>(b.pull());
+                const auto latency = b.link().latency(b.state());
+                EXPECT_LE(static_cast<float>(b.seen().back()), latency.nominal + latency.range) << stalled;
+                EXPECT_GE(static_cast<float>(b.seen().back()), latency.nominal - latency.range) << stalled;
+            }
+            EXPECT_EQ(b.report().resyncs, stalled == 1 ? 0u : 1u) << stalled;
+            EXPECT_EQ(b.report().underruns, 0u) << stalled;
+            b.link().reset(b.state());
+            EXPECT_EQ(b.report().resyncs, 0u);
+        }
     }
 
     // Verifies CAT-HANDOFF-004: the boundary checks.

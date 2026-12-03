@@ -43,8 +43,8 @@ namespace catenae_c_types {
 
     } // namespace two_clocks
 
-    /// A ring for one clock between two: `events` is whether it pays out, its fill, its underruns
-    /// and its overruns.
+    /// A ring for one clock between two: `events` is whether it pays out, its fill, its underruns,
+    /// its overruns and its resyncs.
     struct ring {
         using type = two_clocks::ring_junction;
 
@@ -58,6 +58,7 @@ namespace catenae_c_types {
             out[1]                          = r.fill_frames;
             out[2]                          = r.underruns;
             out[3]                          = r.overruns;
+            out[4]                          = r.resyncs;
         }
     };
 

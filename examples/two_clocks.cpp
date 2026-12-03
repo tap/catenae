@@ -45,8 +45,8 @@ namespace {
     struct outcome {
         std::uint32_t underruns;   // pulls the junction could not fill
         std::uint32_t overruns;    // pushes it could not hold
-        std::uint32_t resyncs;     // the converter's backlogs dropped to the target (none for a ring)
-        double        first_event; // seconds to the first underrun or overrun, or -1
+        std::uint32_t resyncs;     // backlogs dropped to the target
+        double        first_event; // seconds to the first underrun, overrun or resync, or -1
         double        locked_at;   // seconds to the converter's lock (track), or -1
         double        quiet_at;    // seconds to its narrow loop (quiet), or -1
         double        ppm;         // the converter's estimate, averaged over the last 10 s
@@ -100,11 +100,12 @@ namespace {
     void ring_report(const decltype(ring)& j, const catenae::state_of<decltype(ring)>& st, double now,
                      outcome& o) noexcept {
         const catenae::handoff_report r = j.report(st);
-        if (o.first_event < 0.0 && r.underruns + r.overruns != 0) {
+        if (o.first_event < 0.0 && r.underruns + r.overruns + r.resyncs != 0) {
             o.first_event = now;
         }
         o.underruns = r.underruns;
         o.overruns  = r.overruns;
+        o.resyncs   = r.resyncs;
         o.backlog   = static_cast<double>(r.fill_frames);
     }
 
@@ -142,10 +143,10 @@ int main() {
     bool ok = true;
     for (const double ppm : {200.0, -200.0}) {
         const outcome h = run(ring, s_ring, ppm, ring_report);
-        std::printf("handoff, %+.0f ppm, %.0f s: %u underruns, %u overruns, the first at %.1f s; %.0f frames held "
-                    "at the end\n",
-                    ppm, seconds, static_cast<unsigned>(h.underruns), static_cast<unsigned>(h.overruns), h.first_event,
-                    h.backlog);
+        std::printf("handoff, %+.0f ppm, %.0f s: %u underruns, %u overruns, %u resyncs, the first at %.1f s; %.0f "
+                    "frames held at the end\n",
+                    ppm, seconds, static_cast<unsigned>(h.underruns), static_cast<unsigned>(h.overruns),
+                    static_cast<unsigned>(h.resyncs), h.first_event, h.backlog);
         ok = ok && h.first_event > 0.0; // a ring for one clock does not survive two
     }
     for (const double ppm : {200.0, -200.0}) {

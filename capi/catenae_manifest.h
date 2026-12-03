@@ -219,7 +219,7 @@
     J(ring, float, 2, 64, 16, 8256, 16, 64, 16) \
     J(converter, float, 2, 64, 16, 9152, 16, 64, 16) \
     J(converter_q15, int16_t, 2, 64, 16, 4672, 16, 64, 16) \
-    R(ring, events, uint32_t, 4) \
+    R(ring, events, uint32_t, 5) \
     R(converter, events, uint32_t, 4) \
     R(converter, estimate, float, 2) \
     R(converter_q15, events, uint32_t, 4) \

@@ -9,8 +9,9 @@ it is full. This chapter's constraint is a callback that must return n frames fo
 around a stage that works in blocks.
 
 The example is a block stage of 128 frames, standing in for a transform-domain region (an
-`stft`, a spectral gain and an `istft`, which arrive at a later milestone). It gathers 128
-frames, then writes all 128 at once, halved. The host calls with 64 frames.
+`stft`, a spectral gain and an `istft`, which [The transform domain](transform_domain.md)
+builds). It gathers 128 frames, then writes all 128 at once, halved. The host calls with
+64 frames.
 
 ## What you would naturally write
 

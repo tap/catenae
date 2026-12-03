@@ -72,8 +72,8 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 An *analyzer* reads a signal and writes nothing. `tap<Ch, Analyzer>` is the stage that
 holds one; `tap{meter}` takes the channel count from the meter. It is 1:1 and in place,
-with no latency, and its output is its input bit for bit. So a meter goes anywhere in a
-chain, and the audio is the same with or without it.
+with a latency of exactly 0, and its output is its input bit for bit. So a meter goes
+anywhere in a chain, and the audio is the same with or without it.
 
 ```cpp
 {{#include ../../examples/meters.h:meters}}

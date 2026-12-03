@@ -68,6 +68,9 @@ struct memory {
 template <typename Config>
 using memory_of = memory<state_of<Config>, workspace_of<Config>>;
 
+template <typename Name, typename Stage>
+class named; // catenae/named.h: a stage a chain finds by a name
+
 namespace detail {
 
     /// Things one after another: a plain recursive aggregate, so a chain's
@@ -116,21 +119,42 @@ namespace detail {
         using type = std::tuple_element_t<I, std::tuple<Ts...>>;
     };
 
-    /// How many of `Ts` are `T`.
+    /// Whether a chain's member is what `stage<T>()` asks for: of type `T`, or named `T`
+    /// (CAT-CHAIN-016, CAT-NAMED-002).
+    template <typename T, typename Member>
+    struct answers_to : std::is_same<T, Member> {};
+    template <typename T, typename Stage>
+    struct answers_to<T, named<T, Stage>> : std::true_type {};
+
+    /// How many of `Ts` answer to `T`.
     template <typename T, typename... Ts>
     constexpr std::size_t count_among() noexcept {
-        return (std::size_t{0} + ... + (std::is_same<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
+        return (std::size_t{0} + ... + (answers_to<T, Ts>::value ? std::size_t{1} : std::size_t{0}));
     }
-    /// Where the first `T` among `Ts` is: `sizeof...(Ts)` when there is none.
+    /// Where the first of `Ts` that answers to `T` is: `sizeof...(Ts)` when there is none.
     template <typename T, typename... Ts>
     constexpr std::size_t first_among() noexcept {
-        const bool  same[] = {std::is_same<T, Ts>::value...};
+        const bool  same[] = {answers_to<T, Ts>::value...};
         std::size_t i      = 0;
         while (i < sizeof...(Ts) && !same[i]) {
             ++i;
         }
         return i;
     }
+
+    /// The one of a chain's members that answers to `T`: where it is, and its type.
+    template <typename T, typename... Ts>
+    struct answering {
+        static constexpr std::size_t k_count = count_among<T, Ts...>();
+        static_assert(k_count != 0, "catenae: stage<T>(): this chain has no stage of type T, and none named T");
+        static_assert(k_count <= 1, "catenae: stage<T>(): this chain has more than one stage of type T: reach it "
+                                    "by position, or give each a name (catenae/named.h)");
+        /// Its position; the first member's where the assertions above have fired.
+        static constexpr std::size_t k_index = k_count == 1 ? first_among<T, Ts...>() : 0;
+        using type                           = std::tuple_element_t<k_index, std::tuple<Ts...>>;
+    };
+    template <typename T, typename... Ts>
+    using answering_t = typename answering<T, Ts...>::type;
 
     /// A chain's member, admitted with catenae's own message before its traits are read.
     template <typename S>
@@ -396,26 +420,28 @@ class chain_body {
         return detail::pack_at<I>::get(st.stages);
     }
 
-    /// The configuration of the one stage of type `T`: `strip.stage<gain<float, 2>>()`. A chain
-    /// with two stages of one type names them by position.
+    /// The configuration of the one stage of type `T`, or of the one named `T`
+    /// (`catenae/named.h`): `strip.stage<gain<float, 2>>()`. A chain with two stages of one type
+    /// reaches them by position, or by a name each.
     template <typename T>
-    constexpr const T& stage() const noexcept {
-        return detail::pack_at<index_of<T>()>::get(m_stages);
+    constexpr const detail::answering_t<T, Stages...>& stage() const noexcept {
+        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(m_stages);
     }
-    /// The configuration of the one stage of type `T`, to change a parameter between calls.
+    /// The configuration of the one stage of type `T` or named `T`, to change a parameter
+    /// between calls.
     template <typename T>
-    constexpr T& stage() noexcept {
-        return detail::pack_at<index_of<T>()>::get(m_stages);
+    constexpr detail::answering_t<T, Stages...>& stage() noexcept {
+        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(m_stages);
     }
-    /// The part of a state that belongs to the one stage of type `T`.
+    /// The part of a state that belongs to the one stage of type `T` or named `T`.
     template <typename T>
-    static constexpr const state_of<T>& stage_state(const state& st) noexcept {
-        return detail::pack_at<index_of<T>()>::get(st.stages);
+    static constexpr const state_of<detail::answering_t<T, Stages...>>& stage_state(const state& st) noexcept {
+        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(st.stages);
     }
-    /// The part of a state that belongs to the one stage of type `T`.
+    /// The part of a state that belongs to the one stage of type `T` or named `T`.
     template <typename T>
-    static constexpr state_of<T>& stage_state(state& st) noexcept {
-        return detail::pack_at<index_of<T>()>::get(st.stages);
+    static constexpr state_of<detail::answering_t<T, Stages...>>& stage_state(state& st) noexcept {
+        return detail::pack_at<detail::answering<T, Stages...>::k_index>::get(st.stages);
     }
 
     /// Each stage resets its own part, in place, and the state is ready. Before the first
@@ -624,19 +650,9 @@ class chain_body {
                 break;
             }
             made += step<0>(st, ws, in_views::in_of(ws.zeros.data(), Block, lo), out, made);
-            st.flushed += detail::narrow<std::uint32_t>(lo);
+            st.flushed += narrow<std::uint32_t>(lo);
         }
         return made;
-    }
-
-    /// Where the one stage of type `T` is (CAT-CHAIN-016).
-    template <typename T>
-    static constexpr std::size_t index_of() noexcept {
-        static_assert(detail::count_among<T, Stages...>() != 0,
-                      "catenae: stage<T>(): this chain has no stage of type T");
-        static_assert(detail::count_among<T, Stages...>() <= 1,
-                      "catenae: stage<T>(): this chain has more than one stage of type T: name it by position");
-        return detail::first_among<T, Stages...>();
     }
 
     /// One block through stage I and those after it; `at` is where the block's output

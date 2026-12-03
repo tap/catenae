@@ -24,10 +24,10 @@ The order matters. A rule such as "no heap" is easy to state and hard to believe
 have seen what the alternative costs on a small processor. Once the constraint is visible,
 the library's answer to it stops looking strange.
 
-## The chapters to come
+## The chapters
 
-Each chapter is written as the code it describes lands, so the list below is what the guide
-will hold, not what it holds today. Each one shows a constraint:
+Each chapter was written as the code it describes landed, and every one in the list below
+is in the guide today. Each one shows a constraint:
 
 - **Where memory lives.** Flash, RAM and the stack, and why there is no heap. It leads to
   configuration, state and workspace.
@@ -44,6 +44,9 @@ will hold, not what it holds today. Each one shows a constraint:
   and mailboxes.
 - **Measuring.** A cost that is not measured is not known.
 - **Writing a stage.** The contract a stage keeps, and the tests that hold it to it.
+
+The contents list other pages between these. Each takes one subject, such as dynamics,
+meters or the converters.
 
 ## Every listing is compiled
 

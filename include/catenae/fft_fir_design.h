@@ -179,7 +179,7 @@ class fft_fir_design : private detail::fir_stored_latency<Phase> {
                 const double re = workspace[k].re * q229;
                 const double im = workspace[k].im * q229;
                 fits            = fits && detail::fft_fir_fits_q229(re) && detail::fft_fir_fits_q229(im);
-                table[k]        = bin_type{detail::round_sat<value_type>(re), detail::round_sat<value_type>(im)};
+                table[k]        = bin_type{round_sat<value_type>(re), round_sat<value_type>(im)};
             }
         }
         else {

@@ -186,7 +186,7 @@ Each bin has an openness between 0 and 1. It rises by the attack step in a frame
 the bin reaches the threshold, and falls by the release step in a frame where it does
 not. The bin's gain follows it, from the floor to 1. The example's gate opens over 2
 frames and closes over 8, so a bin near the threshold drifts and does not switch. At rest
-the state is all zero, every bin closed, so the stage needs no `reset`.
+the state is all zero, every bin closed, so the stage needs no `reset` of its own.
 
 The threshold is a power, set against the bin a full-scale sine reaches under this
 window. The design is a constant.

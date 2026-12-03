@@ -63,7 +63,7 @@ namespace {
 
     // Verifies CAT-TRAITS-001.
     TEST(sample_traits, RoundSatRoundsHalfAwayFromZero) {
-        using catenae::detail::round_sat;
+        using catenae::round_sat;
         EXPECT_EQ(round_sat<std::int16_t>(0.5), 1);
         EXPECT_EQ(round_sat<std::int16_t>(-0.5), -1);
         EXPECT_EQ(round_sat<std::int16_t>(0.49), 0);

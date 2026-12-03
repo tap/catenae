@@ -17,7 +17,7 @@
 /// |            | same bits for any split of a block                                           |
 /// | Buffers    | `in` and `out` are one buffer or do not overlap; neither overlaps the lines |
 /// | Method     | the fixed-point dot is DspTap's `dot_row` (`fir_kernels.h`) at b26a7db,     |
-/// |            | NOTICE.md, without its SMLALD and Helium paths (C6); the four sums are new  |
+/// |            | NOTICE.md, without its SMLALD and Helium paths; the four sums are new       |
 ///
 /// @req{CAT-FIR-KERNEL-001} `fir_dot` is the sum the card states, in the card's order: in
 /// float and double the four partial sums combined as (s0 + s1) + (s2 + s3), bit for bit at

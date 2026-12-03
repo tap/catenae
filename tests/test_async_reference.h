@@ -183,8 +183,8 @@ namespace catenae_test {
                     sum15 += q15[i];
                     sum31 += q31[i];
                 }
-                EXPECT_EQ(sum15, catenae::detail::round_sat<std::int64_t>(exact15)) << "row " << p;
-                EXPECT_EQ(sum31, catenae::detail::round_sat<std::int64_t>(exact31)) << "row " << p;
+                EXPECT_EQ(sum15, catenae::round_sat<std::int64_t>(exact15)) << "row " << p;
+                EXPECT_EQ(sum31, catenae::round_sat<std::int64_t>(exact31)) << "row " << p;
                 worst = std::max(worst, std::fabs(sum32 - 1.0));
             }
             std::printf("[ measured ] float row sums within %.3g of 1\n", worst);

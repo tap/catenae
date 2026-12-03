@@ -15,7 +15,9 @@
 /// | State      | a word a channel; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
 /// | Bound      | every sample is inside (-amplitude, amplitude)                                 |
 /// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
-/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia)    |
+/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia).   |
+/// |            | Two generators given one seed draw one sequence, by design, so that a seed     |
+/// |            | reproduces: give each of two that must differ a seed of its own                |
 /// | Formats    | float and double, the same draws; a fixed format is reached through `convert`  |
 /// | Method     | xorshift (Marsaglia, "Xorshift RNGs", J. Stat. Softw. 8(14), 2003)             |
 /// | Rationale  | D55, D12                                                                       |

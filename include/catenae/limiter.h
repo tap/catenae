@@ -188,7 +188,7 @@ class limiter : public one_to_one {
             for (std::size_t c = 0; c < Ch; ++c) {
                 const std::int32_t v = detail::apply_q4_27(d[c], g);
                 d[c]                 = from[c];
-                to[c] = detail::narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
+                to[c]                = narrow<value_type>(v > ceiling ? ceiling : (v < -ceiling ? -ceiling : v));
             }
         }
         else {

@@ -144,6 +144,7 @@ catenae_add_gtest_executable(catenae_tests
         test_map.cpp
         test_meters.cpp
         test_mix.cpp
+        test_named.cpp
         test_one_to_one.cpp
         test_oversample.cpp
         test_pack.cpp

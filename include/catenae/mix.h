@@ -216,8 +216,7 @@ class mix : public one_to_one_immediate {
     static constexpr coefficient_type ramp_level(coefficient_type goal, step_type step, std::uint32_t left) noexcept {
         if constexpr (k_is_fixed) {
             // Between the start and the goal, so inside the coefficient's type.
-            return detail::narrow<coefficient_type>(static_cast<std::int64_t>(goal)
-                                                    - step * static_cast<std::int64_t>(left));
+            return narrow<coefficient_type>(static_cast<std::int64_t>(goal) - step * static_cast<std::int64_t>(left));
         }
         else {
             return goal - step * static_cast<coefficient_type>(left);

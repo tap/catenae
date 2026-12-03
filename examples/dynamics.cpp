@@ -54,6 +54,10 @@ namespace {
                                                 .with_attack_frames(48.0)
                                                 .with_release_frames(2400.0)
                                                 .with_makeup_db(0.0);
+    // One call designs it and returns the stage, or the designer's status when the spec is refused.
+    catenae::expected<catenae::compressor<float, 2>, catenae::status> make_fast() noexcept {
+        return catenae::compressor<float, 2>::make(k_fast);
+    }
     // ANCHOR_END: fast
 
     constexpr double k_two_pi = 6.283185307179586;
@@ -117,7 +121,7 @@ namespace {
             in[2 * f + 1] *= 20.0f;
         }
         const double ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
-        const auto   fast    = catenae::compressor<float, 2>::make(k_fast);
+        const auto   fast    = make_fast();
         const auto   a       = run(*fast, in);
         const auto   b       = run(catenae::limiter<float, 2, 48>(example::ceiling_design), in);
         fast_over            = db(std::fmax(peak(a, 0, 0), peak(a, 1, 0)) / ceiling);

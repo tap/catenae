@@ -183,8 +183,10 @@ ramping as `gain`'s level does.
 
 The matrix is held by value while the configuration fits 512 bytes, which an 8 by 8
 matrix in `float` does. A larger one is held by `table_view`. The stage then says it
-holds a view, and a [mailbox](threads_and_clocks.md) refuses it. In `q31` the coefficients
-are Q1.30, and the ramped arithmetic arrives with a later milestone.
+holds a view, and a [mailbox](threads_and_clocks.md) refuses it.
+
+`mix` runs in `q15`, `q31` and Q4.27 too. The coefficients are Q1.14 in `q15` and Q1.30 in
+the other two. The ramp is the same ramp in integers, its step truncated toward zero.
 
 ### Noise before the one rounding
 

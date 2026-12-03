@@ -82,7 +82,8 @@ Q4.27, which runs as Q31's words.
 Four things in the table need a sentence each.
 
 - `ratio_t<L, M>` is the ratio type. Where SampleRateTap's stage takes a design divisor,
-  it is catenae's last template argument: `rational<S, Ch, Ratio, Profile, Divisor>`.
+  catenae's takes it after the profile: `rational<S, Ch, Ratio, Profile, Divisor, Slack>`.
+  The divisor is 1 by default.
 - In `rational_chain` the profile comes before the ratios. Each stage is designed at the
   divisor the rule computes, when the type is formed.
 - SampleRateTap constructs its guard band filter with
@@ -90,7 +91,9 @@ Four things in the table need a sentence each.
   it serves, the profile and the form (`guard_phase::nonlinear` or `linear`) are template
   arguments. The custom form designed at run time is not carried.
 - `Slack`, SampleRateTap's 64 spare frames on each history line, is the last template
-  argument of a FIR stage and of bridge. It is 64 by default.
+  argument of `resample`, of `rational` and `up2` to `down8`, of `guard_band`, and of
+  `bridge`, `bridge_to_48k` and `bridge_to_44k1`. It is 64 by default. The recursive
+  half-bands, their cascades and the chains have no such argument.
 
 | SampleRateTap, `tap::sr::bridge` | catenae |
 |---|---|

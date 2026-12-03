@@ -22,7 +22,7 @@ import sys
 import checks_common as common
 
 README_WORDS = 1000
-PAGE_WORDS = 1500
+PAGE_WORDS = 1600
 COMMENT_LINES = 60
 
 

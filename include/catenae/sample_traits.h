@@ -41,33 +41,6 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-namespace detail {
-
-    /// A double rounded half away from zero and saturated to a signed integer type.
-    template <typename I>
-    constexpr I round_sat(double v) noexcept {
-        constexpr double lo = static_cast<double>(std::numeric_limits<I>::min());
-        constexpr double hi = static_cast<double>(std::numeric_limits<I>::max());
-        const double     r  = v < 0.0 ? v - 0.5 : v + 0.5;
-        if (r <= lo) {
-            return std::numeric_limits<I>::min();
-        }
-        if (r >= hi) {
-            return std::numeric_limits<I>::max();
-        }
-        return static_cast<I>(r);
-    }
-
-    /// A 64-bit accumulator saturated to a narrower signed integer type.
-    template <typename I>
-    constexpr I clamp_sat(std::int64_t v) noexcept {
-        constexpr auto lo = static_cast<std::int64_t>(std::numeric_limits<I>::min());
-        constexpr auto hi = static_cast<std::int64_t>(std::numeric_limits<I>::max());
-        return narrow<I>(v < lo ? lo : (v > hi ? hi : v));
-    }
-
-} // namespace detail
-
 /// The traits of one storage type; specialised for the four below and nothing else.
 template <typename T>
 struct sample_traits;
@@ -132,14 +105,14 @@ struct sample_traits<std::int16_t> {
     static constexpr bool   is_fixed_point = true; ///< whether the storage is an integer
 
     /// A designed coefficient in Q1.14, rounded and saturated.
-    static constexpr coeff make_coeff(double c) noexcept { return detail::round_sat<coeff>(c * coeff_scale); }
+    static constexpr coeff make_coeff(double c) noexcept { return round_sat<coeff>(c * coeff_scale); }
     /// acc + x c: an exact Q29 product.
     static constexpr accum mac(accum acc, std::int16_t x, coeff c) noexcept {
         return acc + static_cast<std::int64_t>(static_cast<std::int32_t>(x) * static_cast<std::int32_t>(c));
     }
     /// Q29 to Q15, round half up, saturated.
     static constexpr std::int16_t finalize(accum acc) noexcept {
-        return detail::clamp_sat<std::int16_t>(
+        return clamp_sat<std::int16_t>(
             detail::shift_right(acc + detail::shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
     }
     /// The sample of silence.
@@ -168,14 +141,14 @@ struct sample_traits<std::int32_t> {
     static constexpr bool   is_fixed_point = true; ///< whether the storage is an integer
 
     /// A designed coefficient in Q1.30, rounded and saturated.
-    static constexpr coeff make_coeff(double c) noexcept { return detail::round_sat<coeff>(c * coeff_scale); }
+    static constexpr coeff make_coeff(double c) noexcept { return round_sat<coeff>(c * coeff_scale); }
     /// acc + (x c >> 16): the Q61 product in Q45.
     static constexpr accum mac(accum acc, std::int32_t x, coeff c) noexcept {
         return acc + detail::shift_right(static_cast<std::int64_t>(x) * c, accum_pre_shift);
     }
     /// Q45 to Q31, round half up, saturated.
     static constexpr std::int32_t finalize(accum acc) noexcept {
-        return detail::clamp_sat<std::int32_t>(
+        return clamp_sat<std::int32_t>(
             detail::shift_right(acc + detail::shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
     }
     /// The sample of silence.
@@ -220,14 +193,12 @@ constexpr S finalize_divided(typename sample_traits<S>::accum acc) noexcept {
                 }
                 return n;
             }();
-            return detail::clamp_sat<S>(
-                detail::shift_right(acc + detail::shift_left(std::int64_t{1}, f + k - 1), f + k));
+            return clamp_sat<S>(detail::shift_right(acc + detail::shift_left(std::int64_t{1}, f + k - 1), f + k));
         }
         else if constexpr (std::is_same<S, std::int16_t>::value) {
             constexpr int          s = 26;
             constexpr std::int64_t c = (detail::shift_left(std::int64_t{1}, s) + Divisor / 2) / Divisor;
-            return detail::clamp_sat<S>(
-                detail::shift_right(acc * c + detail::shift_left(std::int64_t{1}, f + s - 1), f + s));
+            return clamp_sat<S>(detail::shift_right(acc * c + detail::shift_left(std::int64_t{1}, f + s - 1), f + s));
         }
         else {
             constexpr std::int64_t den = detail::shift_left(static_cast<std::int64_t>(Divisor), f);
@@ -236,7 +207,7 @@ constexpr S finalize_divided(typename sample_traits<S>::accum acc) noexcept {
             if (num % den != 0 && num < 0) {
                 --q; // floor
             }
-            return detail::clamp_sat<S>(q);
+            return clamp_sat<S>(q);
         }
     }
 }

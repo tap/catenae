@@ -146,6 +146,12 @@ design it has.
 `stage<lowpass_t>()` reaches the strip's one stage of that type, as `std::get<T>` reads a
 tuple; none or two of a type does not compile. `stage<0>()` reaches it by position.
 
+When a strip has two stages of one type, each can be given a name. The name is a type of
+the caller's: `using trim = catenae::named<struct trim_name, catenae::gain<float, 2>>;`
+makes `trim` a gain with a name, and `strip.stage<trim_name>()` reaches it. The name adds
+no byte to the strip and no instruction to a call; the card is on
+[`named.h`'s page](api/named_8h.html).
+
 `set_design` copies the design into the configuration. It takes a finished design, so it
 has nothing to check or refuse. The new coefficients apply from the next block, to the
 filter's history as it stands. That is a small transient, and the stage's card says so;

@@ -77,7 +77,7 @@ namespace detail {
         template <int L>
         struct tabled_octants {
             static constexpr fft_trig::octant_values at(std::uint64_t k, int l) noexcept {
-                const std::size_t at = detail::narrow<std::size_t>(k); // within the table, on a 32-bit target too
+                const std::size_t at = narrow<std::size_t>(k); // within the table, on a 32-bit target too
                 return l == L ? octant_table<L>::k_values[at] : octant_table<L + 1>::k_values[at];
             }
         };

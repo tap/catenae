@@ -266,7 +266,7 @@ class stft {
                 count = 0;
             }
         }
-        st.count = detail::narrow<std::uint32_t>(count);
+        st.count = narrow<std::uint32_t>(count);
         return written;
     }
 
@@ -444,7 +444,7 @@ class istft {
     /// half up, saturated.
     static std::int32_t add_term(std::int32_t sum, std::int32_t x, std::int32_t w, int s) noexcept {
         const std::int32_t t = detail::stft_shr_sat(static_cast<std::int64_t>(x) * static_cast<std::int64_t>(w), s);
-        return detail::clamp_sat<std::int32_t>(static_cast<std::int64_t>(sum) + static_cast<std::int64_t>(t));
+        return clamp_sat<std::int32_t>(static_cast<std::int64_t>(sum) + static_cast<std::int64_t>(t));
     }
 
     /// One frame: per channel its inverse times w into the overlap-add, its first Hop

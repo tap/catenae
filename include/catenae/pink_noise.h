@@ -23,7 +23,9 @@
 /// | State      | per channel an xorshift word and a value a section; at rest seeded (`reset`)   |
 /// | Limits     | a clip tilts the spectrum up: against the noise at 12 dB, the octaves move by  |
 /// |            | at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB (the top octave most),     |
-/// |            | and +1.1 and -0.5 dB at 3 dB; a filter after it raises the crest factor        |
+/// |            | and +1.1 and -0.5 dB at 3 dB; a filter after it raises the crest factor.       |
+/// |            | Two generators given one seed draw one sequence, by design, so that a seed     |
+/// |            | reproduces: give each of two that must differ a seed of its own                |
 /// |            | again, so shape the spectrum first and clip last                               |
 /// | Starts     | at rest: the lowest octaves reach their level after about 1 / `lowest_pole`    |
 /// |            | frames (0.26 s at 48 kHz at 7 sections)                                        |

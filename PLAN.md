@@ -236,6 +236,17 @@ for every divisor of the group.
   the stage or the designer's status, `compressor<float, 2>::make(spec)`, as `async` and
   `loudness_meter` already had; `butterworth` has none, being an alias of `biquad` whose
   order its sections do not determine.
+- **A stage by a name, and what else the review left** (the maintainer's choices, 2026-12-03).
+  `named<Name, Stage>` (`catenae/named.h`) is the stage with a name a chain finds it by,
+  `strip.stage<Name>()`, the name a type of the caller's and `name<Name>(stage)` deducing the
+  stage's: it adds no byte and no instruction, and is what two stages of one type want. There
+  is no name at run time and none from a string. `narrow`, `round_sat` and `clamp_sat` are
+  public (`catenae/narrow.h`, which `catenae/stage.h` brings), where they were `detail`'s:
+  the examples and the guide are held to the public surface, and a stage's author in fixed
+  point needs them; the signed shifts stay `detail`'s. Two generators given one seed draw one
+  sequence, by design: a seed reproduces, no salt is added, and the cards say so. The harness
+  is built at `boundary` alone, and a configure that asks for it at `audit` stops with the
+  reason. A guide page's budget is 1600 words, where it was 1500.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no

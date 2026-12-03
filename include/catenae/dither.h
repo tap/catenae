@@ -23,7 +23,8 @@
 /// |            | and Q4.27 (`Bits` from 2 to F), exact, the sum saturated at the format's limits |
 /// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
 /// |            | not a cryptographic source and fails some statistical batteries (Marsaglia),   |
-/// |            | which TPDF's two moments do not need                                           |
+/// |            | which TPDF's two moments do not need. Two dithers given one seed draw one      |
+/// |            | sequence, by design, so that a seed reproduces: give each its own              |
 /// | Method     | TPDF dither (Lipshitz, Wannamaker and Vanderkooy, "Quantization and Dither: A  |
 /// |            | Theoretical Survey", JAES 40(5), 1992); xorshift (Marsaglia, "Xorshift RNGs",  |
 /// |            | J. Stat. Softw. 8(14), 2003)                                                   |
@@ -126,7 +127,7 @@ class dither : public one_to_one_immediate {
             const std::int64_t a     = next(generator) >> (32 - width);
             const std::int64_t b     = next(generator) >> (32 - width);
             const std::int64_t sum   = std::int64_t{x} + (a - b);
-            return detail::clamp_sat<value_type>(sum);
+            return clamp_sat<value_type>(sum);
         }
         else {
             // Two uniforms of 2^24 steps of an LSB; an LSB is 2^-(Bits - 1), so a step is

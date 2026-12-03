@@ -332,7 +332,7 @@ struct stage_traits {
             return T::outputs_from_rest(n);
         }
         else {
-            return detail::narrow<std::size_t>(std::uint64_t{n} * rate_ratio.up / rate_ratio.down);
+            return narrow<std::size_t>(std::uint64_t{n} * rate_ratio.up / rate_ratio.down);
         }
     }
 

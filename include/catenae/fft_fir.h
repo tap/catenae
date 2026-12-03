@@ -178,7 +178,7 @@ class fft_fir {
                 count = 0;
             }
         }
-        st.count = detail::narrow<std::uint32_t>(count);
+        st.count = narrow<std::uint32_t>(count);
         return written;
     }
 

@@ -7,6 +7,7 @@
 /// | For       | the author of a stage: a header that defines one includes this and whatever    |
 /// |           | else it uses (a design, a kernel), and nothing of the vocabulary by name       |
 /// | Brings    | `chain.h` (so that `a | b` composes what the header declares), `check.h`,      |
+/// |           | `narrow.h` (the conversions to an integer type a fixed-point stage makes),     |
 /// |           | `one_to_one.h` (what a frame-by-frame stage inherits), `port.h`, `ratio.h`,    |
 /// |           | `sample_format.h`, `span.h`, `stage_traits.h`                                  |
 /// | Standard  | `<algorithm>`, `<array>`, `<cstddef>`, `<cstdint>`, `<cstring>`, `<limits>`,   |
@@ -31,6 +32,7 @@
 
 #include "catenae/chain.h"
 #include "catenae/check.h"
+#include "catenae/narrow.h"
 #include "catenae/one_to_one.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"

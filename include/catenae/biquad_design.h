@@ -143,7 +143,7 @@ inline constexpr double min_frequency =
 
 namespace detail {
     /// A section's coefficient: the sample's own type when it floats, Q2.30 in an int32
-    /// for a fixed-point format (the recursive kernel's coefficients; arithmetic at C6).
+    /// for a fixed-point format (the recursive kernel's coefficients).
     template <typename S>
     using biquad_coefficient_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
 

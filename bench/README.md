@@ -3,6 +3,11 @@
 What catenae's cost is, measured and gated (PLAN.md sections 8 and 10). Every number here
 comes from a CI run named below and is reproduced by the command beside it.
 
+The harness is built at the shipping check level, `boundary`, and at no other: most of its
+images link no check handler, since at `boundary` no check is left in them, and at `audit`
+every one would want a handler and would count what no baseline records. A configure with
+`-DCATENAE_BUILD_BENCH=ON -DCATENAE_CHECKS=audit` stops with a message that says so.
+
 ## The instruction-count ratchet
 
 Wall clock on a shared runner is noise; executed instructions under QEMU's counting plugin
@@ -1170,7 +1175,7 @@ and C++23 equal to C++17.
 A run writes 128,000 outputs, so on the M33 the float filter costs 280 instructions an output,
 4.4 a tap, and the double one 7,794, software double on an FPU of single precision. The scalar
 Q15 kernel is dearer than float there (354 an output): one 16 by 16 multiply-accumulate into 64
-bits per tap, with the paired SMLALD and Helium kernels waiting for C6. Q31 pre-shifts each 64-bit
+bits per tap; the library has no paired SMLALD or Helium kernel for it. Q31 pre-shifts each 64-bit
 product, 672 an output.
 
 ### What an FIR design's make() costs

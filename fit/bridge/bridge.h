@@ -161,9 +161,9 @@ namespace catenae_fit::bridge {
                 ++taken;
                 --pending;
             }
-            st.end      = catenae::detail::narrow<std::uint32_t>(end);
-            st.position = catenae::detail::narrow<std::uint32_t>(position);
-            st.pending  = catenae::detail::narrow<std::uint32_t>(pending);
+            st.end      = catenae::narrow<std::uint32_t>(end);
+            st.position = catenae::narrow<std::uint32_t>(position);
+            st.pending  = catenae::narrow<std::uint32_t>(pending);
             return total;
         }
 
@@ -174,7 +174,7 @@ namespace catenae_fit::bridge {
             }
             const std::uint64_t base = std::uint64_t{st.position} * k_m / k_l;
             const std::uint64_t more = std::uint64_t{n} - st.pending;
-            return catenae::detail::narrow<std::size_t>((k_l * (base + more + 1) - 1) / k_m - st.position + 1);
+            return catenae::narrow<std::size_t>((k_l * (base + more + 1) - 1) / k_m - st.position + 1);
         }
         /// The frames the next k outputs need: the pending gap, then the schedule's advances.
         static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
@@ -182,11 +182,11 @@ namespace catenae_fit::bridge {
                 return 0;
             }
             const std::uint64_t at = st.position;
-            return catenae::detail::narrow<std::size_t>(st.pending + (at + k - 1) * k_m / k_l - at * k_m / k_l);
+            return catenae::narrow<std::size_t>(st.pending + (at + k - 1) * k_m / k_l - at * k_m / k_l);
         }
         /// ceil(n L / M): what a call of n frames writes from reset, the most from any state.
         static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
-            return catenae::detail::narrow<std::size_t>((std::uint64_t{n} * k_l + k_m - 1) / k_m);
+            return catenae::narrow<std::size_t>((std::uint64_t{n} * k_l + k_m - 1) / k_m);
         }
         /// What n frames write from reset: the same, the schedule starting with one pending.
         static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return max_outputs_for(n); }

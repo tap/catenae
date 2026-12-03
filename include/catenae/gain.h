@@ -206,7 +206,7 @@ class gain : public one_to_one_immediate {
     static constexpr level_type ramp_level(level_type goal, step_type step, std::uint32_t left) noexcept {
         if constexpr (k_is_fixed) {
             // Between the start and the goal, so inside the level's type.
-            return detail::narrow<level_type>(static_cast<std::int64_t>(goal) - step * static_cast<std::int64_t>(left));
+            return narrow<level_type>(static_cast<std::int64_t>(goal) - step * static_cast<std::int64_t>(left));
         }
         else {
             return goal - step * static_cast<level_type>(left);

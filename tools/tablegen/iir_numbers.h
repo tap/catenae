@@ -151,7 +151,7 @@ namespace catenae_tablegen {
     /// full headroom, both ends of the range (SampleRateTap's fixed_first_order_decay's section).
     template <int Format>
     std::size_t first_order_decay(double a) noexcept {
-        const std::int32_t q     = catenae::detail::round_sat<std::int32_t>(a * 2147483648.0); // Q0.31
+        const std::int32_t q     = catenae::round_sat<std::int32_t>(a * 2147483648.0); // Q0.31
         std::size_t        worst = 0;
         if constexpr (Format == q15) {
             const std::int64_t top = std::int64_t{1} << 31u;
@@ -254,8 +254,8 @@ namespace catenae_tablegen {
                     rows[i][j] = v[j];
                 }
                 else {
-                    rows[i][j] = static_cast<double>(catenae::detail::round_sat<std::int32_t>(v[j] * 1073741824.0))
-                                 / 1073741824.0;
+                    rows[i][j] =
+                        static_cast<double>(catenae::round_sat<std::int32_t>(v[j] * 1073741824.0)) / 1073741824.0;
                 }
             }
         }

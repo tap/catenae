@@ -185,6 +185,14 @@ reading a const type as the type (CAT-CHAIN-017), so no test or example writes
 compile; a mutable copy names its own type too. `tap{analyzer}` deduces its channel
 count (CAT-TAP-004). And a stage whose design a designer makes has a static `make()` that returns
 the stage or the designer's status (`detail/made.h`, CAT-STAGE-017); a new such stage gets one.
+And what else the review left, the maintainer's choices the same day. `named<Name, Stage>`
+(`catenae/named.h`) is a stage with a name a chain finds it by, `strip.stage<Name>()`, the name a
+type, at no byte and no instruction (CAT-NAMED-001 to 003); `name<Name>(stage)` deduces the
+stage. `narrow`, `round_sat` and `clamp_sat` are public (`catenae/narrow.h`, brought by
+`catenae/stage.h`), so library code writes them unqualified; the signed shifts stay in `detail`.
+An explicit seed reproduces: two generators given one draw one sequence, and no salt is added.
+The bench is built at `boundary` only, and `-DCATENAE_BUILD_BENCH=ON -DCATENAE_CHECKS=audit` is
+refused at configure. A guide page's budget is 1600 words.
 
 ## How to work here
 

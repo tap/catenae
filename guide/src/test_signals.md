@@ -55,18 +55,20 @@ are counted and never read: they are the generator's clock.
 ```
 
 `emit` is 1:1 and in place, and so is `gain`. A chain headed by an `emit`, with every
-stage in place, runs over the buffer it fills: `process(memory, out, out)`.
+stage in place, runs over the buffer it fills: `process(memory, out, out)`. The `emit`
+has a name, `noise`, a type that is only declared: `s_source.stage<noise>()` finds it,
+and `generator()` is what it holds.
 
 The example's one include from the library is `catenae/catenae.h`, which is every public
 header. A header that defines a stage includes `catenae/stage.h`.
 
-### A level and a crest factor are a design
+### A level and a crest factor make a design
 
-`pink_noise`'s RMS level and crest factor are a *design*, made by `make()` off the audio
-path, and `make()` can fail. `design_the_source` above is called before the audio
-starts. The example asks for 0.1 RMS, -20 dB re full scale, at a crest factor of 6 dB.
-Then it asks for 2 dB and is refused: a crest factor is from 3 to 12 dB. The refused
-call changes nothing.
+`pink_noise`'s RMS level and crest factor are a *spec*. Its *design* is what `make()`
+makes of one, off the audio path, and `make()` can fail. `design_the_source` above is
+called before the audio starts. The example asks for 0.1 RMS, -20 dB re full scale, at a
+crest factor of 6 dB. Then it asks for 2 dB and is refused: a crest factor is from 3 to
+12 dB. The refused call changes nothing.
 
 The run's first line is the source, measured over 2^16 frames:
 
@@ -176,7 +178,7 @@ build/examples/catenae_example_test_signals
 
 - **A voice.** A voice that is triggered, or an oscillator whose pitch is a signal, has
   an input. It is a stage, and its input port carries its control.
-- **A source of randomness.** The noise repeats after 2^32 - 1 samples, 24.9 hours at
+- **A source of randomness.** The noise repeats after 2^32 - 1 frames, 24.9 hours at
   48 kHz, and xorshift32 is not a cryptographic source.
 
 The cards are on the pages of [`emit.h`](api/emit_8h.html),

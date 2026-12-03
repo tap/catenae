@@ -68,6 +68,8 @@ the example reports it.
 ## What this guide assumes, and where the rest is
 
 The guide assumes you know C++ and what a filter is. It does not teach signal processing.
+The words it uses in a fixed sense, such as frame, stage and design, are in the
+[glossary](glossary.md).
 
 It also does not list what each header promises. That is the job of
 [the reference](api/index.html), on this same site, which documents each header's contract.

@@ -26,7 +26,7 @@
 /// |             | `libm` can see it. A failing table does not initialise a constant, and one  |
 /// |             | met at run time reaches `check::table_rejected`                              |
 /// | Latency     | the taps design's: (Taps - 1) / 2 frames at linear phase, else as it states |
-/// | Cost        | `make()` runs in the caller's frame, outside the audio path: one double      |
+/// | Cost        | `make()` runs on the caller's stack, outside the audio path: one double      |
 /// |             | transform of N, software double on a single-precision FPU. Cortex-M33, worst |
 /// |             | call (Bench run 46028066821): 255 float taps in blocks of 256, 0.59 M        |
 /// |             | instructions and 872 B of stack                                              |

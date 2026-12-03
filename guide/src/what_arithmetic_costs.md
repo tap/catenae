@@ -19,7 +19,7 @@ keep them so and still add the products up in a `double`, to be safe: a long sum
 carried from did exactly that.
 
 Fixed point, samples held as integers, looks like an optimisation from another decade.
-You would reach for it later, if a profile ever asked.
+You would reach for it later, if a profiler ever asked.
 
 On a desktop all of this is right. The host's column in the table below says so: the
 `double` filter costs about three times the `float` one, and nobody would notice.
@@ -94,10 +94,11 @@ your back: a path changes format where it says `convert`, and nowhere else.
 {{#include ../../examples/arithmetic_costs.cpp:golden}}
 ```
 
-The `double` filter is the *golden model*. It is not the one you ship to an M33. It is
-what every other format is tested against, and the distance is a number the battery pins.
-A profile is then a measured departure from the truth, not a separate implementation that
-happens to sound alike.
+The `double` filter is the *golden model*. The stage's own `make()` makes it here: it
+takes the spec and returns the filter, or the designer's `status`. The golden model is
+not the one you ship to an M33. It is what every other format is tested against, and the
+distance is a number the battery pins. Another format's profile is then a measured
+departure from the truth, not a separate implementation that happens to sound alike.
 
 ### The float profile
 
@@ -122,7 +123,7 @@ running sum adds each small product to a large total, and rounds each time. cate
 four partial sums, every fourth tap in each, and combines them as (s0 + s1) + (s2 + s3).
 At 773 taps one running sum in `float` measured -131.4 dBFS from the exact answer, and
 the four sums -142.7; a `double` accumulator gives -156.3. The order is part of the
-numeric design. It was fixed before any floor was recorded, and it is one a vector unit
+`float` profile. It was fixed before any floor was recorded, and it is one a vector unit
 can keep.
 
 The battery pins the result: at 63 taps, on noise at -6 dBFS, the `float` filter measured

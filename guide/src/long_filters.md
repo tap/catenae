@@ -61,8 +61,9 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 ### What catenae does instead
 
 `fft_fir` is the same filter by fast convolution. It collects a block of 256 frames,
-transforms it together with the block before, multiplies by the filter's spectrum,
-transforms back, and keeps the last 256 samples. Those are the direct form's output.
+transforms it together with the block before, a *segment* of 512, multiplies by the
+filter's spectrum, transforms back, and keeps the last 256 frames. Those are the direct
+form's output.
 
 ```cpp
 {{#include ../../examples/long_filter.h:blocks}}
@@ -134,7 +135,7 @@ counts: no callback has room for it.
 
 ### What catenae does instead
 
-A design is made off the audio path, in the caller's frame and into the caller's table,
+A design is made off the audio path, on the caller's stack and into the caller's table,
 and `set_design()` applies it between calls. It takes effect from the next block.
 
 When the filter is known at build time, nothing is made on the target at all. The

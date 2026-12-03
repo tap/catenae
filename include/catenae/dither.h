@@ -21,7 +21,7 @@
 /// | Tail       | 0 frames                                                                       |
 /// | Formats    | float and double (`Bits` from 2 to 24), with the noise exact to 2^-24 LSB; q31 |
 /// |            | and Q4.27 (`Bits` from 2 to F), exact, the sum saturated at the format's limits |
-/// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
+/// | Limits     | a channel repeats after 2^32 - 1 frames (24.9 hours at 48 kHz); xorshift32 is  |
 /// |            | not a cryptographic source and fails some statistical batteries (Marsaglia),   |
 /// |            | which TPDF's two moments do not need. Two dithers given one seed draw one      |
 /// |            | sequence, by design, so that a seed reproduces: give each its own              |

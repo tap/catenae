@@ -203,6 +203,17 @@ banner is a bare `//`, the copyright line and a blank line (`scripts/check_layou
 `--fix` makes, then `clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
 lists. A generator writes its output in this layout itself: its raw strings are its own text,
 which the check does not read. `catenae/detail/convert.h` is gone: `k_never` is `chain.h`'s.
+And the words, the maintainer's choices the same day (PLAN.md 11.2, rule 6). The glossary
+(`docs/contracts/glossary.md`) has a row for each word the pages use in a fixed sense, in five
+tables, and the guide prints the same rows as its Glossary page. A length or a time is counted
+in frames, never in samples; the N frames a transform reads are its *segment*; a *design* is what
+a stage is configured by, a *spec* what a *designer* is asked for; and *profile* has the two
+senses its row tells apart, a format's and a converter's quality tier. A new word gets its row
+in the change that brings it. The examples, the trial and the fit skeletons are written in the
+shortest forms the library has: `catenae/stage.h` alone in a stage's header, a stage found by
+its name or its type, the stage's own `make()`, a container passed where a span is taken, and no
+wrapper or cast the library does not ask for; an example that changes keeps to them. The
+analyzers' tests are an image of their own, `catenae_tests_analyzers`.
 
 ## How to work here
 

@@ -59,7 +59,7 @@ SUMMARY: ThreadSanitizer: data race /home/user/catenae/examples/racy_level.cpp:3
 ```
 
 These are the report's key lines. The process id, the addresses, the build IDs, the
-`std::thread` frames under the write and the note of where the thread was created are
+`std::thread` calls under the write and the note of where the thread was created are
 dropped. The paths are those of the machine that ran it.
 
 The sanitizer stops at its first finding, and that finding is the flag itself. Line 32 is
@@ -67,7 +67,7 @@ The sanitizer stops at its first finding, and that finding is the flag itself. L
 the flag every time. It orders nothing between two threads, and it is not atomic. In C++
 a data race is undefined behavior, so the program has no meaning the compiler must keep.
 
-Repairing the flag would not repair the design. The struct has two fields. The audio
+Repairing the flag would not repair the scheme. The struct has two fields. The audio
 thread can copy it while the control thread is between its two writes, and run with the
 level of one change and the pan of another. The audio thread also lowers the flag after
 its copy, so a change that lands between the copy and that line is lost.

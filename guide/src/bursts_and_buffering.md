@@ -209,9 +209,9 @@ the host that defeats a guess.
 
 The FIFO's two numbers are derived from what the configuration publishes, so they are as
 right as those are. That the FIFO never runs short or over is one of the library's own
-promises, checked at the audit level as `check::fifo_short` and `check::fifo_over`. The
-boundary build, the one that ships, does not. A stage of your own that publishes a wrong
-shortfall is caught by an audit build, and by the generic tests in
+promises, checked at the audit check level as `check::fifo_short` and `check::fifo_over`.
+The boundary build, the one that ships, does not. A stage of your own that publishes a
+wrong shortfall is caught by an audit build, and by the generic tests in
 [Writing a stage](writing_a_stage.md).
 
 The cards and the requirements are on [`steady`'s page](api/steady_8h.html) and

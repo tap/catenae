@@ -149,7 +149,7 @@ A fixed-point [stage of your own](writing_a_stage.md) makes the same conversions
 half away from zero and saturated at `I`'s limits: how a coefficient or a level becomes
 a fixed-point word. `clamp_sat<I>(a)` is a 64-bit accumulator saturated at `I`'s limits,
 the last step of a sum of products after its one rounding. `narrow<To>(v)` is an integer
-as another integer type with its value unchanged, which the audit level checks.
+as another integer type with its value unchanged, which the audit check level checks.
 
 ### The dynamics need no libm
 

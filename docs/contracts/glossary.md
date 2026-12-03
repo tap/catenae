@@ -63,8 +63,8 @@ and @ref mailbox_contract.
 |---|---|
 | **bin** | One complex coefficient of a spectrum: N/2 + 1 of them a channel for a real transform of N. |
 | **segment** | The N consecutive frames of input that one transform reads: an STFT's, which becomes one frame of its spectrum, N being the STFT's length, and an overlap-save filter's, two of its blocks. |
-| **hop** | The frames from one segment's start to the next: an STFT writes a frame of its spectrum each hop. |
-| **window** | The N weights a segment is multiplied by before its transform, and again after its inverse (`catenae::window`). |
+| **hop** | The frames from one segment's start to the next: an STFT writes a frame of its spectrum each hop. An analyzer's hop (`hop_frames`) is the frames from one result to the next. |
+| **window** | The N weights a segment is multiplied by before its transform, and again after its inverse (`catenae::window`). An analyzer's `window_frames` is not one: it is a count, the frames one result is taken over. |
 
 ## A build
 

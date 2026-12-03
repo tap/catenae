@@ -83,7 +83,7 @@ On the M33 the chain by 4's state is 1,304 bytes. A call's stack, static worst p
 104 bytes for the half-band up and for the 2/3 stage and 176 for the chain by 4; their
 code is 962, 990 and 1,354 bytes.
 
-### The profile is a type
+### The quality profile is a type
 
 ```cpp
 {{#include ../../examples/rate_within_a_family.h:profile}}
@@ -178,11 +178,11 @@ Among its lines:
 
 ### What was given up
 
-There are four profiles and no custom design. The recursive half-band changes the rate
-by 2 only (`iir_up_by` and `iir_down_by` cascade it by 4, 8 and 16), at design divisors
-1, 2, 4 and 8. Its latency is nominal, and its delay rises over the passband. The guard
-band filter in Q31 costs 7.69 times float on the M33: its sections run on 64-bit joints,
-Q2.60.
+There are four quality profiles and no custom design. The recursive half-band changes the
+rate by 2 only (`iir_up_by` and `iir_down_by` cascade it by 4, 8 and 16), at design
+divisors 1, 2, 4 and 8. Its latency is nominal, and its delay rises over the passband. The
+guard band filter in Q31 costs 7.69 times float on the M33: its sections run on 64-bit
+joints, Q2.60.
 
 A stage such as the 2/3 one does not return n frames for n:
 [Bursts and buffering](bursts_and_buffering.md) is about that. A rate outside the family

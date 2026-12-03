@@ -80,12 +80,11 @@ async, -200 ppm, 120 s: locked at 1.59 s, quiet at 4.52 s, estimate -200.00 ppm 
   estimate. It runs in `float` and has three stages: acquire, 10 Hz wide; track, 1 Hz;
   quiet, 0.05 Hz. "Locked" above is the first pull in track. Neither run falls back.
 
-At the start it pays out silence until the backlog holds the target and a window of the
-bank's taps. It discards the oldest frames above that, as a handoff does, then fades in
-over 64 frames. At an underrun it returns the frames it made and then silence, counts
-one, and fills again with its estimate kept. A push that does not fit keeps what fits.
-If the backlog reaches the high water it drops to the target, which is counted as a
-resync.
+At the start it pays out silence until the backlog holds the target and the frames the
+bank's taps span. It discards the oldest frames above that, as a handoff does, then fades
+in over 64 frames. At an underrun it returns the frames it made and then silence, counts
+one, and fills again with its estimate kept. A push that does not fit keeps what fits. If
+the backlog reaches the high water it drops to the target, which is counted as a resync.
 
 Any thread may read its report: the phase (`filling`, `acquire`, `track`, `quiet`), the
 estimate in ppm, the smoothed backlog, and the three counts.
@@ -153,7 +152,7 @@ tree against SampleRateTap at 4496888; its header gives the command). What diffe
   holds `std::vector`s, designs its bank when constructed, and throws on a bad
   configuration.
 - **The banks** are the same four, bit for bit, as tables in ROM. Any other is made by
-  `make()` into the caller's storage, and a bad specification is a `status`.
+  `make()` into the caller's storage, and a bad spec is a `status`.
 - **The servo** is rewritten in `float`. SampleRateTap's is `double` and calls `exp` on
   every pull, some fifty software-double calls on a Cortex-M33. Its constants are in Hz
   and seconds, and `make(rate)` turns them into per-frame poles. The three stages and

@@ -9,9 +9,9 @@
 /// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's |
 /// |            | gains by `make(rate, spec)`, a constant expression; a made bank's view       |
 /// | State      | the ring, its words, the servo's and the resampler's memory; at rest all zero |
-/// | Fill       | silence until the backlog holds `Target` and a window of the bank's taps;    |
+/// | Fill       | silence until the backlog holds `Target` and a history of the bank's taps;   |
 /// |            | then the oldest frames above them are discarded, as a handoff's are (D51),   |
-/// |            | the window primed, the servo seeded, and 64 frames fade in                   |
+/// |            | the history primed, the servo seeded, and 64 frames fade in                  |
 /// | Rate       | each output frame advances the read position 1 + the servo's estimate input  |
 /// |            | frames (catenae/detail/async_resampler.h, catenae/async_servo.h)             |
 /// | Serves     | pulls of up to `Target` - `Push` - 8 frames, any pattern (`serves`); a push  |
@@ -396,7 +396,7 @@ class async {
         return static_cast<float>(static_cast<std::uint32_t>(st.resampler.phase >> 40u)) * 0x1p-24f;
     }
 
-    /// The target and a window are buffered: the oldest frames above them discarded, as a
+    /// The target and a history are buffered: the oldest frames above them discarded, as a
     /// handoff discards them (D51), so a start sees `Target` whenever it comes; then prime,
     /// seed the servo, keep its estimate.
     void start(state& st) const noexcept {
@@ -406,7 +406,7 @@ class async {
         const std::uint32_t needed = static_cast<std::uint32_t>(Target + Bank::taps);
         detail::atomic_store_release(st.tail, head - tail > needed ? head - needed : tail);
         auto pop = [&st](value_type* dst, std::size_t most) noexcept { return pop_frames(st, dst, most); };
-        static_cast<void>(kernel::prime(st.resampler, pop)); // the backlog holds a window
+        static_cast<void>(kernel::prime(st.resampler, pop)); // the backlog holds a history
         detail::async_servo_restart(m_servo, st.servo, true, static_cast<float>(backlog_of(st)));
         st.running   = 1u;
         st.fade_left = static_cast<std::uint32_t>(fade_frames);

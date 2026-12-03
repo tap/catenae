@@ -14,7 +14,7 @@
 /// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                   |
 /// | State      | a word a channel; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
 /// | Bound      | every sample is inside (-amplitude, amplitude)                                 |
-/// | Limits     | the noise repeats after 2^32 - 1 samples (24.9 hours at 48 kHz); xorshift32 is |
+/// | Limits     | a channel repeats after 2^32 - 1 frames (24.9 hours at 48 kHz); xorshift32 is  |
 /// |            | not a cryptographic source and fails some statistical batteries (Marsaglia).   |
 /// |            | Two generators given one seed draw one sequence, by design, so that a seed     |
 /// |            | reproduces: give each of two that must differ a seed of its own                |

@@ -360,7 +360,7 @@ class k_weighting_design; // catenae/loudness_design.h
 /// |             | it fails (18 frames short at order 8, 0.01, float)                   |
 /// | Residue     | 256 times S's smallest normal after the exact tail floating (DspTap's |
 /// |             | bound); 0 fixed, the output zero after it (`biquad.h`'s one cycle)   |
-/// | Cost        | `make()` runs in the caller's frame, outside the audio path. Cortex-M33, |
+/// | Cost        | `make()` runs on the caller's stack, outside the audio path. Cortex-M33, |
 /// |             | worst call (Bench run 45837885047; order 4's stack 46089381559): a   |
 /// |             | cookbook section 28.2 M, 1,380 B; order 2, 4, 8, 16: 9.8, 16.8, 33.0, |
 /// |             | 74.8 M, 1,300, 2,168, 6,120, 22,008 B; in q31 (Bench run 46172876014) |

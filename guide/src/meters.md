@@ -120,9 +120,11 @@ posts the struct.
 {{#include ../../examples/meters.cpp:post}}
 ```
 
-`stage<I>()` reaches a tap by position, and `stage_state<I>()` its part of the chain's
-state. All four meters have the same hop, the chain's second assertion, so the RMS
-meter's count serves for all.
+Each tap was given a name where the chain was written, `name<rms>(tap{...})`: a type
+that is declared and never defined. `stage<example::rms>()` reaches the tap of that
+name, and `stage_state<example::rms>()` its part of the chain's state, so no call
+depends on the meters' order. All four meters have the same hop, the chain's second
+assertion, so the RMS meter's count serves for all.
 
 The mailbox has one poster and one taker, and neither waits. The four results are posted
 together, so they arrive together, from the same hop. A reading never taken is replaced

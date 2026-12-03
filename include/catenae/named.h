@@ -37,12 +37,7 @@
 #ifndef CATENAE_NAMED_H
 #define CATENAE_NAMED_H
 
-#include <type_traits>
-
-#include "catenae/chain.h"
-#include "catenae/namespace.h"
-#include "catenae/stage_traits.h"
-#include "catenae/table_view.h"
+#include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
 

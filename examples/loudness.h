@@ -1,12 +1,14 @@
 /// @file loudness.h
 /// @brief A stereo programme's loudness and true peak, each a tap in one chain, at 48 kHz, as
 /// ITU-R BS.1770-4 and EBU Tech 3341 measure them (guide: Loudness and true peak).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The K-weighting is BS.1770-4's Tables 1 and 2 in float, with the numbers make(48000.0) stores
 // beside them (printed by it on the hosted Linux leg's build, GCC 13, glibc); the battery checks
 // the table against make() on every leg (test_loudness.cpp, ExampleTableIsTheStandards). Nothing
 // here runs a designer: an image of this chain links no software double.
+
 #ifndef CATENAE_EXAMPLES_LOUDNESS_H
 #define CATENAE_EXAMPLES_LOUDNESS_H
 

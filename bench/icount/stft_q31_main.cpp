@@ -1,7 +1,8 @@
 /// @file stft_q31_main.cpp
 /// @brief The fixed-point transform domain in the ratchet: a q31 STFT of 512 every 128 and its
 /// inverse, in steady, in a callback, and its worst single callback.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -15,6 +16,7 @@
 // PLAN.md 9.5's region without its gate, in Q31: the fixed forward, the block-floating inverse
 // and the integer overlap-add. The input is noise 12 dB below full scale; the checksum folds
 // the first and last value each callback writes.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -33,6 +35,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -55,6 +58,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<region_t> s_memory{};
 
 } // namespace
+
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -81,6 +85,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

@@ -1,7 +1,9 @@
 /// @file test_bridge.cpp
 /// @brief bridge's contract: the machine is the card's formula, the rows the design's, and the
 /// published numbers hold (CAT-BRIDGE-001 to 003).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -24,6 +26,7 @@ namespace {
 
     template <typename T>
     class bridge_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(bridge_formats, formats, );
 

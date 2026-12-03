@@ -1,6 +1,8 @@
 /// @file test_handoff.cpp
 /// @brief handoff's contract (include/catenae/handoff.h): its fill policy as numbers.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -32,7 +34,7 @@ namespace {
     class bench {
       public:
         bench()
-            : m_state(std::make_unique<state_t>()) {}
+        : m_state(std::make_unique<state_t>()) {}
 
         /// One push of the next 64 frames; returns the frames kept.
         std::size_t push() {
@@ -42,6 +44,7 @@ namespace {
             }
             return m_link.push(*m_state, catenae::span<const float>(block));
         }
+
         /// One pull of 64 frames. Records, when it delivered real frames, the fill that pull saw:
         /// what the ring held once a starting pull's discard was done, the frames it delivered
         /// and those still held after it.
@@ -53,10 +56,22 @@ namespace {
             }
             return real;
         }
-        const std::vector<std::uint32_t>& seen() const noexcept { return m_seen; }
-        link_t::report_type               report() const noexcept { return m_link.report(*m_state); }
-        state_t&                          state() noexcept { return *m_state; }
-        const link_t&                     link() const noexcept { return m_link; }
+
+        const std::vector<std::uint32_t>& seen() const noexcept {
+            return m_seen;
+        }
+
+        link_t::report_type report() const noexcept {
+            return m_link.report(*m_state);
+        }
+
+        state_t& state() noexcept {
+            return *m_state;
+        }
+
+        const link_t& link() const noexcept {
+            return m_link;
+        }
 
       private:
         link_t                     m_link{};

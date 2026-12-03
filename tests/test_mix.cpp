@@ -1,6 +1,8 @@
 /// @file test_mix.cpp
 /// @brief mix's contract (include/catenae/mix.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

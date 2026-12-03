@@ -1,6 +1,8 @@
 /// @file test_dynamics.cpp
 /// @brief The dynamics stages' contract (include/catenae/compressor.h, limiter.h, expander.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -24,6 +26,7 @@ namespace {
 
     template <typename T>
     class dynamics_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(dynamics_formats, formats, );
 
@@ -38,12 +41,14 @@ namespace {
         EXPECT_TRUE(d.has_value());
         return *d;
     }
+
     template <typename S>
     catenae::limiter_design<S> limiter_of(double t, double rel) {
         const auto d = catenae::limiter_design<S>::make({t, rel});
         EXPECT_TRUE(d.has_value());
         return *d;
     }
+
     template <typename S>
     catenae::expander_design<S> expander_of(double t, double r, double w, double range, double a, std::uint32_t h,
                                             double rel) {
@@ -253,6 +258,7 @@ namespace {
         }
         return y - x + m;
     }
+
     double expander_curve_db(double x, double t, double r, double w, double range) {
         if (2.0 * (x - t) >= w) {
             return 0.0; // at and above the knee's top: at a ratio of infinity, (1 - R) 0 is no number

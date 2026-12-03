@@ -33,21 +33,28 @@
 ///
 /// @req{CAT-GAIN-001} From reset every frame is multiplied by the configured level, every
 /// channel alike, in place or not.
+///
 /// @req{CAT-GAIN-002} A level set between calls (`set_design()`) is reached over the ramp's R
 /// frames: the k-th frame of the ramp (k from 1) applies goal - step x (R - k), step = (goal -
 /// start) / R, so the R-th applies the goal exactly and the levels move monotonically; R = 0 jumps.
+///
 /// @req{CAT-GAIN-003} A gain's output is the same for any chunking of its input, a ramp that
 /// spans calls included.
+///
 /// @req{CAT-GAIN-004} At the audit level, `run` checks that `out` holds as many values as `in`
 /// (`check::index_out_of_range`) and that the two are one buffer or do not overlap
 /// (`check::buffers_overlap`), which its loops assume (AOU-007, DEV-003).
+///
 /// @req{CAT-GAIN-005} In q15, q31 and Q4.27 a sample times a Q4.27 level is x g / 2^27 rounded
 /// half up and saturated, unity is the input bit for bit, and the ramp is CAT-GAIN-002's in
 /// integers, its step truncated toward zero.
+///
 /// @req{CAT-GAIN-006} `design()` is the level and the ramp's length as configured, and a gain
 /// made from a design is the gain made from that level and length. A design set with a new
 /// length and the level unchanged starts no ramp; the length is the next change of level's.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_GAIN_H
 #define CATENAE_GAIN_H
 
@@ -59,19 +66,23 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// The type a gain's level is held in: the sample's, for a floating format; Q4.27 in
     /// an int32 for a fixed-point one.
     template <typename S>
     using gain_level_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
+
     /// A ramp's step: the level's type, or 64 bits for a fixed-point level, whose
     /// difference may not fit its own type.
     template <typename S>
     using gain_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
+
 } // namespace detail
 
-/// @brief What a gain is configured with: its level and how long a change of level takes.
-///
+
+/// What a gain is configured with: its level and how long a change of level takes.
 /// An aggregate, `{level, ramp_frames}`, and what `gain<S, Ch>::design()` returns and
 /// `set_design()` takes, whatever the channel count: a fader's value in a `mailbox`.
 template <typename S>
@@ -92,7 +103,8 @@ struct gain_design {
     }
 };
 
-/// @brief A level applied to every channel of a `port<S, Ch>`, ramped when it changes.
+
+/// A level applied to every channel of a `port<S, Ch>`, ramped when it changes.
 template <typename S, std::size_t Ch>
 class gain : public one_to_one_immediate {
   public:
@@ -116,24 +128,37 @@ class gain : public one_to_one_immediate {
         step_type     step;      ///< per frame, while a ramp runs
         std::uint32_t remaining; ///< frames of ramp left
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// A gain at `level`, which ramps over `ramp_frames` frames when it is changed.
     constexpr gain(level_type level, std::uint32_t ramp_frames) noexcept
-        : m_design{level, ramp_frames} {}
+    : m_design{level, ramp_frames} {}
+
     /// A gain at a design's level and ramp.
     explicit constexpr gain(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
 
     /// The level and the ramp's length, as configured.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design: its level is ramped to from the next run(), over its ramp's length.
     /// Between calls only.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
+
     /// The configured level.
-    constexpr level_type level() const noexcept { return m_design.level; }
+    constexpr level_type level() const noexcept {
+        return m_design.level;
+    }
+
     /// The ramp's length in frames.
-    constexpr std::uint32_t ramp_frames() const noexcept { return m_design.ramp_frames; }
+    constexpr std::uint32_t ramp_frames() const noexcept {
+        return m_design.ramp_frames;
+    }
 
     /// At the configured level, with no ramp running.
     void reset(state& st) const noexcept {
@@ -264,8 +289,10 @@ class gain : public one_to_one_immediate {
     design_type m_design;
 };
 
+
 template <typename S, std::size_t Ch>
 struct is_stage<gain<S, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

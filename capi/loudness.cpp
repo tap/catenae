@@ -1,7 +1,9 @@
 /// @file loudness.cpp
 /// @brief The C ABI's section for notebooks/loudness.ipynb: examples/loudness.h's programme
 /// meters, and the K-weighting carried to any rate in double.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "loudness.h"
 
 #include <type_traits>
@@ -17,7 +19,11 @@ namespace catenae_c_types {
     /// Loudness and true peak, each a tap, the audio passing through.
     struct programme_meters {
         using type = example::programme_meters_t;
-        static type shipped() noexcept { return example::programme_meters; }
+
+        static type shipped() noexcept {
+            return example::programme_meters;
+        }
+
         /// Momentary, short-term and integrated loudness, LUFS.
         static void loudness(const type& c, const catenae::state_of<type>& st, float* out) noexcept {
             const auto& r = c.stage<0>().result(type::stage_state<0>(st));
@@ -25,6 +31,7 @@ namespace catenae_c_types {
             out[1]        = example::loudness_t::lufs(r.short_term);
             out[2]        = example::loudness_t::lufs(r.integrated);
         }
+
         /// The larger channel's true peak over the last second, dBTP.
         static void true_peak(const type& c, const catenae::state_of<type>& st, float* out) noexcept {
             const auto& r = c.stage<1>().result(type::stage_state<1>(st));
@@ -37,8 +44,13 @@ namespace catenae_c_types {
         static catenae::biquad_design<double, 2> at(double rate) noexcept {
             return *catenae::k_weighting_design<double>::make(rate);
         }
+
         using type = decltype(catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)}));
-        static type shipped() noexcept { return catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)}); }
+
+        static type shipped() noexcept {
+            return catenae::chain(catenae::biquad<double, 1, 2>{at(48000.0)});
+        }
+
         static catenae::expected<type, catenae::status> make(double rate) noexcept {
             const auto designed = catenae::k_weighting_design<double>::make(rate);
             if (!designed) {
@@ -49,5 +61,6 @@ namespace catenae_c_types {
     };
 
 } // namespace catenae_c_types
+
 
 CATENAE_C_DEFINE_SECTION(CATENAE_C_LOUDNESS)

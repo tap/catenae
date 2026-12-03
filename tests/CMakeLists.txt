@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The battery, GoogleTest 1.14 at a pinned commit. Two modes, one registration helper, carried
 # from DspTap's tests/CMakeLists.txt (NOTICE.md).

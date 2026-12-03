@@ -22,15 +22,21 @@
 /// @req{CAT-CONVERT-002} float to a fixed format is round half up of x x 2^F, saturated at
 /// the format's limits, every value of the range exactly: k + 1/2 LSB gives k + 1, k - 1/2
 /// gives k, and q15's or q31's maximum at x of 1.0 and above.
+///
 /// @req{CAT-CONVERT-003} NaN converts to 0, +infinity to the maximum and -infinity to the
 /// minimum, so no input is undefined.
+///
 /// @req{CAT-CONVERT-004} A fixed format to float is its value times 2^-F, rounded once by the
 /// integer conversion: exact for q15 (and so a q15 round trip through float is the identity),
 /// to nearest even for q31 and Q4.27 (q31's maximum gives 1.0).
+///
 /// @req{CAT-CONVERT-005} Between fixed formats a wider fraction is an exact shift (q15 to q31
 /// is x x 2^16), a narrower one rounds half up, and both saturate: Q4.27 to q31 at +1.0.
+///
 /// @req{CAT-CONVERT-006} Only float, q15, q31 and Q4.27 convert, and never a format to itself.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_CONVERT_H
 #define CATENAE_CONVERT_H
 
@@ -38,6 +44,7 @@
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -114,7 +121,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief Every value of a `port<From, Ch>` in format To.
+
+/// Every value of a `port<From, Ch>` in format To.
 template <typename From, typename To, std::size_t Ch>
 class convert : public one_to_one_immediate {
     static_assert(detail::k_converts<From> && detail::k_converts<To>,
@@ -130,6 +138,7 @@ class convert : public one_to_one_immediate {
 
     /// Nothing.
     struct state {};
+
     using workspace = no_workspace; ///< nothing
 
     /// Each value converted.
@@ -140,11 +149,15 @@ class convert : public one_to_one_immediate {
     }
 
     /// One value converted, by the contract above.
-    static storage_t<To> value(storage_t<From> x) noexcept { return detail::converter<From, To>{}(x); }
+    static storage_t<To> value(storage_t<From> x) noexcept {
+        return detail::converter<From, To>{}(x);
+    }
 };
+
 
 template <typename From, typename To, std::size_t Ch>
 struct is_stage<convert<From, To, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,9 +1,11 @@
 /// @file cf_generator.h
 /// @brief A conforming generator for the compile-fail battery, each member a knob a case may turn.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 //   CF_OMIT_<MEMBER>  REST, GENERATE
 //   CF_MEMBERS        members, after the rest
+
 #ifndef CATENAE_TESTS_COMPILE_FAIL_CF_GENERATOR_H
 #define CATENAE_TESTS_COMPILE_FAIL_CF_GENERATOR_H
 
@@ -40,6 +42,7 @@ namespace cf {
     };
 
 } // namespace cf
+
 
 static_assert(!catenae::generator_traits<cf::generator>::opted_in, "the traits instantiate");
 

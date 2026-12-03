@@ -1,7 +1,9 @@
 /// @file overdrive.cpp
 /// @brief PLAN.md 9.4's chain: a tanh overdrive at four times the rate, two voices sharing one
 /// workspace, and a dry path lined up with it (guide: Rate and latency).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "overdrive.h"
 
 #include <array>
@@ -39,6 +41,7 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         overdrive.process(s_voice_a, s_work, in, out);
     }
+
     // ANCHOR_END: voices
 
     // ANCHOR: bare
@@ -114,6 +117,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     static std::array<float, 4 * k_period> oversampled{};

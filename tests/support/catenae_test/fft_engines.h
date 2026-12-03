@@ -1,7 +1,8 @@
 /// @file fft_engines.h
 /// @brief Which of the build's FFT formats run the own engines, and a constant plan's transforms
 /// through the scratch this build's engine takes, for the batteries' references.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // tests/test_fft.cpp and tests/test_fft_fixed.cpp pin the own engines' bits, tables and lengths
 // (CAT-FFT-001 to -010); on a build whose option gives a format to CMSIS-DSP or vDSP (D28, PLAN.md
@@ -12,6 +13,7 @@
 // The stages' batteries compute what a stage should write with the plan the stage uses; forward
 // and inverse here give that plan the scratch fft_scratch_size<S>(N) names, none where it is zero,
 // so a reference is the stage's arithmetic on every engine.
+
 #ifndef CATENAE_TESTS_SUPPORT_CATENAE_TEST_FFT_ENGINES_H
 #define CATENAE_TESTS_SUPPORT_CATENAE_TEST_FFT_ENGINES_H
 

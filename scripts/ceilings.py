@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The size probes and their ceilings (PLAN.md sections 8 and 10, C0a).
 
 Carried from SampleRateTap's scripts/ceilings.py (NOTICE.md): the map and call-graph readers,

@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // Where the memory lands on a Cortex-M33. Throwaway; built by measure.sh.
 #include <cmath>
 

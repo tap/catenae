@@ -2,7 +2,7 @@
  * @brief The C ABI (PLAN.md section 7.5, D45): each entry of catenae_manifest.h as C functions over
  * storage the caller supplies.
  *
- * Copyright 2026 Timothy Place and the catenae contributors
+ * Copyright 2026 Timothy Place
  *
  * An entry is an instantiation fixed when the library is built: a chain or a junction with its
  * sample formats, channel counts, design types and capacities. Nothing is chosen at run time
@@ -104,6 +104,7 @@ typedef struct catenae_c_layout {
     size_t report_align;
 } catenae_c_layout;
 
+
 /* A table design's storage on this target: the table the configuration views, and the scratch
  * its designer works in. */
 typedef struct catenae_c_design_layout {
@@ -112,6 +113,7 @@ typedef struct catenae_c_design_layout {
     size_t scratch_size;
     size_t scratch_align;
 } catenae_c_design_layout;
+
 
 /* Storage a caller declares for an entry, with the manifest's capacity and alignment. */
 #ifdef __cplusplus

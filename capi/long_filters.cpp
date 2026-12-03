@@ -2,7 +2,9 @@
 /// @brief The C ABI's section for notebooks/long_filters.ipynb: the 255-tap low-pass of
 /// examples/long_filter.h, direct and by fast convolution, bare and in steady<>, and in double
 /// and q31.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -21,6 +23,7 @@
 namespace catenae_c_types {
 
     namespace long_filters {
+
         /// The block stage's spectrum in S, made from the low-pass's specification (0.1 of the
         /// rate, 80 dB down) into tables the library holds: the taps, then their spectrum.
         template <typename S>
@@ -51,40 +54,58 @@ namespace catenae_c_types {
                 out[k] = h.table()[k];
             }
         }
+
     } // namespace long_filters
 
     /// What one would naturally write: 255 taps on every frame.
     struct long_direct {
         using type = example::long_direct_t;
-        static type shipped() noexcept { return example::long_direct; }
+
+        static type shipped() noexcept {
+            return example::long_direct;
+        }
     };
+
     /// The same filter by fast convolution, bare: blocks of 256 frames.
     struct long_blocks {
         using type = decltype(catenae::chain(example::long_blocks));
-        static type shipped() noexcept { return catenae::chain(example::long_blocks); }
+
+        static type shipped() noexcept {
+            return catenae::chain(example::long_blocks);
+        }
     };
+
     /// In steady<>: 64 a call, 255 frames later.
     struct long_filter {
         using type = example::long_filter_t;
-        static type shipped() noexcept { return example::long_filter; }
+
+        static type shipped() noexcept {
+            return example::long_filter;
+        }
     };
+
     /// In double, its spectrum made at run time.
     struct long_blocks_f64 {
         using type = decltype(catenae::chain(catenae::fft_fir<double, 2, 255, 256>{long_filters::spectrum<double>()}));
+
         static type shipped() noexcept {
             return catenae::chain(catenae::fft_fir<double, 2, 255, 256>{long_filters::spectrum<double>()});
         }
+
         static void taps(const type&, const catenae::state_of<type>&, double* out) noexcept {
             long_filters::copy_taps<double>(out);
         }
     };
+
     /// In q31: its spectrum Q2.29, each block's product block floating.
     struct long_blocks_q31 {
         using type = decltype(catenae::chain(
             catenae::fft_fir<catenae::q31, 1, 255, 256>{long_filters::spectrum<catenae::q31>()}));
+
         static type shipped() noexcept {
             return catenae::chain(catenae::fft_fir<catenae::q31, 1, 255, 256>{long_filters::spectrum<catenae::q31>()});
         }
+
         /// Its taps in Q1.30.
         static void taps(const type&, const catenae::state_of<type>&, std::int32_t* out) noexcept {
             long_filters::copy_taps<catenae::q31>(out);
@@ -92,5 +113,6 @@ namespace catenae_c_types {
     };
 
 } // namespace catenae_c_types
+
 
 CATENAE_C_DEFINE_SECTION(CATENAE_C_LONG_FILTERS)

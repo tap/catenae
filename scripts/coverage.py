@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """Statement and branch coverage of the compiled core and of each instantiation the battery
 makes (PLAN.md section 8), measured and reported, never gated.
 

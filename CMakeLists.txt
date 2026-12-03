@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # catenae's reference build (D26, PLAN.md section 7.4). `add_subdirectory` gives one target,
 # catenae::catenae: the headers of include/ and the compiled core of src/, built from source

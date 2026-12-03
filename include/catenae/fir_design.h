@@ -44,17 +44,23 @@
 /// low-pass is unity at DC and one half at its cutoff, the high-pass and band-stop their
 /// complements, the band-pass zero at DC and unity between its edges, each within its stated
 /// tolerance, and the stopbands below the attenuation past the estimate's transition.
+///
 /// @req{CAT-FIR-DESIGN-002} `make()` rejects what its card names with the status it names, and
 /// a design's taps are symmetric bit for bit in every format; in a fixed format they are the
 /// row-sum-preserving quantization of the double design, summing to its scaled sum, rounded,
 /// within an LSB (even counts) or exactly (odd).
+///
 /// @req{CAT-FIR-DESIGN-003} A design fitting 512 bytes is held by value; a longer one views the
 /// caller's table, which `make(spec, table, workspace)` writes and a temporary cannot supply.
+///
 /// @req{CAT-FIR-DESIGN-004} `from_table` accepts a table its card admits bit for bit and refuses
 /// the rest: in a constant it does not compile (`compile_fail/fir_table_asymmetric.cpp`), at
 /// run time `check::table_rejected`.
+///
 /// @req{CAT-FIR-DESIGN-005} `fir_taps_estimate` is the carried formula, rounded up, at least 4.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FIR_DESIGN_H
 #define CATENAE_FIR_DESIGN_H
 
@@ -77,11 +83,13 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// Whether an FIR's delay is a constant of its type.
 enum class fir_phase : std::uint8_t {
     linear, ///< symmetric or antisymmetric taps: exactly (Taps - 1) / 2 frames
     any,    ///< any taps: the latency the design states
 };
+
 
 /// A low-pass: unity below `cutoff`, cycles per sample, its half-amplitude point.
 struct fir_lowpass {
@@ -98,6 +106,8 @@ struct fir_lowpass {
         return detail::with(*this, &fir_lowpass::attenuation_db, value);
     }
 };
+
+
 /// A high-pass: unity above `cutoff`.
 struct fir_highpass {
     double cutoff;         ///< the edge, in (0, 1/2)
@@ -113,6 +123,8 @@ struct fir_highpass {
         return detail::with(*this, &fir_highpass::attenuation_db, value);
     }
 };
+
+
 /// A band-pass: unity from `low` to `high`.
 struct fir_bandpass {
     double low;            ///< the lower edge
@@ -134,6 +146,8 @@ struct fir_bandpass {
         return detail::with(*this, &fir_bandpass::attenuation_db, value);
     }
 };
+
+
 /// A band-stop: zero from `low` to `high`, unity outside.
 struct fir_bandstop {
     double low;            ///< the lower edge
@@ -156,6 +170,7 @@ struct fir_bandstop {
     }
 };
 
+
 /// The taps a Kaiser-windowed design needs for `attenuation_db` over a transition of
 /// `transition` cycles per sample: (A - 8) / (2.285 2 pi df), rounded up, at least 4, at
 /// most 2^31. A high-pass or band-stop takes the next odd count.
@@ -175,7 +190,9 @@ constexpr std::size_t fir_taps_estimate(double attenuation_db, double transition
     return static_cast<double>(whole) < n ? whole + 1 : whole;
 }
 
+
 namespace detail {
+
     /// A tap: sample_traits' coefficient type for the format's storage.
     template <typename S>
     using fir_coefficient_t = typename sample_traits<storage_t<S>>::coeff;
@@ -197,34 +214,42 @@ namespace detail {
         static constexpr bool k_is_spec   = false;
         static constexpr bool k_needs_odd = false;
     };
+
     template <>
     struct fir_spec<fir_lowpass> {
-        static constexpr bool        k_is_spec   = true;
-        static constexpr bool        k_needs_odd = false;
+        static constexpr bool k_is_spec   = true;
+        static constexpr bool k_needs_odd = false;
+
         static constexpr fir_request request(const fir_lowpass& s) noexcept {
             return {fir_response::lowpass, s.cutoff, s.cutoff, s.attenuation_db};
         }
     };
+
     template <>
     struct fir_spec<fir_highpass> {
-        static constexpr bool        k_is_spec   = true;
-        static constexpr bool        k_needs_odd = true;
+        static constexpr bool k_is_spec   = true;
+        static constexpr bool k_needs_odd = true;
+
         static constexpr fir_request request(const fir_highpass& s) noexcept {
             return {fir_response::highpass, s.cutoff, s.cutoff, s.attenuation_db};
         }
     };
+
     template <>
     struct fir_spec<fir_bandpass> {
-        static constexpr bool        k_is_spec   = true;
-        static constexpr bool        k_needs_odd = false;
+        static constexpr bool k_is_spec   = true;
+        static constexpr bool k_needs_odd = false;
+
         static constexpr fir_request request(const fir_bandpass& s) noexcept {
             return {fir_response::bandpass, s.low, s.high, s.attenuation_db};
         }
     };
+
     template <>
     struct fir_spec<fir_bandstop> {
-        static constexpr bool        k_is_spec   = true;
-        static constexpr bool        k_needs_odd = true;
+        static constexpr bool k_is_spec   = true;
+        static constexpr bool k_needs_odd = true;
+
         static constexpr fir_request request(const fir_bandstop& s) noexcept {
             return {fir_response::bandstop, s.low, s.high, s.attenuation_db};
         }
@@ -234,6 +259,7 @@ namespace detail {
 
     /// The request if a design can be made from it; the card's statuses otherwise.
     expected<fir_request, status> fir_checked(const fir_request& request) noexcept;
+
     /// The first (taps + 1) / 2 taps of the windowed design, in double, into `half`
     /// (h[i] for i up to the centre; the rest mirror them). Precondition: a request
     /// fir_checked accepted, taps from 1, half.size() == (taps + 1) / 2.
@@ -353,10 +379,12 @@ namespace detail {
     struct fir_stored_latency {
         explicit constexpr fir_stored_latency(stage_latency) noexcept {}
     };
+
     template <>
     struct fir_stored_latency<fir_phase::any> {
         explicit constexpr fir_stored_latency(stage_latency latency) noexcept
-            : stored(latency) {}
+        : stored(latency) {}
+
         stage_latency stored; ///< as the design states it
     };
 
@@ -367,14 +395,18 @@ namespace detail {
         struct probe : fir_stored_latency<Phase> {
             std::array<fir_coefficient_t<S>, Taps> taps;
         };
+
         static constexpr bool k_value = sizeof(probe) <= max_configuration_bytes;
     };
+
 } // namespace detail
+
 
 /// The longest direct-form FIR: longer ones are the FFT FIR's (C4).
 inline constexpr std::size_t max_fir_taps = 65536;
 
-/// @brief An FIR's impulse response in S's coefficient type, by value or viewed. A class,
+
+/// An FIR's impulse response in S's coefficient type, by value or viewed. A class,
 /// not an aggregate: only `make()` and `from_table()` produce one.
 template <typename S, std::size_t Taps, fir_phase Phase = fir_phase::linear>
 class fir_design : private detail::fir_stored_latency<Phase> {
@@ -389,10 +421,13 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     using table_type                       = std::array<coefficient_type, Taps>; ///< h[0] to h[Taps - 1]
     static constexpr std::size_t tap_count = Taps;                               ///< how many
     static constexpr fir_phase   phase     = Phase;                              ///< linear or any
+
     /// True when the taps are held by value, false when viewed (CAT-FIR-DESIGN-003).
     static constexpr bool holds_by_value = detail::fir_by_value<S, Taps, Phase>::k_value;
+
     /// What the design holds: the taps, or a view of the caller's.
     using table_holder = std::conditional_t<holds_by_value, table_type, table_view<coefficient_type, Taps>>;
+
     /// The doubles of the caller's a longer design's make() works in.
     static constexpr std::size_t workspace_size = (Taps + 1) / 2;
 
@@ -453,8 +488,12 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     constexpr span<const coefficient_type, Taps> table() const noexcept {
         return span<const coefficient_type, Taps>(m_taps.data(), Taps);
     }
+
     /// The first tap, for a kernel.
-    constexpr const coefficient_type* data() const noexcept { return m_taps.data(); }
+    constexpr const coefficient_type* data() const noexcept {
+        return m_taps.data();
+    }
+
     /// `{nominal, deviation}`, in frames: (Taps - 1) / 2 and 0 for linear phase.
     constexpr stage_latency latency() const noexcept {
         if constexpr (Phase == fir_phase::linear) {
@@ -467,11 +506,13 @@ class fir_design : private detail::fir_stored_latency<Phase> {
 
   private:
     constexpr fir_design(const table_holder& taps, stage_latency latency) noexcept
-        : stored_latency(latency)
-        , m_taps(taps) {}
+    : stored_latency(latency)
+    , m_taps(taps) {}
 
     /// A linear-phase design's latency.
-    static constexpr stage_latency made_latency() noexcept { return {static_cast<float>(Taps - 1) * 0.5f, 0.0f}; }
+    static constexpr stage_latency made_latency() noexcept {
+        return {static_cast<float>(Taps - 1) * 0.5f, 0.0f};
+    }
 
     /// The spec as the designer's request, checked (the card's statuses).
     template <typename Spec>
@@ -487,9 +528,11 @@ class fir_design : private detail::fir_stored_latency<Phase> {
     table_holder m_taps;
 };
 
+
 /// Any FIR: its latency the design's, not its type's.
 template <typename S, std::size_t Taps>
 using fir_any_design = fir_design<S, Taps, fir_phase::any>;
+
 
 CATENAE_END_NAMESPACE
 

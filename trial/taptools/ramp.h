@@ -1,12 +1,14 @@
 /// @file ramp.h
 /// @brief TapTools' parameter ramp as a plain state: a value that moves to a target linearly
 /// over a set number of frames (the house pattern of its kernels, e.g. svf.h's `ramp`).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // In TapTools a setter calls ramp_to() on the kernel, which holds target and current together.
 // Here the target is the configuration's and the ramp is the state's (D34), so a stage's run
 // compares the two before its first frame and starts a ramp where they differ: a change takes
 // effect at the next call (D44), which is where a host calls a setter anyway.
+
 #ifndef CATENAE_TRIAL_TAPTOOLS_RAMP_H
 #define CATENAE_TRIAL_TAPTOOLS_RAMP_H
 

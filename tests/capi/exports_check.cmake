@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # capi.TheSharedTargetExportsTheManifest: the shared target's defined dynamic symbols are exactly
 # capi/exports.txt, which capi.TheExportListIsTheManifests holds to the manifest's rows.

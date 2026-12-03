@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 //
 // SampleRateTap's asynchronous converter in the scenario C8's battery measures its own with
 // (tests/test_async_quality.h): a 997 Hz sine at half of full scale pushed a frame at a time at
@@ -12,6 +12,7 @@
 //          -I dsptap-4b30a02/include -I tests/support tools/reference/srt_async_quality.cpp -o quality
 //   ./quality > tests/support/async_converter_reference.h
 //   clang-format -i tests/support/async_converter_reference.h   (the pinned version)
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -83,6 +84,7 @@ namespace {
 
 } // namespace
 
+
 int main() {
     const as::filter_spec specs[4] = {as::filter_spec::fast(), as::filter_spec::balanced(), as::filter_spec::program(),
                                       as::filter_spec::transparent()};
@@ -91,11 +93,14 @@ int main() {
 /// @brief SampleRateTap's asynchronous converter at 4496888 in the scenario of
 /// tests/test_async_quality.h: written by tools/reference/srt_async_quality.cpp, never edited by
 /// hand.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H
 #define CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H
 
 namespace catenae_test {
+
     namespace async_reference {
 
         /// One profile's converter: its SNR in dB and its estimate at the end, in ppm.
@@ -118,6 +123,7 @@ namespace catenae_test {
     std::printf(R"(        };
 
     } // namespace async_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H

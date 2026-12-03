@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The notebooks' bridge to the shipping C++: its C ABI (capi/catenae_c.h), loaded with ctypes.
 
 Nothing here re-implements catenae. Each entry of capi/catenae_manifest.h is bound by the

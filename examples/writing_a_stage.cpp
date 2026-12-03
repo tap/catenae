@@ -1,6 +1,8 @@
 /// @file writing_a_stage.cpp
 /// @brief A stage of one's own, in a chain beside the library's (guide: Writing a stage).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstdio>
 
@@ -20,6 +22,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<edges_t> s_edges{};
 
 } // namespace
+
 
 int main() {
     edges.reset(s_edges.state);

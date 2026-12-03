@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # Changing the rate within a family
 

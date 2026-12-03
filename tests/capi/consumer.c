@@ -1,4 +1,4 @@
-/* Copyright 2026 Timothy Place and the catenae contributors
+/* Copyright 2026 Timothy Place
  *
  * A C11 consumer of the C ABI (PLAN.md section 7.5): the header compiles as C, its storage macros
  * size static storage, and one entry runs. capi.AC11ConsumerRunsAnEntry passes when it prints its

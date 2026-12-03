@@ -2,7 +2,9 @@
 /// @brief rational's stages against SampleRateTap's (CAT-RESAMPLE-005): the input the
 /// fingerprints were made over, each stage run from rest, and the checks every profile's
 /// battery makes (tests/test_rational_reference_*.cpp, one per profile).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_TEST_RATIONAL_REFERENCE_H
 #define CATENAE_TESTS_TEST_RATIONAL_REFERENCE_H
 
@@ -23,6 +25,7 @@
 #include "rational_fingerprints.h"
 
 namespace catenae_test {
+
     namespace rational_reference {
 
         /// The generator's geometry (tools/reference/srt_rational_fingerprints.cpp).
@@ -166,6 +169,7 @@ namespace catenae_test {
         }
 
     } // namespace rational_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_RATIONAL_REFERENCE_H

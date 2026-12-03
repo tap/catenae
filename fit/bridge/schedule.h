@@ -7,7 +7,9 @@
 ///
 /// Carried from SampleRateTap 4496888 bridge/include/tap/sr/bridge/schedule.h (schedule_entry,
 /// make_schedule, k_schedule), on L and M rather than on bridge's direction.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FIT_BRIDGE_SCHEDULE_H
 #define CATENAE_FIT_BRIDGE_SCHEDULE_H
 

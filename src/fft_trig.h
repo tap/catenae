@@ -1,6 +1,7 @@
 /// @file fft_trig.h
 /// @brief The floating engine's trigonometry: cos and sin of 2 pi k / 2^L in integer arithmetic.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Ported from DspTap's srdif_trig (include/tap/dsp/fft/srdif.h, NOTICE.md). A private header of
 // the compiled core. Every function is constexpr in C++17, so a table can be a constant; the
@@ -26,6 +27,7 @@
 // Accuracy, as DspTap measured it against __float128 over every k of every 2^L, L = 3 to 30:
 // the 64-bit mantissa is within 13.44 units of its last place; rounded to float every value
 // is the correctly rounded one; a double is within 0.5052 ulp of the exact value.
+
 #ifndef CATENAE_SRC_FFT_TRIG_H
 #define CATENAE_SRC_FFT_TRIG_H
 
@@ -38,7 +40,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     namespace fft_trig {
 
         /// A non-negative value m x 2^e, m normalized (bit 63 set) or zero.
@@ -212,7 +216,9 @@ namespace detail {
         }
 
     } // namespace fft_trig
+
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

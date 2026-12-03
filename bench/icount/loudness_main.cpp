@@ -1,7 +1,8 @@
 /// @file loudness_main.cpp
 /// @brief Loudness and true peak in the ratchet: the programme meters of examples/loudness.h in
 /// float, and true peak in Q15 and Q31 (guide: Loudness and true peak).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -14,6 +15,7 @@
 // Each runs 1000 callbacks of 64 stereo frames of noise, a result every 960 frames (the
 // integrated value's histogram passes once a step from the fourth), and folds every result into
 // a checksum as it completes, so the checksum is a fingerprint of what the meters read.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -34,6 +36,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -98,6 +101,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<value_type, 64 * 2> block{};
@@ -123,6 +127,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

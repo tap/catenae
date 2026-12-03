@@ -1,6 +1,8 @@
 /// @file test_tap.cpp
 /// @brief tap's contract (include/catenae/tap.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -38,6 +40,7 @@ namespace {
             st.frames = 1000;
             st.ready  = 0;
         }
+
         void analyze(state& st, catenae::span<const float> in) const noexcept {
             for (std::size_t i = 0; i < in.size(); ++i) {
                 if (++st.frames % 4 == 0) {
@@ -45,16 +48,26 @@ namespace {
                 }
             }
         }
-        std::uint32_t result(const state& st) const noexcept { return st.frames; }
-        std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+
+        std::uint32_t result(const state& st) const noexcept {
+            return st.frames;
+        }
+
+        std::uint32_t results_ready(const state& st) const noexcept {
+            return st.ready;
+        }
     };
 
 } // namespace
 
+
 namespace catenae {
+
     template <>
     struct is_analyzer<counter> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace {
 

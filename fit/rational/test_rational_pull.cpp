@@ -1,6 +1,8 @@
 /// @file test_rational_pull.cpp
 /// @brief The rational skeleton's chains pulled through a handoff by fed_by (CF, PLAN.md 6.1).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -29,14 +31,17 @@ namespace rational_pull_fixture {
             static std::vector<std::size_t> log;
             return log;
         }
+
         static std::vector<float>& given() {
             static std::vector<float> log;
             return log;
         }
+
         static std::size_t& real() {
             static std::size_t count = 0;
             return count;
         }
+
         [[nodiscard]] std::size_t pull(typename Handoff::state& st, catenae::span<float> out) const noexcept {
             const std::size_t got = Handoff::pull(st, out);
             pulls().push_back(out.size() / Ch);
@@ -48,10 +53,14 @@ namespace rational_pull_fixture {
 
 } // namespace rational_pull_fixture
 
+
 namespace catenae {
+
     template <typename Handoff, std::size_t Ch>
     struct is_junction<rational_pull_fixture::recording<Handoff, Ch>> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace {
 

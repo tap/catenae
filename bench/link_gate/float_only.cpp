@@ -1,15 +1,20 @@
 /// @file float_only.cpp
 /// @brief A link-gate fixture: an image whose arithmetic is all float, which the gate passes.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // scripts/link_gate.py's own test on each Arm leg (bench/CMakeLists.txt): this image must pass
 // and with_double.cpp's must be refused. Harness code, not a probe of the library.
+
 #include <cstdint>
 
 namespace {
+
     volatile float g_in  = 1.5f;
     volatile float g_out = 0.0f;
+
 } // namespace
+
 
 int main() {
     const float x = g_in;

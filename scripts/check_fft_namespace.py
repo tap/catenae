@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """What holds a transform carries the FFT back ends in its name (CAT-ABI-002, PLAN.md 3.4).
 
     scripts/check_fft_namespace.py [--root DIR]

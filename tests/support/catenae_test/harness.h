@@ -1,6 +1,7 @@
 /// @file harness.h
 /// @brief The generic tests every stage and chain runs from C1 (PLAN.md section 10, C0b).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Each takes a stage's configuration and returns a GoogleTest AssertionResult that names what
 // broke. They drive the stage through its own run, with its own state and workspace, as a chain
@@ -16,6 +17,7 @@
 //   arrival_numbers_hold     input_group, max_shortfall, max_lead and output_quantum by
 //                            counting, and the law of section 3.2 for every divisor of the group
 //   chunking_is_bit_exact    any chunking of one input gives bit-identical output
+
 #ifndef CATENAE_TESTS_SUPPORT_CATENAE_TEST_HARNESS_H
 #define CATENAE_TESTS_SUPPORT_CATENAE_TEST_HARNESS_H
 
@@ -42,6 +44,7 @@ namespace catenae_test {
     /// Whether a value is a spectrum's coefficient, and the part it pairs.
     template <typename V>
     struct complex_parts : std::false_type {};
+
     template <typename T>
     struct complex_parts<catenae::complex<T>> : std::true_type {
         using part = T;
@@ -51,7 +54,8 @@ namespace catenae_test {
     class signal {
       public:
         explicit signal(std::uint32_t seed) noexcept
-            : m_state(seed == 0 ? 0x9E3779B9u : seed) {}
+        : m_state(seed == 0 ? 0x9E3779B9u : seed) {}
+
         template <typename V>
         V next() noexcept {
             if constexpr (complex_parts<V>::value) { // a coefficient: two values, re then im
@@ -90,13 +94,15 @@ namespace catenae_test {
 
         /// The stage, its state filled with `fill` and then reset.
         driver(const Stage& configuration, unsigned char fill) noexcept
-            : m_configuration(configuration) {
+        : m_configuration(configuration) {
             std::memset(&m_state, fill, sizeof(state));
             std::memset(&m_workspace, fill, sizeof(workspace));
             traits::reset(m_configuration, m_state);
         }
 
-        const state& current() const noexcept { return m_state; }
+        const state& current() const noexcept {
+            return m_state;
+        }
 
         /// Runs n frames of input; appends what the stage writes to `out` and returns its count.
         /// The output has room for the larger of max_outputs_for and outputs_for, so that a
@@ -272,6 +278,7 @@ namespace catenae_test {
         catenae::ratio lead;
         std::size_t    quantum;
     };
+
     template <typename Stage>
     arrival arrival_at(const Stage& configuration, std::size_t q, std::size_t horizon) {
         const auto by_q  = counts_by(configuration, q, horizon);

@@ -1,6 +1,6 @@
 # The generator contract {#generator_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 A generator writes a signal and reads nothing: a tone, a noise, a click (D55). Like a stage
 it is a configuration, a small constant, and a state, plain storage. Unlike a stage it has

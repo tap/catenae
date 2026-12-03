@@ -1,13 +1,15 @@
 /// @file bridge_matrix_rows.h
 /// @brief The coverage matrix's 90 rows through bridge, carried from SampleRateTap
 /// (tests/test_bridge_matrix.cpp, CAT-BRIDGE-CHAIN-002).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Written by tools/reference/carry_matrix_rows.py from SampleRateTap's
 // rational/tests/coverage/matrix_rows.h at 4496888, never edited by hand: each row's chain at
 // the 70 dB tier and at the 120 dB tier, a stage as L, M, its design divisor and, for bridge,
 // its rate scale K, the row's flag, and the exact MACs per output frame per channel and latency
 // in output frames at each profile.
+
 #ifndef CATENAE_TESTS_SUPPORT_BRIDGE_MATRIX_ROWS_H
 #define CATENAE_TESTS_SUPPORT_BRIDGE_MATRIX_ROWS_H
 
@@ -15,6 +17,7 @@
 #include <cstdint>
 
 namespace catenae_test {
+
     namespace bridge_matrix {
 
         /// One stage of a row's chain; 0 past the chain's end.
@@ -793,6 +796,7 @@ namespace catenae_test {
         };
 
     } // namespace bridge_matrix
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_SUPPORT_BRIDGE_MATRIX_ROWS_H

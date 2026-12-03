@@ -1,7 +1,9 @@
 /// @file between_44k1_and_48k.h
 /// @brief 44.1 kHz and 48 kHz, each way, as types: bridge at 160/147 and 147/160, and a chain
 /// across the families through it (guide: Between 44.1 and 48 kHz).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXAMPLES_BETWEEN_44K1_AND_48K_H
 #define CATENAE_EXAMPLES_BETWEEN_44K1_AND_48K_H
 

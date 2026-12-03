@@ -24,12 +24,16 @@
 /// @req{CAT-NAMED-001} `named<Name, Stage>` meets the stage contract as `Stage` does: `Stage`'s
 /// ports, numbers, state and workspace, its size and its bits; it is trivially copyable, and
 /// `is_chain` and `holds_view` say of it what they say of `Stage`.
+///
 /// @req{CAT-NAMED-002} `stage<Name>()` and `stage_state<Name>(state)` reach the one stage of a
 /// chain named `Name` and its part of a state, the ones its position reaches, so two stages of
 /// one type are each reached by a name; a name two stages share does not compile.
+///
 /// @req{CAT-NAMED-003} `name<Name>(stage)` is `named<Name, Stage>` made from `stage`, its type
 /// deduced; `named<Name, T>` of a `T` that is not a stage does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_NAMED_H
 #define CATENAE_NAMED_H
 
@@ -42,7 +46,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief `Stage`, which a chain finds by the type `Name` (`strip.stage<Name>()`).
+
+/// `Stage`, which a chain finds by the type `Name` (`strip.stage<Name>()`).
 template <typename Name, typename Stage>
 class named : public detail::held_t<Stage> {
     static_assert(is_stage<Stage>::value, "catenae: named<Name, Stage> names a stage");
@@ -52,28 +57,35 @@ class named : public detail::held_t<Stage> {
     using stage_type = Stage; ///< the stage it is
 
     using Stage::Stage;
+
     /// The stage's default configuration, where it has one.
     named() = default;
+
     /// `stage`, named.
     explicit constexpr named(const Stage& stage) noexcept
-        : Stage(stage) {}
+    : Stage(stage) {}
 };
+
 
 /// A named stage is a stage as its stage is one.
 template <typename Name, typename Stage>
 struct is_stage<named<Name, Stage>> : is_stage<Stage> {};
+
 /// A named chain is a chain.
 template <typename Name, typename Stage>
 struct is_chain<named<Name, Stage>> : is_chain<Stage> {};
+
 /// A named stage holds a view when its stage does.
 template <typename Name, typename Stage>
 struct holds_view<named<Name, Stage>> : holds_view<Stage> {};
 
-/// @brief `stage`, named `Name`: `name<struct pre>(tap{meter})`.
+
+/// `stage`, named `Name`: `name<struct pre>(tap{meter})`.
 template <typename Name, typename Stage>
 constexpr named<Name, Stage> name(const Stage& stage) noexcept {
     return named<Name, Stage>(stage);
 }
+
 
 CATENAE_END_NAMESPACE
 

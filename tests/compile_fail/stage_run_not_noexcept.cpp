@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A stage whose run may throw: it is not noexcept.
 // Verifies CAT-STAGE-001.
 // Expect: catenae: a stage declares std::size_t run
+
 #ifndef CATENAE_CF_CONTROL
 #define CF_OMIT_RUN
 #define CF_MEMBERS                                                                                                     \

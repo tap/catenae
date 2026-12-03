@@ -1,4 +1,4 @@
-/* Copyright 2026 Timothy Place and the catenae contributors
+/* Copyright 2026 Timothy Place
  * Carried from DspTap's tools/qemu_insn_plugin/insn_count.c (NOTICE.md), itself MuTap's and
  * SampleRateTap's: the marker symbols and output lines renamed.
  *

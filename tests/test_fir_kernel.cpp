@@ -1,6 +1,8 @@
 /// @file test_fir_kernel.cpp
 /// @brief The FIR kernel's contract (include/catenae/detail/fir_kernel.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +19,7 @@ namespace {
 
     template <typename T>
     class fir_kernel_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double, std::int16_t, std::int32_t>;
     TYPED_TEST_SUITE(fir_kernel_formats, formats, );
 

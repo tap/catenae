@@ -1,6 +1,8 @@
 /// @file run_time_graph.cpp
 /// @brief The run-time graph's nodes (run_time_graph.h): the strawman's definitions.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "run_time_graph.h"
 
 #include <cstddef>
@@ -16,6 +18,7 @@
 namespace example::run_time {
 
     namespace {
+
         constexpr std::size_t k_run = 16;
 
         void scale(const float* EXAMPLE_RESTRICT from, float* EXAMPLE_RESTRICT to, std::size_t count,
@@ -42,6 +45,7 @@ namespace example::run_time {
                 samples[i] = samples[i] * level;
             }
         }
+
     } // namespace
 
     const char* node::name() const noexcept {
@@ -69,17 +73,20 @@ namespace example::run_time {
     }
 
     gain_node::gain_node(float level) noexcept
-        : m_level(level)
-        , m_current(level)
-        , m_goal(level)
-        , m_step(0.0f)
-        , m_remaining(0) {}
+    : m_level(level)
+    , m_current(level)
+    , m_goal(level)
+    , m_step(0.0f)
+    , m_remaining(0) {}
+
     std::size_t gain_node::inputs() const noexcept {
         return 2;
     }
+
     std::size_t gain_node::outputs() const noexcept {
         return 2;
     }
+
     void gain_node::process(const float* in, float* out, std::size_t frames) noexcept {
         if (m_goal < m_level || m_goal > m_level) {
             m_goal      = m_level;
@@ -107,9 +114,11 @@ namespace example::run_time {
     std::size_t delay_node::inputs() const noexcept {
         return 2;
     }
+
     std::size_t delay_node::outputs() const noexcept {
         return 2;
     }
+
     void delay_node::process(const float* in, float* out, std::size_t frames) noexcept {
         for (std::size_t f = 0; f < frames; ++f) {
             for (std::size_t c = 0; c < 2; ++c) {
@@ -124,9 +133,11 @@ namespace example::run_time {
     std::size_t halve_node::inputs() const noexcept {
         return 2;
     }
+
     std::size_t halve_node::outputs() const noexcept {
         return 2;
     }
+
     void halve_node::process(const float* in, float* out, std::size_t frames) noexcept {
         for (std::size_t i = 0; i < 2 * frames; ++i) {
             out[i] = in[i] * 0.5f;

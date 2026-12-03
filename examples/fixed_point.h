@@ -1,13 +1,15 @@
 /// @file fixed_point.h
 /// @brief A codec's path in q31 from end to end, and the same path in float: a 20 Hz high-pass
 /// and the dynamics strip between the codec's 24-bit words (guide: Fixed point).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The high-pass's rows and numbers were printed, the float row in hexadecimal so that every bit
 // is written and the q31 row as integers, by make() on the hosted Linux leg's build (GCC 13,
 // glibc's tan and sin), from the spec beside them; the battery checks them against make() on
 // every leg (test_biquad_fixed.cpp, TheFixedPointExampleTablesAreWhatMakeGives). Nothing here runs a
 // designer.
+
 #ifndef CATENAE_EXAMPLES_FIXED_POINT_H
 #define CATENAE_EXAMPLES_FIXED_POINT_H
 

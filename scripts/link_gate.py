@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The link-stage gate (D36, PLAN.md section 7.3): no software double in a float image.
 
     scripts/link_gate.py [--nm TOOL] [--expect-refusal] IMAGE...

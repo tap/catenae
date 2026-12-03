@@ -1,6 +1,8 @@
 /// @file test_oversample.cpp
 /// @brief oversample's contract (include/catenae/oversample.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>

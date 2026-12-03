@@ -1,7 +1,9 @@
 /// @file test_generator_traits.cpp
 /// @brief generator_traits' contract (include/catenae/generator_traits.h), on a toy ramp and on
 /// the library's generators.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <type_traits>
 #include <vector>

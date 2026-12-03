@@ -1,7 +1,9 @@
 /// @file test_iir_halfband.cpp
 /// @brief The recursive half-bands' contract (include/catenae/iir_halfband.h): the machines, the
 /// counts and arrival, the latency and the tails.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -24,6 +26,7 @@ namespace {
 
     template <typename T>
     class iir_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(iir_formats, formats, );
 

@@ -1,7 +1,8 @@
 /// @file rational_pins.h
 /// @brief The pinned taps per branch of each profile's Nyquist designs, by band and design
 /// divisor: the one home of the numbers the library's designs and the table generator read.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // SampleRateTap's relaxation tables (rational/include/tap/sr/rational/design.h at 4496888,
 // k_super_economy_relaxations to k_transparent_relaxations; NOTICE.md), the rows of the design
@@ -11,6 +12,7 @@
 // (tools/tablegen/nyquist_tables.cpp) searches each again and fails when the search and the pin
 // disagree. Beside them the row of the divisor 147/160: a stage of a chain through bridge that runs
 // at bridge's 44.1 kHz side below a 48 kHz lowest rate, its passband tightened by that fraction.
+
 #ifndef CATENAE_DETAIL_RATIONAL_PINS_H
 #define CATENAE_DETAIL_RATIONAL_PINS_H
 
@@ -21,6 +23,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -55,6 +58,7 @@ namespace detail {
                                                                      {8, {4, 3, 3, 3, 3}},
                                                                      {12, {3, 3, 3, 3, 3}}}},
                                                                    {9, 9, 9, 9, 9}};
+
     /// economy, the default: 70 dB, 3/8 (18 kHz at 48 kHz).
     inline constexpr rational_profile_pins k_economy_pins = {70,
                                                              3,
@@ -67,6 +71,7 @@ namespace detail {
                                                                {8, {4, 3, 3, 4, 4}},
                                                                {12, {4, 3, 3, 3, 3}}}},
                                                              {13, 13, 13, 13, 13}};
+
     /// balanced: 70 dB, 19/48 (19 kHz at 48 kHz).
     inline constexpr rational_profile_pins k_balanced_pins = {70,
                                                               19,
@@ -79,6 +84,7 @@ namespace detail {
                                                                 {8, {4, 3, 3, 4, 4}},
                                                                 {12, {4, 3, 3, 3, 3}}}},
                                                               {17, 17, 17, 17, 17}};
+
     /// transparent: 120 dB, 5/12 (20 kHz at 48 kHz).
     inline constexpr rational_profile_pins k_transparent_pins = {120,
                                                                  5,
@@ -123,6 +129,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

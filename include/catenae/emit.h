@@ -21,12 +21,16 @@
 ///
 /// @req{CAT-EMIT-001} An emit's output is its generator's, frame for frame, whatever the input
 /// holds, in place or not, for any chunking; it is 1:1 with no latency and no tail.
+///
 /// @req{CAT-EMIT-002} `emit{generator}` deduces `Ch` from the generator's port; an emit whose
 /// channel count is not its generator's port's, or over a type that is not a generator, does
 /// not compile.
+///
 /// @req{CAT-EMIT-003} An emit's state is its generator's and its reset brings it to the
 /// generator's rest: reset again, it writes the same frames again.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EMIT_H
 #define CATENAE_EMIT_H
 
@@ -35,7 +39,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief A generator over a `Ch`-channel port in a chain: the input is its clock.
+
+/// A generator over a `Ch`-channel port in a chain: the input is its clock.
 template <std::size_t Ch, typename Generator>
 class emit : public one_to_one_immediate {
     using traits = generator_traits<Generator>;
@@ -57,15 +62,21 @@ class emit : public one_to_one_immediate {
 
     /// An emit over `generator`.
     explicit constexpr emit(const Generator& generator) noexcept
-        : m_generator(generator) {}
+    : m_generator(generator) {}
+
     /// An emit over a default generator, for one with nothing to configure.
     constexpr emit() noexcept
-        : m_generator(Generator{}) {}
+    : m_generator(Generator{}) {}
 
     /// The generator.
-    constexpr const Generator& generator() const noexcept { return m_generator; }
+    constexpr const Generator& generator() const noexcept {
+        return m_generator;
+    }
+
     /// The generator, to change between calls.
-    constexpr Generator& generator() noexcept { return m_generator; }
+    constexpr Generator& generator() noexcept {
+        return m_generator;
+    }
 
     /// At rest as the generator is: its own reset, or zero where it rests at zero.
     void reset(state& st) const noexcept {
@@ -88,12 +99,14 @@ class emit : public one_to_one_immediate {
     Generator m_generator;
 };
 
+
 /// `emit{generator}`: the channel count is the generator's port's.
 template <typename Generator>
 emit(const Generator&) -> emit<generator_traits<Generator>::output_port::channels, Generator>;
 
 template <std::size_t Ch, typename Generator>
 struct is_stage<emit<Ch, Generator>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

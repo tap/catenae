@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // What the sketch refuses at compile time. Each CASE must fail with the message verify.sh
 // expects; CASE 0 is the control and must compile. Throwaway.
 #include "sketch.h"

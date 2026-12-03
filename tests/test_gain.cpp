@@ -1,6 +1,8 @@
 /// @file test_gain.cpp
 /// @brief gain's contract (include/catenae/gain.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -18,6 +20,7 @@ namespace {
 
     template <typename T>
     class gain_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(gain_formats, formats, ); // the empty name generator: Clang asks for the third argument
 

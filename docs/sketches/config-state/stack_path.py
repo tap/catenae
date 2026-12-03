@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The static worst-case stack of each call, from GCC's -fcallgraph-info=su output.
 
 Usage: stack_path.py file.ci [file.ci ...]

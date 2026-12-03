@@ -2,7 +2,9 @@
 /// @brief The fixed-point recursion: the integer kernel (include/catenae/detail/iir_fixed.h),
 /// the biquad stage in q15, q31 and Q4.27, and the L-infinity design (include/catenae/biquad.h,
 /// include/catenae/biquad_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <complex>
@@ -42,6 +44,7 @@ namespace {
 
     template <typename T>
     class fixed_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(fixed_formats, formats, );
 
@@ -56,16 +59,20 @@ namespace {
     wide from(std::int64_t v) {
         return {v < 0 ? ~std::uint64_t{0} : 0u, static_cast<std::uint64_t>(v)};
     }
+
     wide add(wide a, wide b) {
         const std::uint64_t lo = a.lo + b.lo;
         return {a.hi + b.hi + (lo < a.lo ? 1u : 0u), lo};
     }
+
     wide negate(wide a) {
         return add({~a.hi, ~a.lo}, from(1));
     }
+
     bool negative(wide a) {
         return (a.hi >> 63u) != 0u;
     }
+
     /// |a| x |b| for magnitudes below 2^64, by 32-bit limbs.
     wide product(std::uint64_t a, std::uint64_t b) {
         const std::uint64_t a0 = a & 0xffffffffu, a1 = a >> 32u, b0 = b & 0xffffffffu, b1 = b >> 32u;
@@ -73,13 +80,16 @@ namespace {
         const std::uint64_t mid = (p00 >> 32u) + (p01 & 0xffffffffu) + (p10 & 0xffffffffu);
         return {p11 + (p01 >> 32u) + (p10 >> 32u) + (mid >> 32u), (mid << 32u) | (p00 & 0xffffffffu)};
     }
+
     std::uint64_t magnitude(std::int64_t v) {
         return v < 0 ? ~static_cast<std::uint64_t>(v) + 1u : static_cast<std::uint64_t>(v);
     }
+
     wide mul(std::int64_t a, std::int64_t b) {
         const wide p = product(magnitude(a), magnitude(b));
         return (a < 0) != (b < 0) ? negate(p) : p;
     }
+
     /// a / 2^s for s in 1 to 63, toward zero or toward minus infinity.
     wide shifted(wide a, unsigned s, bool toward_zero) {
         const bool neg = negative(a);
@@ -91,6 +101,7 @@ namespace {
         const std::uint64_t fill = neg ? ~std::uint64_t{0} << (64u - s) : 0u;
         return {(a.hi >> s) | fill, (a.lo >> s) | (a.hi << (64u - s))};
     }
+
     /// The low word as signed: the value modulo 2^64.
     std::int64_t low64(wide a) {
         return static_cast<std::int64_t>(a.lo);
@@ -142,6 +153,7 @@ namespace {
             }
             gain = std::ldexp(1.0L, d.gain_shift());
         }
+
         long double step(long double x) {
             long double v = x;
             for (std::size_t s = 0; s < K; ++s) {

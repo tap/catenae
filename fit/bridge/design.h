@@ -25,7 +25,9 @@
 /// checks of validate_profile, the per-branch normalisation), phase_table.h (the stored half,
 /// is_mirrored, stored_index, the tap-reversed rows)} and DspTap b26a7db include/tap/dsp/kaiser.h
 /// (bessel_i0, kaiser_beta, sinc, design_prototype, the length estimate of estimate_taps).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FIT_BRIDGE_DESIGN_H
 #define CATENAE_FIT_BRIDGE_DESIGN_H
 
@@ -44,10 +46,13 @@ namespace catenae_fit::bridge {
 
     /// L: the phases, and the superblock's outputs.
     inline constexpr std::size_t phases = 160;
+
     /// M: the input frames a superblock takes.
     inline constexpr std::size_t decimation = 147;
+
     /// The input rate the spec's Hz are read against.
     inline constexpr double input_rate_hz = 44100.0;
+
     /// The anti-image stopband edge: the output Nyquist.
     inline constexpr double stopband_edge_hz = 24000.0;
 
@@ -137,7 +142,7 @@ namespace catenae_fit::bridge {
 
     } // namespace detail
 
-    /// @brief bridge's polyphase table, `Taps` per phase, held by view of the caller's storage.
+    /// bridge's polyphase table, `Taps` per phase, held by view of the caller's storage.
     template <typename S, std::size_t Taps>
     class design {
         static_assert(Taps >= 4, "catenae_fit: bridge's designs have at least 4 taps per phase");
@@ -147,15 +152,22 @@ namespace catenae_fit::bridge {
         using coeff                              = catenae::storage_t<S>; ///< a coefficient, in the kernel's type
         static constexpr std::size_t taps        = Taps;                  ///< per phase: MACs per output
         static constexpr std::size_t stored_rows = (phases + 1) / 2;      ///< the half that is kept
+
         /// A table in ROM, for from_table.
         using table_type = std::array<coeff, stored_rows * Taps>;
+
         /// What the design holds: the caller's table, by view.
         using view_type = catenae::table_view<coeff, stored_rows * Taps>;
 
         /// The coefficients the caller's table holds.
-        static constexpr std::size_t table_size() noexcept { return stored_rows * Taps; }
+        static constexpr std::size_t table_size() noexcept {
+            return stored_rows * Taps;
+        }
+
         /// The doubles make() needs as its workspace: the whole prototype.
-        static constexpr std::size_t workspace_size() noexcept { return phases * Taps; }
+        static constexpr std::size_t workspace_size() noexcept {
+            return phases * Taps;
+        }
 
         /// The design over `storage` before make() has filled it: a constant, so a configuration
         /// made at run time is constant-initialised and make() fills its table in place. Until
@@ -210,33 +222,43 @@ namespace catenae_fit::bridge {
         }
 
         /// Whether phase `ph` reads its partner's stored row backward.
-        static constexpr bool is_mirrored(std::size_t ph) noexcept { return ph >= stored_rows; }
+        static constexpr bool is_mirrored(std::size_t ph) noexcept {
+            return ph >= stored_rows;
+        }
+
         /// The stored row that serves phase `ph`.
         static constexpr std::size_t stored_index(std::size_t ph) noexcept {
             return ph < stored_rows ? ph : phases - 1 - ph;
         }
+
         /// The stored row serving phase `ph`, tap-reversed: read forward against a window whose
         /// oldest frame is first, or backward when the phase is mirrored.
         constexpr catenae::span<const coeff> row(std::size_t ph) const noexcept {
             return catenae::span<const coeff>(m_rows.data() + stored_index(ph) * Taps, Taps);
         }
+
         /// The whole stored table.
-        constexpr catenae::span<const coeff> table() const noexcept { return m_rows.values(); }
+        constexpr catenae::span<const coeff> table() const noexcept {
+            return m_rows.values();
+        }
 
       private:
         explicit constexpr design(view_type rows) noexcept
-            : m_rows(rows) {}
+        : m_rows(rows) {}
 
         view_type m_rows; // the caller's table: a view (PLAN.md 3.3)
     };
 
 } // namespace catenae_fit::bridge
 
+
 CATENAE_BEGIN_NAMESPACE
+
 
 /// A design views the caller's table (CF finding F8, made): a mailbox refuses it.
 template <typename S, std::size_t Taps>
 struct holds_view<catenae_fit::bridge::design<S, Taps>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

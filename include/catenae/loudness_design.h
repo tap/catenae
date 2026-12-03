@@ -49,10 +49,13 @@
 /// @req{CAT-K-WEIGHTING-001} At 48 kHz `make()` gives BS.1770-4's Tables 1 and 2 within
 /// rounding; at other rates its response meets the 48 kHz response within the card's numbers,
 /// and both sections' f0, Q and gains are the card's.
+///
 /// @req{CAT-K-WEIGHTING-002} `make()` rejects what its card names with the status it names; in
 /// fixed point it scales the sections with a gain shift of 1 at 44.1, 48 and 96 kHz, the response
 /// within the card's numbers, and the examples' q31 table is its own.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_LOUDNESS_DESIGN_H
 #define CATENAE_LOUDNESS_DESIGN_H
 
@@ -71,23 +74,27 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
 
     // The compiled designer (src/loudness_design.cpp): design-time arithmetic in double.
 
     /// BS.1770-4's Tables 1 and 2, the shelf then the high-pass, at 48 kHz, as published.
     std::array<biquad_row<double>, 2> k_weighting_tables() noexcept;
+
     /// The K-weighting's two sections at `sample_rate_hz`, normalised, in double; the
     /// card's statuses, `low` the format's `min_frequency`. Checks the rate, not the
     /// format: `make()` does that.
     expected<std::array<biquad_row<double>, 2>, status> k_weighting_sections(double sample_rate_hz,
                                                                              double low) noexcept;
+
     /// The latency by the card's rule.
     stage_latency k_weighting_latency(span<const biquad_row<double>> sections, double sample_rate_hz) noexcept;
 
 } // namespace detail
 
-/// @brief The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
+
+/// The K-weighting of BS.1770-4 at a rate, as two biquad sections in S.
 template <typename S>
 class k_weighting_design {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
@@ -110,6 +117,7 @@ class k_weighting_design {
             sections, detail::k_weighting_latency(span<const detail::biquad_row<double>>(sections), sample_rate_hz));
     }
 };
+
 
 CATENAE_END_NAMESPACE
 

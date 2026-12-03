@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The compile-fail battery (PLAN.md section 10, C0b): each case is one source that must not
 # compile, and must fail with the message on its "// Expect: " line (a regex). Each case also

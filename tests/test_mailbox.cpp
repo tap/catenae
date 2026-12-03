@@ -1,6 +1,8 @@
 /// @file test_mailbox.cpp
 /// @brief mailbox's contract (include/catenae/mailbox.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstdint>
 #include <type_traits>
@@ -25,11 +27,13 @@ namespace {
     /// in a slot.
     struct design {
         explicit constexpr design(float cutoff_in, std::uint32_t generation_in) noexcept
-            : cutoff(cutoff_in)
-            , generation(generation_in) {}
+        : cutoff(cutoff_in)
+        , generation(generation_in) {}
+
         float         cutoff;
         std::uint32_t generation;
     };
+
     static_assert(!std::is_default_constructible<design>::value && std::is_trivially_copyable<design>::value,
                   "a design: trivially copyable, with no default constructor");
 

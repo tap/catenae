@@ -3,7 +3,8 @@
 /// long decay loop: the delay at DC and its deviation over the passband, the flush window in
 /// each format, and the practical tail. The generator computes them on the hosted Linux leg, as
 /// SampleRateTap computes the first three at run time, and writes them as constants.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // From SampleRateTap's rational/iir_stage.h and guard_band.h at 4496888 and DspTap's
 // iir_design.h and iir_kernels.h at 4b30a02 (NOTICE.md): the group delays
@@ -14,6 +15,7 @@
 // The practical tails are catenae's rules (the maintainer's choice for C7's third part): a
 // half-band's from its largest pole radius, full scale to 120 dB below plus a frame a section,
 // and the Chebyshev II's by recursive_tail.h's decay search, as a biquad design's is.
+
 #ifndef CATENAE_TOOLS_TABLEGEN_IIR_NUMBERS_H
 #define CATENAE_TOOLS_TABLEGEN_IIR_NUMBERS_H
 

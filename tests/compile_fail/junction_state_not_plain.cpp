@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A junction whose state starts its indices with default member initialisers.
 // Verifies CAT-JUNCTION-002.
 // Expect: catenae: a junction's state is a plain aggregate
+
 #ifndef CATENAE_CF_CONTROL
 #define CF_OMIT_STATE
 #define CF_TYPES                                                                                                       \

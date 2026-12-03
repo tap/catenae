@@ -25,11 +25,15 @@
 ///
 /// @req{CAT-LOG-DOMAIN-001} `log2_q8_24(v)` is log2(v) in Q8.24 within the battery's bound for
 /// every v from 1 to 2^32 - 1, and exactly k x 2^24 at v = 2^k.
+///
 /// @req{CAT-LOG-DOMAIN-002} `exp2_q4_27(e)` is 2^e in Q4.27 within the battery's bound relative
 /// to its value for every e below 4 bits, exactly 2^27 at e = 0, and 0 where 2^e is below 2^-28.
+///
 /// @req{CAT-LOG-DOMAIN-003} `apply_q4_27(x, g)` is x g / 2^27 rounded half up and saturated to the
 /// sample's type; at g = 2^27 it is x.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_LOG_DOMAIN_H
 #define CATENAE_DETAIL_LOG_DOMAIN_H
 
@@ -45,14 +49,18 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
 
     /// Q8.24: the log domain's fraction bits.
     inline constexpr int k_log_frac_bits = 24;
+
     /// One bit in Q8.24.
     inline constexpr std::int32_t k_log_one = shift_left(std::int32_t{1}, k_log_frac_bits);
+
     /// Q4.27: a gain's fraction bits.
     inline constexpr int k_gain_frac_bits = 27;
+
     /// Unity in Q4.27.
     inline constexpr std::int32_t k_gain_one = shift_left(std::int32_t{1}, k_gain_frac_bits);
 
@@ -134,6 +142,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

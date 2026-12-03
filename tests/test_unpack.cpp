@@ -1,6 +1,8 @@
 /// @file test_unpack.cpp
 /// @brief unpack's contract (include/catenae/unpack.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

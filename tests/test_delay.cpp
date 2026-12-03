@@ -1,6 +1,8 @@
 /// @file test_delay.cpp
 /// @brief delay's contract (include/catenae/delay.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -16,6 +18,7 @@ namespace {
 
     template <typename S>
     class delay_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(delay_formats, formats, ); // the empty name generator: Clang asks for the third argument
 

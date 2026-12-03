@@ -1,6 +1,6 @@
 # Deviation log {#deviations}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 What knowingly departs from the rules catenae is written to (PLAN.md section 8, D31). The
 opening entries are from public summaries of MISRA C++:2023 and are unverified against its

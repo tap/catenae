@@ -1,6 +1,8 @@
 /// @file test_dynamics_design.cpp
 /// @brief The dynamics designs' contract (include/catenae/dynamics_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -18,6 +20,7 @@ namespace {
 
     template <typename T>
     class dynamics_design_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(dynamics_design_formats, formats, );
 
@@ -30,6 +33,7 @@ namespace {
     catenae::compressor_spec comp(double t, double r, double w, double a, double rel, double m) {
         return {t, r, w, a, rel, m};
     }
+
     catenae::expander_spec expd(double t, double r, double w, double range, double a, std::uint32_t h, double rel) {
         return {t, r, w, range, a, h, rel};
     }

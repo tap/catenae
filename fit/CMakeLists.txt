@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The fit milestone (PLAN.md section 10, CF): throwaway skeletons of SampleRateTap's three
 # engines written against C0b's and C1's contracts, built only with CATENAE_BUILD_FIT. They

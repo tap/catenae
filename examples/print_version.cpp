@@ -1,6 +1,8 @@
 /// @file print_version.cpp
 /// @brief Which catenae a program was compiled against, and which it linked.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cinttypes>
 #include <cstdint>
 #include <cstdio>

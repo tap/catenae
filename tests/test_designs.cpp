@@ -1,7 +1,9 @@
 /// @file test_designs.cpp
 /// @brief The one surface a stage's parameters have, and the named setters of the specs and the
 /// designs that are aggregates of numbers (docs/contracts/stage.md).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -39,15 +41,24 @@
 /// Controls for the trait below: no surface at all, and a `design()` with nothing to set it.
 /// Named, not anonymous: their members are read by type and never called.
 namespace designs_test {
+
     struct plain {};
+
     struct read_only {
         using design_type = int;
+
         explicit constexpr read_only(const int&) noexcept {}
-        constexpr int design() const noexcept { return 0; }
+
+        constexpr int design() const noexcept {
+            return 0;
+        }
     };
+
 } // namespace designs_test
 
+
 namespace {
+
     using designs_test::plain;
     using designs_test::read_only;
 
@@ -55,17 +66,18 @@ namespace {
     /// it in `set_design()`, neither of which can fail.
     template <typename T, typename = void>
     struct has_design_surface : std::false_type {};
+
     template <typename T>
     struct has_design_surface<
         T, std::void_t<typename T::design_type, decltype(std::declval<const T&>().design()),
                        decltype(std::declval<T&>().set_design(std::declval<const typename T::design_type&>()))>>
-        : std::bool_constant<
-              std::is_same<std::decay_t<decltype(std::declval<const T&>().design())>, typename T::design_type>::value
-              && std::is_void<decltype(std::declval<T&>().set_design(
-                  std::declval<const typename T::design_type&>()))>::value
-              && noexcept(std::declval<const T&>().design())
-              && noexcept(std::declval<T&>().set_design(std::declval<const typename T::design_type&>()))
-              && std::is_constructible<T, const typename T::design_type&>::value> {};
+    : std::bool_constant<
+          std::is_same<std::decay_t<decltype(std::declval<const T&>().design())>, typename T::design_type>::value
+          && std::is_void<decltype(std::declval<T&>().set_design(
+              std::declval<const typename T::design_type&>()))>::value
+          && noexcept(std::declval<const T&>().design())
+          && noexcept(std::declval<T&>().set_design(std::declval<const typename T::design_type&>()))
+          && std::is_constructible<T, const typename T::design_type&>::value> {};
 
     template <typename... Ts>
     constexpr bool all_have_the_surface = (has_design_surface<Ts>::value && ...);

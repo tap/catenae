@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """Draws the guide's steady<> figure from the trace examples/bursts_and_buffering.cpp prints.
 
     catenae_example_bursts_and_buffering | scripts/figure_steady.py > guide/src/figures/steady.svg

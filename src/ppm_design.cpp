@@ -1,7 +1,8 @@
 /// @file ppm_design.cpp
 /// @brief The peak programme meter's designer: an integration time and a return rate to the
 /// attack and release its meter runs, in double (PLAN.md 7.1: design-time arithmetic).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The detector is Zolzer's peak meter ("Digital Audio Signal Processing", 2nd ed., 2008, ch. 7):
 // y += attack (|x| - y) where |x| > y, else y x release. The release follows from a fall of
@@ -10,6 +11,7 @@
 // steady reading (EBU Tech 3205-E, 1979, p. 5), and no closed form gives a peak detector's reading
 // of a rectified sine. The reading of a burst is the largest y during it; the steady reading is
 // the largest over 25 times the burst, which settles to within 1e-4 dB for the EBU's 10 ms.
+
 #include "catenae/ppm_design.h"
 
 #include <cmath>
@@ -20,22 +22,29 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
 
     namespace {
 
         /// The burst's tone, Hz.
         constexpr double k_ppm_tone_hz = 5000.0;
+
         /// The reading of the burst below the steady reading: 2 dB, as a ratio.
         constexpr double k_ppm_burst_ratio = 0.79432823472428150206591828283639; // 10^(-2/20)
+
         /// The steady reading's length, in bursts.
         constexpr std::size_t k_ppm_steady_bursts = 25;
+
         /// The longest integration a design is made for, ms.
         constexpr double k_ppm_max_integration_ms = 1000.0;
+
         /// The attack's search: at most this many steps, each a simulation.
         constexpr int k_ppm_max_steps = 60;
+
         /// ln 10 / 20.
         constexpr double k_ppm_db_to_neper = 0.11512925464970228420089957273422;
+
         /// 2 pi.
         constexpr double k_ppm_two_pi = 6.283185307179586476925286766559;
 
@@ -144,5 +153,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

@@ -1,6 +1,6 @@
 # The analyzer contract {#analyzer_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 An analyzer reads a signal and writes nothing: a meter, a pitch tracker (D11).
 `tap<Ch, Analyzer>` is the stage that holds one and passes its input through; `tap{analyzer}`

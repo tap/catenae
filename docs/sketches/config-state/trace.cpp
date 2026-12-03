@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // Prints, call by call, what a bursting region and its steady<> form do with 64-frame calls.
 // The figure steady.svg is drawn from this output by figure.py. Throwaway.
 #include <cstdio>

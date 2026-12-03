@@ -1,7 +1,8 @@
 /// @file design_main.cpp
 /// @brief What one recursive make() costs, in instructions (PLAN.md 3.3: on each design's
 /// card): the worst single call over a few frequencies.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv), each a
 // callmax_ scenario: every make() is bracketed by tools/probe/call_marker.h's markers and the
@@ -17,6 +18,7 @@
 // L-infinity scaling, Q2.30 rounding and gain shift included. Each design's rows go through an
 // FNV-1a-64 fold (a fixed-point design's shift too), so the checksum is a bit-exact fingerprint
 // of what make() returned on the target.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -35,6 +37,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -62,6 +65,7 @@ namespace {
     }
 
 } // namespace
+
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -91,6 +95,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #endif
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

@@ -1,7 +1,8 @@
 /// @file iir_carried.h
 /// @brief The committed recursive designs the table generator carries from DspTap: the near-linear
 /// half-bands and the guard band filter's type II FIRs, in double and for Q15.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Carried from DspTap's include/tap/dsp/detail/iir_tables_data.h at 4b30a02 (NOTICE.md), where
 // tools/iir/gen_iir_tables.py wrote them (an LP and SLSQP minimax for the near-linear half-bands,
@@ -9,6 +10,7 @@
 // near-linear half-band at the four profiles and the divisors 1, 2, 4 and 8, the guard band FIRs at
 // the six orders its settings take, and the Q15 FIRs at the four of them at 70 dB. Every value is
 // DspTap's, as it wrote it (17 significant digits, so the double is exact).
+
 #ifndef CATENAE_TOOLS_TABLEGEN_IIR_CARRIED_H
 #define CATENAE_TOOLS_TABLEGEN_IIR_CARRIED_H
 

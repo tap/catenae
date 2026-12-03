@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The notebooks' Python environment, every package pinned (pip freeze of the environment they were
 # executed in): scripts/notebooks.py check runs them again in it, on CI's ubuntu-24.04 Python, and

@@ -1,6 +1,6 @@
 # The C ABI {#c_abi_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 The C ABI is how something that is not C++ runs a chain: the notebooks, through Python's
 `ctypes`, and the battery, through a C11 program. It is written once, as a list of rows in

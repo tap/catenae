@@ -1,7 +1,9 @@
 /// @file writing_a_stage.cpp
 /// @brief The C ABI's section for notebooks/writing_a_stage.ipynb: examples/difference.h's stage,
 /// written outside the library, in examples/writing_a_stage.cpp's chain.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <type_traits>
 
 #include "catenae/chain.h"
@@ -16,10 +18,15 @@ namespace catenae_c_types {
         static constexpr auto make_chain() noexcept {
             return catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0};
         }
+
         using type = decltype(catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0});
-        static type shipped() noexcept { return make_chain(); }
+
+        static type shipped() noexcept {
+            return make_chain();
+        }
     };
 
 } // namespace catenae_c_types
+
 
 CATENAE_C_DEFINE_SECTION(CATENAE_C_WRITING_A_STAGE)

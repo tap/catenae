@@ -2,7 +2,9 @@
 /// @brief 44.1 kHz and 48 kHz each way: a 44.1 kHz callback into a 48 kHz path, its counts per
 /// call and per superblock, a click's delay, and the chain to 96 kHz (guide: Between 44.1 and
 /// 48 kHz).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "between_44k1_and_48k.h"
 
 #include <array>
@@ -25,6 +27,7 @@ namespace {
     void convert_superblock(const std::array<float, 147 * 2>& in, std::array<float, 160 * 2>& out) noexcept {
         static_cast<void>(to_48k.process(s_to_48k, in, out));
     }
+
     // ANCHOR_END: superblock
 
     // ANCHOR: callback
@@ -35,6 +38,7 @@ namespace {
     std::size_t audio_callback(catenae::span<const float> in, catenae::span<float> out) noexcept {
         return to_48k.process(s_to_48k, in, out); // the frames written
     }
+
     // ANCHOR_END: callback
 
     /// 147 callbacks of 64 frames, 9,408 frames at 44.1 kHz: exactly 10,240 at 48 kHz, each call
@@ -123,6 +127,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     const bool counted = counts_and_click();

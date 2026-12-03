@@ -1,7 +1,9 @@
 /// @file catenae_c.cpp
 /// @brief The fit milestone's C ABI (PLAN.md section 7.5): the definitions, expanded from
 /// catenae_manifest.h.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "catenae_c.h"
 
 #include <cstddef>
@@ -39,6 +41,7 @@ namespace catenae_c_types {
     /// the caller's storage.
     using bridge_design = catenae_fit::bridge::design<float, 8>;
     using bridge_stage  = catenae_fit::bridge::bridge_to_48k<2, 8>;
+
     constexpr bridge_design::table_type placeholder_table() noexcept {
         bridge_design::table_type rom{};
         constexpr std::size_t     taps       = bridge_design::taps;
@@ -59,6 +62,7 @@ namespace catenae_c_types {
         }
         return rom;
     }
+
     inline constexpr bridge_design::table_type bridge_placeholder = placeholder_table();
     inline constexpr auto bridge_48k_configuration                = catenae::chain(bridge_stage{bridge_placeholder});
     using bridge_48k                                              = decltype(bridge_48k_configuration);
@@ -66,24 +70,29 @@ namespace catenae_c_types {
     /// Each entry's configuration as the library ships it, which configuration_copy constructs.
     template <typename T>
     struct shipped;
+
     template <>
     struct shipped<rational_3_2> {
         static constexpr const rational_3_2& value = rational_3_2_configuration;
     };
+
     template <>
     struct shipped<bridge_48k> {
         static constexpr const bridge_48k& value = bridge_48k_configuration;
     };
+
     template <>
     struct shipped<strip> {
         static constexpr const strip& value = example::strip;
     };
+
     template <>
     struct shipped<strip_mono> {
         static constexpr const strip_mono& value = strip_mono_configuration;
     };
 
 } // namespace catenae_c_types
+
 
 namespace {
 
@@ -239,6 +248,7 @@ namespace {
 
 } // namespace
 
+
 // What a manifest's capacities promise, checked where the definitions are compiled.
 #define CATENAE_C_CHECK(name, in_ch, out_ch, ccap, calign, scap, salign, wcap, walign, share)                          \
     static_assert(catenae_c_types::name::input_port::values_per_frame == (in_ch), "manifest: " #name " in_channels");  \
@@ -263,6 +273,7 @@ static_assert(catenae_c_types::bridge_design::table_size() * sizeof(catenae_c_ty
                   && catenae_c_types::bridge_design::workspace_size() * sizeof(double)
                          <= catenae_c_bridge_48k_scratch_capacity,
               "manifest: bridge_48k's table or scratch exceeds its capacity");
+
 
 extern "C" {
 
@@ -328,9 +339,12 @@ CATENAE_C_DESIGNS(CATENAE_C_DEFINE_DESIGN)
 // The async skeleton's junction and maker, and the definitions that expanded them, left with it
 // at C8; the manifest's junction and maker lists are empty, and count none.
 #define CATENAE_C_COUNT(...) +1
+
 size_t catenae_c_entries(void) {
     return 0 CATENAE_C_MANIFEST(CATENAE_C_COUNT) CATENAE_C_JUNCTIONS(CATENAE_C_COUNT);
 }
+
+
 // Nine functions a chain entry, ten a junction, three a design, one a maker or a setter, and
 // these two.
 size_t catenae_c_functions(void) {
@@ -338,6 +352,7 @@ size_t catenae_c_functions(void) {
            + 3 * (0 CATENAE_C_DESIGNS(CATENAE_C_COUNT)) + (0 CATENAE_C_MAKERS(CATENAE_C_COUNT))
            + (0 CATENAE_C_PARAMETERS(CATENAE_C_COUNT)) + 2;
 }
+
 #undef CATENAE_C_COUNT
 
 } // extern "C"

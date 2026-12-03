@@ -1,7 +1,9 @@
 /// @file test_iir_scipy.cpp
 /// @brief The recursive half-bands and the guard band filter against scipy (CAT-IIR-HALFBAND-006,
 /// CAT-GUARD-BAND-005): the reference independent of both libraries, tests/support/iir_vectors.h.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cinttypes>
 #include <cmath>
 #include <cstddef>

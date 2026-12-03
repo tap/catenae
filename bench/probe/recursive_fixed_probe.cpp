@@ -2,12 +2,14 @@
 /// @brief The link-stage gate's probe image for the fixed-point recursion (C6, D47): the
 /// order-4 Butterworth in q31 and in q15 from their tables, and the EBU PPM and the loudness
 /// meter in q31 from theirs.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Every design is a table (examples/lowpass_table.h, meters.h, loudness.h), so no designer is
 // reachable: the audio path is the integer kernel alone, and the gate (scripts/link_gate.py)
 // finds no software-double or double-libm routine in it. What the designers cost is the
 // designers_fixed probe's.
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -52,10 +54,12 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_loudness_q31(const block_q31& in) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT cascade_q31_t::state s_cascade_q31{};
         CATENAE_CONSTINIT cascade_q15_t::state s_cascade_q15{};
         CATENAE_CONSTINIT ppm_q31_t::state s_ppm_q31{};
         CATENAE_CONSTINIT loudness_q31_t::state s_loudness_q31{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -64,24 +68,29 @@ namespace catenae_probe {
         s_ppm_q31      = ppm_q31_t::state{};
         s_loudness_q31 = loudness_q31_t::state{};
     }
+
     CATENAE_PROBE_NOINLINE void probe_process_q31(const block_q31& in, block_q31& out) noexcept {
         catenae::no_workspace ws;
         static_cast<void>(cascade_q31.run(s_cascade_q31, ws, catenae::span<const std::int32_t>(in),
                                           catenae::span<std::int32_t>(out)));
     }
+
     CATENAE_PROBE_NOINLINE void probe_process_q15(const block_q15& in, block_q15& out) noexcept {
         catenae::no_workspace ws;
         static_cast<void>(cascade_q15.run(s_cascade_q15, ws, catenae::span<const std::int16_t>(in),
                                           catenae::span<std::int16_t>(out)));
     }
+
     CATENAE_PROBE_NOINLINE void probe_ppm_q31(const block_q31& in) noexcept {
         ppm_q31.analyze(s_ppm_q31, catenae::span<const std::int32_t>(in));
     }
+
     CATENAE_PROBE_NOINLINE void probe_loudness_q31(const block_q31& in) noexcept {
         loudness_q31.analyze(s_loudness_q31, catenae::span<const std::int32_t>(in));
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block_q31 in{};

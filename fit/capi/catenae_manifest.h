@@ -2,7 +2,7 @@
  * @brief The fit milestone's first C ABI manifest (PLAN.md section 7.5, D45): one list,
  * expanded twice.
  *
- * Copyright 2026 Timothy Place and the catenae contributors
+ * Copyright 2026 Timothy Place
  *
  * Plain C, macros only, so both the C header (catenae_c.h) and the C++ definitions
  * (catenae_c.cpp) can expand it; no generator and no step that reads a built object. An entry

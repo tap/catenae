@@ -1,6 +1,8 @@
 /// @file test_fft_fir.cpp
 /// @brief fft_fir's contract (include/catenae/fft_fir.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -34,6 +36,7 @@ namespace {
 
     template <typename T>
     class fft_fir_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(fft_fir_formats, formats, );
 
@@ -73,13 +76,13 @@ namespace {
         design_type                           design;
 
         explicit made(const fir_lowpass& spec)
-            : made(taps_of<S, Taps, Phase>(spec)) {}
+        : made(taps_of<S, Taps, Phase>(spec)) {}
 
         explicit made(const taps_type& h)
-            : taps(h.table().begin(), h.table().end())
-            , design(*design_type::make(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
-                                        catenae::span<catenae::complex<double>, design_type::workspace_size>(
-                                            work.data(), design_type::workspace_size))) {}
+        : taps(h.table().begin(), h.table().end())
+        , design(*design_type::make(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
+                                    catenae::span<catenae::complex<double>, design_type::workspace_size>(
+                                        work.data(), design_type::workspace_size))) {}
     };
 
     template <typename V>
@@ -403,11 +406,11 @@ namespace {
         design_type                           design;
 
         explicit made_fixed(const catenae::fir_design<S, Taps>& h)
-            : taps(fractions(h))
-            , raw(h.table().begin(), h.table().end())
-            , design(*design_type::make(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
-                                        catenae::span<catenae::complex<double>, design_type::workspace_size>(
-                                            work.data(), design_type::workspace_size))) {}
+        : taps(fractions(h))
+        , raw(h.table().begin(), h.table().end())
+        , design(*design_type::make(h, catenae::span<bin, design_type::bins>(table.data(), design_type::bins),
+                                    catenae::span<catenae::complex<double>, design_type::workspace_size>(
+                                        work.data(), design_type::workspace_size))) {}
 
         static std::vector<double> fractions(const catenae::fir_design<S, Taps>& h) {
             std::vector<double> f;

@@ -1,8 +1,10 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A fixed output block one frame short of what a 1:1 chain writes for its input block (the
 // guide's Stages and chains quotes this message).
 // Verifies CAT-CHAIN-004.
 // Expect: catenae: a fixed output block holds max_outputs_for of the input block
+
 #include <array>
 #include <cstddef>
 
@@ -18,6 +20,8 @@ constexpr std::size_t k_out_frames = 63;
 
 void short_out(catenae::memory_of<decltype(k_chain)>& m, const std::array<float, 64 * 2>& in,
                std::array<float, k_out_frames * 2>& out) noexcept;
+
+
 void short_out(catenae::memory_of<decltype(k_chain)>& m, const std::array<float, 64 * 2>& in,
                std::array<float, k_out_frames * 2>& out) noexcept {
     k_chain.process(m, in, out);

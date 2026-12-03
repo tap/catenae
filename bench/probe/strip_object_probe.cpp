@@ -2,7 +2,8 @@
 /// @brief The strip as a desktop program would write it: one object holding its settings and
 /// its memory, the delay line on the heap, built when the program starts (guide: Where memory
 /// lives). Measured against strip_probe.cpp, never shipped.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice, as every probe set is (bench/CMakeLists.txt; scripts/ceilings.py):
 //
@@ -18,6 +19,7 @@
 // The arithmetic is the strip's (a level that ramps over 96 frames, 32 frames of delay, a
 // halving), written the way the guide's reader would write it first. It is not the chain's,
 // bit for bit, and is not meant to be: what is measured is where its memory lives.
+
 #include <array>
 #include <cstddef>
 #include <vector>
@@ -40,9 +42,9 @@ namespace catenae_probe {
     class strip_object {
       public:
         explicit strip_object(float level)
-            : m_level(level)
-            , m_target(level)
-            , m_line(32 * 2, 0.0f) {}
+        : m_level(level)
+        , m_target(level)
+        , m_line(32 * 2, 0.0f) {}
 
         void set_level(float level) noexcept {
             m_target = level;
@@ -75,9 +77,12 @@ namespace catenae_probe {
     };
 
     namespace {
+
         // One instance, a global: its constructor runs before main.
         strip_object s_strip{1.0f};
+
     } // namespace
+
     // ANCHOR_END: object
 
     /// A callback's block: 64 stereo frames.
@@ -90,6 +95,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

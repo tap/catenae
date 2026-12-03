@@ -1,7 +1,8 @@
 /// @file strip_probe.cpp
 /// @brief The example chain's memory, start-up and stack: the strip of examples/strip.h in an
 /// image of its own (PLAN.md section 10, C1; bench/README.md).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice (bench/CMakeLists.txt; scripts/ceilings.py measures both):
 //
@@ -14,6 +15,7 @@
 // Each call is rooted at a noinline probe_<call>, whose frame and everything below it are the
 // call's: the static worst path, the code it reaches and the painted figure all start there.
 // The blocks live in main's frame, above the roots, so neither call's figure includes them.
+
 #include <array>
 
 #include "call_marker.h"
@@ -36,8 +38,10 @@ namespace catenae_probe {
 
     // ANCHOR: memory
     namespace {
+
         // The strip's one instance: its state and its workspace, plain storage, in .bss.
         CATENAE_CONSTINIT catenae::memory_of<example::strip_t> s_memory{};
+
     } // namespace
 
     // Once, before the first callback: the configuration sets its state.
@@ -49,9 +53,11 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
         example::strip.process(s_memory, in, out);
     }
+
     // ANCHOR_END: memory
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

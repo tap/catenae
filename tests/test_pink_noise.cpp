@@ -1,6 +1,8 @@
 /// @file test_pink_noise.cpp
 /// @brief pink_noise's contract (include/catenae/pink_noise.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <complex>
@@ -25,6 +27,7 @@ namespace {
 
     template <typename S>
     class pink_noise : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(pink_noise, formats, );
 

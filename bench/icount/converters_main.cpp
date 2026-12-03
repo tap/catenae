@@ -2,7 +2,8 @@
 /// @brief The synchronous converters in the ratchet: rational's 2/3 stage and chain by 4, the
 /// recursive half-band up and down and its guard band filter, and bridge each way, at economy in
 /// three formats (guide: Changing the rate within a family; Between 44.1 and 48 kHz).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv). Each runs
 // 64 stereo frames a call, 1000 calls, from a reset state:
@@ -19,6 +20,7 @@
 //                            callmax_bridge_down_f32: the float stage's worst single call (QEMU keys)
 //
 // Each prints a checksum of the first and last value written each call.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -40,6 +42,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -139,6 +142,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<value, k_frames * 2> in{};
@@ -167,6 +171,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     reset_stage(k_stage, s_state);

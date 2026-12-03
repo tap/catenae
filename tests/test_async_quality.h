@@ -2,7 +2,9 @@
 /// @brief The asynchronous converter's quality, measured as SampleRateTap measures its own: a sine
 /// through two clocks, the output's residual after the best-fitting sine (tests/test_async_<bank>
 /// call it, one a bank; SampleRateTap's own numbers are tests/support/async_converter_reference.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_TEST_ASYNC_QUALITY_H
 #define CATENAE_TESTS_TEST_ASYNC_QUALITY_H
 
@@ -22,6 +24,7 @@
 #include "catenae/sample_format.h"
 
 namespace catenae_test {
+
     namespace async_quality {
 
         // The scenario, SampleRateTap's (async/tests/test_quality.cpp at 4496888), and the reference
@@ -127,6 +130,7 @@ namespace catenae_test {
         }
 
     } // namespace async_quality
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_ASYNC_QUALITY_H

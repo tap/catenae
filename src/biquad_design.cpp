@@ -1,7 +1,8 @@
 /// @file biquad_design.cpp
 /// @brief The recursive designers: the cookbook's sections, the Butterworth's, and their group
 /// delay, in double (PLAN.md 7.1: design-time arithmetic, compiled once).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The cookbook's formulas are Bristow-Johnson's ("Cookbook formulae for audio EQ biquad filter
 // coefficients"), with 1 - cos w0 written as 2 sin^2(w0 / 2) and 1 + cos w0 as 2 cos^2(w0 / 2):
@@ -9,6 +10,7 @@
 // low-pass its precision. The Butterworth's sections and both group-delay functions are carried
 // from DspTap at b26a7db (butterworth.h's design_butterworth_lowpass and
 // butterworth_latency_deviation, iir_design.h's sections_group_delay; NOTICE.md).
+
 #include "catenae/biquad_design.h"
 
 #include <array>
@@ -23,6 +25,7 @@
 #include "catenae/stage_traits.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -175,6 +178,7 @@ namespace detail {
     }
 
     namespace {
+
         /// The uniform scan's intervals over [0, 1/2], each pole's scan's intervals about its
         /// angle, and the golden-section steps that refine a scan's largest point.
         constexpr std::size_t k_peak_grid   = 256;
@@ -263,6 +267,7 @@ namespace detail {
                 peaks[i] = std::fmax(peaks[i], contender ? std::fmax(top[i], refine(s, i, lo, hi)) : top[i]);
             }
         }
+
     } // namespace
 
     void cascade_partial_peaks(span<const biquad_row<double>> sections, span<double> peaks) noexcept {
@@ -357,5 +362,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

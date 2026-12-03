@@ -2,7 +2,9 @@
 /// @brief The C ABI's section for notebooks/fixed_point.ipynb: examples/fixed_point.h's codec
 /// path in q31 and in float, and one high-pass section in float, q15 and q31, each made at any
 /// frequency and read back as its rows, beside a double model made from given rows.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "fixed_point.h"
 
 #include <cstddef>
@@ -18,6 +20,7 @@
 namespace catenae_c_types {
 
     namespace fixed {
+
         /// The cookbook's high-pass at `frequency` cycles a sample, Q 1/sqrt(2).
         constexpr catenae::biquad_spec highpass_at(double frequency) noexcept {
             return {catenae::biquad_response::highpass, frequency, 0.7071067811865476, 0.0};
@@ -32,10 +35,12 @@ namespace catenae_c_types {
         template <typename S>
         struct section {
             using type = section_t<S>;
+
             static type shipped() noexcept {
                 return catenae::chain(catenae::biquad<S, 1, 1>{*catenae::biquad_design<S, 1>::make(
                     highpass_at(std::is_same<S, catenae::q15>::value ? 0.01 : 20.0 / 48000.0))});
             }
+
             static catenae::expected<type, catenae::status> make(double frequency) noexcept {
                 const auto d = catenae::biquad_design<S, 1>::make(highpass_at(frequency));
                 if (!d) {
@@ -43,6 +48,7 @@ namespace catenae_c_types {
                 }
                 return catenae::chain(catenae::biquad<S, 1, 1>{*d});
             }
+
             static void rows(const type& c, const catenae::state_of<type>&, double* out) noexcept {
                 constexpr double unit = catenae::format_traits<S>::is_fixed_point ? 1073741824.0 : 1.0;
                 const auto&      r    = c.template stage<0>().design().table()[0];
@@ -51,19 +57,29 @@ namespace catenae_c_types {
                 }
             }
         };
+
     } // namespace fixed
 
     struct codec_path_q31 {
         using type = example::codec_path_q31_t;
-        static type shipped() noexcept { return example::codec_path_q31; }
+
+        static type shipped() noexcept {
+            return example::codec_path_q31;
+        }
     };
+
     struct codec_path {
         using type = example::codec_path_t;
-        static type shipped() noexcept { return example::codec_path; }
+
+        static type shipped() noexcept {
+            return example::codec_path;
+        }
     };
 
     struct highpass : fixed::section<float> {};
+
     struct highpass_q15 : fixed::section<catenae::q15> {};
+
     struct highpass_q31 : fixed::section<catenae::q31> {};
 
     /// The golden model of a section: its rows given, in double.
@@ -80,5 +96,6 @@ namespace catenae_c_types {
     };
 
 } // namespace catenae_c_types
+
 
 CATENAE_C_DEFINE_SECTION(CATENAE_C_FIXED_POINT)

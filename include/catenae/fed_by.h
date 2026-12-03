@@ -20,10 +20,12 @@
 /// @req{CAT-FED-BY-001} `fed_by` fills its output with exactly the frames asked for, which are
 /// what the chain writes from the junction's frames, in order, and holds what one pull's last
 /// block writes beyond the request for the next request.
+///
 /// @req{CAT-FED-BY-002} A request makes at most one pull on the junction, and none when the
 /// holdover covers it: behind a 128-frame block stage, 64-frame requests pull 128, nothing,
 /// 128, nothing; behind a chain up by 4, 102-frame requests pull 26, 25, 26, 25; a request of
 /// 700 frames up by 4 pulls 175 in one pull.
+///
 /// @req{CAT-FED-BY-003} `fed_by_workspace<Chain, MaxRequest>::largest_pull` is the most input
 /// frames a request of `MaxRequest` needs from any state `fed_by` reaches. The chain has taken
 /// the fewest frames whose output from rest (`outputs_from_rest`) reaches what was delivered,
@@ -36,12 +38,15 @@
 /// input rate. A junction whose `serves(largest_pull, 1)` is false does not compile; a request
 /// above `MaxRequest`, or not whole frames, is a boundary failure; the input frames a pull got
 /// as silence are added to `starved`.
+///
 /// @req{CAT-FED-BY-004} `flush(chain, st, ws, out)` ends the stream on the pull side and pulls
 /// nothing: first what the holdover keeps, then the chain's resumable flush, in calls whose
 /// output holds a burst (`check::flush_output_too_small`, every build). `flushed(chain, st)` is
 /// true once both are out; the requests and the flush together are what the chain writes over
 /// the frames the junction gave, zero-padded by its tail, in calls of any size.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FED_BY_H
 #define CATENAE_FED_BY_H
 
@@ -64,6 +69,7 @@
 #include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -119,6 +125,7 @@ namespace detail {
 
 } // namespace detail
 
+
 /// What the pull side remembers: the chain's state, what a request's last block wrote
 /// beyond it, and how many input frames the junction has supplied as silence.
 template <typename Chain>
@@ -126,11 +133,13 @@ struct fed_by_memory {
     using output_port = typename Chain::output_port; ///< the chain's output, the request's port
     static_assert(!detail::k_is_planar<output_port>,
                   "catenae: fed_by writes an interleaved port; a planar one arrives with a junction that has one");
+
     /// The most frames a request can be overshot by: one more input frame writes at most
     /// max_outputs_for(1), and the request was not yet met without it.
     static constexpr std::size_t holdover_frames = Chain::max_outputs_for(1) - 1;
 
     state_of<Chain> chain; ///< the chain's own
+
     /// What the last block wrote beyond its request (at least one frame of room).
     std::array<typename output_port::value_type,
                (holdover_frames == 0 ? 1 : holdover_frames) * output_port::values_per_frame>
@@ -139,6 +148,7 @@ struct fed_by_memory {
     std::size_t starved; ///< input frames the junction supplied as silence, since reset
 };
 
+
 /// What the pull side needs while a call runs: the chain's workspace, the staging for one
 /// pull, and one block of the chain's output.
 template <typename Chain, std::size_t MaxRequest>
@@ -146,9 +156,11 @@ struct fed_by_scratch {
     static_assert(MaxRequest != 0, "catenae: fed_by's largest request is at least one frame");
     using input_port  = typename Chain::input_port;  ///< the junction's source, the chain's input
     using output_port = typename Chain::output_port; ///< the chain's output, the request's port
+
     /// The most input frames one request needs, from the states fed_by reaches: its single
     /// pull's size (CAT-FED-BY-003).
     static constexpr std::size_t largest_pull = detail::reachable_pull<Chain>(MaxRequest);
+
     /// The most frames a request asks for.
     static constexpr std::size_t largest_request = MaxRequest;
 
@@ -160,14 +172,18 @@ struct fed_by_scratch {
         made; ///< the last block's output
 };
 
+
 /// The pull side's state.
 template <typename Chain>
 using fed_by_state = fed_by_memory<std::remove_cv_t<Chain>>;
+
 /// The pull side's workspace, for requests of up to `MaxRequest` frames.
 template <typename Chain, std::size_t MaxRequest>
 using fed_by_workspace = fed_by_scratch<std::remove_cv_t<Chain>, MaxRequest>;
 
+
 namespace detail {
+
     /// Up to `want` frames from the holdover into `out`, the rest moved to its front;
     /// returns the frames given. It never holds more than its own room, which bounding
     /// `held` by it tells the compiler too: inlined, GCC 13 cannot see the invariant and
@@ -186,7 +202,9 @@ namespace detail {
         st.held = held - done;
         return done;
     }
+
 } // namespace detail
+
 
 /// The pull side at rest: the chain reset, nothing held, nothing starved.
 template <typename Chain>
@@ -196,7 +214,8 @@ void reset(const Chain& chain, fed_by_memory<Chain>& st) noexcept {
     st.starved = 0;
 }
 
-/// @brief Fills `out` with exactly the frames asked for: from the holdover, then from at
+
+/// Fills `out` with exactly the frames asked for: from the holdover, then from at
 /// most one pull on `junction` run through `chain`. Returns the frames asked for.
 template <typename Junction, typename Chain, std::size_t MaxRequest>
 [[nodiscard]] std::size_t fed_by(const Junction& junction, state_of<Junction>& junction_state, const Chain& chain,
@@ -253,7 +272,8 @@ template <typename Junction, typename Chain, std::size_t MaxRequest>
     return want;
 }
 
-/// @brief The end of the stream on the pull side, resumable, pulling nothing: what the
+
+/// The end of the stream on the pull side, resumable, pulling nothing: what the
 /// holdover keeps, then the chain's flush (its tail of zeros), as much as `out` takes.
 /// Returns the frames written; `out` holds at least a burst, max_outputs_for(1) frames.
 template <typename Chain, std::size_t MaxRequest>
@@ -272,11 +292,13 @@ template <typename Chain, std::size_t MaxRequest>
     return done + chain.flush(st.chain, ws.chain, out.subspan(done * width), which);
 }
 
+
 /// Whether the pull side's flush is finished: nothing held, and the chain's tail fed.
 template <typename Chain>
 [[nodiscard]] bool flushed(const Chain& chain, const fed_by_memory<Chain>& st, tail which = tail::practical) noexcept {
     return st.held == 0 && chain.flush_remaining(st.chain, which) == 0;
 }
+
 
 CATENAE_END_NAMESPACE
 

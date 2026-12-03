@@ -1,7 +1,8 @@
 /// @file dynamics_main.cpp
 /// @brief The dynamics family in the ratchet: each stage alone and the strip of
 /// examples/dynamics_tables.h, in float, and the strip in q31 (guide: Dynamics).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -16,6 +17,7 @@
 // the first and last value written each call into a checksum. In q31 the noise is integers and
 // its levels are -72, -30, -12 and 0 dBFS (a shift of 12, 5 and 2 bits, and full scale), so the
 // counted region holds no floating arithmetic.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -33,6 +35,7 @@
 #endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -61,6 +64,7 @@ namespace {
 
     /// The levels the input steps through, as amplitudes: -70, -30, -12 and +6 dBFS.
     constexpr std::array<float, 4> k_levels = {3.1622777e-4f, 3.1622777e-2f, 0.25118864f, 1.9952623f};
+
     /// In q31, as divisors of full-scale noise: -72, -30, -12 and 0 dBFS.
     constexpr std::array<std::int32_t, 4> k_divisors = {4096, 32, 4, 1};
 
@@ -89,6 +93,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<value_type, 64 * 2> in{};
@@ -112,6 +117,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

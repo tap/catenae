@@ -1,7 +1,9 @@
 /// @file test_async_bank.cpp
 /// @brief The asynchronous converter's banks: make() against the ROM banks, the rejections, the
 /// checked table, the geometry (catenae/async_bank.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>

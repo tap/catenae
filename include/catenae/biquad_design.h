@@ -36,28 +36,37 @@
 /// f0, Q and gains its coefficients are the printed formula's within rounding, its gain at f0
 /// the response's (Q, 0 dB, zero, the gain, half of it for a shelf; unity everywhere for the
 /// all-pass), and its nominal latency its group delay at the reference frequency.
+///
 /// @req{CAT-BIQUAD-DESIGN-002} A Butterworth of order N is -3.0103 dB at its cutoff, unity at
 /// DC and zero at Nyquist; its sections are the cookbook low-pass at the Butterworth Qs within
 /// rounding, in increasing pole radius.
+///
 /// @req{CAT-BIQUAD-DESIGN-003} `make()` rejects what its card names with the status it names,
 /// and accepts the bounds at every order.
+///
 /// @req{CAT-BIQUAD-DESIGN-004} Each tail lies between the first frame its bound holds and the
 /// last frame it fails, counted by multiplying the kernel's own transition in frame by frame,
 /// plus one per section; the plan's figures (14,736 and 149,085 frames) are reproduced.
+///
 /// @req{CAT-BIQUAD-DESIGN-005} `from_table` accepts a stable table bit for bit and refuses a
 /// pole on or outside the unit circle or a coefficient that is not finite: in a constant it does
 /// not compile (`compile_fail/biquad_table_unstable.cpp`), at run time `check::table_rejected`.
+///
 /// @req{CAT-BIQUAD-DESIGN-006} In fixed point every inner joint of a design `make()` gives peaks
 /// at 1 and the last at the design's peak, within the rows' rounding, and the rounded design is the
 /// double one within the class card's bound at the lowest frequency.
+///
 /// @req{CAT-BIQUAD-DESIGN-007} In fixed point `make()` refuses a peak gain of 4 or more and
 /// coefficients outside Q2.30 for every gain shift, choosing the least shift that fits.
+///
 /// @req{CAT-BIQUAD-DESIGN-008} The peak search finds each partial cascade's peak within 1e-8 of a
 /// dense search, a resonance narrower than its uniform scan included; scaled, each peaks at 1.
+///
 /// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and none
 /// in floating point, any other refused as `check::table_rejected`; the examples' tables are make()'s.
 
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_BIQUAD_DESIGN_H
 #define CATENAE_BIQUAD_DESIGN_H
 
@@ -81,6 +90,7 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// The cookbook's responses.
 enum class biquad_response : std::uint8_t {
     lowpass,        ///< low-pass, -3 dB-ish at f0 by Q (Q = 0.7071 is Butterworth)
@@ -93,6 +103,7 @@ enum class biquad_response : std::uint8_t {
     low_shelf,      ///< low shelf: the gain below f0, unity above
     high_shelf,     ///< high shelf: the gain above f0, unity below
 };
+
 
 /// What the cookbook designs one section from.
 struct biquad_spec {
@@ -112,13 +123,16 @@ struct biquad_spec {
     }
 
     /// A copy with this `q`.
-    constexpr biquad_spec with_q(double value) const noexcept { return detail::with(*this, &biquad_spec::q, value); }
+    constexpr biquad_spec with_q(double value) const noexcept {
+        return detail::with(*this, &biquad_spec::q, value);
+    }
 
     /// A copy with this `gain_db`.
     constexpr biquad_spec with_gain_db(double value) const noexcept {
         return detail::with(*this, &biquad_spec::gain_db, value);
     }
 };
+
 
 /// The numbers a recursive design stores beside its coefficients, and a stage reports.
 struct biquad_numbers {
@@ -128,6 +142,7 @@ struct biquad_numbers {
     std::size_t practical_tail_frames; ///< 120 dB of decay
     float       flush_residue;         ///< the bound after the exact tail
 };
+
 
 /// The lowest frequency a design in S is made at, and the highest's distance from 1/2,
 /// in cycles per sample. In float 1e-4: its rounding of a1 and a2 loses a Butterworth pole
@@ -140,7 +155,9 @@ template <typename S>
 inline constexpr double min_frequency =
     std::is_same<S, double>::value ? 1e-5 : (std::is_same<S, q15>::value ? 1e-3 : 1e-4);
 
+
 namespace detail {
+
     /// A section's coefficient: the sample's own type when it floats, Q2.30 in an int32
     /// for a fixed-point format (the recursive kernel's coefficients).
     template <typename S>
@@ -204,27 +221,35 @@ namespace detail {
     /// The cookbook's section for `spec`, normalised by a0, in double; the statuses of
     /// the card. Checks the arguments, not the format: `make()` does that.
     expected<biquad_row<double>, status> cookbook_section(const biquad_spec& spec, double low) noexcept;
+
     /// The sections of an order-N Butterworth low-pass at `cutoff`, in increasing pole
     /// radius, into `out` (N / 2 of them). Precondition: an even N from 2 to 16 and a
     /// cutoff within the double bounds.
     void butterworth_sections(std::size_t order, double cutoff, span<biquad_row<double>> out) noexcept;
+
     /// The cascade's group delay at f cycles per sample, in frames.
     double cascade_group_delay(span<const biquad_row<double>> sections, double f) noexcept;
+
     /// The cascade's magnitude at f.
     double cascade_magnitude(span<const biquad_row<double>> sections, double f) noexcept;
+
     /// A cookbook section's latency, by the card's rule.
     stage_latency cookbook_latency(const biquad_row<double>& section, const biquad_spec& spec) noexcept;
+
     /// A Butterworth's latency: the group delay at DC and the largest departure from it
     /// over 1,025 points from 0 to the cutoff.
     stage_latency butterworth_latency(span<const biquad_row<double>> sections, double cutoff) noexcept;
+
     /// The peak magnitude of each partial cascade, sections 0 to i, over [0, 1/2]: the
     /// largest of 1,025 uniform points and of 65 about each complex pole pair's angle, over
     /// 8 of its bandwidths 1 - r either side, each scan's largest refined by golden section.
     void cascade_partial_peaks(span<const biquad_row<double>> sections, span<double> peaks) noexcept;
+
     /// The L-infinity distribution (Jackson 1970): section i's numerator scaled so that the
     /// cascade to its output peaks at 1, for every section but the last, which carries the
     /// rest so the cascade is unchanged. Returns the whole cascade's peak.
     double linf_scale(span<biquad_row<double>> sections) noexcept;
+
     /// Each coefficient times 2^30, rounded half away from zero, into `rows`, the last
     /// section's numerator times 2^-k for the least gain shift k, 0 to 3, that puts it in
     /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it.
@@ -235,16 +260,23 @@ namespace detail {
     class biquad_gain_shift {
       public:
         constexpr explicit biquad_gain_shift(int) noexcept {}
+
         /// 0: a floating cascade's output is its last section's.
-        static constexpr int gain_shift() noexcept { return 0; }
+        static constexpr int gain_shift() noexcept {
+            return 0;
+        }
     };
+
     template <>
     class biquad_gain_shift<true> {
       public:
         constexpr explicit biquad_gain_shift(int k) noexcept
-            : m_shift(static_cast<std::uint8_t>(k)) {}
+        : m_shift(static_cast<std::uint8_t>(k)) {}
+
         /// k: the output is the last joint times 2^k.
-        constexpr int gain_shift() const noexcept { return m_shift; }
+        constexpr int gain_shift() const noexcept {
+            return m_shift;
+        }
 
       private:
         std::uint8_t m_shift;
@@ -287,14 +319,17 @@ namespace detail {
             return residue_bound<S>();
         }
     }
+
 } // namespace detail
+
 
 template <typename S, std::size_t Order>
 class butterworth_design;
 template <typename S>
 class k_weighting_design; // catenae/loudness_design.h
 
-/// @brief `Sections` biquad sections in S's kernel type, with the numbers its stage
+
+/// `Sections` biquad sections in S's kernel type, with the numbers its stage
 /// reports. A class, not an aggregate: only `make()` and `from_table()` produce one.
 ///
 /// | Numbers, and fixed point |                                                       |
@@ -370,19 +405,34 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     }
 
     /// The sections, in the order they run.
-    constexpr const table_type& table() const noexcept { return m_rows; }
+    constexpr const table_type& table() const noexcept {
+        return m_rows;
+    }
+
     /// The stored numbers.
-    constexpr const biquad_numbers& numbers() const noexcept { return m_numbers; }
+    constexpr const biquad_numbers& numbers() const noexcept {
+        return m_numbers;
+    }
+
     /// `{nominal, deviation}`, in frames.
     constexpr stage_latency latency() const noexcept {
         return {m_numbers.nominal_latency, m_numbers.latency_deviation};
     }
+
     /// The exact tail, in frames.
-    constexpr std::size_t tail_frames() const noexcept { return m_numbers.tail_frames; }
+    constexpr std::size_t tail_frames() const noexcept {
+        return m_numbers.tail_frames;
+    }
+
     /// The practical tail, in frames.
-    constexpr std::size_t practical_tail_frames() const noexcept { return m_numbers.practical_tail_frames; }
+    constexpr std::size_t practical_tail_frames() const noexcept {
+        return m_numbers.practical_tail_frames;
+    }
+
     /// The residue bound after the exact tail.
-    constexpr float flush_residue() const noexcept { return m_numbers.flush_residue; }
+    constexpr float flush_residue() const noexcept {
+        return m_numbers.flush_residue;
+    }
 
   private:
     template <typename, std::size_t>
@@ -393,9 +443,9 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
 
     constexpr biquad_design(const table_type& rows, const biquad_numbers& numbers, int gain_shift) noexcept
-        : detail::biquad_gain_shift<k_fixed>(gain_shift)
-        , m_rows(rows)
-        , m_numbers(numbers) {}
+    : detail::biquad_gain_shift<k_fixed>(gain_shift)
+    , m_rows(rows)
+    , m_numbers(numbers) {}
 
     /// The design of the double sections in S: rounded, checked, its tails from the
     /// rounded coefficients and its latency the double design's.
@@ -441,7 +491,8 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
     biquad_numbers m_numbers;
 };
 
-/// @brief The even-order Butterworth low-pass in S, as `Order / 2` biquad sections.
+
+/// The even-order Butterworth low-pass in S, as `Order / 2` biquad sections.
 template <typename S, std::size_t Order>
 class butterworth_design {
     static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
@@ -465,6 +516,7 @@ class butterworth_design {
             exact, detail::butterworth_latency(span<const detail::biquad_row<double>>(exact), cutoff));
     }
 };
+
 
 CATENAE_END_NAMESPACE
 

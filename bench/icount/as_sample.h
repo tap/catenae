@@ -1,6 +1,8 @@
 /// @file as_sample.h
 /// @brief A 32-bit integer as a workload's sample type, for the fixed-point workloads' inputs.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_BENCH_ICOUNT_AS_SAMPLE_H
 #define CATENAE_BENCH_ICOUNT_AS_SAMPLE_H
 

@@ -1,7 +1,8 @@
 /// @file fir_main.cpp
 /// @brief The FIR family in the ratchet: the 63-tap low-pass of examples/fir_tables.h, stereo,
 /// in each of four formats (guide: What arithmetic costs).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
@@ -13,6 +14,7 @@
 // Each runs 1000 blocks of 64 stereo frames of the same pseudo-random input, scaled to the
 // format, and prints a checksum of the samples written. Every design is a constant, so no
 // designer runs in the counted image and the four differ in their arithmetic alone.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -31,6 +33,7 @@
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
+
 namespace {
 
     constexpr int           k_blocks    = 1000;
@@ -42,6 +45,7 @@ namespace {
     constexpr catenae::fir_design<float, 63> k_design = example::fir_lowpass;
 #elif CATENAE_FIR_FORMAT == 1
     using format = double;
+
     constexpr std::array<double, 63> widened() noexcept {
         std::array<double, 63> t{};
         for (std::size_t k = 0; k < 63; ++k) {
@@ -49,6 +53,7 @@ namespace {
         }
         return t;
     }
+
     constexpr std::array<double, 63>          k_taps   = widened();
     constexpr catenae::fir_design<double, 63> k_design = catenae::fir_design<double, 63>::from_table(k_taps);
 #elif CATENAE_FIR_FORMAT == 2
@@ -56,6 +61,7 @@ namespace {
     constexpr catenae::fir_design<catenae::q15, 63> k_design = example::fir_lowpass_q15;
 #elif CATENAE_FIR_FORMAT == 3
     using format = catenae::q31;
+
     constexpr std::array<std::int32_t, 63> widened() noexcept {
         std::array<std::int32_t, 63> t{};
         for (std::size_t k = 0; k < 63; ++k) {
@@ -63,6 +69,7 @@ namespace {
         }
         return t;
     }
+
     constexpr std::array<std::int32_t, 63>          k_taps = widened();
     constexpr catenae::fir_design<catenae::q31, 63> k_design =
         catenae::fir_design<catenae::q31, 63>::from_table(k_taps);
@@ -94,6 +101,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<value, 64 * 2> in{};
@@ -116,6 +124,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

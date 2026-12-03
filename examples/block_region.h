@@ -1,11 +1,13 @@
 /// @file block_region.h
 /// @brief A stage that works in blocks (guide: Bursts and buffering): a stand-in for a
 /// transform-domain region, which gathers a hop of frames and writes them all at once.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // PLAN.md 9.5's region (stft, a spectral gain, istft) arrives at C5. Its arrival numbers are
 // what this chapter is about, and a block stage of 128 frames has the same ones: 1:1 in the long
 // run, nothing for 127 frames, then 128 at once.
+
 #ifndef CATENAE_EXAMPLES_BLOCK_REGION_H
 #define CATENAE_EXAMPLES_BLOCK_REGION_H
 
@@ -22,7 +24,7 @@
 
 namespace example {
 
-    /// @brief Gathers `Hop` mono frames and writes them, halved, when the hop is full.
+    /// Gathers `Hop` mono frames and writes them, halved, when the hop is full.
     ///
     /// | Contract   |                                                                      |
     /// |------------|----------------------------------------------------------------------|
@@ -60,6 +62,7 @@ namespace example {
             std::array<float, Hop> held;  ///< the frames gathered
             std::uint32_t          count; ///< how many, below Hop
         };
+
         using workspace = catenae::no_workspace;
 
         std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
@@ -76,26 +79,49 @@ namespace example {
             }
             return written;
         }
+
         static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept {
             return (st.count + n) / Hop * Hop;
         }
+
         static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
             return k == 0 ? 0 : (k + Hop - 1) / Hop * Hop - st.count;
         }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return (Hop - 1 + n) / Hop * Hop; }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return (Hop - 1 + n) / Hop * Hop;
+        }
+
         /// From rest, a hop is written when its last frame arrives.
-        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return n / Hop * Hop; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return Hop - 1; }
-        std::size_t                  practical_tail_frames() const noexcept { return Hop - 1; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+            return n / Hop * Hop;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return Hop - 1;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return Hop - 1;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
 
 } // namespace example
 
+
 namespace catenae {
+
     template <std::size_t Hop>
     struct is_stage<example::block_region<Hop>> : std::true_type {};
+
 } // namespace catenae
 
 #endif // CATENAE_EXAMPLES_BLOCK_REGION_H

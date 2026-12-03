@@ -1,6 +1,8 @@
 /// @file test_fir_design.cpp
 /// @brief The FIR designs' contract (include/catenae/fir_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -347,9 +349,10 @@ namespace {
 
     template <typename D, typename = void>
     struct takes_a_temporary : std::false_type {};
+
     template <typename D>
     struct takes_a_temporary<D, std::void_t<decltype(D::from_table(std::declval<typename D::table_type>()))>>
-        : std::true_type {};
+    : std::true_type {};
 
     // Verifies CAT-FIR-DESIGN-003.
     TEST(fir_design, ALongDesignViewsTheCallersTable) {

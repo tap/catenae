@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # bridge's designs are generated (tools/tablegen/bridge_tables.cpp) and committed. This runs the
 # generator and fails when the committed header is not what it writes now, so bridge's rows cannot

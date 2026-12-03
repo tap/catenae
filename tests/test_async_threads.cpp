@@ -1,7 +1,9 @@
 /// @file test_async_threads.cpp
 /// @brief The asynchronous converter between two real threads, a third reading its report
 /// (CAT-ASYNC-005): under the thread sanitizer on its leg, and on arm64 hardware.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -43,8 +45,14 @@ namespace {
                 m_since = 0;
             }
         }
-        std::size_t torn() const noexcept { return m_torn; }
-        std::size_t broken() const noexcept { return m_broken; }
+
+        std::size_t torn() const noexcept {
+            return m_torn;
+        }
+
+        std::size_t broken() const noexcept {
+            return m_broken;
+        }
 
       private:
         double        m_last   = 0.0;

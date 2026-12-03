@@ -1,6 +1,6 @@
 # The stage contract {#stage_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 A stage is a configuration: a small, trivially copyable constant (D34). What one instance
 remembers is its `state`, and what one call needs is its `workspace`. `stage_traits<T>`

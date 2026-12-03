@@ -1,12 +1,14 @@
 /// @file test_chain_composition.cpp
 /// @brief The composition of the arrival numbers against a brute-force count model (PLAN.md 4).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A model stage is its published numbers and its output count from reset as a closed form of
 // the frames it has been given. A chain of them counts by composing the forms. For every chain
 // of up to three of the model's stages, the composed numbers (detail::composed_*, the functions
 // chain<> itself uses) are checked against the counts: never too small, frame by frame and at
 // every divisor of the group, and the group a group by its definition.
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

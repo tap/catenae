@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """Every link inside the published site resolves (PLAN.md section 11.2, rule 7).
 
     scripts/check_links.py SITE_DIR [--base /catenae/]

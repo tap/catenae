@@ -1,13 +1,15 @@
 /// @file meters.h
 /// @brief A stereo bus's meters, each a tap in one chain: peak, RMS, the EBU's peak programme
 /// meter and the correlation of the two channels, at 48 kHz (guide: Meters).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The PPM's numbers were printed in hexadecimal by make(ebu_ppm(48000.0)) on the hosted Linux
 // leg's build (GCC 13, glibc), and the battery checks them against make() on every leg, within a
 // float ulp where another libm rounds the double design otherwise (test_ppm.cpp,
 // ExampleTableIsTheEbuDesign). Nothing here runs a designer: an image of this chain links no
 // software double.
+
 #ifndef CATENAE_EXAMPLES_METERS_H
 #define CATENAE_EXAMPLES_METERS_H
 

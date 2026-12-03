@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // Audio written into a stage that reads a spectrum.
 // Verifies CAT-CHAIN-001 and CAT-PORT-003.
 // Expect: catenae: a time-domain port cannot feed a spectrum
+
 #include "cf_ports.h"
 #ifdef CATENAE_CF_CONTROL
 using out_port = catenae::port<float, 2>;

@@ -47,18 +47,24 @@
 /// @req{CAT-STFT-001} From reset, `stft` writes, each Hop frames, every channel's forward of
 /// its last N samples times the window (samples before reset 0), bit for bit for any chunking:
 /// input group Hop, shortfall (Hop - 1)/Hop, no lead, exact latency (N - Hop)/Hop frames.
+///
 /// @req{CAT-STFT-002} `istft` writes, for each frame, Hop samples per channel: the overlap-add of
 /// each inverse times the window, each sample divided by its sum of squared windows, bit for bit
 /// for any chunking, exact latency 0.
+///
 /// @req{CAT-STFT-003} `stft | istft` reproduces its input N - Hop frames later within the floor its
 /// battery states, for every window and both formats, and its tails are exact with no residue.
+///
 /// @req{CAT-STFT-004} A geometry whose hop does not divide N, or is above N/2, does not compile,
 /// and neither does an `istft` in q15 (D38).
+///
 /// @req{CAT-STFT-005} In q15 and q31, `stft` writes each frame's forward of its window's samples
 /// times the window, each product rounded once; `istft` in q31 writes the overlap-add of each
 /// block-floating inverse, shifted by its exponent before the sum and divided by the sum of
 /// squared windows, bit for bit for any chunking and within the floor its battery states.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_STFT_H
 #define CATENAE_STFT_H
 
@@ -69,7 +75,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// What a frame geometry must be, asserted where a stage is formed: a length the format's
@@ -119,6 +127,7 @@ namespace detail {
     struct stft_scratch {
         std::array<typename fft_plan<S>::scratch_type, fft_scratch_size<S>(N)> scratch; ///< the forward's
     };
+
     /// No workspace where the engine takes no scratch.
     template <typename S, std::size_t N>
     struct stft_workspace {
@@ -131,6 +140,7 @@ namespace detail {
         std::array<C, Bins>              frame;   ///< the bins, then the samples
         std::array<Scratch, ScratchSize> scratch; ///< the inverse's (`fft_scratch_size`)
     };
+
     template <typename C, std::size_t Bins, typename Scratch>
     struct istft_workspace<C, Bins, Scratch, 0> {
         std::array<C, Bins> frame; ///< the bins, then the samples
@@ -142,6 +152,7 @@ namespace detail {
         std::array<V, Values> sum;   ///< each channel's overlap-add, its next N samples
         std::array<V, Hop>    scale; ///< 2/N over each phase's sum of squared windows
     };
+
     /// In fixed point each divisor is a mantissa and a shift: a member the floating state does
     /// without (a zero-length array is no plain member on every library).
     template <typename V, std::size_t Values, std::size_t Hop>
@@ -157,6 +168,7 @@ namespace detail {
         std::int32_t mantissa;
         std::int32_t shift;
     };
+
     /// From s, the sum of each square in Q0.62 times 2^-g, rounded: at most 2^62.
     constexpr istft_divisor istft_divisor_of(std::uint64_t s) noexcept {
         if (s == 0u) {
@@ -181,11 +193,14 @@ namespace detail {
     }
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_BEGIN_FFT_NAMESPACE
 
-/// @brief Frames of N windowed samples every `Hop`, into spectra, over a `port<S, Ch>`.
+
+/// Frames of N windowed samples every `Hop`, into spectra, over a `port<S, Ch>`.
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 class stft {
     static_assert(Ch >= 1, "catenae: an STFT has at least one channel");
@@ -211,6 +226,7 @@ class stft {
     static constexpr std::size_t output_quantum    = 1;     ///< a frame at a time
     static constexpr bool        is_in_place       = false; ///< two port types
     static constexpr bool        has_exact_latency = true;  ///< every frequency alike
+
     /// (N - Hop) / Hop of its frames: a frame is stamped by its window's first sample.
     static constexpr ratio exact_latency =
         reduce(ratio{static_cast<std::uint32_t>(N - Hop), static_cast<std::uint32_t>(Hop)});
@@ -221,19 +237,23 @@ class stft {
         std::array<value_type, Ch * N> history; ///< each channel's window, oldest first
         std::uint32_t                  count;   ///< the hop's frames so far, below Hop
     };
+
     /// Each channel transforms in its place in the output; q15's forward has its scratch.
     using workspace = typename detail::stft_workspace<S, N>::type;
 
     /// An STFT windowing with `window`.
     explicit constexpr stft(const window_type& window) noexcept
-        : m_window(window) {}
+    : m_window(window) {}
+
     /// An STFT windowing with a named window's constant.
     template <window_shape Shape>
     explicit constexpr stft(window::named<Shape> shape) noexcept
-        : m_window(shape) {}
+    : m_window(shape) {}
 
     /// The window.
-    constexpr const window_type& window() const noexcept { return m_window; }
+    constexpr const window_type& window() const noexcept {
+        return m_window;
+    }
 
     /// The frames into the hop; each hop, when its last frame arrives, a spectrum frame.
     std::size_t run(state& st, workspace& ws, span<const value_type> in, span<complex_type> out) const noexcept {
@@ -267,23 +287,44 @@ class stft {
     }
 
     /// Whole hops: the frames the hop so far and n more complete.
-    static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept { return (st.count + n) / Hop; }
+    static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept {
+        return (st.count + n) / Hop;
+    }
+
     /// The frames that complete k hops.
     static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
         return k == 0 ? 0 : k * Hop - st.count;
     }
+
     /// From any state: up to Hop - 1 frames gathered, then n.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return (Hop - 1 + n) / Hop; }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return (Hop - 1 + n) / Hop;
+    }
+
     /// From rest, a frame each whole hop.
-    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return n / Hop; }
+    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+        return n / Hop;
+    }
+
     /// `{(N - Hop) / Hop, 0}` of its frames.
-    stage_latency latency() const noexcept { return {static_cast<float>(N - Hop) / static_cast<float>(Hop), 0.0f}; }
+    stage_latency latency() const noexcept {
+        return {static_cast<float>(N - Hop) / static_cast<float>(Hop), 0.0f};
+    }
+
     /// N - 1: then every window still to be written holds only zeros.
-    std::size_t tail_frames() const noexcept { return N - 1; }
+    std::size_t tail_frames() const noexcept {
+        return N - 1;
+    }
+
     /// N - 1, as exact.
-    std::size_t practical_tail_frames() const noexcept { return N - 1; }
+    std::size_t practical_tail_frames() const noexcept {
+        return N - 1;
+    }
+
     /// None: a window of zeros transforms to zero.
-    float flush_residue() const noexcept { return 0.0f; }
+    float flush_residue() const noexcept {
+        return 0.0f;
+    }
 
   private:
     /// Every channel's window, times w, through the forward into its place in `to`; then
@@ -318,7 +359,8 @@ class stft {
     window_type m_window;
 };
 
-/// @brief Spectra back into a `port<S, Ch>`: each frame's inverse windowed and overlap-added,
+
+/// Spectra back into a `port<S, Ch>`: each frame's inverse windowed and overlap-added,
 /// N samples every `Hop`, by the least-squares rule.
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 class istft {
@@ -354,6 +396,7 @@ class istft {
 
     /// What one instance remembers.
     using state = detail::istft_state<value_type, Ch * N, Hop, format_traits<S>::is_fixed_point>;
+
     /// What a call needs: one channel's frame at a time, and the inverse's scratch where the
     /// engine takes some.
     using workspace =
@@ -361,14 +404,17 @@ class istft {
 
     /// An inverse STFT windowing with `window`.
     explicit constexpr istft(const window_type& window) noexcept
-        : m_window(window) {}
+    : m_window(window) {}
+
     /// An inverse STFT windowing with a named window's constant.
     template <window_shape Shape>
     explicit constexpr istft(window::named<Shape> shape) noexcept
-        : m_window(shape) {}
+    : m_window(shape) {}
 
     /// The window.
-    constexpr const window_type& window() const noexcept { return m_window; }
+    constexpr const window_type& window() const noexcept {
+        return m_window;
+    }
 
     /// Silence in the overlap-add, and each phase's divisor from the window, in S: in q31 a
     /// mantissa and a shift from the exact squares, in integer arithmetic.
@@ -409,19 +455,39 @@ class istft {
     }
 
     /// n frames in, n Hop out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n * Hop; }
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+        return n * Hop;
+    }
+
     /// The frames that write k.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return (k + Hop - 1) / Hop; }
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+        return (k + Hop - 1) / Hop;
+    }
+
     /// n Hop, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n * Hop; }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return n * Hop;
+    }
+
     /// None: a frame's first Hop samples are written when it arrives.
-    stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
+    stage_latency latency() const noexcept {
+        return {0.0f, 0.0f};
+    }
+
     /// N/Hop - 1: then the overlap-add holds only what zero frames added.
-    std::size_t tail_frames() const noexcept { return N / Hop - 1; }
+    std::size_t tail_frames() const noexcept {
+        return N / Hop - 1;
+    }
+
     /// N/Hop - 1, as exact.
-    std::size_t practical_tail_frames() const noexcept { return N / Hop - 1; }
+    std::size_t practical_tail_frames() const noexcept {
+        return N / Hop - 1;
+    }
+
     /// None: a frame of zeros transforms to zero.
-    float flush_residue() const noexcept { return 0.0f; }
+    float flush_residue() const noexcept {
+        return 0.0f;
+    }
 
   private:
     /// The inverse over the workspace's frame, with its scratch where the engine takes some.
@@ -493,17 +559,23 @@ class istft {
     window_type m_window;
 };
 
+
 CATENAE_END_FFT_NAMESPACE
+
 
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 struct is_stage<stft<S, N, Hop, Ch>> : std::true_type {};
+
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 struct is_stage<istft<S, N, Hop, Ch>> : std::true_type {};
+
 /// Both view their window's table.
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 struct holds_view<stft<S, N, Hop, Ch>> : std::true_type {};
+
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 struct holds_view<istft<S, N, Hop, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

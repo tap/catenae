@@ -2,7 +2,9 @@
 /// @brief A programme metered by examples/loudness.h: Tech 3341's 1 kHz tone, five seconds at
 /// -23 dBFS and five at -13. The meters' raw powers and peaks leave the audio thread through a
 /// mailbox, and the reader turns them into LUFS and dB TP (guide: Loudness and true peak).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "loudness.h"
 
 #include <array>
@@ -24,6 +26,7 @@ namespace {
         example::loudness_t::result_type  loudness; // three powers
         example::true_peak_t::result_type peak;     // each channel's
     };
+
     // ANCHOR_END: reading
 
     CATENAE_CONSTINIT catenae::memory_of<example::programme_meters_t> s_programme{};
@@ -54,6 +57,7 @@ namespace {
                         static_cast<double>(example::true_peak_t::dbtp(peak)));
         }));
     }
+
     // ANCHOR_END: read
 
     /// Five seconds of a 1 kHz sine at `dbfs` peak on both channels, in callbacks of 64 frames.
@@ -73,6 +77,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
 #if CATENAE_FLUSH_TO_ZERO

@@ -1,7 +1,9 @@
 /// @file long_filter.cpp
 /// @brief A 255-tap low-pass in a callback, frame by frame and by fast convolution, and what the
 /// blocks change: when the output arrives, and how late (guide: Long filters).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "long_filter.h"
 
 #include <algorithm>
@@ -32,6 +34,7 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         long_filter.process(s_voice, s_work, in, out); // 64 frames out, every call
     }
+
     // ANCHOR_END: callback
 
     using direct_t = example::long_direct_t;
@@ -57,6 +60,7 @@ namespace {
     CATENAE_CONSTINIT std::array<float, 64 * 2 * k_calls> s_bare{};
 
 } // namespace
+
 
 int main() {
     std::uint32_t seed = 0x2545F491u;

@@ -1,13 +1,15 @@
 /// @file dynamics_design.cpp
 /// @brief The dynamics designers: a spec in dB and frames to the numbers a stage runs, in
 /// double (PLAN.md 7.1: design-time arithmetic, compiled once).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gain computers' parameters are Giannoulis, Massberg and Reiss's ("Digital Dynamic Range
 // Compressor Design: A Tutorial and Analysis", JAES 60(6), 2012): a threshold, a ratio and a
 // knee of width W, in the log domain; the expander's are its downward mirror, with a range
 // (Reiss and McPherson, "Audio Effects", 2014, ch. 6). A time constant tau gives the one-pole
 // coefficient exp(-1 / tau), the paper's alpha with tau in frames.
+
 #include "catenae/dynamics_design.h"
 
 #include <cmath>
@@ -17,6 +19,7 @@
 #include "catenae/expected.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -86,6 +89,7 @@ namespace detail {
 
         /// ln 2: nepers to bits.
         constexpr double k_dynamics_ln2 = 0.69314718055994530941723212145817657;
+
         /// 2^24, 2^29, 2^30 and 2^31.
         constexpr double k_two_24 = 16777216.0;
         constexpr double k_two_29 = 536870912.0;
@@ -244,5 +248,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

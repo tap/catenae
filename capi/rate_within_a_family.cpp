@@ -3,7 +3,9 @@
 /// and the recursive half-band up at the four profiles, their double and fixed-point profiles at
 /// economy, the 2/3 stage, the chain by 4, the guard band filter, and the monitor paths of
 /// examples/rate_within_a_family.h.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "rate_within_a_family.h"
 
 #include <type_traits>
@@ -19,25 +21,36 @@
 namespace catenae_c_types {
 
     namespace family {
+
         /// A single stage as a chain of one, shipped as the library ships its configuration.
         template <typename Stage>
         struct one {
             using type = decltype(catenae::chain(Stage{}));
-            static type shipped() noexcept { return catenae::chain(Stage{}); }
+
+            static type shipped() noexcept {
+                return catenae::chain(Stage{});
+            }
         };
 
         template <typename Profile>
         using iir_up2_at = catenae::iir_up2<float, 1, Profile>;
+
     } // namespace family
 
     /// rational's half-band up by 2, mono, at each profile.
     struct up2_super_economy : family::one<catenae::up2<float, 1, catenae::super_economy>> {};
+
     struct up2_economy : family::one<catenae::up2<float, 1, catenae::economy>> {};
+
     struct up2_balanced : family::one<catenae::up2<float, 1, catenae::balanced>> {};
+
     struct up2_transparent : family::one<catenae::up2<float, 1, catenae::transparent>> {};
+
     /// The same at economy in double, Q15 and Q31.
     struct up2_f64 : family::one<catenae::up2<double, 1>> {};
+
     struct up2_q15 : family::one<catenae::up2<catenae::q15, 1>> {};
+
     struct up2_q31 : family::one<catenae::up2<catenae::q31, 1>> {};
 
     /// 2/3 in one stage, mono, at economy.
@@ -46,20 +59,30 @@ namespace catenae_c_types {
     /// Up by 4 by intent: up2, then up2 designed at twice the rate.
     struct up_by4 {
         using type = catenae::up_by4<float, 1>;
-        static type shipped() noexcept { return type{}; }
+
+        static type shipped() noexcept {
+            return type{};
+        }
     };
 
     /// The recursive half-band up by 2, nonlinear in phase, mono, at each profile.
     struct iir_up2_super_economy : family::one<family::iir_up2_at<catenae::super_economy>> {};
+
     struct iir_up2_economy : family::one<family::iir_up2_at<catenae::economy>> {};
+
     struct iir_up2_balanced : family::one<family::iir_up2_at<catenae::balanced>> {};
+
     struct iir_up2_transparent : family::one<family::iir_up2_at<catenae::transparent>> {};
+
     /// Near-linear in phase, at economy.
     struct iir_near_up2
-        : family::one<catenae::iir_up2<float, 1, catenae::economy, 1, catenae::iir_phase::near_linear>> {};
+    : family::one<catenae::iir_up2<float, 1, catenae::economy, 1, catenae::iir_phase::near_linear>> {};
+
     /// The nonlinear one at economy in double, Q15 and Q31.
     struct iir_up2_f64 : family::one<catenae::iir_up2<double, 1>> {};
+
     struct iir_up2_q15 : family::one<catenae::iir_up2<catenae::q15, 1>> {};
+
     struct iir_up2_q31 : family::one<catenae::iir_up2<catenae::q31, 1>> {};
 
     /// The guard band filter behind the nonlinear half-band, at economy: the Chebyshev II.
@@ -68,15 +91,22 @@ namespace catenae_c_types {
     /// The example's monitor path: the recursive half-band down and its guard band filter.
     struct monitor {
         using type = example::monitor_t;
-        static type shipped() noexcept { return example::monitor; }
+
+        static type shipped() noexcept {
+            return example::monitor;
+        }
     };
 
     /// The FIR half-band down it stands in for.
     struct fir_monitor {
         using type = example::fir_monitor_t;
-        static type shipped() noexcept { return example::fir_monitor; }
+
+        static type shipped() noexcept {
+            return example::fir_monitor;
+        }
     };
 
 } // namespace catenae_c_types
+
 
 CATENAE_C_DEFINE_SECTION(CATENAE_C_RATE_WITHIN_A_FAMILY)

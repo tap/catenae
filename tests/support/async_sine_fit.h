@@ -2,7 +2,9 @@
 /// @brief The sine fit the asynchronous converter's quality is measured with, the standard library
 /// alone, so the battery and the out-of-tree reference generator
 /// (tools/reference/srt_async_quality.cpp) measure with one copy.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_SUPPORT_ASYNC_SINE_FIT_H
 #define CATENAE_TESTS_SUPPORT_ASYNC_SINE_FIT_H
 
@@ -11,6 +13,7 @@
 #include <vector>
 
 namespace catenae_test {
+
     namespace async_fit {
 
         constexpr double pi = 3.14159265358979323846;
@@ -75,6 +78,7 @@ namespace catenae_test {
         }
 
     } // namespace async_fit
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_SUPPORT_ASYNC_SINE_FIT_H

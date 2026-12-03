@@ -1,6 +1,8 @@
 /// @file test_rational.cpp
 /// @brief The rational skeleton's stages, designs and named chains against catenae's contracts (CF).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -138,6 +140,7 @@ namespace {
 
     template <typename Stage>
     class rational_stage : public ::testing::Test {};
+
     using stages =
         ::testing::Types<up2_d1, up2_relaxed, down2_d1, up3_d1, down3_relaxed, down3_d1, r32_d1, r32_relaxed, r23_d1>;
     TYPED_TEST_SUITE(rational_stage, stages, );

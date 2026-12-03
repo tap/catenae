@@ -2,12 +2,14 @@
 /// @brief The asynchronous converter's memory, start-up and stack: a stereo float converter on
 /// the balanced bank, a ring of 1,024 frames, pushes of 64 and pulls of up to 128; the
 /// converter's image for the link-stage gate (D36).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice (bench/CMakeLists.txt; scripts/ceilings.py measures both): the size probe, whose
 // .rodata holds the bank and whose .bss the state, and the stack probe, the painted high-water
 // of a push and of the pull that starts paying out (the deepest: it primes the window). The
 // configuration is a constant and the servo runs in float, so the gate finds no software double.
+
 #include <array>
 
 #include "call_marker.h"
@@ -31,9 +33,11 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_pull(block& out) noexcept;
 
     namespace {
+
         constexpr link_t k_link{};
         // The junction's state: plain storage, at rest all zero, in .bss.
         CATENAE_CONSTINIT link_t::state s_link{};
+
     } // namespace
 
     // The producer's callback.
@@ -47,6 +51,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

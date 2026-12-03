@@ -11,15 +11,21 @@
 ///
 /// @req{CAT-CHECK-001} A failed check calls `check_failed` with its code and nothing returns
 /// from it; the library defines no handler, so an image without one does not link.
+///
 /// @req{CAT-CHECK-002} A boundary check runs in every build; an audit check runs only when
 /// the build's level is audit, and costs nothing otherwise.
+///
 /// @req{CAT-CHECK-003} A check that fails while a constant is evaluated does not compile.
+///
 /// @req{CAT-CHECK-004} The handler's name carries the level (catenae/namespace.h): a file
 /// built at one level that holds a run-time check does not link against a handler built at
 /// the other.
+///
 /// @req{CAT-CHECK-005} A code is one byte and keeps its number: boundary codes from 1, the
 /// vocabulary's from 32, audit codes from 64. A code is added with a new number.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_CHECK_H
 #define CATENAE_CHECK_H
 
@@ -30,6 +36,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 /// What failed. Boundary codes are below 64, audit codes from 64.
 enum class check : std::uint8_t {
@@ -59,9 +66,11 @@ enum class check : std::uint8_t {
     buffers_overlap    = 72, ///< a stage's in and out that overlap without being one buffer
 };
 
+
 /// Where every failed check goes. Defined by the integrator: it is where their system
 /// enters its safe state, and it must not return.
 [[noreturn]] void check_failed(check code) noexcept;
+
 
 namespace detail {
 
@@ -89,6 +98,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

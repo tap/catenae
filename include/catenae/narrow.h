@@ -22,10 +22,13 @@
 ///
 /// @req{CAT-CONVERT-001} `narrow<To>(v)` is `v` as a `To` for every `v` that `To` holds, in a
 /// constant expression too; at the audit level a `v` that `To` cannot hold is a check.
+///
 /// @req{CAT-NARROW-001} `round_sat<I>(x)` is `x` rounded half away from zero, `I`'s least or
 /// greatest value where that is outside `I`; `clamp_sat<I>(a)` is `a`, or the nearer of `I`'s
 /// limits; both in a constant expression, and both reached as `catenae::`.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_NARROW_H
 #define CATENAE_NARROW_H
 
@@ -37,6 +40,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -54,7 +58,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief `from` as a `To`; the value must be one `To` holds (checked at the audit level).
+
+/// `from` as a `To`; the value must be one `To` holds (checked at the audit level).
 template <typename To, typename From>
 constexpr To narrow(From from) noexcept {
     static_assert(std::is_integral<To>::value && std::is_integral<From>::value,
@@ -71,7 +76,8 @@ constexpr To narrow(From from) noexcept {
     }
 }
 
-/// @brief A double rounded half away from zero and saturated to a signed integer type.
+
+/// A double rounded half away from zero and saturated to a signed integer type.
 template <typename I>
 constexpr I round_sat(double v) noexcept {
     constexpr double lo = static_cast<double>(std::numeric_limits<I>::min());
@@ -86,13 +92,15 @@ constexpr I round_sat(double v) noexcept {
     return static_cast<I>(r);
 }
 
-/// @brief A 64-bit accumulator saturated to a narrower signed integer type.
+
+/// A 64-bit accumulator saturated to a narrower signed integer type.
 template <typename I>
 constexpr I clamp_sat(std::int64_t v) noexcept {
     constexpr auto lo = static_cast<std::int64_t>(std::numeric_limits<I>::min());
     constexpr auto hi = static_cast<std::int64_t>(std::numeric_limits<I>::max());
     return narrow<I>(v < lo ? lo : (v > hi ? hi : v));
 }
+
 
 CATENAE_END_NAMESPACE
 

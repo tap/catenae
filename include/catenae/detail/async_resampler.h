@@ -32,13 +32,17 @@
 /// @req{CAT-ASYNC-RESAMPLER-001} In q15 and q31, mono and stereo, at a deviation of +5e-3 and
 /// -5e-3 over every ROM bank, the output is SampleRateTap's bit for bit; in float within the
 /// card's tolerance of it; and a forward and a backward slip each happen within the run.
+///
 /// @req{CAT-ASYNC-RESAMPLER-002} The output and the phase it reaches are the same, bit for bit,
 /// for any split of the output frames into calls (1, 64, 256, and 64, 37, 1, 100) and any pop
 /// chunk (1, 16, 64), in every format.
+///
 /// @req{CAT-ASYNC-RESAMPLER-003} At a deviation of 0 the phase stays at 0: each output frame is
 /// row 0 against the newest `Taps` input frames, the frames advancing one for one, exactly; and
 /// at any deviation a constant input comes out within the card's ripple of the row sums.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_ASYNC_RESAMPLER_H
 #define CATENAE_DETAIL_ASYNC_RESAMPLER_H
 
@@ -53,38 +57,61 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
 
     /// The blend between adjacent rows, for each storage type.
     template <typename T>
     struct async_blend;
+
     template <>
     struct async_blend<float> {
         using factor = float; ///< the fraction, 24 bits
+
         static factor from_q64(std::uint64_t frac) noexcept {
             return static_cast<float>(static_cast<std::uint32_t>(frac >> 40u)) * 0x1p-24f;
         }
-        static float blend(float a, float b, factor f) noexcept { return a + f * (b - a); }
+
+        static float blend(float a, float b, factor f) noexcept {
+            return a + f * (b - a);
+        }
     };
+
     template <>
     struct async_blend<double> {
         using factor = double; ///< the fraction, 53 bits
-        static factor from_q64(std::uint64_t frac) noexcept { return static_cast<double>(frac >> 11u) * 0x1p-53; }
-        static double blend(double a, double b, factor f) noexcept { return a + f * (b - a); }
+
+        static factor from_q64(std::uint64_t frac) noexcept {
+            return static_cast<double>(frac >> 11u) * 0x1p-53;
+        }
+
+        static double blend(double a, double b, factor f) noexcept {
+            return a + f * (b - a);
+        }
     };
+
     template <>
     struct async_blend<std::int16_t> {
         using factor = std::int32_t; ///< the fraction in Q15
-        static factor       from_q64(std::uint64_t frac) noexcept { return static_cast<factor>(frac >> 49u); }
+
+        static factor from_q64(std::uint64_t frac) noexcept {
+            return static_cast<factor>(frac >> 49u);
+        }
+
         static std::int16_t blend(std::int16_t a, std::int16_t b, factor f) noexcept {
             const std::int64_t diff = static_cast<std::int64_t>(b) - a;
             return static_cast<std::int16_t>(a + shift_right<std::int64_t>(f * diff, 15));
         }
     };
+
     template <>
     struct async_blend<std::int32_t> {
         using factor = std::int32_t; ///< the fraction in Q20
-        static factor       from_q64(std::uint64_t frac) noexcept { return static_cast<factor>(frac >> 44u); }
+
+        static factor from_q64(std::uint64_t frac) noexcept {
+            return static_cast<factor>(frac >> 44u);
+        }
+
         static std::int32_t blend(std::int32_t a, std::int32_t b, factor f) noexcept {
             const std::int64_t diff = static_cast<std::int64_t>(b) - a;
             return static_cast<std::int32_t>(a + shift_right<std::int64_t>(f * diff, 20));
@@ -104,7 +131,7 @@ namespace detail {
         std::uint32_t                    primed;                       ///< 1 once primed
     };
 
-    /// @brief The resampler's kernels over `Phases` x `Taps` rows, for `Ch` channels of T
+    /// The resampler's kernels over `Phases` x `Taps` rows, for `Ch` channels of T
     /// (a storage type), popping `Chunk` frames at a time.
     template <typename T, std::size_t Ch, std::size_t Phases, std::size_t Taps, std::size_t Chunk>
     struct async_resampler {
@@ -242,6 +269,7 @@ namespace detail {
     };
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

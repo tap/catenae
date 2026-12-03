@@ -1,7 +1,9 @@
 /// @file test_bridge_scipy.cpp
 /// @brief bridge against scipy (CAT-BRIDGE-006): the reference independent of both libraries,
 /// tests/support/bridge_vectors.h.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cinttypes>
 #include <cstddef>
 #include <cstdint>

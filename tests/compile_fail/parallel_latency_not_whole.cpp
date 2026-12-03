@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // Two arms at 2:1 whose latency is half a frame: the types cannot size a delay of half a frame.
 // Verifies CAT-PARALLEL-002.
 // Expect: catenae: parallel<> aligns by whole frames
+
 #include "catenae/parallel.h"
 #include "catenae_fixtures/stages.h"
 

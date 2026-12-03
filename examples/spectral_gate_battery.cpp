@@ -1,7 +1,9 @@
 /// @file spectral_gate_battery.cpp
 /// @brief The battery of the gate in spectral_gate.h and of PLAN.md 9.5's region around it
 /// (guide: The transform domain), run with the library's own on every leg.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>

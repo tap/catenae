@@ -20,7 +20,9 @@
 /// The stack this costs, measured by DspTap for its Butterworth (Cortex-M33,
 /// arm-none-eabi-gcc 13.2 -Os): 480 bytes at one section, 1,432 at two, 5,272 at four and
 /// 20,640 at eight.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_RECURSIVE_TAIL_H
 #define CATENAE_DETAIL_RECURSIVE_TAIL_H
 
@@ -33,6 +35,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -49,7 +52,9 @@ namespace detail {
         double                    log_scale = 0.0;
 
         /// One past the last column of row r that can be nonzero.
-        static constexpr std::size_t row_end(std::size_t r) noexcept { return 2 * (r / 2) + 2; }
+        static constexpr std::size_t row_end(std::size_t r) noexcept {
+            return 2 * (r / 2) + 2;
+        }
 
         /// m divided by its norm, the norm's log added to the scale; a zero matrix has
         /// a scale of minus infinity.
@@ -205,6 +210,7 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

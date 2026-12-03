@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A ratio as a type with a denominator of 0.
 // Verifies CAT-RATIO-004.
 // Expect: catenae: a ratio_t's denominator is never 0
+
 #include "catenae/ratio.h"
 
 #ifdef CATENAE_CF_CONTROL

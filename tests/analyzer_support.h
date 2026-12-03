@@ -1,7 +1,9 @@
 /// @file analyzer_support.h
 /// @brief What the analyzers' batteries share: every result an analyzer completes, taken under
 /// any chunking, and the formats they are typed over.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_ANALYZER_SUPPORT_H
 #define CATENAE_TESTS_ANALYZER_SUPPORT_H
 

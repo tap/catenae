@@ -1,7 +1,9 @@
 /// @file test_named.cpp
 /// @brief `named<Name, Stage>`: a stage a chain finds by a name, at the stage's size and bits
 /// (include/catenae/named.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <type_traits>
@@ -20,6 +22,7 @@
 #include "catenae_test/harness.h"
 
 namespace {
+
     using gain_t  = catenae::gain<float, 2>;
     using trim_t  = catenae::named<struct trim_name, gain_t>;
     using fader_t = catenae::named<struct fader_name, gain_t>;

@@ -1,7 +1,8 @@
 /// @file fft_cmsis.cpp
 /// @brief The CMSIS-DSP back end (D28, PLAN.md 7.2): its real FFTs, re-presenting the own engines'
 /// contract (include/catenae/fft.h) in float, q15 and q31.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Compiled where a format's build option is cmsis, against the consumer's CMSIS-DSP: a CMake target
 // that carries its include directories and its configuration macros, so the instance structures
@@ -28,6 +29,7 @@
 //          built for Helium it ends in a saturating shift left that clips a spectrum past half
 //          scale, so there the spectrum is halved first: its exponent is log2 N + 1 on Helium and
 //          log2 N on a scalar core, the same for every spectrum (tests/test_fft_backend.cpp).
+
 #include <cstddef>
 #include <cstdint>
 
@@ -43,10 +45,13 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     namespace {
+
         // The instance structures of the tested window, v1.18.0 (PLAN.md 7.2): they change
         // layout with the library's configuration, Helium's carrying its reordered twiddles,
         // and with its version, so a library outside the window fails here rather than at a
@@ -109,6 +114,7 @@ namespace detail {
         void initialized(arm_status s) noexcept {
             check_audit(s == ARM_MATH_SUCCESS, check::invariant);
         }
+
     } // namespace
 
 #if CATENAE_FFT_F32 == CATENAE_FFT_CMSIS
@@ -194,7 +200,9 @@ namespace detail {
 #endif
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

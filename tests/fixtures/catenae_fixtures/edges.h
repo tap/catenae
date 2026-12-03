@@ -1,6 +1,7 @@
 /// @file edges.h
 /// @brief The battery's toy junction and toy analyzer, for junction_traits and analyzer_traits.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Test code, not library code: the smallest members that meet each contract, so the traits'
 // tests have something conforming to read and something to break one member at a time.
@@ -10,6 +11,7 @@
 //                                operations of catenae/compiler.h (PLAN.md section 6.1).
 //   peak_meter<Ch, Hop>          an analyzer: the largest magnitude of each Hop frames, one
 //                                result a hop (PLAN.md section 6.2).
+
 #ifndef CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_EDGES_H
 #define CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_EDGES_H
 
@@ -42,6 +44,7 @@ namespace catenae_fixtures {
             std::uint32_t                    written; // frames pushed, wrapping; the producer's word
             std::uint32_t                    read;    // frames pulled, wrapping; the consumer's word
         };
+
         struct report_type {
             std::uint32_t fill; // frames held when the report was taken
         };
@@ -61,6 +64,7 @@ namespace catenae_fixtures {
             catenae::detail::atomic_store_release(st.written, written + static_cast<std::uint32_t>(frames));
             return frames;
         }
+
         /// Pulls what is held, up to the output's size; returns the frames written.
         std::size_t pull(state& st, catenae::span<float> out) const noexcept {
             const std::uint32_t read    = catenae::detail::atomic_load_relaxed(st.read);
@@ -76,18 +80,27 @@ namespace catenae_fixtures {
             catenae::detail::atomic_store_release(st.read, read + static_cast<std::uint32_t>(frames));
             return frames;
         }
+
         static constexpr bool serves(std::size_t largest_pull, std::size_t quantum) noexcept {
             return largest_pull + quantum <= Capacity;
         }
-        report_type               report(const state& st) const noexcept { return {st.written - st.read}; }
+
+        report_type report(const state& st) const noexcept {
+            return {st.written - st.read};
+        }
+
         catenae::junction_latency latency(const state& st) const noexcept {
             return {static_cast<float>(st.written - st.read), 0.0f};
         }
+
         void reset(state& st) const noexcept {
             st.written = 0;
             st.read    = 0;
         }
-        void restart(state& st) const noexcept { st.read = st.written; }
+
+        void restart(state& st) const noexcept {
+            st.read = st.written;
+        }
     };
 
     /// The largest magnitude over each Hop frames of every channel.
@@ -121,17 +134,27 @@ namespace catenae_fixtures {
                 }
             }
         }
-        const float&  result(const state& st) const noexcept { return st.last; }
-        std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+
+        const float& result(const state& st) const noexcept {
+            return st.last;
+        }
+
+        std::uint32_t results_ready(const state& st) const noexcept {
+            return st.ready;
+        }
     };
 
 } // namespace catenae_fixtures
 
+
 namespace catenae {
+
     template <std::size_t Ch, std::size_t Capacity>
     struct is_junction<catenae_fixtures::ring_junction<Ch, Capacity>> : std::true_type {};
+
     template <std::size_t Ch, std::size_t Hop>
     struct is_analyzer<catenae_fixtures::peak_meter<Ch, Hop>> : std::true_type {};
+
 } // namespace catenae
 
 #endif // CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_EDGES_H

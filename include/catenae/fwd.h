@@ -9,7 +9,9 @@
 /// @req{CAT-FWD-001} Every type this header declares is the type its defining header defines,
 /// so a translation unit that includes only this header can name it, and one that includes both
 /// sees one entity.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_FWD_H
 #define CATENAE_FWD_H
 
@@ -19,6 +21,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 /// The extent of a span whose size is known only at run time.
 inline constexpr std::size_t dynamic_extent = SIZE_MAX;
@@ -44,11 +47,14 @@ struct fixed;
 template <typename T>
 struct complex;
 
+
 /// How an audio port's channels lie in memory (D5, D7).
 enum class layout : std::uint8_t {
     interleaved, ///< one frame after another, each Ch samples
     planar,      ///< Ch spans, one per channel
 };
+
+
 enum class signal_kind : std::uint8_t;
 template <typename S, std::size_t Ch, layout L = layout::interleaved>
 struct port;
@@ -89,11 +95,15 @@ template <std::size_t Block, typename... Stages>
 class blocked_chain;
 template <typename Config>
 class steady;
+
+
 /// How parallel<> aligns its two arms' latencies (D43).
 enum class align : std::uint8_t {
     by_type,   ///< a delay the types size, in the arm that is ahead
     by_caller, ///< none: the caller places a delay in an arm
 };
+
+
 template <typename A, typename B, align Align = align::by_type>
 class parallel;
 
@@ -108,6 +118,7 @@ template <typename Chain>
 struct fed_by_memory;
 template <typename Chain, std::size_t MaxRequest>
 struct fed_by_scratch;
+
 
 CATENAE_END_NAMESPACE
 

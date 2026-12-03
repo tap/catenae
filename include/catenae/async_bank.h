@@ -38,18 +38,24 @@
 /// @req{CAT-ASYNC-BANK-001} Each ROM bank's tables are SampleRateTap's for its profile at 48 kHz,
 /// bit for bit: its float, Q1.14 and Q1.30 tables as polyphase_filter_bank builds them, and its
 /// double table the prototype DspTap designs, in the same layout.
+///
 /// @req{CAT-ASYNC-BANK-002} A bank's last row is row 0 one input frame on, exactly, in every
 /// format; in a fixed format every row sums to the scaled sum of its double row, rounded; every
 /// row of a float table sums to 1 within twice the card's measured departure.
+///
 /// @req{CAT-ASYNC-BANK-003} `async_bank_design::make` writes what the ROM bank of the same spec
 /// and geometry holds, bit for bit, and rejects what its card names with the status it names.
+///
 /// @req{CAT-ASYNC-BANK-004} `from_table` accepts a table that `make` wrote and refuses one whose
 /// last row is not row 0 one frame on, or with a tap not finite: in a constant it does not
 /// compile (`compile_fail/async_bank_table_unwrapped.cpp`), at run time `check::table_rejected`.
+///
 /// @req{CAT-ASYNC-BANK-005} A bank's phases, taps, phase bits, table size and group delay are
 /// its card's, constants of its type; a ROM bank holds nothing, and a made one views the caller's
 /// table and is one pointer.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_ASYNC_BANK_H
 #define CATENAE_ASYNC_BANK_H
 
@@ -70,6 +76,7 @@
 #include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 /// What a bank is designed from: its band edges as fractions of the rate, exactly.
 struct async_bank_spec {
@@ -99,7 +106,9 @@ struct async_bank_spec {
     }
 };
 
+
 namespace detail {
+
     /// A bank's coefficient: sample_traits' for the format's storage.
     template <typename S>
     using async_coefficient_t = typename sample_traits<storage_t<S>>::coeff;
@@ -117,6 +126,7 @@ namespace detail {
     /// The request if a bank of `taps` taps a branch can be made from `spec`; the card's
     /// statuses otherwise.
     expected<async_bank_request, status> async_bank_checked(const async_bank_spec& spec, std::size_t taps) noexcept;
+
     /// The prototype, `phases` x taps doubles, into `h`, through `work`. Precondition: a
     /// request async_bank_checked accepted for those taps, `h.size()` phases x taps, and
     /// `work` at least async_bank_work_size(phases, taps).
@@ -234,7 +244,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief The sizes every bank states, from its geometry.
+
+/// The sizes every bank states, from its geometry.
 template <std::size_t Phases, std::size_t Taps>
 struct async_bank_geometry {
     static_assert(Phases >= 2 && Phases <= 65536 && (Phases & (Phases - 1)) == 0,
@@ -248,6 +259,7 @@ struct async_bank_geometry {
         ratio{static_cast<std::uint32_t>(Phases * Taps - 1), static_cast<std::uint32_t>(2 * Phases)}); ///< frames
 };
 
+
 /// The four banks in ROM.
 enum class async_bank_id : std::uint8_t {
     fast,        ///< 128 x 32: 96 dB, no image zeros
@@ -256,7 +268,9 @@ enum class async_bank_id : std::uint8_t {
     transparent, ///< 512 x 80: 140 dB
 };
 
+
 namespace detail {
+
     // The tables, generated (tools/tablegen/async_bank_tables.cpp) into src/async_bank_*.cpp.
     extern const double       k_async_fast_f64[129 * 32];
     extern const float        k_async_fast_f32[129 * 32];
@@ -278,44 +292,99 @@ namespace detail {
     /// A ROM bank's geometry, spec and tables, by its identity.
     template <async_bank_id Id>
     struct async_rom;
+
     template <>
     struct async_rom<async_bank_id::fast> : async_bank_geometry<128, 32> {
-        static constexpr async_bank_spec     k_spec{ratio{3, 8}, ratio{5, 8}, 96.0, false};
-        static constexpr const double*       table(double) noexcept { return k_async_fast_f64; }
-        static constexpr const float*        table(float) noexcept { return k_async_fast_f32; }
-        static constexpr const std::int16_t* table(std::int16_t) noexcept { return k_async_fast_q15; }
-        static constexpr const std::int32_t* table(std::int32_t) noexcept { return k_async_fast_q31; }
+        static constexpr async_bank_spec k_spec{ratio{3, 8}, ratio{5, 8}, 96.0, false};
+
+        static constexpr const double* table(double) noexcept {
+            return k_async_fast_f64;
+        }
+
+        static constexpr const float* table(float) noexcept {
+            return k_async_fast_f32;
+        }
+
+        static constexpr const std::int16_t* table(std::int16_t) noexcept {
+            return k_async_fast_q15;
+        }
+
+        static constexpr const std::int32_t* table(std::int32_t) noexcept {
+            return k_async_fast_q31;
+        }
     };
+
     template <>
     struct async_rom<async_bank_id::balanced> : async_bank_geometry<256, 48> {
-        static constexpr async_bank_spec     k_spec{ratio{5, 12}, ratio{7, 12}, 120.0, true};
-        static constexpr const double*       table(double) noexcept { return k_async_balanced_f64; }
-        static constexpr const float*        table(float) noexcept { return k_async_balanced_f32; }
-        static constexpr const std::int16_t* table(std::int16_t) noexcept { return k_async_balanced_q15; }
-        static constexpr const std::int32_t* table(std::int32_t) noexcept { return k_async_balanced_q31; }
+        static constexpr async_bank_spec k_spec{ratio{5, 12}, ratio{7, 12}, 120.0, true};
+
+        static constexpr const double* table(double) noexcept {
+            return k_async_balanced_f64;
+        }
+
+        static constexpr const float* table(float) noexcept {
+            return k_async_balanced_f32;
+        }
+
+        static constexpr const std::int16_t* table(std::int16_t) noexcept {
+            return k_async_balanced_q15;
+        }
+
+        static constexpr const std::int32_t* table(std::int32_t) noexcept {
+            return k_async_balanced_q31;
+        }
     };
+
     template <>
     struct async_rom<async_bank_id::program> : async_bank_geometry<512, 32> {
-        static constexpr async_bank_spec     k_spec{ratio{3, 8}, ratio{5, 8}, 96.0, true};
-        static constexpr const double*       table(double) noexcept { return k_async_program_f64; }
-        static constexpr const float*        table(float) noexcept { return k_async_program_f32; }
-        static constexpr const std::int16_t* table(std::int16_t) noexcept { return k_async_program_q15; }
-        static constexpr const std::int32_t* table(std::int32_t) noexcept { return k_async_program_q31; }
+        static constexpr async_bank_spec k_spec{ratio{3, 8}, ratio{5, 8}, 96.0, true};
+
+        static constexpr const double* table(double) noexcept {
+            return k_async_program_f64;
+        }
+
+        static constexpr const float* table(float) noexcept {
+            return k_async_program_f32;
+        }
+
+        static constexpr const std::int16_t* table(std::int16_t) noexcept {
+            return k_async_program_q15;
+        }
+
+        static constexpr const std::int32_t* table(std::int32_t) noexcept {
+            return k_async_program_q31;
+        }
     };
+
     template <>
     struct async_rom<async_bank_id::transparent> : async_bank_geometry<512, 80> {
-        static constexpr async_bank_spec     k_spec{ratio{5, 12}, ratio{13, 24}, 140.0, true};
-        static constexpr const double*       table(double) noexcept { return k_async_transparent_f64; }
-        static constexpr const float*        table(float) noexcept { return k_async_transparent_f32; }
-        static constexpr const std::int16_t* table(std::int16_t) noexcept { return k_async_transparent_q15; }
-        static constexpr const std::int32_t* table(std::int32_t) noexcept { return k_async_transparent_q31; }
+        static constexpr async_bank_spec k_spec{ratio{5, 12}, ratio{13, 24}, 140.0, true};
+
+        static constexpr const double* table(double) noexcept {
+            return k_async_transparent_f64;
+        }
+
+        static constexpr const float* table(float) noexcept {
+            return k_async_transparent_f32;
+        }
+
+        static constexpr const std::int16_t* table(std::int16_t) noexcept {
+            return k_async_transparent_q15;
+        }
+
+        static constexpr const std::int32_t* table(std::int32_t) noexcept {
+            return k_async_transparent_q31;
+        }
     };
+
 } // namespace detail
 
-/// @brief A bank in ROM: a type with no data, its tables constants of the core.
+
+/// A bank in ROM: a type with no data, its tables constants of the core.
 template <async_bank_id Id>
 struct async_bank : async_bank_geometry<detail::async_rom<Id>::phases, detail::async_rom<Id>::taps> {
     static constexpr async_bank_spec spec = detail::async_rom<Id>::k_spec; ///< what it was designed from
+
     /// The table in S's coefficient type: (phases + 1) x taps, rows tap-reversed.
     template <typename S>
     static constexpr span<const detail::async_coefficient_t<S>,
@@ -327,12 +396,14 @@ struct async_bank : async_bank_geometry<detail::async_rom<Id>::phases, detail::a
     }
 };
 
+
 using async_fast        = async_bank<async_bank_id::fast>;        ///< 128 x 32, 96 dB
 using async_balanced    = async_bank<async_bank_id::balanced>;    ///< 256 x 48, 120 dB
 using async_program     = async_bank<async_bank_id::program>;     ///< 512 x 32, 96 dB, image zeros
 using async_transparent = async_bank<async_bank_id::transparent>; ///< 512 x 80, 140 dB
 
-/// @brief A bank of any geometry in S, made into the caller's table, which it views. A
+
+/// A bank of any geometry in S, made into the caller's table, which it views. A
 /// class, not an aggregate: only `make()` and `from_table()` produce one.
 template <typename S, std::size_t Phases, std::size_t Taps>
 class async_bank_design : public async_bank_geometry<Phases, Taps> {
@@ -343,6 +414,7 @@ class async_bank_design : public async_bank_geometry<Phases, Taps> {
 
   public:
     using coefficient_type = detail::async_coefficient_t<S>; ///< one coefficient
+
     /// The doubles of the caller's that make() works in: the prototype and the design's.
     static constexpr std::size_t workspace_size = Phases * Taps + detail::async_bank_work_size(Phases, Taps);
 
@@ -373,17 +445,21 @@ class async_bank_design : public async_bank_geometry<Phases, Taps> {
     }
 
     /// The table: (Phases + 1) x Taps, rows tap-reversed.
-    constexpr span<const coefficient_type, geometry::table_size> table() const noexcept { return m_table.values(); }
+    constexpr span<const coefficient_type, geometry::table_size> table() const noexcept {
+        return m_table.values();
+    }
 
   private:
     explicit constexpr async_bank_design(const table_view<coefficient_type, geometry::table_size>& table) noexcept
-        : m_table(table) {}
+    : m_table(table) {}
 
     table_view<coefficient_type, geometry::table_size> m_table;
 };
 
+
 template <typename S, std::size_t Phases, std::size_t Taps>
 struct holds_view<async_bank_design<S, Phases, Taps>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,7 +1,9 @@
 /// @file dynamics.cpp
 /// @brief The dynamics strip of examples/dynamics_tables.h in a callback, and what its two
 /// choices buy: one level for the frame, and a limiter that looks ahead (guide: Dynamics).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -36,6 +38,7 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         dynamics_strip.process(s_voice, s_work, in, out);
     }
+
     // ANCHOR_END: callback
 
     // ANCHOR: unlinked
@@ -54,10 +57,12 @@ namespace {
                                                 .with_attack_frames(48.0)
                                                 .with_release_frames(2400.0)
                                                 .with_makeup_db(0.0);
+
     // One call designs it and returns the stage, or the designer's status when the spec is refused.
     catenae::expected<catenae::compressor<float, 2>, catenae::status> make_fast() noexcept {
         return catenae::compressor<float, 2>::make(k_fast);
     }
+
     // ANCHOR_END: fast
 
     constexpr double k_two_pi = 6.283185307179586;
@@ -149,6 +154,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     reset_voice();

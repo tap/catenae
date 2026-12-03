@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The mailbox's lifetime rule (CAT-MAILBOX-003, DEV-013, PLAN.md section 7.3).
 
     scripts/check_slots.py [--root DIR]

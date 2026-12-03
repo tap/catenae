@@ -1,7 +1,9 @@
 /// @file test_async.cpp
 /// @brief The asynchronous converter (catenae/async.h): its contract, its behaviours, and its lock
 /// with block pushes and behind `fed_by`, as two clocks on one thread (tests/test_async_sim.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -30,6 +32,7 @@
 // The test's own toy stage: 1:3, each frame written three times. With the fixtures' down2_first,
 // a chain by 3/2 (CF's).
 namespace async_test_fixture {
+
     template <std::size_t Ch>
     class up3_toy {
       public:
@@ -46,6 +49,7 @@ namespace async_test_fixture {
         static constexpr bool           rests_at_zero = true;
 
         struct state {};
+
         using workspace = catenae::no_workspace;
 
         std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
@@ -60,20 +64,45 @@ namespace async_test_fixture {
             return 3 * frames;
         }
 
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return 3 * n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return (k + 2) / 3; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return 3 * n; }
-        catenae::stage_latency       latency() const noexcept { return {1.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 0; }
-        std::size_t                  practical_tail_frames() const noexcept { return 0; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return 3 * n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return (k + 2) / 3;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return 3 * n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {1.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
+
 } // namespace async_test_fixture
 
+
 namespace catenae {
+
     template <std::size_t Ch>
     struct is_stage<async_test_fixture::up3_toy<Ch>> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace {
 
@@ -424,7 +453,10 @@ namespace {
             in.fill(level);
             return j.push(*st, catenae::span<const float>(in.data(), 2 * frames));
         }
-        std::size_t pull() { return j.pull(*st, catenae::span<float>(out)); }
+
+        std::size_t pull() {
+            return j.pull(*st, catenae::span<float>(out));
+        }
     };
 
     // Filling pays out silence until the backlog holds the target and the bank's 32 taps; the

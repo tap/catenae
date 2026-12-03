@@ -1,6 +1,8 @@
 /// @file test_stft.cpp
 /// @brief The STFT and its inverse (include/catenae/stft.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -33,6 +35,7 @@ namespace {
 
     template <typename T>
     class stft : public ::testing::Test {};
+
     using floating = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(stft, floating, );
 

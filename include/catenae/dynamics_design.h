@@ -47,15 +47,20 @@
 /// @req{CAT-DYNAMICS-DESIGN-001} Each design's numbers are its spec's: the threshold, knee,
 /// gains and range in nepers, the knee's half width and quadratic scale, the ratio's slopes,
 /// and each time constant's coefficient and complement, within rounding to S.
+///
 /// @req{CAT-DYNAMICS-DESIGN-002} `make()` rejects what its card names with the status it names,
 /// and accepts the bounds.
+///
 /// @req{CAT-DYNAMICS-DESIGN-003} `from_table` accepts a design's own numbers bit for bit and
 /// refuses one out of its range: in a constant it does not compile
 /// (`compile_fail/dynamics_table_out_of_range.cpp`), at run time `check::table_rejected`.
+///
 /// @req{CAT-DYNAMICS-DESIGN-004} In q15, q31 and Q4.27 each design's numbers are its double
 /// design's in the card's fixed-point formats, rounded half away from zero, and `make()` refuses
 /// a make-up gain of 4 bits or more and a ceiling below an LSB.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DYNAMICS_DESIGN_H
 #define CATENAE_DYNAMICS_DESIGN_H
 
@@ -71,6 +76,7 @@
 #include "catenae/sample_format.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 /// What a compressor is designed from.
 struct compressor_spec {
@@ -112,6 +118,7 @@ struct compressor_spec {
     }
 };
 
+
 /// What a look-ahead limiter is designed from.
 struct limiter_spec {
     double threshold_db;   ///< the ceiling, dB re full scale
@@ -127,6 +134,7 @@ struct limiter_spec {
         return detail::with(*this, &limiter_spec::release_frames, value);
     }
 };
+
 
 /// What an expander is designed from.
 struct expander_spec {
@@ -174,6 +182,7 @@ struct expander_spec {
     }
 };
 
+
 /// A compressor's numbers, in nepers and one-pole coefficients.
 template <typename T>
 struct compressor_numbers {
@@ -188,6 +197,7 @@ struct compressor_numbers {
     T release_complement; ///< 1 - it
 };
 
+
 /// A limiter's numbers.
 template <typename T>
 struct limiter_numbers {
@@ -196,6 +206,7 @@ struct limiter_numbers {
     T release;            ///< the release's coefficient
     T release_complement; ///< 1 - it
 };
+
 
 /// An expander's numbers.
 template <typename T>
@@ -212,6 +223,7 @@ struct expander_numbers {
     std::uint32_t hold;               ///< frames
 };
 
+
 /// A compressor's numbers in fixed point (the card's formats).
 template <>
 struct compressor_numbers<std::int32_t> {
@@ -225,6 +237,7 @@ struct compressor_numbers<std::int32_t> {
     std::int32_t release;      ///< the release's
 };
 
+
 /// A limiter's numbers in fixed point.
 template <>
 struct limiter_numbers<std::int32_t> {
@@ -232,6 +245,7 @@ struct limiter_numbers<std::int32_t> {
     std::int32_t ceiling;   ///< 2^T in the sample's units, rounded down, at least 1
     std::int32_t release;   ///< the release's coefficient in Q0.31
 };
+
 
 /// An expander's numbers in fixed point.
 template <>
@@ -247,7 +261,9 @@ struct expander_numbers<std::int32_t> {
     std::uint32_t hold;         ///< frames
 };
 
+
 namespace detail {
+
     /// What a dynamics design holds its numbers in: the sample's own type when it
     /// floats, an int32 of the card's fixed-point formats otherwise.
     template <typename S>
@@ -255,10 +271,13 @@ namespace detail {
 
     /// 200 dB in bits, Q8.24 (10 log2 10 bits): the card's largest level.
     inline constexpr std::int32_t k_dynamics_fixed_bound = 557327052;
+
     /// 100 dB in Q8.24: the largest half knee.
     inline constexpr std::int32_t k_dynamics_fixed_half_bound = 278663526;
+
     /// 4 bits in Q8.24 (+24.08 dB): the make-up gain Q4.27 cannot apply.
     inline constexpr std::int32_t k_dynamics_fixed_makeup = 4 * k_log_one;
+
     /// A gate's slope: R - 1 at its largest.
     inline constexpr std::int32_t k_dynamics_gate = 2147483647;
 
@@ -267,17 +286,21 @@ namespace detail {
 
     /// A compressor's numbers in double, or why there are none.
     expected<compressor_numbers<double>, status> compressor_numbers_of(const compressor_spec& spec) noexcept;
+
     /// A limiter's numbers in double, or why there are none.
     expected<limiter_numbers<double>, status> limiter_numbers_of(const limiter_spec& spec) noexcept;
+
     /// An expander's numbers in double, or why there are none.
     expected<expander_numbers<double>, status> expander_numbers_of(const expander_spec& spec) noexcept;
 
     /// A compressor's numbers in fixed point, from its double ones (the card's formats).
     expected<compressor_numbers<std::int32_t>, status> fixed_numbers_of(const compressor_numbers<double>& n) noexcept;
+
     /// A limiter's numbers in fixed point, its ceiling in units of 2^-`fraction_bits`
     /// at most `largest`.
     expected<limiter_numbers<std::int32_t>, status> fixed_numbers_of(const limiter_numbers<double>& n,
                                                                      int fraction_bits, std::int32_t largest) noexcept;
+
     /// An expander's numbers in fixed point.
     expected<expander_numbers<std::int32_t>, status> fixed_numbers_of(const expander_numbers<double>& n) noexcept;
 
@@ -286,11 +309,13 @@ namespace detail {
     constexpr bool dynamics_finite(T x) noexcept {
         return x <= std::numeric_limits<T>::max() && x >= -std::numeric_limits<T>::max();
     }
+
     /// Whether x is at least 0, infinity allowed (false for a NaN).
     template <typename T>
     constexpr bool dynamics_not_negative(T x) noexcept {
         return x >= T{0};
     }
+
     /// Whether a coefficient and its complement are a one-pole's: alpha in [0, 1), its
     /// complement in (0, 1].
     template <typename T>
@@ -304,11 +329,13 @@ namespace detail {
                && n.above <= T{1} && dynamics_finite(n.knee_scale) && n.knee_scale >= T{0} && dynamics_finite(n.makeup)
                && one_pole(n.attack, n.attack_complement) && one_pole(n.release, n.release_complement);
     }
+
     template <typename T>
     constexpr bool valid_numbers(const limiter_numbers<T>& n) noexcept {
         return dynamics_finite(n.threshold) && dynamics_finite(n.ceiling) && n.ceiling > T{0}
                && one_pole(n.release, n.release_complement);
     }
+
     template <typename T>
     constexpr bool valid_numbers(const expander_numbers<T>& n) noexcept {
         return dynamics_finite(n.threshold) && dynamics_finite(n.half_knee) && n.half_knee >= T{0}
@@ -321,6 +348,7 @@ namespace detail {
     constexpr bool fixed_level(std::int32_t x) noexcept {
         return x >= -k_dynamics_fixed_bound && x <= k_dynamics_fixed_bound;
     }
+
     /// Whether a knee's numbers are a hard knee's or a mantissa and shift for its width.
     constexpr bool fixed_knee(std::int32_t half, std::int32_t inverse, std::int32_t shift) noexcept {
         const bool hard = half == 0 && inverse == 0;
@@ -328,6 +356,7 @@ namespace detail {
                || (half > 0 && half <= k_dynamics_fixed_half_bound && inverse >= k_log_one * 64 && shift >= 0
                    && shift <= 31);
     }
+
     /// Whether a Q0.31 one-pole coefficient is below 1.
     constexpr bool fixed_pole(std::int32_t alpha) noexcept {
         return alpha >= 0;
@@ -338,9 +367,11 @@ namespace detail {
                && n.above <= k_log_one * 64 && n.makeup >= -k_dynamics_fixed_bound && n.makeup < k_dynamics_fixed_makeup
                && fixed_pole(n.attack) && fixed_pole(n.release);
     }
+
     constexpr bool valid_fixed(const limiter_numbers<std::int32_t>& n, std::int32_t largest) noexcept {
         return fixed_level(n.threshold) && n.ceiling >= 1 && n.ceiling <= largest && fixed_pole(n.release);
     }
+
     constexpr bool valid_fixed(const expander_numbers<std::int32_t>& n, std::int32_t) noexcept {
         return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift) && n.below >= 0
                && n.range > 0 && n.range <= k_dynamics_fixed_bound && fixed_pole(n.attack) && fixed_pole(n.release);
@@ -353,11 +384,13 @@ namespace detail {
                 static_cast<T>(n.knee_scale),        static_cast<T>(n.makeup),    static_cast<T>(n.attack),
                 static_cast<T>(n.attack_complement), static_cast<T>(n.release),   static_cast<T>(n.release_complement)};
     }
+
     template <typename T>
     constexpr limiter_numbers<T> rounded(const limiter_numbers<double>& n) noexcept {
         return {static_cast<T>(n.threshold), static_cast<T>(n.ceiling), static_cast<T>(n.release),
                 static_cast<T>(n.release_complement)};
     }
+
     template <typename T>
     constexpr expander_numbers<T> rounded(const expander_numbers<double>& n) noexcept {
         return {static_cast<T>(n.threshold),
@@ -423,7 +456,9 @@ namespace detail {
         }
 
         /// The numbers its stage runs.
-        constexpr const numbers_type& numbers() const noexcept { return m_numbers; }
+        constexpr const numbers_type& numbers() const noexcept {
+            return m_numbers;
+        }
 
       private:
         /// The largest sample of S, in its storage.
@@ -450,22 +485,27 @@ namespace detail {
         }
 
         constexpr explicit dynamics_design(const numbers_type& numbers) noexcept
-            : m_numbers(numbers) {}
+        : m_numbers(numbers) {}
 
         numbers_type m_numbers;
     };
+
 } // namespace detail
 
-/// @brief A compressor's design in S.
+
+/// A compressor's design in S.
 template <typename S>
 using compressor_design =
     detail::dynamics_design<S, compressor_numbers, compressor_spec, &detail::compressor_numbers_of>;
-/// @brief A look-ahead limiter's design in S.
+
+/// A look-ahead limiter's design in S.
 template <typename S>
 using limiter_design = detail::dynamics_design<S, limiter_numbers, limiter_spec, &detail::limiter_numbers_of>;
-/// @brief An expander's design in S.
+
+/// An expander's design in S.
 template <typename S>
 using expander_design = detail::dynamics_design<S, expander_numbers, expander_spec, &detail::expander_numbers_of>;
+
 
 CATENAE_END_NAMESPACE
 

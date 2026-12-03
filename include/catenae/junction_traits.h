@@ -12,7 +12,9 @@
 /// | Rationale | D19, D42, D51, D52                                                               |
 ///
 /// The requirements are on the junction contract's page, CAT-JUNCTION-001 onwards.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_JUNCTION_TRAITS_H
 #define CATENAE_JUNCTION_TRAITS_H
 
@@ -29,9 +31,11 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// Whether a type is a junction; its author specialises it.
 template <typename T>
 struct is_junction : std::false_type {};
+
 
 /// How a junction's two sides are clocked.
 enum class clocks : std::uint8_t {
@@ -39,13 +43,16 @@ enum class clocks : std::uint8_t {
     independent, ///< two clocks: the junction absorbs their offset and drift
 };
 
+
 /// A junction's latency in source frames: nominal, and how far it breathes with the fill.
 struct junction_latency {
     float nominal; ///< the nominal delay
     float range;   ///< how far the delay moves either side of it
 };
 
+
 namespace detail {
+
     template <typename T>
     using sink_port_op = typename T::sink_port;
     template <typename T>
@@ -74,15 +81,20 @@ namespace detail {
 
     template <typename T, bool = k_is_detected_exact<const clocks, clocking_op, T>>
     struct clocking_of : std::integral_constant<clocks, clocks::shared> {};
+
     template <typename T>
     struct clocking_of<T, true> : std::integral_constant<clocks, T::clocking> {};
+
     template <typename T, bool = k_is_detected_exact<const std::size_t, capacity_frames_op, T>>
     struct capacity_of : std::integral_constant<std::size_t, 1> {};
+
     template <typename T>
     struct capacity_of<T, true> : std::integral_constant<std::size_t, T::capacity_frames> {};
+
 } // namespace detail
 
-/// @brief A junction's contract, read through its members and checked when instantiated.
+
+/// A junction's contract, read through its members and checked when instantiated.
 template <typename T>
 struct junction_traits {
     using sink_port   = detail::detected_t<detail::sink_port_op, T>;   ///< what push takes
@@ -139,13 +151,16 @@ struct junction_traits {
     static constexpr clocks      clocking        = detail::clocking_of<T>::value; ///< shared or independent
     static constexpr ratio       rate_ratio      = detail::rate_ratio_of<T>();    ///< nominal ratio
     static constexpr std::size_t capacity_frames = detail::capacity_of<T>::value; ///< a power of two
+
     /// Whether the junction serves pulls of up to `largest_pull` frames in multiples of `quantum`.
     static constexpr bool serves(std::size_t largest_pull, std::size_t quantum) noexcept {
         return T::serves(largest_pull, quantum);
     }
+
     /// Whether the junction's author opted it in.
     static constexpr bool opted_in = is_junction<T>::value;
 };
+
 
 CATENAE_END_NAMESPACE
 

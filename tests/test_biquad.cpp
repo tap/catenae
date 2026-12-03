@@ -1,6 +1,8 @@
 /// @file test_biquad.cpp
 /// @brief biquad's contract (include/catenae/biquad.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -27,6 +29,7 @@ namespace {
 
     template <typename T>
     class biquad_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(biquad_formats, formats, );
 

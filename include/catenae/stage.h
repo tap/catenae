@@ -20,7 +20,9 @@
 /// |           | maths library says so itself                                                   |
 /// | Not       | any stage, design, junction or analyzer: `catenae/catenae.h` is everything     |
 /// | Rationale | PLAN.md section 11.2; the audit of 2026-12-01's review of ergonomics           |
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_STAGE_H
 #define CATENAE_STAGE_H
 

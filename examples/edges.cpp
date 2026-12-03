@@ -1,7 +1,9 @@
 /// @file edges.cpp
 /// @brief Bytes off a codec's wire, through float, and onto another wire; and a host's floats,
 /// made safe, mixed to mono and dithered onto a 16-bit wire (guide: The edges).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdio>
@@ -39,6 +41,7 @@ namespace {
     void audio_callback(const std::array<std::byte, 64 * 2 * 4>& in, std::array<std::byte, 64 * 2 * 3>& out) noexcept {
         path.process(s_path, in, out);
     }
+
     // ANCHOR_END: path
 
     // ANCHOR: host
@@ -55,6 +58,7 @@ namespace {
     void host_callback(const std::array<float, 64 * 2>& in, std::array<std::byte, 64 * 2>& out) noexcept {
         to_sixteen.process(s_to_sixteen, in, out);
     }
+
     // ANCHOR_END: host
 
     void print_bytes(const char* label, const std::byte* bytes, std::size_t n) {
@@ -66,6 +70,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     path.reset(s_path.state);

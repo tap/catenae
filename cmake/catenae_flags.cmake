@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The flags every catenae build has (D21, D2, PLAN.md section 7.1):
 #

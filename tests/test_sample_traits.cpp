@@ -1,11 +1,13 @@
 /// @file test_sample_traits.cpp
 /// @brief The kernels' sample arithmetic (include/catenae/sample_traits.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Ported from DspTap's tests/test_sample_traits.cpp at b26a7db (NOTICE.md), its constants
 // renamed for D30 and its float accumulator changed for D36: catenae's float profile
 // accumulates in float, where DspTap's accumulates in double. Every number is a contract
 // point (Q formats, rounding mode, saturation, accumulator pre-shift).
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

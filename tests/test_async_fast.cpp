@@ -1,7 +1,9 @@
 /// @file test_async_fast.cpp
 /// @brief The ROM bank `async_fast` and the resampler over it against SampleRateTap's
 /// (tests/test_async_reference.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <gtest/gtest.h>
 
 #include "catenae/async_bank.h"

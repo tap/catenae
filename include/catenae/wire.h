@@ -19,18 +19,24 @@
 /// @req{CAT-WIRE-001} Every value of every format unpacks to the native value with the same
 /// bits at the top and zeros below them, and packs back to the bytes it came from, in either
 /// byte order: each 16-bit and 24-bit value, and 32-bit values at every bit position.
+///
 /// @req{CAT-WIRE-002} The bytes of a sample are in the format's order whatever the host's: the
 /// value 0x123456 is the bytes 56 34 12 packed little-endian and 12 34 56 big-endian.
+///
 /// @req{CAT-WIRE-003} A 24-in-32 word's unused byte is ignored when it is read, and written as
 /// the sign's extension at the most significant end of an LSB-justified word and as zero at the
 /// least significant end of an MSB-justified one.
+///
 /// @req{CAT-WIRE-004} `q31` packs into a 24-bit format rounded once, half up, and saturated:
 /// k x 2^8 + 2^7 gives k + 1 and k x 2^8 + 2^7 - 1 gives k, and `q31`'s maximum gives 24 bits'
 /// maximum.
+///
 /// @req{CAT-WIRE-005} A wire format is 16-bit, 24-bit packed, 24 bits in 32 justified either
 /// way, or 32-bit, in either byte order; any other does not compile, and `unpack` and `pack`
 /// take nothing that is not a wire format.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_WIRE_H
 #define CATENAE_WIRE_H
 
@@ -43,6 +49,7 @@
 #include "catenae/sample_format.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace wire {
 
@@ -58,7 +65,7 @@ namespace wire {
         msb, ///< at the most significant end; the bytes below it are zero
     };
 
-    /// @brief A wire format: `Bits` of signed two's complement in `Bytes` bytes, in `Order`.
+    /// A wire format: `Bits` of signed two's complement in `Bytes` bytes, in `Order`.
     template <std::size_t Bytes, std::size_t Bits, order Order, justify Justify = justify::lsb>
     struct format {
         static_assert((Bytes == 2 && Bits == 16) || (Bytes == 3 && Bits == 24) || (Bytes == 4 && Bits == 24)
@@ -71,22 +78,29 @@ namespace wire {
         static constexpr std::size_t bits             = Bits;    ///< bits of the sample
         static constexpr order       byte_order       = Order;   ///< the order of its bytes
         static constexpr justify     justification    = Justify; ///< where a narrow sample sits
+
         /// The format it unpacks to and packs from (D29).
         using native = std::conditional_t<Bits == 16, q15, q31>;
     };
 
     using s16le = format<2, 16, order::little>; ///< 16-bit, little-endian
     using s16be = format<2, 16, order::big>;    ///< 16-bit, big-endian
+
     /// 24-bit in three bytes, little-endian.
     using s24le_packed = format<3, 24, order::little>;
+
     /// 24-bit in three bytes, big-endian.
     using s24be_packed = format<3, 24, order::big>;
+
     /// 24 bits at the least significant end of a 32-bit word, little-endian (ALSA's S24_LE).
     using s24le_in32_lsb = format<4, 24, order::little, justify::lsb>;
+
     /// 24 bits at the least significant end of a 32-bit word, big-endian.
     using s24be_in32_lsb = format<4, 24, order::big, justify::lsb>;
+
     /// 24 bits at the most significant end of a 32-bit word, little-endian.
     using s24le_in32_msb = format<4, 24, order::little, justify::msb>;
+
     /// 24 bits at the most significant end of a 32-bit word, big-endian.
     using s24be_in32_msb = format<4, 24, order::big, justify::msb>;
     using s32le          = format<4, 32, order::little>; ///< 32-bit, little-endian
@@ -95,10 +109,12 @@ namespace wire {
     /// Whether a type is a wire format.
     template <typename T>
     struct is_format : std::false_type {};
+
     template <std::size_t Bytes, std::size_t Bits, order Order, justify Justify>
     struct is_format<format<Bytes, Bits, Order, Justify>> : std::true_type {};
 
 } // namespace wire
+
 
 namespace detail {
 
@@ -110,6 +126,7 @@ namespace detail {
     /// definition per format, in src/wire.cpp (CAT-WIRE-001 to 003).
     template <typename Format>
     void wire_unpack(const std::byte* in, wire_native_t<Format>* out, std::size_t count) noexcept;
+
     /// `count` native samples written to the wire (CAT-WIRE-001 to 004).
     template <typename Format>
     void wire_pack(const wire_native_t<Format>* in, std::byte* out, std::size_t count) noexcept;
@@ -137,6 +154,7 @@ namespace detail {
     extern template void wire_pack<wire::s32be>(const std::int32_t*, std::byte*, std::size_t) noexcept;
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

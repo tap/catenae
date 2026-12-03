@@ -1,6 +1,7 @@
 /// @file version_probe.cpp
 /// @brief The first size and stack probe: catenae::version() in an image of its own.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Built twice (bench/CMakeLists.txt; scripts/ceilings.py measures both):
 //
@@ -11,6 +12,7 @@
 //                          high-water; on the bare-metal GCC legs also compiled with
 //                          -fstack-usage -fcallgraph-info=su, whose frames and call graph give
 //                          each call's static worst path from its root, probe_<call>
+
 #include <cstdint>
 
 #include "call_marker.h"
@@ -27,7 +29,9 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_version() noexcept;
 
     namespace {
+
         volatile std::uint32_t g_sink = 0;
+
     } // namespace
 
     // A call's root: noinline, so its frame and everything below it are the call's.
@@ -36,6 +40,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
 #if CATENAE_PROBE_STACK

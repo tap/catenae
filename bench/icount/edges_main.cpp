@@ -1,11 +1,13 @@
 /// @file edges_main.cpp
 /// @brief C2's edges in the ratchet: 24-bit packed stereo off the wire, sanitized, mixed and
 /// dithered in float, and back to the wire, as the c2 probe's path (bench/probe/c2_probe.cpp).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 //   catenae_icount_edges  1000 blocks of 64 stereo frames through unpack, convert, sanitize,
 //                         mix, dither, convert and pack; it prints a checksum of the bytes
 //                         written.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -24,6 +26,7 @@
 #include "catenae/unpack.h"
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
+
 
 namespace {
 
@@ -44,6 +47,7 @@ namespace {
 
 } // namespace
 
+
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::array<std::byte, 64 * 2 * 3> in{};
@@ -63,6 +67,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     k_edges.reset(s_memory.state);

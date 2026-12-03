@@ -1,7 +1,9 @@
 /// @file test_capi.cpp
 /// @brief The C ABI's battery (PLAN.md section 7.5): its statuses, its capacities, its counts,
 /// the checks at its edge, and that an entry is its chain, bit for bit.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -34,12 +36,15 @@ namespace {
     class storage {
       public:
         storage(std::size_t size, std::size_t align, bool misaligned = false)
-            : m_bytes(size + align + 1) {
+        : m_bytes(size + align + 1) {
             auto at = reinterpret_cast<std::uintptr_t>(m_bytes.data());
             at      = (at + align - 1) / align * align + (misaligned ? 1u : 0u);
             m_at    = m_bytes.data() + (at - reinterpret_cast<std::uintptr_t>(m_bytes.data()));
         }
-        void* get() noexcept { return m_at; }
+
+        void* get() noexcept {
+            return m_at;
+        }
 
       private:
         std::vector<unsigned char> m_bytes;
@@ -166,10 +171,11 @@ namespace {
         storage          configuration;
         storage          state;
         storage          workspace;
+
         strip_memory()
-            : configuration(0, 1)
-            , state(0, 1)
-            , workspace(0, 1) {
+        : configuration(0, 1)
+        , state(0, 1)
+        , workspace(0, 1) {
             catenae_c_strip_layout(&l);
             configuration = storage(l.configuration_size, l.configuration_align);
             state         = storage(l.state_size, l.state_align);

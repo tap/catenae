@@ -1,6 +1,7 @@
 /// @file ratio.h
 /// @brief The rational engine's charter over `catenae::ratio_t<L, M>` (CF skeleton).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Ported from SampleRateTap's rational/include/tap/sr/rational/ratio.h at 4496888: the
 // charter's three static_asserts (L and M of the form 2^a 3^b, in lowest terms, not 1), the
@@ -15,6 +16,7 @@
 // CF finding F17, made: SampleRateTap's `up2` is a ratio, and PLAN.md 9.4 and C3 spell
 // `up2<S, Ch>` as a stage. The skeleton names no ratio `up2`: it writes `catenae::ratio_t<2, 1>`,
 // and the stage keeps the name for C3.
+
 #ifndef CATENAE_FIT_RATIONAL_RATIO_H
 #define CATENAE_FIT_RATIONAL_RATIO_H
 
@@ -46,6 +48,7 @@ namespace catenae_fit::rational {
     /// Whether a type is a catenae::ratio_t<L, M>.
     template <typename T>
     struct is_ratio : std::false_type {};
+
     template <std::uint32_t L, std::uint32_t M>
     struct is_ratio<catenae::ratio_t<L, M>> : std::true_type {};
 

@@ -1,6 +1,6 @@
 # The mailbox contract {#mailbox_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 A mailbox carries one value from one thread to one other: the newest value wins, and neither
 side ever waits (D44). It is how a setting reaches a chain from a thread that does not run

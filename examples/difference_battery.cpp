@@ -1,7 +1,9 @@
 /// @file difference_battery.cpp
 /// @brief The battery of the stage written in difference.h (guide: Writing a stage), run with
 /// the library's own on every leg.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -71,6 +73,7 @@ namespace {
         EXPECT_TRUE(std::isinf(out[2]) && out[2] < 0.0f);
         EXPECT_EQ(out[3], 0.0f);
     }
+
     // ANCHOR_END: battery
 
 } // namespace

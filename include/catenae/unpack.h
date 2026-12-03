@@ -19,10 +19,13 @@
 /// @req{CAT-UNPACK-001} `unpack<Format, Ch>` writes, for every sample of every frame, the value
 /// `wire.h` gives its bytes (CAT-WIRE-001 to 003), frame for frame, and passes the generic
 /// tests a stage does.
+///
 /// @req{CAT-UNPACK-002} A wire port is an `unpack`'s input and nothing else's: a chain whose
 /// first stage reads one begins with the bytes the caller passes, checked as whole frames of
 /// `Ch * bytes_per_sample` bytes.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_UNPACK_H
 #define CATENAE_UNPACK_H
 
@@ -31,7 +34,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief `Ch` channels of samples in wire format `Format`, as their native format.
+
+/// `Ch` channels of samples in wire format `Format`, as their native format.
 template <typename Format, std::size_t Ch>
 class unpack : public one_to_one_immediate {
     static_assert(wire::is_format<Format>::value, "catenae: unpack reads a wire format (catenae/wire.h)");
@@ -45,6 +49,7 @@ class unpack : public one_to_one_immediate {
 
     /// Nothing.
     struct state {};
+
     using workspace = no_workspace; ///< nothing
 
     /// Every sample of every frame.
@@ -56,8 +61,10 @@ class unpack : public one_to_one_immediate {
     }
 };
 
+
 template <typename Format, std::size_t Ch>
 struct is_stage<unpack<Format, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

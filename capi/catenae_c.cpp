@@ -1,7 +1,9 @@
 /// @file catenae_c.cpp
 /// @brief The C ABI's own functions (PLAN.md section 7.5): the manifest's description and count,
 /// the build, and the host's flush-to-zero.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "catenae_c.h"
 
 #include <cstddef>
@@ -55,6 +57,7 @@ namespace {
     /// The chains and junctions.
     constexpr std::size_t k_entries = 0 CATENAE_C_MANIFEST(CATENAE_C_COUNT_ENTRY, CATENAE_C_COUNT_ENTRY, CATENAE_C_SKIP,
                                                            CATENAE_C_SKIP, CATENAE_C_SKIP, CATENAE_C_SKIP);
+
     /// Every exported function: each row's, and this file's five.
     constexpr std::size_t k_functions =
         5 CATENAE_C_MANIFEST(CATENAE_C_COUNT_CHAIN, CATENAE_C_COUNT_JUNCTION, CATENAE_C_COUNT_ONE,
@@ -62,21 +65,26 @@ namespace {
 
 } // namespace
 
+
 const char* catenae_c_manifest(void) {
     return k_manifest;
 }
+
 
 const char* catenae_c_build(void) {
     return k_build;
 }
 
+
 size_t catenae_c_entries(void) {
     return k_entries;
 }
 
+
 size_t catenae_c_functions(void) {
     return k_functions;
 }
+
 
 int catenae_c_set_flush_to_zero(int on) {
     namespace d              = catenae::detail;

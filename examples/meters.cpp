@@ -1,7 +1,9 @@
 /// @file meters.cpp
 /// @brief A stereo bus metered by examples/meters.h: the meters' raw results leave the audio
 /// thread through a mailbox, and the reader turns them into decibels (guide: Meters).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include "meters.h"
 
 #include <array>
@@ -23,6 +25,7 @@ namespace {
         example::ppm_t::result_type         ppm;
         example::correlation_t::result_type correlation;
     };
+
     // ANCHOR_END: reading
 
     CATENAE_CONSTINIT catenae::memory_of<example::bus_meters_t> s_bus{};
@@ -45,6 +48,7 @@ namespace {
                          chain.stage<2>().result(example::bus_meters_t::stage_state<2>(st)),
                          chain.stage<3>().result(example::bus_meters_t::stage_state<3>(st))});
     }
+
     // ANCHOR_END: post
 
     // ANCHOR: read
@@ -58,6 +62,7 @@ namespace {
                         static_cast<double>(example::correlation_t::normalized(r.correlation, 0)));
         }));
     }
+
     // ANCHOR_END: read
 
     /// Half a second of a 1 kHz sine at half of full scale, right as left times `right`.
@@ -75,6 +80,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     example::bus_meters.reset(s_bus.state);

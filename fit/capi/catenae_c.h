@@ -2,7 +2,7 @@
  * @brief The fit milestone's C ABI (PLAN.md section 7.5): declarations and storage, expanded
  * from catenae_manifest.h.
  *
- * Copyright 2026 Timothy Place and the catenae contributors
+ * Copyright 2026 Timothy Place
  *
  * For each entry `name` of the manifest:
  *

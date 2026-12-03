@@ -45,12 +45,16 @@
 /// the table's bits are `make()`'s; Kaiser's is its formula within float's or double's rounding,
 /// and in q15 and q31 within half an LSB, 1.0 held at the largest value and a value past w[0]
 /// below one LSB held at one.
+///
 /// @req{CAT-WINDOW-002} `make()` rejects what its card names with the status it names, and
 /// `from_table` accepts a window of finite values positive past n = 0 and refuses any other: in
 /// a constant it does not compile, at run time `check::table_rejected`.
+///
 /// @req{CAT-WINDOW-003} A named window has a constant only at a power of two from 16 to 8192, in
 /// float, double, q15 and q31; another length does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_WINDOW_H
 #define CATENAE_WINDOW_H
 
@@ -70,7 +74,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 CATENAE_BEGIN_FFT_NAMESPACE
+
 
 /// The named windows' shapes.
 enum class window_shape : std::uint8_t {
@@ -81,13 +87,16 @@ enum class window_shape : std::uint8_t {
     blackman_harris, ///< the minimum 4-term Blackman-Harris
 };
 
+
 /// The windows a stage's configuration names.
 namespace window {
+
     /// A named window: its table is a constant of the core.
     template <window_shape Shape>
     struct named {
         static constexpr window_shape shape = Shape; ///< which
     };
+
     inline constexpr named<window_shape::hann>            hann{};            ///< periodic Hann
     inline constexpr named<window_shape::sqrt_hann>       sqrt_hann{};       ///< its square root
     inline constexpr named<window_shape::hamming>         hamming{};         ///< Hamming
@@ -98,17 +107,22 @@ namespace window {
     struct kaiser {
         double beta; ///< 0 is the rectangle; larger is narrower and lower in its sidelobes
     };
+
 } // namespace window
+
 
 /// The shortest window with a constant.
 inline constexpr std::size_t window_min_size = 16;
+
 /// The longest window with a constant; `make()` builds a longer one.
 inline constexpr std::size_t window_max_table_size = 8192;
+
 
 /// Whether a named window of length n has a constant.
 constexpr bool window_has_table(std::size_t n) noexcept {
     return fft_supports(n) && n >= window_min_size && n <= window_max_table_size;
 }
+
 
 /// The constant half of a named window, N/2 + 1 values, from the compiled core.
 template <typename S, window_shape Shape, std::size_t N>
@@ -122,6 +136,7 @@ struct window_tables {
     static const std::array<storage_t<S>, N / 2 + 1> values; ///< w[0] to w[N/2]
 };
 
+
 // The constants the core defines (src/window.cpp), declared so that no image instantiates
 // one of its own.
 /// The five shapes' constants of length N in S, declared (undefined after use).
@@ -131,6 +146,7 @@ struct window_tables {
     extern template struct window_tables<S, window_shape::hamming, N>;                                                 \
     extern template struct window_tables<S, window_shape::blackman, N>;                                                \
     extern template struct window_tables<S, window_shape::blackman_harris, N>;
+
 /// Every length's constants in S, declared (undefined after use).
 #define CATENAE_WINDOW_EXTERN_LENGTHS(S)                                                                               \
     CATENAE_WINDOW_EXTERN_SHAPES(S, 16)                                                                                \
@@ -152,7 +168,9 @@ CATENAE_WINDOW_EXTERN_LENGTHS(q31)
 
 CATENAE_END_FFT_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     // The compiled windows (src/window.cpp): the tables' own arithmetic, into a caller's
@@ -160,18 +178,25 @@ namespace detail {
 
     /// A named window's w[0] to w[n/2].
     void fill_window(window_shape shape, std::size_t n, span<float> half) noexcept;
+
     /// A named window's w[0] to w[n/2].
     void fill_window(window_shape shape, std::size_t n, span<double> half) noexcept;
+
     /// A named window's w[0] to w[n/2] in Q0.15.
     void fill_window(window_shape shape, std::size_t n, span<std::int16_t> half) noexcept;
+
     /// A named window's w[0] to w[n/2] in Q0.31.
     void fill_window(window_shape shape, std::size_t n, span<std::int32_t> half) noexcept;
+
     /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50.
     void fill_kaiser(double beta, std::size_t n, span<float> half) noexcept;
+
     /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50.
     void fill_kaiser(double beta, std::size_t n, span<double> half) noexcept;
+
     /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50, in Q0.15.
     void fill_kaiser(double beta, std::size_t n, span<std::int16_t> half) noexcept;
+
     /// Kaiser's w[0] to w[n/2] for 0 <= beta <= 50, in Q0.31.
     void fill_kaiser(double beta, std::size_t n, span<std::int32_t> half) noexcept;
 
@@ -185,6 +210,7 @@ namespace detail {
         }
         return ok;
     }
+
     /// The same over a view.
     template <typename T, std::size_t M>
     constexpr bool valid_window(const table_view<T, M>& half) noexcept {
@@ -196,11 +222,14 @@ namespace detail {
     }
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_BEGIN_FFT_NAMESPACE
 
-/// @brief A periodic window of length N in S: a view of its N/2 + 1 values, from a named
+
+/// A periodic window of length N in S: a view of its N/2 + 1 values, from a named
 /// window's constant, `make()` or a checked table.
 template <typename S, std::size_t N>
 class window_design {
@@ -219,7 +248,7 @@ class window_design {
     /// A named window's constant.
     template <window_shape Shape>
     explicit constexpr window_design(window::named<Shape>) noexcept
-        : m_half(table_of<Shape>()) {}
+    : m_half(table_of<Shape>()) {}
 
     /// A named window at any length into the caller's table: the constant's bits.
     /// Outside the audio path.
@@ -249,13 +278,18 @@ class window_design {
     }
 
     /// w[0] to w[N/2].
-    constexpr const table_type& half() const noexcept { return m_half; }
+    constexpr const table_type& half() const noexcept {
+        return m_half;
+    }
+
     /// w[n] for n from 0 to N - 1: the half, mirrored.
-    constexpr value_type operator[](std::size_t n) const noexcept { return n <= N / 2 ? m_half[n] : m_half[N - n]; }
+    constexpr value_type operator[](std::size_t n) const noexcept {
+        return n <= N / 2 ? m_half[n] : m_half[N - n];
+    }
 
   private:
     explicit constexpr window_design(const table_type& half) noexcept
-        : m_half(half) {}
+    : m_half(half) {}
 
     template <window_shape Shape>
     static constexpr table_type table_of() noexcept {
@@ -268,11 +302,14 @@ class window_design {
     table_type m_half;
 };
 
+
 CATENAE_END_FFT_NAMESPACE
+
 
 /// A window design views its table.
 template <typename S, std::size_t N>
 struct holds_view<window_design<S, N>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,7 +1,9 @@
 /// @file audio_callback.cpp
 /// @brief A filter whose design is a table in ROM, a callback that cannot fail, and a redesign
 /// made off the audio path that can (guide: The audio callback; PLAN.md 9.2).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -33,6 +35,7 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         s_strip.process(s_memory, in, out);
     }
+
     // ANCHOR_END: strip
 
     // ANCHOR: redesign
@@ -45,6 +48,7 @@ namespace {
         s_strip.stage<lowpass_t>().set_design(*designed); // between callbacks: a step under a live history
         return catenae::status{};
     }
+
     // ANCHOR_END: redesign
 
     /// The gain of the strip at a tone of `frequency` cycles per sample, from its last 32 frames
@@ -70,6 +74,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
 #if CATENAE_FLUSH_TO_ZERO

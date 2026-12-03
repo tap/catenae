@@ -2,13 +2,15 @@
 /// @brief A spectral gate, a stage written outside the library over the STFT's spectra, and
 /// PLAN.md 9.5's region around it: bare at its hop and inside `steady` (guide: The transform
 /// domain).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gate is the noise gate applied bin by bin, as in the denoising of Zolzer (ed.), DAFX:
 // Digital Audio Effects, 2nd ed., Wiley, 2011, chapter 7 (time-frequency processing): a bin
 // whose power reaches a threshold passes, one below it is attenuated to a floor. Its gain moves
 // between the two at a fixed rate per frame, the attack and release of a gate's ballistics, so
 // that a bin near the threshold does not switch on and off from frame to frame.
+
 #ifndef CATENAE_EXAMPLES_SPECTRAL_GATE_H
 #define CATENAE_EXAMPLES_SPECTRAL_GATE_H
 
@@ -89,10 +91,11 @@ namespace example {
                 1.0f / static_cast<float>(attack < 1u ? 1u : attack),
                 1.0f / static_cast<float>(release < 1u ? 1u : release)};
     }
+
     // ANCHOR_END: design
 
     // ANCHOR: card
-    /// @brief Each bin of each channel passed when its power reaches a threshold and attenuated to
+    /// Each bin of each channel passed when its power reaches a threshold and attenuated to
     /// a floor when it does not, the gain moving between the two over frames.
     ///
     /// | Contract   |                                                                         |
@@ -129,13 +132,16 @@ namespace example {
         struct state {
             std::array<float, Ch * Bins> openness;
         };
+
         static constexpr bool rests_at_zero = true;
         using workspace                     = catenae::no_workspace;
 
         explicit constexpr spectral_gate(const gate_design& design) noexcept
-            : m_design(design) {}
+        : m_design(design) {}
 
-        constexpr const gate_design& design() const noexcept { return m_design; }
+        constexpr const gate_design& design() const noexcept {
+            return m_design;
+        }
 
         std::size_t run(state& st, workspace&, catenae::span<const catenae::complex<float>> in,
                         catenae::span<catenae::complex<float>> out) const noexcept {
@@ -157,14 +163,19 @@ namespace example {
       private:
         gate_design m_design;
     };
+
     // ANCHOR_END: stage
 
 } // namespace example
 
+
 namespace catenae {
+
     template <std::size_t Bins, std::size_t Ch>
     struct is_stage<example::spectral_gate<Bins, Ch>> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace example {
 

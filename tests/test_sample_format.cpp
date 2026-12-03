@@ -1,6 +1,8 @@
 /// @file test_sample_format.cpp
 /// @brief The sample formats' contract (include/catenae/sample_format.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>

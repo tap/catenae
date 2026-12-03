@@ -1,6 +1,8 @@
 /// @file test_bridge.cpp
 /// @brief CF: bridge's 44.1 -> 48 kHz machine as one catenae stage, with its table design.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -61,6 +63,7 @@ namespace {
         }
         return rom;
     }
+
     constexpr table_t k_rom = make_rom();
 
     /// The prototype h[k L + p] a stored table stands for, its mirrored half rebuilt from the

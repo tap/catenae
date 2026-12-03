@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """Executes the committed notebooks, and checks that they still say what they say.
 
     scripts/notebooks.py execute [NAME ...]   re-execute in place (after a change they measure)

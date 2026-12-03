@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Off the bare-metal legs: run one ratchet workload twice (under EMULATOR when there is one);
 # both runs must exit 0, report ok=1 and print byte-identical CATENAE_ICOUNT_DONE lines (the

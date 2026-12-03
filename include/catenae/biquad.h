@@ -38,24 +38,34 @@
 /// @req{CAT-BIQUAD-001} From reset each channel's output is its input through the design's
 /// sections in order, by the kernel's difference equation; every channel alike, in place or
 /// not, and the same bits for any chunking.
+///
 /// @req{CAT-BIQUAD-002} A design set between calls applies from the next call to the state as
 /// it stands; the output is the same as a stage of the new design run from that state.
+///
 /// @req{CAT-BIQUAD-003} The stage reports its design's latency, tails and residue, and has no
 /// exact latency.
+///
 /// @req{CAT-BIQUAD-004} At the audit level a floating `run` checks the calling thread's
 /// flush-to-zero setting is the build's (`check::flush_to_zero`), where a bit governs S.
+///
 /// @req{CAT-BIQUAD-005} The float stage follows the double one within the bound its battery
 /// states, and a float Butterworth's output after its exact tail from full scale is within its
 /// residue bound under the battery's flush-to-zero setting.
+///
 /// @req{CAT-BIQUAD-006} In q15, q31 and Q4.27 the output is the fixed kernel's frame after frame,
 /// in any chunking and in place; Q4.27's integers are q31's.
+///
 /// @req{CAT-BIQUAD-007} The fixed stage follows a double model of its own rows within the
 /// card's floors.
+///
 /// @req{CAT-BIQUAD-008} After its exact tail of zero frames from full-scale starts a fixed stage's
 /// output is zero, and its joints are, but for the card's one cycle, which the battery pins.
+///
 /// @req{CAT-BIQUAD-009} A full-scale sine at a +12 dB peak keeps every joint below 4 full scales;
 /// the input matched to a +11 dB peak of Q 40 wraps q15's last joint and not q31's.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_BIQUAD_H
 #define CATENAE_BIQUAD_H
 
@@ -68,7 +78,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief A cascade of `Sections` biquads over a `port<S, Ch>`, from a design.
+
+/// A cascade of `Sections` biquads over a `port<S, Ch>`, from a design.
 template <typename S, std::size_t Ch, std::size_t Sections = 1>
 class biquad : public one_to_one {
     static_assert(Ch >= 1, "catenae: a biquad has at least one channel");
@@ -94,11 +105,13 @@ class biquad : public one_to_one {
     struct state {
         std::array<history_type, Ch * k_histories> z; ///< the histories
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// A cascade running `design`.
     explicit constexpr biquad(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
+
     /// The stage of the design `design_type::make(spec)` makes, one section from the cookbook,
     /// or the designer's status. Outside the audio path.
     static expected<biquad, status> make(const biquad_spec& spec) noexcept {
@@ -106,10 +119,15 @@ class biquad : public one_to_one {
     }
 
     /// The design it runs.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, applied from the next run() to the state as it stands. Between calls
     /// only; it cannot fail.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
 
     /// Every frame through the sections.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
@@ -132,32 +150,48 @@ class biquad : public one_to_one {
     }
 
     /// The design's `{nominal, deviation}`.
-    stage_latency latency() const noexcept { return m_design.latency(); }
+    stage_latency latency() const noexcept {
+        return m_design.latency();
+    }
+
     /// The design's exact tail.
-    std::size_t tail_frames() const noexcept { return m_design.tail_frames(); }
+    std::size_t tail_frames() const noexcept {
+        return m_design.tail_frames();
+    }
+
     /// The design's practical tail.
-    std::size_t practical_tail_frames() const noexcept { return m_design.practical_tail_frames(); }
+    std::size_t practical_tail_frames() const noexcept {
+        return m_design.practical_tail_frames();
+    }
+
     /// The design's residue bound.
-    float flush_residue() const noexcept { return m_design.flush_residue(); }
+    float flush_residue() const noexcept {
+        return m_design.flush_residue();
+    }
 
   private:
     design_type m_design;
 };
 
+
 namespace detail {
+
     /// The sections of an even-order Butterworth.
     template <std::size_t Order>
     struct butterworth_sections_of {
         static_assert(Order >= 2 && Order <= 16 && Order % 2 == 0, "catenae: a Butterworth is of even order 2 to 16");
         static constexpr std::size_t k_value = Order / 2;
     };
+
 } // namespace detail
+
 
 template <typename S, std::size_t Ch, std::size_t Order>
 using butterworth = biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value>; ///< of order N
 
 template <typename S, std::size_t Ch, std::size_t Sections>
 struct is_stage<biquad<S, Ch, Sections>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

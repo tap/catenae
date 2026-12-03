@@ -1,6 +1,8 @@
 /// @file test_dither.cpp
 /// @brief dither's contract (include/catenae/dither.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -51,6 +53,7 @@ namespace {
         }
         return sum / static_cast<double>(v.size());
     }
+
     double variance(const std::vector<double>& v) {
         const double m   = mean(v);
         double       sum = 0.0;

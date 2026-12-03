@@ -21,12 +21,16 @@
 /// @req{CAT-IMPULSE-001} From reset the amplitude is at frames 0, period, 2 period and so on,
 /// on every channel, and every other sample is 0, in any chunking; a period of 1 is the
 /// amplitude at every frame.
+///
 /// @req{CAT-IMPULSE-002} A period of 0 writes the amplitude at frame 0 and 0 at every frame
 /// after it, however long it runs.
+///
 /// @req{CAT-IMPULSE-003} `design()` is the period and the amplitude as configured. A design set
 /// between calls takes effect at the next impulse: it arrives when the old period put it, at
 /// the new amplitude, and the new period is counted from it.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_IMPULSE_TRAIN_H
 #define CATENAE_IMPULSE_TRAIN_H
 
@@ -42,8 +46,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief What an impulse train is configured with: its period and its amplitude.
-///
+
+/// What an impulse train is configured with: its period and its amplitude.
 /// An aggregate, `{period, amplitude}`, a single impulse of 1 unless given, and what
 /// `impulse_train<S, Ch>::design()` returns and `set_design()` takes.
 template <typename S>
@@ -62,7 +66,8 @@ struct impulse_train_design {
     }
 };
 
-/// @brief An impulse every `period` frames on every channel of a `port<S, Ch>`.
+
+/// An impulse every `period` frames on every channel of a `port<S, Ch>`.
 template <typename S, std::size_t Ch>
 class impulse_train {
   public:
@@ -80,19 +85,31 @@ class impulse_train {
 
     /// An impulse of `amplitude` every `period` frames; a period of 0 is one impulse only.
     explicit constexpr impulse_train(std::uint32_t period = 0, S amplitude = S{1}) noexcept
-        : m_design{period, amplitude} {}
+    : m_design{period, amplitude} {}
+
     /// A train of a design's period and amplitude.
     explicit constexpr impulse_train(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
 
     /// The period and the amplitude, as configured.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, between calls.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
+
     /// The period in frames; 0 for a single impulse.
-    constexpr std::uint32_t period() const noexcept { return m_design.period; }
+    constexpr std::uint32_t period() const noexcept {
+        return m_design.period;
+    }
+
     /// The amplitude.
-    constexpr S amplitude() const noexcept { return m_design.amplitude; }
+    constexpr S amplitude() const noexcept {
+        return m_design.amplitude;
+    }
 
     /// Fills `out` with the train's next frames.
     void generate(state& st, span<S> out) const noexcept {
@@ -117,8 +134,10 @@ class impulse_train {
     design_type m_design; ///< the period and the amplitude
 };
 
+
 template <typename S, std::size_t Ch>
 struct is_generator<impulse_train<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
+
 
 CATENAE_END_NAMESPACE
 

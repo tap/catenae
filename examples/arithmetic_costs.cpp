@@ -1,7 +1,9 @@
 /// @file arithmetic_costs.cpp
 /// @brief One low-pass in the golden model, the float profile, Q15, Q31 and Q4.27, each held
 /// against the golden model (guide: What arithmetic costs; D24, D29, D36).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -27,6 +29,7 @@ namespace {
     catenae::expected<catenae::fir_design<double, 63>, catenae::status> golden_design() noexcept {
         return catenae::fir_design<double, 63>::make(catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0));
     }
+
     // ANCHOR_END: golden
 
     // ANCHOR: float_profile
@@ -42,6 +45,7 @@ namespace {
     constexpr auto k_lowpass_q15 = catenae::convert<float, catenae::q15, 1>{}
                                    | catenae::fir<catenae::q15, 1, 63>{example::fir_lowpass_q15}
                                    | catenae::convert<catenae::q15, float, 1>{};
+
     // ANCHOR_END: q15
 
     // ANCHOR: headroom
@@ -51,6 +55,7 @@ namespace {
     constexpr auto through(const catenae::fir_design<Q, 63>& design) noexcept {
         return catenae::convert<float, Q, 1>{} | catenae::fir<Q, 1, 63>{design} | catenae::convert<Q, float, 1>{};
     }
+
     // ANCHOR_END: headroom
 
     /// A path from reset over the whole input.
@@ -99,6 +104,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     const auto design = golden_design();

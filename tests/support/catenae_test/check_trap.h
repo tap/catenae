@@ -1,6 +1,7 @@
 /// @file check_trap.h
 /// @brief The battery's check_failed: a failed check returns to the test that expected it.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // check_failed is [[noreturn]] and the library defines none (PLAN.md section 3.4); the battery
 // defines one (check_trap.cpp) that, while a test has armed it, records the code and jumps
@@ -11,6 +12,7 @@
 // test body's GoogleTest objects. (MSVC warns at any setjmp in C++, C4611: DEV-015.)
 //
 //   CATENAE_EXPECT_CHECK(catenae::check::index_out_of_range, static_cast<void>(s[9]));
+
 #ifndef CATENAE_TESTS_SUPPORT_CATENAE_TEST_CHECK_TRAP_H
 #define CATENAE_TESTS_SUPPORT_CATENAE_TEST_CHECK_TRAP_H
 
@@ -44,6 +46,7 @@ namespace catenae_test {
     }
 
 } // namespace catenae_test
+
 
 /// Runs `statement`, which must fail the check `expected_code`.
 #define CATENAE_EXPECT_CHECK(expected_code, statement)                                                                 \

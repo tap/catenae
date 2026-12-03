@@ -19,15 +19,21 @@
 ///
 /// @req{CAT-TRAITS-001} Coefficients: `make_coeff(1.0)` is 16384 (Q1.14) for Q15 and 2^30 (Q1.30)
 /// for Q31, rounded half away from zero and saturated; the floating formats convert.
+///
 /// @req{CAT-TRAITS-002} The Q15 ladder is Q0.15 x Q1.14 = Q29 with no pre-shift; the Q31 ladder
 /// is Q0.31 x Q1.30 = Q61, pre-shifted 16 bits to Q45. Both round once, 14 bits, half up, and
 /// saturate.
+///
 /// @req{CAT-TRAITS-003} The float profile accumulates in float and double in double; neither
 /// rounds or saturates.
+///
 /// @req{CAT-TRAITS-004} `finalize_divided<S, D>` is finalize of the accumulator divided by D
 /// under the one rounding, exact at every multiple of D times the rounding step.
+///
 /// @req{CAT-TRAITS-005} `silence()` is the format's zero.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_SAMPLE_TRAITS_H
 #define CATENAE_SAMPLE_TRAITS_H
 
@@ -41,9 +47,11 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// The traits of one storage type; specialised for the four below and nothing else.
 template <typename T>
 struct sample_traits;
+
 
 /// The golden model: double samples, coefficients and accumulator; nothing rounds.
 template <>
@@ -55,14 +63,26 @@ struct sample_traits<double> {
     static constexpr bool   is_fixed_point = false; ///< whether the storage is an integer
 
     /// A designed coefficient in storage form.
-    static constexpr coeff make_coeff(double c) noexcept { return c; }
+    static constexpr coeff make_coeff(double c) noexcept {
+        return c;
+    }
+
     /// acc + x c, in the accumulator.
-    static constexpr accum mac(accum acc, double x, coeff c) noexcept { return acc + x * c; }
+    static constexpr accum mac(accum acc, double x, coeff c) noexcept {
+        return acc + x * c;
+    }
+
     /// The accumulator as a sample.
-    static constexpr double finalize(accum acc) noexcept { return acc; }
+    static constexpr double finalize(accum acc) noexcept {
+        return acc;
+    }
+
     /// The sample of silence.
-    static constexpr double silence() noexcept { return 0.0; }
+    static constexpr double silence() noexcept {
+        return 0.0;
+    }
 };
+
 
 /// The default profile: float samples, coefficients and accumulator (D36).
 template <>
@@ -74,14 +94,26 @@ struct sample_traits<float> {
     static constexpr bool   is_fixed_point = false; ///< whether the storage is an integer
 
     /// A designed coefficient in storage form (design time: the designer is double).
-    static constexpr coeff make_coeff(double c) noexcept { return static_cast<coeff>(c); }
+    static constexpr coeff make_coeff(double c) noexcept {
+        return static_cast<coeff>(c);
+    }
+
     /// acc + x c, in float.
-    static constexpr accum mac(accum acc, float x, coeff c) noexcept { return acc + x * c; }
+    static constexpr accum mac(accum acc, float x, coeff c) noexcept {
+        return acc + x * c;
+    }
+
     /// The accumulator as a sample.
-    static constexpr float finalize(accum acc) noexcept { return acc; }
+    static constexpr float finalize(accum acc) noexcept {
+        return acc;
+    }
+
     /// The sample of silence.
-    static constexpr float silence() noexcept { return 0.0f; }
+    static constexpr float silence() noexcept {
+        return 0.0f;
+    }
 };
+
 
 /// Q15: Q0.15 samples, Q1.14 coefficients (a bit of headroom for a peak tap near 1.0),
 /// products summed exactly in int64 as Q29, rounded once to Q15 and saturated.
@@ -93,8 +125,10 @@ struct sample_traits<std::int16_t> {
     static constexpr int sample_frac_bits = 15; ///< Q0.15 samples
     static constexpr int coeff_frac_bits  = 14; ///< Q1.14 coefficients
     static constexpr int accum_pre_shift  = 0;  ///< products accumulate exactly
+
     /// Q0.15 x Q1.14 = Q29, accumulated as it is.
     static constexpr int accum_frac_bits = sample_frac_bits + coeff_frac_bits - accum_pre_shift;
+
     /// Q29 to Q15: the one rounding, 14 bits.
     static constexpr int finalize_shift = accum_frac_bits - sample_frac_bits;
     static_assert(accum_frac_bits == 29 && finalize_shift == 14,
@@ -105,19 +139,27 @@ struct sample_traits<std::int16_t> {
     static constexpr bool   is_fixed_point = true; ///< whether the storage is an integer
 
     /// A designed coefficient in Q1.14, rounded and saturated.
-    static constexpr coeff make_coeff(double c) noexcept { return round_sat<coeff>(c * coeff_scale); }
+    static constexpr coeff make_coeff(double c) noexcept {
+        return round_sat<coeff>(c * coeff_scale);
+    }
+
     /// acc + x c: an exact Q29 product.
     static constexpr accum mac(accum acc, std::int16_t x, coeff c) noexcept {
         return acc + static_cast<std::int64_t>(static_cast<std::int32_t>(x) * static_cast<std::int32_t>(c));
     }
+
     /// Q29 to Q15, round half up, saturated.
     static constexpr std::int16_t finalize(accum acc) noexcept {
         return clamp_sat<std::int16_t>(
             detail::shift_right(acc + detail::shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
     }
+
     /// The sample of silence.
-    static constexpr std::int16_t silence() noexcept { return 0; }
+    static constexpr std::int16_t silence() noexcept {
+        return 0;
+    }
 };
+
 
 /// Q31: Q0.31 samples, Q1.30 coefficients; each Q61 product drops 16 bits to Q45 before
 /// it is summed (headroom for a polyphase decimator's rows), rounded once to Q31.
@@ -129,8 +171,10 @@ struct sample_traits<std::int32_t> {
     static constexpr int sample_frac_bits = 31; ///< Q0.31 samples
     static constexpr int coeff_frac_bits  = 30; ///< Q1.30 coefficients
     static constexpr int accum_pre_shift  = 16; ///< each Q61 product drops 16 bits
+
     /// Q0.31 x Q1.30 = Q61, pre-shifted to Q45.
     static constexpr int accum_frac_bits = sample_frac_bits + coeff_frac_bits - accum_pre_shift;
+
     /// Q45 to Q31: the one rounding, 14 bits, as Q15's.
     static constexpr int finalize_shift = accum_frac_bits - sample_frac_bits;
     static_assert(accum_frac_bits == 45 && finalize_shift == 14,
@@ -141,23 +185,32 @@ struct sample_traits<std::int32_t> {
     static constexpr bool   is_fixed_point = true; ///< whether the storage is an integer
 
     /// A designed coefficient in Q1.30, rounded and saturated.
-    static constexpr coeff make_coeff(double c) noexcept { return round_sat<coeff>(c * coeff_scale); }
+    static constexpr coeff make_coeff(double c) noexcept {
+        return round_sat<coeff>(c * coeff_scale);
+    }
+
     /// acc + (x c >> 16): the Q61 product in Q45.
     static constexpr accum mac(accum acc, std::int32_t x, coeff c) noexcept {
         return acc + detail::shift_right(static_cast<std::int64_t>(x) * c, accum_pre_shift);
     }
+
     /// Q45 to Q31, round half up, saturated.
     static constexpr std::int32_t finalize(accum acc) noexcept {
         return clamp_sat<std::int32_t>(
             detail::shift_right(acc + detail::shift_left(std::int64_t{1}, finalize_shift - 1), finalize_shift));
     }
+
     /// The sample of silence.
-    static constexpr std::int32_t silence() noexcept { return 0; }
+    static constexpr std::int32_t silence() noexcept {
+        return 0;
+    }
 };
+
 
 /// Whether a type has a complete sample_traits: the four above.
 template <typename T, typename = void>
 struct is_kernel_sample : std::false_type {};
+
 template <typename T>
 struct is_kernel_sample<T, std::void_t<typename sample_traits<T>::coeff, typename sample_traits<T>::accum,
                                        decltype(sample_traits<T>::make_coeff(0.0)),
@@ -165,9 +218,9 @@ struct is_kernel_sample<T, std::void_t<typename sample_traits<T>::coeff, typenam
                                                                       typename sample_traits<T>::coeff{})),
                                        decltype(sample_traits<T>::finalize(typename sample_traits<T>::accum{})),
                                        decltype(sample_traits<T>::silence())>>
-    : std::bool_constant<
-          std::is_same<decltype(sample_traits<T>::finalize(typename sample_traits<T>::accum{})), T>::value
-          && std::is_same<decltype(sample_traits<T>::silence()), T>::value> {};
+: std::bool_constant<std::is_same<decltype(sample_traits<T>::finalize(typename sample_traits<T>::accum{})), T>::value
+                     && std::is_same<decltype(sample_traits<T>::silence()), T>::value> {};
+
 
 /// finalize() of acc / Divisor under the one rounding: for a dot whose coefficients
 /// carry a gain of Divisor the format cannot hold (a polyphase decimator's rows).
@@ -211,6 +264,7 @@ constexpr S finalize_divided(typename sample_traits<S>::accum acc) noexcept {
         }
     }
 }
+
 
 CATENAE_END_NAMESPACE
 

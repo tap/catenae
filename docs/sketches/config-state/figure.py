@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """Draws steady.svg from the output of trace.cpp:  ./trace | python3 figure.py > steady.svg"""
 import csv
 import sys

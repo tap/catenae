@@ -1,6 +1,8 @@
 /// @file test_fft.cpp
 /// @brief The real FFT's contract (include/catenae/fft.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cfloat>
 #include <cmath>
@@ -155,6 +157,7 @@ namespace {
 
     template <typename T>
     class fft_formats : public ::testing::Test {};
+
     // The formats this build gives the own engines (catenae_test/fft_engines.h).
 #if CATENAE_TEST_OWN_FFT_F32 && CATENAE_TEST_OWN_FFT_F64
     using formats = ::testing::Types<float, double>;

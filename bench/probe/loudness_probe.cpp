@@ -1,12 +1,14 @@
 /// @file loudness_probe.cpp
 /// @brief The link-stage gate's probe image for loudness and true peak (D36, PLAN.md 7.3): the
 /// programme meters of examples/loudness.h, in float.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. The K-weighting is a table, so no designer is
 // reachable; the gating's log10 is the compiled float one. The designer's cost is the designers
 // probe's (designers_probe.cpp).
+
 #include <array>
 #include <cstddef>
 
@@ -30,7 +32,9 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::memory_of<example::programme_meters_t> s_memory{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -42,6 +46,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

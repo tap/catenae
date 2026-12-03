@@ -1,7 +1,8 @@
 /// @file dynamics_design_main.cpp
 /// @brief What one dynamics make() costs, in instructions (on the design's card): the worst
 /// single call over a few specs.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv), each a
 // callmax_ scenario: every make() is bracketed by tools/probe/call_marker.h's markers and the
@@ -15,6 +16,7 @@
 // through an FNV-1a-64 fold, so the checksum is a bit-exact fingerprint of what make() returned.
 // In the format CATENAE_DYNAMICS_T names: catenae_icount_callmax_design_q31_<design> make the
 // same designs in q31, their conversion to the fixed-point numbers included.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -34,6 +36,7 @@
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
+
 namespace {
 
     constexpr std::uint64_t k_fnv_basis = 14695981039346656037ull;
@@ -51,6 +54,7 @@ namespace {
     }
 
 } // namespace
+
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -73,6 +77,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

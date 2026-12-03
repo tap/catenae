@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The battery on every leg PLAN.md names (section 10, C0a; sections 7.3 and 7.4), built by
 # CMake everywhere and by waf on every hosted leg. Carried from DspTap's and SampleRateTap's

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """The umbrella header is everything: catenae/catenae.h includes each public header, once.
 
     scripts/check_umbrella.py [--root DIR]

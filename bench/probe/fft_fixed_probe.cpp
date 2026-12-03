@@ -1,6 +1,7 @@
 /// @file fft_fixed_probe.cpp
 /// @brief The fixed-point FFT's size and stack probe, and its image for the link-stage gate.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Transforms of 512 from the constant tables in q15 and q31, and a q31 plan made at run time
 // into static storage (bench/CMakeLists.txt builds it twice; scripts/ceilings.py measures both).
@@ -14,6 +15,7 @@
 // The image is the fixed-point FFT's for the link-stage gate (D36): integer arithmetic and
 // tables only, so no software-double or libm routine may link
 // (link_gate.FftFixedImageHasNoSoftwareDouble).
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -40,11 +42,13 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_make_q31() noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::complex<std::int32_t> s_frame31[fft_n / 2u + 1u]{};
         CATENAE_CONSTINIT catenae::complex<std::int16_t> s_frame15[fft_n / 2u + 1u]{};
         CATENAE_CONSTINIT std::array<catenae::complex<std::int32_t>, fft_n / 2u> s_scratch{};
         CATENAE_CONSTINIT std::int32_t s_workspace[catenae::fft_workspace_size<catenae::q31>(fft_n)]{};
         volatile int                   g_sink = 0;
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_forward_q31() noexcept {
@@ -67,6 +71,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     for (std::size_t i = 0; i < catenae_probe::fft_n / 2u; ++i) {

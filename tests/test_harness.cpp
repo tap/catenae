@@ -1,10 +1,12 @@
 /// @file test_harness.cpp
 /// @brief The generic tests on the fixture stages, and on broken ones that each must catch.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // From C1 every stage and chain runs catenae_test/harness.h. Here it proves itself: the four
 // fixtures pass every test with their numbers exact, and for each test a stage broken in the
 // one way that test exists to find fails it, while passing the others where it can.
+
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -41,6 +43,7 @@ namespace {
             float         sum;
             std::uint32_t frames;
         };
+
         using workspace = catenae::no_workspace;
 
         void reset(state& st) const noexcept {
@@ -49,6 +52,7 @@ namespace {
             }
             st.frames = 0;
         }
+
         std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
             for (std::size_t i = 0; i < in.size(); ++i) {
                 st.sum += in[i];
@@ -57,22 +61,45 @@ namespace {
             st.frames += static_cast<std::uint32_t>(in.size());
             return in.size();
         }
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 0; }
-        std::size_t                  practical_tail_frames() const noexcept { return 0; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
 
     /// 1:1, adding the number of calls so far to each frame: its output depends on the chunking.
     class call_counter : public running_sum<false> {
       public:
         static constexpr bool rests_at_zero = true;
+
         struct state {
             std::uint32_t calls;
         };
+
         std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
             for (std::size_t i = 0; i < in.size(); ++i) {
                 out[i] = in[i] + static_cast<float>(st.calls);
@@ -80,42 +107,61 @@ namespace {
             ++st.calls;
             return in.size();
         }
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
+
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
     };
 
     // Broken numbers on a correct block stage of 4: each derived type changes one.
     struct claims_group_2 : block_stage<1, 4> {
         static constexpr std::size_t input_group = 2;
     };
+
     struct understates_shortfall : block_stage<1, 4> {
         static constexpr ratio max_shortfall{2, 1};
     };
+
     struct overstates_shortfall : block_stage<1, 4> {
         static constexpr ratio max_shortfall{4, 1};
     };
+
     struct claims_quantum_3 : block_stage<1, 4> {
         static constexpr std::size_t output_quantum = 3;
     };
+
     struct claims_quantum_2 : block_stage<1, 4> {
         static constexpr std::size_t output_quantum = 2;
     };
+
     struct miscounts : block_stage<1, 4> {
         static constexpr std::size_t outputs_for(const state& st, std::size_t n) noexcept {
             return (st.count + n + 1) / 4 * 4;
         }
     };
+
     struct needs_too_much : block_stage<1, 4> {
         static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
             return k == 0 ? 0 : (k + 3) / 4 * 4 - st.count + 4;
         }
     };
+
     struct bounds_too_low : block_stage<1, 4> {
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n / 4 * 4; }
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n / 4 * 4;
+        }
     };
+
     struct miscounts_from_rest : block_stage<1, 4> {
-        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return (n + 3) / 4 * 4; }
+        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+            return (n + 3) / 4 * 4;
+        }
     };
+
     // A 2:1 that writes on a pair's last frame but claims to lead: the trail goes unbounded.
     struct claims_to_lead : down2_last<1> {
         static constexpr ratio max_shortfall{0, 1};
@@ -124,10 +170,14 @@ namespace {
 
 } // namespace
 
+
 namespace catenae {
+
     template <bool Forgets>
     struct is_stage<running_sum<Forgets>> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace {
 

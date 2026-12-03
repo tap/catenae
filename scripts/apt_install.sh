@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 # Carried from SampleRateTap's scripts/apt_install.sh (NOTICE.md), unchanged but for this banner.
 #
 # CI's apt install, with every network step bounded. A throttled Ubuntu mirror

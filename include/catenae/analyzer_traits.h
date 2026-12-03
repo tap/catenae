@@ -10,7 +10,9 @@
 /// | Rationale | D11, D44, D49                                                                  |
 ///
 /// The requirements are on the analyzer contract's page, CAT-ANALYZER-001 onwards.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_ANALYZER_TRAITS_H
 #define CATENAE_ANALYZER_TRAITS_H
 
@@ -26,11 +28,14 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// Whether a type is an analyzer; its author specialises it.
 template <typename T>
 struct is_analyzer : std::false_type {};
 
+
 namespace detail {
+
     template <typename T>
     using hop_frames_op = decltype(T::hop_frames);
     template <typename T>
@@ -45,9 +50,11 @@ namespace detail {
     using result_op = std::decay_t<decltype(std::declval<const T&>().result(std::declval<const S&>()))>;
     template <typename T, typename S>
     using results_ready_op = decltype(std::declval<const T&>().results_ready(std::declval<const S&>()));
+
 } // namespace detail
 
-/// @brief An analyzer's contract, read through its members and checked when instantiated.
+
+/// An analyzer's contract, read through its members and checked when instantiated.
 template <typename T>
 struct analyzer_traits {
     using input_port  = detail::detected_t<detail::input_port_op, T>;  ///< what it reads
@@ -90,9 +97,11 @@ struct analyzer_traits {
     static_assert(std::is_trivially_copyable<T>::value, "catenae: an analyzer's configuration is trivially copyable");
 
     static constexpr bool rests_at_zero = k_declares_rest; ///< D49
+
     /// Whether the analyzer's author opted it in.
     static constexpr bool opted_in = is_analyzer<T>::value;
 };
+
 
 CATENAE_END_NAMESPACE
 

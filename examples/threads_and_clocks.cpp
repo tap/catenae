@@ -2,7 +2,9 @@
 /// @brief A fader posted from a control thread through a mailbox, and stereo frames handed from a
 /// producer thread to a consumer thread through a handoff (guide: Threads and clocks). Hosted
 /// builds with threads.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -42,6 +44,7 @@ namespace {
             s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<gain_t>().set_design(posted); }));
         s_strip.process(s_strip_memory, in, out);
     }
+
     // ANCHOR_END: mailbox
 
     // ANCHOR: junction
@@ -63,6 +66,7 @@ namespace {
     // ANCHOR_END: junction
 
 } // namespace
+
 
 int main() {
     bool ok = true;

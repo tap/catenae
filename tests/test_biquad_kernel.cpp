@@ -1,6 +1,8 @@
 /// @file test_biquad_kernel.cpp
 /// @brief The biquad kernel's contract (include/catenae/detail/biquad_kernel.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -18,6 +20,7 @@ namespace {
 
     template <typename T>
     class biquad_kernel_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(biquad_kernel_formats, formats, );
 

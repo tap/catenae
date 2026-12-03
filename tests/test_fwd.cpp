@@ -1,10 +1,12 @@
 /// @file test_fwd.cpp
 /// @brief fwd.h's contract (include/catenae/fwd.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // test_fwd_alone.cpp declares and defines functions over catenae's types having included only
 // fwd.h; this file includes the defining headers and calls them. That it links is the proof
 // that each forward declaration names the defined entity, inline namespace and all.
+
 #include <cstdint>
 #include <type_traits>
 

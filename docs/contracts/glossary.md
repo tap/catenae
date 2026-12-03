@@ -1,6 +1,6 @@
 # Glossary {#glossary}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in these senses.
 

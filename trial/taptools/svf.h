@@ -17,7 +17,9 @@
 /// | Left out   | the driven circuit, its drive and its oversampling                             |
 /// | Method     | TapTools' `svf.h` at a2b2260: Simper's trapezoidal SVF, the Butterworth Q      |
 /// |            | spread over 1, 2 or 4 sections, the output mixes and the EQ trio               |
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TRIAL_TAPTOOLS_SVF_H
 #define CATENAE_TRIAL_TAPTOOLS_SVF_H
 
@@ -59,7 +61,7 @@ namespace catenae_trial {
 
     inline constexpr std::size_t svf_max_sections = 4;
 
-    /// @brief A filter's targets at one sample rate, in the stage's sample type: what `make()`
+    /// A filter's targets at one sample rate, in the stage's sample type: what `make()`
     /// gives, a mailbox carries and a stage runs.
     template <typename S>
     class svf_design {
@@ -89,11 +91,25 @@ namespace catenae_trial {
             return d;
         }
 
-        constexpr S            target(std::size_t parameter) const noexcept { return m_target[parameter]; }
-        constexpr S            rate() const noexcept { return m_rate; }
-        constexpr std::int32_t mode() const noexcept { return m_mode; }
-        constexpr std::int32_t sections() const noexcept { return m_sections; }
-        constexpr std::int32_t smooth_frames() const noexcept { return m_smooth; }
+        constexpr S target(std::size_t parameter) const noexcept {
+            return m_target[parameter];
+        }
+
+        constexpr S rate() const noexcept {
+            return m_rate;
+        }
+
+        constexpr std::int32_t mode() const noexcept {
+            return m_mode;
+        }
+
+        constexpr std::int32_t sections() const noexcept {
+            return m_sections;
+        }
+
+        constexpr std::int32_t smooth_frames() const noexcept {
+            return m_smooth;
+        }
 
       private:
         constexpr svf_design() noexcept = default;
@@ -105,7 +121,7 @@ namespace catenae_trial {
         std::int32_t     m_smooth{};
     };
 
-    /// @brief TapTools' clean state-variable filter over `Ch` channels; `Modulated` adds a
+    /// TapTools' clean state-variable filter over `Ch` channels; `Modulated` adds a
     /// channel to the input that carries the cutoff in Hz.
     template <typename S, std::size_t Ch, bool Modulated = false>
     class basic_svf {
@@ -128,6 +144,7 @@ namespace catenae_trial {
         struct coefficients {
             S g, k, a1, a2, a3, m0, m1, m2;
         };
+
         /// The ramps, what they give, and each channel's integrators.
         struct state {
             std::array<ramp<S>, 4>                     parameter; ///< frequency, resonance, morph, gain
@@ -140,14 +157,20 @@ namespace catenae_trial {
             std::int32_t  sections;
             std::uint32_t dirty; ///< the shape wants computing
         };
+
         using workspace = catenae::no_workspace;
 
         explicit constexpr basic_svf(const design_type& design) noexcept
-            : m_design(design) {}
+        : m_design(design) {}
 
-        constexpr const design_type& design() const noexcept { return m_design; }
+        constexpr const design_type& design() const noexcept {
+            return m_design;
+        }
+
         /// A new design, between calls: its parameters are ramped to from the next call.
-        constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+        constexpr void set_design(const design_type& design) noexcept {
+            m_design = design;
+        }
 
         /// As TapTools' prepare(): the ramps at their targets, the integrators empty.
         void reset(state& st) const noexcept {
@@ -199,13 +222,33 @@ namespace catenae_trial {
             return frames;
         }
 
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-        catenae::stage_latency       latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t                  tail_frames() const noexcept { return 0; }
-        std::size_t                  practical_tail_frames() const noexcept { return 0; }
-        float                        flush_residue() const noexcept { return 0.0f; }
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
 
       private:
         static constexpr S k_pi = S(3.14159265358979323846);
@@ -350,10 +393,13 @@ namespace catenae_trial {
 
 } // namespace catenae_trial
 
+
 namespace catenae {
+
     template <typename S, std::size_t Ch, bool Modulated>
     struct is_stage<catenae_trial::basic_svf<S, Ch, Modulated>> : std::bool_constant<std::is_floating_point<S>::value> {
     };
+
 } // namespace catenae
 
 #endif // CATENAE_TRIAL_TAPTOOLS_SVF_H

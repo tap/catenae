@@ -1,6 +1,8 @@
 /// @file test_tone.cpp
 /// @brief tone's contract (include/catenae/tone.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -20,6 +22,7 @@ namespace {
 
     template <typename S>
     class tone : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(tone, formats, );
 

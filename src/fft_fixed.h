@@ -1,6 +1,7 @@
 /// @file fft_fixed.h
 /// @brief The fixed-point real FFT engine: one int32 radix-4 kernel of length N/2 for Q15 and Q31.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Ported from DspTap's detail::fixed_point_rdft and fft_arith<std::int32_t>
 // (include/tap/dsp/fft/fixed_point.h, fft_arith.h, tables.h; NOTICE.md). A private header of the
@@ -58,6 +59,7 @@
 // the length. The block-floating policy (the Q31 inverse) reads the block's headroom before each
 // stage and shifts by growth + 1 - headroom, clamped to [0, what the fixed policy has shifted by
 // that stage], so its exponent is at most the fixed one and one bit is never consumed.
+
 #ifndef CATENAE_SRC_FFT_FIXED_H
 #define CATENAE_SRC_FFT_FIXED_H
 
@@ -74,7 +76,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// The fixed-point engine's tables and transforms over D25's frame of complex<int32_t>.
@@ -89,8 +93,12 @@ namespace detail {
             const std::size_t m = n / 2u;
             return m >= 8u ? 3u * m / 4u : 0u;
         }
+
         /// The post-pass's coefficients: C_k for k < n/4.
-        static constexpr std::size_t post_count(std::size_t n) noexcept { return n / 4u; }
+        static constexpr std::size_t post_count(std::size_t n) noexcept {
+            return n / 4u;
+        }
+
         /// The int32 values of a length-n table: the twiddles, then the post-pass, each
         /// complex value as (re, im).
         static constexpr std::size_t table_size(std::size_t n) noexcept {
@@ -203,19 +211,24 @@ namespace detail {
         /// 1/2 in Q1.30, and the rounding term of a product's shift by 30.
         static constexpr std::int32_t k_half_q30 = 536870912;
 
-        static std::int32_t sat(std::int64_t v) noexcept { return clamp_sat<std::int32_t>(v); }
+        static std::int32_t sat(std::int64_t v) noexcept {
+            return clamp_sat<std::int32_t>(v);
+        }
 
         /// x w in Q1.30: one rounding half up at bit 30, saturated.
         static std::int32_t mul(std::int32_t x, std::int32_t w) noexcept {
             const std::int64_t p = static_cast<std::int64_t>(x) * static_cast<std::int64_t>(w);
             return sat(shift_right(p + std::int64_t{k_half_q30}, 30));
         }
+
         static std::int32_t add(std::int32_t a, std::int32_t b) noexcept {
             return sat(static_cast<std::int64_t>(a) + static_cast<std::int64_t>(b));
         }
+
         static std::int32_t sub(std::int32_t a, std::int32_t b) noexcept {
             return sat(static_cast<std::int64_t>(a) - static_cast<std::int64_t>(b));
         }
+
         /// x 2^-bits, rounded half up; bits from 0 to 31.
         static std::int32_t shr_round(std::int32_t x, int bits) noexcept {
             if (bits == 0) {
@@ -224,8 +237,11 @@ namespace detail {
             const std::int64_t r = shift_left(std::int64_t{1}, bits - 1);
             return narrow<std::int32_t>(shift_right(static_cast<std::int64_t>(x) + r, bits));
         }
+
         /// -x, saturated: -2^31 becomes 2^31 - 1.
-        static std::int32_t neg(std::int32_t x) noexcept { return sat(-static_cast<std::int64_t>(x)); }
+        static std::int32_t neg(std::int32_t x) noexcept {
+            return sat(-static_cast<std::int64_t>(x));
+        }
 
         /// The redundant sign bits every value of the m entries shares: 31 for none or zero.
         static int headroom(const cx* a, std::size_t m) noexcept {
@@ -522,34 +538,53 @@ namespace detail {
     /// The coefficients of a Q31 table, from t: one int32 value each part.
     struct coefficients_q31 {
         const std::int32_t* t;
-        std::int32_t        re(std::size_t k) const noexcept { return t[2u * k]; }
-        std::int32_t        im(std::size_t k) const noexcept { return t[2u * k + 1u]; }
+
+        std::int32_t re(std::size_t k) const noexcept {
+            return t[2u * k];
+        }
+
+        std::int32_t im(std::size_t k) const noexcept {
+            return t[2u * k + 1u];
+        }
     };
 
     /// The int32 value of two int16 halves, low first: a Q15 table holds each Q1.30 value so.
     constexpr std::int32_t from_halves(std::int16_t lo, std::int16_t hi) noexcept {
         return static_cast<std::int32_t>(hi) * 65536 + static_cast<std::int32_t>(static_cast<std::uint16_t>(lo));
     }
+
     /// The low half of v as an int16 bit pattern, and the high half.
     constexpr std::int16_t low_half(std::int32_t v) noexcept {
         const auto u = static_cast<std::int32_t>(static_cast<std::uint32_t>(v) & 0xffffu);
         return narrow<std::int16_t>(u >= 32768 ? u - 65536 : u);
     }
+
     constexpr std::int16_t high_half(std::int32_t v) noexcept {
         return narrow<std::int16_t>(shift_right(v, 16));
     }
 
     /// A q31 table being built: one int32 value each.
     struct table_q31 {
-        std::int32_t*          t;
-        constexpr std::int32_t get(std::size_t i) const noexcept { return t[i]; }
-        constexpr void         set(std::size_t i, std::int32_t v) const noexcept { t[i] = v; }
+        std::int32_t* t;
+
+        constexpr std::int32_t get(std::size_t i) const noexcept {
+            return t[i];
+        }
+
+        constexpr void set(std::size_t i, std::int32_t v) const noexcept {
+            t[i] = v;
+        }
     };
+
     /// A q15 table being built: each value two int16 halves, low first.
     struct table_q15 {
-        std::int16_t*          t;
-        constexpr std::int32_t get(std::size_t i) const noexcept { return from_halves(t[2u * i], t[2u * i + 1u]); }
-        constexpr void         set(std::size_t i, std::int32_t v) const noexcept {
+        std::int16_t* t;
+
+        constexpr std::int32_t get(std::size_t i) const noexcept {
+            return from_halves(t[2u * i], t[2u * i + 1u]);
+        }
+
+        constexpr void set(std::size_t i, std::int32_t v) const noexcept {
             t[2u * i]      = low_half(v);
             t[2u * i + 1u] = high_half(v);
         }
@@ -558,14 +593,21 @@ namespace detail {
     /// The coefficients of a Q15 table, from t: each part two int16 halves.
     struct coefficients_q15 {
         const std::int16_t* t;
-        std::int32_t        re(std::size_t k) const noexcept { return from_halves(t[4u * k], t[4u * k + 1u]); }
-        std::int32_t        im(std::size_t k) const noexcept { return from_halves(t[4u * k + 2u], t[4u * k + 3u]); }
+
+        std::int32_t re(std::size_t k) const noexcept {
+            return from_halves(t[4u * k], t[4u * k + 1u]);
+        }
+
+        std::int32_t im(std::size_t k) const noexcept {
+            return from_halves(t[4u * k + 2u], t[4u * k + 3u]);
+        }
     };
 
     /// Q2.29 to Q0.15: (y + 2^13) 2^-14, rounded half up and saturated.
     inline std::int16_t narrow_q15(std::int32_t y) noexcept {
         return clamp_sat<std::int16_t>(shift_right(static_cast<std::int64_t>(y) + 8192, 14));
     }
+
     /// -x in int16, saturated.
     inline std::int16_t negate_q15(std::int16_t x) noexcept {
         return clamp_sat<std::int16_t>(-static_cast<std::int64_t>(x));
@@ -608,7 +650,9 @@ namespace detail {
     }
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

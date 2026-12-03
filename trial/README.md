@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 # trial: three of TapTools' kernels on catenae's contracts (PLAN.md section 10, CG)
 

@@ -25,18 +25,24 @@
 /// @req{CAT-NOISE-001} Every sample is an odd multiple of amplitude x 2^-24 inside (-amplitude,
 /// amplitude); over 2^20 samples the mean is 0 and the RMS amplitude / sqrt(3) within the
 /// statistical tolerance the test states, and the histogram is flat.
+///
 /// @req{CAT-NOISE-002} The noise is a function of the seed alone: one seed gives one sequence
 /// after every reset, in any chunking, the same draws in `float` and `double`; channels run
 /// their own sequences, uncorrelated.
+///
 /// @req{CAT-NOISE-004} `noise`, `pink_noise` and `dither` each have a default seed of their own,
 /// and none of the first 64 channels of one starts at the word a channel of another starts at:
 /// default-constructed, a noise's and a pink noise's samples correlate within 5 / sqrt(n) of 0
 /// over 2^16 frames. Two generators given one seed draw one sequence.
+///
 /// @req{CAT-NOISE-005} `design()` is the amplitude as configured, and a design set between
 /// calls scales the draws that follow and leaves the sequence where it is.
+///
 /// @req{CAT-NOISE-003} The noise is white: over 2^20 samples its autocorrelation at every lag
 /// from 1 to 64, as a fraction of its variance, is within 5 / sqrt(n) of 0.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_NOISE_H
 #define CATENAE_NOISE_H
 
@@ -54,8 +60,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief What a noise is configured with: its amplitude.
-///
+
+/// What a noise is configured with: its amplitude.
 /// An aggregate, `{amplitude}`, 1 unless given, and what `noise<S, Ch>::design()` returns
 /// and `set_design()` takes. The seed is the generator's own, as `pink_noise`'s is: it says
 /// which sequence an instance draws, not what the noise is.
@@ -69,7 +75,8 @@ struct noise_design {
     }
 };
 
-/// @brief Uniform white noise on each channel of a `port<S, Ch>`, each from its own sequence.
+
+/// Uniform white noise on each channel of a `port<S, Ch>`, each from its own sequence.
 template <typename S, std::size_t Ch>
 class noise {
   public:
@@ -84,24 +91,34 @@ class noise {
 
     /// Noise inside (-`amplitude`, `amplitude`), its sequence started from `seed`.
     explicit constexpr noise(S amplitude = S{1}, std::uint32_t seed = k_default_seed) noexcept
-        : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
-        , m_design{amplitude}
-        , m_seed(seed) {}
+    : m_scale(amplitude * static_cast<S>(detail::k_xorshift_unit))
+    , m_design{amplitude}
+    , m_seed(seed) {}
+
     /// Noise of a design's amplitude, its sequence started from `seed`.
     explicit constexpr noise(const design_type& design, std::uint32_t seed = k_default_seed) noexcept
-        : noise(design.amplitude, seed) {}
+    : noise(design.amplitude, seed) {}
 
     /// The amplitude, as configured.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, between calls; the sequence carries on.
     constexpr void set_design(const design_type& design) noexcept {
         m_design = design;
         m_scale  = design.amplitude * static_cast<S>(detail::k_xorshift_unit);
     }
+
     /// The amplitude: the bound no sample reaches.
-    constexpr S amplitude() const noexcept { return m_design.amplitude; }
+    constexpr S amplitude() const noexcept {
+        return m_design.amplitude;
+    }
+
     /// The configured seed.
-    constexpr std::uint32_t seed() const noexcept { return m_seed; }
+    constexpr std::uint32_t seed() const noexcept {
+        return m_seed;
+    }
 
     /// Each channel's sequence at its start.
     void reset(state& st) const noexcept {
@@ -130,8 +147,10 @@ class noise {
     std::uint32_t m_seed;   ///< where the sequence starts
 };
 
+
 template <typename S, std::size_t Ch>
 struct is_generator<noise<S, Ch>> : std::bool_constant<std::is_floating_point<S>::value> {};
+
 
 CATENAE_END_NAMESPACE
 

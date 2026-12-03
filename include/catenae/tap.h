@@ -22,14 +22,19 @@
 ///
 /// @req{CAT-TAP-001} A tap's output is its input, bit for bit, in place or not, for any
 /// chunking; it is 1:1 with no latency and no tail.
+///
 /// @req{CAT-TAP-002} A tap's results are its analyzer's over the same input, whatever the
 /// chunking: `result` and `results_ready` read the analyzer's from the tap's state, which its
 /// reset brings to the analyzer's rest.
+///
 /// @req{CAT-TAP-003} A tap whose channel count is not its analyzer's port's, or over a type that
 /// is not an analyzer, does not compile.
+///
 /// @req{CAT-TAP-004} `tap{analyzer}` deduces `Ch` from the analyzer's port, as `emit{generator}`
 /// does from its generator's.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TAP_H
 #define CATENAE_TAP_H
 
@@ -38,7 +43,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief An analyzer over a `Ch`-channel port in a chain: the input passes through.
+
+/// An analyzer over a `Ch`-channel port in a chain: the input passes through.
 template <std::size_t Ch, typename Analyzer>
 class tap : public one_to_one_immediate {
     using traits = analyzer_traits<Analyzer>;
@@ -61,15 +67,21 @@ class tap : public one_to_one_immediate {
 
     /// A tap over `analyzer`.
     explicit constexpr tap(const Analyzer& analyzer) noexcept
-        : m_analyzer(analyzer) {}
+    : m_analyzer(analyzer) {}
+
     /// A tap over a default analyzer, for one with nothing to configure.
     constexpr tap() noexcept
-        : m_analyzer(Analyzer{}) {}
+    : m_analyzer(Analyzer{}) {}
 
     /// The analyzer.
-    constexpr const Analyzer& analyzer() const noexcept { return m_analyzer; }
+    constexpr const Analyzer& analyzer() const noexcept {
+        return m_analyzer;
+    }
+
     /// The analyzer, to change between calls.
-    constexpr Analyzer& analyzer() noexcept { return m_analyzer; }
+    constexpr Analyzer& analyzer() noexcept {
+        return m_analyzer;
+    }
 
     /// At rest as the analyzer is: its own reset, or zero where it rests at zero.
     void reset(state& st) const noexcept {
@@ -91,13 +103,19 @@ class tap : public one_to_one_immediate {
     }
 
     /// The analyzer's latest result.
-    decltype(auto) result(const state& st) const noexcept { return m_analyzer.result(st); }
+    decltype(auto) result(const state& st) const noexcept {
+        return m_analyzer.result(st);
+    }
+
     /// The analyzer's results since reset, a count that wraps.
-    std::uint32_t results_ready(const state& st) const noexcept { return m_analyzer.results_ready(st); }
+    std::uint32_t results_ready(const state& st) const noexcept {
+        return m_analyzer.results_ready(st);
+    }
 
   private:
     Analyzer m_analyzer;
 };
+
 
 /// `tap{analyzer}`: the channel count is the analyzer's port's.
 template <typename Analyzer>
@@ -105,6 +123,7 @@ tap(const Analyzer&) -> tap<analyzer_traits<Analyzer>::input_port::channels, Ana
 
 template <std::size_t Ch, typename Analyzer>
 struct is_stage<tap<Ch, Analyzer>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

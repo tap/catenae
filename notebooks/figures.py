@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """A printed digest of every figure's data, so that a changed curve is a changed text output.
 
 A committed notebook's figures are PNGs, which are not byte-stable across machines and which a

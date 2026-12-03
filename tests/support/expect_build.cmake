@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Builds one target of this build tree and judges the result: the compile-fail battery and the
 # link tests (tests/compile_fail, tests/link) run through it from CTest.

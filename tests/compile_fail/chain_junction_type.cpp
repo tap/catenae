@@ -1,7 +1,9 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
+//
 // A junction written into a chain's type.
 // Verifies CAT-CHAIN-001.
 // Expect: catenae: a junction is never inside a chain
+
 #define CF_OPT_IN
 #include "catenae/gain.h"
 #include "cf_junction.h"

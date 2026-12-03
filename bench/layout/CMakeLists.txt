@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Interleaved against planar (bench/README.md, "The layout benchmark"; PLAN.md section 5.1):
 # informational instruction counts, never a gate. Carried from DspTap's bench/layout/

@@ -2,12 +2,14 @@
 /// @brief The K-weighting's designer: BS.1770-4's 48 kHz sections, the bilinear transform
 /// inverted, and the analog sections made again at the caller's rate, in double
 /// (include/catenae/loudness_design.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The tables are ITU-R BS.1770-4 (10/2015), Annex 1, Tables 1 and 2. The inversion is the
 // bilinear transform's, s = (1 / K) (1 - z^-1) / (1 + z^-1), solved for K, Q and the three
 // gains from a normalised section (Oppenheim and Schafer, "Discrete-Time Signal Processing",
 // 3rd ed., 7.2): no coefficient of any other implementation is read.
+
 #include "catenae/loudness_design.h"
 
 #include <array>
@@ -20,6 +22,7 @@
 #include "catenae/stage_traits.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -116,5 +119,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

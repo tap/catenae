@@ -40,18 +40,24 @@
 ///
 /// @req{CAT-GUARD-BAND-001} Each form is its card's, every channel alike, in place or not, and
 /// the same bits for any chunking and, in the linear form, any slack, in every format.
+///
 /// @req{CAT-GUARD-BAND-002} The order behind each kind, the latency, the tails and the residue are
 /// the card's; after the tail from a driven state the output is silence, but within the residue
 /// where the card states one.
+///
 /// @req{CAT-GUARD-BAND-003} At its six settings, both forms are SampleRateTap's filter at 4496888
 /// through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within
 /// its measured floor of double; and their latency and tail are SampleRateTap's.
+///
 /// @req{CAT-GUARD-BAND-004} The linear form's taps in each fixed format are symmetric and sum to
 /// the design's, rounded; Q15's attain the tier at 70 dB and its stated limit at 120 dB.
+///
 /// @req{CAT-GUARD-BAND-005} At its six settings the Chebyshev II is scipy's own design and the FIR
 /// its row through scipy, float and double within their measured floors and Q15's own rows within
 /// theirs of the reference clamped to Q15; the Chebyshev II's latency holds scipy's group delay.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_GUARD_BAND_H
 #define CATENAE_GUARD_BAND_H
 
@@ -66,11 +72,13 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// The form of a guard band filter (SampleRateTap's I7).
 enum class guard_phase : std::uint8_t {
     nonlinear, ///< the odd-order Chebyshev II: the cheaper form, its phase nonlinear
     linear,    ///< the even-length symmetric (type II) FIR: linear phase, an exact latency
 };
+
 
 /// The half-band a guard band filter serves, beside it in the chain: its aliases are that
 /// half-band's, so the order depends on it.
@@ -79,6 +87,7 @@ enum class half_band_kind : std::uint8_t {
     nonlinear,   ///< the recursive half-band, `iir_phase::nonlinear`
     near_linear, ///< the recursive half-band, `iir_phase::near_linear`
 };
+
 
 namespace detail {
 
@@ -104,6 +113,7 @@ namespace detail {
         static constexpr std::size_t k_sections = Design::count;
         using coefficient_type                  = std::conditional_t<std::is_floating_point<V>::value, V, std::int32_t>;
         using table_type                        = std::array<biquad_row<coefficient_type>, k_sections>;
+
         static constexpr table_type make() noexcept {
             table_type t{};
             for (std::size_t i = 0; i < k_sections; ++i) {
@@ -119,6 +129,7 @@ namespace detail {
             }
             return t;
         }
+
         static constexpr table_type k_value = make();
     };
 
@@ -130,6 +141,7 @@ namespace detail {
         static_assert(k_taps % 2 == 0, "catenae: a guard band FIR is of even length (type II)");
         using coeff      = typename sample_traits<V>::coeff;
         using table_type = std::array<coeff, k_taps>;
+
         static constexpr table_type make() noexcept {
             std::array<double, k_taps / 2> half{};
             for (std::size_t i = 0; i < k_taps / 2; ++i) {
@@ -144,6 +156,7 @@ namespace detail {
             }
             return t;
         }
+
         static constexpr table_type k_value = make();
     };
 
@@ -179,6 +192,7 @@ namespace detail {
         static constexpr std::size_t k_per = format_traits<S>::is_fixed_point ? k_fixed_joints<k_k> : 2 * k_k;
         static constexpr std::size_t k_cap = 0;
     };
+
     template <typename S, typename Design, std::size_t Taps, std::size_t Slack>
     struct guard_band_shape<S, Design, true, Taps, Slack> {
         using rows                         = guard_band_fir_rows<storage_t<S>, Design>;
@@ -189,26 +203,30 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief The linear guard band filter's exact latency, (N - 1) / 2 frames: a base of
+
+/// The linear guard band filter's exact latency, (N - 1) / 2 frames: a base of
 /// `guard_band`, empty for the Chebyshev II, which has none.
 template <bool Linear, std::size_t Taps>
 struct guard_band_exact_latency {};
+
+
 template <std::size_t Taps>
 struct guard_band_exact_latency<true, Taps> {
     /// (N - 1) / 2 frames.
     static constexpr ratio exact_latency = reduce(ratio{static_cast<std::uint32_t>(Taps - 1), 2});
 };
 
-/// @brief The guard band filter over `port<S, Ch>` at `Profile`'s numbers, its order chosen
+
+/// The guard band filter over `port<S, Ch>` at `Profile`'s numbers, its order chosen
 /// by the half-band `Kind` it serves, in `Form`; `Slack`, the linear form's spare history.
 template <typename S, std::size_t Ch, half_band_kind Kind, typename Profile = economy,
           guard_phase Form = guard_phase::nonlinear, std::size_t Slack = 64>
 class guard_band
-    : public guard_band_exact_latency<
-          Form == guard_phase::linear,
-          detail::guard_band_taps<typename detail::guard_band_design_of<
-                                      storage_t<S>, Profile, detail::guard_band_order<Profile, Kind>(), Form>::type,
-                                  Form>()> {
+: public guard_band_exact_latency<
+      Form == guard_phase::linear,
+      detail::guard_band_taps<typename detail::guard_band_design_of<
+                                  storage_t<S>, Profile, detail::guard_band_order<Profile, Kind>(), Form>::type,
+                              Form>()> {
     static_assert(Ch >= 1, "catenae: a guard band filter has at least one channel");
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
@@ -251,6 +269,7 @@ class guard_band
         std::array<value_type, k_linear ? Ch * k_cap : 1>               line; ///< linear: per channel, planar
         std::uint32_t fill; ///< linear: frames past a line's first N - 1
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// Every frame through the filter.
@@ -277,11 +296,19 @@ class guard_band
     }
 
     /// n frames in, n out.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+        return n;
+    }
+
     /// k frames out need k in.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+        return k;
+    }
+
     /// n, from any state.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return n;
+    }
 
     /// The FIR's exact (N - 1) / 2 and no deviation; the Chebyshev II's group delay at DC
     /// and its largest stray over the passband.
@@ -293,6 +320,7 @@ class guard_band
             return {static_cast<float>(design::group_delay_dc), static_cast<float>(design::deviation)};
         }
     }
+
     /// SampleRateTap's window: the FIR's N - 1, or the Chebyshev II's to an exactly zero state.
     static constexpr std::size_t tail_frames() noexcept {
         if constexpr (k_linear) {
@@ -302,6 +330,7 @@ class guard_band
             return design::flush_frames[k_format];
         }
     }
+
     /// 120 dB of decay: the FIR's N - 1, or the Chebyshev II's by recursive_tail.h's search.
     static constexpr std::size_t practical_tail_frames() noexcept {
         if constexpr (k_linear) {
@@ -311,6 +340,7 @@ class guard_band
             return design::practical_frames[k_format];
         }
     }
+
     /// After the tail: the card's bound.
     static constexpr float flush_residue() noexcept {
         if constexpr (k_fixed || k_linear) {
@@ -326,7 +356,9 @@ class guard_band
     }
 
     /// The linear form's tap t in storage order (symmetric); the Chebyshev II's rows.
-    static constexpr const typename rows::table_type& table() noexcept { return rows::k_value; }
+    static constexpr const typename rows::table_type& table() noexcept {
+        return rows::k_value;
+    }
 
   private:
     using traits = sample_traits<value_type>;
@@ -365,8 +397,10 @@ class guard_band
     }
 };
 
+
 template <typename S, std::size_t Ch, half_band_kind Kind, typename Profile, guard_phase Form, std::size_t Slack>
 struct is_stage<guard_band<S, Ch, Kind, Profile, Form, Slack>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

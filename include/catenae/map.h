@@ -17,7 +17,9 @@
 ///
 /// @req{CAT-MAP-001} Every value of every frame is replaced by `F` of it, in order, and a
 /// map in place (input and output the same values) writes the same as one that is not.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_MAP_H
 #define CATENAE_MAP_H
 
@@ -25,7 +27,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief `F` applied to every value of a `port<S, Ch>`.
+
+/// `F` applied to every value of a `port<S, Ch>`.
 template <typename S, std::size_t Ch, typename F>
 class map : public one_to_one_immediate {
   public:
@@ -45,14 +48,17 @@ class map : public one_to_one_immediate {
 
     /// Nothing: a map remembers nothing.
     struct state {};
+
     using workspace = no_workspace; ///< nothing
 
     /// The map of `f`.
     constexpr explicit map(const F& f) noexcept
-        : m_function(f) {}
+    : m_function(f) {}
 
     /// The function.
-    constexpr const F& function() const noexcept { return m_function; }
+    constexpr const F& function() const noexcept {
+        return m_function;
+    }
 
     /// Each value replaced by the function of it.
     std::size_t run(state&, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
@@ -64,8 +70,10 @@ class map : public one_to_one_immediate {
     F m_function;
 };
 
+
 template <typename S, std::size_t Ch, typename F>
 struct is_stage<map<S, Ch, F>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

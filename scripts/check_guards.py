@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """D40's include guards: the C++ Core Guidelines' style, not #pragma once.
 
     scripts/check_guards.py [--root DIR]

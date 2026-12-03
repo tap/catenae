@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // The sketch at work, on a host. Throwaway.
 #include <cmath>
 #include <cstdio>

@@ -2,13 +2,15 @@
 /// @brief The trial's stages against TapTools' own kernels, sample for sample: built only where
 /// a TapTools checkout is given (trial/CMakeLists.txt, CATENAE_TRIAL_TAPTOOLS), at C++20, which
 /// TapTools needs and catenae's headers compile at.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Each scenario runs a TapTools kernel in double and the trial's stage in double over the same
 // input, a setter called between 64-frame blocks on both, and counts the samples that are not
 // bit for bit the same. The float stage is run beside them and its largest distance from
 // TapTools' double printed, a number and not a gate. The exit status is 0 when every double
 // scenario has no differing sample.
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -386,6 +388,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     for (const double rate : {44100.0, 48000.0, 96000.0}) {

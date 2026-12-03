@@ -1,6 +1,8 @@
 /// @file test_feeding.cpp
 /// @brief feeding's and fed_by's contracts (include/catenae/feeding.h, include/catenae/fed_by.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -30,10 +32,12 @@ namespace feeding_fixture {
     template <std::size_t Ch, std::size_t Capacity>
     struct recording_ring : catenae_fixtures::ring_junction<Ch, Capacity> {
         using base = catenae_fixtures::ring_junction<Ch, Capacity>;
+
         static std::vector<std::size_t>& pulls() {
             static std::vector<std::size_t> log;
             return log;
         }
+
         std::size_t pull(typename base::state& st, catenae::span<float> out) const noexcept {
             pulls().push_back(out.size() / Ch);
             return base::pull(st, out);
@@ -43,17 +47,24 @@ namespace feeding_fixture {
     /// A block stage of 4 whose count from rest does not repeat in its group (its first hop is
     /// said to write nothing): fed_by cannot enumerate it, and sizes its pull from any state.
     struct unrepeating : catenae_fixtures::block_stage<1, 4> {
-        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return n < 8 ? 0 : n / 4 * 4; }
+        static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+            return n < 8 ? 0 : n / 4 * 4;
+        }
     };
 
 } // namespace feeding_fixture
 
+
 namespace catenae {
+
     template <std::size_t Ch, std::size_t Capacity>
     struct is_junction<feeding_fixture::recording_ring<Ch, Capacity>> : std::true_type {};
+
     template <>
     struct is_stage<feeding_fixture::unrepeating> : std::true_type {};
+
 } // namespace catenae
+
 
 namespace {
 

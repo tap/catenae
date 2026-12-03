@@ -20,24 +20,30 @@
 /// starts, or starts again, sees exactly `Target` frames, with the producer 0, 2 or 100 periods
 /// ahead and with the consumer ahead; while it runs, the fill a pull sees stays within `Push`
 /// of `Target`.
+///
 /// @req{CAT-HANDOFF-002} A pull the ring cannot fill is an underrun: it delivers what there is,
 /// pads with silence, counts one underrun and fills to `Target` again. A push the ring cannot
 /// hold is an overrun: it keeps what fits, drops the newest frames and counts one overrun. A
 /// producer held up that then delivers its backlog costs one underrun and returns to `Target`.
+///
 /// @req{CAT-HANDOFF-003} `serves(largest_pull, quantum)` is true exactly when `quantum` divides
 /// `Push` and `Target + quantum >= largest_pull + Push`: 64-frame pushes and pulls need a target
 /// of 64; 480-frame pushes beside 64-frame pulls need 512, and at 480 the ring underruns.
+///
 /// @req{CAT-HANDOFF-004} `restart`, on the consumer's thread while the producer runs, discards
 /// what is buffered and fills to `Target` again; `reset` empties it while neither side runs.
 /// `report` reads the consumer's index before the producer's, so its fill can only
 /// over-estimate, and clamps it to the capacity. `push` above `Push` frames, or of input that is
 /// not whole frames, and `pull` above `Target` frames, are boundary failures.
+///
 /// @req{CAT-HANDOFF-005} Memory orders: the producer writes the ring and then stores its index
 /// with release; the consumer loads it with acquire before reading, and stores its own index
 /// with release after reading, which the producer loads with acquire before it writes over
 /// those frames. A frame is never read while it is written, and two threads move every frame
 /// through it untorn and in order. Each other word has one writer: a relaxed load and store.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_HANDOFF_H
 #define CATENAE_HANDOFF_H
 
@@ -59,6 +65,7 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 /// What any thread may read of a handoff: each field one 32-bit word, read on its own.
 struct handoff_report {
     std::uint32_t running;     ///< 1 while it pays out, 0 while it fills to its target
@@ -67,7 +74,8 @@ struct handoff_report {
     std::uint32_t overruns;    ///< pushes it could not hold
 };
 
-/// @brief A single-producer single-consumer ring of `Capacity` frames of `port<S, Ch>`
+
+/// A single-producer single-consumer ring of `Capacity` frames of `port<S, Ch>`
 /// that fills to `Target` frames before it pays out; `Push` is the largest push.
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push>
 class handoff {
@@ -101,6 +109,7 @@ class handoff {
         std::uint32_t                         underruns; ///< the consumer's count
         std::uint32_t                         overruns;  ///< the producer's count
     };
+
     using report_type = handoff_report; ///< what report returns
 
     /// Whether pulls of up to `largest_pull` frames never run it dry, when `quantum`
@@ -199,6 +208,7 @@ class handoff {
         std::copy(values, values + first, st.ring.begin() + static_cast<std::ptrdiff_t>(start));
         std::copy(values + first, values + frames * Ch, st.ring.begin());
     }
+
     /// `frames` frames from the ring from frame `at` into `values`, in at most two runs.
     static void copy_out(const state& st, std::uint32_t at, value_type* values, std::size_t frames) noexcept {
         const std::size_t start = (at & (k_capacity - 1u)) * Ch;
@@ -209,8 +219,10 @@ class handoff {
     }
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Capacity, std::size_t Target, std::size_t Push>
 struct is_junction<handoff<S, Ch, Capacity, Target, Push>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

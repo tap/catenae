@@ -1,6 +1,8 @@
 /// @file test_noise.cpp
 /// @brief noise's contract (include/catenae/noise.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -27,6 +29,7 @@ namespace {
 
     template <typename S>
     class noise : public ::testing::Test {};
+
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(noise, formats, );
 

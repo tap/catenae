@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The link tests of PLAN.md section 3.4. The compiled core and the trapping handler are built
 # again here in three configurations: each check level with the default FFT back ends, and

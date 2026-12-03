@@ -1,7 +1,7 @@
 /* @file catenae_c_consumer.h
  * @brief The C consumer of the fit milestone's C ABI (c_consumer.c), as its test calls it.
  *
- * Copyright 2026 Timothy Place and the catenae contributors
+ * Copyright 2026 Timothy Place
  */
 #ifndef CATENAE_FIT_CAPI_CATENAE_C_CONSUMER_H
 #define CATENAE_FIT_CAPI_CATENAE_C_CONSUMER_H

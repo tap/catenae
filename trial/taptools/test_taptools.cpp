@@ -2,10 +2,12 @@
 /// @brief The trial's battery: three of TapTools' kernels as catenae stages and a generator,
 /// through the generic harness, by their own numbers, and inside a host shaped like a Max
 /// external (a run-time rate, vector size and channel count; a design through a mailbox).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // That the stages are TapTools' kernels, sample for sample, is compare_with_taptools.cpp's to
 // show, where a TapTools checkout is given. These tests need none.
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -195,15 +197,17 @@ namespace {
         using filter_t = decltype(catenae::chain(svf<1>{*svf_design<float>::make(svf_defaults, 48000.0)}));
 
         host(double rate, std::size_t channels)
-            : m_filter(catenae::chain(svf<1>{*svf_design<float>::make(svf_defaults, rate)}))
-            , m_voices(channels) {
+        : m_filter(catenae::chain(svf<1>{*svf_design<float>::make(svf_defaults, rate)}))
+        , m_voices(channels) {
             for (auto& voice : m_voices) {
                 m_filter.reset(voice);
             }
         }
 
         /// The control thread: all of the filter's parameters at once, as one value.
-        void set(const svf_design<float>& design) noexcept { m_mail.post(design); }
+        void set(const svf_design<float>& design) noexcept {
+            m_mail.post(design);
+        }
 
         /// The audio thread: `frames` frames of each channel, from its own vector to its own.
         void perform(const float* const* in, float* const* out, std::size_t frames) noexcept {

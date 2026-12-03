@@ -1,7 +1,8 @@
 /// @file gain_mix_main.cpp
 /// @brief Gain and mix in q31 in the ratchet: a gain into a mid/side matrix, each ramping when
 /// it changes, stereo (guide: Edges).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 //   catenae_icount_gain_mix_q31
 //
@@ -10,6 +11,7 @@
 // ramping over 64 frames, so a quarter of the frames run a ramp: the level between 0.5 and 1.5
 // in Q4.27, the matrix between left/right (identity) and mid/side (one half each, Q1.30). The
 // first and last value written each call fold into a checksum.
+
 #include <array>
 #include <cinttypes>
 #include <cstddef>
@@ -25,6 +27,7 @@
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
+
 namespace {
 
     constexpr int           k_blocks    = 1000;
@@ -32,9 +35,11 @@ namespace {
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
     using mix_t = catenae::mix<catenae::q31, 2, 2>;
+
     /// Left and right as they are; and mid, then side, at one half each (Q1.30).
     constexpr mix_t::matrix_type k_identity = {1073741824, 0, 0, 1073741824};
     constexpr mix_t::matrix_type k_mid_side = {536870912, 536870912, 536870912, -536870912};
+
     /// The gain's two levels in Q4.27.
     constexpr std::int32_t k_low  = 67108864;  // 0.5
     constexpr std::int32_t k_high = 201326592; // 1.5
@@ -45,6 +50,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 
 } // namespace
+
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
@@ -71,6 +77,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
     }
     return hash;
 }
+
 
 int main() {
     const std::uint64_t hash = catenae_host_counted();

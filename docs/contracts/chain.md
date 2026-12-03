@@ -1,6 +1,6 @@
 # The chain contract {#chain_contract}
 
-<!-- Copyright 2026 Timothy Place and the catenae contributors -->
+<!-- Copyright 2026 Timothy Place -->
 
 A chain is a type the caller writes (D13): `a | b | c` over configurations builds
 `chain<A, B, C>` (`catenae/chain.h`). It holds its stages' configurations and nothing else,

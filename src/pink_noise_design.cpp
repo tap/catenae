@@ -1,7 +1,8 @@
 /// @file pink_noise_design.cpp
 /// @brief The pink noise's designer: an RMS level and a crest factor to a gain and a clip level,
 /// in double (PLAN.md 7.1: design-time arithmetic, compiled once).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The sections' output is close to Gaussian (a sum of many draws; its kurtosis measures 2.89).
 // A Gaussian of unit deviation clipped at +-c keeps the mean square
@@ -10,6 +11,7 @@
 // Middleton, "The Spectrum of Clipped Noise", Proc. IEEE 54(1), 1966, treat the limiter this
 // is). Its crest factor is then c / sqrt(g(c)), which rises with c, so the c for a crest factor
 // is found by bisection; the gain brings the clipped RMS to the one asked for.
+
 #include <cmath>
 #include <limits>
 
@@ -17,6 +19,7 @@
 #include "catenae/pink_noise.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -67,5 +70,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

@@ -35,14 +35,18 @@
 ///
 /// @req{CAT-PPM-001} From reset each channel's y follows the card's detector frame by frame,
 /// bit for bit, and after every `Hop` frames the result is each channel's y.
+///
 /// @req{CAT-PPM-002} With `ebu_ppm` at 48 kHz, isolated 5 kHz bursts of 100, 10, 5, 1.5 and
 /// 0.5 ms read the card's numbers below the steady reading, within 0.05 dB, a steady 1 kHz sine
 /// reads 0.21 dB below its peak, and a steady tone removed falls 24 dB in 2.8 s; a y below the
 /// smallest normal value is 0; a NaN holds.
+///
 /// @req{CAT-PPM-003} In q15, q31 and Q4.27 each channel's y follows the card's fixed detector
 /// frame by frame, bit for bit; the EBU bursts read the float detector's numbers within 0.05 dB,
 /// the fall reads as the card says, and below the release's LSB y falls an LSB a frame to 0.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PPM_METER_H
 #define CATENAE_PPM_METER_H
 
@@ -65,7 +69,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief A peak programme meter over a `port<S, Ch>`, a reading every `Hop` frames.
+
+/// A peak programme meter over a `port<S, Ch>`, a reading every `Hop` frames.
 template <typename S, std::size_t Ch, std::size_t Hop>
 class ppm_meter {
     static_assert(Hop >= 1 && Hop <= std::size_t{1} << 31u, "catenae: a meter's hop is 1 to 2^31 frames");
@@ -91,7 +96,8 @@ class ppm_meter {
 
     /// A meter with `design`'s ballistics.
     explicit constexpr ppm_meter(const design_type& design) noexcept
-        : m_design(design) {}
+    : m_design(design) {}
+
     /// The meter of the design `design_type::make(spec)` makes, or the designer's status.
     /// Outside the audio path.
     static expected<ppm_meter, status> make(const ppm_spec& spec) noexcept {
@@ -99,9 +105,14 @@ class ppm_meter {
     }
 
     /// The design.
-    constexpr const design_type& design() const noexcept { return m_design; }
+    constexpr const design_type& design() const noexcept {
+        return m_design;
+    }
+
     /// A new design, from the next frame on. Between calls only.
-    constexpr void set_design(const design_type& design) noexcept { m_design = design; }
+    constexpr void set_design(const design_type& design) noexcept {
+        m_design = design;
+    }
 
     /// Each frame through each channel's detector; a result at each hop's end.
     void analyze(state& st, span<const value_type> in) const noexcept {
@@ -130,9 +141,14 @@ class ppm_meter {
     }
 
     /// The latest result.
-    const result_type& result(const state& st) const noexcept { return st.latest; }
+    const result_type& result(const state& st) const noexcept {
+        return st.latest;
+    }
+
     /// Results since reset, a count that wraps.
-    std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+    std::uint32_t results_ready(const state& st) const noexcept {
+        return st.ready;
+    }
 
     /// 20 log10 of a reading over full scale. Off the audio path.
     static reading_type dbfs(level_type y) noexcept {
@@ -184,14 +200,17 @@ class ppm_meter {
     }
 
     static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
+
     /// The format a fixed-point level is in: q15's widened to Q0.31, the others their own.
     using level_format = std::conditional_t<std::is_same<S, q15>::value, q31, S>;
 
     design_type m_design;
 };
 
+
 template <typename S, std::size_t Ch, std::size_t Hop>
 struct is_analyzer<ppm_meter<S, Ch, Hop>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,6 +1,8 @@
 /// @file strip.h
 /// @brief The examples' stereo strip: a gain that ramps, a fixed delay, and a halving map.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXAMPLES_STRIP_H
 #define CATENAE_EXAMPLES_STRIP_H
 
@@ -15,7 +17,9 @@ namespace example {
     // ANCHOR: strip
     /// Half of what comes in: a fixed gain needs no class, only a map.
     struct halve {
-        constexpr float operator()(float x) const noexcept { return x * 0.5f; }
+        constexpr float operator()(float x) const noexcept {
+            return x * 0.5f;
+        }
     };
 
     // The configuration: a constant. Its type is the topology.

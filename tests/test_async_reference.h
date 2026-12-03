@@ -3,7 +3,9 @@
 /// (CAT-ASYNC-BANK-001, CAT-ASYNC-RESAMPLER-001): the input the fingerprints were made over, the
 /// resampler run as the generator runs it, and the checks every bank's battery makes
 /// (tests/test_async_<bank>.cpp, one a bank).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_TESTS_TEST_ASYNC_REFERENCE_H
 #define CATENAE_TESTS_TEST_ASYNC_REFERENCE_H
 
@@ -25,6 +27,7 @@
 #include "catenae/sample_format.h"
 
 namespace catenae_test {
+
     namespace async_reference {
 
         /// The generator's geometry (tools/reference/srt_async_fingerprints.cpp).
@@ -220,6 +223,7 @@ namespace catenae_test {
         }
 
     } // namespace async_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_ASYNC_REFERENCE_H

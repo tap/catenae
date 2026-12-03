@@ -1,6 +1,8 @@
 /// @file stages_and_chains.cpp
 /// @brief A chain written as a type, run from a fixed-block callback (guide: Stages and chains).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdio>
@@ -18,9 +20,11 @@ namespace {
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
         example::strip.process(s_strip_memory, in, out);
     }
+
     // ANCHOR_END: callback
 
 } // namespace
+
 
 int main() {
     example::strip.reset(s_strip_memory.state); // once, before the first callback

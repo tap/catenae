@@ -3,11 +3,13 @@
 /// 2, both variants, at every profile and design divisor, run from rest over the fingerprints'
 /// input and then its tail of zeros; the checks each variant's battery makes
 /// (tests/test_iir_reference_*.cpp).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // SampleRateTap's flush() feeds window_frames() zeros and writes what they make ready; catenae's
 // tail_frames() is that window, so a run of that many zeros writes the same frames. Both run under
 // the host's flush-to-zero (the generator sets it; the battery's is the build's, on by default).
+
 #ifndef CATENAE_TESTS_TEST_IIR_REFERENCE_H
 #define CATENAE_TESTS_TEST_IIR_REFERENCE_H
 
@@ -25,6 +27,7 @@
 #include "test_rational_reference.h"
 
 namespace catenae_test {
+
     namespace iir_reference {
 
         namespace fp = catenae_test::iir_fingerprints;
@@ -130,6 +133,7 @@ namespace catenae_test {
         }
 
     } // namespace iir_reference
+
 } // namespace catenae_test
 
 #endif // CATENAE_TESTS_TEST_IIR_REFERENCE_H

@@ -1,7 +1,9 @@
 /// @file test_log_domain.cpp
 /// @brief The integer log domain (detail/log_domain.h): log2 and exp2 against double over their
 /// ranges, the points where they are exact, and a Q4.27 gain applied to a sample.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstdint>

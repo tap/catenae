@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 """What a reader copies stays on the public surface: no `detail` outside the library.
 
     scripts/check_detail.py [--root DIR]

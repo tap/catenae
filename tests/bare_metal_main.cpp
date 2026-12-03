@@ -1,6 +1,7 @@
 /// @file bare_metal_main.cpp
 /// @brief The one-shot GoogleTest main of the bare-metal QEMU legs.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Carried from DspTap's tests/bare_metal_main.cpp (NOTICE.md). catenae_add_gtest_executable()
 // in tests/CMakeLists.txt links this into every test executable when CATENAE_BARE_METAL is
@@ -18,6 +19,7 @@
 // rc is 1 when a test failed, when nothing was selected (a filter typo must not pass), and
 // when a test was skipped: a skipped gate is not a passed gate. A fault before this line
 // prints CATENAE_TESTS_FAULT from platform/cortexm_startup.c and exits.
+
 #include <cstdio>
 
 #include <gtest/gtest.h>

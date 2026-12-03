@@ -1,6 +1,8 @@
 /// @file test_convert_shift.cpp
 /// @brief The integer helpers' contract (catenae/narrow.h and catenae/detail/shift.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <cstdint>
 #include <limits>
 

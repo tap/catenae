@@ -1,6 +1,8 @@
 /// @file test_chain.cpp
 /// @brief The chain's contract (include/catenae/chain.h, docs/contracts/chain.md).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -38,7 +40,9 @@ namespace {
     using traits_of = stage_traits<std::remove_cv_t<C>>;
 
     struct halve {
-        constexpr float operator()(float x) const noexcept { return x * 0.5f; }
+        constexpr float operator()(float x) const noexcept {
+            return x * 0.5f;
+        }
     };
 
     constexpr bool same_terms(ratio a, ratio b) noexcept {
@@ -428,6 +432,7 @@ namespace {
         using strip = decltype(catenae::gain<float, 2>{1.0f, 96} | catenae::delay<float, 2, 32>{});
         static catenae::memory_of<strip> s_memory;
     };
+
     CATENAE_CONSTINIT catenae::memory_of<plain_memory::strip> plain_memory::s_memory{};
 
     // Verifies CAT-CHAIN-011.

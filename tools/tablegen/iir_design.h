@@ -1,7 +1,8 @@
 /// @file iir_design.h
 /// @brief DspTap's closed-form nonlinear (elliptic) two-path half-band design, carried for the table
 /// generator, which writes its sixteen designs into include/catenae/detail/iir_tables.h.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Carried from DspTap's include/tap/dsp/iir_design.h at 4b30a02 (NOTICE.md): Gazsi's closed form
 // (Gazsi, "Explicit formulas for lattice wave digital filters", IEEE Trans. CAS 32(1), 1985), with
@@ -9,6 +10,7 @@
 // (the bilinear transform of the analogue prototype, every section at unity DC gain, then the L-inf
 // gains, Jackson 1970). Unchanged but for C++17: the functions are inline
 // rather than constexpr, over the carried cx_math.h, and run on the host at contraction off.
+
 #ifndef CATENAE_TOOLS_TABLEGEN_IIR_DESIGN_H
 #define CATENAE_TOOLS_TABLEGEN_IIR_DESIGN_H
 
@@ -84,9 +86,14 @@ namespace catenae_tablegen {
         double                                          stopband_db = 0; ///< closed-form attenuation, dB
 
         /// Sections in path p (0 or 1).
-        inline std::size_t path_size(std::size_t p) const noexcept { return (count + 1 - p) / 2; }
+        inline std::size_t path_size(std::size_t p) const noexcept {
+            return (count + 1 - p) / 2;
+        }
+
         /// Path p's i-th section coefficient.
-        inline double path_coefficient(std::size_t p, std::size_t i) const noexcept { return coefficients[2 * i + p]; }
+        inline double path_coefficient(std::size_t p, std::size_t i) const noexcept {
+            return coefficients[2 * i + p];
+        }
     };
 
     /// The order-N elliptic half-band with passband edge f_pass of its higher
@@ -205,16 +212,20 @@ namespace catenae_tablegen {
             double re = 0.0;
             double im = 0.0;
         };
+
         inline cplx operator+(cplx a, cplx b) noexcept {
             return {a.re + b.re, a.im + b.im};
         }
+
         inline cplx operator-(cplx a, cplx b) noexcept {
             return {a.re - b.re, a.im - b.im};
         }
+
         inline cplx operator/(cplx a, cplx b) noexcept {
             const double d = b.re * b.re + b.im * b.im;
             return {(a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d};
         }
+
         inline double norm(cplx a) noexcept {
             return a.re * a.re + a.im * a.im;
         }

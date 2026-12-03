@@ -36,23 +36,31 @@
 /// @req{CAT-BRIDGE-001} The machine is the formula its card writes: in double bit for bit against
 /// the reference summed in the card's order over the full table, in each direction, every channel
 /// alike; float within its stated floor of double; and the same bits for any chunking.
+///
 /// @req{CAT-BRIDGE-002} The rows are the design's stored half, each upper phase its partner's row
 /// reversed; in Q15 and Q31 every phase sums to the format's unity exactly, and full-scale DC comes
 /// out at full scale.
+///
 /// @req{CAT-BRIDGE-003} The arrival numbers, the counts from every state and from rest, the exact
 /// latency (L T - 1) / (2 M) and the tail are the card's, and an impulse's response is centred on
 /// the latency.
+///
 /// @req{CAT-BRIDGE-004} Only the two ratios and the four profiles compile; each refusal names its
 /// reason.
+///
 /// @req{CAT-BRIDGE-005} In each direction at every profile the stage is SampleRateTap's converter
 /// at 4496888: double, Q15 and Q31 bit for bit through the run and its flush, Q4.27 Q31's words,
 /// float within its measured floor of double; and any slack gives the same bits as its 64.
+///
 /// @req{CAT-BRIDGE-006} In each direction at every profile the stage is scipy's upfirdn over the
 /// design written from the published math, in float and double within their measured floors.
+///
 /// @req{CAT-BRIDGE-007} At economy, in each direction, the stage agrees on every phase of its
 /// superblock with the asynchronous converter's resampler at the pinned rate M / L over the same
 /// prototype (SampleRateTap's cross-validation): within 3e-5 going down and 8e-5 going up.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_BRIDGE_H
 #define CATENAE_BRIDGE_H
 
@@ -63,6 +71,7 @@
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -75,18 +84,22 @@ namespace detail {
         static_assert(k_not_a_bridge_profile<Profile>,
                       "catenae: a profile is super_economy, economy, balanced or transparent");
     };
+
     template <>
     struct bridge_pins_of<super_economy> {
         static constexpr const bridge_profile_pins& value = k_super_economy_bridge; ///< its pins
     };
+
     template <>
     struct bridge_pins_of<economy> {
         static constexpr const bridge_profile_pins& value = k_economy_bridge; ///< its pins
     };
+
     template <>
     struct bridge_pins_of<balanced> {
         static constexpr const bridge_profile_pins& value = k_balanced_bridge; ///< its pins
     };
+
     template <>
     struct bridge_pins_of<transparent> {
         static constexpr const bridge_profile_pins& value = k_transparent_bridge; ///< its pins
@@ -110,8 +123,10 @@ namespace detail {
     struct bridge_design_of {
         using ratio_traits                               = bridge_ratio<Ratio>;
         static constexpr const bridge_profile_pins& pins = bridge_pins_of<Profile>::value;
+
         /// T, the profile's taps per phase in this direction.
         static constexpr std::size_t k_taps = ratio_traits::k_is_up ? pins.taps_up : pins.taps_down;
+
         /// The design.
         using type = bridge_design<ratio_traits::k_up, ratio_traits::k_down, k_taps, pins.attenuation_db>;
     };
@@ -130,8 +145,9 @@ namespace detail {
     /// evaluation quantizes a whole table (Clang's limit is about a million steps).
     template <typename V, typename Design, std::size_t Row>
     struct bridge_row {
-        using coeff                                             = typename sample_traits<V>::coeff;
-        static constexpr std::size_t                  k_row_len = Design::taps_per_phase;
+        using coeff                            = typename sample_traits<V>::coeff;
+        static constexpr std::size_t k_row_len = Design::taps_per_phase;
+
         static constexpr std::array<coeff, k_row_len> make() noexcept {
             std::array<double, k_row_len> row{};
             std::array<coeff, k_row_len>  q{};
@@ -141,6 +157,7 @@ namespace detail {
             quantize_row<V, k_row_len>(row, k_row_len, q);
             return q;
         }
+
         static constexpr std::array<coeff, k_row_len> k_value = make(); ///< the row
     };
 
@@ -198,7 +215,8 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief The synchronous 44.1 <-> 48 kHz stage at `Ratio` over a `port<S, Ch>`, its filter
+
+/// The synchronous 44.1 <-> 48 kHz stage at `Ratio` over a `port<S, Ch>`, its filter
 /// `Profile`'s design in that direction, each history line `Slack` frames longer than a row
 /// (SampleRateTap's 64 unless named).
 template <typename S, std::size_t Ch, typename Ratio, typename Profile = economy, std::size_t Slack = 64>
@@ -231,13 +249,16 @@ class bridge {
 
     static constexpr ratio       rate_ratio  = Ratio::value; ///< L/M
     static constexpr std::size_t input_group = k_down;       ///< M frames write exactly L
+
     /// Never behind: a group writes when its first frame arrives (PLAN.md 12).
     static constexpr ratio max_shortfall{0, 1};
+
     /// Up to (M - 1)/M ahead: one frame in from rest writes one out.
     static constexpr ratio       max_lead{static_cast<std::uint32_t>(k_down - 1), static_cast<std::uint32_t>(k_down)};
     static constexpr std::size_t output_quantum    = 1; ///< single frames
     static constexpr bool        is_in_place       = false;
     static constexpr bool        has_exact_latency = true;
+
     /// (L T - 1)/2 samples at the composite rate: (L T - 1)/(2 M) output frames.
     static constexpr ratio exact_latency =
         reduce(ratio{static_cast<std::uint32_t>(k_up * k_row_len - 1), static_cast<std::uint32_t>(2 * k_down)});
@@ -250,6 +271,7 @@ class bridge {
         std::uint32_t                      pos;     ///< superblock position in [0, L)
         std::uint32_t                      pending; ///< inputs before the next output
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// Each line a row of silence and the pre-advance pending: the next frame writes.
@@ -296,6 +318,7 @@ class bridge {
         const std::size_t a    = n - st.pending;
         return (k_up * (base + a + 1) - 1) / k_down - st.pos + 1;
     }
+
     /// The smallest n with outputs_for(n) >= k.
     static constexpr std::size_t frames_needed(const state& st, std::size_t k) noexcept {
         if (k == 0) {
@@ -304,20 +327,36 @@ class bridge {
         const std::size_t p = st.pos;
         return st.pending + (p + k - 1) * k_down / k_up - p * k_down / k_up;
     }
+
     /// ceil(n L / M): from any state, n frames write no more.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return (n * k_up + k_down - 1) / k_down; }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return (n * k_up + k_down - 1) / k_down;
+    }
+
     /// From rest the first frame of a group writes: ceil(n L / M).
-    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept { return max_outputs_for(n); }
+    static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
+        return max_outputs_for(n);
+    }
+
     /// The exact latency, no deviation.
     stage_latency latency() const noexcept {
         return {static_cast<float>(exact_latency.up) / static_cast<float>(exact_latency.down), 0.0f};
     }
+
     /// T, SampleRateTap's flush.
-    std::size_t tail_frames() const noexcept { return k_row_len; }
+    std::size_t tail_frames() const noexcept {
+        return k_row_len;
+    }
+
     /// The same: an FIR's output is silence after it.
-    std::size_t practical_tail_frames() const noexcept { return tail_frames(); }
+    std::size_t practical_tail_frames() const noexcept {
+        return tail_frames();
+    }
+
     /// None.
-    float flush_residue() const noexcept { return 0.0f; }
+    float flush_residue() const noexcept {
+        return 0.0f;
+    }
 
     /// Phase p's tap t in storage order (t = 0 the oldest sample's), an upper phase read
     /// from its partner's row backward.
@@ -325,16 +364,30 @@ class bridge {
         return p < k_stored ? rows::k_value.rows[p * k_row_len + t]
                             : rows::k_value.rows[(k_up - 1 - p) * k_row_len + (k_row_len - 1 - t)];
     }
+
     /// T, taps a phase.
-    static constexpr std::size_t row_length() noexcept { return k_row_len; }
+    static constexpr std::size_t row_length() noexcept {
+        return k_row_len;
+    }
+
     /// ceil(L / 2), the rows held.
-    static constexpr std::size_t stored_rows() noexcept { return k_stored; }
+    static constexpr std::size_t stored_rows() noexcept {
+        return k_stored;
+    }
+
     /// The multiplies an output costs, over a superblock of L outputs: T each.
-    static constexpr std::size_t macs_per_superblock() noexcept { return k_up * k_row_len; }
+    static constexpr std::size_t macs_per_superblock() noexcept {
+        return k_up * k_row_len;
+    }
 
   private:
-    static value_type*       line(state& st, std::size_t c) noexcept { return st.hist.data() + c * k_cap; }
-    static const value_type* line(const state& st, std::size_t c) noexcept { return st.hist.data() + c * k_cap; }
+    static value_type* line(state& st, std::size_t c) noexcept {
+        return st.hist.data() + c * k_cap;
+    }
+
+    static const value_type* line(const state& st, std::size_t c) noexcept {
+        return st.hist.data() + c * k_cap;
+    }
 
     /// Slides the newest T - 1 samples to the front of every channel's line.
     static void compact(state& st) noexcept {
@@ -386,16 +439,18 @@ class bridge {
     }
 };
 
-/// @brief 44.1 to 48 kHz (and 88.2 to 96, 176.4 to 192): L/M = 160/147.
+
+/// 44.1 to 48 kHz (and 88.2 to 96, 176.4 to 192): L/M = 160/147.
 template <typename S, std::size_t Ch, typename Profile = economy, std::size_t Slack = 64>
 using bridge_to_48k = bridge<S, Ch, ratio_t<160, 147>, Profile, Slack>;
 
-/// @brief 48 to 44.1 kHz (and 96 to 88.2, 192 to 176.4): L/M = 147/160.
+/// 48 to 44.1 kHz (and 96 to 88.2, 192 to 176.4): L/M = 147/160.
 template <typename S, std::size_t Ch, typename Profile = economy, std::size_t Slack = 64>
 using bridge_to_44k1 = bridge<S, Ch, ratio_t<147, 160>, Profile, Slack>;
 
 template <typename S, std::size_t Ch, typename Ratio, typename Profile, std::size_t Slack>
 struct is_stage<bridge<S, Ch, Ratio, Profile, Slack>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

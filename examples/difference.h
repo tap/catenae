@@ -1,10 +1,12 @@
 /// @file difference.h
 /// @brief A stage written outside the library (guide: Writing a stage): the first difference.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // y[n] = x[n] - x[n - 1], per channel: the two-tap FIR with coefficients 1 and -1, whose
 // antisymmetric impulse response gives it linear phase and a constant group delay of half a
 // frame (Oppenheim and Schafer, Discrete-Time Signal Processing, 3rd ed., sec. 5.7.3).
+
 #ifndef CATENAE_EXAMPLES_DIFFERENCE_H
 #define CATENAE_EXAMPLES_DIFFERENCE_H
 
@@ -13,7 +15,7 @@
 namespace example {
 
     // ANCHOR: card
-    /// @brief The first difference, y[n] = x[n] - x[n - 1], as a 1:1 stage.
+    /// The first difference, y[n] = x[n] - x[n - 1], as a 1:1 stage.
     ///
     /// | Contract   |                                                                         |
     /// |------------|-------------------------------------------------------------------------|
@@ -49,6 +51,7 @@ namespace example {
         struct state {
             std::array<float, Ch> previous;
         };
+
         static constexpr bool rests_at_zero = true;
         using workspace                     = catenae::no_workspace;
 
@@ -65,20 +68,37 @@ namespace example {
         }
 
         // Latency and the tail: one zero frame and the history is silent.
-        catenae::stage_latency latency() const noexcept { return {0.5f, 0.0f}; }
-        std::size_t            tail_frames() const noexcept { return 1; }
-        std::size_t            practical_tail_frames() const noexcept { return 1; }
-        float                  flush_residue() const noexcept { return 0.0f; }
+        catenae::stage_latency latency() const noexcept {
+            return {0.5f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 1;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 1;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
     };
+
     // ANCHOR_END: stage
 
 } // namespace example
 
+
 // ANCHOR: opt_in
 namespace catenae {
+
     template <std::size_t Ch>
     struct is_stage<example::difference<Ch>> : std::true_type {};
+
 } // namespace catenae
+
+
 // ANCHOR_END: opt_in
 
 #endif // CATENAE_EXAMPLES_DIFFERENCE_H

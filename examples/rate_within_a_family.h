@@ -2,7 +2,9 @@
 /// @brief Rate changes inside one family of rates, each a type: rational's FIR stages and a chain
 /// for a recording path, and a recursive half-band with its guard band filter for a monitor path
 /// (guide: Changing the rate within a family).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXAMPLES_RATE_WITHIN_A_FAMILY_H
 #define CATENAE_EXAMPLES_RATE_WITHIN_A_FAMILY_H
 

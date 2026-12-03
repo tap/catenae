@@ -1,6 +1,7 @@
 /// @file design.h
 /// @brief Nyquist designs as types, a profile's pins by design divisor, and the divisor rule (CF).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A design that fixes a size is a type (D37, PLAN.md 3.3): `nyquist_design<Band, M>` names the
 // generated table of the Band-th-band (Nyquist) filter with M taps per branch, N = 2 M Band - 1
@@ -33,6 +34,7 @@
 // table, not the design. For float and double C++17 constexpr does it; Q15 and Q31 rows need
 // DspTap's row-sum-preserving quantization, whose std::llround is not constexpr, so they need a
 // constexpr rounding of their own or a generator that emits the rows per stage.
+
 #ifndef CATENAE_FIT_RATIONAL_DESIGN_H
 #define CATENAE_FIT_RATIONAL_DESIGN_H
 
@@ -46,8 +48,10 @@
 namespace catenae_fit::rational {
 
     namespace detail {
+
         template <std::size_t Band, std::size_t M>
         inline constexpr bool k_no_table = false;
+
     } // namespace detail
 
     /// The Band-th-band design with M taps per branch: a generated table, or no such type.
@@ -177,6 +181,7 @@ namespace catenae_fit::rational {
             }
             return r;
         }
+
         /// The lowest rate of the chain.
         static constexpr catenae::ratio lowest() noexcept {
             const auto     r   = rates();
@@ -186,6 +191,7 @@ namespace catenae_fit::rational {
             }
             return low;
         }
+
         /// Stage i's design divisor: its lower rate over the lowest.
         static constexpr catenae::ratio divisor(std::size_t i) noexcept {
             const auto           r     = rates();

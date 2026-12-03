@@ -1,7 +1,8 @@
 /// @file c1_probe.cpp
 /// @brief The link-stage gate's first probe image (D36, PLAN.md section 7.3): every C1 stage in
 /// one float audio path.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. Its probe images are one per float stage family,
@@ -11,6 +12,7 @@
 // image is measured as every probe set is (scripts/ceilings.py: sizes, start-up, each call's
 // stack and code), and on the Arm keys the gate runs on its size image
 // (link_gate.C1ImageHasNoSoftwareDouble).
+
 #include <array>
 #include <type_traits>
 
@@ -35,7 +37,9 @@ namespace catenae_probe {
 
     /// A soft clip at one: x / (1 + |x|), in float.
     struct soft_clip {
-        constexpr float operator()(float x) const noexcept { return x / (1.0f + (x < 0.0f ? -x : x)); }
+        constexpr float operator()(float x) const noexcept {
+            return x / (1.0f + (x < 0.0f ? -x : x));
+        }
     };
 
     // The path: stereo float in and out, each C1 stage once.
@@ -54,7 +58,9 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept;
 
     namespace {
+
         CATENAE_CONSTINIT catenae::memory_of<c1_path_t> s_memory{};
+
     } // namespace
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
@@ -66,6 +72,7 @@ namespace catenae_probe {
     }
 
 } // namespace catenae_probe
+
 
 int main() {
     catenae_probe::block in{};

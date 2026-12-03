@@ -16,7 +16,9 @@
 ///
 /// @req{CAT-LAYOUT-001} deinterleave writes interleaved value f x Ch + c as channel c's value
 /// f, interleave the reverse, so one after the other gives back their input bit for bit.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_INTERLEAVE_H
 #define CATENAE_INTERLEAVE_H
 
@@ -24,7 +26,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief Interleaved frames to Ch planes.
+
+/// Interleaved frames to Ch planes.
 template <typename S, std::size_t Ch>
 class deinterleave : public one_to_one_immediate {
   public:
@@ -35,6 +38,7 @@ class deinterleave : public one_to_one_immediate {
 
     /// Nothing.
     struct state {};
+
     using workspace = no_workspace; ///< nothing
 
     /// Value f x Ch + c to channel c's value f.
@@ -50,7 +54,8 @@ class deinterleave : public one_to_one_immediate {
     }
 };
 
-/// @brief Ch planes to interleaved frames.
+
+/// Ch planes to interleaved frames.
 template <typename S, std::size_t Ch>
 class interleave : public one_to_one_immediate {
   public:
@@ -61,6 +66,7 @@ class interleave : public one_to_one_immediate {
 
     /// Nothing.
     struct state {};
+
     using workspace = no_workspace; ///< nothing
 
     /// Channel c's value f to value f x Ch + c.
@@ -76,10 +82,13 @@ class interleave : public one_to_one_immediate {
     }
 };
 
+
 template <typename S, std::size_t Ch>
 struct is_stage<deinterleave<S, Ch>> : std::true_type {};
+
 template <typename S, std::size_t Ch>
 struct is_stage<interleave<S, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

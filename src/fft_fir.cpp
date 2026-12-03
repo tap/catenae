@@ -1,11 +1,13 @@
 /// @file fft_fir.cpp
 /// @brief The FFT FIR's product of a frame's bins by its filter's (detail/fft_fir_kernel.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Compiled at contraction off, as the whole core is: each of the four products is rounded, then
 // each sum, so the bits are the same on every target. The fixed-point product is integer
 // arithmetic: each bin's exact product in int64, then the whole block shifted once so that every
 // part fits (block floating point, as the inverse after it is).
+
 #include <cstddef>
 #include <cstdint>
 
@@ -26,7 +28,9 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     namespace {
@@ -54,12 +58,14 @@ namespace detail {
     }
 
     namespace {
+
         /// The exact product of one bin, Q0.31 by Q2.29: Q2.60, each part below 2^62.5 (the
         /// forward's parts are within 2^30.5, the spectrum's within 2^31).
         struct wide_bin {
             std::int64_t re;
             std::int64_t im;
         };
+
         inline wide_bin fft_fir_wide(complex<std::int32_t> x, complex<std::int32_t> h) noexcept {
             const auto a = static_cast<std::int64_t>(x.re);
             const auto b = static_cast<std::int64_t>(x.im);
@@ -67,10 +73,12 @@ namespace detail {
             const auto d = static_cast<std::int64_t>(h.im);
             return {a * c - b * d, a * d + b * c};
         }
+
         /// The one's-complement magnitude: |v| for v >= 0, |v| - 1 below, with no overflow.
         inline std::uint64_t magnitude(std::int64_t v) noexcept {
             return v < 0 ? static_cast<std::uint64_t>(-(v + 1)) : static_cast<std::uint64_t>(v);
         }
+
         /// v 2^-s rounded half up.
         inline std::int64_t shr_round(std::int64_t v, int s) noexcept {
             if (s == 0) {
@@ -78,6 +86,7 @@ namespace detail {
             }
             return shift_right(v + shift_left(std::int64_t{1}, s - 1), s);
         }
+
     } // namespace
 
     int fft_fir_product(complex<std::int32_t>* frame, const complex<std::int32_t>* h, std::size_t bins) noexcept {
@@ -100,6 +109,8 @@ namespace detail {
     }
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

@@ -1,7 +1,8 @@
 /// @file catenae_c_definitions.h
 /// @brief The C ABI's definitions (PLAN.md section 7.5): what each kind of manifest row exports,
 /// for the files that define a notebook's section.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // A notebook's file (capi/<notebook>.cpp) describes each entry of its section in namespace
 // catenae_c_types, as a struct named for the entry:
@@ -17,6 +18,7 @@
 //
 // then expands its section with the CATENAE_C_DEFINE_ macros below. Each check is a status, and
 // the library's own checks then hold, so its handler is never reached from C.
+
 #ifndef CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 #define CATENAE_CAPI_CATENAE_C_DEFINITIONS_H
 
@@ -44,10 +46,12 @@ namespace catenae_c_detail {
     struct c_value {
         using type = V;
     };
+
     template <>
     struct c_value<std::byte> {
         using type = std::uint8_t;
     };
+
     template <typename V>
     using c_value_t = typename c_value<V>::type;
 
@@ -87,6 +91,7 @@ namespace catenae_c_detail {
         out = std::launder(static_cast<const T*>(p));
         return CATENAE_C_OK;
     }
+
     template <typename T>
     catenae_c_status configuration(void* p, std::size_t size, T*& out) noexcept {
         const T*               c = nullptr;
@@ -102,6 +107,7 @@ namespace catenae_c_detail {
         out                      = r == CATENAE_C_OK ? static_cast<T*>(p) : nullptr;
         return r;
     }
+
     template <typename T>
     catenae_c_status storage(const void* p, std::size_t size, const T*& out) noexcept {
         const catenae_c_status r = storage_for(p, size, sizeof(T), alignof(T));
@@ -397,6 +403,7 @@ namespace catenae_c_detail {
     }
 
 } // namespace catenae_c_detail
+
 
 /// The functions of one chain row, and the checks that its entry is the row's.
 #define CATENAE_C_DEFINE_CHAIN(name, in_type, in_vpf, out_type, out_vpf, ccap, calign, scap, salign, wcap, walign,     \

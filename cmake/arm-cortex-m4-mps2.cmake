@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # Cross-compilation toolchain for Arm Cortex-M4 (bare metal, newlib + semihosting), executed
 # on QEMU's MPS2 AN386 board model. Carried from DspTap's cmake/arm-cortex-m4-mps2.cmake

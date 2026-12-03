@@ -1,7 +1,9 @@
 /// @file test_bridge_matrix.cpp
 /// @brief The coverage matrix's rows through bridge, pinned with catenae's own types
 /// (CAT-BRIDGE-CHAIN-002), and the chains' design divisors (CAT-BRIDGE-CHAIN-001).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -55,6 +57,7 @@ namespace {
     constexpr m::stage stage_at(std::size_t k) {
         return Tier120 ? m::rows[Row].tier120[k] : m::rows[Row].tier70[k];
     }
+
     template <std::size_t Row, bool Tier120>
     constexpr std::size_t stages_of() {
         return Tier120 ? m::rows[Row].tier120_stages : m::rows[Row].tier70_stages;
@@ -72,11 +75,13 @@ namespace {
     /// A row's chain at a tier, built from its ratios in catenae's types.
     template <std::size_t Row, bool Tier120, typename Profile, typename Index>
     struct row_chain;
+
     template <std::size_t Row, bool Tier120, typename Profile, std::size_t... K>
     struct row_chain<Row, Tier120, Profile, std::index_sequence<K...>> {
         using rates = catenae::detail::bridge_chain_rates<stage_ratio<Row, Tier120, K>...>;
         using type  = catenae::bridge_chain<double, 1, Profile, stage_ratio<Row, Tier120, K>...>;
     };
+
     template <std::size_t Row, bool Tier120, typename Profile>
     using row_chain_at = row_chain<Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>()>>;
 
@@ -84,6 +89,7 @@ namespace {
     /// the chain's output rate, summed (SampleRateTap's macs_per_output_exact).
     template <typename Chain>
     struct cost_of;
+
     template <typename... Ss>
     struct cost_of<catenae::chain<Ss...>> {
         static constexpr fraction macs() {
@@ -132,6 +138,7 @@ namespace {
         return {{measure<Row, false, catenae::super_economy>()..., measure<Row, false, catenae::economy>()...,
                  measure<Row, false, catenae::balanced>()..., measure<Row, true, catenae::transparent>()...}};
     }
+
     constexpr std::array<measured, 4 * row_count> k_measured = measure_all(std::make_index_sequence<row_count>{});
 
     /// Whether a chain's bridge runs where the row says: entering it at 48 kHz times 2^K going down

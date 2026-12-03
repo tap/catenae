@@ -1,7 +1,8 @@
 /// @file fft_vdsp.cpp
 /// @brief The vDSP back end (D28, PLAN.md 7.2): Apple's real FFT in float and double, re-presenting
 /// the own engines' contract (include/catenae/fft.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Compiled where CATENAE_FFT_F32 or CATENAE_FFT_F64 is vdsp, on Apple hosts. Carried from DspTap's
 // include/tap/dsp/fft/backends/accelerate.h (NOTICE.md), whose constants it keeps: vDSP's forward
@@ -19,6 +20,7 @@
 // an on-bin tone 65% from the truth (DspTap, tap/MuTap#31). Each half is placed 32 bytes past a
 // 64-byte boundary within the caller's scratch, which is why it holds 256 bytes beyond the two
 // halves (fft_scratch_size), so a transform is a function of its input wherever the scratch is.
+
 #include <cstddef>
 #include <cstdint>
 
@@ -33,10 +35,13 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     CATENAE_BEGIN_FFT_NAMESPACE
 
     namespace {
+
         /// The longest length, whose setup serves every length to it.
         constexpr vDSP_Length k_vdsp_log2_max = 16u;
         static_assert(fft_engine_traits<float>::k_max == (std::size_t{1} << k_vdsp_log2_max)
@@ -177,6 +182,7 @@ namespace detail {
             return 1;
         }
 #endif
+
     } // namespace
 
 #if CATENAE_FFT_F32 == CATENAE_FFT_VDSP
@@ -200,7 +206,9 @@ namespace detail {
 #endif
 
     CATENAE_END_FFT_NAMESPACE
+
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

@@ -20,16 +20,21 @@
 /// and an arm may change its channel count. The arms read one sample format and layout and
 /// write one; an arm that is not frame-synchronous, or two arms of different ratios, do not
 /// compile.
+///
 /// @req{CAT-PARALLEL-002} `parallel<A, B>` (`align::by_type`) needs each arm's exact latency to
 /// be a whole number of frames, or does not compile. It delays the arm with the smaller latency
 /// by the difference, so `exact_latency` is the larger and each output channel is its arm's
 /// output, the earlier arm's that many frames later, bit for bit.
+///
 /// @req{CAT-PARALLEL-003} `parallel<A, B, align::by_caller>` inserts no delay: each output
 /// channel is its arm's output, bit for bit. It has no exact latency; `latency()` is the larger
 /// nominal, with a deviation that is the larger deviation plus the difference of the nominals.
+///
 /// @req{CAT-PARALLEL-004} A call of n frames writes n L. The tails are the larger of each arm's
 /// own and the input frames the delay on its output holds; the residue is the larger.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PARALLEL_H
 #define CATENAE_PARALLEL_H
 
@@ -39,18 +44,23 @@
 
 CATENAE_BEGIN_NAMESPACE
 
+
 namespace detail {
+
     /// The frames a fixed delay holds, and nothing at all when it holds none: a
     /// std::array of 0 is not plain storage everywhere (MSVC's initialises its element).
     template <typename T, std::size_t N>
     struct delay_line {
         std::array<T, N> values; ///< the last N values, circular
     };
+
     template <typename T>
     struct delay_line<T, 0> {};
+
 } // namespace detail
 
-/// @brief Arm A on the first of a port's channels and arm B on the rest, side by side;
+
+/// Arm A on the first of a port's channels and arm B on the rest, side by side;
 /// with `align::by_type` their latencies aligned by a delay the types size.
 template <typename A, typename B, align Align>
 class parallel {
@@ -95,6 +105,7 @@ class parallel {
   public:
     /// A's input channels, then B's.
     using input_port = port<typename a_in::format, k_a_in + k_b_in, a_in::k_arrangement>;
+
     /// A's output channels, then B's.
     using output_port = port<typename a_out::format, k_a_out + k_b_out, a_out::k_arrangement>;
 
@@ -115,11 +126,14 @@ class parallel {
     static constexpr ratio       max_shortfall{0, 1};                        ///< never behind
     static constexpr ratio       max_lead{0, 1};                             ///< never ahead
     static constexpr std::size_t output_quantum = k_up;                      ///< L frames a frame
+
     /// In place when the two ports are one type and the ratio is 1:1: a block is read before
     /// it is written.
     static constexpr bool is_in_place = std::is_same<input_port, output_port>::value && k_up == 1;
+
     /// Exact when the types align the arms.
     static constexpr bool has_exact_latency = Align == align::by_type;
+
     /// The larger arm's latency, in output frames; 0 when not exact.
     static constexpr ratio exact_latency{
         static_cast<std::uint32_t>(k_latency_a > k_latency_b ? k_latency_a : k_latency_b), 1};
@@ -131,6 +145,7 @@ class parallel {
         detail::delay_line<out_value, k_delay * k_delayed_channels> line;  ///< the delay's last frames
         std::uint32_t                                               write; ///< the frame the next replaces
     };
+
     /// The arms' workspaces, and a block of each arm's input and output.
     struct workspace {
         workspace_of<A>                                 a;     ///< A's own
@@ -143,8 +158,8 @@ class parallel {
 
     /// Arm a on the first channels, b on the rest.
     constexpr parallel(const A& a, const B& b) noexcept
-        : m_a(a)
-        , m_b(b) {}
+    : m_a(a)
+    , m_b(b) {}
 
     /// Arm I's configuration: 0 is A, 1 is B.
     template <std::size_t I>
@@ -157,6 +172,7 @@ class parallel {
             return m_b;
         }
     }
+
     /// Arm I's configuration, to change a parameter between calls.
     template <std::size_t I>
     constexpr auto& arm() noexcept {
@@ -206,11 +222,19 @@ class parallel {
     }
 
     /// n L, from any state.
-    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n * k_up; }
+    static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+        return n * k_up;
+    }
+
     /// The fewest frames that write k.
-    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return (k + k_up - 1) / k_up; }
+    static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+        return (k + k_up - 1) / k_up;
+    }
+
     /// n L.
-    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n * k_up; }
+    static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+        return n * k_up;
+    }
 
     /// by_type: the larger arm's, aligned. by_caller: the later arm's nominal, and a
     /// deviation that reaches the earlier one.
@@ -225,12 +249,17 @@ class parallel {
         const float widest    = a.deviation > b.deviation ? a.deviation : b.deviation;
         return {last_arm, widest + (last_arm - first_arm)};
     }
+
     /// The larger of each arm's tail and what the delay on its output holds.
-    std::size_t tail_frames() const noexcept { return longer(m_a.tail_frames(), m_b.tail_frames()); }
+    std::size_t tail_frames() const noexcept {
+        return longer(m_a.tail_frames(), m_b.tail_frames());
+    }
+
     /// The same, from the practical tails.
     std::size_t practical_tail_frames() const noexcept {
         return longer(m_a.practical_tail_frames(), m_b.practical_tail_frames());
     }
+
     /// The larger of the arms' residues.
     float flush_residue() const noexcept {
         const float a = m_a.flush_residue();
@@ -305,16 +334,20 @@ class parallel {
     detail::held_t<B> m_b;
 };
 
+
 /// `parallel{a, b}` aligns the two by their types.
 template <typename A, typename B>
 parallel(A, B) -> parallel<A, B>;
 
 template <typename A, typename B, align Align>
 struct is_stage<parallel<A, B, Align>> : std::true_type {};
+
+
 /// parallel<> holds a view when either arm does.
 template <typename A, typename B, align Align>
 struct holds_view<parallel<A, B, Align>> : std::integral_constant<bool, holds_view<A>::value || holds_view<B>::value> {
 };
+
 
 CATENAE_END_NAMESPACE
 

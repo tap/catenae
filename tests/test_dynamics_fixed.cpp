@@ -2,7 +2,9 @@
 /// @brief The dynamics in q15, q31 and Q4.27 (C6): their designs' numbers in the cards'
 /// formats, each stage against the double stage frame by frame, and the points where they are
 /// exact: unity passes its input bit for bit, rest is reached exactly, no sample passes the ceiling.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -28,6 +30,7 @@ namespace {
 
     template <typename T>
     class dynamics_fixed_formats : public ::testing::Test {};
+
     using formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(dynamics_fixed_formats, formats, );
 
@@ -91,6 +94,7 @@ namespace {
     auto applied(const St& s, int) -> decltype(static_cast<double>(s.reduced)) {
         return static_cast<double>(s.reduced);
     }
+
     template <typename St>
     auto applied(const St& s, long) -> decltype(static_cast<double>(s.released)) {
         return static_cast<double>(s.released);

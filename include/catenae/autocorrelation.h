@@ -29,11 +29,15 @@
 /// from 0 to `MaxLag` is the sum over its last `Window` frames n of x[n] x[n - k], frames before
 /// reset counting as zero, each hop in frame order and the hops oldest first, in the format's
 /// own type, bit for bit; in a 32-bit format each product rounded half up by floor(log2 Window).
+///
 /// @req{CAT-AUTOCORRELATION-002} `normalized` is r[k] / r[0], and 0 where r[0] is 0; a sine's
 /// normalized r at its period is within 0.01 of 1.
+///
 /// @req{CAT-AUTOCORRELATION-003} A window that is not a whole number of hops, or a `MaxLag` of 0,
 /// does not compile.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_AUTOCORRELATION_H
 #define CATENAE_AUTOCORRELATION_H
 
@@ -52,7 +56,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief Each channel's autocorrelation sums for lags 0 to `MaxLag` over `Window` frames,
+
+/// Each channel's autocorrelation sums for lags 0 to `MaxLag` over `Window` frames,
 /// every `Hop`.
 template <typename S, std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window = Hop>
 class autocorrelation {
@@ -75,6 +80,7 @@ class autocorrelation {
     static constexpr std::size_t window_frames = Window;                           ///< over the last Window
     static constexpr std::size_t max_lag       = MaxLag;                           ///< the longest lag
     static constexpr bool        rests_at_zero = true;                             ///< all zero is at rest
+
     /// The bits each product is shifted right by: s for a 32-bit format, else 0.
     static constexpr int shift = k_shift;
 
@@ -123,9 +129,14 @@ class autocorrelation {
     }
 
     /// The latest result.
-    const result_type& result(const state& st) const noexcept { return st.latest; }
+    const result_type& result(const state& st) const noexcept {
+        return st.latest;
+    }
+
     /// Results since reset, a count that wraps.
-    std::uint32_t results_ready(const state& st) const noexcept { return st.ready; }
+    std::uint32_t results_ready(const state& st) const noexcept {
+        return st.ready;
+    }
 
     /// r[c][k] / r[c][0]; 0 for a silent channel. Off the audio path.
     static reading_type normalized(const result_type& r, std::size_t c, std::size_t k) noexcept {
@@ -154,8 +165,10 @@ class autocorrelation {
     }
 };
 
+
 template <typename S, std::size_t Ch, std::size_t MaxLag, std::size_t Hop, std::size_t Window>
 struct is_analyzer<autocorrelation<S, Ch, MaxLag, Hop, Window>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

@@ -1,7 +1,9 @@
 /// @file test_one_to_one.cpp
 /// @brief What a frame-by-frame stage inherits by name: `one_to_one` and `one_to_one_immediate`
 /// (include/catenae/one_to_one.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +32,9 @@ namespace one_to_one_test {
 
         static constexpr bool is_in_place   = true;
         static constexpr bool rests_at_zero = true;
+
         struct state {};
+
         using workspace = catenae::no_workspace;
 
         std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
@@ -52,14 +56,17 @@ namespace one_to_one_test {
         static constexpr bool           has_exact_latency = true;
         static constexpr catenae::ratio exact_latency{1, 1};
         static constexpr bool           rests_at_zero = true;
+
         struct state {
             float previous;
         };
+
         using workspace = catenae::no_workspace;
 
         constexpr late() noexcept = default;
+
         explicit constexpr late(float scale) noexcept
-            : m_scale(scale) {}
+        : m_scale(scale) {}
 
         std::size_t run(state& st, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
             for (std::size_t i = 0; i < in.size(); ++i) {
@@ -70,10 +77,21 @@ namespace one_to_one_test {
             return in.size();
         }
 
-        catenae::stage_latency latency() const noexcept { return {1.0f, 0.0f}; }
-        std::size_t            tail_frames() const noexcept { return 1; }
-        std::size_t            practical_tail_frames() const noexcept { return 1; }
-        float                  flush_residue() const noexcept { return 0.0f; }
+        catenae::stage_latency latency() const noexcept {
+            return {1.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 1;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 1;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
 
       private:
         float m_scale = 1.0f;
@@ -81,14 +99,20 @@ namespace one_to_one_test {
 
 } // namespace one_to_one_test
 
+
 namespace catenae {
+
     template <std::size_t Ch>
     struct is_stage<one_to_one_test::negate<Ch>> : std::true_type {};
+
     template <>
     struct is_stage<one_to_one_test::late> : std::true_type {};
+
 } // namespace catenae
 
+
 namespace {
+
     using one_to_one_test::late;
     using one_to_one_test::negate;
 

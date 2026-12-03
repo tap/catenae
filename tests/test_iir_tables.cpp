@@ -1,12 +1,14 @@
 /// @file test_iir_tables.cpp
 /// @brief The generated recursive designs against DspTap's pins (CAT-IIR-TABLES-001).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // DspTap pins its constexpr designs as FNV-1a-64 fingerprints over their values' bit patterns, a
 // byte at a time (DspTap's tests/test_iir_constexpr.cpp and tests/support/iir_constexpr_pins.h at
 // 4b30a02); the pins below are its rows for the designs catenae tabulates, carried as data. The
 // generator computes these designs on the host where DspTap evaluates them at compile time, so a
 // match says the two give the same bits.
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -21,7 +23,8 @@ namespace {
     /// FNV-1a-64, a byte at a time from the least significant: DspTap's fold for these pins.
     struct fnv {
         std::uint64_t h = 0xcbf29ce484222325ULL;
-        void          add(double v) {
+
+        void add(double v) {
             std::uint64_t bits = 0;
             std::memcpy(&bits, &v, sizeof bits);
             for (unsigned b = 0; b < 8U; ++b) {

@@ -1,7 +1,9 @@
 /// @file bursts_and_buffering.cpp
 /// @brief A stage that works in blocks, bare and inside steady<>, call by call (guide: Bursts
 /// and buffering). Its trace is what scripts/figure_steady.py draws guide/src/figures/steady.svg from.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -42,6 +44,7 @@ namespace {
     void audio_callback(const std::array<float, 64>& in, std::array<float, 64>& out) noexcept {
         smooth.process(s_smooth, in, out);
     }
+
     // ANCHOR_END: callback
 
     CATENAE_CONSTINIT catenae::memory_of<region_t> s_region{};
@@ -60,6 +63,7 @@ namespace {
     // ANCHOR_END: pull
 
 } // namespace
+
 
 int main() {
     region.reset(s_region.state);

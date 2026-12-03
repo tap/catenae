@@ -1,6 +1,8 @@
 /// @file test_map.cpp
 /// @brief map's contract (include/catenae/map.h).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstdint>
 #include <cstring>
@@ -13,11 +15,17 @@
 namespace {
 
     struct times {
-        float           factor;
-        constexpr float operator()(float x) const noexcept { return x * factor; }
+        float factor;
+
+        constexpr float operator()(float x) const noexcept {
+            return x * factor;
+        }
     };
+
     struct negate_q31 {
-        constexpr std::int32_t operator()(std::int32_t x) const noexcept { return x == INT32_MIN ? INT32_MAX : -x; }
+        constexpr std::int32_t operator()(std::int32_t x) const noexcept {
+            return x == INT32_MIN ? INT32_MAX : -x;
+        }
     };
 
     // Verifies CAT-MAP-001.

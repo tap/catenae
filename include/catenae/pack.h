@@ -24,9 +24,12 @@
 /// `wire.h` gives its value (CAT-WIRE-001 to 004), frame for frame, and passes the generic
 /// tests a stage does; `unpack` after `pack` gives back every 16- and 32-bit value, and every
 /// q31 value with zero below its top 24 bits.
+///
 /// @req{CAT-PACK-002} A wire port is a `pack`'s output and nothing else's: a chain whose last
 /// stage writes one fills the bytes the caller passes, checked to hold its output frames.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_PACK_H
 #define CATENAE_PACK_H
 
@@ -35,7 +38,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief `Ch` channels of native samples, written in wire format `Format`.
+
+/// `Ch` channels of native samples, written in wire format `Format`.
 template <typename Format, std::size_t Ch>
 class pack : public one_to_one_immediate {
     static_assert(wire::is_format<Format>::value, "catenae: pack writes a wire format (catenae/wire.h)");
@@ -49,6 +53,7 @@ class pack : public one_to_one_immediate {
 
     /// Nothing.
     struct state {};
+
     using workspace = no_workspace; ///< nothing
 
     /// Every sample of every frame.
@@ -59,8 +64,10 @@ class pack : public one_to_one_immediate {
     }
 };
 
+
 template <typename Format, std::size_t Ch>
 struct is_stage<pack<Format, Ch>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

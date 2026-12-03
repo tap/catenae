@@ -1,4 +1,4 @@
-# Copyright 2026 Timothy Place and the catenae contributors
+# Copyright 2026 Timothy Place
 #
 # The FFT FIR's example tables are generated (tools/tablegen/fft_fir_tables.cpp) and committed.
 # This runs the generator and fails when the committed file is not what it writes now, so the

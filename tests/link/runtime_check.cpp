@@ -1,7 +1,10 @@
 /// @file runtime_check.cpp
 /// @brief A link-test probe that holds a check of a run-time value (tests/link/CMakeLists.txt).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+//
 // Verifies CAT-CHECK-004.
+
 #include "catenae/check.h"
 
 int main(int argc, char**) {

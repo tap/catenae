@@ -1,7 +1,8 @@
 /// @file async_bank_design.cpp
 /// @brief The asynchronous converter's bank designer: a Kaiser-windowed sinc prototype, plain or
 /// image-compensated, in double (PLAN.md 7.1: design-time arithmetic, compiled once).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
 //
 // Carried from DspTap's kaiser.h at 4b30a02 (NOTICE.md): kaiser_beta, sinc, design_prototype,
 // solve_dense and design_prototype_compensated, their arithmetic in the same order so that a
@@ -9,6 +10,7 @@
 // caller's workspace; std::numbers::pi is the literal it names; the band edges arrive checked, as
 // fractions of the rate. The window is Kaiser's ("Nonrecursive digital filter design using the
 // I0-sinh window function", 1974).
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -20,6 +22,7 @@
 #include "catenae/span.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -341,5 +344,6 @@ namespace detail {
     }
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE

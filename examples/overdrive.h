@@ -1,7 +1,9 @@
 /// @file overdrive.h
 /// @brief PLAN.md 9.4's chain as a constant: a tanh soft clip at four times the rate, between
 /// half-bands, its latency made whole (guide: Rate and latency).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_EXAMPLES_OVERDRIVE_H
 #define CATENAE_EXAMPLES_OVERDRIVE_H
 
@@ -18,7 +20,10 @@ namespace example {
     /// The nonlinearity: tanh of the sample, driven.
     struct soft_clip {
         float drive;
-        float operator()(float x) const noexcept { return std::tanh(drive * x); }
+
+        float operator()(float x) const noexcept {
+            return std::tanh(drive * x);
+        }
     };
 
     // The configuration: a constant. The soft clip runs at four times the rate, between

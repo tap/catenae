@@ -5,7 +5,9 @@
 /// Marsaglia's xorshift with the triple 13, 17, 5 ("Xorshift RNGs", J. Stat. Softw. 8(14),
 /// 2003): every non-zero 32-bit word once in 2^32 - 1 steps. It is the source `dither` uses;
 /// its limits are on that card.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DETAIL_XORSHIFT_H
 #define CATENAE_DETAIL_XORSHIFT_H
 
@@ -15,6 +17,7 @@
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -47,6 +50,7 @@ namespace detail {
     inline constexpr double k_xorshift_unit = 1.0 / 16777216.0;
 
 } // namespace detail
+
 
 CATENAE_END_NAMESPACE
 

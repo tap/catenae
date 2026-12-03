@@ -17,10 +17,13 @@
 ///
 /// @req{CAT-DELAY-001} Output frame n is input frame n - Frames, bit for bit in every format,
 /// and silence (all zero) for n < Frames after reset; in place it writes the same.
+///
 /// @req{CAT-DELAY-002} `exact_latency` is Frames/1, `latency()` is {Frames, 0}, and after
 /// Frames zero frames the output is silence: `tail_frames()` and `practical_tail_frames()`
 /// are Frames, `flush_residue()` 0.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_DELAY_H
 #define CATENAE_DELAY_H
 
@@ -28,7 +31,8 @@
 
 CATENAE_BEGIN_NAMESPACE
 
-/// @brief A `port<S, Ch>` delayed by exactly `Frames` frames.
+
+/// A `port<S, Ch>` delayed by exactly `Frames` frames.
 template <typename S, std::size_t Ch, std::size_t Frames>
 class delay : public one_to_one {
     static_assert(Frames >= 1 && Frames <= 0xFFFFFFFFu, "catenae: a delay is from 1 to 2^32 - 1 frames");
@@ -43,6 +47,7 @@ class delay : public one_to_one {
   public:
     static constexpr bool is_in_place       = true;
     static constexpr bool has_exact_latency = true;
+
     /// Exactly Frames frames.
     static constexpr ratio exact_latency{static_cast<std::uint32_t>(Frames), 1};
     static constexpr bool  rests_at_zero = true; ///< an empty line is silence
@@ -52,6 +57,7 @@ class delay : public one_to_one {
         std::array<value_type, Frames * Ch> line;  ///< the last Frames frames, circular
         std::uint32_t                       write; ///< the frame the next input replaces
     };
+
     using workspace = no_workspace; ///< nothing
 
     /// Each frame out is the one Frames before it in.
@@ -71,17 +77,30 @@ class delay : public one_to_one {
     }
 
     /// Frames, exactly.
-    stage_latency latency() const noexcept { return {static_cast<float>(Frames), 0.0f}; }
+    stage_latency latency() const noexcept {
+        return {static_cast<float>(Frames), 0.0f};
+    }
+
     /// Frames: the line empties.
-    std::size_t tail_frames() const noexcept { return Frames; }
+    std::size_t tail_frames() const noexcept {
+        return Frames;
+    }
+
     /// Frames.
-    std::size_t practical_tail_frames() const noexcept { return Frames; }
+    std::size_t practical_tail_frames() const noexcept {
+        return Frames;
+    }
+
     /// None: a copy leaves nothing behind.
-    float flush_residue() const noexcept { return 0.0f; }
+    float flush_residue() const noexcept {
+        return 0.0f;
+    }
 };
+
 
 template <typename S, std::size_t Ch, std::size_t Frames>
 struct is_stage<delay<S, Ch, Frames>> : std::true_type {};
+
 
 CATENAE_END_NAMESPACE
 

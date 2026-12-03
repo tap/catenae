@@ -1,7 +1,9 @@
 /// @file test_capi.cpp
 /// @brief The fit milestone's first C ABI manifest (PLAN.md section 7.5): what its entries
 /// export, what they check, and that a C caller gets what the chain gives.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cstddef>
 #include <cstdint>

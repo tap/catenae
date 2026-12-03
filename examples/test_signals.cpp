@@ -2,7 +2,9 @@
 /// @brief Generators in a chain: pink noise at a set level and crest factor at the head of one,
 /// a pilot tone added under a programme, a click that reads a latency, and a tone onto a
 /// 16-bit path (guide: Test signals).
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -38,6 +40,7 @@ namespace {
     void noise_callback(std::array<float, 64 * 2>& out) noexcept {
         s_source.process(s_source_memory, out, out);
     }
+
     // ANCHOR_END: source
 
     // ANCHOR: pilot
@@ -69,6 +72,7 @@ namespace {
         static constexpr std::array<float, 64> clock{};
         to_sixteen.process(s_sixteen_memory, clock, out);
     }
+
     // ANCHOR_END: sixteen
 
     /// The RMS and the largest magnitude of the left channel over `blocks` callbacks.
@@ -88,6 +92,7 @@ namespace {
     }
 
 } // namespace
+
 
 int main() {
     bool ok = true;

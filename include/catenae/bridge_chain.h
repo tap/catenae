@@ -26,13 +26,17 @@
 /// rate over the lower of the chain's ends, rounded down to 2^a 3^b at or above 1 and 147/160
 /// below; a chain without exactly one bridge, or whose divisor the profiles do not pin, does not
 /// compile, with the reason.
+///
 /// @req{CAT-BRIDGE-CHAIN-002} Every row of the coverage matrix through bridge is a chain of this
 /// form at each tier, and its ratio, divisors, MACs per output and latency at every profile are
 /// SampleRateTap's.
+///
 /// @req{CAT-BRIDGE-CHAIN-003} At every profile the rows' chains are SampleRateTap's: double, Q15 and
 /// Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
 /// its measured floor of double.
-// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Copyright 2026 Timothy Place
+
 #ifndef CATENAE_BRIDGE_CHAIN_H
 #define CATENAE_BRIDGE_CHAIN_H
 
@@ -52,6 +56,7 @@
 #include "catenae/sample_format.h"
 
 CATENAE_BEGIN_NAMESPACE
+
 
 namespace detail {
 
@@ -134,6 +139,7 @@ namespace detail {
         static constexpr std::size_t k_taps_per_branch = rational_bridge_rate_m(profile_pins<Profile>::value, Band);
         static_assert(k_taps_per_branch != 0, "catenae: the profile pins no design at this band at 147/160: the "
                                               "bands are 2, 3, 4, 6 and 8");
+
         /// The design.
         using type =
             typename pinned_design<k_taps_per_branch != 0, Band, k_taps_per_branch, Profile::attenuation_db>::type;
@@ -146,14 +152,17 @@ namespace detail {
                       "by a fraction other than 147/160, which no profile pins");
         using type = void; ///< no stage: the assertion says why
     };
+
     template <typename S, std::size_t Ch, typename Profile, typename R, std::uint64_t Num>
     struct bridge_chain_stage<bridge_chain_kind::bridge, S, Ch, Profile, R, Num> {
         using type = bridge<S, Ch, R, Profile>; ///< the bridge
     };
+
     template <typename S, std::size_t Ch, typename Profile, typename R, std::uint64_t Num>
     struct bridge_chain_stage<bridge_chain_kind::rational, S, Ch, Profile, R, Num> {
         using type = rational<S, Ch, R, Profile, static_cast<std::uint32_t>(Num)>; ///< at Num
     };
+
     template <typename S, std::size_t Ch, typename Profile, typename R, std::uint64_t Num>
     struct bridge_chain_stage<bridge_chain_kind::bridge_rate, S, Ch, Profile, R, Num> {
         /// At 147/160: the profile's design of the ratio's band there.
@@ -163,12 +172,14 @@ namespace detail {
 
     template <typename S, std::size_t Ch, typename Profile, typename Index, typename... Rs>
     struct bridge_chain_of;
+
     template <typename S, std::size_t Ch, typename Profile, std::size_t... I, typename... Rs>
     struct bridge_chain_of<S, Ch, Profile, std::index_sequence<I...>, Rs...> {
         using rates = bridge_chain_rates<Rs...>;
         static_assert(rates::k_bridges == 1, "catenae: a chain through bridge has exactly one bridge stage, "
                                              "ratio_t<160, 147> or ratio_t<147, 160>");
         static_assert(is_profile_v<Profile>, "catenae: a profile is super_economy, economy, balanced or transparent");
+
         /// The chain: each stage at the profile, the rational ones at their design divisors.
         using type =
             chain<typename bridge_chain_stage<rates::kind(I), S, Ch, Profile, Rs, rates::divisors()[I].num>::type...>;
@@ -176,11 +187,13 @@ namespace detail {
 
 } // namespace detail
 
-/// @brief A chain across the families at the ratios `Ratios`, in order, one of them bridge's,
+
+/// A chain across the families at the ratios `Ratios`, in order, one of them bridge's,
 /// over `port<S, Ch>` at `Profile`, each rational stage at its own design divisor: a `chain<>`.
 template <typename S, std::size_t Ch, typename Profile, typename... Ratios>
 using bridge_chain =
     typename detail::bridge_chain_of<S, Ch, Profile, std::make_index_sequence<sizeof...(Ratios)>, Ratios...>::type;
+
 
 CATENAE_END_NAMESPACE
 

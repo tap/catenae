@@ -1,4 +1,4 @@
-// Copyright 2026 Timothy Place and the catenae contributors
+// Copyright 2026 Timothy Place
 // Two real threads through a mailbox. Every value taken must be whole (never half of one post
 // and half of another) and never older than the one before. Throwaway.
 //   g++ -std=c++17 -O2 -pthread -fsanitize=thread mailbox_stress.cpp -o stress && ./stress

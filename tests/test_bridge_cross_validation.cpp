@@ -122,8 +122,10 @@ namespace {
         }
         const auto seen = static_cast<std::size_t>(
             std::count_if(worst_by_phase.begin(), worst_by_phase.end(), [](double w) { return w >= 0.0; }));
-        std::printf("[ measured ] cross-validation %s, async L = %zu: worst |diff| %.3e (%.1f dB), %zu of %zu phases\n",
-                    up ? "up" : "down", Phases, worst, 20.0 * std::log10(worst + 1e-18), seen, l);
+        // Counts as unsigned: newlib-nano's printf, on the bare-metal legs, has no %zu.
+        std::printf("[ measured ] cross-validation %s, async L = %u: worst |diff| %.3e (%.1f dB), %u of %u phases\n",
+                    up ? "up" : "down", static_cast<unsigned>(Phases), worst, 20.0 * std::log10(worst + 1e-18),
+                    static_cast<unsigned>(seen), static_cast<unsigned>(l));
         return {worst, seen};
     }
 

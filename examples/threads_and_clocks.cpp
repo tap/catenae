@@ -40,8 +40,7 @@ namespace {
 
     // Audio thread, at the top of its callback: collect, apply, process.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(
-            s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<gain_t>().set_design(posted); }));
+        s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<gain_t>().set_design(posted); });
         s_strip.process(s_strip_memory, in, out);
     }
 
@@ -102,8 +101,7 @@ int main() {
                 block[2 * i]     = static_cast<float>(next + i);
                 block[2 * i + 1] = -block[2 * i];
             }
-            static_cast<void>(catenae::feeding(ring, s_ring, input, s_into_ring, s_into_ring_work,
-                                                              catenae::span<const float>(block)));
+            static_cast<void>(catenae::feeding(ring, s_ring, input, s_into_ring, s_into_ring_work, block));
             std::this_thread::yield();
         }
         fed.store(true);

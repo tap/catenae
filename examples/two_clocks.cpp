@@ -17,7 +17,6 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/handoff.h"
-#include "catenae/span.h"
 
 namespace {
 
@@ -83,11 +82,11 @@ namespace {
         while (t_out < seconds) {
             if (t_in <= t_out) {
                 next_block(frame, stream_rate);
-                static_cast<void>(j.push(st, catenae::span<const float>(s_in)));
+                static_cast<void>(j.push(st, s_in));
                 t_in += static_cast<double>(push_frames) / stream_rate;
                 continue;
             }
-            static_cast<void>(j.pull(st, catenae::span<float>(s_out)));
+            static_cast<void>(j.pull(st, s_out));
             t_out += static_cast<double>(pull_frames) / device_rate;
             report(j, st, t_out, o);
         }

@@ -12,7 +12,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
@@ -102,8 +101,8 @@ namespace {
                     xd[k] = static_cast<double>(x[k]);
                 }
             }
-            static_cast<void>(stage.process(s_stage, x, y));
-            static_cast<void>(exact.process(s_exact, xd, yd));
+            stage.process(s_stage, x, y);
+            exact.process(s_exact, xd, yd);
             for (std::size_t k = 0; at >= frames / 4 && k < 64; ++k) {
                 double out = 0.0;
                 if constexpr (fixed) {

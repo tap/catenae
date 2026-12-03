@@ -8,7 +8,6 @@
 #define CATENAE_EXAMPLES_OVERDRIVE_H
 
 #include <cmath>
-#include <type_traits>
 
 #include "catenae/map.h"
 #include "catenae/oversample.h"
@@ -28,13 +27,13 @@ namespace example {
 
     // The configuration: a constant. The soft clip runs at four times the rate, between
     // half-bands, and oversample adds the delay that makes its latency whole.
-    inline constexpr auto overdrive =
-        catenae::oversample<4, catenae::map<float, 2, soft_clip>>{catenae::map<float, 2, soft_clip>{soft_clip{4.0f}}};
-    using overdrive_t = decltype(overdrive);
+    using clip_t                    = catenae::map<float, 2, soft_clip>; // the clip, on each sample of a stereo frame
+    inline constexpr auto overdrive = catenae::oversample<4, clip_t>{clip_t{soft_clip{4.0f}}};
+    using overdrive_t               = decltype(overdrive);
 
-    static_assert(overdrive_t::rate_ratio == (catenae::ratio{1, 1}));
+    static_assert(overdrive_t::rate_ratio == catenae::ratio{1, 1});
     static_assert(overdrive_t::is_frame_synchronous); // up before down: n frames come back as n
-    static_assert(overdrive_t::exact_latency == (catenae::ratio{24, 1}));
+    static_assert(overdrive_t::exact_latency == catenae::ratio{24, 1});
     // ANCHOR_END: overdrive
 
 } // namespace example

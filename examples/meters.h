@@ -13,10 +13,10 @@
 #ifndef CATENAE_EXAMPLES_METERS_H
 #define CATENAE_EXAMPLES_METERS_H
 
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/cross_correlation.h"
+#include "catenae/named.h"
 #include "catenae/peak_meter.h"
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"
@@ -40,12 +40,20 @@ namespace example {
     using ppm_t         = catenae::ppm_meter<float, 2, 480>;
     using correlation_t = catenae::cross_correlation<float, 2, 0, 1, 16, 480, 4800>; // left with right, +-16 frames
 
+    /// What the chain finds each meter by.
+    struct peak;
+    struct rms;
+    struct ppm;
+    struct correlation;
+
     /// Each meter a tap: the audio passes through the four unchanged.
-    inline constexpr auto bus_meters = catenae::tap{peak_t{}} | catenae::tap{rms_t{}} | catenae::tap{ppm_t{ebu_ppm_48k}}
-                                       | catenae::tap{correlation_t{}};
+    inline constexpr auto bus_meters = catenae::name<peak>(catenae::tap{peak_t{}})
+                                       | catenae::name<rms>(catenae::tap{rms_t{}})
+                                       | catenae::name<ppm>(catenae::tap{ppm_t{ebu_ppm_48k}})
+                                       | catenae::name<correlation>(catenae::tap{correlation_t{}});
     using bus_meters_t = decltype(bus_meters);
 
-    static_assert(bus_meters_t::is_frame_synchronous && bus_meters_t::exact_latency == (catenae::ratio{0, 1}));
+    static_assert(bus_meters_t::is_frame_synchronous && bus_meters_t::exact_latency == catenae::ratio{0, 1});
     // One hop for all four, so a new result on one is a new result on each.
     static_assert(peak_t::hop_frames == rms_t::hop_frames && ppm_t::hop_frames == rms_t::hop_frames
                   && correlation_t::hop_frames == rms_t::hop_frames);

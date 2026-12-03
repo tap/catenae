@@ -1,6 +1,6 @@
 /// @file fir_tables.h
 /// @brief Designs that are tables in ROM: the 63-tap low-pass at 0.1 of the sample rate, 60 dB
-/// down, in float and in Q15, as `fir_design<S, 63>::make(fir_lowpass{0.1, 60.0})` gives them.
+/// down, in float and in Q15, as `fir_design<S, 63>::make()` gives them for that `fir_lowpass`.
 //
 // Copyright 2026 Timothy Place
 //

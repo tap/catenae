@@ -15,7 +15,6 @@
 
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
-#include "catenae/stage_traits.h"
 
 namespace {
 
@@ -74,10 +73,9 @@ int main() {
     std::array<std::size_t, 4> written{};
     std::size_t                bare = 0;
     for (std::size_t call = 0; call < k_calls; ++call) {
-        const std::size_t w =
-            example::long_blocks.run(s_blocks, s_blocks_work, catenae::span<const float>(s_in[call]),
-                                     catenae::span<float>(s_bare.data() + bare * 2, s_bare.size() - bare * 2));
-        written[call % 4] = call < 4 ? w : written[call % 4];
+        const std::size_t w = example::long_blocks.run(s_blocks, s_blocks_work, s_in[call],
+                                                       catenae::span<float>(s_bare).subspan(bare * 2));
+        written[call % 4]   = call < 4 ? w : written[call % 4];
         bare += w;
     }
     std::printf("blocks of 256 in calls of 64: %zu, %zu, %zu and %zu frames\n", written[0], written[1], written[2],
@@ -91,11 +89,9 @@ int main() {
         audio_callback(s_in[call], s_steady[call]);
         example::long_direct.process(s_direct, s_in[call], s_straight[call]);
     }
-    using bare_traits   = catenae::stage_traits<blocks_t>;
-    using steady_traits = catenae::stage_traits<long_filter_t>;
     std::printf("in steady<>: 64 a call; latency %u frames bare, %u in steady<>\n",
-                static_cast<unsigned>(bare_traits::exact_latency.up),
-                static_cast<unsigned>(steady_traits::exact_latency.up));
+                static_cast<unsigned>(blocks_t::exact_latency.up),
+                static_cast<unsigned>(long_filter_t::exact_latency.up));
 
     // The two forms are one filter: the block stage's output beside the direct form's, frame for
     // frame, and steady<>'s the same 255 frames later, bit for bit.

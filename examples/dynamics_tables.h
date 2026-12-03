@@ -15,7 +15,6 @@
 #ifndef CATENAE_EXAMPLES_DYNAMICS_TABLES_H
 #define CATENAE_EXAMPLES_DYNAMICS_TABLES_H
 
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/compressor.h"
@@ -50,8 +49,8 @@ namespace example {
                                            | catenae::limiter<float, 2, 48>{ceiling_design};
     using dynamics_strip_t = decltype(dynamics_strip);
 
-    static_assert(dynamics_strip_t::rate_ratio == (catenae::ratio{1, 1}));
-    static_assert(dynamics_strip_t::exact_latency == (catenae::ratio{48, 1})); // the look-ahead, exactly
+    static_assert(dynamics_strip_t::rate_ratio == catenae::ratio{1, 1});
+    static_assert(dynamics_strip_t::exact_latency == catenae::ratio{48, 1}); // the look-ahead, exactly
     // ANCHOR_END: strip
 
     // ANCHOR: q31

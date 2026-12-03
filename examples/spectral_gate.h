@@ -8,24 +8,13 @@
 // The gate is the noise gate applied bin by bin, as in the denoising of Zolzer (ed.), DAFX:
 // Digital Audio Effects, 2nd ed., Wiley, 2011, chapter 7 (time-frequency processing): a bin
 // whose power reaches a threshold passes, one below it is attenuated to a floor. Its gain moves
-// between the two at a fixed rate per frame, the attack and release of a gate's ballistics, so
-// that a bin near the threshold does not switch on and off from frame to frame.
+// between the two at a fixed rate per frame of the spectrum, the attack and release of a gate's
+// ballistics, so that a bin near the threshold does not switch on and off from frame to frame.
 
 #ifndef CATENAE_EXAMPLES_SPECTRAL_GATE_H
 #define CATENAE_EXAMPLES_SPECTRAL_GATE_H
 
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
-#include "catenae/chain.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/sample_format.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 #include "catenae/steady.h"
 #include "catenae/stft.h"
 #include "catenae/window.h"
@@ -61,7 +50,7 @@ namespace example {
             rest += 20;
             --decades;
         }
-        double a = twentieths[static_cast<std::size_t>(rest)];
+        double a = twentieths[catenae::narrow<std::size_t>(rest)];
         for (; decades > 0; --decades) {
             a *= 10.0;
         }
@@ -80,16 +69,46 @@ namespace example {
         float release_step; ///< per frame it is closed, its openness falls by this: 1 / release frames
     };
 
-    /// The gate for a periodic Hann STFT of `n` samples: a bin opens at `threshold_db` below a
-    /// full-scale sine's at its centre (n/4, the forward unscaled and the window's sum n/2), a
-    /// closed one passes `floor_db`, and a bin opens over `attack` frames and closes over
-    /// `release`, at least one each.
-    constexpr gate_design hann_gate(std::size_t n, int threshold_db, int floor_db, std::uint32_t attack,
-                                    std::uint32_t release) noexcept {
-        const double threshold = static_cast<double>(n) / 4.0 * amplitude_of_db(threshold_db);
-        return {static_cast<float>(threshold * threshold), static_cast<float>(amplitude_of_db(floor_db)),
-                1.0f / static_cast<float>(attack < 1u ? 1u : attack),
-                1.0f / static_cast<float>(release < 1u ? 1u : release)};
+    /// What a caller asks of the gate, in a caller's units, each member with a setter that
+    /// names it: `gate_spec{}.with_threshold_db(-40).with_release_frames(8)`.
+    struct gate_spec {
+        int           threshold_db   = -40; ///< a bin opens this far below a full-scale sine's
+        int           floor_db       = -20; ///< what a closed bin passes
+        std::uint32_t attack_frames  = 1;   ///< the frames a bin takes to open, at least 1
+        std::uint32_t release_frames = 1;   ///< the frames it takes to close, at least 1
+
+        constexpr gate_spec with_threshold_db(int v) const noexcept {
+            gate_spec s    = *this;
+            s.threshold_db = v;
+            return s;
+        }
+
+        constexpr gate_spec with_floor_db(int v) const noexcept {
+            gate_spec s = *this;
+            s.floor_db  = v;
+            return s;
+        }
+
+        constexpr gate_spec with_attack_frames(std::uint32_t v) const noexcept {
+            gate_spec s     = *this;
+            s.attack_frames = v;
+            return s;
+        }
+
+        constexpr gate_spec with_release_frames(std::uint32_t v) const noexcept {
+            gate_spec s      = *this;
+            s.release_frames = v;
+            return s;
+        }
+    };
+
+    /// The designer, for a periodic Hann STFT of length `n`: a full-scale sine's bin is n/4 at
+    /// its centre (the forward unscaled, the window's sum n/2), and the threshold is below that.
+    constexpr gate_design hann_gate(std::size_t n, const gate_spec& spec) noexcept {
+        const double threshold = static_cast<double>(n) / 4.0 * amplitude_of_db(spec.threshold_db);
+        return {static_cast<float>(threshold * threshold), static_cast<float>(amplitude_of_db(spec.floor_db)),
+                1.0f / static_cast<float>(spec.attack_frames < 1u ? 1u : spec.attack_frames),
+                1.0f / static_cast<float>(spec.release_frames < 1u ? 1u : spec.release_frames)};
     }
 
     // ANCHOR_END: design
@@ -102,7 +121,7 @@ namespace example {
     /// |------------|-------------------------------------------------------------------------|
     /// | Ports      | `spectrum<float, Ch, Bins>` in and out                                  |
     /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)     |
-    /// | Configured | by a `gate_design`: the threshold power, the floor, the two steps       |
+    /// | Configured | by a `gate_design`, made by `hann_gate`; `set_design()` between calls   |
     /// | State      | each bin's openness o, 0 to 1; at rest all zero, every bin closed       |
     /// | Workspace  | none                                                                    |
     /// | Gain       | per frame, o rises by the attack step if |X|^2 reaches the threshold and |
@@ -124,6 +143,8 @@ namespace example {
         // the rest of how it arrives: frame by frame, with no latency and no tail.
         using input_port  = catenae::spectrum<float, Ch, Bins>;
         using output_port = catenae::spectrum<float, Ch, Bins>;
+        using bin         = catenae::complex<float>; // what the ports' spans hold
+        using design_type = gate_design;
 
         // One buffer may be both its input and its output.
         static constexpr bool is_in_place = true;
@@ -143,18 +164,23 @@ namespace example {
             return m_design;
         }
 
-        std::size_t run(state& st, workspace&, catenae::span<const catenae::complex<float>> in,
-                        catenae::span<catenae::complex<float>> out) const noexcept {
-            const std::size_t frames = in.size() / (Ch * Bins);
-            const float       range  = 1.0f - m_design.floor;
+        // Between calls: the openness is kept, so a new threshold or floor does not click.
+        void set_design(const gate_design& design) noexcept {
+            m_design = design;
+        }
+
+        std::size_t run(state& st, workspace&, catenae::span<const bin> in, catenae::span<bin> out) const noexcept {
+            constexpr std::size_t width  = input_port::values_per_frame; // Ch * Bins
+            const std::size_t     frames = in.size() / width;
+            const float           range  = 1.0f - m_design.floor;
             for (std::size_t frame = 0; frame < frames; ++frame) {
-                for (std::size_t b = 0; b < Ch * Bins; ++b) {
-                    const catenae::complex<float> x = in[frame * Ch * Bins + b]; // read first: out may be in
-                    float&                        o = st.openness[b];
+                for (std::size_t b = 0; b < width; ++b) {
+                    const bin x = in[frame * width + b]; // read first: out may be in
+                    float&    o = st.openness[b];
                     o = x.re * x.re + x.im * x.im >= m_design.open_power ? std::min(1.0f, o + m_design.attack_step)
                                                                          : std::max(0.0f, o - m_design.release_step);
-                    const float gain           = m_design.floor + range * o;
-                    out[frame * Ch * Bins + b] = {x.re * gain, x.im * gain};
+                    const float gain       = m_design.floor + range * o;
+                    out[frame * width + b] = {x.re * gain, x.im * gain};
                 }
             }
             return frames;
@@ -181,10 +207,12 @@ namespace example {
 
     // ANCHOR: region
     /// A bin opens 40 dB below a full-scale sine's and is 20 dB down closed; it opens over 2
-    /// frames and closes over 8.
-    inline constexpr gate_design gate_512 = hann_gate(512, -40, -20, 2, 8);
+    /// frames of the spectrum and closes over 8.
+    inline constexpr gate_design gate_512 = hann_gate(
+        512, gate_spec{}.with_threshold_db(-40).with_floor_db(-20).with_attack_frames(2).with_release_frames(8));
 
-    /// Mono. 512-sample Hann frames every 128 samples: 257 bins of complex<float> per frame.
+    /// Mono. Segments of 512 frames under the Hann window, one every 128: 257 bins of
+    /// complex<float> per frame of the spectrum.
     inline constexpr auto gate = catenae::stft<float, 512, 128, 1>{catenae::window::hann}
                                  | spectral_gate<257, 1>{gate_512}
                                  | catenae::istft<float, 512, 128, 1>{catenae::window::hann};
@@ -193,16 +221,16 @@ namespace example {
     //   stft:          port<float, 1>           ->  spectrum<float, 1, 257>
     //   spectral_gate: spectrum<float, 1, 257>  ->  spectrum<float, 1, 257>
     //   istft:         spectrum<float, 1, 257>  ->  port<float, 1>
-    static_assert(gate_t::rate_ratio == (catenae::ratio{1, 1})); // 1/128 then 128/1
-    static_assert(gate_t::input_group == 128);                   // exact in whole hops
-    static_assert(!gate_t::is_frame_synchronous);                // 64 frames in give 0 or 128 out
-    static_assert(gate_t::exact_latency == (catenae::ratio{384, 1}));
+    static_assert(gate_t::rate_ratio == catenae::ratio{1, 1}); // 1/128 then 128/1
+    static_assert(gate_t::input_group == 128);                 // exact in whole hops
+    static_assert(!gate_t::is_frame_synchronous);              // 64 frames in give 0 or 128 out
+    static_assert(gate_t::exact_latency == catenae::ratio{384, 1});
 
     /// For an audio callback, which must return n frames for n: the same region inside steady.
     inline constexpr auto denoise = catenae::chain(catenae::steady{gate}); // 127 frames later, and it says so
     using denoise_t               = decltype(denoise);
     static_assert(denoise_t::is_frame_synchronous);
-    static_assert(denoise_t::exact_latency == (catenae::ratio{511, 1}));
+    static_assert(denoise_t::exact_latency == catenae::ratio{511, 1});
     // ANCHOR_END: region
 
 } // namespace example

@@ -8,7 +8,6 @@
 #include <cstddef>
 #include <cstdio>
 #include <limits>
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
@@ -27,11 +26,11 @@ namespace {
 
     // In: a codec's DMA buffer, 24-bit stereo at the top of 32-bit little-endian words.
     // Out: 24-bit stereo packed in three bytes, little-endian, as a file or a USB stream has it.
-    constexpr auto path = catenae::chain(catenae::unpack<wire::s24le_in32_msb, 2>{}) // bytes -> q31
-                          | catenae::convert<catenae::q31, float, 2>{}               // q31 -> float
-                          | catenae::gain<float, 2>{0.5f, 0}                         // the work, in float
-                          | catenae::convert<float, catenae::q31, 2>{}               // float -> q31
-                          | catenae::pack<wire::s24le_packed, 2>{};                  // q31 -> bytes
+    constexpr auto path = catenae::unpack<wire::s24le_in32_msb, 2>{}   // bytes -> q31
+                          | catenae::convert<catenae::q31, float, 2>{} // q31 -> float
+                          | catenae::gain<float, 2>{0.5f, 0}           // the work, in float
+                          | catenae::convert<float, catenae::q31, 2>{} // float -> q31
+                          | catenae::pack<wire::s24le_packed, 2>{};    // q31 -> bytes
     using path_t = decltype(path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_path{};
@@ -46,7 +45,7 @@ namespace {
 
     // ANCHOR: host
     // In: a host's float stereo, which this code cannot vouch for. Out: 16-bit mono on the wire.
-    constexpr auto to_sixteen = catenae::chain(catenae::sanitize<float, 2>{}) // NaN, infinity, subnormal -> 0
+    constexpr auto to_sixteen = catenae::sanitize<float, 2>{}                 // NaN, infinity, subnormal -> 0
                                 | catenae::mix<float, 2, 1>{{0.5f, 0.5f}, 64} // stereo -> mono, ramped if changed
                                 | catenae::dither<float, 1, 16>{}             // TPDF of one LSB at 16 bits
                                 | catenae::convert<float, catenae::q15, 1>{}  // the one rounding, to 16 bits

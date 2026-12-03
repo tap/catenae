@@ -8,7 +8,6 @@
 #ifndef CATENAE_EXAMPLES_LONG_FILTER_H
 #define CATENAE_EXAMPLES_LONG_FILTER_H
 
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/fft_fir.h"
@@ -29,7 +28,7 @@ namespace example {
     inline constexpr catenae::fft_fir<float, 2, 255> long_blocks{long_lowpass_fft};
 
     /// In a chain for a callback of any size: steady<> evens out the blocks, 255 frames later.
-    inline constexpr auto long_filter = catenae::chain(catenae::steady<catenae::fft_fir<float, 2, 255>>{long_blocks});
+    inline constexpr auto long_filter = catenae::chain(catenae::steady{long_blocks});
     using long_filter_t               = decltype(long_filter);
     // ANCHOR_END: blocks
 

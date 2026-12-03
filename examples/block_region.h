@@ -11,16 +11,7 @@
 #ifndef CATENAE_EXAMPLES_BLOCK_REGION_H
 #define CATENAE_EXAMPLES_BLOCK_REGION_H
 
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
-
-#include "catenae/chain.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/stage.h"
 
 namespace example {
 
@@ -48,7 +39,7 @@ namespace example {
         // can write nothing, and the output trails the input by up to Hop - 1 frames.
         static constexpr catenae::ratio rate_ratio{1, 1};
         static constexpr std::size_t    input_group = Hop;
-        static constexpr catenae::ratio max_shortfall{static_cast<std::uint32_t>(Hop - 1), 1};
+        static constexpr catenae::ratio max_shortfall{catenae::narrow<std::uint32_t>(Hop - 1), 1};
         static constexpr catenae::ratio max_lead{0, 1};
         static constexpr std::size_t    output_quantum = Hop;
         // ANCHOR_END: region

@@ -10,7 +10,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
@@ -23,6 +22,7 @@
 
 namespace {
 
+    using example::clip_t;
     using example::overdrive;
     using example::overdrive_t;
     using example::soft_clip;
@@ -47,9 +47,9 @@ namespace {
     // ANCHOR: bare
     // The same parts without oversample: the inner pair relaxed, and half a frame short of whole.
     constexpr auto bare = catenae::up2<float, 2>{} | catenae::up2<float, 2, catenae::economy, 2>{}
-                          | catenae::map<float, 2, soft_clip>{soft_clip{4.0f}}
-                          | catenae::down2<float, 2, catenae::economy, 2>{} | catenae::down2<float, 2>{};
-    static_assert(decltype(bare)::exact_latency == (catenae::ratio{47, 2}));
+                          | clip_t{soft_clip{4.0f}} | catenae::down2<float, 2, catenae::economy, 2>{}
+                          | catenae::down2<float, 2>{};
+    static_assert(decltype(bare)::exact_latency == catenae::ratio{47, 2});
     // ANCHOR_END: bare
 
     // ANCHOR: dry_wet
@@ -57,7 +57,7 @@ namespace {
     // the two meet in time, and a mix adds them, half of each.
     constexpr auto wet_and_dry = catenae::parallel{overdrive, catenae::gain<float, 2>{1.0f, 0}}
                                  | catenae::mix<float, 4, 2>{{0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 0.5f, 0.0f, 0.5f}, 0};
-    static_assert(decltype(wet_and_dry)::exact_latency == (catenae::ratio{24, 1}));
+    static_assert(decltype(wet_and_dry)::exact_latency == catenae::ratio{24, 1});
     // ANCHOR_END: dry_wet
 
     constexpr std::size_t k_period = 512; // the analysis length: 69 cycles of the tone exactly

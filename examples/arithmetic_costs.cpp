@@ -26,8 +26,11 @@ namespace {
     // The golden model: the design and every product and sum in double. The battery holds each
     // other profile against it. On a core whose FPU has no double, each multiply and each add
     // here is a call to a software routine.
-    catenae::expected<catenae::fir_design<double, 63>, catenae::status> golden_design() noexcept {
-        return catenae::fir_design<double, 63>::make(catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0));
+    constexpr auto k_spec = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
+    using golden_t        = catenae::fir<double, 1, 63>;
+
+    catenae::expected<golden_t, catenae::status> golden_filter() noexcept {
+        return golden_t::make(k_spec);
     }
 
     // ANCHOR_END: golden
@@ -52,8 +55,8 @@ namespace {
     // The same 32-bit words and the same arithmetic with the binary point in another place: Q31
     // holds -1 to 1, Q4.27 holds -16 to 16 with 24 dB less resolution. The kernel never knows.
     template <typename Q>
-    constexpr auto through(const catenae::fir_design<Q, 63>& design) noexcept {
-        return catenae::convert<float, Q, 1>{} | catenae::fir<Q, 1, 63>{design} | catenae::convert<Q, float, 1>{};
+    constexpr auto through(const catenae::fir<Q, 1, 63>& filter) noexcept {
+        return catenae::convert<float, Q, 1>{} | filter | catenae::convert<Q, float, 1>{};
     }
 
     // ANCHOR_END: headroom
@@ -64,7 +67,7 @@ namespace {
         static catenae::memory_of<Path> memory{};
         path.reset(memory.state);
         samples out{};
-        static_cast<void>(path.process(memory, in, out));
+        path.process(memory, in, out);
         return out;
     }
 
@@ -80,8 +83,8 @@ namespace {
     }
 
     /// The golden model's output for `in`, in double.
-    std::array<double, k_frames> golden(const catenae::fir_design<double, 63>& design, const samples& in) noexcept {
-        static catenae::fir<double, 1, 63>::state st{};
+    std::array<double, k_frames> golden(const golden_t& filter, const samples& in) noexcept {
+        static golden_t::state st{};
         st = {};
         catenae::no_workspace        ws{};
         std::array<double, k_frames> x{};
@@ -89,8 +92,7 @@ namespace {
         for (std::size_t i = 0; i < k_frames; ++i) {
             x[i] = static_cast<double>(in[i]);
         }
-        const catenae::fir<double, 1, 63> filter{design};
-        static_cast<void>(filter.run(st, ws, x, y));
+        filter.run(st, ws, x, y);
         return y;
     }
 
@@ -107,23 +109,22 @@ namespace {
 
 
 int main() {
-    const auto design = golden_design();
-    const auto spec   = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
-    const auto q31    = catenae::fir_design<catenae::q31, 63>::make(spec);
-    const auto q4_27  = catenae::fir_design<catenae::q4_27, 63>::make(spec);
-    if (!design || !q31 || !q4_27) {
+    const auto exact = golden_filter();
+    const auto q31   = catenae::fir<catenae::q31, 1, 63>::make(k_spec);
+    const auto q4_27 = catenae::fir<catenae::q4_27, 1, 63>::make(k_spec);
+    if (!exact || !q31 || !q4_27) {
         return 1;
     }
     // At -6 dBFS: the float profile and Q15 against the golden model.
     const samples quiet       = noise(0.5f);
-    const auto    want        = golden(*design, quiet);
+    const auto    want        = golden(*exact, quiet);
     const double  float_error = distance(run(k_lowpass, quiet), want);
     const double  q15_error   = distance(run(k_lowpass_q15, quiet), want) * 32768.0;
     std::printf("float profile: %.2g from the golden model (%.1f dBFS)\n", float_error, 20.0 * std::log10(float_error));
     std::printf("q15: %.1f LSB from the golden model\n", q15_error);
     // At +6 dBFS, above Q31's full scale: Q31 clips the input, Q4.27 carries it.
     const samples loud        = noise(2.0f);
-    const auto    want_loud   = golden(*design, loud);
+    const auto    want_loud   = golden(*exact, loud);
     const double  q31_error   = distance(run(through(*q31), loud), want_loud);
     const double  q4_27_error = distance(run(through(*q4_27), loud), want_loud);
     std::printf("q31 at +6 dBFS: %.2g from the golden model\n", q31_error);

@@ -36,17 +36,18 @@ namespace {
     /// complete their hops together, as meters.h asserts), post them all. Nothing here converts
     /// or waits.
     void post_new_results(std::uint32_t& seen) noexcept {
+        using meters_t    = example::bus_meters_t;
         const auto& chain = example::bus_meters;
         const auto& st    = s_bus.state;
-        const auto  ready = chain.stage<1>().results_ready(example::bus_meters_t::stage_state<1>(st));
+        const auto  ready = chain.stage<example::rms>().results_ready(meters_t::stage_state<example::rms>(st));
         if (ready == seen) {
             return;
         }
         seen = ready;
-        s_readings.post({chain.stage<0>().result(example::bus_meters_t::stage_state<0>(st)),
-                         chain.stage<1>().result(example::bus_meters_t::stage_state<1>(st)),
-                         chain.stage<2>().result(example::bus_meters_t::stage_state<2>(st)),
-                         chain.stage<3>().result(example::bus_meters_t::stage_state<3>(st))});
+        s_readings.post({chain.stage<example::peak>().result(meters_t::stage_state<example::peak>(st)),
+                         chain.stage<example::rms>().result(meters_t::stage_state<example::rms>(st)),
+                         chain.stage<example::ppm>().result(meters_t::stage_state<example::ppm>(st)),
+                         chain.stage<example::correlation>().result(meters_t::stage_state<example::correlation>(st))});
     }
 
     // ANCHOR_END: post
@@ -54,13 +55,13 @@ namespace {
     // ANCHOR: read
     /// The reader, on its own thread: decibels and the correlation at lag 0.
     void print_newest() noexcept {
-        static_cast<void>(s_readings.take([](const bus_reading& r) {
+        s_readings.take([](const bus_reading& r) {
             std::printf("left: peak %.2f dBFS, RMS %.2f dBFS, PPM %.2f dBFS; correlation %+.2f\n",
                         static_cast<double>(example::peak_t::dbfs(r.peak[0])),
                         static_cast<double>(example::rms_t::dbfs(r.energy[0])),
                         static_cast<double>(example::ppm_t::dbfs(r.ppm[0])),
                         static_cast<double>(example::correlation_t::normalized(r.correlation, 0)));
-        }));
+        });
     }
 
     // ANCHOR_END: read

@@ -8,7 +8,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/biquad.h"
 #include "catenae/biquad_design.h"
@@ -25,10 +24,9 @@ namespace {
     // ANCHOR: strip
     // A configuration whose parameters will change is a variable. It starts from a design that is
     // a table in ROM: no designer has run, and none need be linked.
-    using lowpass_t = catenae::butterworth<float, 2, 4>;
-    CATENAE_CONSTINIT auto s_strip =
-        catenae::chain(lowpass_t{example::lowpass_at_0_1}) | catenae::gain<float, 2>{1.0f, 96};
-    using strip_t = decltype(s_strip);
+    using lowpass_t                = catenae::butterworth<float, 2, 4>;
+    CATENAE_CONSTINIT auto s_strip = lowpass_t{example::lowpass_at_0_1} | catenae::gain<float, 2>{1.0f, 96};
+    using strip_t                  = decltype(s_strip);
     CATENAE_CONSTINIT catenae::memory_of<strip_t> s_memory{};
 
     // The audio callback: 64 stereo frames in and out. Nothing here can fail, wait or allocate.

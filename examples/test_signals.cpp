@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <type_traits>
 
 #include "catenae/catenae.h"
 
@@ -20,8 +19,9 @@ namespace {
     // A stereo noise source: pink noise at the head of a chain, then a level that ramps. The
     // emit's input is only its clock, and every stage is in place, so the chain runs over the
     // buffer it fills.
+    struct noise; // what the chain finds the generator's stage by
     CATENAE_CONSTINIT auto s_source =
-        catenae::emit{catenae::pink_noise<float, 2>{}} | catenae::gain<float, 2>{1.0f, 96};
+        catenae::name<noise>(catenae::emit{catenae::pink_noise<float, 2>{}}) | catenae::gain<float, 2>{1.0f, 96};
     using source_t = decltype(s_source);
     CATENAE_CONSTINIT catenae::memory_of<source_t> s_source_memory{};
 
@@ -32,7 +32,7 @@ namespace {
         if (!made) {
             return false;
         }
-        s_source.stage<0>().generator().set_design(*made);
+        s_source.stage<noise>().generator().set_design(*made);
         s_source.reset(s_source_memory.state);
         return true;
     }
@@ -56,7 +56,7 @@ namespace {
     // A click through a chain reads its latency: one impulse, then the chain under test.
     constexpr auto clicked = catenae::emit{catenae::impulse_train<float, 2>{}} | catenae::delay<float, 2, 32>{};
     using clicked_t        = decltype(clicked);
-    static_assert(clicked_t::exact_latency.up == 32, "what the click should find");
+    static_assert(clicked_t::exact_latency == catenae::ratio{32, 1}, "what the click should find");
     CATENAE_CONSTINIT catenae::memory_of<clicked_t> s_click_memory{};
     // ANCHOR_END: click
 
@@ -108,7 +108,7 @@ int main() {
                 peak, crest_db);
     ok = ok && std::fabs(level_db + 20.0) < 0.5 && std::fabs(crest_db - 6.0) < 0.5;
     // The largest sample is the design's peak: the clip is reached, and nothing passes it.
-    const auto clip = static_cast<double>(s_source.stage<0>().generator().peak());
+    const auto clip = static_cast<double>(s_source.stage<noise>().generator().peak());
     ok              = ok && !(peak < clip) && !(peak > clip);
 
     // A crest factor outside 3 to 12 dB is refused, and nothing changes.

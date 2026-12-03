@@ -34,28 +34,31 @@ namespace {
 
     /// The audio thread, after each callback: post both meters' results when there are new ones.
     void post_new_results(std::uint32_t& seen) noexcept {
-        const auto& chain = example::programme_meters;
-        const auto& st    = s_programme.state;
-        const auto  ready = chain.stage<0>().results_ready(example::programme_meters_t::stage_state<0>(st));
+        using meters_t      = example::programme_meters_t;
+        const auto& chain   = example::programme_meters;
+        const auto& st      = s_programme.state;
+        const auto& loud    = chain.stage<example::loudness>();
+        const auto& loud_st = meters_t::stage_state<example::loudness>(st);
+        const auto  ready   = loud.results_ready(loud_st);
         if (ready == seen) {
             return;
         }
         seen = ready;
-        s_readings.post({chain.stage<0>().result(example::programme_meters_t::stage_state<0>(st)),
-                         chain.stage<1>().result(example::programme_meters_t::stage_state<1>(st))});
+        s_readings.post({loud.result(loud_st),
+                         chain.stage<example::true_peak>().result(meters_t::stage_state<example::true_peak>(st))});
     }
 
     // ANCHOR: read
     /// The reader, on its own thread: LUFS and dB TP, to a tenth as Tech 3341 displays them.
     void print_newest() noexcept {
-        static_cast<void>(s_readings.take([](const programme_reading& r) {
+        s_readings.take([](const programme_reading& r) {
             const float peak = r.peak[0] > r.peak[1] ? r.peak[0] : r.peak[1];
             std::printf("momentary %.1f LUFS, short-term %.1f LUFS, integrated %.1f LUFS; true peak %.1f dBTP\n",
                         static_cast<double>(example::loudness_t::lufs(r.loudness.momentary)),
                         static_cast<double>(example::loudness_t::lufs(r.loudness.short_term)),
                         static_cast<double>(example::loudness_t::lufs(r.loudness.integrated)),
                         static_cast<double>(example::true_peak_t::dbtp(peak)));
-        }));
+        });
     }
 
     // ANCHOR_END: read

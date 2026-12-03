@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <cstdio>
 #include <limits>
-#include <type_traits>
 #include <vector>
 
 #include "catenae/chain.h"
@@ -88,7 +87,7 @@ namespace {
         c.reset(st[0]);
         std::vector<catenae::workspace_of<c_t>> ws(1);
         std::vector<float>                      out(in.size());
-        static_cast<void>(c.process(st[0], ws[0], catenae::span<const float>(in), catenae::span<float>(out)));
+        static_cast<void>(c.process(st[0], ws[0], in, out));
         return out;
     }
 
@@ -109,8 +108,8 @@ namespace {
     void balance(double& linked, double& unlinked) {
         const std::vector<float>            in = tone(48000, 1.0, 0.25); // left 0 dBFS, right -12 dBFS
         const catenae::compressor<float, 2> both(example::bus_design);
-        const unlinked_t                    each{catenae::compressor<float, 1>{example::bus_design},
-                              catenae::compressor<float, 1>{example::bus_design}};
+        const catenae::compressor<float, 1> mono(example::bus_design);
+        const unlinked_t                    each{mono, mono};
         const auto                          a = run(both, in);
         const auto                          b = run(each, in);
         linked                                = db(peak(a, 0, 24000) / peak(a, 1, 24000));

@@ -8,7 +8,6 @@
 #ifndef CATENAE_EXAMPLES_RATE_WITHIN_A_FAMILY_H
 #define CATENAE_EXAMPLES_RATE_WITHIN_A_FAMILY_H
 
-#include <type_traits>
 
 #include "catenae/chain.h"
 #include "catenae/guard_band.h"
@@ -32,9 +31,9 @@ namespace example {
     using to_192k_t = decltype(to_192k);
 
     // Exact latencies, in frames at each output rate.
-    static_assert(to_96k_t::exact_latency == (catenae::ratio{19, 1}));
-    static_assert(to_32k_t::exact_latency == (catenae::ratio{29, 3}));
-    static_assert(to_192k_t::exact_latency == (catenae::ratio{47, 1}));
+    static_assert(to_96k_t::exact_latency == catenae::ratio{19, 1});
+    static_assert(to_32k_t::exact_latency == catenae::ratio{29, 3});
+    static_assert(to_192k_t::exact_latency == catenae::ratio{47, 1});
     // ANCHOR_END: family
 
     // ANCHOR: profile
@@ -63,7 +62,7 @@ namespace example {
     /// The FIR path the monitor stands in for: the half-band down at economy.
     inline constexpr auto fir_monitor = catenae::chain(catenae::down2<float, 2>{});
     using fir_monitor_t               = decltype(fir_monitor);
-    static_assert(fir_monitor_t::exact_latency == (catenae::ratio{19, 2}));
+    static_assert(fir_monitor_t::exact_latency == catenae::ratio{19, 2});
 
 } // namespace example
 

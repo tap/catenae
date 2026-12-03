@@ -21,6 +21,7 @@ are documented here, once.
 | `report(const state&) const` | Any thread: the junction's own report type, each field one atomic 32-bit word, with no snapshot across fields. |
 | `latency(const state&) const` | `junction_latency{nominal, range}` in source frames: a junction's delay breathes with its fill. |
 | `capacity_frames` | `static constexpr std::size_t`, a power of two. |
+| `largest_push` | `static constexpr std::size_t`, not zero: the most frames one push may hold. `feeding` asserts that one block of its chain writes no more. |
 | `reset(state&) const noexcept` | Empties it, while neither side runs. A static state needs none before first use. |
 | `restart(state&) const noexcept` | The consumer's thread, while the producer runs: discards what is buffered and fills again. |
 
@@ -58,3 +59,6 @@ and one without it fails to compile; one of shared clocks need not.
 
 @req{CAT-JUNCTION-005} `push` and `pull` are `noexcept` and return the frames they took and
 gave; `reset` and `restart` are `noexcept` and return nothing.
+
+@req{CAT-JUNCTION-006} `largest_push` is the most frames one push may hold, a constant that is
+not zero, and `junction_traits<T>::largest_push` is the junction's own.

@@ -48,7 +48,8 @@ namespace cf {
 #ifndef CF_OMIT_CAPACITY
         static constexpr std::size_t capacity_frames = 8;
 #endif
-        std::size_t push(state& st, catenae::span<const float> in) const noexcept {
+        static constexpr std::size_t largest_push = 8;
+        std::size_t                  push(state& st, catenae::span<const float> in) const noexcept {
             const std::size_t n = in.size() < 8 - (st.written - st.read) ? in.size() : 8 - (st.written - st.read);
             for (std::size_t i = 0; i < n; ++i) {
                 st.held[(st.written + i) % 8] = in[i];

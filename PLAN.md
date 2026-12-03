@@ -511,6 +511,7 @@ call sites meet. Like a stage it is a configuration and a state, and it is read 
 | `report(const state&) const` | Any thread. Each field (state, fill, underruns, overruns, a rate estimate; each junction has its own report type) is individually atomic and 32 bits wide; there is no snapshot across fields. A fill computed from two indices reads the consumer's first and the producer's second, so it can only over-estimate, and is clamped to the capacity; or the consumer publishes its fill as one word, which is `async`'s form. New design: the carried ring has no query a third thread may call. |
 | `latency(const state&) const` | `{nominal, range}` in source frames: a junction's delay breathes with its fill. Callable from any thread. It takes the state because a junction that follows a clock moves its target as it runs; `handoff`'s is a constant. |
 | `capacity_frames` | A template argument, a power of two (asserted). |
+| `largest_push` | The most frames one push may hold, a constant. `feeding` asserts that one block of its chain writes no more, so no size of a host's block makes it push too much (the audit of 2026-12-01, finding 1). |
 | `reset(state&) const` | Empties it, only while neither side is running. A static state needs none before first use. |
 | `restart(state&) const` | The consumer's thread, while the producer runs: discards what is buffered and starts filling again. |
 

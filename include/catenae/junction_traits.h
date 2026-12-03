@@ -8,6 +8,7 @@
 /// | State     | a plain aggregate whose rest is all zero, its shared words plain 32-bit words    |
 /// | Serves    | `serves(largest_pull, quantum)`: `static constexpr`, what `fed_by` asserts (D51) |
 /// | Capacity  | `capacity_frames`, a power of two                                                |
+/// | Push      | `largest_push`, the most frames one push may hold: what `feeding` asserts        |
 /// | Clocks    | `clocks::shared` or `clocks::independent`; only an independent one has a tolerance |
 /// | Rationale | D19, D42, D51, D52                                                               |
 ///
@@ -62,6 +63,8 @@ namespace detail {
     template <typename T>
     using capacity_frames_op = decltype(T::capacity_frames);
     template <typename T>
+    using largest_push_op = decltype(T::largest_push);
+    template <typename T>
     using tolerance_ppm_op = decltype(std::declval<const T&>().tolerance_ppm());
     template <typename T, typename S, typename I>
     using push_op = std::enable_if_t<noexcept(std::declval<const T&>().push(std::declval<S&>(), std::declval<I>())),
@@ -90,6 +93,12 @@ namespace detail {
 
     template <typename T>
     struct capacity_of<T, true> : std::integral_constant<std::size_t, T::capacity_frames> {};
+
+    template <typename T, bool = k_is_detected_exact<const std::size_t, largest_push_op, T>>
+    struct largest_push_of : std::integral_constant<std::size_t, 1> {};
+
+    template <typename T>
+    struct largest_push_of<T, true> : std::integral_constant<std::size_t, T::largest_push> {};
 
 } // namespace detail
 
@@ -142,15 +151,20 @@ struct junction_traits {
     static_assert(detail::capacity_of<T>::value != 0
                       && (detail::capacity_of<T>::value & (detail::capacity_of<T>::value - 1)) == 0,
                   "catenae: a junction's capacity_frames is a power of two");
+    static_assert(detail::k_is_detected_exact<const std::size_t, detail::largest_push_op, T>,
+                  "catenae: a junction declares static constexpr std::size_t largest_push, the most frames one push "
+                  "may hold");
+    static_assert(detail::largest_push_of<T>::value != 0, "catenae: a junction's largest_push is not zero");
     static_assert(!k_state || detail::k_is_detected_exact<void, detail::reset_op, T, state>,
                   "catenae: a junction declares void reset(state&) const noexcept, which empties it");
     static_assert(!k_state || detail::k_is_detected_exact<void, detail::restart_op, T, state>,
                   "catenae: a junction declares void restart(state&) const noexcept, for its consumer");
     static_assert(std::is_trivially_copyable<T>::value, "catenae: a junction's configuration is trivially copyable");
 
-    static constexpr clocks      clocking        = detail::clocking_of<T>::value; ///< shared or independent
-    static constexpr ratio       rate_ratio      = detail::rate_ratio_of<T>();    ///< nominal ratio
-    static constexpr std::size_t capacity_frames = detail::capacity_of<T>::value; ///< a power of two
+    static constexpr clocks      clocking        = detail::clocking_of<T>::value;     ///< shared or independent
+    static constexpr ratio       rate_ratio      = detail::rate_ratio_of<T>();        ///< nominal ratio
+    static constexpr std::size_t capacity_frames = detail::capacity_of<T>::value;     ///< a power of two
+    static constexpr std::size_t largest_push    = detail::largest_push_of<T>::value; ///< one push's most frames
 
     /// Whether the junction serves pulls of up to `largest_pull` frames in multiples of `quantum`.
     static constexpr bool serves(std::size_t largest_pull, std::size_t quantum) noexcept {

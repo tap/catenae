@@ -264,6 +264,14 @@ namespace {
         EXPECT_EQ(catenae::detail::async_q64(0.0f), 0);
         EXPECT_EQ(catenae::detail::async_q64(-0.0f), 0);
         EXPECT_EQ(catenae::detail::async_q64(1.5e-3f), static_cast<std::int64_t>(1.5e-3f * 0x1p64f));
+        // Defined for every float: the largest step of its sign from 2^-1 up, and 0 for a NaN.
+        constexpr std::int64_t k_most = std::numeric_limits<std::int64_t>::max();
+        EXPECT_EQ(catenae::detail::async_q64(std::nextafter(0.5f, 0.0f)), 0x7fffff8000000000);
+        EXPECT_EQ(catenae::detail::async_q64(0.5f), k_most);
+        EXPECT_EQ(catenae::detail::async_q64(-0.5f), -k_most);
+        EXPECT_EQ(catenae::detail::async_q64(3.0e38f), k_most);
+        EXPECT_EQ(catenae::detail::async_q64(-std::numeric_limits<float>::infinity()), -k_most);
+        EXPECT_EQ(catenae::detail::async_q64(std::numeric_limits<float>::quiet_NaN()), 0);
         EXPECT_GT(tried, 100000u);
         EXPECT_EQ(mismatches, 0u);
     }
@@ -345,6 +353,17 @@ namespace {
         EXPECT_EQ(stereo::make(-48000.0).error(), catenae::status::invalid_argument);
         EXPECT_EQ(stereo::make(90.0).error(), catenae::status::out_of_range); // 50 Hz is past half of 90
         EXPECT_TRUE(stereo::make(101.0).has_value());
+        // A hold that rounds to no frame has no mean to hand the next stage (the audit of
+        // 2026-12-01, finding 5): 1e-6 s at 48 kHz is 0.048 of a frame. Half a frame rounds to one.
+        spec                   = {};
+        spec.lock_hold_seconds = 1e-6;
+        EXPECT_EQ(stereo::make(48000.0, spec).error(), catenae::status::out_of_range);
+        spec                    = {};
+        spec.quiet_hold_seconds = 1e-6;
+        EXPECT_EQ(stereo::make(48000.0, spec).error(), catenae::status::out_of_range);
+        spec                   = {};
+        spec.lock_hold_seconds = 0.5 / 48000.0;
+        EXPECT_EQ(stereo::make(48000.0, spec)->servo().hold_frames(catenae::async_stage::acquire), 1u);
         spec                   = {};
         spec.max_deviation_ppm = 100000.0;
         EXPECT_FLOAT_EQ(stereo::make(48000.0, spec)->tolerance_ppm(), 100000.0f);

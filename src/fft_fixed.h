@@ -65,9 +65,9 @@
 #include <cstdint>
 #include <limits>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/shift.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
 #include "fft_trig.h"

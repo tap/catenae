@@ -53,7 +53,6 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"

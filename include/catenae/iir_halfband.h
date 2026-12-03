@@ -62,9 +62,7 @@
 #include "catenae/compiler.h"
 #include "catenae/detail/iir_allpass.h"
 #include "catenae/iir_tables.h"
-#include "catenae/namespace.h"
 #include "catenae/profile.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

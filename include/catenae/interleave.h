@@ -20,7 +20,6 @@
 #ifndef CATENAE_INTERLEAVE_H
 #define CATENAE_INTERLEAVE_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

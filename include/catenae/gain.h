@@ -53,10 +53,8 @@
 
 #include "catenae/compiler.h"
 #include "catenae/detail/bits.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain.h"
 #include "catenae/detail/with.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

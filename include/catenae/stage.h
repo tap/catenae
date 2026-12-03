@@ -7,9 +7,12 @@
 /// | For       | the author of a stage: a header that defines one includes this and whatever    |
 /// |           | else it uses (a design, a kernel), and nothing of the vocabulary by name       |
 /// | Brings    | `chain.h` (so that `a | b` composes what the header declares), `check.h`,      |
+/// |           | `namespace.h` (the macros that open and close catenae's namespace),            |
 /// |           | `narrow.h` (the conversions to an integer type a fixed-point stage makes),     |
 /// |           | `one_to_one.h` (what a frame-by-frame stage inherits), `port.h`, `ratio.h`,    |
-/// |           | `sample_format.h`, `span.h`, `stage_traits.h`                                  |
+/// |           | `sample_format.h`, `sample_traits.h` (a fixed format's coefficient and         |
+/// |           | accumulator types), `span.h`, `stage_traits.h`, `table_view.h` (what a stage   |
+/// |           | holds a caller's table by)                                                     |
 /// | Standard  | `<algorithm>`, `<array>`, `<cstddef>`, `<cstdint>`, `<cstring>`, `<limits>`,   |
 /// |           | `<type_traits>` and `<utility>`, named here so that a stage's header need not  |
 /// |           | name them: a promise of this header, on every compiler, not an accident of     |
@@ -32,12 +35,15 @@
 
 #include "catenae/chain.h"
 #include "catenae/check.h"
+#include "catenae/namespace.h"
 #include "catenae/narrow.h"
 #include "catenae/one_to_one.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
+#include "catenae/sample_traits.h"
 #include "catenae/span.h"
 #include "catenae/stage_traits.h"
+#include "catenae/table_view.h"
 
 #endif // CATENAE_STAGE_H

@@ -58,10 +58,8 @@
 
 #include "catenae/bridge_tables.h"
 #include "catenae/detail/bridge_pins.h"
-#include "catenae/namespace.h"
 #include "catenae/profile.h"
 #include "catenae/resample.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

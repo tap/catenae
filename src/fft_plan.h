@@ -14,7 +14,6 @@
 #include <type_traits>
 
 #include "catenae/compiler.h"
-#include "catenae/detail/convert.h"
 #include "catenae/fft.h"
 #include "fft_backends.h"
 #include "fft_fixed.h"

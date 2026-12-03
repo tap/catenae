@@ -60,10 +60,8 @@
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/iir_halfband.h"
 #include "catenae/iir_tables.h"
-#include "catenae/namespace.h"
 #include "catenae/profile.h"
 #include "catenae/resample.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

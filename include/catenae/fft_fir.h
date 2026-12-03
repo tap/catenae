@@ -60,15 +60,12 @@
 #ifndef CATENAE_FFT_FIR_H
 #define CATENAE_FFT_FIR_H
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/fft_fir_kernel.h"
 #include "catenae/detail/made.h"
 #include "catenae/fft.h"
 #include "catenae/fft_fir_design.h"
 #include "catenae/fir_design.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 

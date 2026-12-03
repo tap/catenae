@@ -24,10 +24,10 @@
 #include <type_traits>
 #include <utility>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/detect.h"
 #include "catenae/fwd.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 

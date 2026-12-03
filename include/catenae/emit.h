@@ -31,7 +31,6 @@
 #define CATENAE_EMIT_H
 
 #include "catenae/generator_traits.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

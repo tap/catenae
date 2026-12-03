@@ -62,13 +62,9 @@
 #ifndef CATENAE_STFT_H
 #define CATENAE_STFT_H
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/shift.h"
 #include "catenae/fft.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 #include "catenae/window.h"
 
 CATENAE_BEGIN_NAMESPACE

@@ -45,8 +45,6 @@
 #define CATENAE_DITHER_H
 
 #include "catenae/detail/shift.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

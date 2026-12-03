@@ -34,10 +34,7 @@
 #ifndef CATENAE_CONVERT_H
 #define CATENAE_CONVERT_H
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/shift.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

@@ -61,7 +61,6 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/expected.h"
 #include "catenae/fft.h"
 #include "catenae/namespace.h"

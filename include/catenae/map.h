@@ -21,7 +21,6 @@
 #ifndef CATENAE_MAP_H
 #define CATENAE_MAP_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

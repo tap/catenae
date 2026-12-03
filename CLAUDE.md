@@ -140,9 +140,9 @@ kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 t
 C ABI section and notebook, which CI measures and records.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
-traits, the formats and the checks, and the eight standard headers a stage commonly names, so a
-stage's header lists none of those and only `<cmath>` where it calls the maths library; the
-library's own stage headers include it) and
+traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
+eight standard headers a stage commonly names, so a stage's header lists none of those and only
+`<cmath>` where it calls the maths library; the library's own stage headers include it) and
 `catenae/catenae.h` is every public header, kept whole by `scripts/check_umbrella.py`; `dither`,
 `noise` and `pink_noise` each have a private default seed of their own (dither's value unchanged), so
 default generators do not share a sequence (CAT-NOISE-004); and a fixed block through a

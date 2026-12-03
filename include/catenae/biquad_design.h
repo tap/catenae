@@ -69,7 +69,6 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/biquad_kernel.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/recursive_tail.h"
 #include "catenae/detail/shift.h"

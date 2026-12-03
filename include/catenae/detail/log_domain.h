@@ -38,10 +38,10 @@
 #include <cstdint>
 #include <limits>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain_tables.h"
 #include "catenae/detail/shift.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 
 CATENAE_BEGIN_NAMESPACE
 

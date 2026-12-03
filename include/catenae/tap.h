@@ -34,7 +34,6 @@
 #define CATENAE_TAP_H
 
 #include "catenae/analyzer_traits.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

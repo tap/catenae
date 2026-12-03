@@ -48,12 +48,8 @@
 #ifndef CATENAE_MIX_H
 #define CATENAE_MIX_H
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/with.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 

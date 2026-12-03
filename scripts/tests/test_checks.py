@@ -248,12 +248,12 @@ class Detail(Tree):
                                              "auto x = mine_detail::step(); // catenae::detail::narrow would not do\n",
                           "guide/src/page.md": "The level is in `include/catenae/namespace.h`, behind CATENAE_BEGIN_NAMESPACE.\n"
                                                "```cpp\n#include \"catenae/gain.h\"\n```\n",
-                          "tests/test_x.cpp": '#include "catenae/detail/convert.h"\n'
+                          "tests/test_x.cpp": '#include "catenae/detail/shift.h"\n'
                                               "auto y = catenae::detail::narrow<int>(1L);\n"})
         self.assertPasses(run("check_detail.py", "--root", str(self.root)))
 
     def test_a_detail_include_a_detail_name_and_the_inline_namespace_are_refused(self):
-        write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/convert.h"\n'
+        write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/shift.h"\n'
                                                      "auto v = catenae::detail::narrow<short>(1);\n",
                           "trial/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
                           "guide/src/page.md": "Prose.\n```cpp\nusing namespace catenae::detail;\n```\n"})

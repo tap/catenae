@@ -25,7 +25,7 @@
 
 #include "bessel_i0.h"
 #include "catenae/compiler.h"
-#include "catenae/detail/convert.h"
+#include "catenae/narrow.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"
 #include "catenae/span.h"

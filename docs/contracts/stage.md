@@ -11,8 +11,9 @@ documented here, once, and nowhere else (PLAN.md section 11.2, rule 2). The word
 
 A header that defines a stage includes `catenae/stage.h`, which brings what this page names:
 the chain (so that `a | b` composes the stage), the ports, the ratio, the span, these traits,
-the sample formats, the checks and the three conversions to an integer type (`narrow`,
-`round_sat` and `clamp_sat`, `catenae/narrow.h`), and the standard headers a stage commonly names
+the sample formats and their datapaths (`sample_traits`), the checks, the three conversions to
+an integer type (`narrow`, `round_sat` and `clamp_sat`, `catenae/narrow.h`), `table_view` and the
+macros that open and close catenae's namespace, and the standard headers a stage commonly names
 (`<algorithm>`, `<array>`, `<cstddef>`, `<cstdint>`, `<cstring>`, `<limits>`, `<type_traits>`,
 `<utility>`), so it lists none of those itself; one that calls the maths library includes
 `<cmath>`. A program that only uses stages can include `catenae/catenae.h`, which is every

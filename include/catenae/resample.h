@@ -59,11 +59,8 @@
 #ifndef CATENAE_RESAMPLE_H
 #define CATENAE_RESAMPLE_H
 
-#include "catenae/detail/convert.h"
-#include "catenae/namespace.h"
 #include "catenae/nyquist_tables.h"
 #include "catenae/profile.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

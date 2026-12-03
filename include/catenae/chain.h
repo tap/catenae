@@ -29,11 +29,11 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/arrival.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/views.h"
 #include "catenae/fwd.h"
 #include "catenae/junction_traits.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 #include "catenae/span.h"
@@ -72,6 +72,9 @@ template <typename Name, typename Stage>
 class named; // catenae/named.h: a stage a chain finds by a name
 
 namespace detail {
+    /// False, for a static_assert that fires only when its template is instantiated.
+    template <typename... Ts>
+    inline constexpr bool k_never = false;
 
     /// Things one after another: a plain recursive aggregate, so a chain's
     /// configurations, states and workspaces are trivially copyable and standard layout

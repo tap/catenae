@@ -30,7 +30,6 @@
 #ifndef CATENAE_PACK_H
 #define CATENAE_PACK_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 #include "catenae/wire.h"
 

@@ -46,9 +46,7 @@
 #include "catenae/detail/fir_kernel.h"
 #include "catenae/detail/made.h"
 #include "catenae/fir_design.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 

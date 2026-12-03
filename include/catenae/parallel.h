@@ -35,9 +35,7 @@
 
 #include "catenae/detail/views.h"
 #include "catenae/fwd.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 

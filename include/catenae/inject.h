@@ -28,8 +28,6 @@
 #define CATENAE_INJECT_H
 
 #include "catenae/generator_traits.h"
-#include "catenae/namespace.h"
-#include "catenae/sample_traits.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

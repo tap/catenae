@@ -21,7 +21,7 @@
 #include "async_fingerprints.h"
 #include "catenae/async_bank.h"
 #include "catenae/detail/async_resampler.h"
-#include "catenae/detail/convert.h"
+#include "catenae/narrow.h"
 #include "catenae/sample_format.h"
 
 namespace catenae_test {

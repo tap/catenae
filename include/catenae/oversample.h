@@ -31,10 +31,8 @@
 #define CATENAE_OVERSAMPLE_H
 
 #include "catenae/delay.h"
-#include "catenae/namespace.h"
 #include "catenae/resample.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 

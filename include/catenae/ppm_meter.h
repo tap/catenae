@@ -54,7 +54,6 @@
 #include <type_traits>
 
 #include "catenae/analyzer_traits.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/made.h"
 #include "catenae/detail/meter.h"
 #include "catenae/detail/shift.h"

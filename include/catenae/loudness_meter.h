@@ -74,7 +74,6 @@
 #include "catenae/check.h"
 #include "catenae/compiler.h"
 #include "catenae/detail/biquad_kernel.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/meter.h"
 #include "catenae/detail/shift.h"

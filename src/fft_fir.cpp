@@ -9,9 +9,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/fft_fir_kernel.h"
 #include "catenae/detail/shift.h"
+#include "catenae/narrow.h"
 
 // Under GCC the loop is kept scalar. At -O2 and above GCC 13 vectorizes it for the Cortex-M55
 // into MVE's VCMUL and VCMLA, whose accumulation is fused, though the core is built with

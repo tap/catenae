@@ -26,7 +26,6 @@
 #ifndef CATENAE_UNPACK_H
 #define CATENAE_UNPACK_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 #include "catenae/wire.h"
 

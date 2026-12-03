@@ -59,10 +59,10 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/with.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
 #include "catenae/sample_traits.h"

@@ -35,9 +35,9 @@
 #include <limits>
 #include <type_traits>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/shift.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 
 CATENAE_BEGIN_NAMESPACE
 

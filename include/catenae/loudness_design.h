@@ -62,7 +62,6 @@
 
 #include "catenae/biquad_design.h"
 #include "catenae/detail/biquad_kernel.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/recursive_tail.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"

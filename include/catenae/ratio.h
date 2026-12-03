@@ -24,9 +24,9 @@
 #include <cstdint>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/fwd.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 
 CATENAE_BEGIN_NAMESPACE
 

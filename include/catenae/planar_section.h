@@ -35,9 +35,7 @@
 #ifndef CATENAE_PLANAR_SECTION_H
 #define CATENAE_PLANAR_SECTION_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
-#include "catenae/table_view.h"
 
 CATENAE_BEGIN_NAMESPACE
 

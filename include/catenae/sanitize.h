@@ -27,7 +27,6 @@
 #ifndef CATENAE_SANITIZE_H
 #define CATENAE_SANITIZE_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

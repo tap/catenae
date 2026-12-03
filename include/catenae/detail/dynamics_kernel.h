@@ -24,11 +24,11 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain.h"
 #include "catenae/detail/shift.h"
 #include "catenae/dynamics_design.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 
 CATENAE_BEGIN_NAMESPACE
 

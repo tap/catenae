@@ -21,8 +21,8 @@
 #include <cstdint>
 
 #include "catenae/check.h"
-#include "catenae/detail/convert.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/ratio.h"
 
 CATENAE_BEGIN_NAMESPACE

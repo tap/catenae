@@ -55,11 +55,11 @@
 #include "catenae/chain.h"
 #include "catenae/check.h"
 #include "catenae/detail/arrival.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/views.h"
 #include "catenae/fwd.h"
 #include "catenae/junction_traits.h"
 #include "catenae/namespace.h"
+#include "catenae/narrow.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
 

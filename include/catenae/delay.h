@@ -24,7 +24,6 @@
 #ifndef CATENAE_DELAY_H
 #define CATENAE_DELAY_H
 
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

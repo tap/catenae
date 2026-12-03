@@ -62,10 +62,8 @@
 #include "catenae/biquad_design.h"
 #include "catenae/compiler.h"
 #include "catenae/detail/biquad_kernel.h"
-#include "catenae/detail/convert.h"
 #include "catenae/detail/iir_fixed.h"
 #include "catenae/detail/made.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

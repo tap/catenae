@@ -64,11 +64,9 @@
 
 #include <cmath>
 
-#include "catenae/detail/convert.h"
 #include "catenae/detail/dynamics_kernel.h"
 #include "catenae/detail/made.h"
 #include "catenae/dynamics_design.h"
-#include "catenae/namespace.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE

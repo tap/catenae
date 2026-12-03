@@ -1,33 +1,28 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# fit: the fit milestone's skeletons (PLAN.md section 10, CF)
+# The fit milestone's findings (PLAN.md section 10, CF)
 
-Throwaway skeletons of SampleRateTap's three engines, written against C0b's and C1's
-contracts to find where those contracts do not fit, before anything from C2 to C6 rests on
-them. Nothing under `include/` or `src/` includes them; C7 and C8 replace them. Built only with
-`-DCATENAE_BUILD_FIT=ON` (which needs the battery), into one GoogleTest target labelled `fit`:
+CF wrote throwaway skeletons of SampleRateTap's three engines against C0b's and C1's
+contracts, to find where those contracts did not fit before anything from C2 to C6 rested on
+them. C7 and C8 replaced the skeletons with the converters themselves (`catenae/rational.h`,
+`bridge.h`, `async.h`), and the directory that held them, `fit/`, was removed on 2026-12-03.
+This page is what it found: the record behind the contract changes the findings led to.
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_FIT=ON
-cmake --build build
-ctest --test-dir build -L fit --output-on-failure
-```
+The skeletons, their tests and the table of SampleRateTap's 647 public members
+(`fit/MEMBERS.md`) are in the history: `560031f` is the last commit on `main` that holds them,
+and every command below is run there, configured with `-DCATENAE_BUILD_FIT=ON`
+(`ctest --test-dir build -L fit`). CI built and ran them on the Linux GCC and Clang legs at
+C++17, 20 and 23 and both check levels, and on the Cortex-M33 under QEMU.
 
-CI builds and runs it on the Linux GCC and Clang legs at C++17, 20 and 23 and both check levels,
-and on the Cortex-M33 under QEMU, where the whole target takes 10 to 14 s of wall clock on a
-four-core x86-64 container (`ctest --test-dir build-m33 -L fit`, after configuring with
-`cmake/arm-cortex-m33-mps2.cmake`; a range, not a pin).
-
-| Directory | What it is | Tests |
+| Directory | What it was | Tests |
 |---|---|--:|
-| `rational/` | `stage<S, Ch, Ratio, Design>` on SampleRateTap's two machines, designs as types, named chains, pull and flush | 76 |
-| `bridge/` | One 160/147 stage over a table design made into the caller's storage | 14 |
-| `async/` | The asynchronous converter as a junction, carrying SampleRateTap's real servo; removed at C8, which replaced it with `catenae/async.h` | 9 |
-| `capi/` | The first C ABI manifest (PLAN.md 7.5); its async entry and test removed at C8 | 7 |
-| `MEMBERS.md` | Every public member of SampleRateTap's engines, and where it lands or why it is dropped | 647 rows |
+| `fit/rational/` | `stage<S, Ch, Ratio, Design>` on SampleRateTap's two machines, designs as types, named chains, pull and flush | 76 |
+| `fit/bridge/` | One 160/147 stage over a table design made into the caller's storage | 14 |
+| `fit/async/` | The asynchronous converter as a junction, carrying SampleRateTap's real servo; removed at C8 | 9 |
+| `fit/capi/` | The first C ABI manifest (PLAN.md 7.5); its async entry and test removed at C8 | 7 |
+| `fit/MEMBERS.md` | Every public member of SampleRateTap's engines, and where it landed or why it was dropped | 647 rows |
 
-What was carried from where is in `NOTICE.md` (SampleRateTap at `4496888`, DspTap at
-`b26a7db`).
+What the skeletons carried came from SampleRateTap at `4496888` and DspTap at `b26a7db`.
 
 ## What fits as written
 
@@ -49,7 +44,7 @@ What was carried from where is in `NOTICE.md` (SampleRateTap at `4496888`, DspTa
 
 "The `async` skeleton carries the real servo and must lock, with no underrun, behind
 `fed_by` at a request larger than the chain's block and at one that leaves a holdover."
-Simulated on one thread with two clocks at +200 and -200 ppm (`async/test_async.cpp`, removed at C8):
+Simulated on one thread with two clocks at +200 and -200 ppm (`fit/async/test_async.cpp`, removed at C8):
 
 | Behind | Requests | Pulls | Pushes | Result |
 |---|---|---|---|---|
@@ -75,7 +70,7 @@ pull.
 
 ## The first C ABI manifest
 
-PLAN.md 7.5's form, tried: `capi/catenae_manifest.h` is one plain-C X-macro list expanded into
+PLAN.md 7.5's form, tried: `fit/capi/catenae_manifest.h` was one plain-C X-macro list expanded into
 `catenae_c.h` (capacities, storage macros that carry the alignment, declarations) and into
 `catenae_c.cpp` (the definitions, each capacity `static_assert`ed where it is compiled). Every
 size, alignment, frame count and pointer is checked, and every failure is a status. Five
@@ -86,7 +81,7 @@ junction), **54 functions**, which the shared target `catenae_c` exports exactly
 link takes **about 1.5 s** with GCC 13 or Clang 18, one job, on a four-core x86-64 container
 (`rm build/fit/CMakeFiles/catenae_fit_c.dir/capi/catenae_c.cpp.o; time cmake --build build --target catenae_fit_c -j1`;
 a wall-clock time, so a range, not a pin). At C8 the async entry left with its skeleton: four entries and 43
-functions, which the battery's count now pins.
+functions, which the skeleton's battery pinned.
 
 What the skeletons added to 7.5's form: a junction list (push, pull, the report copied out); a
 design list for a table made into the caller's storage, with capacity columns for the table and
@@ -98,8 +93,8 @@ a setter and `init` act on a real object.
 ## Findings, and what was decided
 
 Each is a finding of the skeleton named. The maintainer decided each; what was made, and
-where, is in the last column. The skeletons use what was made, and each test that pinned a
-finding now pins its answer.
+where, is in the last column. The skeletons used what was made, and each answer has its
+requirement and its test in the library.
 
 | # | Finding | Decided, and made |
 |---|---|---|
@@ -148,7 +143,7 @@ there.
   out)` ends the stream on the pull side without pulling: the holdover, then the chain's
   resumable flush; `flushed(chain, state)` says when it is finished."
 
-`MEMBERS.md` closes with the ten questions its 53 unplaced rows raise; F3 answers one, F11 and
+`fit/MEMBERS.md` closes with the ten questions its 53 unplaced rows raise; F3 answers one, F11 and
 the async skeleton's all-zero rest (its state stores only the raise, 0 for none) another two.
 
 Found and fixed in passing: GCC 13's `-Warray-bounds` on `fed_by`'s holdover copies when inlined

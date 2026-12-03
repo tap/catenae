@@ -9,7 +9,7 @@
 #ifdef CATENAE_CF_CONTROL
 using other = catenae_fixtures::up2_toy<1>;
 #else
-using other = catenae::gain<1>;
+using other = catenae::gain<float, 1>;
 #endif
 static_assert(catenae::parallel<catenae_fixtures::up2_toy<1>, other, catenae::align::by_caller>::input_group == 1,
               "the type is formed");

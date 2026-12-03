@@ -7,9 +7,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using stage = catenae::resample<1, catenae::ratio_t<3, 1>, catenae::nyquist_design<3, 2, 70>>;
+    using stage = catenae::resample<float, 1, catenae::ratio_t<3, 1>, catenae::nyquist_design<3, 2, 70>>;
 #else
-    using stage = catenae::resample<1, catenae::ratio_t<5, 1>, catenae::nyquist_design<3, 2, 70>>;
+    using stage = catenae::resample<float, 1, catenae::ratio_t<5, 1>, catenae::nyquist_design<3, 2, 70>>;
 #endif
     static_assert(catenae::stage_traits<stage>::opted_in, "a stage");
 } // namespace cf

@@ -277,7 +277,7 @@ namespace {
 
     template <typename S, std::size_t Ch, typename Ratio, typename Design>
     void machine_is_the_formula() {
-        using stage                  = catenae::basic_resample<S, Ch, Ratio, Design>;
+        using stage                  = catenae::resample<S, Ch, Ratio, Design>;
         using v                      = catenae::storage_t<S>;
         constexpr std::size_t frames = 240;
         const std::vector<v>  x      = noise<S>(frames * Ch, 3u + Ratio::up * 7u + Ratio::down);
@@ -323,7 +323,7 @@ namespace {
     TEST(resample, TheRowsAreTheCards) {
         using h1 = catenae::nyquist_at<catenae::economy, 2, 1>;
         // Going up the rows are the design's branches, tap-reversed.
-        using up = catenae::up2_f64<1>;
+        using up = catenae::up2<double, 1>;
         for (std::size_t p = 0; p < 2; ++p) {
             for (std::size_t k = 0; k < up::row_length(); ++k) {
                 const std::size_t i = p + 2 * k;
@@ -331,14 +331,14 @@ namespace {
             }
         }
         // A decimator's are h / M, right-aligned to the newest sample.
-        using down = catenae::down2_f64<1>;
+        using down = catenae::down2<double, 1>;
         for (std::size_t j = 0; j < 2; ++j) {
             for (std::size_t s = 0; s < (h1::taps - j + 1) / 2; ++s) {
                 EXPECT_EQ(down::coefficient(j, down::row_length() - 1 - s), h1::prototype[j + 2 * s] / 2.0);
             }
         }
         // A mixed ratio going down: each phase at unity.
-        using mixed = catenae::resample_f64<1, r<2, 3>, short_design<3>>;
+        using mixed = catenae::resample<double, 1, r<2, 3>, short_design<3>>;
         for (std::size_t p = 0; p < 2; ++p) {
             double sum = 0.0;
             for (std::size_t t = 0; t < mixed::row_length(); ++t) {
@@ -348,24 +348,27 @@ namespace {
         }
         // Fixed point: every row at its gain, exactly. Q15 up and Q31 every row at unity; a Q15
         // decimator's branches each at unity (gain M); a Q15 mixed ratio going down at G.
-        static_assert(catenae::up2_q15<1>::table_gain() == 1 && catenae::down2_q31<1>::table_gain() == 1, "unity");
-        static_assert(catenae::down2_q15<1>::table_gain() == 2, "M");
-        static_assert(catenae::resample_q15<1, r<1, 3>, short_design<3>>::table_gain() == 3, "M");
-        static_assert(catenae::resample_q15<1, r<2, 3>, short_design<3>>::table_gain() == 2, "2/3: G = 2");
-        static_assert(catenae::resample_q15<1, r<3, 4>, short_design<4>>::table_gain() == 2, "3/4: G = 2");
-        static_assert(catenae::resample_q15<1, r<3, 8>, short_design<8>>::table_gain() == 4, "3/8: G = 4");
-        EXPECT_EQ(row_sum<catenae::up2_q15<1>>(0), 16384);
-        EXPECT_EQ(row_sum<catenae::up2_q15<1>>(1), 16384);
-        EXPECT_EQ((row_sum<catenae::up2_q31<1, catenae::economy, 2>>(0)), std::int64_t{1} << 30);
-        EXPECT_EQ(row_sum<catenae::down2_q15<1>>(0), 16384);
-        EXPECT_EQ(row_sum<catenae::down2_q15<1>>(1), 16384);
-        EXPECT_EQ(row_sum<catenae::down2_q31<1>>(0) + row_sum<catenae::down2_q31<1>>(1), std::int64_t{1} << 30);
-        using q15_23 = catenae::resample_q15<1, r<2, 3>, short_design<3>>;
+        static_assert(catenae::up2<catenae::q15, 1>::table_gain() == 1
+                          && catenae::down2<catenae::q31, 1>::table_gain() == 1,
+                      "unity");
+        static_assert(catenae::down2<catenae::q15, 1>::table_gain() == 2, "M");
+        static_assert(catenae::resample<catenae::q15, 1, r<1, 3>, short_design<3>>::table_gain() == 3, "M");
+        static_assert(catenae::resample<catenae::q15, 1, r<2, 3>, short_design<3>>::table_gain() == 2, "2/3: G = 2");
+        static_assert(catenae::resample<catenae::q15, 1, r<3, 4>, short_design<4>>::table_gain() == 2, "3/4: G = 2");
+        static_assert(catenae::resample<catenae::q15, 1, r<3, 8>, short_design<8>>::table_gain() == 4, "3/8: G = 4");
+        EXPECT_EQ((row_sum<catenae::up2<catenae::q15, 1>>(0)), 16384);
+        EXPECT_EQ((row_sum<catenae::up2<catenae::q15, 1>>(1)), 16384);
+        EXPECT_EQ((row_sum<catenae::up2<catenae::q31, 1, catenae::economy, 2>>(0)), std::int64_t{1} << 30);
+        EXPECT_EQ((row_sum<catenae::down2<catenae::q15, 1>>(0)), 16384);
+        EXPECT_EQ((row_sum<catenae::down2<catenae::q15, 1>>(1)), 16384);
+        EXPECT_EQ((row_sum<catenae::down2<catenae::q31, 1>>(0) + row_sum<catenae::down2<catenae::q31, 1>>(1)),
+                  std::int64_t{1} << 30);
+        using q15_23 = catenae::resample<catenae::q15, 1, r<2, 3>, short_design<3>>;
         EXPECT_EQ(row_sum<q15_23>(0), 2 * 16384);
         EXPECT_EQ(row_sum<q15_23>(1), 2 * 16384);
         // Q4.27 runs Q31's rows.
-        using d31 = catenae::down2_q31<1>;
-        using d27 = catenae::down2_q4_27<1>;
+        using d31 = catenae::down2<catenae::q31, 1>;
+        using d27 = catenae::down2<catenae::q4_27, 1>;
         for (std::size_t t = 0; t < d31::row_length(); ++t) {
             EXPECT_EQ(d31::coefficient(1, t), d27::coefficient(1, t));
         }
@@ -373,7 +376,7 @@ namespace {
 
     template <typename S, typename Ratio, typename Design>
     void full_scale_dc_is_full_scale() {
-        using stage = catenae::basic_resample<S, 1, Ratio, Design>;
+        using stage = catenae::resample<S, 1, Ratio, Design>;
         using v     = catenae::storage_t<S>;
         for (const v level : {std::numeric_limits<v>::max(), std::numeric_limits<v>::min()}) {
             const std::vector<v> x(400, level);
@@ -422,7 +425,7 @@ namespace {
 
     template <typename Ratio, typename Design>
     double largest_departure() {
-        using stage = catenae::resample_f64<1, Ratio, Design>;
+        using stage = catenae::resample<double, 1, Ratio, Design>;
         catenae_test::signal s(5);
         std::vector<double>  x(300);
         for (double& v : x) {
@@ -453,8 +456,8 @@ namespace {
     template <typename S, typename Ratio, typename Design>
     double floor_of() {
         using v   = catenae::storage_t<S>;
-        using fmt = catenae::basic_resample<S, 1, Ratio, Design>;
-        using dbl = catenae::resample_f64<1, Ratio, Design>;
+        using fmt = catenae::resample<S, 1, Ratio, Design>;
+        using dbl = catenae::resample<double, 1, Ratio, Design>;
         constexpr double scale =
             std::is_floating_point<v>::value ? 1.0 : -static_cast<double>(std::numeric_limits<v>::min());
         catenae_test::signal s(9);
@@ -491,7 +494,7 @@ namespace {
 
     template <typename S, std::size_t Ch, typename Ratio, typename Design>
     void the_generic_tests_pass() {
-        const catenae::basic_resample<S, Ch, Ratio, Design> stage{};
+        const catenae::resample<S, Ch, Ratio, Design> stage{};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage)) << Ratio::up << "/" << Ratio::down;
         EXPECT_TRUE(catenae_test::counts_are_exact(stage)) << Ratio::up << "/" << Ratio::down;
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true)) << Ratio::up << "/" << Ratio::down;
@@ -505,9 +508,9 @@ namespace {
         the_generic_tests_pass<TypeParam, 1, r<3, 2>, short_design<3>>();
         the_generic_tests_pass<TypeParam, 2, r<2, 3>, short_design<3>>();
         the_generic_tests_pass<TypeParam, 1, r<1, 6>, short_design<6>>();
-        using up   = catenae::stage_traits<catenae::basic_up2<TypeParam, 2>>;
-        using down = catenae::stage_traits<catenae::basic_down2<TypeParam, 2>>;
-        using mix  = catenae::stage_traits<catenae::basic_resample<TypeParam, 2, r<3, 2>, short_design<3>>>;
+        using up   = catenae::stage_traits<catenae::up2<TypeParam, 2>>;
+        using down = catenae::stage_traits<catenae::down2<TypeParam, 2>>;
+        using mix  = catenae::stage_traits<catenae::resample<TypeParam, 2, r<3, 2>, short_design<3>>>;
         static_assert(up::is_frame_synchronous && up::output_quantum == 2
                           && up::exact_latency == (catenae::ratio{19, 1}),
                       "up2: N = 39, (N - 1) / 2 frames at the output");
@@ -516,7 +519,7 @@ namespace {
                       "down2: a lead of 1/2, (N - 1) / 4 frames");
         static_assert(mix::input_group == 2 && mix::output_quantum == 1 && mix::exact_latency == (catenae::ratio{5, 2}),
                       "3/2: N = 11, 5/2 frames");
-        static_assert(catenae::stage_traits<catenae::basic_up2<TypeParam, 1, catenae::economy, 2>>::exact_latency
+        static_assert(catenae::stage_traits<catenae::up2<TypeParam, 1, catenae::economy, 2>>::exact_latency
                           == (catenae::ratio{9, 1}),
                       "relaxed: N = 19");
     }
@@ -525,7 +528,7 @@ namespace {
     TEST(resample, AnImpulsePeaksOnTheLatency) {
         // up2 then down2 at divisor 1: 19/2 + 19/2 = 19 frames, whole, and the round trip's
         // impulse response is symmetric about it.
-        const auto trip = catenae::up2_f64<1>{} | catenae::down2_f64<1>{};
+        const auto trip = catenae::up2<double, 1>{} | catenae::down2<double, 1>{};
         using trip_t    = std::remove_const_t<decltype(trip)>;
         static_assert(trip_t::exact_latency == (catenae::ratio{19, 1}) && trip_t::is_frame_synchronous, "19");
         static catenae::memory_of<trip_t> mem;
@@ -541,13 +544,13 @@ namespace {
         // up2 alone: the prototype, peaking at its centre.
         std::vector<double> one(30, 0.0);
         one[0]                        = 1.0;
-        const std::vector<double> imp = run_stage<catenae::up2_f64<1>>(one, 30);
+        const std::vector<double> imp = run_stage<catenae::up2<double, 1>>(one, 30);
         EXPECT_EQ(std::max_element(imp.begin(), imp.end()) - imp.begin(), 19);
     }
 
     template <typename S, std::size_t Ch, typename Ratio, typename Design>
     void silent_after_the_tail() {
-        using stage = catenae::basic_resample<S, Ch, Ratio, Design>;
+        using stage = catenae::resample<S, Ch, Ratio, Design>;
         using v     = catenae::storage_t<S>;
         const stage    s{};
         std::vector<v> x = noise<S>(50 * Ch, 2);
@@ -570,10 +573,10 @@ namespace {
     template <typename S, std::size_t Ch, typename Ratio, typename Design>
     void any_slack_is_the_same() {
         using v                      = catenae::storage_t<S>;
-        using shipped                = catenae::basic_resample<S, Ch, Ratio, Design>;
-        using none                   = catenae::basic_resample<S, Ch, Ratio, Design, 0>;
-        using one                    = catenae::basic_resample<S, Ch, Ratio, Design, 1>;
-        using wide                   = catenae::basic_resample<S, Ch, Ratio, Design, 300>;
+        using shipped                = catenae::resample<S, Ch, Ratio, Design>;
+        using none                   = catenae::resample<S, Ch, Ratio, Design, 0>;
+        using one                    = catenae::resample<S, Ch, Ratio, Design, 1>;
+        using wide                   = catenae::resample<S, Ch, Ratio, Design, 300>;
         constexpr std::size_t frames = 700;
         const std::vector<v>  x      = noise<S>(frames * Ch, 11u + Ratio::up + Ratio::down);
         const std::vector<v>  want   = run_stage<shipped>(x, frames);

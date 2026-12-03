@@ -71,16 +71,16 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 ### A meter is an analyzer in a tap
 
 An *analyzer* reads a signal and writes nothing. `tap<Ch, Analyzer>` is the stage that
-holds one. It is 1:1 and in place, with a latency of exactly 0, and its output is its
-input bit for bit. So a meter goes anywhere in a chain, and the chain's audio is the same
-with it or without it.
+holds one; `tap{meter}` takes the channel count from the meter. It is 1:1 and in place,
+with no latency, and its output is its input bit for bit. So a meter goes anywhere in a
+chain, and the audio is the same with or without it.
 
 ```cpp
 {{#include ../../examples/meters.h:meters}}
 ```
 
-Each meter's numbers are in its type. `peak_meter<2, 480, 4800>` has two channels, a
-*hop* of 480 frames and a *window* of 4,800: a result every 10 ms, over the last 100 ms.
+Each meter's numbers are in its type. `peak_meter<float, 2, 480, 4800>` has two channels,
+a *hop* of 480 frames and a *window* of 4,800: a result every 10 ms, over the last 100 ms.
 The window is a whole number of hops, or the type does not compile. The correlation
 reads channels 0 and 1 at lags of up to 16 frames either way. The PPM has a hop and no
 window, because its memory is its ballistics.
@@ -98,9 +98,9 @@ A result is what the audio thread can make cheaply. The peak meter's is each cha
 largest magnitude. The RMS meter's is each channel's *energy*, the sum of its squares
 over the window, with no division and no root. The correlation's is its lagged sums and
 the two channels' energies. The PPM's is the detector's level. Each frame costs a
-comparison, or a few multiplications and additions, and none costs a logarithm.
+comparison, or a few multiplications and additions, and none a logarithm.
 
-A result is complete at the end of its hop, and stays the same until the next hop ends.
+A result is complete at the end of its hop, and unchanged until the next ends.
 The chain's thread reads it between calls, through `result()`. `results_ready()` is a
 count of the hops completed since reset. The reader of the state keeps the last count it
 saw, so reading changes nothing.
@@ -120,9 +120,9 @@ posts the struct.
 {{#include ../../examples/meters.cpp:post}}
 ```
 
-`stage<I>()` reaches a tap, and `stage_state<I>()` its part of the chain's state. All
-four meters have the same hop, which is the chain's second assertion, so the RMS meter's
-count serves for all.
+`stage<I>()` reaches a tap by position, and `stage_state<I>()` its part of the chain's
+state. All four meters have the same hop, the chain's second assertion, so the RMS
+meter's count serves for all.
 
 The mailbox has one poster and one taker, and neither waits. The four results are posted
 together, so they arrive together, from the same hop. A reading never taken is replaced

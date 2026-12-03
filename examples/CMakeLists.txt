@@ -37,6 +37,7 @@ target_include_directories(catenae_example_denoise PRIVATE "${CMAKE_CURRENT_SOUR
 target_include_directories(catenae_example_arithmetic_costs PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 catenae_add_example(fixed_point)
 catenae_add_example(fft_back_end)
+catenae_add_example(test_signals)
 catenae_add_example(rate_within_a_family)
 target_include_directories(catenae_example_rate_within_a_family PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 catenae_add_example(between_44k1_and_48k)

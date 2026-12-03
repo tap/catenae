@@ -137,11 +137,18 @@ contract's on every engine.
 
 ### A mixed link is refused
 
-The choice is written into `catenae/config.h` and into the inline namespace every
-catenae name lives in: the check level, then the engine of `float`, `double`, `q15` and
-`q31`. The default build is `boundary_own_own_own_own`, and that M55 build
-`boundary_cmsis_own_cmsis_cmsis`. An object compiled for one choice does not link
-against a core built for another (`include/catenae/detail/abi.h`, CAT-ABI-002).
+Every catenae name lives in an inline namespace named for the check level alone,
+`catenae::boundary` or `catenae::audit`. The choice of engines is written into
+`catenae/config.h` and into a second inline namespace, which surrounds only the
+transforms and the classes that hold one: the FFT plans, the windows, `stft` and `istft`,
+the FFT FIR and its design. Its name is `fft_` followed by the engine of `float`,
+`double`, `q15` and `q31`: `fft_own_own_own_own` in the default build, and
+`fft_cmsis_own_cmsis_cmsis` in that M55 build.
+
+An object that calls a transform, compiled for one choice of engines, does not link
+against a core built for another: the linker reports the missing symbol, with the engines
+in its name. Code that uses no transform, a gain or a biquad, does not carry the choice
+and links against either core (`include/catenae/namespace.h`, CAT-ABI-002).
 
 ### No silent fallback
 

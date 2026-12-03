@@ -25,14 +25,14 @@ namespace {
     // other profile against it. On a core whose FPU has no double, each multiply and each add
     // here is a call to a software routine.
     catenae::expected<catenae::fir_design<double, 63>, catenae::status> golden_design() noexcept {
-        return catenae::fir_design<double, 63>::make(catenae::fir_lowpass{0.1, 60.0});
+        return catenae::fir_design<double, 63>::make(catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0));
     }
     // ANCHOR_END: golden
 
     // ANCHOR: float_profile
     // The float profile: the taps a table in ROM, every product and sum in float (four partial
     // sums, D36), so the filter never leaves a single-precision FPU.
-    constexpr auto k_lowpass = catenae::chain(catenae::fir<1, 63>{example::fir_lowpass});
+    constexpr auto k_lowpass = catenae::chain(catenae::fir<float, 1, 63>{example::fir_lowpass});
     // ANCHOR_END: float_profile
 
     // ANCHOR: q15
@@ -40,7 +40,7 @@ namespace {
     // headroom for a tap near 1.0), the sum exact in 64 bits and rounded once. convert rounds
     // once at each edge.
     constexpr auto k_lowpass_q15 = catenae::convert<float, catenae::q15, 1>{}
-                                   | catenae::fir_q15<1, 63>{example::fir_lowpass_q15}
+                                   | catenae::fir<catenae::q15, 1, 63>{example::fir_lowpass_q15}
                                    | catenae::convert<catenae::q15, float, 1>{};
     // ANCHOR_END: q15
 
@@ -49,7 +49,7 @@ namespace {
     // holds -1 to 1, Q4.27 holds -16 to 16 with 24 dB less resolution. The kernel never knows.
     template <typename Q>
     constexpr auto through(const catenae::fir_design<Q, 63>& design) noexcept {
-        return catenae::convert<float, Q, 1>{} | catenae::basic_fir<Q, 1, 63>{design} | catenae::convert<Q, float, 1>{};
+        return catenae::convert<float, Q, 1>{} | catenae::fir<Q, 1, 63>{design} | catenae::convert<Q, float, 1>{};
     }
     // ANCHOR_END: headroom
 
@@ -76,7 +76,7 @@ namespace {
 
     /// The golden model's output for `in`, in double.
     std::array<double, k_frames> golden(const catenae::fir_design<double, 63>& design, const samples& in) noexcept {
-        static catenae::fir_f64<1, 63>::state st{};
+        static catenae::fir<double, 1, 63>::state st{};
         st = {};
         catenae::no_workspace        ws{};
         std::array<double, k_frames> x{};
@@ -84,7 +84,7 @@ namespace {
         for (std::size_t i = 0; i < k_frames; ++i) {
             x[i] = static_cast<double>(in[i]);
         }
-        const catenae::fir_f64<1, 63> filter{design};
+        const catenae::fir<double, 1, 63> filter{design};
         static_cast<void>(filter.run(st, ws, x, y));
         return y;
     }
@@ -102,8 +102,9 @@ namespace {
 
 int main() {
     const auto design = golden_design();
-    const auto q31    = catenae::fir_design<catenae::q31, 63>::make(catenae::fir_lowpass{0.1, 60.0});
-    const auto q4_27  = catenae::fir_design<catenae::q4_27, 63>::make(catenae::fir_lowpass{0.1, 60.0});
+    const auto spec   = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
+    const auto q31    = catenae::fir_design<catenae::q31, 63>::make(spec);
+    const auto q4_27  = catenae::fir_design<catenae::q4_27, 63>::make(spec);
     if (!design || !q31 || !q4_27) {
         return 1;
     }

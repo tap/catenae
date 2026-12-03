@@ -19,9 +19,9 @@ namespace catenae_c_types {
 
     namespace bursts {
         inline constexpr auto region = catenae::chain(example::block_region<128>{});
-        using region_t               = std::remove_cv_t<decltype(region)>;
+        using region_t               = decltype(region);
         inline constexpr auto smooth = catenae::chain(catenae::steady{example::block_region<128>{}});
-        using smooth_t               = std::remove_cv_t<decltype(smooth)>;
+        using smooth_t               = decltype(smooth);
 
         /// The example's pull side as one junction: pushes of 64 frames into the handoff, and
         /// requests of 64 filled through the region by fed_by, with at most one pull each.
@@ -40,8 +40,8 @@ namespace catenae_c_types {
                 catenae::fed_by_workspace<region_t, 64> work;
             };
 
-            ring_t   ring{};
-            region_t chain = region;
+            ring_t                        ring{};
+            std::remove_const_t<region_t> chain = region; // a copy the consumer holds
 
             void reset(state& st) const noexcept {
                 ring.reset(st.ring);

@@ -60,7 +60,7 @@ namespace {
     // one out of order or skipped breaks the ramp's slope: each frame out is the ramp delayed, so it
     // rises by 1 + the estimate, never by less than a half or more than one and a half.
     TEST(async_threads, TwoThreadsMoveEveryFrameUntornAndInOrder) {
-        using link = catenae::async_f64<2, 1024, 200, 64>;
+        using link = catenae::async<double, 2, 1024, 200, 64>;
         const link                  j{};
         auto                        st     = std::make_unique<link::state>();
         constexpr std::size_t       frames = 2000000;

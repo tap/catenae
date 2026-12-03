@@ -11,7 +11,7 @@ namespace cf {
 #else
     constexpr std::size_t k_hop = 512;
 #endif
-    using stage_t = catenae::istft<512, k_hop, 1>;
+    using stage_t = catenae::istft<float, 512, k_hop, 1>;
 } // namespace cf
 
 static_assert(catenae::stage_traits<cf::stage_t>::opted_in, "a stage");

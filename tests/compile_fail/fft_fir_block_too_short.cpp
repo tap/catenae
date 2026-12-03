@@ -8,9 +8,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using stage_t = catenae::fft_fir<1, 33, 32>;
+    using stage_t = catenae::fft_fir<float, 1, 33, 32>;
 #else
-    using stage_t = catenae::fft_fir<1, 34, 32>;
+    using stage_t = catenae::fft_fir<float, 1, 34, 32>;
 #endif
     static_assert(catenae::stage_traits<stage_t>::input_group == 32, "a block of 32");
 } // namespace cf

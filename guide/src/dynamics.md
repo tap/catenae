@@ -62,8 +62,8 @@ leg.
 
 A dynamics stage has a channel count, and takes one level for each frame: the logarithm of
 the largest magnitude among the frame's channels. Every channel is multiplied by the one
-gain that follows. `compressor<2>` is a stereo compressor, not two mono ones, and the
-first line of the output is its result: 12.0 dB in, 12.0 dB out.
+gain that follows. `compressor<float, 2>` is a stereo compressor, not two mono ones, and
+the first line of the output is its result: 12.0 dB in, 12.0 dB out.
 
 What the stage runs is a *design*, a small constant, as a filter's is.
 
@@ -104,7 +104,7 @@ The tables above are designs in flash, with the spec each came from in its comme
 `exp` and `expm1`, and it can refuse. On the M33 the worst call is 11,225 instructions
 and 452 bytes of stack for a compressor, 6,617 and 300 for a limiter, and 11,262 and 476
 for an expander. That belongs outside the callback, and `set_design()` applies the result
-between calls.
+between calls. `compressor<float, 2>::make(spec)` returns the stage itself, or the status.
 
 Times are in frames, not milliseconds. The caller knows its rate, and converts: 48 frames
 is 1 ms at 48 kHz.
@@ -121,7 +121,7 @@ A compressor rests at zero: no reduction. An expander rests closed, at its range
 ## A ceiling that holds
 
 The last stage before a converter has one job: no sample above the ceiling, here -1 dB,
-which is 0.891 of full scale.
+0.891 of full scale.
 
 ### What you would naturally write
 
@@ -134,7 +134,7 @@ You would use the compressor you have, with a ratio of infinity and a short atta
 ### What it costs on the target
 
 The example plays a quiet tone, then 480 frames at +6 dBFS. That compressor lets the
-burst out 5.6 dB over the ceiling. It is the second line of the output above.
+burst out 5.6 dB over the ceiling, the second line of the output above.
 
 The reason is the order of events. The gain follows the level, and the level is known
 only when the loud sample has arrived. An attack of 1 ms is 48 frames in which the gain
@@ -142,14 +142,14 @@ is still on its way.
 
 ### What catenae does instead
 
-`limiter<2, 48>` delays the signal by 48 frames, and takes its level from the frames that
-have not come out yet. The gain is down before the peak arrives. On the same burst its
+`limiter<float, 2, 48>` delays the signal by 48 frames, and takes its level from the frames
+that have not come out yet. The gain is down before the peak arrives. On the same burst its
 largest output sample is 0.891186, under the ceiling of 0.891251.
 
 The look-ahead is in the type, from 1 frame to 4,096, and it is the stage's exact
 latency. The strip's second assertion is that number: 48 frames, the limiter's alone,
-because the compressor and the expander have a latency of exactly 0. A dry path beside the
-strip is lined up by `parallel`, as in [Rate and latency](rate_and_latency.md).
+because the compressor and the expander have none. A dry path beside the strip is lined
+up by `parallel`, as in [Rate and latency](rate_and_latency.md).
 
 ### Why the ceiling holds
 
@@ -162,7 +162,7 @@ The ceiling is not a tuning. It follows from four steps, with a look-ahead of L 
 4. The release.
 
 Every maximum in that mean covers the frame about to leave, the one L frames back. So the
-mean is at least that frame's need, and the mean is what makes the gain move smoothly.
+mean is at least that frame's need, and it is what makes the gain move smoothly.
 
 A last step holds the output at the ceiling, against the rounding of `log` and `exp`. In
 the battery it moved no sample, and it is pinned at 4 ULP at most
@@ -222,8 +222,8 @@ recursions.
 A NaN sample passes through, and is not read as a level. An infinite one holds the
 compressor's gain at 0 until a reset, so a caller who cannot vouch for its input puts
 [`sanitize`](edges.md) first. At a ratio of infinity the expander's curve is a step, and a
-level within rounding of the step may fall on either side. The compressor, expander
-and limiter also run in `q15`, `q31` and Q4.27, in integers with no libm. Their
+level within rounding of the step may fall on either side. All three stages also run in
+`q15`, `q31` and Q4.27, in integers with no libm. Their
 reductions are within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order.
 
 The cards are on the pages of [`compressor.h`](api/compressor_8h.html),

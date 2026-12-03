@@ -31,10 +31,10 @@
 
 namespace catenae_probe {
 
-    using cascade_q31_t  = catenae::butterworth_q31<2, 4>;
-    using cascade_q15_t  = catenae::butterworth_q15<2, 4>;
-    using ppm_q31_t      = catenae::ppm_meter_q31<2, 480>;
-    using loudness_q31_t = catenae::loudness_meter_q31<2, 960, 5>;
+    using cascade_q31_t  = catenae::butterworth<catenae::q31, 2, 4>;
+    using cascade_q15_t  = catenae::butterworth<catenae::q15, 2, 4>;
+    using ppm_q31_t      = catenae::ppm_meter<catenae::q31, 2, 480>;
+    using loudness_q31_t = catenae::loudness_meter<catenae::q31, 2, 960, 5>;
 
     constexpr cascade_q31_t  cascade_q31{example::lowpass_at_0_1_q31};
     constexpr cascade_q15_t  cascade_q15{example::lowpass_at_0_1_q15};

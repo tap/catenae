@@ -7,10 +7,12 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    constexpr auto k_chain = catenae::stft<512, 128, 1>{catenae::window::hann}
-                             | catenae::istft<512, 128, 1>{catenae::window::hann} | catenae::gain<1>{0.5f, 96};
+    constexpr auto k_chain = catenae::stft<float, 512, 128, 1>{catenae::window::hann}
+                             | catenae::istft<float, 512, 128, 1>{catenae::window::hann}
+                             | catenae::gain<float, 1>{0.5f, 96};
 #else
-    constexpr auto k_chain = catenae::stft<512, 128, 1>{catenae::window::hann} | catenae::gain<1>{0.5f, 96};
+    constexpr auto k_chain =
+        catenae::stft<float, 512, 128, 1>{catenae::window::hann} | catenae::gain<float, 1>{0.5f, 96};
 #endif
 } // namespace cf
 

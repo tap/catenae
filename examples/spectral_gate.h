@@ -115,19 +115,15 @@ namespace example {
     // ANCHOR_END: card
     // ANCHOR: stage
     template <std::size_t Bins, std::size_t Ch>
-    class spectral_gate {
+    class spectral_gate : public catenae::one_to_one_immediate {
       public:
-        // A spectrum in and the same out: frame by frame, each frame Ch channels of Bins bins.
+        // A spectrum in and the same out, each frame Ch channels of Bins bins. The base declares
+        // the rest of how it arrives: frame by frame, with no latency and no tail.
         using input_port  = catenae::spectrum<float, Ch, Bins>;
         using output_port = catenae::spectrum<float, Ch, Bins>;
-        static constexpr catenae::ratio rate_ratio{1, 1};
-        static constexpr std::size_t    input_group = 1;
-        static constexpr catenae::ratio max_shortfall{0, 1};
-        static constexpr catenae::ratio max_lead{0, 1};
-        static constexpr std::size_t    output_quantum    = 1;
-        static constexpr bool           is_in_place       = true;
-        static constexpr bool           has_exact_latency = true;
-        static constexpr catenae::ratio exact_latency{0, 1};
+
+        // One buffer may be both its input and its output.
+        static constexpr bool is_in_place = true;
 
         // What one instance remembers: how open each bin is. All zero is every bin closed.
         struct state {
@@ -158,16 +154,6 @@ namespace example {
             return frames;
         }
 
-        // The counts: n in, n out, from any state.
-        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-
-        catenae::stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-        std::size_t            tail_frames() const noexcept { return 0; }
-        std::size_t            practical_tail_frames() const noexcept { return 0; }
-        float                  flush_residue() const noexcept { return 0.0f; }
-
       private:
         gate_design m_design;
     };
@@ -188,9 +174,10 @@ namespace example {
     inline constexpr gate_design gate_512 = hann_gate(512, -40, -20, 2, 8);
 
     /// Mono. 512-sample Hann frames every 128 samples: 257 bins of complex<float> per frame.
-    inline constexpr auto gate = catenae::stft<512, 128, 1>{catenae::window::hann} | spectral_gate<257, 1>{gate_512}
-                                 | catenae::istft<512, 128, 1>{catenae::window::hann};
-    using gate_t = std::remove_cv_t<decltype(gate)>;
+    inline constexpr auto gate = catenae::stft<float, 512, 128, 1>{catenae::window::hann}
+                                 | spectral_gate<257, 1>{gate_512}
+                                 | catenae::istft<float, 512, 128, 1>{catenae::window::hann};
+    using gate_t = decltype(gate);
 
     //   stft:          port<float, 1>           ->  spectrum<float, 1, 257>
     //   spectral_gate: spectrum<float, 1, 257>  ->  spectrum<float, 1, 257>
@@ -202,7 +189,7 @@ namespace example {
 
     /// For an audio callback, which must return n frames for n: the same region inside steady.
     inline constexpr auto denoise = catenae::chain(catenae::steady{gate}); // 127 frames later, and it says so
-    using denoise_t               = std::remove_cv_t<decltype(denoise)>;
+    using denoise_t               = decltype(denoise);
     static_assert(denoise_t::is_frame_synchronous);
     static_assert(denoise_t::exact_latency == (catenae::ratio{511, 1}));
     // ANCHOR_END: region

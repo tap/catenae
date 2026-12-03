@@ -15,31 +15,31 @@ namespace {
     TEST(rational_chain_reference, BalancedIsSampleRateTaps) {
         using catenae::balanced;
         namespace r = catenae_test::rational_chain_reference;
-        r::check<catenae::basic_up2_ratio3over2, balanced>("up2_ratio3over2", 2, 2.8e-07);
-        r::check<catenae::basic_up2_up2, balanced>("up2_up2", 2, 2.7e-07);
-        r::check<catenae::basic_up2_up3, balanced>("up2_up3", 2, 3.1e-07);
-        r::check<catenae::basic_up2_up4, balanced>("up2_up4", 2, 2.9e-07);
-        r::check<catenae::basic_up3_up4, balanced>("up3_up4", 2, 3.2e-07);
-        r::check<catenae::basic_up2_up6, balanced>("up2_up6", 2, 4e-07);
-        r::check<catenae::basic_up2_up4_up2, balanced>("up2_up4_up2", 2, 3.8e-07);
-        r::check<catenae::basic_up2_up8, balanced>("up2_up8", 2, 3.7e-07);
-        r::check<catenae::basic_up2_up3_up4, balanced>("up2_up3_up4", 2, 4e-07);
-        r::check<catenae::basic_up2_up4_up4, balanced>("up2_up4_up4", 2, 4.8e-07);
-        r::check<catenae::basic_up3_up4_up4, balanced>("up3_up4_up4", 2, 4.9e-07);
-        r::check<catenae::basic_up2_up6_up4, balanced>("up2_up6_up4", 2, 5.2e-07);
-        r::check<catenae::basic_up2_ratio4over3, balanced>("up2_ratio4over3", 2, 2.7e-07);
-        r::check<catenae::basic_ratio3over4_down2, balanced>("ratio3over4_down2", 2, 2.2e-07);
-        r::check<catenae::basic_down2_down2, balanced>("down2_down2", 2, 2.6e-07);
-        r::check<catenae::basic_down3_down2, balanced>("down3_down2", 2, 2.6e-07);
-        r::check<catenae::basic_down4_down2, balanced>("down4_down2", 2, 2.4e-07);
-        r::check<catenae::basic_down4_down3, balanced>("down4_down3", 2, 3.4e-07);
-        r::check<catenae::basic_down6_down2, balanced>("down6_down2", 2, 2e-07);
-        r::check<catenae::basic_down2_down4_down2, balanced>("down2_down4_down2", 2, 2.8e-07);
-        r::check<catenae::basic_down8_down2, balanced>("down8_down2", 2, 2.3e-07);
-        r::check<catenae::basic_down4_down3_down2, balanced>("down4_down3_down2", 2, 2.7e-07);
-        r::check<catenae::basic_down4_down4_down2, balanced>("down4_down4_down2", 2, 2.4e-07);
-        r::check<catenae::basic_down4_down4_down3, balanced>("down4_down4_down3", 2, 1.3e-07);
-        r::check<catenae::basic_down4_down6_down2, balanced>("down4_down6_down2", 2, 9.5e-08);
+        r::check<catenae::up2_ratio3over2, balanced>("up2_ratio3over2", 2, 2.8e-07);
+        r::check<catenae::up2_up2, balanced>("up2_up2", 2, 2.7e-07);
+        r::check<catenae::up2_up3, balanced>("up2_up3", 2, 3.1e-07);
+        r::check<catenae::up2_up4, balanced>("up2_up4", 2, 2.9e-07);
+        r::check<catenae::up3_up4, balanced>("up3_up4", 2, 3.2e-07);
+        r::check<catenae::up2_up6, balanced>("up2_up6", 2, 4e-07);
+        r::check<catenae::up2_up4_up2, balanced>("up2_up4_up2", 2, 3.8e-07);
+        r::check<catenae::up2_up8, balanced>("up2_up8", 2, 3.7e-07);
+        r::check<catenae::up2_up3_up4, balanced>("up2_up3_up4", 2, 4e-07);
+        r::check<catenae::up2_up4_up4, balanced>("up2_up4_up4", 2, 4.8e-07);
+        r::check<catenae::up3_up4_up4, balanced>("up3_up4_up4", 2, 4.9e-07);
+        r::check<catenae::up2_up6_up4, balanced>("up2_up6_up4", 2, 5.2e-07);
+        r::check<catenae::up2_ratio4over3, balanced>("up2_ratio4over3", 2, 2.7e-07);
+        r::check<catenae::ratio3over4_down2, balanced>("ratio3over4_down2", 2, 2.2e-07);
+        r::check<catenae::down2_down2, balanced>("down2_down2", 2, 2.6e-07);
+        r::check<catenae::down3_down2, balanced>("down3_down2", 2, 2.6e-07);
+        r::check<catenae::down4_down2, balanced>("down4_down2", 2, 2.4e-07);
+        r::check<catenae::down4_down3, balanced>("down4_down3", 2, 3.4e-07);
+        r::check<catenae::down6_down2, balanced>("down6_down2", 2, 2e-07);
+        r::check<catenae::down2_down4_down2, balanced>("down2_down4_down2", 2, 2.8e-07);
+        r::check<catenae::down8_down2, balanced>("down8_down2", 2, 2.3e-07);
+        r::check<catenae::down4_down3_down2, balanced>("down4_down3_down2", 2, 2.7e-07);
+        r::check<catenae::down4_down4_down2, balanced>("down4_down4_down2", 2, 2.4e-07);
+        r::check<catenae::down4_down4_down3, balanced>("down4_down4_down3", 2, 1.3e-07);
+        r::check<catenae::down4_down6_down2, balanced>("down4_down6_down2", 2, 9.5e-08);
     }
 
 } // namespace

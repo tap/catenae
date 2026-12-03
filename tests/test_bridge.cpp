@@ -98,8 +98,8 @@ namespace {
 
     template <typename Ratio, typename Profile, std::size_t Ch>
     void is_the_formula(double float_bound) {
-        using f64                      = catenae::basic_bridge<double, Ch, Ratio, Profile>;
-        using f32                      = catenae::basic_bridge<float, Ch, Ratio, Profile>;
+        using f64                      = catenae::bridge<double, Ch, Ratio, Profile>;
+        using f32                      = catenae::bridge<float, Ch, Ratio, Profile>;
         const std::vector<double> x    = noise<double>(700 * Ch, 7u);
         const std::vector<double> want = formula<f64>(x, Ch);
         const std::vector<double> got  = run_stage<f64>(x, 37);
@@ -128,7 +128,7 @@ namespace {
 
     template <typename S, typename Ratio, typename Profile>
     void rows_are_the_design() {
-        using stage             = catenae::basic_bridge<S, 1, Ratio, Profile>;
+        using stage             = catenae::bridge<S, 1, Ratio, Profile>;
         using design            = typename stage::design;
         constexpr std::size_t l = Ratio::up;
         constexpr std::size_t t = stage::row_length();
@@ -158,7 +158,7 @@ namespace {
 
     template <typename S, typename Ratio, typename Profile>
     void dc_is_full_scale() {
-        using stage                = catenae::basic_bridge<S, 2, Ratio, Profile>;
+        using stage                = catenae::bridge<S, 2, Ratio, Profile>;
         using v                    = catenae::storage_t<S>;
         const v               full = std::is_floating_point<v>::value ? v(1) : std::numeric_limits<v>::max();
         const std::vector<v>  x(2 * 600, full);
@@ -196,12 +196,12 @@ namespace {
     // Verifies CAT-BRIDGE-001.
     // Verifies CAT-BRIDGE-003.
     TYPED_TEST(bridge_formats, ItKeepsTheStageContract) {
-        the_generic_tests_pass<catenae::basic_bridge_to_48k<TypeParam, 2>>();
-        the_generic_tests_pass<catenae::basic_bridge_to_44k1<TypeParam, 2>>();
-        the_generic_tests_pass<catenae::basic_bridge_to_48k<TypeParam, 1, catenae::transparent, 0>>();
-        the_generic_tests_pass<catenae::basic_bridge_to_44k1<TypeParam, 1, catenae::super_economy, 5>>();
-        using u = catenae::stage_traits<catenae::basic_bridge_to_48k<TypeParam, 2>>;
-        using d = catenae::stage_traits<catenae::basic_bridge_to_44k1<TypeParam, 2>>;
+        the_generic_tests_pass<catenae::bridge_to_48k<TypeParam, 2>>();
+        the_generic_tests_pass<catenae::bridge_to_44k1<TypeParam, 2>>();
+        the_generic_tests_pass<catenae::bridge_to_48k<TypeParam, 1, catenae::transparent, 0>>();
+        the_generic_tests_pass<catenae::bridge_to_44k1<TypeParam, 1, catenae::super_economy, 5>>();
+        using u = catenae::stage_traits<catenae::bridge_to_48k<TypeParam, 2>>;
+        using d = catenae::stage_traits<catenae::bridge_to_44k1<TypeParam, 2>>;
         static_assert(u::input_group == 147 && u::max_lead == (catenae::ratio{146, 147}) && u::output_quantum == 1
                           && u::has_exact_latency,
                       "up: groups of 147, a lead of 146/147, single frames");
@@ -209,22 +209,22 @@ namespace {
                           && d::max_shortfall == (catenae::ratio{0, 1}),
                       "down: groups of 160");
         // (L T - 1) / (2 M): economy up, 160 38 - 1 over 294; transparent down, 147 184 - 1 over 320.
-        static_assert(catenae::basic_bridge_to_48k<TypeParam, 2>::exact_latency == (catenae::ratio{6079, 294}),
+        static_assert(catenae::bridge_to_48k<TypeParam, 2>::exact_latency == (catenae::ratio{6079, 294}),
                       "economy up's latency");
-        static_assert(catenae::basic_bridge_to_44k1<TypeParam, 1, catenae::transparent>::exact_latency
+        static_assert(catenae::bridge_to_44k1<TypeParam, 1, catenae::transparent>::exact_latency
                           == (catenae::ratio{27047, 320}),
                       "transparent down's latency");
-        static_assert(catenae::basic_bridge_to_48k<TypeParam, 2>::macs_per_superblock() == 160u * 38u,
+        static_assert(catenae::bridge_to_48k<TypeParam, 2>::macs_per_superblock() == 160u * 38u,
                       "T multiplies an output");
-        static_assert(std::is_same<catenae::bridge_to_44k1<2>, catenae::bridge<2, down>>::value
-                          && std::is_same<catenae::bridge_to_48k_q15<1, catenae::balanced>,
-                                          catenae::bridge_q15<1, up, catenae::balanced>>::value,
+        static_assert(std::is_same<catenae::bridge_to_44k1<float, 2>, catenae::bridge<float, 2, down>>::value
+                          && std::is_same<catenae::bridge_to_48k<catenae::q15, 1, catenae::balanced>,
+                                          catenae::bridge<catenae::q15, 1, up, catenae::balanced>>::value,
                       "the aliases name the general form");
     }
 
     template <typename Ratio, typename Profile>
     void impulse_is_centred_on_the_latency() {
-        using stage = catenae::basic_bridge<double, 1, Ratio, Profile>;
+        using stage = catenae::bridge<double, 1, Ratio, Profile>;
         std::vector<double> x(4 * stage::row_length() * Ratio::down / Ratio::up + 200, 0.0);
         x[0]                         = 1.0;
         const std::vector<double> y  = run_stage<stage>(x, 64);
@@ -242,7 +242,7 @@ namespace {
 
     template <typename S, typename Ratio, typename Profile>
     void silent_after_the_tail() {
-        using stage = catenae::basic_bridge<S, 2, Ratio, Profile>;
+        using stage = catenae::bridge<S, 2, Ratio, Profile>;
         using v     = catenae::storage_t<S>;
         const stage           s{};
         const auto            st = std::make_unique<typename stage::state>();
@@ -280,8 +280,8 @@ namespace {
 
     template <typename S>
     void channels_are_alike() {
-        using two              = catenae::basic_bridge_to_44k1<S, 2>;
-        using one              = catenae::basic_bridge_to_44k1<S, 1>;
+        using two              = catenae::bridge_to_44k1<S, 2>;
+        using one              = catenae::bridge_to_44k1<S, 1>;
         using v                = catenae::storage_t<S>;
         const std::vector<v> a = noise<S>(500, 3u);
         const std::vector<v> b = noise<S>(500, 5u);

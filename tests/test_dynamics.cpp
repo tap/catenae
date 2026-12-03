@@ -268,14 +268,14 @@ namespace {
     TYPED_TEST(dynamics_formats, TheCompressorIsItsCardsEquations) {
         const auto                   d   = compressor_of<TypeParam>(-24.0, 4.0, 6.0, 5.0, 400.0, 6.0);
         const std::vector<TypeParam> in  = bursts<TypeParam>(6000, 700, 11);
-        const std::vector<TypeParam> out = run_once(catenae::basic_compressor<TypeParam, 2>(d), in);
+        const std::vector<TypeParam> out = run_once(catenae::compressor<TypeParam, 2>(d), in);
         EXPECT_TRUE(same_bits(out, reference_compressor(d.numbers(), in, 2)));
         // In place, the same bits.
         std::vector<TypeParam> io = in;
         {
-            const catenae::basic_compressor<TypeParam, 2> stage(d);
-            typename decltype(stage)::state               st{};
-            catenae::no_workspace                         ws{};
+            const catenae::compressor<TypeParam, 2> stage(d);
+            typename decltype(stage)::state         st{};
+            catenae::no_workspace                   ws{};
             static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(io), catenae::span<TypeParam>(io)));
         }
         EXPECT_TRUE(same_bits(io, out));
@@ -289,7 +289,7 @@ namespace {
             }
         }
         // The generic contract.
-        const catenae::basic_compressor<TypeParam, 2> stage(d);
+        const catenae::compressor<TypeParam, 2> stage(d);
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
@@ -300,7 +300,7 @@ namespace {
     TEST(compressor, SettledItIsThePapersStaticCurve) {
         for (const double r : {1.0, 2.0, 4.0, k_inf}) {
             for (const double w : {0.0, 6.0, 12.0}) {
-                const catenae::compressor_f64<2> stage(compressor_of<double>(-20.0, r, w, 1.0, 1.0, 3.0));
+                const catenae::compressor<double, 2> stage(compressor_of<double>(-20.0, r, w, 1.0, 1.0, 3.0));
                 for (double x = -40.0; x <= 6.0; x += 1.0) {
                     EXPECT_NEAR((settled_gain_db<decltype(stage), double>(stage, std::pow(10.0, x / 20.0))),
                                 compressor_curve_db(x, -20.0, r, w, 3.0), 1e-9)
@@ -309,7 +309,7 @@ namespace {
             }
         }
         // Float within its floor.
-        const catenae::compressor<2> f(compressor_of<float>(-20.0, 4.0, 6.0, 1.0, 1.0, 0.0));
+        const catenae::compressor<float, 2> f(compressor_of<float>(-20.0, 4.0, 6.0, 1.0, 1.0, 0.0));
         for (double x = -40.0; x <= 6.0; x += 2.0) {
             EXPECT_NEAR((settled_gain_db<decltype(f), float>(f, std::pow(10.0, x / 20.0))),
                         compressor_curve_db(x, -20.0, 4.0, 6.0, 0.0), 1e-4)
@@ -324,17 +324,17 @@ namespace {
         constexpr double    tau = 40.0;
         const auto          d   = compressor_of<double>(-24.0, k_inf, 0.0, tau, 1e6, 0.0);
         std::vector<double> in(2 * 400, std::pow(10.0, -12.0 / 20.0));
-        const auto          out = run_once(catenae::compressor_f64<2>(d), in);
+        const auto          out = run_once(catenae::compressor<double, 2>(d), in);
         const double        cut = -20.0 * std::log10(out[2 * 39] / in[2 * 39]); // after 40 frames
         EXPECT_NEAR(cut, 12.0 * (1.0 - std::exp(-1.0)), 1e-9);
         // The release, with an instant attack: from 12 dB of reduction, silence lets it fall to
         // 12 / e in tau frames (the floor's level is far below the threshold).
-        const auto                        r = compressor_of<double>(-24.0, k_inf, 0.0, 0.0, tau, 0.0);
-        catenae::compressor_f64<1>        stage(r);
-        catenae::compressor_f64<1>::state st{};
-        catenae::no_workspace             ws{};
-        std::vector<double>               loud(100, std::pow(10.0, -12.0 / 20.0));
-        std::vector<double>               scratch(100);
+        const auto                            r = compressor_of<double>(-24.0, k_inf, 0.0, 0.0, tau, 0.0);
+        catenae::compressor<double, 1>        stage(r);
+        catenae::compressor<double, 1>::state st{};
+        catenae::no_workspace                 ws{};
+        std::vector<double>                   loud(100, std::pow(10.0, -12.0 / 20.0));
+        std::vector<double>                   scratch(100);
         static_cast<void>(stage.run(st, ws, catenae::span<const double>(loud), catenae::span<double>(scratch)));
         EXPECT_NEAR(st.reduced, 12.0 * k_np, 1e-12);
         std::vector<double> quiet(40, 0.0);
@@ -344,7 +344,7 @@ namespace {
 
     // Verifies CAT-COMPRESSOR-003.
     TYPED_TEST(dynamics_formats, TheCompressorComesToRestExactly) {
-        using comp_t = catenae::basic_compressor<TypeParam, 2>;
+        using comp_t = catenae::compressor<TypeParam, 2>;
         static_assert(catenae::stage_traits<comp_t>::has_exact_latency
                           && catenae::stage_traits<comp_t>::exact_latency == (catenae::ratio{0, 1})
                           && catenae::stage_traits<comp_t>::rests_at_zero,
@@ -374,21 +374,21 @@ namespace {
 
     // Verifies CAT-COMPRESSOR-004.
     TYPED_TEST(dynamics_formats, ANewCompressorDesignAppliesToTheStateAsItStands) {
-        const auto                              a  = compressor_of<TypeParam>(-24.0, 4.0, 6.0, 5.0, 400.0, 0.0);
-        const auto                              b  = compressor_of<TypeParam>(-12.0, 2.0, 0.0, 1.0, 50.0, 3.0);
-        const std::vector<TypeParam>            in = bursts<TypeParam>(2000, 300, 5);
-        catenae::basic_compressor<TypeParam, 2> stage(a);
-        typename catenae::basic_compressor<TypeParam, 2>::state st{};
-        catenae::no_workspace                                   ws{};
-        std::vector<TypeParam>                                  out(in.size());
+        const auto                        a  = compressor_of<TypeParam>(-24.0, 4.0, 6.0, 5.0, 400.0, 0.0);
+        const auto                        b  = compressor_of<TypeParam>(-12.0, 2.0, 0.0, 1.0, 50.0, 3.0);
+        const std::vector<TypeParam>      in = bursts<TypeParam>(2000, 300, 5);
+        catenae::compressor<TypeParam, 2> stage(a);
+        typename catenae::compressor<TypeParam, 2>::state st{};
+        catenae::no_workspace                             ws{};
+        std::vector<TypeParam>                            out(in.size());
         static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(in.data(), 2000),
                                     catenae::span<TypeParam>(out.data(), 2000)));
         auto held = st;
         stage.set_design(b);
         static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(in.data() + 2000, 2000),
                                     catenae::span<TypeParam>(out.data() + 2000, 2000)));
-        const catenae::basic_compressor<TypeParam, 2> fresh(b);
-        std::vector<TypeParam>                        want(2000);
+        const catenae::compressor<TypeParam, 2> fresh(b);
+        std::vector<TypeParam>                  want(2000);
         static_cast<void>(fresh.run(held, ws, catenae::span<const TypeParam>(in.data() + 2000, 2000),
                                     catenae::span<TypeParam>(want)));
         EXPECT_EQ(std::memcmp(want.data(), out.data() + 2000, 2000 * sizeof(TypeParam)), 0);
@@ -400,8 +400,9 @@ namespace {
         const std::vector<float>  inf = narrowed(ind);
         std::vector<double>       back(inf.begin(), inf.end()); // the same samples in both
         const auto                od =
-            run_once(catenae::compressor_f64<2>(compressor_of<double>(-24.0, 4.0, 6.0, 5.0, 400.0, 6.0)), back);
-        const auto   of = run_once(catenae::compressor<2>(compressor_of<float>(-24.0, 4.0, 6.0, 5.0, 400.0, 6.0)), inf);
+            run_once(catenae::compressor<double, 2>(compressor_of<double>(-24.0, 4.0, 6.0, 5.0, 400.0, 6.0)), back);
+        const auto of =
+            run_once(catenae::compressor<float, 2>(compressor_of<float>(-24.0, 4.0, 6.0, 5.0, 400.0, 6.0)), inf);
         const double worst = worst_relative(of, od);
         // Relative, so the gains' difference: measured 8.4e-6 on the host (7.3e-5 dB), the
         // detector's one-poles adding a rounding a frame over the release's 400; the bound is 1.6e-5.
@@ -410,8 +411,8 @@ namespace {
 
     // Verifies CAT-COMPRESSOR-001.
     TEST(compressor, ANaNPassesAndAnInfinityHoldsTheGainAtZero) {
-        const catenae::compressor<2> stage(compressor_of<float>(-24.0, 4.0, 0.0, 5.0, 400.0, 0.0));
-        std::vector<float>           in(2 * 10, 0.5f);
+        const catenae::compressor<float, 2> stage(compressor_of<float>(-24.0, 4.0, 0.0, 5.0, 400.0, 0.0));
+        std::vector<float>                  in(2 * 10, 0.5f);
         in[2 * 3]              = std::numeric_limits<float>::quiet_NaN();
         std::vector<float> out = run_once(stage, in);
         EXPECT_TRUE(std::isnan(out[2 * 3]));
@@ -436,9 +437,9 @@ namespace {
         for (const double r : {2.0, k_inf}) {
             const auto                   d   = expander_of<TypeParam>(-40.0, r, 6.0, 50.0, 3.0, 50, 300.0);
             const std::vector<TypeParam> in  = bursts<TypeParam>(6000, 700, 13, 0.5, 0.002);
-            const std::vector<TypeParam> out = run_once(catenae::basic_expander<TypeParam, 2>(d), in);
+            const std::vector<TypeParam> out = run_once(catenae::expander<TypeParam, 2>(d), in);
             EXPECT_TRUE(same_bits(out, reference_expander(d.numbers(), in, 2))) << r;
-            const catenae::basic_expander<TypeParam, 2> stage(d);
+            const catenae::expander<TypeParam, 2> stage(d);
             EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
             EXPECT_TRUE(catenae_test::counts_are_exact(stage));
             EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
@@ -450,7 +451,7 @@ namespace {
     TEST(expander, SettledItIsTheStaticCurveWithinItsRange) {
         for (const double r : {1.5, 3.0, k_inf}) {
             for (const double w : {0.0, 10.0}) {
-                const catenae::expander_f64<2> stage(expander_of<double>(-40.0, r, w, 30.0, 1.0, 0, 1.0));
+                const catenae::expander<double, 2> stage(expander_of<double>(-40.0, r, w, 30.0, 1.0, 0, 1.0));
                 for (double x = -90.0; x <= 0.0; x += 1.0) {
                     if (std::isinf(r) && std::fabs(x - (-40.0 + w / 2.0)) < 1e-6) {
                         continue; // a gate steps from 0 to the range here; rounding picks the side (card)
@@ -462,8 +463,8 @@ namespace {
             }
         }
         // Open, the output is the input bit for bit.
-        const catenae::expander<2> f(expander_of<float>(-40.0, 4.0, 0.0, 30.0, 1.0, 0, 1.0));
-        std::vector<float>         in(2 * 3000);
+        const catenae::expander<float, 2> f(expander_of<float>(-40.0, 4.0, 0.0, 30.0, 1.0, 0, 1.0));
+        std::vector<float>                in(2 * 3000);
         for (std::size_t i = 0; i < in.size(); ++i) {
             in[i] = (i / 2) % 2 == 0 ? 0.5f : -0.25f; // a steady level, far above the threshold
         }
@@ -484,26 +485,27 @@ namespace {
             in[2 * f]      = f % 2 == 0 ? a : -a;
             in[2 * f + 1]  = in[2 * f];
         }
-        const auto out = run_once(catenae::expander_f64<2>(d), in);
+        const auto out = run_once(catenae::expander<double, 2>(d), in);
         for (std::size_t f = 300; f < 300 + hold; ++f) {
             EXPECT_EQ(out[2 * f], in[2 * f]) << "held open at " << f;
         }
         EXPECT_LT(std::fabs(out[2 * (300 + hold + 1)]), std::fabs(in[2 * (300 + hold + 1)])) << "then it closes";
         // From reset it is closed: the first frame of a loud tone is cut by aA times the range.
         const auto slow = expander_of<double>(-40.0, 4.0, 0.0, 40.0, 10.0, 0, 50.0);
-        const auto o2   = run_once(catenae::expander_f64<2>(slow), in);
+        const auto o2   = run_once(catenae::expander<double, 2>(slow), in);
         EXPECT_NEAR(o2[0] / in[0], std::exp(-std::exp(-0.1) * 40.0 * k_np), 1e-12);
-        static_assert(catenae::stage_traits<catenae::expander<2>>::exact_latency == (catenae::ratio{0, 1}), "0");
-        EXPECT_EQ(catenae::expander<2>(expander_of<float>(-40.0, 4.0, 0.0, 40.0, 0.0, 0, 50.0)).tail_frames(), 0u);
+        static_assert(catenae::stage_traits<catenae::expander<float, 2>>::exact_latency == (catenae::ratio{0, 1}), "0");
+        EXPECT_EQ((catenae::expander<float, 2>(expander_of<float>(-40.0, 4.0, 0.0, 40.0, 0.0, 0, 50.0)).tail_frames()),
+                  0u);
     }
 
     // Verifies CAT-EXPANDER-004.
     TYPED_TEST(dynamics_formats, ANewExpanderDesignAppliesToTheStateAsItStands) {
-        const auto                            a  = expander_of<TypeParam>(-40.0, 2.0, 0.0, 50.0, 3.0, 20, 300.0);
-        const auto                            b  = expander_of<TypeParam>(-30.0, k_inf, 0.0, 80.0, 1.0, 0, 100.0);
-        const std::vector<TypeParam>          in = bursts<TypeParam>(2000, 300, 7, 0.5, 0.002);
-        catenae::basic_expander<TypeParam, 2> stage(a);
-        typename catenae::basic_expander<TypeParam, 2>::state st{};
+        const auto                      a  = expander_of<TypeParam>(-40.0, 2.0, 0.0, 50.0, 3.0, 20, 300.0);
+        const auto                      b  = expander_of<TypeParam>(-30.0, k_inf, 0.0, 80.0, 1.0, 0, 100.0);
+        const std::vector<TypeParam>    in = bursts<TypeParam>(2000, 300, 7, 0.5, 0.002);
+        catenae::expander<TypeParam, 2> stage(a);
+        typename catenae::expander<TypeParam, 2>::state st{};
         stage.reset(st);
         catenae::no_workspace  ws{};
         std::vector<TypeParam> out(in.size());
@@ -513,8 +515,8 @@ namespace {
         stage.set_design(b);
         static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(in.data() + 2000, 2000),
                                     catenae::span<TypeParam>(out.data() + 2000, 2000)));
-        const catenae::basic_expander<TypeParam, 2> fresh(b);
-        std::vector<TypeParam>                      want(2000);
+        const catenae::expander<TypeParam, 2> fresh(b);
+        std::vector<TypeParam>                want(2000);
         static_cast<void>(fresh.run(held, ws, catenae::span<const TypeParam>(in.data() + 2000, 2000),
                                     catenae::span<TypeParam>(want)));
         EXPECT_EQ(std::memcmp(want.data(), out.data() + 2000, 2000 * sizeof(TypeParam)), 0);
@@ -526,8 +528,9 @@ namespace {
         const std::vector<float>  inf = narrowed(ind);
         std::vector<double>       back(inf.begin(), inf.end());
         const auto                od =
-            run_once(catenae::expander_f64<2>(expander_of<double>(-40.0, 3.0, 6.0, 50.0, 3.0, 50, 300.0)), back);
-        const auto of = run_once(catenae::expander<2>(expander_of<float>(-40.0, 3.0, 6.0, 50.0, 3.0, 50, 300.0)), inf);
+            run_once(catenae::expander<double, 2>(expander_of<double>(-40.0, 3.0, 6.0, 50.0, 3.0, 50, 300.0)), back);
+        const auto of =
+            run_once(catenae::expander<float, 2>(expander_of<float>(-40.0, 3.0, 6.0, 50.0, 3.0, 50, 300.0)), inf);
         const double worst = worst_relative(of, od);
         // Relative: measured 5.0e-6 on the host; the bound is 1e-5.
         EXPECT_LT(worst, 1e-5) << worst;
@@ -539,11 +542,11 @@ namespace {
     TYPED_TEST(dynamics_formats, TheLimiterIsItsCardsEquations) {
         const auto                   d  = limiter_of<TypeParam>(-6.0, 200.0);
         const std::vector<TypeParam> in = bursts<TypeParam>(5000, 333, 17, 4.0, 0.2);
-        const auto                   o1 = run_once(catenae::basic_limiter<TypeParam, 2, 1>(d), in);
+        const auto                   o1 = run_once(catenae::limiter<TypeParam, 2, 1>(d), in);
         EXPECT_TRUE(same_bits(o1, reference_limiter(d.numbers(), in, 2, 1)));
-        const auto o48 = run_once(catenae::basic_limiter<TypeParam, 2, 48>(d), in);
+        const auto o48 = run_once(catenae::limiter<TypeParam, 2, 48>(d), in);
         EXPECT_TRUE(same_bits(o48, reference_limiter(d.numbers(), in, 2, 48)));
-        const catenae::basic_limiter<TypeParam, 2, 48> stage(d);
+        const catenae::limiter<TypeParam, 2, 48> stage(d);
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));
         EXPECT_TRUE(catenae_test::counts_are_exact(stage));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(stage, true));
@@ -551,8 +554,8 @@ namespace {
         // In place.
         std::vector<TypeParam> io = in;
         {
-            typename catenae::basic_limiter<TypeParam, 2, 48>::state st{};
-            catenae::no_workspace                                    ws{};
+            typename catenae::limiter<TypeParam, 2, 48>::state st{};
+            catenae::no_workspace                              ws{};
             static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(io), catenae::span<TypeParam>(io)));
         }
         EXPECT_TRUE(same_bits(io, o48));
@@ -586,9 +589,9 @@ namespace {
 
     template <typename S, std::size_t Look>
     void the_ceiling_holds(int& worst_ulps) {
-        const auto                               d = limiter_of<S>(-3.0, 300.0);
-        const catenae::basic_limiter<S, 2, Look> stage(d);
-        const S                                  ceiling = d.numbers().ceiling;
+        const auto                         d = limiter_of<S>(-3.0, 300.0);
+        const catenae::limiter<S, 2, Look> stage(d);
+        const S                            ceiling = d.numbers().ceiling;
         for (const auto& in : hard_cases<S>()) {
             const auto out = run_once(stage, in);
             const auto raw = reference_limiter(d.numbers(), in, 2, Look, false);
@@ -619,7 +622,7 @@ namespace {
 
     // Verifies CAT-LIMITER-003.
     TYPED_TEST(dynamics_formats, BelowTheThresholdItIsADelay) {
-        using lim_t = catenae::basic_limiter<TypeParam, 2, 32>;
+        using lim_t = catenae::limiter<TypeParam, 2, 32>;
         static_assert(catenae::stage_traits<lim_t>::exact_latency == (catenae::ratio{32, 1})
                           && catenae::stage_traits<lim_t>::rests_at_zero,
                       "the look-ahead, at rest at zero");
@@ -638,7 +641,7 @@ namespace {
 
     // Verifies CAT-LIMITER-004.
     TYPED_TEST(dynamics_formats, ANewLimiterDesignAppliesToTheStateAsItStands) {
-        using lim_t                     = catenae::basic_limiter<TypeParam, 2, 16>;
+        using lim_t                     = catenae::limiter<TypeParam, 2, 16>;
         const auto                   a  = limiter_of<TypeParam>(-6.0, 200.0);
         const auto                   b  = limiter_of<TypeParam>(-1.0, 20.0);
         const std::vector<TypeParam> in = bursts<TypeParam>(2000, 300, 9, 3.0, 0.2);
@@ -664,8 +667,8 @@ namespace {
         const std::vector<double> ind = bursts<double>(20000, 1500, 29, 4.0, 0.2);
         const std::vector<float>  inf = narrowed(ind);
         std::vector<double>       back(inf.begin(), inf.end());
-        const auto                od    = run_once(catenae::limiter_f64<2, 48>(limiter_of<double>(-3.0, 300.0)), back);
-        const auto                of    = run_once(catenae::limiter<2, 48>(limiter_of<float>(-3.0, 300.0)), inf);
+        const auto                od = run_once(catenae::limiter<double, 2, 48>(limiter_of<double>(-3.0, 300.0)), back);
+        const auto                of = run_once(catenae::limiter<float, 2, 48>(limiter_of<float>(-3.0, 300.0)), inf);
         const double              worst = worst_relative(of, od);
         // Relative: measured 2.0e-6 on the host, the window exact and only the release a one-pole;
         // the bound is 4e-6.
@@ -674,8 +677,8 @@ namespace {
 
     // Verifies CAT-LIMITER-001.
     TEST(limiter, ANonFiniteSampleIsItsOwnOutputAlone) {
-        const catenae::limiter<2, 8> stage(limiter_of<float>(-1.0, 50.0));
-        std::vector<float>           in(2 * 4000, 0.25f);
+        const catenae::limiter<float, 2, 8> stage(limiter_of<float>(-1.0, 50.0));
+        std::vector<float>                  in(2 * 4000, 0.25f);
         in[2 * 100]    = std::numeric_limits<float>::quiet_NaN();
         const auto out = run_once(stage, in);
         // Its own output is not finite; on Hexagon (clang 19) the last hold returns the ceiling
@@ -704,9 +707,10 @@ namespace {
 
     // Verifies CAT-LIMITER-003.
     TEST(dynamics, TheyChainAndTheLimiterAlignsADryArm) {
-        using strip = catenae::chain<catenae::expander<2>, catenae::compressor<2>, catenae::limiter<2, 32>>;
+        using strip =
+            catenae::chain<catenae::expander<float, 2>, catenae::compressor<float, 2>, catenae::limiter<float, 2, 32>>;
         static_assert(catenae::stage_traits<strip>::exact_latency == (catenae::ratio{32, 1}), "the look-ahead");
-        using arms = catenae::parallel<catenae::limiter<2, 32>, catenae::gain<2>>;
+        using arms = catenae::parallel<catenae::limiter<float, 2, 32>, catenae::gain<float, 2>>;
         static_assert(catenae::stage_traits<arms>::exact_latency == (catenae::ratio{32, 1}), "aligned by type");
     }
 

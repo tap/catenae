@@ -72,12 +72,13 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D44 | A *mailbox* carries one value between two threads: one poster, one taker, the newest wins, nobody waits. A new configuration reaches the audio thread this way and a reading leaves it. A posted value owns everything it refers to. A change takes effect at the next call after it is collected; whether it is smoothed is the stage's matter. |
 | D11 | Read-only analysis is a sibling `analyzer` concept; `tap<Ch, Analyzer>` puts one in a chain and passes the audio through. |
 | D43 | `parallel<ChainA, ChainB>` runs two chains on two groups of one port's channels with their latencies aligned. Both arms are frame-synchronous, their ratios match, and each has an exact latency that is a whole number of frames and a constant of its type (all asserted), so the aligning delay is sized by the types. An arm with a designed recursive filter has no such latency, and that pair is written `parallel<A, B, align::by_caller>`: the same two arms with only frame-synchrony and equal ratios asserted, no delay inserted and no exact latency reported, in which the caller places a `delay` in an arm by hand. A form that re-aligns at run time is deferred. A stage with two audio inputs stays out of the charter. |
+| D55 | **Generators.** *Proposed 2026-12-02, on the audit of 2026-12-01 (finding 39) and the maintainer's word that a concept be made; its shape is his to accept.* A *generator* is a sibling concept of a stage and an analyzer, for what writes a signal and reads nothing: a configuration and a plain state (D34, D49) with an output port, `generate(state&, out) const noexcept` that fills exactly the frames it is given room for, and no input port, ratio, latency or tail, since nothing arrives for it to trail. It opts in through `is_generator<T>` and is read through `generator_traits<T>`. Two stages put one in a chain, both 1:1 and in place: `emit<Ch, Generator>` writes one generated frame for each frame that arrives, the input its clock and never read, so a chain it heads is run over the buffer it fills; `inject<Ch, Generator>` adds the generator's frames to the audio passing through. The chain's contract does not change. The library's own generators are test signals: `tone`, `noise`, `pink_noise` at a set RMS and crest factor, and `impulse_train`, in `float` and `double` first (D47: a fixed-point generator is new design). A voice that is triggered, or an oscillator whose pitch is a signal, has an input and is a stage. |
 
 ### Numbers
 
 | # | Decision |
 |---|---|
-| D24 | `float` is the default sample type and `double` the golden model. A stage is `basic_<name><S, ...>`; an unsuffixed name is its `float` alias, and `_f64`, `_q15`, `_q31`, `_q4_27` name the others. |
+| D24 | `float` is the default profile and `double` the golden model. A stage is one template, `<name><S, ...>`, the sample type its first argument in every case and always written: `gain<float, 2>`, `gain<double, 2>`, `gain<q31, 2>`. No name stands for a format. *(The maintainer's choice, 2026-12-03, after the review of ergonomics. Until then a stage was `basic_<name><S, ...>` with an unsuffixed `float` alias and `_f64`, `_q15`, `_q31` and `_q4_27` beside it, after the standard library's `basic_string`; in use the aliases put the sample type in a name's suffix and five names where one serves.)* |
 | D36 | The `float` profile accumulates in `float`, so it never leaves a single-precision FPU. The order of summation is part of the numeric design and is fixed before a floor is recorded. Floors are measured and stated per stage; a `float` FIR carries a floor and a tolerance, not a bit pin across targets. A link-stage gate rejects a software-double routine in a named probe image whose designs are all tables. Comparison with SampleRateTap is to an absolute tolerance for `float` and bit for bit where the arithmetic is unchanged (`double`, Q15, Q31). |
 | D29 | A fixed-point port names its Q format in its type: `fixed<Storage, F>`, a tag over raw `int16_t` or `int32_t`, never a wrapper class. `convert` moves between formats. A stage accepts only the formats its battery pins. First set: `q15`, `q31`, Q4.27. Wire formats unpack to `q15` (16-bit) or `q31` (24-bit left-justified, 32-bit). |
 | D47 | Fixed point arrives with a stage's first version where the carried code has it (FIR kernels, decimators, L/M stages), where the stage exists only because of it (`convert`, `unpack`, `pack`, written new), and where it is a copy or one saturating helper (`delay`, the layout converters, `mix`, dither, the meters, correlation). It arrives at C6 where it is new design (recursive, nonlinear, ramped and spectral stages, and the FFT FIR). Q4.27 arrives at C1 in `convert` and is pinned per stage with that stage's fixed-point profile. From C1 every stage is a template on its sample format and CI instantiates its contract, not its arithmetic, for `q31`. |
@@ -107,8 +108,8 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 
 **In:** 1:1 stages (filters, gain, delay, mixing, nonlinearities, dynamics without a side
 chain); rate-changing stages by a compile-time L/M; sample-format, layout and wire
-converters; transform-domain regions; the chain and its combinators; analyzers; junctions;
-mailboxes; and the measurement harness.
+converters; transform-domain regions; the chain and its combinators; analyzers; generators
+and the test signals among them (D55); junctions; mailboxes; and the measurement harness.
 
 **In, after CF (D16):** everything SampleRateTap does: `rational`, `bridge`, then `async`
 as a junction.
@@ -170,7 +171,7 @@ A stage is a configuration (D34). It is read through `stage_traits<T>`, which fa
 | `max_outputs_for(n)` | An upper bound from any state, `static constexpr`, non-decreasing in n. The chain sizes its scratch from it. |
 | `latency()` | `{nominal, deviation}` in output frames, stored numbers from the design; deviation 0 when exact. |
 | `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the stage's own output is silence within the residue (0 for FIR; for a floating-point recursion a stated bound and the range of designs it holds for), and the frames to -120 dB re full scale, which is what a caller usually flushes. |
-| accessors and setters | A parameter is the configuration's: `level()`, `set_level()`, `design()`, `set_design()`. A setter cannot fail and is not synchronised (section 6.3). |
+| accessors and setters | A parameter is the configuration's. A stage whose parameters can change names a `design_type` and has `design()` and `set_design()`, the one setter (section 3.3), with accessors such as `level()` beside them. A setter cannot fail and is not synchronised (section 6.3). |
 
 The joint check is `joint<Index, OutputPort, InputPort>`: one `static_assert` with one fixed
 message for each way two ports can differ (kind, sample format, channel count, layout,
@@ -203,6 +204,38 @@ for every divisor of the group.
   by D21: `value()` and `operator*` on an empty one are violated preconditions, not a throw
   and not undefined; and `T` and `E` are trivially destructible (a design, a status), which
   is what lets it be `constexpr`. `expected` and `status` are `[[nodiscard]]`.
+- **One surface for parameters.** A stage or a generator whose parameters can change is
+  configured with one value, its `design_type`: it is made from one, `design()` returns it
+  and `set_design()` takes a new one, and it has no other setter. Where a designer makes the
+  design, that is the type (`biquad_design`, `compressor_design`); where the parameters are a
+  few numbers the design is an aggregate of them (`gain_design<S>`, `mix_design<S, In, Out>`,
+  `tone_design<S>`, `noise_design<S>`, `impulse_train_design<S>`), which a `mailbox` carries
+  whole, and the stage keeps its short constructor (`gain<float, 2>{1.0f, 96}`). A spec and such a
+  design have a `constexpr` `with_<member>()` for each member that returns a copy, so one is
+  written by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is still
+  an aggregate that a table writes by position (the maintainer's choices, 2026-12-03, after
+  the review of ergonomics: until then `gain`, `mix`, `tone` and `noise` each had a setter of
+  their own, and a spec was a list of numbers by position alone). Unit types for a spec's
+  members are not decided.
+- **Less to write, by the same contracts.** Five things a caller or a stage's author wrote
+  out are shorter, none changing what a stage must declare (the maintainer's choices,
+  2026-12-03, after the review of ergonomics). A frame-by-frame stage inherits its arrival
+  numbers and counts from `one_to_one`, and no latency and no tail besides from
+  `one_to_one_immediate` (`catenae/one_to_one.h`): the base is named, so D35 holds, nothing
+  being inferred from a member that is missing; nineteen of the library's stages derive from
+  one, and a wrapper whose first member is a stage does not, since it would cost the
+  configuration its alignment. A chain reaches a stage by its type as well as its position,
+  `strip.stage<gain<float, 2>>()` and `stage_state<T>(state)`, as `std::get<T>` reads a
+  tuple: none of that type, or two, does not compile. A chain's type is `decltype(strip)`:
+  `is_stage`, `is_chain`, `holds_view` and `stage_traits` read a const type as the type, so a
+  `constexpr` chain needs no `std::remove_cv_t` (a mutable copy held as a member still names
+  the non-const type, as C++ has it; a chain, a `parallel` or a `steady` given a const stage's
+  type does not compile, with a message that says what to write).
+  `tap{analyzer}` deduces its channel count, as `emit{generator}` does. And a stage whose
+  design a designer makes has a static `make()` with the designer's arguments that returns
+  the stage or the designer's status, `compressor<float, 2>::make(spec)`, as `async` and
+  `loudness_meter` already had; `butterworth` has none, being an alias of `biquad` whose
+  order its sections do not determine.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no
@@ -254,8 +287,11 @@ for every divisor of the group.
 - **Fixed blocks.** `process` has overloads for `std::array<T, N>&`, `T(&)[N]` and a
   fixed-extent span that deduce both extents and `static_assert` whole frames, a whole
   number of the chain's input groups, and room for `max_outputs_for`. Such a block is
-  written as exactly N L/M frames as long as every call on that state is one. Only the
-  dynamic-extent overload checks at run time.
+  written as exactly N L/M frames as long as every call on that state is one. Through a
+  frame-synchronous chain that holds whatever came before, so there the fixed overloads
+  return nothing (the maintainer's choice, 2026-12-02, after the review of ergonomics);
+  through any other chain they return the count. Only the dynamic-extent overload checks at
+  run time.
 - **Reset is a precondition, checked at the audit level.** A chain's state always carries a
   `ready` word that `reset` sets, so its layout does not depend on the level; `process`,
   `flush`, `feeding` and `fed_by` test it only at `audit` (the last two through the chain's
@@ -263,7 +299,9 @@ for every divisor of the group.
   nothing reports, and a stage whose rest state is not zero starts wrong. A junction's state
   and a mailbox carry no such word: all zero is their rest state, so a static one is ready
   as it stands, and their `reset` is for emptying them again.
-- **Counts are `[[nodiscard]]`**: on a junction the count is the only sign of an overrun.
+- **Counts are `[[nodiscard]]`**: on a junction the count is the only sign of an overrun. A
+  count the types already give is not returned at all (a fixed block through a
+  frame-synchronous chain).
 - **Content is not a precondition.** Any bytes are valid samples. A non-finite float poisons
   a recursive state until it is reset; a caller who cannot vouch for its input adds an
   explicit `sanitize` stage.
@@ -273,13 +311,22 @@ for every divisor of the group.
   safe state. A trapping default ships as a separate source file.
 - **One level per configuration.** Checks are inline functions. `CATENAE_CHECKS` is
   `boundary` (the default) or `audit`, independent of the build type, written into
-  `catenae/config.h` by each build system. The level and the FFT choices are spelled into an
-  inline namespace by one hand-written header from `config.h`'s macros. No definition is
-  shared across configurations, and a file that calls the compiled core or contains a
-  run-time check does not link against another configuration. A file whose checks are all
-  compile-time references nothing and links anywhere: nothing in it differs by level. C0b
-  has a link test of each case, including the one that links, on an embedded leg at `-Os`
-  with `--gc-sections`. `catenae/fwd.h` is how a consumer forward-declares a catenae type.
+  `catenae/config.h` by each build system. One hand-written header, `catenae/namespace.h`,
+  spells `config.h`'s macros into two inline namespaces: the level, `catenae::boundary` or
+  `catenae::audit`, around every declaration; and the four FFT choices, `fft_own_own_own_own`
+  by default, around the transforms and the classes that hold one (`fft.h`, `window.h`,
+  `stft.h`, `fft_fir.h`, `fft_fir_design.h`). A library file opens and closes catenae's
+  namespace with that header's two macros, `CATENAE_BEGIN_NAMESPACE` and
+  `CATENAE_END_NAMESPACE`, and does not spell either namespace; a consumer writes plain
+  `namespace catenae` to specialise a trait (the maintainer's choices, 2026-12-02, after the
+  review of ergonomics: until then one namespace carried the level and the four choices on
+  every name). No definition is shared across configurations: a file that calls the compiled
+  core or contains a run-time check does not link against the other level, and one that
+  calls a transform does not link against a core built with another FFT choice. A file whose
+  checks are all compile-time references nothing and links anywhere: nothing in it differs
+  by level. C0b has a link test of each case, including the one that links, on an embedded
+  leg at `-Os` with `--gc-sections`. `catenae/fwd.h` is how a consumer forward-declares a
+  catenae type.
 
 ## 4. The chain
 
@@ -419,7 +466,7 @@ channel 1:  re[0] im[0]  re[1] im[1]  ...  re[N/2] im[N/2]
   dearer on the M55, and within a few per cent for a real gain per bin on every Cortex-M
   and the host (`bench/README.md`, the split-complex measurement).
 
-## 6. Junctions, analyzers and mailboxes
+## 6. Junctions, analyzers, mailboxes and generators
 
 ### 6.1 Junctions (D19)
 
@@ -550,6 +597,40 @@ interrupt handler counts as a thread. A violation is a data race no check can se
 are verified under the thread sanitizer, on real weakly ordered hardware, and on a
 bare-metal leg where a timer interrupt is the poster and the producer (section 7.3).
 
+### 6.4 Generators (D55)
+
+Read through `generator_traits<T>`.
+
+| Member | Meaning |
+|---|---|
+| `output_port` | What it writes; it has no input port. |
+| `state`, `reset(state&) const` or `rests_at_zero` | As a stage's. |
+| `generate(state&, out) const` | Fills all of `out` with the next frames. Trusted, as a stage's `run`. |
+
+A generator has no count members: it writes what it is asked for, so `outputs_for` is the
+request. `emit<Ch, Generator>` is the stage that holds one and discards its input, 1:1, in
+place, with no latency and no tail; `inject<Ch, Generator, Block>` adds the generator's
+frames to its input, a block at a time through its workspace. A chain headed by an `emit`
+and in place is run as `process(memory, buffer, buffer)`.
+
+The test signals, each stated as numbers on its card:
+
+| Generator | Signal | Its numbers |
+|---|---|---|
+| `tone` | a sine on every channel | a 32-bit phase that wraps, so no drift; the frequency a multiple of 2^-32 of the rate; no sample above the amplitude; what is not the tone 140 dB below it in `float` |
+| `noise` | uniform white noise, a generator a channel | every sample inside the amplitude, mean 0, RMS amplitude / sqrt(3), crest factor 4.77 dB |
+| `pink_noise` | 3.01 dB an octave from `low_edge` to Nyquist, at a design's RMS and crest factor | within 0.07 dB of the slope; the crest factor 3 to 12 dB by a clip at the Gaussian's level, held to 0.1 dB; what the clip costs the spectrum stated per crest factor |
+| `impulse_train` | one sample every `period` frames, or one only | exact |
+
+The pink noise's sections are a ladder of first-order sections a factor of 4 apart (Keshner,
+"1/f Noise", Proc. IEEE 70(3), 1982; Plaszczynski, "Generating long streams of 1/f^alpha
+noise", Fluct. Noise Lett. 7, R1-R13, 2007) under two sections fitted so the slope holds to the
+Nyquist frequency; `Sections`, a template argument, sets how low the slope reaches. A low
+crest factor is what a loudspeaker or amplifier test asks of a noise: clipped pink noise at 6
+to 12 dB is the usual stimulus. The standards that name a figure were not read for this, so
+none is cited and the generator takes the number. The clip is last because a filter after it
+raises the crest factor again.
+
 ## 7. The build
 
 ### 7.1 What is a header and what is compiled (D4)
@@ -560,9 +641,9 @@ bare-metal leg where a timer interrupt is the poster and the producer (section 7
 | Only the storage type (`float`, `double`, `int16_t`, `int32_t`) and sizes passed at run time | Compiled, explicitly instantiated for the four | The FFT engines, bulk `pack` / `unpack`, the analysis instruments |
 | Nothing | Compiled | The designers (Kaiser, Nyquist, Butterworth, biquad) and group delay, which are design-time arithmetic in `double`; the asynchronous converter's servo, which does not depend on the storage type (section 12) |
 
-- **One definition per image.** A compiled FFT has one back end per library build and needs
-  no tag of its own on every class that embeds it: the library-wide inline namespace of
-  section 3.4 carries the choice.
+- **One definition per image.** A compiled FFT has one back end per library build, and a
+  class that embeds one needs no tag written on it: the headers that hold a transform declare
+  in the FFT inline namespace of section 3.4, which carries the choice.
 - **The numeric contract is the library's.** The compiled core is built with catenae's own
   contraction policy, so its bit pins hold whatever the consumer passes.
 - **ROM.** Compiled code is one copy, built with `-ffunction-sections -fdata-sections`, and
@@ -597,8 +678,8 @@ bare-metal leg where a timer interrupt is the poster and the producer (section 7
   defaulting to `own`: `CATENAE_FFT_F32` (`own`, `cmsis`, `vdsp`, `none`), `CATENAE_FFT_F64`
   (`own`, `vdsp`, `none`), `CATENAE_FFT_Q15` and `CATENAE_FFT_Q31` (`own`, `cmsis`, `none`).
   `none` leaves that type's FFT out of the build, and a stage that needs it fails to compile
-  with a message naming the option. The choices are in `catenae/config.h` and the inline
-  namespace of section 3.4.
+  with a message naming the option. The choices are in `catenae/config.h` and the
+  transforms' inline namespace of section 3.4.
 - **No silent fallback.** A length outside a back end's range fails to compile where it is a
   template argument and is a `status` from `make()` where it is not.
 - **Not vendored**, because an embedded consumer nearly always has CMSIS-DSP already and a
@@ -708,7 +789,7 @@ The principle is D45's; the form below is tried at CF and fixed at C6.
   the manifest says which do.
 - **`init` is `reset`, and it checks.** Each entry exports
   `init(configuration, configuration_size, state, state_size)`, which returns a status: C
-  names do not carry the inline namespace of section 3.4, so this is where a header built
+  names do not carry the inline namespaces of section 3.4, so this is where a header built
   for another target, level or back end is caught, at run time.
 - **Wrappers return a status.** A wrong size from a C or Python caller is a status, not the
   handler: a notebook kernel must survive it.
@@ -794,8 +875,11 @@ last column here is printed by its `measure.sh` (`-Os`), and every behaviour quo
 headers, latency and `parallel`, `flush`, in-place buffer sharing, `with_block`,
 `oversample`, `feeding`, analyzers, and every port but interleaved `float`. Those are shown
 here as they will be written and are first compiled at the milestone that delivers them.
-The sketch has one sample type; the library's `gain` is `basic_gain<S, Ch>`, with `gain<Ch>`
-the `float` alias and `gain_q31<Ch>` and the rest beside it (D24).
+The sketch has one sample type, so its `gain<2>` is the library's `gain<float, 2>`: a library
+stage names its sample type first (D24). The sketch's `gain` has a
+setter of its own, `set_level()`, as the listings below show it; the library's is configured
+with a `gain_design<S>` through `set_design()`, the one setter every stage has (section 3.3),
+and the store is the same.
 
 ### 9.1 A stage: configuration, state, and a parameter that changes
 
@@ -1138,8 +1222,9 @@ Each ends with its battery green on every CI leg and its numbers recorded.
 | C4 | Blocks | The floating FFT behind its compiled interface, with the interface fixed for all four types (D48), the inverse's exponent included; the overlap-save FFT FIR; `planar_section`. The split-complex measurement, and D25 frozen. |
 | C5 | Analysis and the transform domain | Meters, auto- and cross-correlation over `tap`. The meters are peak and RMS; true peak and loudness (momentary, short-term and gated integrated) after ITU-R BS.1770-4, its K-weighting carried to any rate from the standard's 48 kHz coefficients. True peak is Annex 2's published 4-phase filter at every rate, 4x of it, in every format (its taps are 13-bit fractions, so the fixed-point sums are exact); loudness is float and double, its q31 contract declared, its recursion C6's (D47); the gating step of 100 ms is a whole number of hops, which `make(rate)` checks; the integrated value is read from counts in 1,000 bins of 0.1 LU; and a peak programme meter whose integration and return times are the caller's, the EBU's Type IIb as a named design. Correlation reports raw lagged sums, normalized by the reader off the audio path. `stft` / `istft` in `float` and `double`, with the periodic and square-root Hann, the cosine sums (Hamming, Blackman, Blackman-Harris) and a Kaiser window made by `make()`, synthesis scaled by Griffin and Lim's least-squares rule; and a spectral gain: the gate of 9.5, its gain smoothed across frames, bare at its hop and inside `steady`, as a tested example. The named windows are constants of the core at every power of two from 16 to 8192, and `make()` builds them at any FFT length; a hop divides the frame and is at most half of it; the gate is an example, not a library stage, its threshold fixed in its design. |
 | C6 | Profiles | The fixed-point profiles that are new design (D47), with the section-scaling design a fixed-point biquad needs. The fixed-point FFT engine with its block-floating inverse, fixed-point spectra and the Q31 `istft` with its floor per back end (D38). The back ends: vDSP, CMSIS-DSP for Helium, the fixed-point CMSIS-DSP adapters. The C ABI from its manifest with its shared target and exported-symbol pin, and the executed notebooks. In five pull requests: the FFT and the transform domain; the recursive stages; gain, mix and dynamics; the back ends; the C ABI, the notebooks and their pages. The q15 forward widens its block into a scratch of N/2 `complex<int32_t>` that the caller gives it (`fft_scratch_size`), so plans stay shared constants, and from the fourth part every format's scratch is its engine's: none on the own float, double and q31 engines, a transform's buffers on a back end, the frame-only form compiling only where there is none, and `stft`, `istft` and the FFT FIR carrying it in their workspace; a fixed-point window holds 1.0 at the largest value; `stft` analyses in q15 and has no q15 inverse; the FFT FIR runs in q31 and Q4.27 on the Q31 engine, its spectrum in Q2.29 and each block's product block floating; the recursive stages scale their sections by their L-infinity gains in `make()`, run in q15, q31 and Q4.27 on the carried integer kernel, refuse a peak gain of 4 or more, factor the last numerator's excess out as a gain shift of 0 to 3 (K-weighting's shelf does not fit Q2.30 without one), and are made from 1e-4 of the rate in q31 and Q4.27 and 1e-3 in q15; the PPM holds a Q0.31 level, truncated to the floor, and q15's loudness meter filters as q31; gain, mix and the dynamics run in q15, q31 and Q4.27, gain's level in Q4.27 and mix's coefficients its FIR datapath's, both ramping linearly in amplitude as the float stages do; the dynamics work in an integer log domain, bits as Q8.24, log2 by leading zeros and a polynomial and exp2 by a polynomial, their make-up below the +24.08 dB that Q4.27 applies; vDSP's setup is made once per format at load, of length 65536, and shared read-only; CMSIS-DSP's q31 forward takes its one bit from the input, since its DC and Nyquist wrap at full scale, and built for Helium its q15 forward halves its input and doubles its output and its q31 inverse halves its spectrum (exponent log2 N + 1), each the cheaper floor that holds full scale; three CI jobs run the battery over the back ends (the M55 with CMSIS-DSP for float, q15 and q31, the M33 for q15 and q31, macOS with vDSP for float and double), and the ratchet counts CMSIS-DSP's FFT workloads on the M55 and the M33, gating nothing; and there is a notebook beside each guide page whose numbers it measures. The fifth part, as the maintainer chose: the C ABI fixed as section 7.5 states it; a notebook beside each of the thirteen pages that quote measured numbers and beside the fixed-point page, under `notebooks/` and linked from each page's end; and CI executing every notebook again in a pinned Python environment, failing on an assertion or on any text that differs from what is committed, a figure compared by a digest of its arrays. |
-| C7 | The synchronous converters | `rational`'s stages, named chains and profiles; `bridge`. Checked against vectors committed from SampleRateTap (bit for bit in `double`, Q15 and Q31; for `float`, to an absolute tolerance against the block's peak, fixed here from measurement) and against a reference independent of both libraries. In five pull requests: `rational`'s FIR stages, its four profiles and their generated tables; its named chains, their intent aliases and the coverage matrix within a family; the recursive half-bands, their cascades and the guard band filter; `bridge` in both directions at the four profiles; the converters' C ABI rows, notebooks, ratchet and ceilings rows and guide pages. The profiles are types (`super_economy`, `economy`, `balanced`, `transparent`, in `profile.h`), and a design is named profile before divisor, `nyquist_at<Profile, Band, Divisor>`: `basic_rational<S, Ch, Ratio, Profile = economy, Divisor = 1>` is any stage, and `basic_up2` to `basic_down8` with their `float`, `_f64`, `_q15`, `_q31` and `_q4_27` aliases the integer ratios (`up2<Ch, economy, 2>`). The vectors are fingerprints, FNV-1a-64 of SampleRateTap's output in `double`, Q15 and Q31, made by an out-of-tree C++20 generator (`tools/reference/`) against SampleRateTap at 4496888 on the hosted Linux leg's toolchain; Q4.27 is held to Q31's words, and `float` to catenae's `double`. `bridge`'s `double` is pinned against SampleRateTap's own `basic_converter<double>`. The independent reference is SampleRateTap's scipy legs, ported, with scipy and mpmath pinned in `notebooks/requirements.txt`. SampleRateTap's 64 spare frames a history line are the stage's last template argument, `Slack` (F14). A chain's general form names its profile before its ratios, `basic_rational_chain<S, Ch, Profile, Ratios...>` (with `rational_chain<Ch, Profile, Ratios...>` and the format aliases), each stage at the design divisor SampleRateTap's rule computes when the type is formed; the 25 named chains are families as the stages are (`basic_up2_up3<S, Ch, Profile = economy>`, `up2_up3<Ch, Profile>` and the format aliases); the chains by 4, 8 and 16 keep SampleRateTap's eight names by intent, a `_transparent` one at `transparent` unless named; the coverage matrix's 92 rows within a family are carried from SampleRateTap as data and pinned with catenae's own types, the 90 through `bridge` arriving with it. The recursive half-bands are families named phase last, `basic_iir_up2` and `basic_iir_down2<S, Ch, Profile = economy, Divisor = 1, Phase = iir_phase::nonlinear>` (with `iir_up2<Ch, Profile, Divisor, Phase>` and the format aliases), and their cascades `basic_iir_up_by` and `basic_iir_down_by<S, Ch, Factor, Profile = economy, Phase = iir_phase::nonlinear>`; their designs are SampleRateTap's sixteen per variant, the four profiles at the divisors 1, 2, 4 and 8, another divisor not compiling and no custom design: the nonlinear ones written by the table generator from DspTap's closed form and bit-pinned, the near-linear ones carried from DspTap's committed tables. The guard band filter is a stage of its own, `basic_guard_band<S, Ch, Kind, Profile = economy, Form = guard_phase::nonlinear, Slack = 64>` (with `guard_band<Ch, Kind, Profile, Form>` and the format aliases), the half-band kind it serves named and choosing SampleRateTap's order, over the carried kernels, SampleRateTap's bits in `double`, Q15 and Q31. Q4.27 runs as Q31's words. A recursive stage's tail is SampleRateTap's window; its practical tail is catenae's rule, the Chebyshev II's by `recursive_tail.h`'s search and a half-band's through its largest pole radius, full scale to 120 dB below and a frame a section. `bridge` is `basic_bridge<S, Ch, Ratio, Profile = economy, Slack = 64>`, its ratio `ratio_t<160, 147>` or `ratio_t<147, 160>` and nothing else (with `bridge_to_48k<Ch, Profile>`, `bridge_to_44k1<Ch, Profile>` and the format aliases); the ratio is the type, so there are no rate-scaled aliases (88.2 ↔ 96 and 176.4 ↔ 192 kHz run the same type, and the coverage rows keep SampleRateTap's rate scale as data); its designs are the four profiles' generated tables and nothing else, no custom design. A chain across the families is `basic_bridge_chain<S, Ch, Profile, Ratios...>`, one ratio bridge's, each rational stage at SampleRateTap's coverage divisor (its lower rate over the lower of the chain's ends: the largest 2^a 3^b at or below it from 1 up, the fraction 147/160 below, pinned in `rational_pins.h`), and `basic_rational`'s integer divisor unchanged. SampleRateTap's cross-validation of `bridge` against `async`'s fractional resampler (its R4) is ported with `bridge`, over catenae's own bank and resampler (C8's first part), at its tolerances. The fifth part, as the maintainer chose: two guide pages, changing the rate within a family (rational's stages and chains, the recursive half-bands and the guard band filter) and between 44.1 and 48 kHz (`bridge` and its chains), each with its executed notebook and its section of the C ABI, and the page for someone moving from SampleRateTap, written here for `rational` and `bridge`, linking for `async` to the section of Two clocks that C8's third part wrote before this page existed; the notebooks measure `float` at the four profiles, `double` as the model and Q15 and Q31 at economy; the ratchet counts catenae's own scenarios, seven converters at economy in `float`, Q15 and Q31, 64 stereo frames a call (the 2/3 stage, the chain by 4, the recursive half-band up and down, the guard band filter, `bridge` each way), and four `float` stages' worst call, beside the `up2` and `down2` counted since C3; and the ceilings measure three probe sets, `rational`, `iir` and `bridge`. |
+| C7 | The synchronous converters | `rational`'s stages, named chains and profiles; `bridge`. Checked against vectors committed from SampleRateTap (bit for bit in `double`, Q15 and Q31; for `float`, to an absolute tolerance against the block's peak, fixed here from measurement) and against a reference independent of both libraries. In five pull requests: `rational`'s FIR stages, its four profiles and their generated tables; its named chains, the chains named by intent and the coverage matrix within a family; the recursive half-bands, their cascades and the guard band filter; `bridge` in both directions at the four profiles; the converters' C ABI rows, notebooks, ratchet and ceilings rows and guide pages. The profiles are types (`super_economy`, `economy`, `balanced`, `transparent`, in `profile.h`), and a design is named profile before divisor, `nyquist_at<Profile, Band, Divisor>`: `rational<S, Ch, Ratio, Profile = economy, Divisor = 1>` is any stage, and `up2` to `down8` the integer ratios (`up2<float, Ch, economy, 2>`). The vectors are fingerprints, FNV-1a-64 of SampleRateTap's output in `double`, Q15 and Q31, made by an out-of-tree C++20 generator (`tools/reference/`) against SampleRateTap at 4496888 on the hosted Linux leg's toolchain; Q4.27 is held to Q31's words, and `float` to catenae's `double`. `bridge`'s `double` is pinned against SampleRateTap's own `basic_converter<double>`. The independent reference is SampleRateTap's scipy legs, ported, with scipy and mpmath pinned in `notebooks/requirements.txt`. SampleRateTap's 64 spare frames a history line are the stage's last template argument, `Slack` (F14). A chain's general form names its profile before its ratios, `rational_chain<S, Ch, Profile, Ratios...>`, each stage at the design divisor SampleRateTap's rule computes when the type is formed; the 25 named chains are families as the stages are (`up2_up3<S, Ch, Profile = economy>`); the chains by 4, 8 and 16 keep SampleRateTap's eight names by intent, a `_transparent` one at `transparent` unless named; the coverage matrix's 92 rows within a family are carried from SampleRateTap as data and pinned with catenae's own types, the 90 through `bridge` arriving with it. The recursive half-bands are families named phase last, `iir_up2` and `iir_down2<S, Ch, Profile = economy, Divisor = 1, Phase = iir_phase::nonlinear>`, and their cascades `iir_up_by` and `iir_down_by<S, Ch, Factor, Profile = economy, Phase = iir_phase::nonlinear>`; their designs are SampleRateTap's sixteen per variant, the four profiles at the divisors 1, 2, 4 and 8, another divisor not compiling and no custom design: the nonlinear ones written by the table generator from DspTap's closed form and bit-pinned, the near-linear ones carried from DspTap's committed tables. The guard band filter is a stage of its own, `guard_band<S, Ch, Kind, Profile = economy, Form = guard_phase::nonlinear, Slack = 64>`, the half-band kind it serves named and choosing SampleRateTap's order, over the carried kernels, SampleRateTap's bits in `double`, Q15 and Q31. Q4.27 runs as Q31's words. A recursive stage's tail is SampleRateTap's window; its practical tail is catenae's rule, the Chebyshev II's by `recursive_tail.h`'s search and a half-band's through its largest pole radius, full scale to 120 dB below and a frame a section. `bridge` is `bridge<S, Ch, Ratio, Profile = economy, Slack = 64>`, its ratio `ratio_t<160, 147>` or `ratio_t<147, 160>` and nothing else (`bridge_to_48k<S, Ch, Profile>` and `bridge_to_44k1<S, Ch, Profile>` name the two); the ratio is the type, so there are no rate-scaled aliases (88.2 ↔ 96 and 176.4 ↔ 192 kHz run the same type, and the coverage rows keep SampleRateTap's rate scale as data); its designs are the four profiles' generated tables and nothing else, no custom design. A chain across the families is `bridge_chain<S, Ch, Profile, Ratios...>`, one ratio bridge's, each rational stage at SampleRateTap's coverage divisor (its lower rate over the lower of the chain's ends: the largest 2^a 3^b at or below it from 1 up, the fraction 147/160 below, pinned in `rational_pins.h`), and `rational`'s integer divisor unchanged. SampleRateTap's cross-validation of `bridge` against `async`'s fractional resampler (its R4) is ported with `bridge`, over catenae's own bank and resampler (C8's first part), at its tolerances. The fifth part, as the maintainer chose: two guide pages, changing the rate within a family (rational's stages and chains, the recursive half-bands and the guard band filter) and between 44.1 and 48 kHz (`bridge` and its chains), each with its executed notebook and its section of the C ABI, and the page for someone moving from SampleRateTap, written here for `rational` and `bridge`, linking for `async` to the section of Two clocks that C8's third part wrote before this page existed; the notebooks measure `float` at the four profiles, `double` as the model and Q15 and Q31 at economy; the ratchet counts catenae's own scenarios, seven converters at economy in `float`, Q15 and Q31, 64 stereo frames a call (the 2/3 stage, the chain by 4, the recursive half-band up and down, the guard band filter, `bridge` each way), and four `float` stages' worst call, beside the `up2` and `down2` counted since C3; and the ceilings measure three probe sets, `rational`, `iir` and `bridge`. |
 | C8 | The asynchronous converter | `async`, as a junction. Its servo and phase arithmetic are new numeric design (section 12). In three pull requests, as the maintainer chose: the banks and the resampler; the servo and the junction with their batteries and numbers; the C ABI's row, the notebook, the guide's chapter and the example, and `fit/async` removed. SampleRateTap's four profiles are four banks in ROM, `async_fast`, `async_balanced`, `async_program` and `async_transparent` (so as not to share `balanced` and `transparent` with C7's profiles), generated in double, float, Q1.14 and Q1.30 and SampleRateTap's tables bit for bit, their band edges exact fractions of the rate; any other bank is made by `make()` into the caller's storage; the image-zero designs are kept. The resampler keeps the Q0.64 phase and its slips over one frame-major history at every channel count, the blended row in the state, the float sum in four partial sums; float, double, q15, q31 and Q4.27, its fixed-point output SampleRateTap's bit for bit. The target is a template argument with no raise at run time; the servo's constants are given in Hz and seconds and `make(rate)` turns them into per-frame poles in double, the audio path float, a pull of n frames the pole to the nth power, the phase step Q0.64; the three-stage lock machine, the high-water resync (counted in the report) and the 64-frame fade-in are kept; all zero is filling, the servo seeded on the pull that pays out. The servo must lock with 32-frame pushes at pulls of 24, 25, 26 and 48 frames and at the 26/25 and 43/42 patterns; a pull that varies by a whole block still wants `steady<>` (F1). References: SampleRateTap's fingerprints (`tools/reference/srt_async_fingerprints.cpp`), and each bank's SNR measured and pinned as a floor. The two small banks' battery is `catenae_tests_async`, the two large ones' `catenae_tests_async_banks`. What the second part found and settled: a target serves pulls of up to `Target` - `Push` - 8 frames (SampleRateTap's rule, pull plus half a pull, underruns with block pushes, its own converter included); the start discards the oldest frames above the target and a window, as a handoff's does; the loop keeps SampleRateTap's single-pole smoothers, and both promotions are judged on the quiet cascade, whose three poles remove the push pattern's ripple, the hold's plain mean handed on; the step is made from the float estimate's bits, so the float image links no software double. It locks at every pattern above in 0.5 to 4 s; where pulls and pushes repeat only every few thousand frames, or at 500 ppm and more with block pushes, it stays in acquisition, served, as SampleRateTap's does. What the third part found and settled: the C ABI's section is the example's (`capi/two_clocks.cpp`: a ring and the converter at a target of 128, pushes of 48, in float and q15, their reports read as words and numbers), its notebook `notebooks/two_clocks.ipynb` and the guide's Two clocks around `examples/two_clocks.cpp`; where a push and a pull are whole blocks that beat slowly, the backlog a pull sees steps by the largest block that divides both once a beat, and the estimate follows the step, as SampleRateTap's servo describes its own ("phase-tracking the block beat as benign latency breathing"): 48 beside 64 at 200 ppm swings it from 180 to 216 ppm once quiet, the output's timing within 8 µs, and 32 beside 32 by over a hundred ppm, pinned on the card as a limit (SampleRateTap's converter, 48 beside 64, stays in acquisition at its clamps, `tools/reference/srt_async_blocks.cpp`); a better loop for slow block beats is a decision for the maintainer, not taken here. |
+| CG | Generators, and the TapTools trial | After the audit of 2026-12-01 (findings 39 and 41). The generator contract (D55, proposed): `generator_traits`, `emit` and `inject` with their compile-fail cases, the contract page, and the test signals `tone`, `noise`, `pink_noise` and `impulse_train` in `float` and `double`, their numbers measured and pinned. Then three of TapTools' kernels end to end on catenae's contracts as throwaway skeletons in `trial/`, as CF's were in `fit/`: `svf`, `delay` and `vco`, checked against TapTools' own kernels, with what they force on the contracts recorded as findings for the maintainer. The generators' ratchet rows, their C ABI section and notebook wait for CI to measure them. After the maintainer's review of ergonomics on 2026-12-02: a prelude for a stage's author, `catenae/stage.h`, which the library's own stage headers include, and an umbrella of every public header, `catenae/catenae.h`, kept whole by a check; a private default seed of its own for each of `dither`, `noise` and `pink_noise`; and nothing returned by a fixed block through a frame-synchronous chain (section 3.4). |
 | C9 | Freeze | The 1.0 contract freeze, once C7 and C8 have shown the architecture holds all of it. |
 
 ### 10.1 What can run in parallel
@@ -1411,4 +1496,5 @@ delay whose length is set at run time (D43); a two-step pull (D52); a high-water
 7.2); a jitter buffer (section 6.1); a stage with two audio inputs (section 2); smoothing of
 a filter's redesign (section 9.2); a MISRA checker and a safety case (section 8); a fader's
 taper as a ramp law for `gain`, linear in the fader's position rather than in amplitude, Jamoma's
-MIDI gain ((p / 100)^4.817, 100 at 0 dB and 127 at +10 dB) the model (C6).
+MIDI gain ((p / 100)^4.817, 100 at 0 dB and 127 at +10 dB) the model (C6); fixed-point generators, a
+swept sine, and a pull entry for a chain that changes the rate after an `emit` (D55).

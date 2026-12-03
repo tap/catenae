@@ -60,7 +60,7 @@ namespace catenae_c_types {
     };
     /// The same filter by fast convolution, bare: blocks of 256 frames.
     struct long_blocks {
-        using type = std::remove_cv_t<decltype(catenae::chain(example::long_blocks))>;
+        using type = decltype(catenae::chain(example::long_blocks));
         static type shipped() noexcept { return catenae::chain(example::long_blocks); }
     };
     /// In steady<>: 64 a call, 255 frames later.
@@ -70,10 +70,9 @@ namespace catenae_c_types {
     };
     /// In double, its spectrum made at run time.
     struct long_blocks_f64 {
-        using type = std::remove_cv_t<decltype(catenae::chain(
-            catenae::fft_fir_f64<2, 255, 256>{long_filters::spectrum<double>()}))>;
+        using type = decltype(catenae::chain(catenae::fft_fir<double, 2, 255, 256>{long_filters::spectrum<double>()}));
         static type shipped() noexcept {
-            return catenae::chain(catenae::fft_fir_f64<2, 255, 256>{long_filters::spectrum<double>()});
+            return catenae::chain(catenae::fft_fir<double, 2, 255, 256>{long_filters::spectrum<double>()});
         }
         static void taps(const type&, const catenae::state_of<type>&, double* out) noexcept {
             long_filters::copy_taps<double>(out);
@@ -81,10 +80,10 @@ namespace catenae_c_types {
     };
     /// In q31: its spectrum Q2.29, each block's product block floating.
     struct long_blocks_q31 {
-        using type = std::remove_cv_t<decltype(catenae::chain(
-            catenae::fft_fir_q31<1, 255, 256>{long_filters::spectrum<catenae::q31>()}))>;
+        using type = decltype(catenae::chain(
+            catenae::fft_fir<catenae::q31, 1, 255, 256>{long_filters::spectrum<catenae::q31>()}));
         static type shipped() noexcept {
-            return catenae::chain(catenae::fft_fir_q31<1, 255, 256>{long_filters::spectrum<catenae::q31>()});
+            return catenae::chain(catenae::fft_fir<catenae::q31, 1, 255, 256>{long_filters::spectrum<catenae::q31>()});
         }
         /// Its taps in Q1.30.
         static void taps(const type&, const catenae::state_of<type>&, std::int32_t* out) noexcept {

@@ -77,11 +77,11 @@ namespace catenae_test {
             using ratio        = catenae::ratio_t<Up, Up == 2 ? 1 : 2>;
             const fp::row* pin = find(Phase, Up, profile, Divisor);
             ASSERT_NE(pin, nullptr);
-            using d_stage = catenae::basic_iir_halfband<double, rr::channels, ratio, Profile, Divisor, Phase>;
-            using f_stage = catenae::basic_iir_halfband<float, rr::channels, ratio, Profile, Divisor, Phase>;
-            using a_stage = catenae::basic_iir_halfband<catenae::q15, rr::channels, ratio, Profile, Divisor, Phase>;
-            using b_stage = catenae::basic_iir_halfband<catenae::q31, rr::channels, ratio, Profile, Divisor, Phase>;
-            using c_stage = catenae::basic_iir_halfband<catenae::q4_27, rr::channels, ratio, Profile, Divisor, Phase>;
+            using d_stage    = catenae::iir_halfband<double, rr::channels, ratio, Profile, Divisor, Phase>;
+            using f_stage    = catenae::iir_halfband<float, rr::channels, ratio, Profile, Divisor, Phase>;
+            using a_stage    = catenae::iir_halfband<catenae::q15, rr::channels, ratio, Profile, Divisor, Phase>;
+            using b_stage    = catenae::iir_halfband<catenae::q31, rr::channels, ratio, Profile, Divisor, Phase>;
+            using c_stage    = catenae::iir_halfband<catenae::q4_27, rr::channels, ratio, Profile, Divisor, Phase>;
             const char* what = Phase == iir_phase::near_linear ? "near-linear" : "nonlinear";
             EXPECT_EQ(f_stage::tail_frames(), pin->window_f32) << what << " " << Up << " d" << Divisor;
             EXPECT_EQ(d_stage::tail_frames(), pin->window_f64) << what << " " << Up << " d" << Divisor;

@@ -38,7 +38,7 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(example::denoise.process(s_memory, in, out));
+        example::denoise.process(s_memory, in, out);
     }
 
 } // namespace catenae_probe

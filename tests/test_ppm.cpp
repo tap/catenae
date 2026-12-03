@@ -31,7 +31,7 @@ namespace {
     /// y)` sees each. Nothing is stored, so a run of seconds fits a Cortex-M's memory.
     template <typename T, typename Signal, typename At>
     void stream(const catenae::ppm_design<T>& design, std::size_t frames, Signal signal, At at) {
-        using meter_t = catenae::basic_ppm_meter<T, 1, 1>;
+        using meter_t = catenae::ppm_meter<T, 1, 1>;
         const meter_t           meter{design};
         typename meter_t::state st{};
         for (std::size_t i = 0; i < frames; ++i) {
@@ -159,7 +159,7 @@ namespace {
                 expected.push_back(y);
             }
         }
-        const catenae::basic_ppm_meter<sample, ch, hop> meter{design};
+        const catenae::ppm_meter<sample, ch, hop> meter{design};
         for (const std::size_t largest : {std::size_t{1}, std::size_t{19}, hop}) {
             EXPECT_TRUE(analyzer_test::same_results(analyzer_test::results_of(meter, in, largest, 7), expected))
                 << "calls up to " << largest;
@@ -186,13 +186,13 @@ namespace {
         // A NaN holds its channel until reset.
         std::vector<sample> poisoned(64, sample{0.5});
         poisoned[3]  = std::numeric_limits<sample>::quiet_NaN();
-        const auto p = analyzer_test::results_of(catenae::basic_ppm_meter<sample, 1, 8>{design}, poisoned, 8, 1);
+        const auto p = analyzer_test::results_of(catenae::ppm_meter<sample, 1, 8>{design}, poisoned, 8, 1);
         ASSERT_EQ(p.size(), 8u);
         for (const auto& r : p) {
             EXPECT_TRUE(std::isnan(r[0]));
         }
-        EXPECT_TRUE(std::isinf(catenae::basic_ppm_meter<sample, 1, 8>::dbfs(sample{0})));
-        EXPECT_NEAR(static_cast<double>(catenae::basic_ppm_meter<sample, 1, 8>::dbfs(sample{0.5})), -6.0206, 1e-4);
+        EXPECT_TRUE(std::isinf(catenae::ppm_meter<sample, 1, 8>::dbfs(sample{0})));
+        EXPECT_NEAR(static_cast<double>(catenae::ppm_meter<sample, 1, 8>::dbfs(sample{0.5})), -6.0206, 1e-4);
     }
 
     // Verifies CAT-PPM-DESIGN-002.
@@ -276,7 +276,7 @@ namespace {
     /// The fixed meter's readings over `frames` of `signal(i)` (full-scale doubles), in dB.
     template <typename S, typename Signal, typename At>
     void stream_fixed(const catenae::ppm_design<S>& design, std::size_t frames, Signal signal, At at) {
-        using meter_t = catenae::basic_ppm_meter<S, 1, 1>;
+        using meter_t = catenae::ppm_meter<S, 1, 1>;
         using raw     = catenae::storage_t<S>;
         const meter_t           meter{design};
         typename meter_t::state st{};
@@ -289,11 +289,11 @@ namespace {
 
     template <typename S, typename Signal>
     double largest_fixed_db(const catenae::ppm_design<S>& design, double rate, double ms, Signal signal) {
-        using level_t = typename catenae::basic_ppm_meter<S, 1, 1>::level_type;
+        using level_t = typename catenae::ppm_meter<S, 1, 1>::level_type;
         level_t top   = 0;
         stream_fixed(design, static_cast<std::size_t>(std::lround(ms * rate / 1000.0)), signal,
                      [&top](std::size_t, level_t y) { top = y > top ? y : top; });
-        return static_cast<double>(catenae::basic_ppm_meter<S, 1, 1>::dbfs(top));
+        return static_cast<double>(catenae::ppm_meter<S, 1, 1>::dbfs(top));
     }
 
     /// A burst of 5 kHz at full scale from phase 0, `ms` long, then silence, as doubles.
@@ -320,7 +320,7 @@ namespace {
     TYPED_TEST(ppm_fixed, EachFrameFollowsTheFixedDetector) {
         using format                       = TypeParam;
         using raw                          = catenae::storage_t<format>;
-        using meter_t                      = catenae::basic_ppm_meter<format, 2, 7>;
+        using meter_t                      = catenae::ppm_meter<format, 2, 7>;
         const auto                  design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
         const meter_t               meter{design};
         typename meter_t::state     st{};
@@ -365,14 +365,14 @@ namespace {
         // The fall: 24 dB in 2.8 s, each frame's floor taking up to an LSB more, so it reads a little
         // fast, by the level's integers: measured 0.0014 dB in q15 and q31, whose levels are Q0.31,
         // and 0.024 in Q4.27, whose levels are 16 times smaller integers.
-        using level_t   = typename catenae::basic_ppm_meter<format, 1, 1>::level_type;
+        using level_t   = typename catenae::ppm_meter<format, 1, 1>::level_type;
         level_t at_stop = 0;
         level_t later   = 0;
         stream_fixed(design, 24000 + 134400, burst_of(rate, 500.0, 0.999), [&](std::size_t i, level_t y) {
             at_stop = i == 24000 - 1 ? y : at_stop;
             later   = i == 24000 - 1 + 134400 ? y : later;
         });
-        using meter_t      = catenae::basic_ppm_meter<format, 1, 1>;
+        using meter_t      = catenae::ppm_meter<format, 1, 1>;
         const double fall  = static_cast<double>(meter_t::dbfs(later) - meter_t::dbfs(at_stop));
         const double slack = std::is_same<format, catenae::q4_27>::value ? 0.03 : 0.002;
         EXPECT_LT(fall, -24.0);
@@ -386,7 +386,7 @@ namespace {
         // whose level is its own): from there y falls exactly one LSB a frame, so it is 0 after
         // as many frames as it held LSB.
         using format        = TypeParam;
-        using meter_t       = catenae::basic_ppm_meter<format, 1, 1>;
+        using meter_t       = catenae::ppm_meter<format, 1, 1>;
         using raw           = catenae::storage_t<format>;
         const auto   design = *catenae::ppm_design<format>::make(catenae::ebu_ppm(48000.0));
         const double step   = 2147483648.0 / (2147483648.0 - static_cast<double>(design.numbers().release));

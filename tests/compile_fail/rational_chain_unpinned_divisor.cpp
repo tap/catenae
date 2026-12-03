@@ -8,9 +8,9 @@
 namespace cf {
     using half = catenae::ratio_t<1, 2>;
 #ifdef CATENAE_CF_CONTROL
-    using chain = catenae::rational_chain<2, catenae::economy, half, half, half, half>;
+    using chain = catenae::rational_chain<float, 2, catenae::economy, half, half, half, half>;
 #else
-    using chain = catenae::rational_chain<2, catenae::economy, half, half, half, half, half>;
+    using chain = catenae::rational_chain<float, 2, catenae::economy, half, half, half, half, half>;
 #endif
     static_assert(catenae::stage_traits<chain>::opted_in, "a stage");
 } // namespace cf

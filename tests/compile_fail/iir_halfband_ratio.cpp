@@ -7,11 +7,11 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using stage = catenae::basic_iir_halfband<float, 1, catenae::ratio_t<2, 1>, catenae::economy, 1,
-                                              catenae::iir_phase::nonlinear>;
+    using stage =
+        catenae::iir_halfband<float, 1, catenae::ratio_t<2, 1>, catenae::economy, 1, catenae::iir_phase::nonlinear>;
 #else
-    using stage = catenae::basic_iir_halfband<float, 1, catenae::ratio_t<3, 1>, catenae::economy, 1,
-                                              catenae::iir_phase::nonlinear>;
+    using stage =
+        catenae::iir_halfband<float, 1, catenae::ratio_t<3, 1>, catenae::economy, 1, catenae::iir_phase::nonlinear>;
 #endif
     static_assert(catenae::stage_traits<stage>::opted_in, "a stage");
 } // namespace cf

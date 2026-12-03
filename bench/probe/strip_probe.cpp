@@ -47,7 +47,7 @@ namespace catenae_probe {
 
     // Every callback.
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(example::strip.process(s_memory, in, out));
+        example::strip.process(s_memory, in, out);
     }
     // ANCHOR_END: memory
 

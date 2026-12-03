@@ -77,10 +77,10 @@ namespace {
         // In C++: the same strip, its level set the same way.
         auto                                        strip = example::strip;
         static catenae::memory_of<example::strip_t> memory{};
-        strip.stage<0>().set_level(0.5f);
+        strip.stage<0>().set_design(strip.stage<0>().design().with_level(0.5f));
         strip.reset(memory.state);
         std::array<float, 2 * k_frames> direct{};
-        static_cast<void>(strip.process(memory, in, direct));
+        strip.process(memory, in, direct);
         EXPECT_EQ(std::memcmp(through_c.data(), direct.data(), sizeof direct), 0);
     }
 

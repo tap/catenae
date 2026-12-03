@@ -9,7 +9,7 @@
 
 #include "catenae/compiler.h"
 #include "catenae/config.h"
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 #include "catenae/version.h"
 
 #if defined(CATENAE_FP_CONTROL_AARCH64) && defined(_MSC_VER) && !defined(__clang__)
@@ -39,7 +39,7 @@ namespace {
                               CATENAE_C_DESCRIBE_DESIGN, CATENAE_C_DESCRIBE_SETTER, CATENAE_C_DESCRIBE_READER);
 
     constexpr const char* k_build = "catenae " CATENAE_C_STRINGIFY(CATENAE_VERSION_MAJOR) "." CATENAE_C_STRINGIFY(
-        CATENAE_VERSION_MINOR) "." CATENAE_C_STRINGIFY(CATENAE_VERSION_PATCH) " " CATENAE_C_STRINGIFY(CATENAE_ABI)
+        CATENAE_VERSION_MINOR) "." CATENAE_C_STRINGIFY(CATENAE_VERSION_PATCH) " " CATENAE_C_STRINGIFY(CATENAE_CONFIGURATION)
 #if CATENAE_FLUSH_TO_ZERO
         " ftz=1";
 #else

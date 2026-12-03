@@ -90,8 +90,9 @@ callback only processes.
 {{#include ../../examples/audio_callback.cpp:strip}}
 ```
 
-The callback is one call. It returns a count of frames, never an error: no function of
-the audio path returns one. It is `noexcept`, and catenae is built without exceptions.
+The callback is one call. It returns nothing: 64 frames in are 64 out by the strip's
+type, and no function of the audio path returns an error. It is `noexcept`, and catenae
+is built without exceptions.
 
 `process` does check what the caller hands it, in every build: that the input is whole
 frames, and that the output has room. Those are the *boundary* checks, at the edge where
@@ -142,10 +143,21 @@ control thread, or the main loop. A failure there has somewhere to go. The calle
 show it, clamp the control, or ignore it. The callback is not involved, and keeps the
 design it has.
 
+`stage<lowpass_t>()` reaches the strip's one stage of that type, as `std::get<T>` reads a
+tuple; none or two of a type does not compile. `stage<0>()` reaches it by position.
+
 `set_design` copies the design into the configuration. It takes a finished design, so it
-has nothing to check and nothing to refuse. The new coefficients apply from the next
-block, to the filter's history as it stands. That is a small transient, and the stage's
-card says so; smoothing it is not this stage's work.
+has nothing to check or refuse. The new coefficients apply from the next block, to the
+filter's history as it stands. That is a small transient, and the stage's card says so;
+smoothing it is not this stage's work.
+
+Every stage with parameters is set this one way. The strip's gain has a design too, a
+`gain_design<float>`. It is two numbers, a level and a ramp, so no designer makes it, and
+`with_level` returns a copy with that one member replaced. With `fader` for
+`s_strip.stage<1>()`, the level changes as
+`fader.set_design(fader.design().with_level(0.5f))`. A designer's spec, when it is more
+than one number, is written by its members' names in the same way:
+`fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0)` is the next chapter's.
 
 The example runs the strip, retunes it, and asks for a cutoff that does not exist:
 

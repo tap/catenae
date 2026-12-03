@@ -8,8 +8,8 @@
 #include "catenae/stft.h"
 
 namespace cf {
-    constexpr auto k_region =
-        catenae::stft<512, 128, 1>{catenae::window::hann} | catenae::istft<512, 128, 1>{catenae::window::hann};
+    constexpr auto k_region = catenae::stft<float, 512, 128, 1>{catenae::window::hann}
+                              | catenae::istft<float, 512, 128, 1>{catenae::window::hann};
 
 #ifdef CATENAE_CF_CONTROL
     constexpr std::size_t k_frames = 128;

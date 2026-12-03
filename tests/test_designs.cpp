@@ -1,0 +1,340 @@
+/// @file test_designs.cpp
+/// @brief The one surface a stage's parameters have, and the named setters of the specs and the
+/// designs that are aggregates of numbers (docs/contracts/stage.md).
+// Copyright 2026 Timothy Place and the catenae contributors
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "catenae/async_bank.h"
+#include "catenae/async_servo.h"
+#include "catenae/biquad.h"
+#include "catenae/biquad_design.h"
+#include "catenae/compressor.h"
+#include "catenae/dynamics_design.h"
+#include "catenae/expander.h"
+#include "catenae/fft_fir.h"
+#include "catenae/fir.h"
+#include "catenae/fir_design.h"
+#include "catenae/gain.h"
+#include "catenae/impulse_train.h"
+#include "catenae/limiter.h"
+#include "catenae/mix.h"
+#include "catenae/noise.h"
+#include "catenae/pink_noise.h"
+#include "catenae/ppm_design.h"
+#include "catenae/ppm_meter.h"
+#include "catenae/ratio.h"
+#include "catenae/tap.h"
+#include "catenae/tone.h"
+
+/// Controls for the trait below: no surface at all, and a `design()` with nothing to set it.
+/// Named, not anonymous: their members are read by type and never called.
+namespace designs_test {
+    struct plain {};
+    struct read_only {
+        using design_type = int;
+        explicit constexpr read_only(const int&) noexcept {}
+        constexpr int design() const noexcept { return 0; }
+    };
+} // namespace designs_test
+
+namespace {
+    using designs_test::plain;
+    using designs_test::read_only;
+
+    /// Whether T names a `design_type`, is made from one, returns it from `design()` and takes
+    /// it in `set_design()`, neither of which can fail.
+    template <typename T, typename = void>
+    struct has_design_surface : std::false_type {};
+    template <typename T>
+    struct has_design_surface<
+        T, std::void_t<typename T::design_type, decltype(std::declval<const T&>().design()),
+                       decltype(std::declval<T&>().set_design(std::declval<const typename T::design_type&>()))>>
+        : std::bool_constant<
+              std::is_same<std::decay_t<decltype(std::declval<const T&>().design())>, typename T::design_type>::value
+              && std::is_void<decltype(std::declval<T&>().set_design(
+                  std::declval<const typename T::design_type&>()))>::value
+              && noexcept(std::declval<const T&>().design())
+              && noexcept(std::declval<T&>().set_design(std::declval<const typename T::design_type&>()))
+              && std::is_constructible<T, const typename T::design_type&>::value> {};
+
+    template <typename... Ts>
+    constexpr bool all_have_the_surface = (has_design_surface<Ts>::value && ...);
+
+    /// Whether two doubles are one value, without `==` (-Wfloat-equal).
+    constexpr bool same(double a, double b) noexcept {
+        return !(a < b) && !(a > b);
+    }
+
+    // Verifies CAT-STAGE-014.
+    TEST(designs, AStageWithParametersHasTheOneSurface) {
+        static_assert(!has_design_surface<plain>::value && !has_design_surface<read_only>::value, "the controls");
+        // The stages whose design is a few numbers.
+        static_assert(
+            all_have_the_surface<catenae::gain<float, 2>, catenae::gain<double, 1>, catenae::gain<catenae::q15, 2>,
+                                 catenae::gain<catenae::q31, 2>, catenae::gain<catenae::q4_27, 2>,
+                                 catenae::mix<float, 2, 2>, catenae::mix<float, 16, 16>,
+                                 catenae::mix<catenae::q15, 2, 1>, catenae::mix<catenae::q31, 1, 2>>,
+            "gain and mix");
+        // The generators.
+        static_assert(all_have_the_surface<catenae::tone<float, 1>, catenae::tone<double, 2>, catenae::noise<float, 1>,
+                                           catenae::noise<double, 2>, catenae::impulse_train<float, 1>,
+                                           catenae::impulse_train<double, 2>, catenae::pink_noise<float, 1>>,
+                      "the generators");
+        // The stages whose design a designer makes.
+        static_assert(all_have_the_surface<catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>,
+                                           catenae::compressor<float, 2>, catenae::expander<float, 2>,
+                                           catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
+                                           catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>>,
+                      "the designed stages");
+        // One piece of generic code moves a parameter of any of them.
+        catenae::gain<float, 2> fader{1.0f, 96};
+        catenae::tone<float, 1> pilot{0.25, 0.5f};
+        const auto              nudge = [](auto& stage, auto change) { stage.set_design(change(stage.design())); };
+        nudge(fader, [](const auto& d) { return d.with_level(0.5f); });
+        nudge(pilot, [](const auto& d) { return d.with_amplitude(0.125f); });
+        EXPECT_EQ(fader.level(), 0.5f);
+        EXPECT_EQ(fader.ramp_frames(), 96u);
+        EXPECT_EQ(pilot.amplitude(), 0.125f);
+        EXPECT_EQ(pilot.frequency(), 0.25);
+    }
+
+    // Verifies CAT-STAGE-015. Each spec written by its setters is the spec written by position,
+    // as a constant, and a setter leaves the spec it is called on alone.
+    TEST(designs, ASpecIsWrittenByName) {
+        constexpr catenae::compressor_spec c = catenae::compressor_spec{}
+                                                   .with_threshold_db(-18.0)
+                                                   .with_ratio(4.0)
+                                                   .with_knee_db(6.0)
+                                                   .with_attack_frames(240.0)
+                                                   .with_release_frames(4800.0)
+                                                   .with_makeup_db(3.0);
+        static_assert(same(c.threshold_db, -18.0) && same(c.ratio, 4.0) && same(c.knee_db, 6.0)
+                          && same(c.attack_frames, 240.0) && same(c.release_frames, 4800.0) && same(c.makeup_db, 3.0),
+                      "compressor_spec");
+        constexpr catenae::compressor_spec louder = c.with_makeup_db(6.0);
+        static_assert(same(louder.makeup_db, 6.0) && same(louder.ratio, 4.0) && same(c.makeup_db, 3.0),
+                      "one member replaced, the rest and the original as they were");
+
+        constexpr catenae::limiter_spec l = catenae::limiter_spec{}.with_threshold_db(-1.0).with_release_frames(2400.0);
+        static_assert(same(l.threshold_db, -1.0) && same(l.release_frames, 2400.0), "limiter_spec");
+
+        constexpr catenae::expander_spec e = catenae::expander_spec{}
+                                                 .with_threshold_db(-50.0)
+                                                 .with_ratio(2.0)
+                                                 .with_knee_db(3.0)
+                                                 .with_range_db(40.0)
+                                                 .with_attack_frames(48.0)
+                                                 .with_hold_frames(480)
+                                                 .with_release_frames(9600.0);
+        static_assert(same(e.threshold_db, -50.0) && same(e.ratio, 2.0) && same(e.knee_db, 3.0)
+                          && same(e.range_db, 40.0) && same(e.attack_frames, 48.0) && e.hold_frames == 480
+                          && same(e.release_frames, 9600.0),
+                      "expander_spec");
+
+        constexpr catenae::biquad_spec b = catenae::biquad_spec{}
+                                               .with_response(catenae::biquad_response::peaking)
+                                               .with_frequency(0.02)
+                                               .with_q(1.5)
+                                               .with_gain_db(-6.0);
+        static_assert(b.response == catenae::biquad_response::peaking && same(b.frequency, 0.02) && same(b.q, 1.5)
+                          && same(b.gain_db, -6.0),
+                      "biquad_spec");
+
+        constexpr catenae::pink_noise_spec p = catenae::pink_noise_spec{}.with_rms(0.1).with_crest_db(6.0);
+        static_assert(same(p.rms, 0.1) && same(p.crest_db, 6.0), "pink_noise_spec");
+
+        constexpr catenae::ppm_spec m = catenae::ppm_spec{}
+                                            .with_sample_rate_hz(48000.0)
+                                            .with_integration_ms(10.0)
+                                            .with_return_db(24.0)
+                                            .with_return_ms(2800.0);
+        static_assert(same(m.sample_rate_hz, 48000.0) && same(m.integration_ms, 10.0) && same(m.return_db, 24.0)
+                          && same(m.return_ms, 2800.0),
+                      "ppm_spec");
+
+        constexpr catenae::fir_lowpass  low  = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
+        constexpr catenae::fir_highpass high = catenae::fir_highpass{}.with_cutoff(0.2).with_attenuation_db(70.0);
+        constexpr catenae::fir_bandpass pass =
+            catenae::fir_bandpass{}.with_low(0.1).with_high(0.2).with_attenuation_db(80.0);
+        constexpr catenae::fir_bandstop stop =
+            catenae::fir_bandstop{}.with_low(0.15).with_high(0.25).with_attenuation_db(90.0);
+        static_assert(same(low.cutoff, 0.1) && same(low.attenuation_db, 60.0), "fir_lowpass");
+        static_assert(same(high.cutoff, 0.2) && same(high.attenuation_db, 70.0), "fir_highpass");
+        static_assert(same(pass.low, 0.1) && same(pass.high, 0.2) && same(pass.attenuation_db, 80.0), "fir_bandpass");
+        static_assert(same(stop.low, 0.15) && same(stop.high, 0.25) && same(stop.attenuation_db, 90.0), "fir_bandstop");
+
+        constexpr catenae::async_bank_spec bank = catenae::async_bank_spec{}
+                                                      .with_passband(catenae::ratio{5, 12})
+                                                      .with_stopband(catenae::ratio{7, 12})
+                                                      .with_attenuation_db(100.0)
+                                                      .with_image_zeros(true);
+        static_assert(bank.passband.up == 5 && bank.passband.down == 12 && bank.stopband.up == 7
+                          && same(bank.attenuation_db, 100.0) && bank.image_zeros,
+                      "async_bank_spec");
+
+        // The servo's spec has defaults: a setter moves its member and keeps the others'.
+        constexpr catenae::async_servo_spec s = catenae::async_servo_spec{}
+                                                    .with_acquire_bandwidth_hz(20.0)
+                                                    .with_track_bandwidth_hz(2.0)
+                                                    .with_quiet_bandwidth_hz(0.1)
+                                                    .with_damping(0.9)
+                                                    .with_acquire_smoother_hz(100.0)
+                                                    .with_track_smoother_hz(10.0)
+                                                    .with_quiet_smoother_hz(1.0)
+                                                    .with_lock_threshold_frames(2.0)
+                                                    .with_lock_hold_seconds(0.25)
+                                                    .with_quiet_hold_seconds(4.0)
+                                                    .with_unlock_threshold_frames(48.0)
+                                                    .with_max_deviation_ppm(500.0);
+        static_assert(same(s.acquire_bandwidth_hz, 20.0) && same(s.track_bandwidth_hz, 2.0)
+                          && same(s.quiet_bandwidth_hz, 0.1) && same(s.damping, 0.9)
+                          && same(s.acquire_smoother_hz, 100.0) && same(s.track_smoother_hz, 10.0)
+                          && same(s.quiet_smoother_hz, 1.0) && same(s.lock_threshold_frames, 2.0)
+                          && same(s.lock_hold_seconds, 0.25) && same(s.quiet_hold_seconds, 4.0)
+                          && same(s.unlock_threshold_frames, 48.0) && same(s.max_deviation_ppm, 500.0),
+                      "async_servo_spec");
+        constexpr catenae::async_servo_spec damped = catenae::async_servo_spec{}.with_damping(0.7);
+        static_assert(same(damped.damping, 0.7) && same(damped.track_bandwidth_hz, 1.0)
+                          && same(damped.max_deviation_ppm, 1000.0),
+                      "the defaults it did not name");
+
+        // The designs that are aggregates of numbers, by name too.
+        constexpr auto fader = catenae::gain_design<float>{}.with_level(0.5f).with_ramp_frames(96);
+        constexpr auto fixed = catenae::gain_design<catenae::q31>{}.with_level(1 << 27).with_ramp_frames(48);
+        constexpr auto pilot =
+            catenae::tone_design<float>{}.with_frequency(0.25).with_amplitude(0.5f).with_phase(0.125);
+        constexpr auto hiss  = catenae::noise_design<double>{}.with_amplitude(0.25);
+        constexpr auto click = catenae::impulse_train_design<float>{}.with_period(48).with_amplitude(0.5f);
+        constexpr auto swap =
+            catenae::mix_design<float, 2, 2>{}.with_matrix({0.0f, 1.0f, 1.0f, 0.0f}).with_ramp_frames(8);
+        static_assert(same(static_cast<double>(fader.level), 0.5) && fader.ramp_frames == 96, "gain_design");
+        static_assert(fixed.level == (1 << 27) && fixed.ramp_frames == 48, "gain_design, Q4.27");
+        static_assert(same(pilot.frequency, 0.25) && same(static_cast<double>(pilot.amplitude), 0.5)
+                          && same(pilot.phase, 0.125),
+                      "tone_design");
+        static_assert(same(hiss.amplitude, 0.25), "noise_design");
+        static_assert(click.period == 48 && same(static_cast<double>(click.amplitude), 0.5), "impulse_train_design");
+        static_assert(same(static_cast<double>(swap.matrix[1]), 1.0) && same(static_cast<double>(swap.matrix[3]), 0.0)
+                          && swap.ramp_frames == 8,
+                      "mix_design");
+        // What is not named is the type's default: a tone of amplitude 1 at phase 0.
+        static_assert(same(static_cast<double>(catenae::tone_design<float>{}.amplitude), 1.0), "tone_design's rest");
+        EXPECT_TRUE(same(c.ratio, 4.0)); // the constants above are checked when this compiles
+    }
+
+    /// Whether two stages of one type write the same bits for the same 96 frames from rest.
+    template <typename Stage>
+    bool same_output(const Stage& a, const Stage& b) {
+        using in_value                 = typename Stage::input_port::value_type;
+        using out_value                = typename Stage::output_port::value_type;
+        constexpr std::size_t k_frames = 96;
+        const std::size_t     channels = Stage::input_port::channels;
+        std::vector<in_value> in(k_frames * channels);
+        std::uint32_t         word = 0x2545F491u;
+        for (in_value& x : in) {
+            word ^= word << 13;
+            word ^= word >> 17;
+            word ^= word << 5;
+            const std::int32_t step = static_cast<std::int32_t>(word % 2001u) - 1000; // -1000 to 1000
+            x = std::is_floating_point<in_value>::value ? static_cast<in_value>(step) / in_value{1024}
+                                                        : static_cast<in_value>(step * 8);
+        }
+        std::vector<out_value> out_a(in.size());
+        std::vector<out_value> out_b(in.size());
+        auto                   memory_a = std::make_unique<catenae::memory_of<Stage>>();
+        auto                   memory_b = std::make_unique<catenae::memory_of<Stage>>();
+        catenae::stage_traits<Stage>::reset(a, memory_a->state);
+        catenae::stage_traits<Stage>::reset(b, memory_b->state);
+        static_cast<void>(a.run(memory_a->state, memory_a->workspace, catenae::span<const in_value>(in),
+                                catenae::span<out_value>(out_a)));
+        static_cast<void>(b.run(memory_b->state, memory_b->workspace, catenae::span<const in_value>(in),
+                                catenae::span<out_value>(out_b)));
+        return std::memcmp(out_a.data(), out_b.data(), out_a.size() * sizeof(out_value)) == 0;
+    }
+
+    /// A stage's make() against its designer's: the stage of the designer's design for a spec it
+    /// accepts, and the designer's status for one it refuses.
+    template <typename Stage, typename Spec>
+    void make_is_the_designers(const Spec& good, const Spec& bad) {
+        const auto design = Stage::design_type::make(good);
+        const auto stage  = Stage::make(good);
+        static_assert(std::is_same<decltype(Stage::make(good)), catenae::expected<Stage, catenae::status>>::value,
+                      "the stage, or a status");
+        ASSERT_TRUE(design.has_value());
+        ASSERT_TRUE(stage.has_value());
+        EXPECT_TRUE(same_output(*stage, Stage{*design}));
+        const auto refused = Stage::design_type::make(bad);
+        ASSERT_FALSE(refused.has_value());
+        const auto none = Stage::make(bad);
+        ASSERT_FALSE(none.has_value());
+        EXPECT_EQ(none.error(), refused.error());
+    }
+
+    // Verifies CAT-STAGE-017.
+    TEST(designs, AStageIsMadeAsItsDesignIs) {
+        const double               nan = std::numeric_limits<double>::quiet_NaN();
+        const catenae::biquad_spec peak{catenae::biquad_response::peaking, 0.05, 0.9, 6.0};
+        make_is_the_designers<catenae::biquad<float, 2, 1>>(peak, peak.with_frequency(nan));
+        make_is_the_designers<catenae::biquad<catenae::q31, 1, 1>>(peak, peak.with_q(-1.0));
+        const catenae::compressor_spec squeeze{-18.0, 4.0, 6.0, 48.0, 4800.0, 0.0};
+        make_is_the_designers<catenae::compressor<float, 2>>(squeeze, squeeze.with_ratio(nan));
+        make_is_the_designers<catenae::compressor<catenae::q15, 1>>(squeeze, squeeze.with_ratio(nan));
+        const catenae::expander_spec open{-40.0, 2.0, 6.0, 40.0, 48.0, 480u, 4800.0};
+        make_is_the_designers<catenae::expander<float, 2>>(open, open.with_ratio(nan));
+        const catenae::limiter_spec ceiling{-1.0, 4800.0};
+        make_is_the_designers<catenae::limiter<float, 2, 48>>(ceiling, ceiling.with_threshold_db(nan));
+        const catenae::fir_lowpass low = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0);
+        make_is_the_designers<catenae::fir<float, 1, 31>>(low, low.with_cutoff(nan));
+        make_is_the_designers<catenae::fir<catenae::q15, 2, 31>>(low, low.with_cutoff(0.75));
+
+        // A longer FIR's taps are a table of the caller's, and so is an FFT FIR's spectrum.
+        using long_fir = catenae::fir<float, 1, 255>;
+        static std::array<long_fir::design_type::coefficient_type, 255> s_taps_a{};
+        static std::array<long_fir::design_type::coefficient_type, 255> s_taps_b{};
+        std::array<double, long_fir::design_type::workspace_size>       half{};
+        const catenae::fir_lowpass steep       = catenae::fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(80.0);
+        const auto                 long_stage  = long_fir::make(steep, s_taps_a, half);
+        const auto                 long_design = long_fir::design_type::make(steep, s_taps_b, half);
+        ASSERT_TRUE(long_stage.has_value() && long_design.has_value());
+        EXPECT_TRUE(same_output(*long_stage, long_fir{*long_design}));
+        EXPECT_EQ(long_fir::make(steep.with_cutoff(nan), s_taps_a, half).error(),
+                  long_fir::design_type::make(steep.with_cutoff(nan), s_taps_b, half).error());
+
+        // A generator and an analyzer are made the same way; the generator's seed is its own.
+        using pink                           = catenae::pink_noise<float, 2>;
+        const catenae::pink_noise_spec quiet = catenae::pink_noise_spec{}.with_rms(0.05).with_crest_db(9.0);
+        const auto                     made  = pink::make(quiet, 7u);
+        ASSERT_TRUE(made.has_value());
+        const pink             direct{*pink::design_type::make(quiet), 7u};
+        pink::state            st_a{};
+        pink::state            st_b{};
+        std::array<float, 128> out_a{};
+        std::array<float, 128> out_b{};
+        made->reset(st_a);
+        direct.reset(st_b);
+        made->generate(st_a, catenae::span<float>(out_a));
+        direct.generate(st_b, catenae::span<float>(out_b));
+        EXPECT_EQ(std::memcmp(out_a.data(), out_b.data(), sizeof out_a), 0);
+        EXPECT_EQ(made->seed(), 7u);
+        EXPECT_EQ(pink::make(quiet.with_rms(nan)).error(), pink::design_type::make(quiet.with_rms(nan)).error());
+
+        using ppm                     = catenae::ppm_meter<float, 2, 48>;
+        const catenae::ppm_spec ebu   = catenae::ebu_ppm(48000.0);
+        const auto              meter = ppm::make(ebu);
+        ASSERT_TRUE(meter.has_value());
+        EXPECT_TRUE(same_output(catenae::tap{*meter}, catenae::tap{ppm{*ppm::design_type::make(ebu)}}));
+        EXPECT_EQ(ppm::make(ebu.with_sample_rate_hz(nan)).error(),
+                  ppm::design_type::make(ebu.with_sample_rate_hz(nan)).error());
+    }
+
+} // namespace

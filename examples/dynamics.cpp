@@ -34,20 +34,26 @@ namespace {
     } // once, before the first callback
 
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(dynamics_strip.process(s_voice, s_work, in, out));
+        dynamics_strip.process(s_voice, s_work, in, out);
     }
     // ANCHOR_END: callback
 
     // ANCHOR: unlinked
     // Each channel its own compressor, as a pair of mono stages in parallel: each cuts by its own
     // level, so a loud left channel is cut more than a quiet right one.
-    using unlinked_t = catenae::parallel<catenae::compressor<1>, catenae::compressor<1>>;
+    using unlinked_t = catenae::parallel<catenae::compressor<float, 1>, catenae::compressor<float, 1>>;
     // ANCHOR_END: unlinked
 
     // ANCHOR: fast
     // A limiter without look-ahead: the compressor at a ratio of infinity, its attack 48 frames
     // (1 ms at 48 kHz), the same ceiling. Made at run time, outside the audio path.
-    const catenae::compressor_spec k_fast = {-1.0, std::numeric_limits<double>::infinity(), 0.0, 48.0, 2400.0, 0.0};
+    const catenae::compressor_spec k_fast = catenae::compressor_spec{}
+                                                .with_threshold_db(-1.0)
+                                                .with_ratio(std::numeric_limits<double>::infinity())
+                                                .with_knee_db(0.0)
+                                                .with_attack_frames(48.0)
+                                                .with_release_frames(2400.0)
+                                                .with_makeup_db(0.0);
     // ANCHOR_END: fast
 
     constexpr double k_two_pi = 6.283185307179586;
@@ -68,7 +74,7 @@ namespace {
     template <typename Stage>
     std::vector<float> run(const Stage& stage, const std::vector<float>& in) {
         const auto c = catenae::chain(stage);
-        using c_t    = std::remove_cv_t<decltype(c)>;
+        using c_t    = decltype(c);
         std::vector<catenae::state_of<c_t>> st(1);
         c.reset(st[0]);
         std::vector<catenae::workspace_of<c_t>> ws(1);
@@ -92,13 +98,14 @@ namespace {
 
     /// The balance between the channels after compression, dB: linked and unlinked.
     void balance(double& linked, double& unlinked) {
-        const std::vector<float>     in = tone(48000, 1.0, 0.25); // left 0 dBFS, right -12 dBFS
-        const catenae::compressor<2> both(example::bus_design);
-        const unlinked_t each{catenae::compressor<1>{example::bus_design}, catenae::compressor<1>{example::bus_design}};
-        const auto       a = run(both, in);
-        const auto       b = run(each, in);
-        linked             = db(peak(a, 0, 24000) / peak(a, 1, 24000));
-        unlinked           = db(peak(b, 0, 24000) / peak(b, 1, 24000));
+        const std::vector<float>            in = tone(48000, 1.0, 0.25); // left 0 dBFS, right -12 dBFS
+        const catenae::compressor<float, 2> both(example::bus_design);
+        const unlinked_t                    each{catenae::compressor<float, 1>{example::bus_design},
+                              catenae::compressor<float, 1>{example::bus_design}};
+        const auto                          a = run(both, in);
+        const auto                          b = run(each, in);
+        linked                                = db(peak(a, 0, 24000) / peak(a, 1, 24000));
+        unlinked                              = db(peak(b, 0, 24000) / peak(b, 1, 24000));
     }
 
     /// A burst at +6 dBFS after a quiet tone: how far above the ceiling the fast compressor lets
@@ -110,9 +117,9 @@ namespace {
             in[2 * f + 1] *= 20.0f;
         }
         const double ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
-        const auto   fast    = catenae::compressor_design<float>::make(k_fast);
-        const auto   a       = run(catenae::compressor<2>(*fast), in);
-        const auto   b       = run(catenae::limiter<2, 48>(example::ceiling_design), in);
+        const auto   fast    = catenae::compressor<float, 2>::make(k_fast);
+        const auto   a       = run(*fast, in);
+        const auto   b       = run(catenae::limiter<float, 2, 48>(example::ceiling_design), in);
         fast_over            = db(std::fmax(peak(a, 0, 0), peak(a, 1, 0)) / ceiling);
         limited_peak         = std::fmax(peak(b, 0, 0), peak(b, 1, 0));
     }
@@ -127,7 +134,7 @@ namespace {
             x ^= x << 5;
             v = static_cast<float>(3.16e-4 * (static_cast<double>(x) / 2147483648.0 - 1.0)); // -70 dB
         }
-        const auto out   = run(catenae::expander<2>(example::gate_design), in);
+        const auto out   = run(catenae::expander<float, 2>(example::gate_design), in);
         double     e_in  = 0.0;
         double     e_out = 0.0;
         for (std::size_t i = in.size() / 2; i < in.size(); ++i) {

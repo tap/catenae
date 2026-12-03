@@ -105,23 +105,24 @@ namespace {
     template <std::size_t Ch>
     constexpr auto make_config() noexcept {
 #if CATENAE_LAYOUT_KIND == 0
-        return catenae::chain(catenae::gain<Ch>{0.5f, 96});
+        return catenae::chain(catenae::gain<float, Ch>{0.5f, 96});
 #elif CATENAE_LAYOUT_KIND == 1
-        return catenae::chain(catenae::delay<Ch, 32>{});
+        return catenae::chain(catenae::delay<float, Ch, 32>{});
 #elif CATENAE_LAYOUT_KIND == 2
-        return catenae::chain(catenae::map<Ch, halve>{halve{}});
+        return catenae::chain(catenae::map<float, Ch, halve>{halve{}});
 #elif CATENAE_LAYOUT_KIND == 3
-        return catenae::gain<Ch>{0.5f, 96} | catenae::delay<Ch, 32>{} | catenae::map<Ch, halve>{halve{}};
+        return catenae::gain<float, Ch>{0.5f, 96} | catenae::delay<float, Ch, 32>{}
+               | catenae::map<float, Ch, halve>{halve{}};
 #elif CATENAE_LAYOUT_KIND == 4
-        return catenae::chain(catenae::butterworth<Ch, 4>{example::lowpass_at_0_1});
+        return catenae::chain(catenae::butterworth<float, Ch, 4>{example::lowpass_at_0_1});
 #elif CATENAE_LAYOUT_KIND == 5
-        return catenae::chain(catenae::fir<Ch, 63>{example::fir_lowpass});
+        return catenae::chain(catenae::fir<float, Ch, 63>{example::fir_lowpass});
 #elif CATENAE_LAYOUT_KIND == 6
-        return catenae::chain(catenae::oversample<4, catenae::map<Ch, example::soft_clip>>{
-            catenae::map<Ch, example::soft_clip>{example::soft_clip{4.0f}}});
+        return catenae::chain(catenae::oversample<4, catenae::map<float, Ch, example::soft_clip>>{
+            catenae::map<float, Ch, example::soft_clip>{example::soft_clip{4.0f}}});
 #elif CATENAE_LAYOUT_KIND == 7
-        return catenae::chain(
-            catenae::steady<catenae::fft_fir<Ch, 255>>{catenae::fft_fir<Ch, 255>{example::long_lowpass_fft}});
+        return catenae::chain(catenae::steady<catenae::fft_fir<float, Ch, 255>>{
+            catenae::fft_fir<float, Ch, 255>{example::long_lowpass_fft}});
 #else
 #error "CATENAE_LAYOUT_KIND: 0 gain, 1 delay, 2 map, 3 strip, 4 biquad, 5 fir, 6 overdrive or 7 fft_fir"
 #endif
@@ -131,9 +132,11 @@ namespace {
     template <typename Config>
     void prepare(Config& config) noexcept {
 #if (CATENAE_LAYOUT_KIND == 0 || CATENAE_LAYOUT_KIND == 3) && CATENAE_LAYOUT_PLANAR == 2
-        config.template stage<0>().mono().template stage<0>().set_level(0.75f); // in the section's mono chain
+        config.template stage<0>().mono().template stage<0>().set_design(
+            config.template stage<0>().mono().template stage<0>().design().with_level(
+                0.75f)); // in the section's mono chain
 #elif CATENAE_LAYOUT_KIND == 0 || CATENAE_LAYOUT_KIND == 3
-        config.template stage<0>().set_level(0.75f);
+        config.template stage<0>().set_design(config.template stage<0>().design().with_level(0.75f));
 #else
         static_cast<void>(config);
 #endif
@@ -198,10 +201,10 @@ extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
     catenae_call_begin();
 #if CATENAE_LAYOUT_PLANAR == 1
     for (std::size_t c = 0; c < k_ch; ++c) {
-        static_cast<void>(s_config[c].process(s_memory[c], s_in[c], s_out[c]));
+        s_config[c].process(s_memory[c], s_in[c], s_out[c]);
     }
 #else
-    static_cast<void>(s_config.process(s_memory, s_in, s_out));
+    s_config.process(s_memory, s_in, s_out);
 #endif
     catenae_call_end();
 }

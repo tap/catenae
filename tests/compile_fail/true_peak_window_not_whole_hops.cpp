@@ -10,7 +10,7 @@ namespace cf {
 #else
     constexpr std::size_t k_window = 100;
 #endif
-    using meter_t = catenae::true_peak_meter<1, 64, k_window>;
+    using meter_t = catenae::true_peak_meter<float, 1, 64, k_window>;
 } // namespace cf
 
 static_assert(catenae::analyzer_traits<cf::meter_t>::opted_in, "an analyzer");

@@ -20,8 +20,8 @@
 #include "catenae/async.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
-#include "catenae/detail/abi.h"
 #include "catenae/expected.h"
+#include "catenae/namespace.h"
 #include "catenae_c.h"
 #include "strip.h"
 
@@ -157,7 +157,7 @@ namespace {
     TEST(capi, TheBuildNamesItsVersionLevelAndBackEnds) {
         const std::string build = catenae_c_build();
         EXPECT_EQ(build.rfind("catenae ", 0), 0u) << build;
-        EXPECT_NE(build.find(CATENAE_C_TEST_STRINGIFY(CATENAE_ABI)), std::string::npos) << build;
+        EXPECT_NE(build.find(CATENAE_C_TEST_STRINGIFY(CATENAE_CONFIGURATION)), std::string::npos) << build;
         EXPECT_NE(build.find(CATENAE_FLUSH_TO_ZERO ? " ftz=1" : " ftz=0"), std::string::npos) << build;
     }
 
@@ -242,7 +242,7 @@ namespace {
         ASSERT_EQ(catenae_c_strip_init(m.configuration.get(), l.configuration_size, m.state.get(), l.state_size),
                   CATENAE_C_OK);
         auto chain = example::strip;
-        chain.stage<0>().set_level(0.25f);
+        chain.stage<0>().set_design(chain.stage<0>().design().with_level(0.25f));
         static catenae::memory_of<example::strip_t> s_memory{};
         chain.reset(s_memory.state);
         std::uint32_t seed = 7;
@@ -260,7 +260,7 @@ namespace {
                                               via_c.size(), &written),
                       CATENAE_C_OK);
             ASSERT_EQ(written, via_c.size());
-            static_cast<void>(chain.process(s_memory, in, direct));
+            chain.process(s_memory, in, direct);
             ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
         }
     }
@@ -269,7 +269,7 @@ namespace {
     TEST(capi, AJunctionEntryIsItsJunctionBitForBit) {
         // The converter of examples/two_clocks.cpp, pushed 48 frames and pulled 64 at two clocks
         // 200 ppm apart, through the C ABI and directly: the same frames, and its readers its report.
-        using converter_t = catenae::async<2, 1024, 128, 48>;
+        using converter_t = catenae::async<float, 2, 1024, 128, 48>;
         catenae_c_layout l{};
         catenae_c_converter_layout(&l);
         storage c(l.configuration_size, l.configuration_align);

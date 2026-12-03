@@ -63,8 +63,8 @@ prebuilt. It needs a C++17 compiler; it compiles the same at C++20 and C++23.
   `catenae.cpp` beside a copy of the headers and a `catenae/config.h`. Compile it with
   floating-point contraction off (`-ffp-contract=off`).
 
-A failed check calls `catenae::check_failed(check)`, which must not return, and which the
-library leaves to you to define: it is where your system enters its safe state. A trapping
+A failed check calls `catenae::check_failed(check)`, which must not return and which the
+library leaves you to define: it is where your system enters its safe state. A trapping
 one ships apart, as `catenae::trap_handler` (CMake), `catenae_trap_handler` (waf) or
 `check_failed_trap.cpp` (the amalgamation). The checks of your buffers' sizes run in every
 build; the library's checks of its own promises run when you build with
@@ -79,15 +79,15 @@ and code built at one level does not link with code built at the other.
 
 // A stereo strip, as a type: a level that ramps over 96 frames when it changes, then a
 // delay of exactly 32 frames. The configuration is a constant; joints are checked here.
-constexpr auto strip = catenae::gain<2>{0.5f, 96} | catenae::delay<2, 32>{};
+constexpr auto strip = catenae::gain<float, 2>{0.5f, 96} | catenae::delay<float, 2, 32>{};
 
 // Its memory: one instance's state and the thread's workspace, plain storage.
 inline catenae::memory_of<decltype(strip)> strip_memory{};
 
 // strip.reset(strip_memory.state) once, then every callback. The blocks are arrays, so
-// every size is checked by the compiler.
+// the compiler checks every size.
 inline void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-    static_cast<void>(strip.process(strip_memory, in, out));
+    strip.process(strip_memory, in, out);
 }
 ```
 

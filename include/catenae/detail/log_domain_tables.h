@@ -17,37 +17,37 @@
 #include <array>
 #include <cstdint>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// q, c[0] first, in Q2.30: log2(1 + f) = f q(f), degree 8.
-            inline constexpr std::array<std::int32_t, 9> k_log2_quotient = {{
-                1549081952, // q[0]: 1549081951.896
-                -774532405, // q[1]: -774532404.568
-                516125028,  // q[2]: 516125027.669
-                -384720697, // q[3]: -384720696.522
-                295516527,  // q[4]: 295516526.532
-                -210709970, // q[5]: -210709970.152
-                120078775,  // q[6]: 120078775.043
-                -45038110,  // q[7]: -45038110.395
-                7940753,    // q[8]: 7940752.581
-            }};
+namespace detail {
 
-            /// r, c[0] first, in Q2.30: 2^f = 1 + f r(f), degree 5.
-            inline constexpr std::array<std::int32_t, 6> k_exp2_quotient = {{
-                744261108, // r[0]: 744261107.545
-                257941996, // r[1]: 257941996.392
-                59588402,  // r[2]: 59588401.566
-                10363966,  // r[3]: 10363965.525
-                1362811,   // r[4]: 1362810.955
-                223531,    // r[5]: 223530.661
-            }};
+    /// q, c[0] first, in Q2.30: log2(1 + f) = f q(f), degree 8.
+    inline constexpr std::array<std::int32_t, 9> k_log2_quotient = {{
+        1549081952, // q[0]: 1549081951.896
+        -774532405, // q[1]: -774532404.568
+        516125028,  // q[2]: 516125027.669
+        -384720697, // q[3]: -384720696.522
+        295516527,  // q[4]: 295516526.532
+        -210709970, // q[5]: -210709970.152
+        120078775,  // q[6]: 120078775.043
+        -45038110,  // q[7]: -45038110.395
+        7940753,    // q[8]: 7940752.581
+    }};
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// r, c[0] first, in Q2.30: 2^f = 1 + f r(f), degree 5.
+    inline constexpr std::array<std::int32_t, 6> k_exp2_quotient = {{
+        744261108, // r[0]: 744261107.545
+        257941996, // r[1]: 257941996.392
+        59588402,  // r[2]: 59588401.566
+        10363966,  // r[3]: 10363965.525
+        1362811,   // r[4]: 1362810.955
+        223531,    // r[5]: 223530.661
+    }};
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_LOG_DOMAIN_TABLES_H

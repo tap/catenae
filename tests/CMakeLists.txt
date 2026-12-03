@@ -115,6 +115,7 @@ catenae_add_gtest_executable(catenae_tests
         test_correlation.cpp
         test_convert_shift.cpp
         test_delay.cpp
+        test_designs.cpp
         test_dither.cpp
         test_dynamics.cpp
         test_dynamics_design.cpp
@@ -143,6 +144,7 @@ catenae_add_gtest_executable(catenae_tests
         test_map.cpp
         test_meters.cpp
         test_mix.cpp
+        test_one_to_one.cpp
         test_oversample.cpp
         test_pack.cpp
         test_parallel.cpp
@@ -213,6 +215,20 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_reference_transparent.cpp
         test_rational_scipy.cpp)
 target_include_directories(catenae_tests_reference PRIVATE support fixtures)
+
+# The generators (CG): the contract, the stages that hold one, and the test signals. An image
+# of their own, as the references are, so that the battery's stays within the M55's.
+catenae_add_gtest_executable(catenae_tests_generators
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_emit.cpp
+        test_generator_traits.cpp
+        test_impulse_train.cpp
+        test_noise.cpp
+        test_pink_noise.cpp
+        test_tone.cpp)
+target_include_directories(catenae_tests_generators PRIVATE support fixtures)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.

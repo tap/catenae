@@ -102,22 +102,23 @@ In catenae the strip is a constant, and its type is its topology.
 ```
 
 Each operand of `|` is a *stage*: a small constant that says what one step is configured
-with. `gain<2>` is a stereo gain and `delay<2, 32>` is a stereo delay of 32 frames. The
+with. `gain<float, 2>` is a stereo gain and `delay<float, 2, 32>` is a stereo delay of 32 frames. The
 channel count is a template argument, not a number reported on request. A stage declares
 what it reads and what it writes as two types, its input *port* and its output port. The
 members a stage declares are listed on
 [the stage contract's page](api/stage_contract.html).
 
-`a | b | c` builds a *chain*, and the chain's type names every stage in order. When the
-compiler forms that type it forms each *joint*: one stage's output port set against the
-next stage's input port. Here every joint is a `port<float, 2>` meeting a `port<float, 2>`.
+`a | b | c` builds a *chain*, and the chain's type names every stage in order. The listing
+calls that type `strip_t`: it is `decltype(strip)`. When the compiler forms it, it forms
+each *joint*: one stage's output port set against the next stage's input port. Here every
+joint is a `port<float, 2>` meeting a `port<float, 2>`.
 
 ### A joint that does not hold
 
 Write a stereo gain into a mono delay:
 
 ```cpp
-constexpr auto wrong = catenae::gain<2>{1.0f, 96} | catenae::delay<1, 32>{};
+constexpr auto wrong = catenae::gain<float, 2>{1.0f, 96} | catenae::delay<float, 1, 32>{};
 ```
 
 This is the first error GCC 13 prints:
@@ -166,7 +167,9 @@ have sizes the compiler can see, the compiler does the checking.
 
 `memory_of<strip_t>` is the storage for one instance: what the strip remembers, and what
 one call needs. The program resets the state once before the first callback. The callback
-takes 64 stereo frames and returns 64.
+takes 64 stereo frames and returns 64. The call itself returns nothing: the strip is
+frame-synchronous, so its count is its type's. A chain that is not returns the frames it
+wrote, as a call on blocks sized at run time always does.
 
 Make the output one frame short, `std::array<float, 63 * 2>& out`, and GCC 13 prints:
 

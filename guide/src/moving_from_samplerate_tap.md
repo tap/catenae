@@ -39,8 +39,8 @@ constructor can throw `std::invalid_argument`; `validate(profile)` gives the sam
 as a `const char*` for a build without exceptions.
 
 In catenae the stage is a *configuration*, a small trivially copyable constant:
-`catenae::down2<2>{}`. Its design is a table generated when the library is built, and it
-sits in ROM. What an instance remembers is a separate *state*, a plain aggregate with no
+`catenae::down2<float, 2>{}`. Its design is a table generated when the library is built,
+and it sits in ROM. What an instance remembers is a separate *state*, a plain aggregate with no
 constructor, which can live in `.bss`. What a call needs as scratch is a *workspace*, one
 for each thread. `reset(state)` is called once before the first use.
 
@@ -61,27 +61,28 @@ of [`profile.h`](api/profile_8h.html): `catenae::super_economy`, `economy`, `bal
 
 ## The names
 
-`float` is the unsuffixed default. `_q15` and `_q31` are aliases as before
-(`catenae::rational_q15<Ch, Ratio>`), and catenae adds `_f64` for `double` and `_q4_27`
-for Q4.27, which runs as Q31's words.
+A stage's sample type is its first template argument, and is always written: `float` has
+no shorter name. SampleRateTap's `_q15` and `_q31` aliases become that argument
+(`catenae::rational<catenae::q15, Ch, Ratio>`), and catenae adds `double` and `q4_27`,
+Q4.27, which runs as Q31's words.
 
 | SampleRateTap, `tap::sr::rational` | catenae |
 |---|---|
-| `converter<2, down2>` | `down2<2>`; at another profile `down2<2, balanced>` |
-| `converter<1, ratio2over3>` | `rational<1, ratio_t<2, 3>>` |
-| `converter_q15<Ch, R>`, `converter_q31<Ch, R>` | `rational_q15<Ch, Ratio>`, `rational_q31<Ch, Ratio>` |
-| `chain<2, up2, ratio4over3>` | `rational_chain<2, economy, ratio_t<2, 1>, ratio_t<4, 3>>` |
-| `down4_down4_down3<float, 1>` | `down4_down4_down3<1>`; any format, `basic_down4_down4_down3<S, Ch, Profile>` |
-| `down_by8<float, 2>` | `down_by8<2>` |
-| `iir_converter<2, down2>` | `iir_down2<2>` |
-| `iir_converter_near_linear_q15<2, up2>` | `iir_up2_q15<2, economy, 1, iir_phase::near_linear>` |
-| `iir_down_by<float, 1, iir_phase::near_linear, 16>` | `iir_down_by<1, 16, economy, iir_phase::near_linear>` |
-| `guard_band_filter<float, 2, guard_phase::nonlinear>` | `guard_band<2, half_band_kind::nonlinear>` |
+| `converter<2, down2>` | `down2<float, 2>`; at another profile `down2<float, 2, balanced>` |
+| `converter<1, ratio2over3>` | `rational<float, 1, ratio_t<2, 3>>` |
+| `converter_q15<Ch, R>`, `converter_q31<Ch, R>` | `rational<q15, Ch, Ratio>`, `rational<q31, Ch, Ratio>` |
+| `chain<2, up2, ratio4over3>` | `rational_chain<float, 2, economy, ratio_t<2, 1>, ratio_t<4, 3>>` |
+| `down4_down4_down3<float, 1>` | `down4_down4_down3<float, 1>`; in full, `down4_down4_down3<S, Ch, Profile>` |
+| `down_by8<float, 2>` | `down_by8<float, 2>` |
+| `iir_converter<2, down2>` | `iir_down2<float, 2>` |
+| `iir_converter_near_linear_q15<2, up2>` | `iir_up2<q15, 2, economy, 1, iir_phase::near_linear>` |
+| `iir_down_by<float, 1, iir_phase::near_linear, 16>` | `iir_down_by<float, 1, 16, economy, iir_phase::near_linear>` |
+| `guard_band_filter<float, 2, guard_phase::nonlinear>` | `guard_band<float, 2, half_band_kind::nonlinear>` |
 
 Four things in the table need a sentence each.
 
 - `ratio_t<L, M>` is the ratio type. Where SampleRateTap's stage takes a design divisor,
-  it is catenae's last template argument: `rational<Ch, Ratio, Profile, Divisor>`.
+  it is catenae's last template argument: `rational<S, Ch, Ratio, Profile, Divisor>`.
 - In `rational_chain` the profile comes before the ratios. Each stage is designed at the
   divisor the rule computes, when the type is formed.
 - SampleRateTap constructs its guard band filter with
@@ -93,11 +94,11 @@ Four things in the table need a sentence each.
 
 | SampleRateTap, `tap::sr::bridge` | catenae |
 |---|---|
-| `converter_to_48k<2>` | `bridge_to_48k<2>` |
-| `converter_to_44k1<2>` | `bridge_to_44k1<2>` |
-| the `_q15` and `_q31` forms | the same suffixes |
+| `converter_to_48k<2>` | `bridge_to_48k<float, 2>` |
+| `converter_to_44k1<2>` | `bridge_to_44k1<float, 2>` |
+| the `_q15` and `_q31` forms | the same names, with `q15` or `q31` first |
 | `converter_to_96k`, `converter_to_88k2`, `converter_to_192k`, `converter_to_176k4` | none |
-| a chain through bridge, written by the caller | `bridge_chain<Ch, Profile, Ratios...>` |
+| a chain through bridge, written by the caller | `bridge_chain<S, Ch, Profile, Ratios...>` |
 
 The rate-scaled types have no counterpart because the ratio is the type: 160/147 or
 147/160, and nothing else. A profile's edges are fractions of the rate, so 88.2 kHz to

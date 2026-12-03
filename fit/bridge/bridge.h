@@ -1,20 +1,20 @@
 /// @file bridge.h
-/// @brief CF skeleton: `basic_bridge`, bridge's 44.1 -> 48 kHz machine as one catenae stage.
+/// @brief CF skeleton: `bridge`, bridge's 44.1 -> 48 kHz machine as one catenae stage.
 ///
 /// | Contract   |                                                                                  |
 /// |------------|----------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in and out; S = float only (the skeleton's battery pins no other)  |
 /// | Ratio      | 160/147, not in place, input group 147, shortfall 0, lead 146/147, quantum 1:    |
 /// |            | an output is written when the first frame it needs arrives (PLAN.md 12)          |
-/// | Configured | by a `design<S, Taps>`, a view of a table in the caller's storage or in ROM;    |
-/// |            | from a ROM table directly, never from a temporary one (`table_view`);           |
+/// | Configured | by a `design<S, Taps>`, a view of a table in the caller's storage or in ROM;     |
+/// |            | from a ROM table directly, never from a temporary one (`table_view`);            |
 /// |            | `set_design()` between calls; it holds a view (`holds_view`)                     |
 /// | State      | per channel a history of Taps + 64 frames, its end, the schedule's position and  |
 /// |            | the frames pending; at rest: silence, end Taps, position 0, one pending (`reset`) |
 /// | Workspace  | none                                                                             |
 /// | Latency    | exactly (L Taps - 1) / 2M output frames: the prototype's linear-phase delay      |
 /// | Tail       | Taps - 1 frames; no residue                                                      |
-/// | Method     | the polyphase machine: one row dot per output, driven by the schedule           |
+/// | Method     | the polyphase machine: one row dot per output, driven by the schedule            |
 /// | Accumulates| in float, taps in ascending order from the oldest frame (D36: not yet a floor)   |
 ///
 /// Output n is y[n] = sum_k x[floor(nM/L) - k] h[phase(n) + kL] with x[<0] = 0: upfirdn's
@@ -37,8 +37,8 @@
 #include "bridge/design.h"
 #include "bridge/schedule.h"
 #include "catenae/chain.h"
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
+#include "catenae/namespace.h"
 #include "catenae/port.h"
 #include "catenae/ratio.h"
 #include "catenae/span.h"
@@ -70,7 +70,7 @@ namespace catenae_fit::bridge {
 
     /// @brief 44.1 -> 48 kHz for `Ch` interleaved channels, through a `Design`'s table.
     template <typename S, std::size_t Ch, typename Design>
-    class basic_bridge {
+    class bridge {
         static_assert(std::is_same<typename Design::format, S>::value,
                       "catenae_fit: a bridge stage's design is for its sample format (D37)");
 
@@ -112,13 +112,13 @@ namespace catenae_fit::bridge {
         using workspace = catenae::no_workspace; ///< nothing
 
         /// A stage through a design: a view, so the design object itself may be a temporary.
-        explicit constexpr basic_bridge(const Design& d) noexcept
+        explicit constexpr bridge(const Design& d) noexcept
             : m_design(d) {}
         /// A stage through a ROM table, checked by the design's from_table. Never through a
         /// temporary table, which does not convert to the view (CF finding F7, made: one
         /// constructor, where a span<const T> would have bound a temporary and the pair of an
         /// array overload and its deleted rvalue twin was needed).
-        explicit constexpr basic_bridge(view_type rom) noexcept
+        explicit constexpr bridge(view_type rom) noexcept
             : m_design(Design::from_table(rom)) {}
 
         /// The design it runs.
@@ -238,19 +238,19 @@ namespace catenae_fit::bridge {
 
     /// 44.1 -> 48 kHz in float, `Taps` per phase.
     template <std::size_t Ch, std::size_t Taps>
-    using bridge_to_48k = basic_bridge<float, Ch, design<float, Taps>>;
+    using bridge_to_48k = bridge<float, Ch, design<float, Taps>>;
 
 } // namespace catenae_fit::bridge
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        /// The skeleton's battery pins float only (D29).
-        template <std::size_t Ch, typename Design>
-        struct is_stage<catenae_fit::bridge::basic_bridge<float, Ch, Design>> : std::true_type {};
-        /// The stage holds its design's view.
-        template <typename S, std::size_t Ch, typename Design>
-        struct holds_view<catenae_fit::bridge::basic_bridge<S, Ch, Design>> : holds_view<Design> {};
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_BEGIN_NAMESPACE
+
+/// The skeleton's battery pins float only (D29).
+template <std::size_t Ch, typename Design>
+struct is_stage<catenae_fit::bridge::bridge<float, Ch, Design>> : std::true_type {};
+/// The stage holds its design's view.
+template <typename S, std::size_t Ch, typename Design>
+struct holds_view<catenae_fit::bridge::bridge<S, Ch, Design>> : holds_view<Design> {};
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_FIT_BRIDGE_BRIDGE_H

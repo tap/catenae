@@ -98,7 +98,7 @@ namespace catenae_test {
         /// The converter over `Bank` in S that the scenario runs: a frame a push and a pull, and
         /// SampleRateTap's default target of 48.
         template <typename S, typename Bank>
-        using converter = catenae::basic_async<S, 1, 256, 48, 1, Bank>;
+        using converter = catenae::async<S, 1, 256, 48, 1, Bank>;
 
         /// Each format's SNR at least its floor, and at least SampleRateTap's for its profile less
         /// 1 dB in float, q15 and q31; the estimate within 0.05 ppm of the truth.

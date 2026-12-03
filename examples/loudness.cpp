@@ -67,7 +67,7 @@ namespace {
                 block[2 * f]     = v;
                 block[2 * f + 1] = v;
             }
-            static_cast<void>(example::programme_meters.process(s_programme, block, block)); // in place
+            example::programme_meters.process(s_programme, block, block); // in place
             post_new_results(seen);
         }
     }

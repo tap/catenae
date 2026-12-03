@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -27,7 +28,7 @@ namespace {
 
     // Verifies CAT-GAIN-001.
     TYPED_TEST(gain_formats, AtRestEveryFrameTimesTheLevel) {
-        using g_t = catenae::basic_gain<TypeParam, 3>;
+        using g_t = catenae::gain<TypeParam, 3>;
         constexpr g_t           g{static_cast<TypeParam>(0.25), 16};
         typename g_t::state     st;
         typename g_t::workspace ws{};
@@ -49,7 +50,7 @@ namespace {
     // by one loop when the buffers are one and by another when they are apart: every length up
     // to three runs, both ways, and nothing written past the frames given.
     TYPED_TEST(gain_formats, EveryLengthIsExactInPlaceAndApart) {
-        using g_t = catenae::basic_gain<TypeParam, 3>;
+        using g_t = catenae::gain<TypeParam, 3>;
         constexpr g_t           g{static_cast<TypeParam>(0.75), 0};
         typename g_t::workspace ws{};
         const TypeParam         untouched = TypeParam{-99};
@@ -81,12 +82,12 @@ namespace {
 
     // Verifies CAT-GAIN-002.
     TYPED_TEST(gain_formats, ANewLevelIsReachedOverTheRamp) {
-        using g_t = catenae::basic_gain<TypeParam, 1>;
+        using g_t = catenae::gain<TypeParam, 1>;
         g_t                     g{TypeParam{1}, 8};
         typename g_t::state     st{};
         typename g_t::workspace ws{};
         catenae::stage_traits<g_t>::reset(g, st);
-        g.set_level(static_cast<TypeParam>(0.2));
+        g.set_design(g.design().with_level(static_cast<TypeParam>(0.2)));
         const std::vector<TypeParam> in = ones<TypeParam>(12);
         std::vector<TypeParam>       out(12);
         static_cast<void>(g.run(st, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(out)));
@@ -102,7 +103,7 @@ namespace {
         // A ramp of no frames jumps.
         g_t jump{TypeParam{1}, 0};
         catenae::stage_traits<g_t>::reset(jump, st);
-        jump.set_level(TypeParam{3});
+        jump.set_design(jump.design().with_level(TypeParam{3}));
         static_cast<void>(jump.run(st, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(out)));
         EXPECT_EQ(out[0], TypeParam{3});
     }
@@ -111,14 +112,14 @@ namespace {
     // the same call: the ramp's frames by the formula, every later frame at the goal exactly,
     // and the same in place as apart.
     TYPED_TEST(gain_formats, ARampThatEndsInsideACallMeetsTheGoal) {
-        using g_t = catenae::basic_gain<TypeParam, 2>;
+        using g_t = catenae::gain<TypeParam, 2>;
         g_t                     g{TypeParam{1}, 5};
         typename g_t::workspace ws{};
         typename g_t::state     a{};
         typename g_t::state     b{};
         catenae::stage_traits<g_t>::reset(g, a);
         catenae::stage_traits<g_t>::reset(g, b);
-        g.set_level(static_cast<TypeParam>(0.25));
+        g.set_design(g.design().with_level(static_cast<TypeParam>(0.25)));
         const std::vector<TypeParam> in = ones<TypeParam>(2 * 40);
         std::vector<TypeParam>       apart(in.size());
         std::vector<TypeParam>       same = in;
@@ -134,9 +135,50 @@ namespace {
         EXPECT_EQ(std::memcmp(same.data(), apart.data(), apart.size() * sizeof(TypeParam)), 0);
     }
 
+    // Verifies CAT-GAIN-006.
+    TYPED_TEST(gain_formats, ItsDesignIsItsLevelAndItsRamp) {
+        using g_t      = catenae::gain<TypeParam, 1>;
+        using design_t = catenae::gain_design<TypeParam>;
+        static_assert(std::is_same<typename g_t::design_type, design_t>::value, "the design it names");
+        constexpr design_t d = design_t{}.with_level(TypeParam{2}).with_ramp_frames(8);
+        static_assert(d.ramp_frames == 8 && design_t{}.ramp_frames == 0, "a setter returns a copy");
+        g_t g{d};
+        EXPECT_EQ(g.design().level, TypeParam{2});
+        EXPECT_EQ(g.design().ramp_frames, 8u);
+        EXPECT_EQ(g.level(), TypeParam{2});
+        EXPECT_EQ(g.ramp_frames(), 8u);
+        // The gain made from the design is the one made from its level and its length.
+        g_t                          plain{TypeParam{2}, 8};
+        typename g_t::workspace      ws{};
+        typename g_t::state          a{};
+        typename g_t::state          b{};
+        const std::vector<TypeParam> in = ones<TypeParam>(12);
+        std::vector<TypeParam>       from_design(12);
+        std::vector<TypeParam>       from_numbers(12);
+        g.reset(a);
+        plain.reset(b);
+        g.set_design(g.design().with_level(TypeParam{1}));
+        plain.set_design(design_t{TypeParam{1}, 8});
+        static_cast<void>(g.run(a, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(from_design)));
+        static_cast<void>(plain.run(b, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(from_numbers)));
+        EXPECT_EQ(from_design, from_numbers);
+        EXPECT_EQ(from_design[7], TypeParam{1}); // 8 frames to the goal
+        EXPECT_NE(from_design[6], TypeParam{1});
+        // A new length with the level unchanged starts no ramp ...
+        g.set_design(g.design().with_ramp_frames(4));
+        static_cast<void>(g.run(a, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(from_design)));
+        EXPECT_EQ(from_design, in);
+        EXPECT_EQ(a.remaining, 0u);
+        // ... and is the next change of level's.
+        g.set_design(g.design().with_level(TypeParam{3}));
+        static_cast<void>(g.run(a, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(from_design)));
+        EXPECT_NE(from_design[2], TypeParam{3});
+        EXPECT_EQ(from_design[3], TypeParam{3}); // 4 frames to the goal
+    }
+
     // Verifies CAT-GAIN-003.
     TYPED_TEST(gain_formats, ARampIsTheSameInAnyChunking) {
-        using g_t = catenae::basic_gain<TypeParam, 2>;
+        using g_t = catenae::gain<TypeParam, 2>;
         // The level differs from what reset leaves only if it changes after reset; a changed
         // configuration copied into the harness's driver starts a ramp at its first run.
         g_t g{TypeParam{1}, 37};
@@ -153,7 +195,7 @@ namespace {
         typename g_t::state          b{};
         catenae::stage_traits<g_t>::reset(g, a);
         catenae::stage_traits<g_t>::reset(g, b);
-        g.set_level(static_cast<TypeParam>(0.5));
+        g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
         static_cast<void>(g.run(a, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(whole)));
         std::size_t at = 0;
         for (const std::size_t n : catenae_test::chunks(100, 9, 3)) {
@@ -166,7 +208,7 @@ namespace {
 
     // Verifies CAT-GAIN-004.
     TEST(gain, ItsBuffersAreCheckedAtTheAuditLevel) {
-        using g_t = catenae::gain<2>;
+        using g_t = catenae::gain<float, 2>;
         constexpr g_t           g{0.5f, 0};
         typename g_t::state     st;
         typename g_t::workspace ws{};

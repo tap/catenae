@@ -39,12 +39,13 @@ namespace catenae_probe {
     };
 
     // The path: stereo float in and out, each C1 stage once.
-    constexpr auto c1_path =
-        catenae::chain(catenae::gain<2>{0.5f, 32}) | catenae::delay<2, 8>{} | catenae::map<2, soft_clip>{soft_clip{}}
-        | catenae::parallel{catenae::gain<1>{2.0f, 0}, catenae::delay<1, 4>{}} | catenae::steady{catenae::delay<2, 2>{}}
-        | catenae::convert<float, catenae::q15, 2>{} | catenae::convert<catenae::q15, float, 2>{}
-        | catenae::deinterleave<2>{} | catenae::interleave<2>{};
-    using c1_path_t = std::remove_cv_t<decltype(c1_path)>;
+    constexpr auto c1_path = catenae::chain(catenae::gain<float, 2>{0.5f, 32}) | catenae::delay<float, 2, 8>{}
+                             | catenae::map<float, 2, soft_clip>{soft_clip{}}
+                             | catenae::parallel{catenae::gain<float, 1>{2.0f, 0}, catenae::delay<float, 1, 4>{}}
+                             | catenae::steady{catenae::delay<float, 2, 2>{}}
+                             | catenae::convert<float, catenae::q15, 2>{} | catenae::convert<catenae::q15, float, 2>{}
+                             | catenae::deinterleave<float, 2>{} | catenae::interleave<float, 2>{};
+    using c1_path_t = decltype(c1_path);
 
     /// A callback's block: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
@@ -61,7 +62,7 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(c1_path.process(s_memory, in, out));
+        c1_path.process(s_memory, in, out);
     }
 
 } // namespace catenae_probe

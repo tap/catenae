@@ -96,7 +96,7 @@ namespace {
         std::string s;
         char        line[160];
         for (std::size_t j = 0; j < N; ++j) {
-            std::snprintf(line, sizeof line, "                %-*s // %s[%zu]: %.3Lf\n", static_cast<int>(widest),
+            std::snprintf(line, sizeof line, "        %-*s // %s[%zu]: %.3Lf\n", static_cast<int>(widest),
                           values[j].c_str(), name, j, c[j] * k_q2_30);
             s += line;
         }
@@ -122,27 +122,27 @@ namespace {
 #include <array>
 #include <cstdint>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// q, c[0] first, in Q2.30: log2(1 + f) = f q(f), degree 8.
-            inline constexpr std::array<std::int32_t, 9> k_log2_quotient = {{
+namespace detail {
+
+    /// q, c[0] first, in Q2.30: log2(1 + f) = f q(f), degree 8.
+    inline constexpr std::array<std::int32_t, 9> k_log2_quotient = {{
 )";
 
-    const char* const k_middle = R"(            }};
+    const char* const k_middle = R"(    }};
 
-            /// r, c[0] first, in Q2.30: 2^f = 1 + f r(f), degree 5.
-            inline constexpr std::array<std::int32_t, 6> k_exp2_quotient = {{
+    /// r, c[0] first, in Q2.30: 2^f = 1 + f r(f), degree 5.
+    inline constexpr std::array<std::int32_t, 6> k_exp2_quotient = {{
 )";
 
-    const char* const k_tail = R"(            }};
+    const char* const k_tail = R"(    }};
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_LOG_DOMAIN_TABLES_H
 )";

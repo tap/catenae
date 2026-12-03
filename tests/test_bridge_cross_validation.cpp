@@ -58,7 +58,7 @@ namespace {
     /// bridge at `Ratio`, economy, against the resampler over a bank of `Phases`.
     template <typename Ratio, std::size_t Phases>
     agreement cross_validate() {
-        using stage                  = catenae::bridge<1, Ratio, catenae::economy>;
+        using stage                  = catenae::bridge<float, 1, Ratio, catenae::economy>;
         constexpr std::size_t l      = Ratio::up;
         constexpr std::size_t m      = Ratio::down;
         constexpr std::size_t taps   = stage::row_length();

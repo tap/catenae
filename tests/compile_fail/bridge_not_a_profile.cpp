@@ -9,9 +9,9 @@ namespace cf {
         static constexpr unsigned attenuation_db = 90;
     };
 #ifdef CATENAE_CF_CONTROL
-    using stage = catenae::basic_bridge<float, 1, catenae::ratio_t<147, 160>, catenae::balanced>;
+    using stage = catenae::bridge<float, 1, catenae::ratio_t<147, 160>, catenae::balanced>;
 #else
-    using stage = catenae::basic_bridge<float, 1, catenae::ratio_t<147, 160>, my_profile>;
+    using stage = catenae::bridge<float, 1, catenae::ratio_t<147, 160>, my_profile>;
 #endif
     static_assert(catenae::stage_traits<stage>::opted_in, "a stage");
 } // namespace cf

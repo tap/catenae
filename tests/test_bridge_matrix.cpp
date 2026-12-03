@@ -75,7 +75,7 @@ namespace {
     template <std::size_t Row, bool Tier120, typename Profile, std::size_t... K>
     struct row_chain<Row, Tier120, Profile, std::index_sequence<K...>> {
         using rates = catenae::detail::bridge_chain_rates<stage_ratio<Row, Tier120, K>...>;
-        using type  = catenae::basic_bridge_chain<double, 1, Profile, stage_ratio<Row, Tier120, K>...>;
+        using type  = catenae::bridge_chain<double, 1, Profile, stage_ratio<Row, Tier120, K>...>;
     };
     template <std::size_t Row, bool Tier120, typename Profile>
     using row_chain_at = row_chain<Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>()>>;
@@ -206,15 +206,16 @@ namespace {
         // The lower end, not the lowest rate: 48 kHz is the end, though the chain dips to 44.1.
         static_assert(
             std::is_same<
-                catenae::bridge_chain<2, catenae::economy, ratio_t<147, 160>, ratio_t<2, 1>>,
-                catenae::chain<catenae::bridge_to_44k1<2>,
-                               catenae::resample<2, ratio_t<2, 1>, catenae::nyquist_design<2, 13, 70>>>>::value,
+                catenae::bridge_chain<float, 2, catenae::economy, ratio_t<147, 160>, ratio_t<2, 1>>,
+                catenae::chain<catenae::bridge_to_44k1<float, 2>,
+                               catenae::resample<float, 2, ratio_t<2, 1>, catenae::nyquist_design<2, 13, 70>>>>::value,
             "the stage at 147/160 runs the profile's design there");
-        static_assert(std::is_same<catenae::bridge_chain_q15<1, catenae::transparent, ratio_t<1, 2>, ratio_t<160, 147>>,
-                                   catenae::chain<catenae::basic_resample<catenae::q15, 1, ratio_t<1, 2>,
-                                                                          catenae::nyquist_design<2, 44, 120>>,
-                                                  catenae::bridge_to_48k_q15<1, catenae::transparent>>>::value,
-                      "going up, the stage before bridge at 147/160");
+        static_assert(
+            std::is_same<
+                catenae::bridge_chain<catenae::q15, 1, catenae::transparent, ratio_t<1, 2>, ratio_t<160, 147>>,
+                catenae::chain<catenae::resample<catenae::q15, 1, ratio_t<1, 2>, catenae::nyquist_design<2, 44, 120>>,
+                               catenae::bridge_to_48k<catenae::q15, 1, catenae::transparent>>>::value,
+            "going up, the stage before bridge at 147/160");
         SUCCEED();
     }
 

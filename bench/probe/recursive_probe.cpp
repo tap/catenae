@@ -28,8 +28,8 @@ namespace catenae_probe {
 
     // The strip: the order-4 Butterworth at 0.1, from its table, then a gain that ramps.
     constexpr auto recursive_path =
-        catenae::chain(catenae::butterworth<2, 4>{example::lowpass_at_0_1}) | catenae::gain<2>{1.0f, 96};
-    using recursive_path_t = std::remove_cv_t<decltype(recursive_path)>;
+        catenae::chain(catenae::butterworth<float, 2, 4>{example::lowpass_at_0_1}) | catenae::gain<float, 2>{1.0f, 96};
+    using recursive_path_t = decltype(recursive_path);
 
     /// A callback's block: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
@@ -46,7 +46,7 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(recursive_path.process(s_memory, in, out));
+        recursive_path.process(s_memory, in, out);
     }
 
 } // namespace catenae_probe

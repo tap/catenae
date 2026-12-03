@@ -9,8 +9,8 @@
 void formed() noexcept;
 void formed() noexcept {
 #ifdef CATENAE_CF_CONTROL
-    static_cast<void>(catenae::gain<1>{1.0f, 0} | catenae::gain<1>{0.5f, 0});
+    static_cast<void>(catenae::gain<float, 1>{1.0f, 0} | catenae::gain<float, 1>{0.5f, 0});
 #else
-    catenae::gain<1>{1.0f, 0} | cf::junction{};
+    catenae::gain<float, 1>{1.0f, 0} | cf::junction{};
 #endif
 }

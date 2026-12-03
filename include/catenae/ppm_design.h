@@ -53,112 +53,131 @@
 #include <type_traits>
 
 #include "catenae/check.h"
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
+#include "catenae/detail/with.h"
 #include "catenae/expected.h"
+#include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// What a peak programme meter is designed from.
-        struct ppm_spec {
-            double sample_rate_hz; ///< the rate the meter runs at
-            double integration_ms; ///< the 5 kHz burst that reads 2 dB below its steady reading
-            double return_db;      ///< the fall, dB ...
-            double return_ms;      ///< ... in this time, at a constant rate in dB
-        };
+/// What a peak programme meter is designed from.
+struct ppm_spec {
+    double sample_rate_hz; ///< the rate the meter runs at
+    double integration_ms; ///< the 5 kHz burst that reads 2 dB below its steady reading
+    double return_db;      ///< the fall, dB ...
+    double return_ms;      ///< ... in this time, at a constant rate in dB
 
-        /// The EBU's Type IIb meter (EBU Tech 3205-E, 3.3 and 3.10) at `sample_rate_hz`.
-        constexpr ppm_spec ebu_ppm(double sample_rate_hz) noexcept {
-            return {sample_rate_hz, 10.0, 24.0, 2800.0};
+    /// A copy with this `sample_rate_hz`.
+    constexpr ppm_spec with_sample_rate_hz(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::sample_rate_hz, value);
+    }
+
+    /// A copy with this `integration_ms`.
+    constexpr ppm_spec with_integration_ms(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::integration_ms, value);
+    }
+
+    /// A copy with this `return_db`.
+    constexpr ppm_spec with_return_db(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::return_db, value);
+    }
+
+    /// A copy with this `return_ms`.
+    constexpr ppm_spec with_return_ms(double value) const noexcept {
+        return detail::with(*this, &ppm_spec::return_ms, value);
+    }
+};
+
+/// The EBU's Type IIb meter (EBU Tech 3205-E, 3.3 and 3.10) at `sample_rate_hz`.
+constexpr ppm_spec ebu_ppm(double sample_rate_hz) noexcept {
+    return {sample_rate_hz, 10.0, 24.0, 2800.0};
+}
+
+/// A peak programme meter's numbers.
+template <typename T>
+struct ppm_numbers {
+    T attack;  ///< the share of (|x| - y) added when |x| is above y
+    T release; ///< y's factor per frame otherwise
+};
+
+namespace detail {
+    /// What a meter's design holds its numbers in: the sample's own type when it floats,
+    /// Q0.31 in an int32 for a fixed-point format.
+    template <typename S>
+    using ppm_value_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
+
+    /// The numbers in double, or why there are none (src/ppm_design.cpp).
+    expected<ppm_numbers<double>, status> ppm_numbers_of(const ppm_spec& spec) noexcept;
+
+    /// Whether the numbers are a peak meter's: attack in (0, 1], release in (0, 1); in Q0.31
+    /// each at least one LSB, every int32 being below 1.
+    template <typename T>
+    constexpr bool valid_ppm(const ppm_numbers<T>& n) noexcept {
+        if constexpr (std::is_integral<T>::value) {
+            return n.attack > T{0} && n.release > T{0};
         }
+        else {
+            return n.attack > T{0} && n.attack <= T{1} && n.release > T{0} && n.release < T{1};
+        }
+    }
 
-        /// A peak programme meter's numbers.
-        template <typename T>
-        struct ppm_numbers {
-            T attack;  ///< the share of (|x| - y) added when |x| is above y
-            T release; ///< y's factor per frame otherwise
-        };
+    /// A coefficient of (0, 1] in S's numbers: S's own rounding when it floats; in Q0.31
+    /// rounded half away from zero, 1 held at the largest value.
+    template <typename T>
+    constexpr T ppm_coefficient(double c) noexcept {
+        if constexpr (std::is_integral<T>::value) {
+            const double r = c * 2147483648.0 + 0.5; // c is not negative
+            return r >= 2147483647.0 ? T{2147483647} : static_cast<T>(r);
+        }
+        else {
+            return static_cast<T>(c);
+        }
+    }
+} // namespace detail
 
-        namespace detail {
-            /// What a meter's design holds its numbers in: the sample's own type when it floats,
-            /// Q0.31 in an int32 for a fixed-point format.
-            template <typename S>
-            using ppm_value_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
+/// @brief A peak programme meter's design in S.
+template <typename S>
+class ppm_design {
+    static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                      || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                  "catenae: a peak programme meter's design is float, double, q15, q31 or Q4.27");
 
-            /// The numbers in double, or why there are none (src/ppm_design.cpp).
-            expected<ppm_numbers<double>, status> ppm_numbers_of(const ppm_spec& spec) noexcept;
+  public:
+    using value_type   = detail::ppm_value_t<S>;  ///< what its numbers are held in
+    using numbers_type = ppm_numbers<value_type>; ///< the numbers
 
-            /// Whether the numbers are a peak meter's: attack in (0, 1], release in (0, 1); in Q0.31
-            /// each at least one LSB, every int32 being below 1.
-            template <typename T>
-            constexpr bool valid_ppm(const ppm_numbers<T>& n) noexcept {
-                if constexpr (std::is_integral<T>::value) {
-                    return n.attack > T{0} && n.release > T{0};
-                }
-                else {
-                    return n.attack > T{0} && n.attack <= T{1} && n.release > T{0} && n.release < T{1};
-                }
-            }
+    /// The design for `spec` (the card's statuses). Outside the audio path.
+    static expected<ppm_design, status> make(const ppm_spec& spec) noexcept {
+        const expected<ppm_numbers<double>, status> exact = detail::ppm_numbers_of(spec);
+        if (!exact) {
+            return unexpected(exact.error());
+        }
+        const numbers_type n{detail::ppm_coefficient<value_type>(exact->attack),
+                             detail::ppm_coefficient<value_type>(exact->release)};
+        if (!detail::valid_ppm(n)) {
+            return unexpected(status::out_of_range);
+        }
+        return ppm_design(n);
+    }
 
-            /// A coefficient of (0, 1] in S's numbers: S's own rounding when it floats; in Q0.31
-            /// rounded half away from zero, 1 held at the largest value.
-            template <typename T>
-            constexpr T ppm_coefficient(double c) noexcept {
-                if constexpr (std::is_integral<T>::value) {
-                    const double r = c * 2147483648.0 + 0.5; // c is not negative
-                    return r >= 2147483647.0 ? T{2147483647} : static_cast<T>(r);
-                }
-                else {
-                    return static_cast<T>(c);
-                }
-            }
-        } // namespace detail
+    /// A design from its numbers, checked. A table that fails does not initialise a
+    /// constant; at run time it reaches the handler.
+    static constexpr ppm_design from_table(const numbers_type& numbers) noexcept {
+        detail::check_always(detail::valid_ppm(numbers), check::table_rejected);
+        return ppm_design(numbers);
+    }
 
-        /// @brief A peak programme meter's design in S.
-        template <typename S>
-        class ppm_design {
-            static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
-                              || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
-                          "catenae: a peak programme meter's design is float, double, q15, q31 or Q4.27");
+    /// The numbers its meter runs.
+    constexpr const numbers_type& numbers() const noexcept { return m_numbers; }
 
-          public:
-            using value_type   = detail::ppm_value_t<S>;  ///< what its numbers are held in
-            using numbers_type = ppm_numbers<value_type>; ///< the numbers
+  private:
+    constexpr explicit ppm_design(const numbers_type& numbers) noexcept
+        : m_numbers(numbers) {}
 
-            /// The design for `spec` (the card's statuses). Outside the audio path.
-            static expected<ppm_design, status> make(const ppm_spec& spec) noexcept {
-                const expected<ppm_numbers<double>, status> exact = detail::ppm_numbers_of(spec);
-                if (!exact) {
-                    return unexpected(exact.error());
-                }
-                const numbers_type n{detail::ppm_coefficient<value_type>(exact->attack),
-                                     detail::ppm_coefficient<value_type>(exact->release)};
-                if (!detail::valid_ppm(n)) {
-                    return unexpected(status::out_of_range);
-                }
-                return ppm_design(n);
-            }
+    numbers_type m_numbers;
+};
 
-            /// A design from its numbers, checked. A table that fails does not initialise a
-            /// constant; at run time it reaches the handler.
-            static constexpr ppm_design from_table(const numbers_type& numbers) noexcept {
-                detail::check_always(detail::valid_ppm(numbers), check::table_rejected);
-                return ppm_design(numbers);
-            }
-
-            /// The numbers its meter runs.
-            constexpr const numbers_type& numbers() const noexcept { return m_numbers; }
-
-          private:
-            constexpr explicit ppm_design(const numbers_type& numbers) noexcept
-                : m_numbers(numbers) {}
-
-            numbers_type m_numbers;
-        };
-
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_PPM_DESIGN_H

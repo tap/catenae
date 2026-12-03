@@ -47,8 +47,9 @@ namespace catenae_test {
         struct row_chain;
         template <typename S, std::size_t Row, bool Tier120, typename Profile, std::size_t... K>
         struct row_chain<S, Row, Tier120, Profile, std::index_sequence<K...>> {
-            using type = catenae::basic_bridge_chain<
-                S, channels, Profile, catenae::ratio_t<stage_up<Row, Tier120, K>, stage_down<Row, Tier120, K>>...>;
+            using type =
+                catenae::bridge_chain<S, channels, Profile,
+                                      catenae::ratio_t<stage_up<Row, Tier120, K>, stage_down<Row, Tier120, K>>...>;
         };
         template <typename S, std::size_t Row, bool Tier120, typename Profile>
         using row_chain_t =

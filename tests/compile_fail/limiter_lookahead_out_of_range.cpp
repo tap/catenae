@@ -6,9 +6,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using stage_t = catenae::limiter<2, 1>;
+    using stage_t = catenae::limiter<float, 2, 1>;
 #else
-    using stage_t = catenae::limiter<2, 0>;
+    using stage_t = catenae::limiter<float, 2, 0>;
 #endif
     static_assert(catenae::stage_traits<stage_t>::opted_in, "a stage");
 } // namespace cf

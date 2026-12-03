@@ -83,7 +83,7 @@ namespace {
 
     /// A converter whose target serves pulls of `Pull` frames beside pushes of `Push`.
     template <std::size_t Pull, std::size_t Push, typename S = float, std::size_t Ch = 1>
-    using sized = catenae::basic_async<S, Ch, 1024, Pull + Push + 8, Push, catenae::async_fast>;
+    using sized = catenae::async<S, Ch, 1024, Pull + Push + 8, Push, catenae::async_fast>;
 
     // Each run's length, and how near the truth the estimate is held. The float arithmetic is the
     // same on every target (IEEE, contraction off), so the hosted legs run 30 s and hold the
@@ -179,9 +179,9 @@ namespace {
 
     /// A stereo converter whose target serves `fed_by`'s largest pull behind `C` at `MaxRequest`.
     template <typename C, std::size_t MaxRequest>
-    using behind =
-        catenae::async<2, 1024, catenae::fed_by_workspace<std::remove_cv_t<C>, MaxRequest>::largest_pull + 32 + 8, 32,
-                       catenae::async_fast>;
+    using behind = catenae::async<float, 2, 1024,
+                                  catenae::fed_by_workspace<std::remove_cv_t<C>, MaxRequest>::largest_pull + 32 + 8, 32,
+                                  catenae::async_fast>;
 
     constexpr double k_any = 1e9; // no bound on the backlog's breath
 
@@ -239,7 +239,7 @@ namespace {
         EXPECT_EQ(mismatches, 0u);
     }
 
-    using stereo = catenae::async<2, 1024, 200, 64>; // serves pulls of up to 128 beside pushes of 64
+    using stereo = catenae::async<float, 2, 1024, 200, 64>; // serves pulls of up to 128 beside pushes of 64
 
     // The contract: junction_traits reads every member; the state is plain storage at rest when
     // zero; the configuration is a constant; serves is the card's arithmetic. Verifies
@@ -255,13 +255,16 @@ namespace {
         static_assert(!traits::serves(1, 0) && !traits::serves(0, 1), "a quantum and a pull");
         static_assert(stereo::high_water_frames == 600, "max(3 x 200, 2 x 200 + 48)");
         static_assert(!catenae::holds_view<stereo>::value, "a ROM bank: nothing viewed");
-        using made = catenae::basic_async<float, 1, 256, 48, 16, catenae::async_bank_design<float, 4, 8>>;
+        using made = catenae::async<float, 1, 256, 48, 16, catenae::async_bank_design<float, 4, 8>>;
         static_assert(catenae::holds_view<made>::value, "a made bank is viewed: no mailbox carries it");
         // Each format is a junction.
-        static_assert(catenae::junction_traits<catenae::async_f64<2, 1024, 200, 64>>::capacity_frames == 1024, "");
-        static_assert(catenae::junction_traits<catenae::async_q15<2, 1024, 200, 64>>::capacity_frames == 1024, "");
-        static_assert(catenae::junction_traits<catenae::async_q31<2, 1024, 200, 64>>::capacity_frames == 1024, "");
-        static_assert(catenae::junction_traits<catenae::async_q4_27<2, 1024, 200, 64>>::capacity_frames == 1024, "");
+        static_assert(catenae::junction_traits<catenae::async<double, 2, 1024, 200, 64>>::capacity_frames == 1024, "");
+        static_assert(catenae::junction_traits<catenae::async<catenae::q15, 2, 1024, 200, 64>>::capacity_frames == 1024,
+                      "");
+        static_assert(catenae::junction_traits<catenae::async<catenae::q31, 2, 1024, 200, 64>>::capacity_frames == 1024,
+                      "");
+        static_assert(
+            catenae::junction_traits<catenae::async<catenae::q4_27, 2, 1024, 200, 64>>::capacity_frames == 1024, "");
 
         CATENAE_CONSTINIT static const stereo  j{};
         CATENAE_CONSTINIT static stereo::state shared{}; // zero: at rest, in .bss
@@ -411,7 +414,7 @@ namespace {
 
     /// One converter run by hand: a stereo ramp pushed, pulls taken, at a nominal clock.
     struct bench {
-        using link = catenae::async<2, 256, 48, 16, catenae::async_fast>; // serves pulls of 24
+        using link = catenae::async<float, 2, 256, 48, 16, catenae::async_fast>; // serves pulls of 24
         link                         j{};
         std::unique_ptr<link::state> st = std::make_unique<link::state>();
         std::array<float, 2 * 16>    in{};

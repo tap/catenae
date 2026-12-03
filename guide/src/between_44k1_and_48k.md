@@ -145,8 +145,8 @@ On the M55 its linker script places the tables in the board's DDR, beside CMSIS-
 ### Across the families
 
 A 44.1 kHz source into a 96 kHz path is the bridge and then a doubling.
-`bridge_chain<Ch, Profile, Ratios...>` holds exactly one bridge, and designs each rational
-stage for where it sits. [Changing the rate within a family](rate_within_a_family.md) is
+`bridge_chain<S, Ch, Profile, Ratios...>` holds exactly one bridge, and designs each
+rational stage for where it sits. [Changing the rate within a family](rate_within_a_family.md) is
 about those stages.
 
 ```cpp

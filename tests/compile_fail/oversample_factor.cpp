@@ -7,9 +7,9 @@
 
 namespace cf {
 #ifdef CATENAE_CF_CONTROL
-    using by = catenae::oversample<2, catenae::gain<2>>;
+    using by = catenae::oversample<2, catenae::gain<float, 2>>;
 #else
-    using by = catenae::oversample<3, catenae::gain<2>>;
+    using by = catenae::oversample<3, catenae::gain<float, 2>>;
 #endif
     static_assert(by::factor != 0, "an oversampler");
 } // namespace cf

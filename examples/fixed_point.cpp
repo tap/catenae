@@ -30,7 +30,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<codec_path_q31_t> s_path{};
 
     void codec_callback(const std::array<std::byte, 64 * 8>& in, std::array<std::byte, 64 * 8>& out) noexcept {
-        static_cast<void>(codec_path_q31.process(s_path, in, out));
+        codec_path_q31.process(s_path, in, out);
     }
     // ANCHOR_END: callback
 
@@ -74,10 +74,10 @@ namespace {
                               static_cast<double>(r[2]) / coefficient_fs, static_cast<double>(r[3]) / coefficient_fs,
                               static_cast<double>(r[4]) / coefficient_fs}}},
             design.numbers());
-        const auto stage = catenae::chain(catenae::basic_biquad<S, 1, 1>{design});
-        const auto exact = catenae::chain(catenae::biquad_f64<1, 1>{model});
-        static catenae::memory_of<std::remove_cv_t<decltype(stage)>> s_stage{};
-        static catenae::memory_of<std::remove_cv_t<decltype(exact)>> s_exact{};
+        const auto                                 stage = catenae::chain(catenae::biquad<S, 1, 1>{design});
+        const auto                                 exact = catenae::chain(catenae::biquad<double, 1, 1>{model});
+        static catenae::memory_of<decltype(stage)> s_stage{};
+        static catenae::memory_of<decltype(exact)> s_exact{};
         stage.reset(s_stage.state);
         exact.reset(s_exact.state);
         std::uint32_t          seed = 0x9E3779B9u;
@@ -126,8 +126,11 @@ int main() {
 
     // ANCHOR: refused
     // The same high-pass in q15: 20 Hz is below the lowest frequency its joints keep.
-    const catenae::biquad_spec rumble_spec{catenae::biquad_response::highpass, 20.0 / 48000.0, 0.7071067811865476, 0.0};
-    const auto                 in_q15 = catenae::biquad_design<catenae::q15, 1>::make(rumble_spec);
+    const catenae::biquad_spec rumble_spec = catenae::biquad_spec{}
+                                                 .with_response(catenae::biquad_response::highpass)
+                                                 .with_frequency(20.0 / 48000.0)
+                                                 .with_q(0.7071067811865476);
+    const auto in_q15 = catenae::biquad_design<catenae::q15, 1>::make(rumble_spec);
     // ANCHOR_END: refused
     const bool refused = !in_q15.has_value() && in_q15.error() == catenae::status::out_of_range;
     std::printf("the 20 Hz high-pass in q15: %s\n", refused ? "out_of_range" : "made");

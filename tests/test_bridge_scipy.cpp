@@ -24,7 +24,7 @@ namespace {
     /// held to scipy's output within `bound` of its peak.
     template <typename S, typename Ratio, typename Profile, std::size_t N>
     void check(const float (&want)[N], double bound) {
-        using stage                  = catenae::basic_bridge<S, 1, Ratio, Profile>;
+        using stage                  = catenae::bridge<S, 1, Ratio, Profile>;
         constexpr std::size_t frames = sizeof vectors::input / sizeof vectors::input[0];
         const std::vector<S>  in(vectors::input, vectors::input + frames);
         const stage           s{};

@@ -28,7 +28,7 @@ harmonics have room, and filter back down. Each doubling and each halving is a f
 {{#include ../../examples/overdrive.cpp:bare}}
 ```
 
-`up2<2>` is a stereo half-band that doubles the rate, and `down2<2>` halves it. The
+`up2<float, 2>` is a stereo half-band that doubles the rate, and `down2<float, 2>` halves it. The
 second argument relaxes the inner pair: at the doubled rate the audio is a smaller part
 of the band, so a shorter filter does. This is a sound design, and it removes the
 aliases.
@@ -110,7 +110,7 @@ paths that cannot line up.
 
 ### A ratio is part of the type
 
-A stage that changes rate is `resample<Ch, Ratio, Design>`. The ratio is a type,
+A stage that changes rate is `resample<S, Ch, Ratio, Design>`. The ratio is a type,
 `ratio_t<L, M>`: L frames out for every M in, where L and M are each a product of twos
 and threes. Any other ratio does not compile. `up2` and `down2` are the two names for its
 half-bands.
@@ -156,7 +156,7 @@ both sides of it (`AnImpulseIsSymmetricAboutTheLatency`).
 first two through the overdrive and the last two through a gain of 1. It reads each arm's
 `exact_latency`, and delays the arm that is ahead by the difference. The dry arm gets a
 delay line of 24 frames. Nobody typed the 24. Change the oversampling to two times and
-the delay becomes 19 in the same build. `mix<4, 2>` then adds the arms, half of each. The
+the delay becomes 19 in the same build. `mix<float, 4, 2>` then adds the arms, half of each. The
 battery pins it: the dry arm's click lands on frame 24, on the wet arm's peak
 (`ADryArmLinesUpByType`).
 

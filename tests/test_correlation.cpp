@@ -74,7 +74,7 @@ namespace {
     TYPED_TEST(correlation, AutocorrelationIsTheWindowsLaggedSums) {
         using format                             = TypeParam;
         constexpr std::size_t ch                 = 2;
-        using ac                                 = catenae::basic_autocorrelation<format, ch, k_lag, k_hop, k_window>;
+        using ac                                 = catenae::autocorrelation<format, ch, k_lag, k_hop, k_window>;
         using sum                                = typename ac::sum_type;
         const auto                            in = analyzer_test::noise<format>(ch * (k_hop * 14 + 3), 41);
         std::vector<typename ac::result_type> per_hop;
@@ -103,9 +103,9 @@ namespace {
 
     // Verifies CAT-CROSS-CORRELATION-001.
     TYPED_TEST(correlation, CrossCorrelationIsTheWindowsLaggedSums) {
-        using format             = TypeParam;
-        constexpr std::size_t ch = 3;
-        using xc                 = catenae::basic_cross_correlation<format, ch, 2, 0, k_lag, k_hop, k_window>;
+        using format                             = TypeParam;
+        constexpr std::size_t ch                 = 3;
+        using xc                                 = catenae::cross_correlation<format, ch, 2, 0, k_lag, k_hop, k_window>;
         const auto                            in = analyzer_test::noise<format>(ch * (k_hop * 11 + 20), 43);
         std::vector<typename xc::result_type> per_hop;
         for (std::size_t end = k_hop; end * ch <= in.size(); end += k_hop) {
@@ -138,7 +138,7 @@ namespace {
         using format = TypeParam;
         using value  = catenae::storage_t<format>;
         // A sine of period 40 frames: its autocorrelation at lag 40 is near 1, at 20 near -1.
-        using ac                = catenae::basic_autocorrelation<format, 1, 40, 400>;
+        using ac                = catenae::autocorrelation<format, 1, 40, 400>;
         constexpr double   full = catenae::format_traits<format>::is_fixed_point
                                       ? double(std::int64_t{1} << catenae::format_traits<format>::fraction_bits) * 0.5
                                       : 0.5;
@@ -158,8 +158,8 @@ namespace {
         EXPECT_NEAR(static_cast<double>(ac::normalized(r[0], 0, 20)), -1.0, 0.01);
         EXPECT_NEAR(static_cast<double>(ac::normalized(r[0], 0, 0)), 1.0, 1e-6);
         // b is a delayed by 3 frames: r peaks at k = 3; c is -a: r at 0 is -1.
-        using xc                     = catenae::basic_cross_correlation<format, 3, 0, 1, 4, 256>;
-        using yc                     = catenae::basic_cross_correlation<format, 3, 0, 2, 4, 256>;
+        using xc                     = catenae::cross_correlation<format, 3, 0, 1, 4, 256>;
+        using yc                     = catenae::cross_correlation<format, 3, 0, 2, 4, 256>;
         const std::vector<value> src = analyzer_test::noise<format>(600, 47);
         std::vector<value>       in(3 * 512);
         for (std::size_t f = 0; f < 512; ++f) {

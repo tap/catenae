@@ -19,7 +19,7 @@ namespace {
 
     // ANCHOR: bare
     constexpr auto region = catenae::chain(example::block_region<128>{});
-    using region_t        = std::remove_cv_t<decltype(region)>;
+    using region_t        = decltype(region);
 
     static_assert(region_t::input_group == 128, "owed exactly only in whole hops");
     static_assert(!region_t::is_frame_synchronous, "64 frames in give 0 or 128 out");
@@ -28,7 +28,7 @@ namespace {
 
     // ANCHOR: steady
     constexpr auto smooth = catenae::chain(catenae::steady{example::block_region<128>{}});
-    using smooth_t        = std::remove_cv_t<decltype(smooth)>;
+    using smooth_t        = decltype(smooth);
 
     static_assert(smooth_t::is_frame_synchronous, "n frames out for every n in");
     static_assert(catenae::steady<example::block_region<128>>::added_latency_frames == 127, "primed by 127");
@@ -40,7 +40,7 @@ namespace {
 
     // A host that calls with 64 frames, half a hop: the bare region would not compile here.
     void audio_callback(const std::array<float, 64>& in, std::array<float, 64>& out) noexcept {
-        static_cast<void>(smooth.process(s_smooth, in, out));
+        smooth.process(s_smooth, in, out);
     }
     // ANCHOR_END: callback
 

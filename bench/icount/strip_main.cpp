@@ -67,7 +67,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #if CATENAE_STRIP_GRAPH
         s_graph.process(in.data(), out.data(), 64);
 #else
-        static_cast<void>(example::strip.process(s_memory, in, out));
+        example::strip.process(s_memory, in, out);
 #endif
         hash = fold(hash, out[0]);
         hash = fold(hash, out[127]);

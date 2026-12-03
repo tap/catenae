@@ -19,7 +19,7 @@ namespace {
 
     // ANCHOR: mono
     // A strip written once, for one channel: a gain that ramps over 96 frames, then a delay.
-    constexpr auto mono_strip = catenae::gain<1>{0.5f, 96} | catenae::delay<1, 32>{};
+    constexpr auto mono_strip = catenae::gain<float, 1>{0.5f, 96} | catenae::delay<float, 1, 32>{};
     // ANCHOR_END: mono
 
     // ANCHOR: section
@@ -29,11 +29,11 @@ namespace {
 
     // ANCHOR: interleaved
     // The strip written for six channels, interleaved: catenae's native layout (D5).
-    constexpr auto six_interleaved = catenae::gain<6>{0.5f, 96} | catenae::delay<6, 32>{};
+    constexpr auto six_interleaved = catenae::gain<float, 6>{0.5f, 96} | catenae::delay<float, 6, 32>{};
     // ANCHOR_END: interleaved
 
-    using section_t     = std::remove_cv_t<decltype(six_from_mono)>;
-    using interleaved_t = std::remove_cv_t<decltype(six_interleaved)>;
+    using section_t     = decltype(six_from_mono);
+    using interleaved_t = decltype(six_interleaved);
 
     CATENAE_CONSTINIT catenae::memory_of<section_t> s_section{};
     CATENAE_CONSTINIT catenae::memory_of<interleaved_t> s_interleaved{};
@@ -58,9 +58,9 @@ int main() {
             seed ^= seed << 5u;
             x = static_cast<float>(seed / 256u) / 16777216.0f - 0.5f;
         }
-        const std::size_t a = six_from_mono.process(s_section, s_in, s_a);
-        const std::size_t b = six_interleaved.process(s_interleaved, s_in, s_b);
-        same                = same && a == 64 && b == 64 && std::memcmp(s_a.data(), s_b.data(), sizeof s_a) == 0;
+        six_from_mono.process(s_section, s_in, s_a);
+        six_interleaved.process(s_interleaved, s_in, s_b);
+        same = same && std::memcmp(s_a.data(), s_b.data(), sizeof s_a) == 0;
     }
     std::printf("six channels from the mono strip, against the six-channel strip: %s\n",
                 same ? "the same, bit for bit" : "different");

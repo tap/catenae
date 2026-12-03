@@ -26,72 +26,40 @@
 #ifndef CATENAE_UNPACK_H
 #define CATENAE_UNPACK_H
 
-#include <cstddef>
-#include <type_traits>
-
-#include "catenae/chain.h" // so that a | b composes what this header declares
-#include "catenae/detail/abi.h"
-#include "catenae/port.h"
-#include "catenae/ratio.h"
-#include "catenae/sample_format.h"
-#include "catenae/span.h"
-#include "catenae/stage_traits.h"
+#include "catenae/namespace.h"
+#include "catenae/stage.h"
 #include "catenae/wire.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief `Ch` channels of samples in wire format `Format`, as their native format.
-        template <typename Format, std::size_t Ch>
-        class unpack {
-            static_assert(wire::is_format<Format>::value, "catenae: unpack reads a wire format (catenae/wire.h)");
+/// @brief `Ch` channels of samples in wire format `Format`, as their native format.
+template <typename Format, std::size_t Ch>
+class unpack : public one_to_one_immediate {
+    static_assert(wire::is_format<Format>::value, "catenae: unpack reads a wire format (catenae/wire.h)");
 
-          public:
-            using input_port  = wire_port<Format, Ch>;             ///< the bytes it reads
-            using output_port = port<typename Format::native, Ch>; ///< what it writes
+  public:
+    using input_port  = wire_port<Format, Ch>;             ///< the bytes it reads
+    using output_port = port<typename Format::native, Ch>; ///< what it writes
 
-            static constexpr ratio       rate_ratio{1, 1};      ///< 1:1
-            static constexpr std::size_t input_group = 1;       ///< frame by frame
-            static constexpr ratio       max_shortfall{0, 1};   ///< never behind
-            static constexpr ratio       max_lead{0, 1};        ///< never ahead
-            static constexpr std::size_t output_quantum    = 1; ///< a frame at a time
-            static constexpr bool        is_in_place       = false;
-            static constexpr bool        has_exact_latency = true;
-            static constexpr ratio       exact_latency{0, 1};
-            static constexpr bool        rests_at_zero = true; ///< it remembers nothing
+    static constexpr bool is_in_place   = false;
+    static constexpr bool rests_at_zero = true; ///< it remembers nothing
 
-            /// Nothing.
-            struct state {};
-            using workspace = no_workspace; ///< nothing
+    /// Nothing.
+    struct state {};
+    using workspace = no_workspace; ///< nothing
 
-            /// Every sample of every frame.
-            std::size_t run(state&, workspace&, typename input_port::input_view in,
-                            typename output_port::output_view out) const noexcept {
-                const std::size_t samples = in.size() / Format::bytes_per_sample;
-                detail::wire_unpack<Format>(in.data(), out.data(), samples);
-                return samples / Ch;
-            }
+    /// Every sample of every frame.
+    std::size_t run(state&, workspace&, typename input_port::input_view in,
+                    typename output_port::output_view out) const noexcept {
+        const std::size_t samples = in.size() / Format::bytes_per_sample;
+        detail::wire_unpack<Format>(in.data(), out.data(), samples);
+        return samples / Ch;
+    }
+};
 
-            /// n frames in, n out.
-            static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept { return n; }
-            /// k frames out need k in.
-            static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept { return k; }
-            /// n, from any state.
-            static constexpr std::size_t max_outputs_for(std::size_t n) noexcept { return n; }
-            /// None.
-            stage_latency latency() const noexcept { return {0.0f, 0.0f}; }
-            /// None.
-            std::size_t tail_frames() const noexcept { return 0; }
-            /// None.
-            std::size_t practical_tail_frames() const noexcept { return 0; }
-            /// None.
-            float flush_residue() const noexcept { return 0.0f; }
-        };
+template <typename Format, std::size_t Ch>
+struct is_stage<unpack<Format, Ch>> : std::true_type {};
 
-        template <typename Format, std::size_t Ch>
-        struct is_stage<unpack<Format, Ch>> : std::true_type {};
-
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_UNPACK_H

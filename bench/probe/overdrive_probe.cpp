@@ -44,7 +44,7 @@ namespace catenae_probe {
 
     // Every callback, one voice.
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(example::overdrive.process(s_voice_a, s_work, in, out));
+        example::overdrive.process(s_voice_a, s_work, in, out);
     }
 
 } // namespace catenae_probe

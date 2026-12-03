@@ -11,7 +11,7 @@ namespace cf {
 #else
     constexpr std::size_t k_channels = 2;
 #endif
-    using tap_t = catenae::tap<k_channels, catenae::peak_meter<1, 64>>;
+    using tap_t = catenae::tap<k_channels, catenae::peak_meter<float, 1, 64>>;
 } // namespace cf
 
 static_assert(catenae::stage_traits<cf::tap_t>::opted_in, "a stage");

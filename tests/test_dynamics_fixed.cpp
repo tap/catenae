@@ -258,8 +258,8 @@ namespace {
             const auto f = catenae::compressor_design<TypeParam>::make(spec);
             const auto d = catenae::compressor_design<double>::make(spec);
             ASSERT_TRUE(f.has_value() && d.has_value());
-            const distance got = follow<TypeParam>(catenae::basic_compressor<TypeParam, 2>{*f},
-                                                   catenae::basic_compressor<double, 2>{*d}, x, "compressor");
+            const distance got = follow<TypeParam>(catenae::compressor<TypeParam, 2>{*f},
+                                                   catenae::compressor<double, 2>{*d}, x, "compressor");
             // Measured: 0.00059 dB and 7.7e-5 of full scale at worst (q15's 2.5 LSB), 48,000 frames.
             EXPECT_LE(got.reduction_db, 0.001) << spec.threshold_db;
             EXPECT_LE(got.output, 1e-4) << spec.threshold_db;
@@ -270,13 +270,13 @@ namespace {
     TYPED_TEST(dynamics_fixed_formats, BelowItsKneeWithNoMakeUpTheCompressorIsItsInput) {
         const auto design = catenae::compressor_design<TypeParam>::make({-6.0, 4.0, 6.0, 48.0, 480.0, 0.0});
         ASSERT_TRUE(design.has_value());
-        const catenae::basic_compressor<TypeParam, 2> stage{*design};
-        std::vector<raw<TypeParam>>                   in(2 * 4000);
-        catenae_test::signal                          s(5);
+        const catenae::compressor<TypeParam, 2> stage{*design};
+        std::vector<raw<TypeParam>>             in(2 * 4000);
+        catenae_test::signal                    s(5);
         for (auto& v : in) {
             v = to_raw<TypeParam>(0.3 * s.next<double>()); // below -10.46 dB, the knee from -9 dB
         }
-        typename catenae::basic_compressor<TypeParam, 2>::state st{};
+        typename catenae::compressor<TypeParam, 2>::state st{};
         EXPECT_TRUE(catenae_test::bit_equal(run_once(stage, in, st), in));
         EXPECT_EQ(st.reduced, 0);
     }
@@ -285,12 +285,12 @@ namespace {
     TYPED_TEST(dynamics_fixed_formats, TheCompressorComesToRestExactly) {
         const auto design = catenae::compressor_design<TypeParam>::make({-30.0, 8.0, 6.0, 48.0, 480.0, 0.0});
         ASSERT_TRUE(design.has_value());
-        const catenae::basic_compressor<TypeParam, 2> stage{*design};
-        std::vector<raw<TypeParam>>                   in(2 * 40000, raw<TypeParam>{0});
+        const catenae::compressor<TypeParam, 2> stage{*design};
+        std::vector<raw<TypeParam>>             in(2 * 40000, raw<TypeParam>{0});
         for (std::size_t i = 0; i < 2 * 2000; ++i) {
             in[i] = to_raw<TypeParam>(i % 2 == 0 ? 0.9 : -0.9);
         }
-        typename catenae::basic_compressor<TypeParam, 2>::state st{};
+        typename catenae::compressor<TypeParam, 2>::state st{};
         static_cast<void>(run_once(stage, in, st));
         EXPECT_EQ(st.held, 0);
         EXPECT_EQ(st.reduced, 0);
@@ -307,8 +307,8 @@ namespace {
             const auto f = catenae::expander_design<TypeParam>::make(spec);
             const auto d = catenae::expander_design<double>::make(spec);
             ASSERT_TRUE(f.has_value() && d.has_value());
-            const distance got = follow<TypeParam>(catenae::basic_expander<TypeParam, 2>{*f},
-                                                   catenae::basic_expander<double, 2>{*d}, x, "expander");
+            const distance got =
+                follow<TypeParam>(catenae::expander<TypeParam, 2>{*f}, catenae::expander<double, 2>{*d}, x, "expander");
             // Measured: 8.5e-5 dB and 1.6e-5 of full scale at worst (q15's half LSB).
             EXPECT_LE(got.reduction_db, 2e-4) << spec.ratio;
             EXPECT_LE(got.output, 3e-5) << spec.ratio;
@@ -319,8 +319,8 @@ namespace {
     TYPED_TEST(dynamics_fixed_formats, TheExpanderStartsClosedAndOpenIsItsInput) {
         const auto design = catenae::expander_design<TypeParam>::make({-40.0, 4.0, 0.0, 30.0, 10.0, 100, 2400.0});
         ASSERT_TRUE(design.has_value());
-        const catenae::basic_expander<TypeParam, 2>           stage{*design};
-        typename catenae::basic_expander<TypeParam, 2>::state st{};
+        const catenae::expander<TypeParam, 2>           stage{*design};
+        typename catenae::expander<TypeParam, 2>::state st{};
         stage.reset(st);
         EXPECT_EQ(st.reduced, design->numbers().range);
         // Loud: it opens, comes to rest at 0, and from there is its input.
@@ -359,8 +359,8 @@ namespace {
             const auto f = catenae::limiter_design<TypeParam>::make(spec);
             const auto d = catenae::limiter_design<double>::make(spec);
             ASSERT_TRUE(f.has_value() && d.has_value());
-            const distance got = follow<TypeParam>(catenae::basic_limiter<TypeParam, 2, 48>{*f},
-                                                   catenae::basic_limiter<double, 2, 48>{*d}, x, "limiter");
+            const distance got = follow<TypeParam>(catenae::limiter<TypeParam, 2, 48>{*f},
+                                                   catenae::limiter<double, 2, 48>{*d}, x, "limiter");
             // Measured: 0.0037 dB, a step of each grid (2^-12 bit, 0.0015 dB; 2^-12 neper, 0.0021
             // dB), and 3.3e-4 of full scale at worst.
             EXPECT_LE(got.reduction_db, 0.004) << spec.threshold_db;
@@ -372,7 +372,7 @@ namespace {
     TYPED_TEST(dynamics_fixed_formats, NoFixedSampleExceedsTheCeiling) {
         const auto design = catenae::limiter_design<TypeParam>::make({-3.0, 480.0});
         ASSERT_TRUE(design.has_value());
-        const catenae::basic_limiter<TypeParam, 2, 32> stage{*design};
+        const catenae::limiter<TypeParam, 2, 32> stage{*design};
         // As hot as the format holds: full scale in q15 and q31, eight times it in Q4.27.
         const double                hot = catenae::format_traits<TypeParam>::fraction_bits == 27 ? 8.0 : 1.0;
         const std::vector<double>   x   = bursts(k_frames, 700, 13, hot);
@@ -380,10 +380,10 @@ namespace {
         for (std::size_t i = 0; i < x.size(); ++i) {
             in[i] = to_raw<TypeParam>(x[i]);
         }
-        typename catenae::basic_limiter<TypeParam, 2, 32>::state st{};
-        const std::vector<raw<TypeParam>>                        out     = run_once(stage, in, st);
-        const std::int32_t                                       ceiling = design->numbers().ceiling;
-        std::int32_t                                             peak    = 0;
+        typename catenae::limiter<TypeParam, 2, 32>::state st{};
+        const std::vector<raw<TypeParam>>                  out     = run_once(stage, in, st);
+        const std::int32_t                                 ceiling = design->numbers().ceiling;
+        std::int32_t                                       peak    = 0;
         for (const raw<TypeParam> v : out) {
             peak = std::max(peak, std::abs(static_cast<std::int32_t>(v)));
         }
@@ -395,14 +395,14 @@ namespace {
     TYPED_TEST(dynamics_fixed_formats, BelowItsThresholdTheFixedLimiterIsADelay) {
         const auto design = catenae::limiter_design<TypeParam>::make({-1.0, 480.0});
         ASSERT_TRUE(design.has_value());
-        const catenae::basic_limiter<TypeParam, 2, 16> stage{*design};
-        std::vector<raw<TypeParam>>                    in(2 * 3000);
-        catenae_test::signal                           s(15);
+        const catenae::limiter<TypeParam, 2, 16> stage{*design};
+        std::vector<raw<TypeParam>>              in(2 * 3000);
+        catenae_test::signal                     s(15);
         for (auto& v : in) {
             v = to_raw<TypeParam>(0.8 * s.next<double>()); // below -1.94 dB
         }
-        typename catenae::basic_limiter<TypeParam, 2, 16>::state st{};
-        const std::vector<raw<TypeParam>>                        out = run_once(stage, in, st);
+        typename catenae::limiter<TypeParam, 2, 16>::state st{};
+        const std::vector<raw<TypeParam>>                  out = run_once(stage, in, st);
         for (std::size_t i = 0; i < 2 * 16; ++i) {
             EXPECT_EQ(out[i], raw<TypeParam>{0});
         }
@@ -413,11 +413,11 @@ namespace {
 
     // Verifies CAT-COMPRESSOR-001, CAT-EXPANDER-001, CAT-LIMITER-001.
     TYPED_TEST(dynamics_fixed_formats, TheyPassTheGenericHarness) {
-        const catenae::basic_compressor<TypeParam, 2> c{
+        const catenae::compressor<TypeParam, 2> c{
             *catenae::compressor_design<TypeParam>::make({-20.0, 4.0, 6.0, 4.0, 40.0, 3.0})};
-        const catenae::basic_expander<TypeParam, 2> e{
+        const catenae::expander<TypeParam, 2> e{
             *catenae::expander_design<TypeParam>::make({-30.0, 4.0, 6.0, 40.0, 4.0, 20, 40.0})};
-        const catenae::basic_limiter<TypeParam, 2, 8> l{*catenae::limiter_design<TypeParam>::make({-6.0, 40.0})};
+        const catenae::limiter<TypeParam, 2, 8> l{*catenae::limiter_design<TypeParam>::make({-6.0, 40.0})};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
         EXPECT_TRUE(catenae_test::counts_are_exact(c));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(c, true));

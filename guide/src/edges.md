@@ -4,8 +4,8 @@
 
 Audio does not reach a program as samples. It arrives as bytes in some agreed layout, and
 leaves the same way. A chain's first and last stages are where that layout is dealt with,
-so that nothing between them has to know it. This chapter takes the edge stages one family
-at a time.
+so that nothing between them has to know it. This chapter takes them one family at a
+time.
 
 ## Bytes: `unpack` and `pack`
 
@@ -68,7 +68,7 @@ CATENAE_EXAMPLE_DONE ok=1
 
 The input frame is +0.5 on the left, `0x400000`, and -0.5 on the right, `0xc00000`. The
 output is half of each, least significant byte first. The first input byte, `5a`, is the
-byte of the word that holds no sample bits. `unpack` ignores it.
+word's byte that holds no sample bits. `unpack` ignores it.
 
 ### Ten formats, two native ones
 
@@ -98,8 +98,8 @@ and the joint fails with this fixed text:
 catenae: a wire port joins nothing inside a chain: only unpack reads one and pack writes one
 ```
 
-The case `tests/compile_fail/joint_wire_inside.cpp` pins it. A stage in the middle of a
-chain therefore never sees packed bytes, and never needs a version for each layout.
+The case `tests/compile_fail/joint_wire_inside.cpp` pins it. A stage inside a chain
+therefore never sees packed bytes, and never needs a version for each layout.
 
 ### From one wire to another
 
@@ -111,8 +111,8 @@ the bytes `56 34 12` into `12 34 56`. The test `AChainEndsWithTheCallersBytes` i
 ### What is linked
 
 Each format has one compiled loop per direction, twenty in all, in `src/wire.cpp`. They
-are compiled once, not once per chain. A linked image keeps only the loops it calls. The
-probe image for these stages, `bench/probe/c2_probe.cpp`, reads and writes one format, and
+are compiled once, not once per chain. A linked image keeps only the loops it calls.
+These stages' probe image, `bench/probe/c2_probe.cpp`, reads and writes one format, and
 calls two of the twenty.
 
 The cards are on the pages of [`unpack`](api/unpack_8h.html) and
@@ -167,27 +167,28 @@ No stage requires its samples to be finite. A caller who cannot vouch for its in
 and both zeros pass unchanged, bit for bit.
 
 It decides from the sample's exponent bits, not by arithmetic, so the result is the same
-whatever the host's flush-to-zero and denormals-are-zero settings. It takes `float`, and
-`double` as `sanitize_f64`. A fixed-point value is always a valid sample, so `sanitize`
-over one does not compile: `tests/compile_fail/sanitize_fixed_point.cpp` pins that.
+whatever the host's flush-to-zero and denormals-are-zero settings. It takes `float` and
+`double`. A fixed-point value is always a valid sample, so `sanitize` over one does not
+compile: `tests/compile_fail/sanitize_fixed_point.cpp` pins that.
 
 ### Channels of one port
 
-Two signals meet only as channels of one port, and `mix<In, Out>` is the stage that works
-on them. Its configuration is a matrix. Output `o` is the sum, over the inputs `i` in
-ascending order, of `m[o][i] x[i]`, accumulated in `float`.
+Two signals meet only as channels of one port, and `mix<S, In, Out>` is the stage that
+works on them. It is configured with a `mix_design<S, In, Out>`: a matrix and a ramp's
+length. Output `o` is the sum, over the inputs `i` in ascending order, of `m[o][i] x[i]`;
+`float` accumulates in `float`.
 
-A matrix set between calls is reached over the configured number of frames, 64 here,
-each coefficient ramping as `gain`'s level does.
+A matrix set between calls is reached over the ramp, 64 frames here, each coefficient
+ramping as `gain`'s level does.
 
 The matrix is held by value while the configuration fits 512 bytes, which an 8 by 8
-matrix in `float` does. A larger one is held by `table_view`. The stage then says that it
+matrix in `float` does. A larger one is held by `table_view`. The stage then says it
 holds a view, and a [mailbox](threads_and_clocks.md) refuses it. In `q31` the coefficients
 are Q1.30, and the ramped arithmetic arrives with a later milestone.
 
 ### Noise before the one rounding
 
-`dither<Ch, Bits>` adds noise of one LSB at `Bits` bits, and only adds. The stage after
+`dither<S, Ch, Bits>` adds noise of one LSB at `Bits` bits, and only adds. The stage after
 it, a `convert` or a `pack`, does the one rounding.
 
 Each sample's noise is the difference of two uniform draws: triangular over (-1, 1) LSB,
@@ -200,7 +201,7 @@ What it buys is pinned by `AQuantizedMeanFollowsTheInputBelowAnLsb` in
 tries.
 
 The source is xorshift32 (Marsaglia, 2003), one generator per channel, started from the
-configured seed, `default_seed` unless one is given. The noise repeats after 2^32 - 1
+configured seed, dither's own default unless one is given. The noise repeats after 2^32 - 1
 samples, 24.9 hours at 48 kHz. In `q31`
 and Q4.27 the noise is whole raw units, and the sum saturates.
 

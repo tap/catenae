@@ -5,12 +5,10 @@
 
 #include <cstdint>
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        std::uint32_t version() noexcept {
-            return CATENAE_VERSION;
-        }
+std::uint32_t version() noexcept {
+    return CATENAE_VERSION;
+}
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE

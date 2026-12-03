@@ -14,6 +14,7 @@ record is where its origin lives.
 | SampleRateTap (`tap/SampleRateTap`) | `4496888e187dfe094e3e02537bc4a8dcb5ecb028` (origin/main, 2026-11-24) | MIT, below |
 | DspTap (`tap/DspTap`), SampleRateTap's submodule pin | `4b30a02a15c25568b9931ab6385012fa147dc835` (2026-11-23) | MIT, below |
 | DspTap's spike branch (`tap/DspTap`, `ccr-ef01ff18-nxz8n4`) | `ec9b248072b5381aec2d724533186de6b50e7d2f` (2026-11-21), `include/tap/dsp/fft_fir.h` alone (PLAN.md section 12) | MIT, below |
+| TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial alone (`trial/`, PLAN.md section 10, CG) | MIT, below |
 
 Some of DspTap's files came to it from MuTap and SampleRateTap under the same license; their
 own records (DspTap's `platform/README.md` and file headers) give that chain.
@@ -113,6 +114,17 @@ own records (DspTap's `platform/README.md` and file headers) give that chain.
 | `include/catenae/async.h` | `async/include/tap/sr/async/converter.h` | `basic_converter`'s push and pull (the fill to the target and a window, the prime, the resync at the high water, the servo's update, the 64-frame fade-in, the underrun) and `publish_status` as `report`, `reset_from_consumer` as `restart`; now a junction (D19) whose target is a template argument with no raise, whose start discards the oldest frames above it as a handoff's does (D51), and whose step is made from the float estimate's bits |
 | `tests/support/async_sine_fit.h` | DspTap's `include/tap/dsp/analysis/sine_analysis.h` at `4b30a02` (`fit_sine`, `fit_sine_tracked`, `snr_db`) | The least-squares sine and its tracked frequency, over a vector, the normal equations solved by Cramer's rule |
 
+## Carried from TapTools at `a2b2260`
+
+Throwaway, as `fit/`'s skeletons were: nothing under `include/` or `src/` includes them.
+
+| Here | There | What changed |
+|---|---|---|
+| `trial/taptools/ramp.h` | `include/taptools/svf.h` (`ramp`, `ramp_to`, `tick_ramps`), `delay.h` (`ramp`) | The ramp as a plain state and three functions over it; the target is the design's, so a stage's `run` starts a ramp where the two differ; `==` written as two comparisons for `-Wfloat-equal` |
+| `trial/taptools/svf.h` | `include/taptools/svf.h` (`svf_filter`: `update_shape`, `update_cutoff`, `morph_mix`, `core`, `butterworth_q`, `clamp_param`) | The clean circuit as a catenae stage over `Ch` channels, its targets a design made by `make(params, rate)`, its ramps and coefficients a plain state, a signal-rate cutoff as one more input channel; the arithmetic unchanged (TapTools' output bit for bit in `double`); the driven circuit and its oversampling left out |
+| `trial/taptools/delay_line.h` | `include/taptools/delay.h` (`delay_buffer`, `line`) | The line as a catenae stage, its longest delay a template argument and its buffer in the state; the arithmetic unchanged (bit for bit in `double`); `multitap` left out |
+| `trial/taptools/vco.h` | `include/taptools/vco.h` (`vco_osc`: `step`, the waveforms, drift, jitter and vibrato, `compute_tolerances`, `clamp_param`) | The oscillator as a generator and as a stage whose input carries FM and sync, over one kernel; the arithmetic unchanged, the frequency read before the ramps move as TapTools reads it (bit for bit in `double`); the presets and `process_at` left out |
+
 ## Fetched at build time, never kept here
 
 - GoogleTest v1.14.0 (commit `f8d7d77c06936315286eb55f8de22cd23c188571`, BSD-3-Clause), the
@@ -153,4 +165,7 @@ SOFTWARE.
 ```
 
 SampleRateTap: the same text, with `Copyright (c) 2026 Timothy Place and the SampleRateTap
+contributors`.
+
+TapTools: the same text, with `Copyright (c) 2002-2026 Timothy Place and the TapTools
 contributors`.

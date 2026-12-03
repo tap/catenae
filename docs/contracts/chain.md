@@ -19,6 +19,7 @@ of each.
 | `reset(state)` | Each stage resets its own part and the state is ready (audit: `check::state_not_reset`). |
 | `flush(state, workspace, out[, tail::exact])` | The end of the stream, resumable: zeros until `out` cannot take another burst or the tail is fed. Finished when `flush_remaining(state)` is 0. |
 | `stage<I>()`, `stage_state<I>(state)` | One stage's configuration, and its part of a state, by position. |
+| `stage<T>()`, `stage_state<T>(state)` | The same by type, for the one stage of type `T`, as `std::get<T>` reads a tuple: `strip.stage<gain<float, 2>>()`. A chain with none of that type, or with two, does not compile; two of one type are named by position. |
 | The arrival numbers, latency, tails | Composed from the stages' (PLAN.md section 4). |
 
 ## Requirements
@@ -80,3 +81,21 @@ exact.
 
 @req{CAT-CHAIN-014} A chain whose every stage has a default configuration has one, the chain
 of those, and it is `constexpr` when theirs are; a chain with a stage that has none has none.
+
+@req{CAT-CHAIN-015} A fixed block (a `std::array`, a built-in array or a span of static
+extent, checked by the compiler) through a frame-synchronous chain returns nothing: it writes
+exactly N L/M frames by the types, whatever came before. Through a chain that is not
+frame-synchronous a fixed block returns its count, `[[nodiscard]]`, as the dynamic entry
+always does.
+
+@req{CAT-CHAIN-016} `stage<T>()` and `stage_state<T>(state)` reach the one stage of type `T`
+and its part of a state, the ones `stage<I>()` and `stage_state<I>(state)` reach at its
+position; in a chain with no stage of type `T`, or with more than one, they do not compile,
+each with its message.
+
+@req{CAT-CHAIN-017} A chain's type is read through `decltype`: `is_stage`, `is_chain`,
+`holds_view`, `stage_traits`, `state_of`, `workspace_of` and `memory_of` give for
+`decltype(strip)`, the const type of a `constexpr` chain, what they give for the chain's type,
+so none needs `std::remove_cv_t`. What holds a stage holds its own type: a chain, a `parallel`
+or a `steady` written with a const stage's type does not compile, with one message.
+

@@ -153,42 +153,40 @@ namespace {
         char tail[32];
         std::snprintf(tail, sizeof tail, ": %zu taps.", h.size());
         const std::string comment = k.why + tail;
-        std::string       text    = "        ///";
+        std::string       text    = "///";
         std::size_t       at      = 0;
         while (at < comment.size()) {
             std::size_t next       = comment.find(' ', at);
             next                   = next == std::string::npos ? comment.size() : next;
             const std::string word = comment.substr(at, next - at);
-            if (text.size() + 1 + word.size() > 104 && text.size() > 11) {
+            if (text.size() + 1 + word.size() > 104 && text.size() > 3) {
                 s += text + "\n";
-                text = "        ///";
+                text = "///";
             }
             text += " " + word;
             at = next + 1;
         }
         s += text + "\n";
-        s += "        template <>\n";
-        std::snprintf(line, sizeof line, "        struct nyquist_design<%zu, %zu, %u> {\n", k.band, k.taps_per_branch,
+        s += "template <>\n";
+        std::snprintf(line, sizeof line, "struct nyquist_design<%zu, %zu, %u> {\n", k.band, k.taps_per_branch,
                       k.attenuation_db);
         s += line;
-        s += "            /// The band B: the centre tap is exactly 1 and every B-th tap from it exactly 0.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::size_t band = %zu;\n", k.band);
+        s += "    /// The band B: the centre tap is exactly 1 and every B-th tap from it exactly 0.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::size_t band = %zu;\n", k.band);
         s += line;
-        s += "            /// m, the taps of each of the B branches: N = 2 m B - 1.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::size_t taps_per_branch = %zu;\n",
+        s += "    /// m, the taps of each of the B branches: N = 2 m B - 1.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::size_t taps_per_branch = %zu;\n",
                       k.taps_per_branch);
         s += line;
-        s += "            /// N, the prototype's length.\n";
-        std::snprintf(line, sizeof line, "            static constexpr std::size_t taps = %zu;\n", h.size());
+        s += "    /// N, the prototype's length.\n";
+        std::snprintf(line, sizeof line, "    static constexpr std::size_t taps = %zu;\n", h.size());
         s += line;
-        s += "            /// The stopband attenuation the design was made for, in dB.\n";
-        std::snprintf(line, sizeof line, "            static constexpr unsigned attenuation_db = %u;\n",
-                      k.attenuation_db);
+        s += "    /// The stopband attenuation the design was made for, in dB.\n";
+        std::snprintf(line, sizeof line, "    static constexpr unsigned attenuation_db = %u;\n", k.attenuation_db);
         s += line;
-        std::snprintf(line, sizeof line, "            /// h[0] to h[%zu], in double.\n", h.size() - 1);
+        std::snprintf(line, sizeof line, "    /// h[0] to h[%zu], in double.\n", h.size() - 1);
         s += line;
-        std::snprintf(line, sizeof line, "            static constexpr std::array<double, %zu> prototype = {{\n",
-                      h.size());
+        std::snprintf(line, sizeof line, "    static constexpr std::array<double, %zu> prototype = {{\n", h.size());
         s += line;
         // One tap a line, each with its index, the comments aligned as clang-format aligns them.
         std::vector<std::string> values;
@@ -199,12 +197,12 @@ namespace {
             widest = std::max(widest, values.back().size());
         }
         for (std::size_t i = 0; i < values.size(); ++i) {
-            std::snprintf(line, sizeof line, "                %-*s // h[%zu]\n", static_cast<int>(widest),
-                          values[i].c_str(), i);
+            std::snprintf(line, sizeof line, "        %-*s // h[%zu]\n", static_cast<int>(widest), values[i].c_str(),
+                          i);
             s += line;
         }
-        s += "            }};\n";
-        s += "        };\n";
+        s += "    }};\n";
+        s += "};\n";
         return s;
     }
 
@@ -232,30 +230,28 @@ namespace {
 #include <array>
 #include <cstddef>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        namespace detail {
-            template <std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
-            inline constexpr bool k_no_nyquist_table = false;
-        } // namespace detail
+namespace detail {
+    template <std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
+    inline constexpr bool k_no_nyquist_table = false;
+} // namespace detail
 
-        /// @brief The Band-th-band design of TapsPerBranch taps per branch for AttenuationDb: a
-        /// table the generator wrote, or no such type.
-        template <std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
-        struct nyquist_design {
-            static_assert(detail::k_no_nyquist_table<Band, TapsPerBranch, AttenuationDb>,
-                          "catenae: no generated Nyquist table at this band, length and attenuation: a design is a "
-                          "type tools/tablegen wrote");
-        };
+/// @brief The Band-th-band design of TapsPerBranch taps per branch for AttenuationDb: a
+/// table the generator wrote, or no such type.
+template <std::size_t Band, std::size_t TapsPerBranch, unsigned AttenuationDb>
+struct nyquist_design {
+    static_assert(detail::k_no_nyquist_table<Band, TapsPerBranch, AttenuationDb>,
+                  "catenae: no generated Nyquist table at this band, length and attenuation: a design is a "
+                  "type tools/tablegen wrote");
+};
 
 )";
 
     const char* const k_library_tail = R"(
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_NYQUIST_TABLES_H
 )";
@@ -272,14 +268,12 @@ namespace catenae {
 
 #include "catenae/nyquist_tables.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
 )";
 
     const char* const k_test_tail = R"(
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_TESTS_SUPPORT_CATENAE_TEST_NYQUIST_TEST_TABLES_H
 )";

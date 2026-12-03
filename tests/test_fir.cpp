@@ -76,11 +76,11 @@ namespace {
 
     template <typename S, std::size_t Taps, std::size_t Ch>
     void each_channel_by_the_kernel(const catenae::fir_design<S, Taps>& d) {
-        using v                                      = catenae::storage_t<S>;
-        constexpr std::size_t                 frames = 400;
-        const catenae::basic_fir<S, Ch, Taps> stage(d);
-        const std::vector<v>                  in  = noise<S>(frames * Ch, 5u + Taps);
-        const std::vector<v>                  out = run_all(stage, in);
+        using v                                = catenae::storage_t<S>;
+        constexpr std::size_t           frames = 400;
+        const catenae::fir<S, Ch, Taps> stage(d);
+        const std::vector<v>            in  = noise<S>(frames * Ch, 5u + Taps);
+        const std::vector<v>            out = run_all(stage, in);
         for (std::size_t c = 0; c < Ch; ++c) {
             std::vector<v> window(Taps, v{0});
             for (std::size_t f = 0; f < frames; ++f) {
@@ -92,7 +92,7 @@ namespace {
             }
         }
         // In place, the same bits.
-        static typename catenae::basic_fir<S, Ch, Taps>::state again;
+        static typename catenae::fir<S, Ch, Taps>::state again;
         again = {};
         catenae::no_workspace ws{};
         std::vector<v>        buffer = in;
@@ -106,8 +106,8 @@ namespace {
         each_channel_by_the_kernel<TypeParam, 1, 2>(design<TypeParam, 1>(fir_lowpass{0.1, 60.0}));
         each_channel_by_the_kernel<TypeParam, 300, 2>(design<TypeParam, 300>(fir_bandpass{0.05, 0.2, 80.0}));
         // The generic tests: reset over any storage, the counts, the arrival numbers, any chunking.
-        const catenae::basic_fir<TypeParam, 2, 15>  short_one(design<TypeParam, 15>(fir_highpass{0.3, 40.0}));
-        const catenae::basic_fir<TypeParam, 1, 300> long_one(design<TypeParam, 300>(fir_lowpass{0.05, 80.0}));
+        const catenae::fir<TypeParam, 2, 15>  short_one(design<TypeParam, 15>(fir_highpass{0.3, 40.0}));
+        const catenae::fir<TypeParam, 1, 300> long_one(design<TypeParam, 300>(fir_lowpass{0.05, 80.0}));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(short_one));
         EXPECT_TRUE(catenae_test::counts_are_exact(short_one));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(short_one, true));
@@ -145,17 +145,17 @@ namespace {
 
     // Verifies CAT-FIR-002.
     TYPED_TEST(fir_formats, ItsLatencyIsExactAndOfItsType) {
-        using odd  = catenae::stage_traits<catenae::basic_fir<TypeParam, 2, 63>>;
-        using even = catenae::stage_traits<catenae::basic_fir<TypeParam, 2, 64>>;
-        using any  = catenae::stage_traits<catenae::basic_fir_any<TypeParam, 2, 63>>;
+        using odd  = catenae::stage_traits<catenae::fir<TypeParam, 2, 63>>;
+        using even = catenae::stage_traits<catenae::fir<TypeParam, 2, 64>>;
+        using any  = catenae::stage_traits<catenae::fir_any<TypeParam, 2, 63>>;
         static_assert(odd::has_exact_latency && odd::exact_latency.up == 31 && odd::exact_latency.down == 1, "31");
         static_assert(even::has_exact_latency && even::exact_latency.up == 63 && even::exact_latency.down == 2,
                       "half a frame at an even count");
         static_assert(!any::has_exact_latency, "any FIR: its design's");
         static_assert(odd::rests_at_zero && odd::is_in_place && odd::is_frame_synchronous, "the contract");
-        const catenae::basic_fir<TypeParam, 1, 63> stage(design<TypeParam, 63>(fir_lowpass{0.1, 60.0}));
+        const catenae::fir<TypeParam, 1, 63> stage(design<TypeParam, 63>(fir_lowpass{0.1, 60.0}));
         EXPECT_TRUE(same(stage.latency().nominal, 31.0f) && same(stage.latency().deviation, 0.0f));
-        const catenae::basic_fir_any<TypeParam, 1, 63> other(
+        const catenae::fir_any<TypeParam, 1, 63> other(
             design<TypeParam, 63, catenae::fir_phase::any>(fir_lowpass{0.1, 60.0}));
         EXPECT_TRUE(same(other.latency().nominal, 31.0f) && same(other.latency().deviation, 0.0f));
         // A low-pass's impulse response peaks at its latency.
@@ -169,10 +169,11 @@ namespace {
     // Verifies CAT-FIR-002.
     TEST(fir, ParallelAlignsItByType) {
         // A dry arm beside a 63-tap FIR is delayed by its 31 frames, so the two meet in time.
-        using arms = catenae::parallel<catenae::fir<1, 63>, catenae::gain<1>, catenae::align::by_type>;
+        using arms = catenae::parallel<catenae::fir<float, 1, 63>, catenae::gain<float, 1>, catenae::align::by_type>;
         static_assert(catenae::stage_traits<arms>::opted_in, "aligned by type");
         static_assert(catenae::stage_traits<arms>::exact_latency.up == 31, "the larger");
-        const arms both(catenae::fir<1, 63>(design<float, 63>(fir_lowpass{0.1, 60.0})), catenae::gain<1>{1.0f, 0});
+        const arms         both(catenae::fir<float, 1, 63>(design<float, 63>(fir_lowpass{0.1, 60.0})),
+                                catenae::gain<float, 1>{1.0f, 0});
         std::vector<float> in(160, 0.0f); // the FIR's channel, then the dry arm's
         in[0]                        = 1.0f;
         in[1]                        = 1.0f;
@@ -195,8 +196,8 @@ namespace {
         }
         EXPECT_EQ(at, 31u);
         // A chain sums it: a delay of 4 after the FIR is 35 frames.
-        const auto strip =
-            catenae::chain(catenae::fir<1, 63>(design<float, 63>(fir_lowpass{0.1, 60.0}))) | catenae::delay<1, 4>{};
+        const auto strip = catenae::chain(catenae::fir<float, 1, 63>(design<float, 63>(fir_lowpass{0.1, 60.0})))
+                           | catenae::delay<float, 1, 4>{};
         using strip_type = std::remove_const_t<decltype(strip)>;
         static_assert(strip_type::exact_latency.up == 35 && strip_type::exact_latency.down == 1, "31 + 4");
     }
@@ -204,7 +205,7 @@ namespace {
     template <typename S, std::size_t Taps>
     void silence_after_the_tail(const catenae::fir_design<S, Taps>& d) {
         using v = catenae::storage_t<S>;
-        const catenae::basic_fir<S, 2, Taps> stage(d);
+        const catenae::fir<S, 2, Taps> stage(d);
         ASSERT_EQ(stage.tail_frames(), Taps - 1);
         ASSERT_EQ(stage.practical_tail_frames(), Taps - 1);
         ASSERT_TRUE(same(stage.flush_residue(), 0.0f));
@@ -234,23 +235,23 @@ namespace {
 
     // Verifies CAT-FIR-004.
     TYPED_TEST(fir_formats, ANewDesignAppliesToTheHistoryAsItStands) {
-        using v                                                     = catenae::storage_t<TypeParam>;
-        constexpr std::size_t                                frames = 200;
-        const auto                                           first  = design<TypeParam, 31>(fir_lowpass{0.05, 60.0});
-        const auto                                           second = design<TypeParam, 31>(fir_highpass{0.3, 60.0});
-        catenae::basic_fir<TypeParam, 2, 31>                 stage(first);
-        typename catenae::basic_fir<TypeParam, 2, 31>::state st{};
-        catenae::no_workspace                                ws{};
-        const std::vector<v>                                 in = noise<TypeParam>(frames * 2, 9);
-        std::vector<v>                                       out(in.size());
+        using v                                               = catenae::storage_t<TypeParam>;
+        constexpr std::size_t                          frames = 200;
+        const auto                                     first  = design<TypeParam, 31>(fir_lowpass{0.05, 60.0});
+        const auto                                     second = design<TypeParam, 31>(fir_highpass{0.3, 60.0});
+        catenae::fir<TypeParam, 2, 31>                 stage(first);
+        typename catenae::fir<TypeParam, 2, 31>::state st{};
+        catenae::no_workspace                          ws{};
+        const std::vector<v>                           in = noise<TypeParam>(frames * 2, 9);
+        std::vector<v>                                 out(in.size());
         static_cast<void>(
             stage.run(st, ws, catenae::span<const v>(in.data(), frames), catenae::span<v>(out.data(), frames)));
         auto held = st; // the history the new design inherits
         stage.set_design(second);
         static_cast<void>(stage.run(st, ws, catenae::span<const v>(in.data() + frames, frames),
                                     catenae::span<v>(out.data() + frames, frames)));
-        const catenae::basic_fir<TypeParam, 2, 31> fresh(second);
-        std::vector<v>                             want(frames);
+        const catenae::fir<TypeParam, 2, 31> fresh(second);
+        std::vector<v>                       want(frames);
         static_cast<void>(
             fresh.run(held, ws, catenae::span<const v>(in.data() + frames, frames), catenae::span<v>(want)));
         EXPECT_EQ(std::memcmp(want.data(), out.data() + frames, frames * sizeof(v)), 0);
@@ -268,8 +269,8 @@ namespace {
             v = static_cast<float>(level * static_cast<double>(s.next<float>()));
         }
         const std::vector<double> xd(x.begin(), x.end());
-        const auto                y     = run_all(catenae::basic_fir<float, 1, Taps>(design<float, Taps>(spec)), x);
-        const auto                yd    = run_all(catenae::basic_fir<double, 1, Taps>(design<double, Taps>(spec)), xd);
+        const auto                y     = run_all(catenae::fir<float, 1, Taps>(design<float, Taps>(spec)), x);
+        const auto                yd    = run_all(catenae::fir<double, 1, Taps>(design<double, Taps>(spec)), xd);
         double                    worst = 0.0;
         for (std::size_t i = 0; i < frames; ++i) {
             worst = std::max(worst, std::fabs(static_cast<double>(y[i]) - yd[i]));
@@ -306,7 +307,7 @@ namespace {
             q = static_cast<v>(std::lround(0.5 * static_cast<double>(s.next<float>()) * lsb));
         }
         const auto  d  = design<S, Taps>(spec);
-        const auto  y  = run_all(catenae::basic_fir<S, 1, Taps>(d), x);
+        const auto  y  = run_all(catenae::fir<S, 1, Taps>(d), x);
         const auto  dd = design<double, Taps>(spec);
         fixed_floor f{0.0, 0.0};
         for (std::size_t i = Taps; i < frames; ++i) {
@@ -358,8 +359,8 @@ namespace {
         const auto                      d31 = design<catenae::q31, 63>(fir_lowpass{0.1, 60.0});
         const auto                      d27 = design<catenae::q4_27, 63>(fir_lowpass{0.1, 60.0});
         const std::vector<std::int32_t> in  = noise<catenae::q31>(2 * 500, 4);
-        const auto                      y31 = run_all(catenae::fir_q31<2, 63>(d31), in);
-        const auto                      y27 = run_all(catenae::fir_q4_27<2, 63>(d27), in);
+        const auto                      y31 = run_all(catenae::fir<catenae::q31, 2, 63>(d31), in);
+        const auto                      y27 = run_all(catenae::fir<catenae::q4_27, 2, 63>(d27), in);
         EXPECT_EQ(std::memcmp(d31.data(), d27.data(), 63 * sizeof(std::int32_t)), 0);
         EXPECT_EQ(y31, y27);
     }
@@ -368,10 +369,10 @@ namespace {
     TEST(fir, AFixedOutputSaturates) {
         // Three taps of 1.0 (Q1.14 16384): sums of up to three full-scale samples, held at the
         // rails, never wrapped; 32767 + 32767 - 32768 is in range and passes.
-        constexpr std::array<std::int16_t, 3> k_ones = {16384, 16384, 16384};
-        const catenae::fir_q15<1, 3>          stage(catenae::fir_design<catenae::q15, 3>::from_table(k_ones));
-        const std::vector<std::int16_t>       in  = {32767, 32767, 32767, -32768, -32768, -32768};
-        const std::vector<std::int16_t>       out = run_all(stage, in);
+        constexpr std::array<std::int16_t, 3>  k_ones = {16384, 16384, 16384};
+        const catenae::fir<catenae::q15, 1, 3> stage(catenae::fir_design<catenae::q15, 3>::from_table(k_ones));
+        const std::vector<std::int16_t>        in  = {32767, 32767, 32767, -32768, -32768, -32768};
+        const std::vector<std::int16_t>        out = run_all(stage, in);
         EXPECT_EQ(out, (std::vector<std::int16_t>{32767, 32767, 32767, 32766, -32768, -32768}));
     }
 

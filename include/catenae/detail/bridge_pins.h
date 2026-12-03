@@ -14,31 +14,31 @@
 
 #include <cstdint>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// One profile's bridge: its stopband, its passband edge and its taps per phase.
-            struct bridge_profile_pins {
-                unsigned      attenuation_db; ///< A, the stopband the design is made for
-                std::uint32_t passband_hz;    ///< the passband edge, in Hz at 44.1 <-> 48 kHz
-                std::uint32_t taps_up;        ///< T going up, 160/147
-                std::uint32_t taps_down;      ///< T going down, 147/160
-            };
+namespace detail {
 
-            /// super_economy: 70 dB, flat to 16 kHz.
-            inline constexpr bridge_profile_pins k_super_economy_bridge = {70, 16000, 28, 40};
-            /// economy, the default: 70 dB, flat to 18 kHz.
-            inline constexpr bridge_profile_pins k_economy_bridge = {70, 18000, 38, 58};
-            /// balanced: 70 dB, flat to 19 kHz.
-            inline constexpr bridge_profile_pins k_balanced_bridge = {70, 19000, 44, 78};
-            /// transparent: 120 dB, flat to 20 kHz.
-            inline constexpr bridge_profile_pins k_transparent_bridge = {120, 20000, 96, 184};
+    /// One profile's bridge: its stopband, its passband edge and its taps per phase.
+    struct bridge_profile_pins {
+        unsigned      attenuation_db; ///< A, the stopband the design is made for
+        std::uint32_t passband_hz;    ///< the passband edge, in Hz at 44.1 <-> 48 kHz
+        std::uint32_t taps_up;        ///< T going up, 160/147
+        std::uint32_t taps_down;      ///< T going down, 147/160
+    };
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// super_economy: 70 dB, flat to 16 kHz.
+    inline constexpr bridge_profile_pins k_super_economy_bridge = {70, 16000, 28, 40};
+    /// economy, the default: 70 dB, flat to 18 kHz.
+    inline constexpr bridge_profile_pins k_economy_bridge = {70, 18000, 38, 58};
+    /// balanced: 70 dB, flat to 19 kHz.
+    inline constexpr bridge_profile_pins k_balanced_bridge = {70, 19000, 44, 78};
+    /// transparent: 120 dB, flat to 20 kHz.
+    inline constexpr bridge_profile_pins k_transparent_bridge = {120, 20000, 96, 184};
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_BRIDGE_PINS_H

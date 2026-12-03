@@ -58,7 +58,7 @@ namespace catenae {
 
 namespace {
 
-    using rms_tap = catenae::tap<2, catenae::rms_meter<2, 32, 128>>;
+    using rms_tap = catenae::tap<2, catenae::rms_meter<float, 2, 32, 128>>;
 
     // Verifies CAT-TAP-001.
     TEST(tap, ItsOutputIsItsInput) {
@@ -95,8 +95,8 @@ namespace {
     TEST(tap, ItsResultsAreItsAnalyzers) {
         // In a chain, after a gain: the meter's results are those of the gained signal, read
         // from the chain's state by stage_state<1>.
-        constexpr auto strip = catenae::gain<2>{0.5f, 0} | rms_tap{};
-        using strip_t        = std::remove_cv_t<decltype(strip)>;
+        constexpr auto strip = catenae::gain<float, 2>{0.5f, 0} | rms_tap{};
+        using strip_t        = decltype(strip);
         auto memory          = std::make_unique<catenae::memory_of<strip_t>>();
         strip.reset(memory->state);
         const std::vector<float> in = analyzer_test::noise<float>(2 * 1024, 13);
@@ -104,7 +104,7 @@ namespace {
         for (std::size_t i = 0; i < in.size(); ++i) {
             halved[i] = in[i] * 0.5f;
         }
-        const auto         expected = analyzer_test::results_of(catenae::rms_meter<2, 32, 128>{}, halved, 32, 3);
+        const auto         expected = analyzer_test::results_of(catenae::rms_meter<float, 2, 32, 128>{}, halved, 32, 3);
         std::vector<float> out(in.size());
         std::uint32_t      seen = 0;
         std::size_t        next = 0;
@@ -145,12 +145,26 @@ namespace {
 
     // Verifies CAT-TAP-001.
     TEST(tap, ItPassesAFixedPointPortThrough) {
-        using t = catenae::tap<2, catenae::peak_meter_q31<2, 16>>;
+        using t = catenae::tap<2, catenae::peak_meter<catenae::q31, 2, 16>>;
         const t q{};
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(q));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(q));
         using fixture = catenae::tap<3, catenae_fixtures::peak_meter<3, 8>>;
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(fixture{}));
+    }
+
+    // Verifies CAT-TAP-004.
+    TEST(tap, ItsChannelCountIsDeducedFromItsAnalyzer) {
+        constexpr auto stereo = catenae::tap{catenae::peak_meter<float, 2, 16>{}};
+        static_assert(std::is_same<std::remove_const_t<decltype(stereo)>,
+                                   catenae::tap<2, catenae::peak_meter<float, 2, 16>>>::value,
+                      "tap{analyzer} is tap<Ch, Analyzer>");
+        constexpr auto three = catenae::tap{catenae_fixtures::peak_meter<3, 8>{}};
+        static_assert(decltype(three)::input_port::channels == 3, "the analyzer's port's");
+        // In a chain, with nothing written twice.
+        constexpr auto metered = catenae::gain<float, 2>{0.5f, 0} | catenae::tap{catenae::rms_meter<float, 2, 16>{}};
+        static_assert(decltype(metered)::is_frame_synchronous, "a tap is 1:1");
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stereo));
     }
 
 } // namespace

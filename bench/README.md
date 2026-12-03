@@ -1437,7 +1437,7 @@ precision, and an instruction per operation on the M55 and the host.
 `fft_q31_512` runs q31's fixed forward and block-floating inverse of each frame over 2^20 samples,
 and `fft_q15_512` q15's forward alone, through a static scratch (a Q15 spectrum has no inverse,
 D38), the floating workloads' scenario (`bench/icount/fft_main.cpp`); `callmax_fft_q31_512` is
-q31's worst single transform. `stft_q31` runs `stft_q31<512, 128, 1> | istft_q31<512, 128, 1>`
+q31's worst single transform. `stft_q31` runs `stft<q31, 512, 128, 1> | istft<q31, 512, 128, 1>`
 under Hann in `steady`, in 1000 callbacks of 64 frames of noise within a quarter of full scale
 (`bench/icount/stft_q31_main.cpp`), and `fft_fir_q31` the long-filter example's 255-tap low-pass
 in q31, stereo, in `steady`, its ROM spectrum converted to Q2.29 while the workload compiles
@@ -1618,7 +1618,7 @@ bytes of stack, static and painted, against float's 96 and 84, the gain's 56 and
 ### The asynchronous converter
 
 `async_f32`, `async_q15` and `async_q31` run the converter between two clocks as an audio
-callback meets a device (`bench/icount/async_main.cpp`): a stereo `async<2, 1024, 200, 64>` on
+callback meets a device (`bench/icount/async_main.cpp`): a stereo `async<float, 2, 1024, 200, 64>` on
 the balanced bank, 1000 rounds of a push of 64 pseudo-random frames and a pull of 64, in
 float, Q15 and Q31, the input made inside the counted region. `callmax_async_pull` is the float
 pull's worst single call (QEMU keys only).

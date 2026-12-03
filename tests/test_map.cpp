@@ -22,8 +22,8 @@ namespace {
 
     // Verifies CAT-MAP-001.
     TEST(map, AppliesItsFunctionToEveryValue) {
-        constexpr catenae::map<2, times> m{times{0.5f}};
-        using m_t = catenae::map<2, times>;
+        constexpr catenae::map<float, 2, times> m{times{0.5f}};
+        using m_t = catenae::map<float, 2, times>;
         m_t::state           st{};
         m_t::workspace       ws{};
         std::array<float, 6> in{1.0f, -2.0f, 3.0f, -4.0f, 5.0f, 0.25f};
@@ -38,7 +38,7 @@ namespace {
         EXPECT_TRUE(catenae_test::counts_are_exact(m));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(m, true));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(m));
-        constexpr catenae::map_q31<1, negate_q31> q{negate_q31{}};
+        constexpr catenae::map<catenae::q31, 1, negate_q31> q{negate_q31{}};
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(q));
         static_assert(catenae::stage_traits<m_t>::is_in_place && catenae::stage_traits<m_t>::rests_at_zero,
                       "in place, nothing to remember");

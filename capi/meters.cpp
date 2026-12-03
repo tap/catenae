@@ -29,7 +29,7 @@ namespace catenae_c_types {
     namespace meters {
         /// The EBU PPM with a hop of one frame, so that a reading after each frame is its level.
         template <typename S>
-        using every_frame = catenae::basic_ppm_meter<S, 2, 1>;
+        using every_frame = catenae::ppm_meter<S, 2, 1>;
         inline constexpr auto ppm =
             catenae::chain(catenae::tap<2, every_frame<float>>{every_frame<float>{example::ebu_ppm_48k}});
         inline constexpr auto ppm_q31 = catenae::chain(
@@ -37,7 +37,7 @@ namespace catenae_c_types {
     } // namespace meters
 
     struct ppm_meter {
-        using type = std::remove_cv_t<decltype(meters::ppm)>;
+        using type = decltype(meters::ppm);
         static type shipped() noexcept { return meters::ppm; }
         /// Each channel's reading, dBFS.
         static void level(const type& c, const catenae::state_of<type>& st, float* out) noexcept {
@@ -48,7 +48,7 @@ namespace catenae_c_types {
     };
 
     struct ppm_meter_q31 {
-        using type = std::remove_cv_t<decltype(meters::ppm_q31)>;
+        using type = decltype(meters::ppm_q31);
         static type shipped() noexcept { return meters::ppm_q31; }
         static void level(const type& c, const catenae::state_of<type>& st, float* out) noexcept {
             const auto& r = c.stage<0>().result(type::stage_state<0>(st));

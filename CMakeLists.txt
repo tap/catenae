@@ -18,6 +18,7 @@ option(CATENAE_BUILD_BENCH "Build the ratchet's workloads, the size probes and t
 option(CATENAE_COVERAGE "Instrument every target for Clang's source-based coverage" OFF)
 option(CATENAE_AMALGAMATION "Build the compiled core from the amalgamated catenae.cpp (scripts/amalgamate.py)" OFF)
 option(CATENAE_BUILD_FIT "Build the fit milestone's throwaway skeletons and their tests (fit/, PLAN.md CF)" OFF)
+option(CATENAE_BUILD_TRIAL "Build the TapTools trial's throwaway stages and their tests (trial/, PLAN.md CG)" OFF)
 
 # The standard of catenae's own build: 17, 20 or 23 (D2: the same files at each). A consumer's
 # own setting wins; the library itself asks for C++17 and nothing later.
@@ -36,7 +37,7 @@ include(cmake/catenae_flags.cmake)
 include(cmake/catenae_warnings.cmake)
 
 # The check level (D27, PLAN.md section 3.4): boundary, the default, or audit, independent of the
-# build type. It is written into catenae/config.h, which catenae/detail/abi.h spells into the
+# build type. It is written into catenae/config.h, which catenae/namespace.h spells into the
 # inline namespace, so code built at one level does not link against the other.
 set(CATENAE_CHECKS boundary CACHE STRING "catenae's check level: boundary or audit")
 set_property(CACHE CATENAE_CHECKS PROPERTY STRINGS boundary audit)
@@ -202,4 +203,10 @@ if(CATENAE_BUILD_FIT)
         message(FATAL_ERROR "CATENAE_BUILD_FIT needs CATENAE_BUILD_TESTS: the skeletons' tests use the battery's harness")
     endif()
     add_subdirectory(fit)
+endif()
+if(CATENAE_BUILD_TRIAL)
+    if(NOT CATENAE_BUILD_TESTS)
+        message(FATAL_ERROR "CATENAE_BUILD_TRIAL needs CATENAE_BUILD_TESTS: the trial's tests use the battery's harness")
+    endif()
+    add_subdirectory(trial)
 endif()

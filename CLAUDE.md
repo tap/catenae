@@ -72,13 +72,13 @@ its own), and adds the pages on fixed point and on the FFT back ends with their 
 maintainer's choices): the first gives `rational`'s FIR stages the four profiles, types in
 `profile.h` over SampleRateTap's pins (`detail/rational_pins.h`, which the table generator
 searches again), each design `nyquist_at<Profile, Band, Divisor>` and the stages
-`basic_rational` and `up2` to `down8` over them, with the history's slack a template argument
+`rational` and `up2` to `down8` over them, with the history's slack a template argument
 (F14); they are checked against fingerprints of SampleRateTap's own stages
 (`tests/support/rational_fingerprints.h`, written by `tools/reference/srt_rational_fingerprints.cpp`,
 built out of tree) and against scipy (`tests/support/rational_vectors.h`, written by
 `tools/reference/make_rational_vectors.py`), in an image of their own on every leg
 (`catenae_tests_reference`), since with the battery they pass the M55's code and ITCM. The second
-gives `rational` its chains (`rational_chain.h`): `basic_rational_chain<S, Ch, Profile, Ratios...>`,
+gives `rational` its chains (`rational_chain.h`): `rational_chain<S, Ch, Profile, Ratios...>`,
 each stage at its design divisor, the 25 named chains as families and the eight by intent,
 checked against SampleRateTap's chains by fingerprint and its scipy legs, and the coverage
 matrix's 92 rows within a family, carried as data (`tests/support/rational_matrix_rows.h`, by
@@ -90,12 +90,12 @@ libm-free math, carried, and its committed rows), their cascades by 4, 8 and 16,
 band filter (`guard_band.h`), a Chebyshev II or a type II FIR chosen by the half-band it serves;
 checked against SampleRateTap's fingerprints (the generator's `iir`, `iir_chains` and `guard`
 modes) and its scipy legs (`tools/reference/make_iir_vectors.py`), in an image of their own,
-`catenae_tests_iir`. The fourth gives `bridge` (`bridge.h`): `basic_bridge<S, Ch, Ratio, Profile,
+`catenae_tests_iir`. The fourth gives `bridge` (`bridge.h`): `bridge<S, Ch, Ratio, Profile,
 Slack>` at 160/147 or 147/160 alone, `bridge_to_48k` and `bridge_to_44k1`, SampleRateTap's
 converter over a symmetry-halved table, its eight designs written by
 `tools/tablegen/bridge_tables.cpp` into `bridge_tables.h` (the profiles' numbers in
 `detail/bridge_pins.h`); and the chains across the families (`bridge_chain.h`,
-`basic_bridge_chain<S, Ch, Profile, Ratios...>`), each rational stage at SampleRateTap's coverage
+`bridge_chain<S, Ch, Profile, Ratios...>`), each rational stage at SampleRateTap's coverage
 divisor, 147/160 below the lower end; checked against SampleRateTap's fingerprints (the
 generator's `bridge` and `bridge_chains` modes), the coverage matrix's 90 rows through bridge
 (`tests/support/bridge_matrix_rows.h`) and its scipy leg (`tools/reference/make_bridge_vectors.py`),
@@ -115,8 +115,8 @@ writes into `src/async_bank_*.cpp`, and any other made by `make()`) and its frac
 (`detail/async_resampler.h`), checked against SampleRateTap through
 `tools/reference/srt_async_fingerprints.cpp` in the images `catenae_tests_async` and
 `catenae_tests_async_banks`. The second gives it its servo (`catenae/async_servo.h`, compiled in
-float in `src/async_servo.cpp`) and the junction itself (`catenae/async.h`: `basic_async` and
-`async`, `async_f64`, `async_q15`, `async_q31`, `async_q4_27`), its batteries (two clocks on one
+float in `src/async_servo.cpp`) and the junction itself (`catenae/async.h`: `async<S, Ch, ...>` in
+`float`, `double`, q15, q31 and Q4.27), its batteries (two clocks on one
 thread in `tests/test_async_sim.h`, the quality scenario in `tests/test_async_quality.h` against
 SampleRateTap's converter through `tools/reference/srt_async_quality.cpp`, real threads, and a
 timer interrupt on the bare-metal legs), and its ratchet scenarios and probe (`async`). The third gives
@@ -125,6 +125,66 @@ its notebook (`notebooks/two_clocks.ipynb`) and the guide's Two clocks around
 `examples/two_clocks.cpp`, pins the block beat the estimate follows as a limit on its card
 (`tools/reference/srt_async_blocks.cpp` runs SampleRateTap's converter in the same scenario), and
 removes `fit/async`.
+
+**CG**, generators and the TapTools trial, follows the audit of 2026-12-01 (`docs/audits/2026-12-01-library.md`,
+findings 39 and 41) and is under way. Its first part gives the generator contract (D55, *proposed*:
+the maintainer asked for the concept and has yet to accept its shape): `catenae/generator_traits.h`,
+the stages `emit` and `inject` that put a generator in a chain, the contract page
+(`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
+and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
+`double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
+`trial/`: three of TapTools' kernels (`svf`, `delay`, `vco`) as throwaway stages on catenae's
+contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
+kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T13) in
+`trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
+C ABI section and notebook, which CI measures and records.
+After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
+`catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
+traits, the formats and the checks, and the eight standard headers a stage commonly names, so a
+stage's header lists none of those and only `<cmath>` where it calls the maths library; the
+library's own stage headers include it) and
+`catenae/catenae.h` is every public header, kept whole by `scripts/check_umbrella.py`; `dither`,
+`noise` and `pink_noise` each have a private default seed of their own (dither's value unchanged), so
+default generators do not share a sequence (CAT-NOISE-004); and a fixed block through a
+frame-synchronous chain returns nothing, its count being its type's (CAT-CHAIN-015), so such a call
+is written without a cast to void.
+After the review three more things changed, each the maintainer's choice. A library file opens
+catenae's namespace with `CATENAE_BEGIN_NAMESPACE` and closes it with `CATENAE_END_NAMESPACE`
+(`catenae/namespace.h`, public, where `detail/abi.h` was), its contents at the left margin; the
+conversion is the one commit `.git-blame-ignore-revs` lists. The inline namespace is the check
+level alone (`catenae::boundary::gain`), and the FFT back ends are a second inline namespace,
+`CATENAE_BEGIN_FFT_NAMESPACE`, around the transforms and the classes that hold one, where a
+header's `detail` opens it inside `detail` and a trait is specialised after it closes
+(`scripts/check_fft_namespace.py`). And the examples, the guide, the bench and the trial are held
+to the public surface: no `catenae/detail/` header, no `catenae::detail` name and neither macro
+(`scripts/check_detail.py`); a trait is specialised in plain `namespace catenae`.
+Then two more, the maintainer's choices of 2026-12-03 (PLAN.md 3.3, "One surface for
+parameters"). Every stage and generator whose parameters can change names a `design_type`, is
+made from one and has `design()` and `set_design()`, the only setter the library has
+(CAT-STAGE-014): `gain`, `mix`, `tone`, `noise` and `impulse_train` are configured with the
+aggregates `gain_design<S>`, `mix_design<S, In, Out>`, `tone_design<S>`, `noise_design<S>` and
+`impulse_train_design<S>`, beside their short constructors, so a parameter changes as
+`stage.set_design(stage.design().with_level(0.5f))`. And each spec and each such design has a
+`constexpr` `with_<member>()` for each member (`detail/with.h`, CAT-STAGE-015), so one is written
+by name, `compressor_spec{}.with_threshold_db(-18.0).with_ratio(4.0)`, and is still an aggregate;
+`tests/test_designs.cpp` pins both. A new spec or aggregate design gets its setters with it.
+Then one more, the same day (D24 as it now reads). A stage is one template, its sample type the
+first template argument in every case and always written: `gain<float, 2>`, `gain<double, 2>`,
+`gain<q31, 2>`. There is no `basic_<name>` and no format alias (`gain<2>`, `gain_f64`, `gain_q31`
+are gone); the conversion is one commit, which `.git-blame-ignore-revs` lists. A new stage,
+generator, analyzer or junction is written the same way.
+And five that shorten what is written, none changing a contract (PLAN.md 3.3, "Less to write, by
+the same contracts"). A frame-by-frame stage derives from `one_to_one`, or from
+`one_to_one_immediate` when it has no latency and no tail (`catenae/one_to_one.h`,
+CAT-STAGE-016), and declares only what is its own; a wrapper whose first member is a stage does
+not derive. A chain reaches a stage by type, `strip.stage<gain<float, 2>>()` and
+`stage_state<T>(state)` (CAT-CHAIN-016). A chain's type is written `decltype(strip)`, the traits
+reading a const type as the type (CAT-CHAIN-017), so no test or example writes
+`std::remove_cv_t<decltype(...)>` except to compare types; what holds a stage (a chain, `parallel`,
+`steady`) names its own type, deduced or `std::remove_const_t`, and a const one there does not
+compile; a mutable copy names its own type too. `tap{analyzer}` deduces its channel
+count (CAT-TAP-004). And a stage whose design a designer makes has a static `make()` that returns
+the stage or the designer's status (`detail/made.h`, CAT-STAGE-017); a new such stage gets one.
 
 ## How to work here
 
@@ -162,7 +222,8 @@ removes `fit/async`.
   on); the library's own promises are checked at the *audit* level, a build option (D27).
 - Two threads meet only through a junction or a mailbox, one thread per side (D19, D44).
 - `float` is the default profile and accumulates in `float`; `double` is the golden model;
-  fixed point is a tag over raw integers (D24, D36, D29).
+  fixed point is a tag over raw integers. A stage is `<name><S, ...>`, the sample type first
+  and always written; no name stands for a format (D24, D36, D29).
 - Not header-only: templates whose compile-time numbers matter are headers, the rest is one
   static library (D4). FFT back ends are chosen per sample type at build time (D28).
 - Include guards, not `#pragma once`: `CATENAE_<PATH>_<FILE>_H` (D40). Tap naming and
@@ -199,6 +260,7 @@ cmake --build build                                       # -DCATENAE_CHECKS=aud
                                                           # -DCATENAE_FLUSH_TO_ZERO=off
 ctest --test-dir build --output-on-failure                # -L compile_fail, -L '^link$' for those
                                                           # -DCATENAE_BUILD_FIT=ON, -L fit: CF's skeletons
+                                                          # -DCATENAE_BUILD_TRIAL=ON, -L trial: CG's
 
 python3 waf configure --std=17 --gtest=/path/to/googletest   # waf from waf.io; GoogleTest at
 python3 waf build --alltests                                 # f8d7d77 (v1.14.0); --checks=audit
@@ -209,6 +271,9 @@ python3 scripts/check_naming.py -p build-tidy                # D30 (needs a Clan
 python3 scripts/check_shifts.py -p build-tidy                # raw signed shifts
 python3 scripts/check_guards.py                              # D40
 python3 scripts/check_slots.py                               # CAT-MAILBOX-003, DEV-013
+python3 scripts/check_umbrella.py                            # catenae/catenae.h names every public header
+python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
+python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the @req trace
 python3 scripts/check_budgets.py                             # the length budgets

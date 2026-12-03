@@ -13,7 +13,7 @@
 // whose `value` is what the stage publishes as its `rate_ratio`; the charter is checked here.
 //
 // CF finding F17, made: SampleRateTap's `up2` is a ratio, and PLAN.md 9.4 and C3 spell
-// `up2<Ch>` as a stage. The skeleton names no ratio `up2`: it writes `catenae::ratio_t<2, 1>`,
+// `up2<S, Ch>` as a stage. The skeleton names no ratio `up2`: it writes `catenae::ratio_t<2, 1>`,
 // and the stage keeps the name for C3.
 #ifndef CATENAE_FIT_RATIONAL_RATIO_H
 #define CATENAE_FIT_RATIONAL_RATIO_H

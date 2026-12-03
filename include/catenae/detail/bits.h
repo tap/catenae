@@ -11,21 +11,21 @@
 #include <cstring>
 #include <type_traits>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// Whether a and b have the same object representation (a memcpy bit cast, DEV-006).
-            template <typename T>
-            inline bool same_bits(const T& a, const T& b) noexcept {
-                static_assert(std::is_trivially_copyable<T>::value, "catenae: same_bits compares plain values");
-                return std::memcmp(&a, &b, sizeof(T)) == 0;
-            }
+namespace detail {
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// Whether a and b have the same object representation (a memcpy bit cast, DEV-006).
+    template <typename T>
+    inline bool same_bits(const T& a, const T& b) noexcept {
+        static_assert(std::is_trivially_copyable<T>::value, "catenae: same_bits compares plain values");
+        return std::memcmp(&a, &b, sizeof(T)) == 0;
+    }
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_BITS_H

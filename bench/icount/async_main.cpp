@@ -5,7 +5,7 @@
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
-//   catenae_icount_async_f32          CATENAE_ASYNC_KIND=0: async<2, 1024, 200, 64>, 64 stereo
+//   catenae_icount_async_f32          CATENAE_ASYNC_KIND=0: async<float, 2, 1024, 200, 64>, 64 stereo
 //                                     frames pushed and 64 pulled a callback, 1000 callbacks
 //   catenae_icount_async_q15          1: the same in Q15
 //   catenae_icount_async_q31          2: the same in Q31
@@ -38,11 +38,11 @@ namespace {
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
 #if CATENAE_ASYNC_KIND == 1
-    using link_t = catenae::async_q15<2, 1024, 200, 64>;
+    using link_t = catenae::async<catenae::q15, 2, 1024, 200, 64>;
 #elif CATENAE_ASYNC_KIND == 2
-    using link_t = catenae::async_q31<2, 1024, 200, 64>;
+    using link_t = catenae::async<catenae::q31, 2, 1024, 200, 64>;
 #elif CATENAE_ASYNC_KIND == 0 || CATENAE_ASYNC_KIND == 3
-    using link_t = catenae::async<2, 1024, 200, 64>;
+    using link_t = catenae::async<float, 2, 1024, 200, 64>;
 #else
 #error "CATENAE_ASYNC_KIND: 0 float, 1 Q15, 2 Q31, 3 the float pull's worst call"
 #endif

@@ -119,7 +119,7 @@ finding now pins its answer.
 | F14 | SampleRateTap's 64 spare history frames per line become per-instance `.bss` (1,112 B for the 3/1 stereo state) (rational) | Recorded; a template argument of the stage at C7 |
 | F15 | Designs are keyed by band, taps per branch and attenuation (SampleRateTap's 140 keys are 46 tables), not by profile and divisor; the rows a kernel runs belong to the stage (rational) | Left for C7; PLAN.md 3.3 is unchanged |
 | F16 | Composition is safe but loose for 4 of 36 pairs; a chain's flush length differs from SampleRateTap's, so C7 compares flushes as a prefix; `tail_frames` need not be the least (rational, bridge) | Recorded for C7 |
-| F17 | SampleRateTap's `up2` is a ratio; PLAN.md 9.4 and C3 spell `up2<Ch>` as a stage (rational) | The stage keeps the name; the skeleton names no ratio `up2` and writes `catenae::ratio_t<2, 1>` |
+| F17 | SampleRateTap's `up2` is a ratio; PLAN.md 9.4 and C3 spell `up2<S, Ch>` as a stage (rational) | The stage keeps the name; the skeleton names no ratio `up2` and writes `catenae::ratio_t<2, 1>` |
 | F18 | The C ABI needs an exported `make()` for a table design and a status-returning table check (bridge) | The design and maker lists above; a checked `from_table` returning an `expected` at C6 |
 | F19 | On the M33 the 64-bit count arithmetic links `__aeabi_uldivmod` into bridge's audio path; the gate lists software double only (bridge) | Recorded; C7 measures |
 

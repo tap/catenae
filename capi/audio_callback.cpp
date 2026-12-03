@@ -17,11 +17,11 @@ namespace catenae_c_types {
     /// examples/audio_callback.cpp's strip: the order-4 Butterworth at 0.1 from its table in ROM,
     /// then a gain, stereo.
     inline constexpr auto lowpass_strip =
-        catenae::chain(catenae::butterworth<2, 4>{example::lowpass_at_0_1}) | catenae::gain<2>{1.0f, 96};
+        catenae::chain(catenae::butterworth<float, 2, 4>{example::lowpass_at_0_1}) | catenae::gain<float, 2>{1.0f, 96};
 
     /// The strip; make(cutoff) is the example's retune(), a design made at run time.
     struct lowpass {
-        using type = std::remove_cv_t<decltype(lowpass_strip)>;
+        using type = std::remove_const_t<decltype(lowpass_strip)>; // a copy it retunes
         static type shipped() noexcept { return lowpass_strip; }
 
         static catenae::expected<type, catenae::status> make(double cutoff) noexcept {

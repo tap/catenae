@@ -5,7 +5,7 @@
 #include "catenae/sanitize.h"
 
 #ifdef CATENAE_CF_CONTROL
-static_assert(catenae::stage_traits<catenae::basic_sanitize<double, 2>>::opted_in, "double");
+static_assert(catenae::stage_traits<catenae::sanitize<double, 2>>::opted_in, "double");
 #else
-static_assert(catenae::stage_traits<catenae::basic_sanitize<catenae::q31, 2>>::opted_in, "q31");
+static_assert(catenae::stage_traits<catenae::sanitize<catenae::q31, 2>>::opted_in, "q31");
 #endif

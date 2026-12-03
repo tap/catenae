@@ -35,7 +35,7 @@ namespace {
     CATENAE_CONSTINIT catenae::memory_of<denoise_t> s_denoise{};
 
     void ms_callback(const std::array<float, 48>& in, std::array<float, 48>& out) noexcept {
-        static_cast<void>(denoise.process(s_denoise, in, out));
+        denoise.process(s_denoise, in, out);
     }
     // ANCHOR_END: steady
 

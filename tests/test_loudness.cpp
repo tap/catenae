@@ -260,7 +260,7 @@ namespace {
 
     template <typename R>
     double lufs_of(R power) {
-        return static_cast<double>(catenae::basic_loudness_meter<R, 1, 1, 1>::lufs(power));
+        return static_cast<double>(catenae::loudness_meter<R, 1, 1, 1>::lufs(power));
     }
 
     // Verifies CAT-LOUDNESS-001.
@@ -269,17 +269,17 @@ namespace {
         constexpr std::size_t ch   = 3;
         constexpr std::size_t hop  = 40;
         constexpr std::size_t step = 2; // hops
-        using meter_t              = catenae::basic_loudness_meter<sample, ch, hop, step>;
+        using meter_t              = catenae::loudness_meter<sample, ch, hop, step>;
         const auto design          = catenae::k_weighting_design<sample>::make(48000.0);
         ASSERT_TRUE(design.has_value());
         const typename meter_t::weights_type weights = {sample(1), sample(0.5), sample(1.41)};
         const meter_t                        meter   = meter_t::from_table(*design, weights);
         // The reference: the biquad stage over the input, then the card's sums written out.
-        const auto                                           in = analyzer_test::noise<sample>(ch * hop * 75, 29);
-        std::vector<sample>                                  y(in.size());
-        catenae::basic_biquad<sample, ch, 2>                 filter{*design};
-        typename catenae::basic_biquad<sample, ch, 2>::state fs{};
-        catenae::no_workspace                                ws{};
+        const auto                                     in = analyzer_test::noise<sample>(ch * hop * 75, 29);
+        std::vector<sample>                            y(in.size());
+        catenae::biquad<sample, ch, 2>                 filter{*design};
+        typename catenae::biquad<sample, ch, 2>::state fs{};
+        catenae::no_workspace                          ws{};
         filter.run(fs, ws, catenae::span<const sample>(in), catenae::span<sample>(y));
         std::vector<sample> per_hop;
         for (std::size_t h = 0; h * hop < in.size() / ch; ++h) {
@@ -335,7 +335,7 @@ namespace {
     // Verifies CAT-LOUDNESS-002: Tech 3341's Table 1, tests 1 to 6.
     TYPED_TEST(loudness, Tech3341SteadyAndGatedTones) {
         using sample = TypeParam;
-        using stereo = catenae::basic_loudness_meter<sample, 2, 960, 5>;
+        using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
         const auto m = stereo::make(48000.0);
         ASSERT_TRUE(m.has_value());
         // 1 and 2: M, S and I of a steady tone; the integrated reads its bin's centre.
@@ -360,7 +360,7 @@ namespace {
         EXPECT_NEAR(read(*m, 48000.0, {all_at<2>(20, -26), all_at<2>(20.1, -20), all_at<2>(20, -26)}).integrated, -23.0,
                     0.1);
         // 6: five channels, the surrounds weighed 1.41 (BS.1770-4 Table 3).
-        using five        = catenae::basic_loudness_meter<sample, 5, 960, 5>;
+        using five        = catenae::loudness_meter<sample, 5, 960, 5>;
         const auto five_m = five::make(48000.0, {sample(1), sample(1), sample(1), sample(1.41), sample(1.41)});
         ASSERT_TRUE(five_m.has_value());
         EXPECT_NEAR(read(*five_m, 48000.0, {piece<5>{20.0, {-28, -28, -24, -30, -30}}}).integrated, -23.0, 0.1);
@@ -369,7 +369,7 @@ namespace {
     // Verifies CAT-LOUDNESS-002: tests 9 and 12, the windows' readings constant once full.
     TYPED_TEST(loudness, Tech3341WindowsHoldTheirMean) {
         using sample = TypeParam;
-        using stereo = catenae::basic_loudness_meter<sample, 2, 960, 5>;
+        using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
         const auto m = stereo::make(48000.0);
         ASSERT_TRUE(m.has_value());
         std::vector<piece<2>> nine;
@@ -399,7 +399,7 @@ namespace {
     // Verifies CAT-LOUDNESS-002: tests 10, 11, 13 and 14, the windows' largest readings.
     TYPED_TEST(loudness, Tech3341LargestReadingsAtTwentyMilliseconds) {
         using sample = TypeParam;
-        using stereo = catenae::basic_loudness_meter<sample, 2, 960, 5>;
+        using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
         const auto m = stereo::make(48000.0);
         ASSERT_TRUE(m.has_value());
         for (int i = 0; i < 20; ++i) {
@@ -450,8 +450,8 @@ namespace {
     // Verifies CAT-LOUDNESS-002: tests 1 and 2 at 44.1 and 96 kHz.
     TYPED_TEST(loudness, Tech3341AtOtherRates) {
         using sample = TypeParam;
-        using at441  = catenae::basic_loudness_meter<sample, 2, 882, 5>;
-        using at96   = catenae::basic_loudness_meter<sample, 2, 1920, 5>;
+        using at441  = catenae::loudness_meter<sample, 2, 882, 5>;
+        using at96   = catenae::loudness_meter<sample, 2, 1920, 5>;
         const auto a = at441::make(44100.0);
         const auto b = at96::make(96000.0);
         ASSERT_TRUE(a.has_value());
@@ -470,7 +470,7 @@ namespace {
     // Verifies CAT-LOUDNESS-003.
     TYPED_TEST(loudness, IntegratedIsTheHistogramsGatedMean) {
         using sample = TypeParam;
-        using mono   = catenae::basic_loudness_meter<sample, 1, 960, 5>;
+        using mono   = catenae::loudness_meter<sample, 1, 960, 5>;
         const auto m = mono::make(48000.0);
         ASSERT_TRUE(m.has_value());
         // 0 until the first block: the fourth step's end.
@@ -538,7 +538,7 @@ namespace {
     // Verifies CAT-LOUDNESS-004.
     TYPED_TEST(loudness, MakeChecksTheStepAndWeights) {
         using sample = TypeParam;
-        using stereo = catenae::basic_loudness_meter<sample, 2, 960, 5>;
+        using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
         EXPECT_TRUE(stereo::make(48000.0).has_value());
         EXPECT_TRUE(stereo::make(47995.0).has_value()); // 4799.5 rounds to 4800 frames
         EXPECT_EQ(stereo::make(44100.0).error(), catenae::status::out_of_range);
@@ -618,8 +618,8 @@ namespace {
         if constexpr (std::is_same<format, catenae::q15>::value) {
             EXPECT_EQ(catenae::k_weighting_design<catenae::q15>::make(48000.0).error(), catenae::status::out_of_range);
             EXPECT_TRUE(catenae::k_weighting_design<catenae::q15>::make(32000.0).has_value());
-            EXPECT_TRUE((catenae::basic_loudness_meter<format, 2, 960, 5>::make(48000.0).has_value()));
-            static_assert(std::is_same<typename catenae::basic_loudness_meter<format, 2, 960, 5>::design_type,
+            EXPECT_TRUE((catenae::loudness_meter<format, 2, 960, 5>::make(48000.0).has_value()));
+            static_assert(std::is_same<typename catenae::loudness_meter<format, 2, 960, 5>::design_type,
                                        catenae::biquad_design<catenae::q31, 2>>::value,
                           "the q15 meter's K-weighting is q31's");
         }
@@ -627,7 +627,7 @@ namespace {
 
     // Verifies CAT-LOUDNESS-005: Tech 3341's Table 1, tests 1 to 6, in fixed point.
     TYPED_TEST(loudness_fixed, Tech3341SteadyAndGatedTones) {
-        using stereo = catenae::basic_loudness_meter<TypeParam, 2, 960, 5>;
+        using stereo = catenae::loudness_meter<TypeParam, 2, 960, 5>;
         const auto m = stereo::make(48000.0);
         ASSERT_TRUE(m.has_value());
         for (const double level : {-23.0, -33.0}) {
@@ -649,7 +649,7 @@ namespace {
             -23.0, 0.1);
         EXPECT_NEAR(read(*m, 48000.0, {all_at<2>(20, -26), all_at<2>(20.1, -20), all_at<2>(20, -26)}).integrated, -23.0,
                     0.1);
-        using five        = catenae::basic_loudness_meter<TypeParam, 5, 960, 5>;
+        using five        = catenae::loudness_meter<TypeParam, 5, 960, 5>;
         const auto five_m = five::make(48000.0, {1.0f, 1.0f, 1.0f, 1.41f, 1.41f});
         ASSERT_TRUE(five_m.has_value());
         EXPECT_NEAR(read(*five_m, 48000.0, {piece<5>{20.0, {-28, -28, -24, -30, -30}}}).integrated, -23.0, 0.1);
@@ -662,8 +662,8 @@ namespace {
         // squares of a Q2.29 value rounded and summed in 64 bits.
         using format    = TypeParam;
         using raw       = catenae::storage_t<format>;
-        using fixed_m   = catenae::basic_loudness_meter<format, 1, 960, 5>;
-        using float_m   = catenae::basic_loudness_meter<float, 1, 960, 5>;
+        using fixed_m   = catenae::loudness_meter<format, 1, 960, 5>;
+        using float_m   = catenae::loudness_meter<float, 1, 960, 5>;
         const auto   fm = fixed_m::make(48000.0);
         const auto   gm = float_m::make(48000.0);
         const double fs = std::ldexp(1.0, catenae::format_traits<format>::fraction_bits);

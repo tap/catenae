@@ -22,10 +22,10 @@
 #include <cstring>
 #include <type_traits>
 
+#include "as_sample.h"
 #include "call_marker.h"
 #include "catenae/compiler.h"
 #include "catenae/cross_correlation.h"
-#include "catenae/detail/convert.h"
 #include "catenae/peak_meter.h"
 #include "catenae/rms_meter.h"
 #include "catenae/tap.h"
@@ -54,19 +54,19 @@ namespace {
     using format = catenae::q31;
 #endif
     using value_type      = catenae::storage_t<format>;
-    constexpr auto k_path = catenae::tap<2, catenae::basic_peak_meter<format, 2, 480, 4800>>{}
-                            | catenae::tap<2, catenae::basic_rms_meter<format, 2, 480, 4800>>{}
-                            | catenae::tap<2, catenae::basic_cross_correlation<format, 2, 0, 1, 16, 480, 4800>>{};
+    constexpr auto k_path = catenae::tap<2, catenae::peak_meter<format, 2, 480, 4800>>{}
+                            | catenae::tap<2, catenae::rms_meter<format, 2, 480, 4800>>{}
+                            | catenae::tap<2, catenae::cross_correlation<format, 2, 0, 1, 16, 480, 4800>>{};
     constexpr std::size_t k_stages = 3;
 #elif CATENAE_METERS_KIND == 3
     using value_type               = std::int32_t;
-    using ppm_q31_t                = catenae::ppm_meter_q31<2, 480>;
+    using ppm_q31_t                = catenae::ppm_meter<catenae::q31, 2, 480>;
     constexpr auto        k_path   = catenae::chain(catenae::tap<2, ppm_q31_t>{ppm_q31_t{example::ebu_ppm_48k_q31}});
     constexpr std::size_t k_stages = 1;
 #else
 #error "CATENAE_METERS_KIND: 0 the float bus, 1 Q15 or 2 Q31, 3 the EBU PPM in Q31"
 #endif
-    using path_t = std::remove_cv_t<decltype(k_path)>;
+    using path_t = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 
@@ -117,11 +117,11 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             block[2 * f + 1] = 0.5f * left; // the right, correlated with it
 #else
             const std::int32_t left = static_cast<std::int32_t>(seed) / (CATENAE_METERS_KIND == 1 ? 131072 : 2);
-            block[2 * f]            = catenae::detail::narrow<value_type>(left);
-            block[2 * f + 1]        = catenae::detail::narrow<value_type>(left / 2);
+            block[2 * f]            = catenae_bench::as_sample<value_type>(left);
+            block[2 * f + 1]        = catenae_bench::as_sample<value_type>(left / 2);
 #endif
         }
-        static_cast<void>(k_path.process(s_memory, block, block));
+        k_path.process(s_memory, block, block);
         hash = fold_new<0>(hash, seen);
     }
     return hash;

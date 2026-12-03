@@ -1,0 +1,141 @@
+/// @file namespace.h
+/// @brief How catenae's headers open its namespace, and the inline namespaces that carry this
+/// build's configuration (PLAN.md section 3.4).
+///
+/// @req{CAT-ABI-001} A file built at one level that calls the compiled core does not link
+/// against a core built at the other; one whose checks are all evaluated while it compiles
+/// links against either, or against nothing.
+/// @req{CAT-ABI-002} The transforms, and each class that holds one, are declared in a second
+/// inline namespace named for the FFT back end of float, double, q15 and q31
+/// (`fft_own_own_own_own`), so a file that calls the compiled core's transforms does not link
+/// against a core built with another FFT choice.
+// Copyright 2026 Timothy Place and the catenae contributors
+//
+// Every declaration of catenae lives in an inline namespace named for the check level,
+// `catenae::boundary` or `catenae::audit` (D27), opened and closed by CATENAE_BEGIN_NAMESPACE
+// and CATENAE_END_NAMESPACE. A name that differs by level has a different mangled name in each,
+// so a file that calls the compiled core or holds a run-time check does not link against the
+// other level, and nothing is shared across them. A file whose checks are all compile-time
+// references nothing and links anywhere.
+//
+// What differs by FFT back end (D28) is the transforms and the classes that hold one: catenae/fft.h,
+// catenae/window.h, catenae/stft.h, catenae/fft_fir.h and catenae/fft_fir_design.h. Inside catenae's
+// namespace those declare between CATENAE_BEGIN_FFT_NAMESPACE and CATENAE_END_FFT_NAMESPACE, a
+// second inline namespace named for the four back ends, `own`, `cmsis`, `vdsp` or `none` each;
+// what such a header keeps in `detail` opens it inside `detail`. Nothing else carries those words.
+//
+// The macros are the library's own. A consumer reads every name as `catenae::name`, specialises a
+// trait in plain `namespace catenae { ... }`, and forward-declares a catenae name only through
+// catenae/fwd.h.
+#ifndef CATENAE_NAMESPACE_H
+#define CATENAE_NAMESPACE_H
+
+#include "catenae/config.h"
+
+#if !defined(CATENAE_CHECKS) || !defined(CATENAE_CHECKS_BOUNDARY) || !defined(CATENAE_CHECKS_AUDIT)
+#error "catenae: catenae/config.h does not name a check level; it is written by the build"
+#endif
+#if !defined(CATENAE_FFT_F32) || !defined(CATENAE_FFT_F64) || !defined(CATENAE_FFT_Q15) || !defined(CATENAE_FFT_Q31)
+#error "catenae: catenae/config.h does not name the FFT back ends; it is written by the build"
+#endif
+
+#if CATENAE_CHECKS == CATENAE_CHECKS_BOUNDARY
+/// The check level as a word of the namespace: `boundary` or `audit`.
+#define CATENAE_DETAIL_NAMESPACE_LEVEL boundary
+#elif CATENAE_CHECKS == CATENAE_CHECKS_AUDIT
+/// The check level as a word of the namespace: `boundary` or `audit`.
+#define CATENAE_DETAIL_NAMESPACE_LEVEL audit
+#else
+#error "catenae: CATENAE_CHECKS is CATENAE_CHECKS_BOUNDARY or CATENAE_CHECKS_AUDIT"
+#endif
+
+// Each type's back end as a word of the namespace.
+#if CATENAE_FFT_F32 == CATENAE_FFT_OWN
+/// The FFT back end of `float` as a word of the namespace: `own`, `cmsis`, `vdsp` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_F32 own
+#elif CATENAE_FFT_F32 == CATENAE_FFT_CMSIS
+/// The FFT back end of `float` as a word of the namespace: `own`, `cmsis`, `vdsp` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_F32 cmsis
+#elif CATENAE_FFT_F32 == CATENAE_FFT_VDSP
+/// The FFT back end of `float` as a word of the namespace: `own`, `cmsis`, `vdsp` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_F32 vdsp
+#elif CATENAE_FFT_F32 == CATENAE_FFT_NONE
+/// The FFT back end of `float` as a word of the namespace: `own`, `cmsis`, `vdsp` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_F32 none
+#else
+#error "catenae: CATENAE_FFT_F32 is own, cmsis, vdsp or none"
+#endif
+
+#if CATENAE_FFT_F64 == CATENAE_FFT_OWN
+/// The FFT back end of `double` as a word of the namespace: `own`, `vdsp` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_F64 own
+#elif CATENAE_FFT_F64 == CATENAE_FFT_VDSP
+/// The FFT back end of `double` as a word of the namespace: `own`, `vdsp` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_F64 vdsp
+#elif CATENAE_FFT_F64 == CATENAE_FFT_NONE
+/// The FFT back end of `double` as a word of the namespace: `own`, `vdsp` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_F64 none
+#else
+#error "catenae: CATENAE_FFT_F64 is own, vdsp or none"
+#endif
+
+#if CATENAE_FFT_Q15 == CATENAE_FFT_OWN
+/// The FFT back end of q15 as a word of the namespace: `own`, `cmsis` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_Q15 own
+#elif CATENAE_FFT_Q15 == CATENAE_FFT_CMSIS
+/// The FFT back end of q15 as a word of the namespace: `own`, `cmsis` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_Q15 cmsis
+#elif CATENAE_FFT_Q15 == CATENAE_FFT_NONE
+/// The FFT back end of q15 as a word of the namespace: `own`, `cmsis` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_Q15 none
+#else
+#error "catenae: CATENAE_FFT_Q15 is own, cmsis or none"
+#endif
+
+#if CATENAE_FFT_Q31 == CATENAE_FFT_OWN
+/// The FFT back end of q31 as a word of the namespace: `own`, `cmsis` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_Q31 own
+#elif CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
+/// The FFT back end of q31 as a word of the namespace: `own`, `cmsis` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_Q31 cmsis
+#elif CATENAE_FFT_Q31 == CATENAE_FFT_NONE
+/// The FFT back end of q31 as a word of the namespace: `own`, `cmsis` or `none`.
+#define CATENAE_DETAIL_NAMESPACE_Q31 none
+#else
+#error "catenae: CATENAE_FFT_Q31 is own, cmsis or none"
+#endif
+
+/// Pastes four words with underscores after a first: `l_a_b_c_d`.
+#define CATENAE_DETAIL_NAMESPACE_JOIN2(l, a, b, c, d) l##_##a##_##b##_##c##_##d
+/// Expands its arguments, then pastes them with CATENAE_DETAIL_NAMESPACE_JOIN2.
+#define CATENAE_DETAIL_NAMESPACE_JOIN(l, a, b, c, d) CATENAE_DETAIL_NAMESPACE_JOIN2(l, a, b, c, d)
+/// The inline namespace of the transforms: `fft`, then the four back ends.
+#define CATENAE_DETAIL_NAMESPACE_FFT                                                                                   \
+    CATENAE_DETAIL_NAMESPACE_JOIN(fft, CATENAE_DETAIL_NAMESPACE_F32, CATENAE_DETAIL_NAMESPACE_F64,                     \
+                                  CATENAE_DETAIL_NAMESPACE_Q15, CATENAE_DETAIL_NAMESPACE_Q31)
+
+/// This build's configuration as one word, the check level and the four FFT back ends
+/// (`boundary_own_own_own_own`): what `catenae_c_build()` reports.
+#define CATENAE_CONFIGURATION                                                                                          \
+    CATENAE_DETAIL_NAMESPACE_JOIN(CATENAE_DETAIL_NAMESPACE_LEVEL, CATENAE_DETAIL_NAMESPACE_F32,                        \
+                                  CATENAE_DETAIL_NAMESPACE_F64, CATENAE_DETAIL_NAMESPACE_Q15,                          \
+                                  CATENAE_DETAIL_NAMESPACE_Q31)
+
+/// @namespace catenae
+/// @brief Everything catenae declares.
+
+/// Opens catenae's namespace: `catenae`, and inside it the inline namespace of the check level.
+#define CATENAE_BEGIN_NAMESPACE                                                                                        \
+    namespace catenae {                                                                                                \
+        inline namespace CATENAE_DETAIL_NAMESPACE_LEVEL {
+/// Closes what CATENAE_BEGIN_NAMESPACE opened.
+#define CATENAE_END_NAMESPACE                                                                                          \
+    }                                                                                                                  \
+    }
+
+/// Inside catenae's namespace, or its `detail`, opens the inline namespace of the FFT back ends.
+#define CATENAE_BEGIN_FFT_NAMESPACE inline namespace CATENAE_DETAIL_NAMESPACE_FFT {
+/// Closes what CATENAE_BEGIN_FFT_NAMESPACE opened.
+#define CATENAE_END_FFT_NAMESPACE }
+
+#endif // CATENAE_NAMESPACE_H

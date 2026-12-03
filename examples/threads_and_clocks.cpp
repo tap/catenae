@@ -1,5 +1,5 @@
 /// @file threads_and_clocks.cpp
-/// @brief A level posted from a control thread through a mailbox, and stereo frames handed from a
+/// @brief A fader posted from a control thread through a mailbox, and stereo frames handed from a
 /// producer thread to a consumer thread through a handoff (guide: Threads and clocks). Hosted
 /// builds with threads.
 // Copyright 2026 Timothy Place and the catenae contributors
@@ -21,26 +21,32 @@
 namespace {
 
     // ANCHOR: mailbox
-    // The strip, and a mailbox for its level. Both static, both built by constant initialisation.
-    CATENAE_CONSTINIT auto s_strip = catenae::chain(catenae::gain<2>{1.0f, 96});
+    // What the gain is configured with: a level and the frames a change of level is spread over.
+    using fader             = catenae::gain_design<float>;
+    constexpr fader k_fader = fader{}.with_level(1.0f).with_ramp_frames(96);
+
+    // The strip, and a mailbox for its fader. Both static, both built by constant initialisation.
+    using gain_t                   = catenae::gain<float, 2>;
+    CATENAE_CONSTINIT auto s_strip = catenae::chain(gain_t{k_fader});
     CATENAE_CONSTINIT catenae::memory_of<decltype(s_strip)> s_strip_memory{};
-    CATENAE_CONSTINIT catenae::mailbox<float> s_new_level;
+    CATENAE_CONSTINIT catenae::mailbox<fader> s_new_fader;
 
     // Control thread: post the value. It never touches the chain.
     void change_the_level(float level) noexcept {
-        s_new_level.post(level);
+        s_new_fader.post(k_fader.with_level(level));
     }
 
     // Audio thread, at the top of its callback: collect, apply, process.
     void audio_callback(const std::array<float, 64 * 2>& in, std::array<float, 64 * 2>& out) noexcept {
-        static_cast<void>(s_new_level.take([](const float& level) noexcept { s_strip.stage<0>().set_level(level); }));
-        static_cast<void>(s_strip.process(s_strip_memory, in, out));
+        static_cast<void>(
+            s_new_fader.take([](const fader& posted) noexcept { s_strip.stage<gain_t>().set_design(posted); }));
+        s_strip.process(s_strip_memory, in, out);
     }
     // ANCHOR_END: mailbox
 
     // ANCHOR: junction
     // The producer's thread: a chain whose output goes into the junction, 64 frames a call.
-    constexpr auto input = catenae::gain<2>{0.5f, 0} | catenae::delay<2, 16>{};
+    constexpr auto input = catenae::gain<float, 2>{0.5f, 0} | catenae::delay<float, 2, 16>{};
 
     // The junction: a configuration with no data, and a state at rest as it stands. It is fed 64
     // frames at a time and serves requests of up to 256, so its target is 320 (256 + 64 - 1,
@@ -51,7 +57,7 @@ namespace {
     CATENAE_CONSTINIT catenae::feeding_workspace<decltype(input)> s_into_ring_work{};
 
     // The consumer's thread, the same clock: requests of up to 256 frames, each at most one pull.
-    constexpr auto    output = catenae::chain(catenae::gain<2>{2.0f, 0});
+    constexpr auto    output = catenae::chain(catenae::gain<float, 2>{2.0f, 0});
     CATENAE_CONSTINIT catenae::fed_by_state<decltype(output)> s_from_ring{};
     CATENAE_CONSTINIT catenae::fed_by_workspace<decltype(output), 256> s_from_ring_work{};
     // ANCHOR_END: junction
@@ -78,7 +84,7 @@ int main() {
     }
     control.join();
     audio_callback(in, out); // collects the last post, if it came after the last look
-    ok = ok && s_strip.stage<0>().level() > 0.999f;
+    ok = ok && s_strip.stage<gain_t>().level() > 0.999f;
 
     // The junction: one thread feeds numbered frames in, another reads them out.
     input.reset(s_into_ring);
@@ -121,7 +127,7 @@ int main() {
     producer.join();
     ok = ok && real > 0 && wrong == 0;
     std::printf("level %.3f; %zu frames through the junction, %zu out of order or torn; %zu input frames starved\n",
-                static_cast<double>(s_strip.stage<0>().level()), real, wrong, s_from_ring.starved);
+                static_cast<double>(s_strip.stage<gain_t>().level()), real, wrong, s_from_ring.starved);
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

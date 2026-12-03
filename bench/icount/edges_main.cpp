@@ -34,10 +34,11 @@ namespace {
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
     constexpr auto k_edges = catenae::chain(catenae::unpack<wire::s24le_packed, 2>{})
-                             | catenae::convert<catenae::q31, float, 2>{} | catenae::sanitize<2>{}
-                             | catenae::mix<2, 2>{{0.75f, 0.25f, 0.25f, 0.75f}, 32} | catenae::dither<2, 24>{}
-                             | catenae::convert<float, catenae::q31, 2>{} | catenae::pack<wire::s24le_packed, 2>{};
-    using edges_t = std::remove_cv_t<decltype(k_edges)>;
+                             | catenae::convert<catenae::q31, float, 2>{} | catenae::sanitize<float, 2>{}
+                             | catenae::mix<float, 2, 2>{{0.75f, 0.25f, 0.25f, 0.75f}, 32}
+                             | catenae::dither<float, 2, 24>{} | catenae::convert<float, catenae::q31, 2>{}
+                             | catenae::pack<wire::s24le_packed, 2>{};
+    using edges_t = decltype(k_edges);
 
     CATENAE_CONSTINIT catenae::memory_of<edges_t> s_memory{};
 
@@ -54,7 +55,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             seed = seed * 1664525u + 1013904223u;
             v    = static_cast<std::byte>(seed / 16777216u);
         }
-        static_cast<void>(k_edges.process(s_memory, in, out));
+        k_edges.process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             hash ^= std::to_integer<std::uint64_t>(out[at]);
             hash *= k_fnv_prime;

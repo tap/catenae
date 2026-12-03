@@ -86,10 +86,10 @@ namespace {
 
     // Verifies CAT-PLANAR-001.
     TEST(planar_section, EachChannelIsTheMonoChainAlone) {
-        const catenae::planar_section<3, catenae::gain<1>, catenae::delay<1, 5>> strip(catenae::gain<1>{0.5f, 32},
-                                                                                       catenae::delay<1, 5>{});
-        const catenae::planar_section<2, catenae::up2<1>>                        up{catenae::up2<1>{}};
-        const catenae::planar_section<2, example::block_region<16>>              blocks{example::block_region<16>{}};
+        const catenae::planar_section<3, catenae::gain<float, 1>, catenae::delay<float, 1, 5>> strip(
+            catenae::gain<float, 1>{0.5f, 32}, catenae::delay<float, 1, 5>{});
+        const catenae::planar_section<2, catenae::up2<float, 1>>    up{catenae::up2<float, 1>{}};
+        const catenae::planar_section<2, example::block_region<16>> blocks{example::block_region<16>{}};
         for (const std::size_t call : {std::size_t{1}, std::size_t{7}, std::size_t{64}, std::size_t{100}}) {
             EXPECT_TRUE(each_channel_alone(strip, 500, call));
             EXPECT_TRUE(each_channel_alone(up, 500, call));
@@ -113,17 +113,20 @@ namespace {
         // Each stage's arithmetic is per channel, so its Ch-channel form and Ch mono forms agree
         // bit for bit, as the layout benchmark's pairs do.
         const std::vector<float> in = noise(256 * 6 * 2, 11);
-        EXPECT_TRUE(same_bits(
-            run_in(catenae::planar_section<2, catenae::fir<1, 63>>{catenae::fir<1, 63>{example::fir_lowpass}}, in, 64),
-            run_in(catenae::fir<2, 63>{example::fir_lowpass}, in, 64)));
-        EXPECT_TRUE(same_bits(run_in(catenae::planar_section<2, catenae::up2<1>>{catenae::up2<1>{}}, in, 37),
-                              run_in(catenae::up2<2>{}, in, 37)));
-        EXPECT_TRUE(same_bits(run_in(catenae::planar_section<2, catenae::fft_fir<1, 255>>{catenae::fft_fir<1, 255>{
-                                         example::long_lowpass_fft}},
+        EXPECT_TRUE(same_bits(run_in(catenae::planar_section<2, catenae::fir<float, 1, 63>>{catenae::fir<float, 1, 63>{
+                                         example::fir_lowpass}},
                                      in, 64),
-                              run_in(catenae::fft_fir<2, 255>{example::long_lowpass_fft}, in, 64)));
+                              run_in(catenae::fir<float, 2, 63>{example::fir_lowpass}, in, 64)));
+        EXPECT_TRUE(
+            same_bits(run_in(catenae::planar_section<2, catenae::up2<float, 1>>{catenae::up2<float, 1>{}}, in, 37),
+                      run_in(catenae::up2<float, 2>{}, in, 37)));
+        EXPECT_TRUE(same_bits(
+            run_in(catenae::planar_section<2, catenae::fft_fir<float, 1, 255>>{catenae::fft_fir<float, 1, 255>{
+                       example::long_lowpass_fft}},
+                   in, 64),
+            run_in(catenae::fft_fir<float, 2, 255>{example::long_lowpass_fft}, in, 64)));
         // In place, where the mono chain is, the same bits.
-        const catenae::planar_section<2, catenae::gain<1>> halve{catenae::gain<1>{0.5f, 0}};
+        const catenae::planar_section<2, catenae::gain<float, 1>> halve{catenae::gain<float, 1>{0.5f, 0}};
         static_assert(catenae::stage_traits<decltype(halve)>::is_in_place, "a gain is in place");
         std::vector<float> buffer = in;
         auto               st     = std::make_unique<decltype(halve)::state>();
@@ -135,8 +138,8 @@ namespace {
 
     // Verifies CAT-PLANAR-002.
     TEST(planar_section, ItsNumbersAreTheMonoChains) {
-        using up     = catenae::stage_traits<catenae::planar_section<2, catenae::up2<1>>>;
-        using up_one = catenae::stage_traits<catenae::chain<catenae::up2<1>>>;
+        using up     = catenae::stage_traits<catenae::planar_section<2, catenae::up2<float, 1>>>;
+        using up_one = catenae::stage_traits<catenae::chain<catenae::up2<float, 1>>>;
         static_assert(up::rate_ratio == up_one::rate_ratio && up::input_group == up_one::input_group
                           && up::max_shortfall == up_one::max_shortfall && up::max_lead == up_one::max_lead
                           && up::output_quantum == up_one::output_quantum,
@@ -145,28 +148,31 @@ namespace {
         static_assert(std::is_same<up::input_port, catenae::port<float, 2>>::value
                           && std::is_same<up::output_port, catenae::port<float, 2>>::value,
                       "two channels interleaved");
-        using blocks = catenae::stage_traits<catenae::planar_section<4, catenae::fft_fir<1, 255>>>;
+        using blocks = catenae::stage_traits<catenae::planar_section<4, catenae::fft_fir<float, 1, 255>>>;
         static_assert(blocks::input_group == 256 && blocks::output_quantum == 256 && !blocks::is_frame_synchronous,
                       "a block stage's");
         static_assert(blocks::exact_latency.up == 127 && !blocks::is_in_place, "and its latency");
-        static_assert(catenae::holds_view<catenae::planar_section<4, catenae::fft_fir<1, 255>>>::value,
+        static_assert(catenae::holds_view<catenae::planar_section<4, catenae::fft_fir<float, 1, 255>>>::value,
                       "a view when a stage holds one");
-        static_assert(!catenae::holds_view<catenae::planar_section<4, catenae::gain<1>>>::value, "none otherwise");
-        using wrapped = catenae::stage_traits<catenae::steady<catenae::planar_section<2, catenae::fft_fir<1, 255>>>>;
+        static_assert(!catenae::holds_view<catenae::planar_section<4, catenae::gain<float, 1>>>::value,
+                      "none otherwise");
+        using wrapped =
+            catenae::stage_traits<catenae::steady<catenae::planar_section<2, catenae::fft_fir<float, 1, 255>>>>;
         static_assert(wrapped::is_frame_synchronous && wrapped::exact_latency.up == 382, "in steady<>, as alone");
-        const catenae::planar_section<2, catenae::gain<1>, catenae::delay<1, 9>> strip(catenae::gain<1>{0.5f, 0},
-                                                                                       catenae::delay<1, 9>{});
+        const catenae::planar_section<2, catenae::gain<float, 1>, catenae::delay<float, 1, 9>> strip(
+            catenae::gain<float, 1>{0.5f, 0}, catenae::delay<float, 1, 9>{});
         EXPECT_EQ(strip.tail_frames(), strip.mono().tail_frames());
         EXPECT_EQ(strip.practical_tail_frames(), 9u);
         EXPECT_FLOAT_EQ(strip.latency().nominal, 9.0f);
         EXPECT_FLOAT_EQ(strip.flush_residue(), 0.0f);
         // planar<Ch>() makes one from a mono chain.
-        constexpr auto made = catenae::planar<3>(catenae::gain<1>{0.25f, 0} | catenae::delay<1, 2>{});
-        static_assert(std::is_same<std::remove_cv_t<decltype(made)>,
-                                   catenae::planar_section<3, catenae::gain<1>, catenae::delay<1, 2>>>::value,
-                      "the chain's stages");
+        constexpr auto made = catenae::planar<3>(catenae::gain<float, 1>{0.25f, 0} | catenae::delay<float, 1, 2>{});
+        static_assert(
+            std::is_same<std::remove_cv_t<decltype(made)>,
+                         catenae::planar_section<3, catenae::gain<float, 1>, catenae::delay<float, 1, 2>>>::value,
+            "the chain's stages");
         // In a chain, as any stage.
-        const auto in_a_chain = catenae::chain(made) | catenae::gain<3>{2.0f, 0};
+        const auto in_a_chain = catenae::chain(made) | catenae::gain<float, 3>{2.0f, 0};
         EXPECT_FLOAT_EQ(in_a_chain.latency().nominal, 2.0f);
     }
 

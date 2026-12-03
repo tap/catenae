@@ -28,7 +28,7 @@ namespace {
     TYPED_TEST_SUITE(iir_formats, formats, );
 
     template <typename S, std::size_t Ch, std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase>
-    using halfband = catenae::basic_iir_halfband<S, Ch, catenae::ratio_t<Up, Up == 2 ? 1 : 2>, Profile, Divisor, Phase>;
+    using halfband = catenae::iir_halfband<S, Ch, catenae::ratio_t<Up, Up == 2 ? 1 : 2>, Profile, Divisor, Phase>;
 
     /// x through the stage from rest in calls of `chunk` frames.
     template <typename Stage, typename V>
@@ -237,21 +237,20 @@ namespace {
         the_generic_tests_pass<halfband<TypeParam, 2, 1, catenae::economy, 1, iir_phase::nonlinear>>();
         the_generic_tests_pass<halfband<TypeParam, 1, 2, catenae::transparent, 4, iir_phase::near_linear>>();
         the_generic_tests_pass<halfband<TypeParam, 2, 1, catenae::transparent, 1, iir_phase::near_linear>>();
-        the_generic_tests_pass<catenae::basic_iir_down_by<TypeParam, 2, 8>>();
-        the_generic_tests_pass<catenae::basic_iir_up_by<TypeParam, 1, 4, catenae::economy, iir_phase::near_linear>>();
-        using up   = catenae::stage_traits<catenae::basic_iir_up2<TypeParam, 2>>;
-        using down = catenae::stage_traits<catenae::basic_iir_down2<TypeParam, 2>>;
+        the_generic_tests_pass<catenae::iir_down_by<TypeParam, 2, 8>>();
+        the_generic_tests_pass<catenae::iir_up_by<TypeParam, 1, 4, catenae::economy, iir_phase::near_linear>>();
+        using up   = catenae::stage_traits<catenae::iir_up2<TypeParam, 2>>;
+        using down = catenae::stage_traits<catenae::iir_down2<TypeParam, 2>>;
         static_assert(up::is_frame_synchronous && up::output_quantum == 2 && !up::has_exact_latency,
                       "up2: frame by frame, two a frame, no exact latency");
         static_assert(down::input_group == 2 && down::max_lead == (catenae::ratio{1, 2})
                           && down::max_shortfall == (catenae::ratio{0, 1}) && !down::has_exact_latency,
                       "down2: a lead of 1/2");
         static_assert(
-            catenae::basic_iir_up2<TypeParam, 2>::multiplies() == 4
-                && catenae::basic_iir_up2<TypeParam, 2, catenae::transparent>::multiplies() == 8
-                && catenae::basic_iir_up2<TypeParam, 2, catenae::economy, 1, iir_phase::near_linear>::multiplies() == 7
-                && catenae::basic_iir_up2<TypeParam, 2, catenae::transparent, 1, iir_phase::near_linear>::multiplies()
-                       == 19,
+            catenae::iir_up2<TypeParam, 2>::multiplies() == 4
+                && catenae::iir_up2<TypeParam, 2, catenae::transparent>::multiplies() == 8
+                && catenae::iir_up2<TypeParam, 2, catenae::economy, 1, iir_phase::near_linear>::multiplies() == 7
+                && catenae::iir_up2<TypeParam, 2, catenae::transparent, 1, iir_phase::near_linear>::multiplies() == 19,
             "SampleRateTap's sizes at divisor 1: 4 and 8; 7 and 19 near-linear");
     }
 
@@ -347,7 +346,7 @@ namespace {
 
     // Verifies CAT-IIR-HALFBAND-002.
     TYPED_TEST(iir_formats, AfterItsTailTheStateIsZero) {
-        using cycling      = catenae::basic_iir_up2<TypeParam, 1, catenae::transparent, 1, iir_phase::near_linear>;
+        using cycling      = catenae::iir_up2<TypeParam, 1, catenae::transparent, 1, iir_phase::near_linear>;
         constexpr bool has = cycling::flush_residue() > 0.0f;
         static_assert(has == !catenae::format_traits<TypeParam>::is_fixed_point,
                       "the floating near-linear stage at transparent, divisor 1, states a residue");

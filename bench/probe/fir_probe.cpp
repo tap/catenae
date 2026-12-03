@@ -27,8 +27,9 @@
 namespace catenae_probe {
 
     // The low-pass from its table, then a gain that ramps.
-    constexpr auto fir_path = catenae::chain(catenae::fir<2, 63>{example::fir_lowpass}) | catenae::gain<2>{1.0f, 96};
-    using fir_path_t        = std::remove_cv_t<decltype(fir_path)>;
+    constexpr auto fir_path =
+        catenae::chain(catenae::fir<float, 2, 63>{example::fir_lowpass}) | catenae::gain<float, 2>{1.0f, 96};
+    using fir_path_t = decltype(fir_path);
 
     /// A callback's block: 64 stereo frames.
     using block = std::array<float, 64 * 2>;
@@ -45,7 +46,7 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(fir_path.process(s_memory, in, out));
+        fir_path.process(s_memory, in, out);
     }
 
 } // namespace catenae_probe

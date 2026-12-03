@@ -150,11 +150,11 @@ namespace {
     // A gate open from the first frame passes every bin at gain 1: the region is the pair alone,
     // bit for bit.
     TEST(spectral_gate, OpenGateIsThePairAlone) {
-        constexpr auto open = catenae::stft<512, 128, 1>{catenae::window::hann}
+        constexpr auto open = catenae::stft<float, 512, 128, 1>{catenae::window::hann}
                               | example::spectral_gate<257, 1>{example::gate_design{0.0f, 0.0f, 1.0f, 1.0f}}
-                              | catenae::istft<512, 128, 1>{catenae::window::hann};
-        constexpr auto pair =
-            catenae::stft<512, 128, 1>{catenae::window::hann} | catenae::istft<512, 128, 1>{catenae::window::hann};
+                              | catenae::istft<float, 512, 128, 1>{catenae::window::hann};
+        constexpr auto pair = catenae::stft<float, 512, 128, 1>{catenae::window::hann}
+                              | catenae::istft<float, 512, 128, 1>{catenae::window::hann};
         std::vector<float> in(16 * 128);
         std::uint32_t      s = 0x2545F491u;
         for (float& x : in) {

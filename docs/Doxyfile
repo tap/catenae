@@ -38,7 +38,12 @@ WARN_NO_PARAMDOC       = NO
 WARN_AS_ERROR          = FAIL_ON_WARNINGS
 QUIET                  = YES
 ENABLE_PREPROCESSING   = YES
-MACRO_EXPANSION        = NO
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = "CATENAE_BEGIN_NAMESPACE=namespace catenae {" \
+                         "CATENAE_END_NAMESPACE=}" \
+                         "CATENAE_BEGIN_FFT_NAMESPACE=" \
+                         "CATENAE_END_FFT_NAMESPACE="
 GENERATE_HTML          = YES
 GENERATE_LATEX         = NO
 HTML_OUTPUT            = html

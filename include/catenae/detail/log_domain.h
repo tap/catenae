@@ -38,105 +38,103 @@
 #include <cstdint>
 #include <limits>
 
-#include "catenae/detail/abi.h"
 #include "catenae/detail/convert.h"
 #include "catenae/detail/log_domain_tables.h"
 #include "catenae/detail/shift.h"
+#include "catenae/namespace.h"
 
-namespace catenae {
-    inline namespace CATENAE_ABI {
-        namespace detail {
+CATENAE_BEGIN_NAMESPACE
 
-            /// Q8.24: the log domain's fraction bits.
-            inline constexpr int k_log_frac_bits = 24;
-            /// One bit in Q8.24.
-            inline constexpr std::int32_t k_log_one = shift_left(std::int32_t{1}, k_log_frac_bits);
-            /// Q4.27: a gain's fraction bits.
-            inline constexpr int k_gain_frac_bits = 27;
-            /// Unity in Q4.27.
-            inline constexpr std::int32_t k_gain_one = shift_left(std::int32_t{1}, k_gain_frac_bits);
+namespace detail {
 
-            /// The leading zeros of v, which is not 0: a binary search, five steps.
-            constexpr int leading_zeros(std::uint32_t v) noexcept {
-                int n = 0;
-                if (v <= 0x0000FFFFu) {
-                    n += 16;
-                    v <<= 16u;
-                }
-                if (v <= 0x00FFFFFFu) {
-                    n += 8;
-                    v <<= 8u;
-                }
-                if (v <= 0x0FFFFFFFu) {
-                    n += 4;
-                    v <<= 4u;
-                }
-                if (v <= 0x3FFFFFFFu) {
-                    n += 2;
-                    v <<= 2u;
-                }
-                if (v <= 0x7FFFFFFFu) {
-                    n += 1;
-                }
-                return n;
-            }
+    /// Q8.24: the log domain's fraction bits.
+    inline constexpr int k_log_frac_bits = 24;
+    /// One bit in Q8.24.
+    inline constexpr std::int32_t k_log_one = shift_left(std::int32_t{1}, k_log_frac_bits);
+    /// Q4.27: a gain's fraction bits.
+    inline constexpr int k_gain_frac_bits = 27;
+    /// Unity in Q4.27.
+    inline constexpr std::int32_t k_gain_one = shift_left(std::int32_t{1}, k_gain_frac_bits);
 
-            /// A polynomial at f in Q0.32, its coefficients in Q2.30, c[0] first, by Horner, each
-            /// product floored: the value in Q2.30.
-            template <std::size_t N>
-            constexpr std::int32_t horner_q2_30(const std::array<std::int32_t, N>& c, std::int64_t f) noexcept {
-                std::int32_t acc = c[N - 1];
-                for (std::size_t i = N - 1; i-- > 0;) {
-                    acc = c[i] + narrow<std::int32_t>(shift_right(static_cast<std::int64_t>(acc) * f, 32));
-                }
-                return acc;
-            }
+    /// The leading zeros of v, which is not 0: a binary search, five steps.
+    constexpr int leading_zeros(std::uint32_t v) noexcept {
+        int n = 0;
+        if (v <= 0x0000FFFFu) {
+            n += 16;
+            v <<= 16u;
+        }
+        if (v <= 0x00FFFFFFu) {
+            n += 8;
+            v <<= 8u;
+        }
+        if (v <= 0x0FFFFFFFu) {
+            n += 4;
+            v <<= 4u;
+        }
+        if (v <= 0x3FFFFFFFu) {
+            n += 2;
+            v <<= 2u;
+        }
+        if (v <= 0x7FFFFFFFu) {
+            n += 1;
+        }
+        return n;
+    }
 
-            /// log2(v) in Q8.24, for v >= 1.
-            constexpr std::int32_t log2_q8_24(std::uint32_t v) noexcept {
-                const int           z = leading_zeros(v);
-                const std::uint32_t m = v << static_cast<unsigned>(z); // the leading one at bit 31
-                // The 31 bits below the leading one, as a fraction in Q0.32.
-                const std::uint32_t below = m << 1u; // the leading one shifted out
-                const auto          f     = static_cast<std::int64_t>(below);
-                const std::int32_t  q     = horner_q2_30(k_log2_quotient, f);
-                const std::int64_t  frac  = shift_right(static_cast<std::int64_t>(q) * f, 32); // Q2.30, [0, 1]
-                return shift_left(31 - z, k_log_frac_bits)
-                       + narrow<std::int32_t>(shift_right(frac + shift_left(std::int64_t{1}, 5), 6));
-            }
+    /// A polynomial at f in Q0.32, its coefficients in Q2.30, c[0] first, by Horner, each
+    /// product floored: the value in Q2.30.
+    template <std::size_t N>
+    constexpr std::int32_t horner_q2_30(const std::array<std::int32_t, N>& c, std::int64_t f) noexcept {
+        std::int32_t acc = c[N - 1];
+        for (std::size_t i = N - 1; i-- > 0;) {
+            acc = c[i] + narrow<std::int32_t>(shift_right(static_cast<std::int64_t>(acc) * f, 32));
+        }
+        return acc;
+    }
 
-            /// 2^e in Q4.27, for e in Q8.24 below 4 bits; 0 below 2^-28.
-            constexpr std::int32_t exp2_q4_27(std::int32_t e) noexcept {
-                const std::int32_t n = shift_right(e, k_log_frac_bits); // floor(e)
-                // The fraction, in Q0.32.
-                const std::int64_t f = static_cast<std::int64_t>(e - shift_left(n, k_log_frac_bits)) * 256;
-                const std::int32_t r = horner_q2_30(k_exp2_quotient, f);
-                const std::int64_t mant =
-                    shift_left(std::int64_t{1}, 30) + shift_right(static_cast<std::int64_t>(r) * f, 32);
-                // 2^e = mant 2^(n - 30), in Q4.27 mant 2^(n - 3): a shift right of 3 - n.
-                const int s = 3 - n;
-                if (s > 31) {
-                    return 0;
-                }
-                if (s == 0) {
-                    return narrow<std::int32_t>(mant);
-                }
-                return narrow<std::int32_t>(shift_right(mant + shift_left(std::int64_t{1}, s - 1), s));
-            }
+    /// log2(v) in Q8.24, for v >= 1.
+    constexpr std::int32_t log2_q8_24(std::uint32_t v) noexcept {
+        const int           z = leading_zeros(v);
+        const std::uint32_t m = v << static_cast<unsigned>(z); // the leading one at bit 31
+        // The 31 bits below the leading one, as a fraction in Q0.32.
+        const std::uint32_t below = m << 1u; // the leading one shifted out
+        const auto          f     = static_cast<std::int64_t>(below);
+        const std::int32_t  q     = horner_q2_30(k_log2_quotient, f);
+        const std::int64_t  frac  = shift_right(static_cast<std::int64_t>(q) * f, 32); // Q2.30, [0, 1]
+        return shift_left(31 - z, k_log_frac_bits)
+               + narrow<std::int32_t>(shift_right(frac + shift_left(std::int64_t{1}, 5), 6));
+    }
 
-            /// x times a Q4.27 gain, rounded once half up and saturated to T.
-            template <typename T>
-            constexpr T apply_q4_27(T x, std::int32_t g) noexcept {
-                constexpr auto     lo = static_cast<std::int64_t>(std::numeric_limits<T>::min());
-                constexpr auto     hi = static_cast<std::int64_t>(std::numeric_limits<T>::max());
-                const std::int64_t p  = static_cast<std::int64_t>(x) * g;
-                const std::int64_t v =
-                    shift_right(p + shift_left(std::int64_t{1}, k_gain_frac_bits - 1), k_gain_frac_bits);
-                return narrow<T>(v < lo ? lo : (v > hi ? hi : v));
-            }
+    /// 2^e in Q4.27, for e in Q8.24 below 4 bits; 0 below 2^-28.
+    constexpr std::int32_t exp2_q4_27(std::int32_t e) noexcept {
+        const std::int32_t n = shift_right(e, k_log_frac_bits); // floor(e)
+        // The fraction, in Q0.32.
+        const std::int64_t f    = static_cast<std::int64_t>(e - shift_left(n, k_log_frac_bits)) * 256;
+        const std::int32_t r    = horner_q2_30(k_exp2_quotient, f);
+        const std::int64_t mant = shift_left(std::int64_t{1}, 30) + shift_right(static_cast<std::int64_t>(r) * f, 32);
+        // 2^e = mant 2^(n - 30), in Q4.27 mant 2^(n - 3): a shift right of 3 - n.
+        const int s = 3 - n;
+        if (s > 31) {
+            return 0;
+        }
+        if (s == 0) {
+            return narrow<std::int32_t>(mant);
+        }
+        return narrow<std::int32_t>(shift_right(mant + shift_left(std::int64_t{1}, s - 1), s));
+    }
 
-        } // namespace detail
-    } // namespace CATENAE_ABI
-} // namespace catenae
+    /// x times a Q4.27 gain, rounded once half up and saturated to T.
+    template <typename T>
+    constexpr T apply_q4_27(T x, std::int32_t g) noexcept {
+        constexpr auto     lo = static_cast<std::int64_t>(std::numeric_limits<T>::min());
+        constexpr auto     hi = static_cast<std::int64_t>(std::numeric_limits<T>::max());
+        const std::int64_t p  = static_cast<std::int64_t>(x) * g;
+        const std::int64_t v  = shift_right(p + shift_left(std::int64_t{1}, k_gain_frac_bits - 1), k_gain_frac_bits);
+        return narrow<T>(v < lo ? lo : (v > hi ? hi : v));
+    }
+
+} // namespace detail
+
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_DETAIL_LOG_DOMAIN_H

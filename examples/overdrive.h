@@ -24,8 +24,8 @@ namespace example {
     // The configuration: a constant. The soft clip runs at four times the rate, between
     // half-bands, and oversample adds the delay that makes its latency whole.
     inline constexpr auto overdrive =
-        catenae::oversample<4, catenae::map<2, soft_clip>>{catenae::map<2, soft_clip>{soft_clip{4.0f}}};
-    using overdrive_t = std::remove_cv_t<decltype(overdrive)>;
+        catenae::oversample<4, catenae::map<float, 2, soft_clip>>{catenae::map<float, 2, soft_clip>{soft_clip{4.0f}}};
+    using overdrive_t = decltype(overdrive);
 
     static_assert(overdrive_t::rate_ratio == (catenae::ratio{1, 1}));
     static_assert(overdrive_t::is_frame_synchronous); // up before down: n frames come back as n

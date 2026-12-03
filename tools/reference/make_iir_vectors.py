@@ -150,7 +150,7 @@ def generated(struct, key_name):
     """{(A, num, den, key): {member: value}} of a generated design type: its scalars and arrays."""
     text = TABLES.read_text()
     out = {}
-    pattern = r"struct " + struct + r"<(\d+), (\d+), (\d+), (\d+)> \{(.*?)\n        \};"
+    pattern = r"struct " + struct + r"<(\d+), (\d+), (\d+), (\d+)> \{(.*?)\n\};"
     for m in re.finditer(pattern, text, re.S):
         body = m.group(5)
         members = {}

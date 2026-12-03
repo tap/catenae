@@ -222,6 +222,71 @@ class Slots(Tree):
                            "box.h:1: an assignment into a mailbox slot", "box.h:2: a copy into a mailbox slot")
 
 
+class Umbrella(Tree):
+    def test_an_umbrella_of_every_public_header_passes(self):
+        write(self.root, {"include/catenae/a.h": "int a();\n", "include/catenae/b.h": "int b();\n",
+                          "include/catenae/detail/c.h": "int c();\n",
+                          "include/catenae/catenae.h": '#include "catenae/a.h"\n#include "catenae/b.h"\n'})
+        self.assertPasses(run("check_umbrella.py", "--root", str(self.root)))
+
+    def test_a_header_left_out_one_that_is_not_there_and_one_named_twice_are_refused(self):
+        write(self.root, {"include/catenae/a.h": "int a();\n", "include/catenae/b.h": "int b();\n",
+                          "include/catenae/catenae.h": '#include "catenae/a.h"\n#include "catenae/a.h"\n'
+                                                       '#include "catenae/gone.h"\n#include <vector>\n'})
+        self.assertRefuses(run("check_umbrella.py", "--root", str(self.root)),
+                           "does not include catenae/b.h", "includes catenae/gone.h, which is not in",
+                           "includes catenae/a.h 2 times", "not a public header: #include <vector>")
+
+
+class Detail(Tree):
+    def test_public_headers_and_names_pass_and_a_comment_may_name_a_detail_header(self):
+        write(self.root, {"examples/mine.h": '#include "catenae/stage.h"\n'
+                                             "// measures the search of catenae/detail/tail.h\n"
+                                             "namespace catenae {\n"
+                                             "    template <> struct is_stage<mine> : std::true_type {};\n"
+                                             "} // namespace catenae\n"
+                                             "auto x = mine_detail::step(); // catenae::detail::narrow would not do\n",
+                          "guide/src/page.md": "The level is in `include/catenae/namespace.h`, behind CATENAE_BEGIN_NAMESPACE.\n"
+                                               "```cpp\n#include \"catenae/gain.h\"\n```\n",
+                          "tests/test_x.cpp": '#include "catenae/detail/convert.h"\n'
+                                              "auto y = catenae::detail::narrow<int>(1L);\n"})
+        self.assertPasses(run("check_detail.py", "--root", str(self.root)))
+
+    def test_a_detail_include_a_detail_name_and_the_inline_namespace_are_refused(self):
+        write(self.root, {"bench/icount/a_main.cpp": '#include "catenae/detail/convert.h"\n'
+                                                     "auto v = catenae::detail::narrow<short>(1);\n",
+                          "trial/kernel.h": "#include \"catenae/stage.h\"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_END_NAMESPACE\n",
+                          "guide/src/page.md": "Prose.\n```cpp\nusing namespace catenae::detail;\n```\n"})
+        self.assertRefuses(run("check_detail.py", "--root", str(self.root)),
+                           "bench/icount/a_main.cpp:1: includes a header under catenae/detail/",
+                           "bench/icount/a_main.cpp:2: names catenae::detail",
+                           "trial/kernel.h:2: opens catenae's namespace with the library's macros",
+                           "trial/kernel.h:3: opens catenae's namespace with the library's macros",
+                           "guide/src/page.md:3: names catenae::detail", "5 finding(s).")
+
+
+class FftNamespace(Tree):
+    FFT = '#include "catenae/namespace.h"\nCATENAE_BEGIN_NAMESPACE\nCATENAE_BEGIN_FFT_NAMESPACE\nclass fft_plan;\n' \
+          "CATENAE_END_FFT_NAMESPACE\nCATENAE_END_NAMESPACE\n"
+
+    def test_a_header_that_holds_a_transform_in_the_fft_namespace_passes(self):
+        write(self.root, {"include/catenae/fft.h": self.FFT,
+                          "include/catenae/stft.h": '#include "catenae/fft.h"\n' + self.FFT,
+                          "include/catenae/gain.h": "CATENAE_BEGIN_NAMESPACE\nclass gain;\nCATENAE_END_NAMESPACE\n",
+                          "include/catenae/catenae.h": '#include "catenae/fft.h"\n#include "catenae/stft.h"\n',
+                          "src/fft.cpp": '#include "fft_plan.h"\n' + self.FFT, "src/fft_plan.h": self.FFT})
+        self.assertPasses(run("check_fft_namespace.py", "--root", str(self.root)))
+
+    def test_one_that_holds_a_transform_outside_it_is_refused_and_so_is_what_includes_it(self):
+        outside = "CATENAE_BEGIN_NAMESPACE\nclass denoise;\nCATENAE_END_NAMESPACE\n"
+        write(self.root, {"include/catenae/fft.h": self.FFT,
+                          "include/catenae/stft.h": '#include "catenae/fft.h"\n' + outside,
+                          "src/denoise.cpp": '#include "catenae/stft.h"\n' + outside})
+        self.assertRefuses(run("check_fft_namespace.py", "--root", str(self.root)),
+                           "include/catenae/stft.h: holds a transform", "src/denoise.cpp: holds a transform",
+                           "2 finding(s).")
+
+
 class SteadyFigure(unittest.TestCase):
     TRACE = ("call,frames_in,bare_out,fifo_held,steady_out\n"
              "1,64,0,63,64\n2,64,128,127,64\n"

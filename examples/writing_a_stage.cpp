@@ -12,8 +12,8 @@ namespace {
 
     // ANCHOR: chain
     // A stage of another namespace joins a chain through chain(): its | is catenae's.
-    constexpr auto edges = catenae::chain(example::difference<2>{}) | catenae::gain<2>{0.5f, 0};
-    using edges_t        = std::remove_cv_t<decltype(edges)>;
+    constexpr auto edges = catenae::chain(example::difference<2>{}) | catenae::gain<float, 2>{0.5f, 0};
+    using edges_t        = decltype(edges);
     static_assert(edges_t::exact_latency.up == 1 && edges_t::exact_latency.down == 2, "the stage's half frame");
     // ANCHOR_END: chain
 
@@ -28,7 +28,7 @@ int main() {
     for (std::size_t i = 0; i < in.size(); ++i) {
         in[i] = static_cast<float>(i / 2); // a ramp, the same on both channels
     }
-    static_cast<void>(edges.process(s_edges, in, out));
+    edges.process(s_edges, in, out);
     // The ramp's difference is 1 a frame (0 to the first), halved.
     const bool ok = out[0] < 0.01f && out[2] > 0.49f && out[2] < 0.51f && out[15] > 0.49f && out[15] < 0.51f;
     std::printf("difference: %.2f %.2f %.2f\n", static_cast<double>(out[0]), static_cast<double>(out[2]),

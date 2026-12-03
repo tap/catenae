@@ -31,78 +31,82 @@ namespace catenae_c_types {
             return catenae::chain(s);
         }
         template <typename Stage>
-        using chained_t = std::remove_cv_t<decltype(chained(std::declval<Stage>()))>;
+        using chained_t = decltype(chained(std::declval<Stage>()));
 
-        using unlinked_t = catenae::parallel<catenae::compressor<1>, catenae::compressor<1>>;
+        using unlinked_t = catenae::parallel<catenae::compressor<float, 1>, catenae::compressor<float, 1>>;
     } // namespace dynamics
 
     struct bus_compressor {
-        using type = dynamics::chained_t<catenae::compressor<2>>;
-        static type shipped() noexcept { return dynamics::chained(catenae::compressor<2>{example::bus_design}); }
+        using type = dynamics::chained_t<catenae::compressor<float, 2>>;
+        static type shipped() noexcept { return dynamics::chained(catenae::compressor<float, 2>{example::bus_design}); }
     };
     /// Each channel its own compressor: the level taken per channel.
     struct unlinked {
         using type = dynamics::chained_t<dynamics::unlinked_t>;
         static type shipped() noexcept {
-            return dynamics::chained(dynamics::unlinked_t{catenae::compressor<1>{example::bus_design},
-                                                          catenae::compressor<1>{example::bus_design}});
+            return dynamics::chained(dynamics::unlinked_t{catenae::compressor<float, 1>{example::bus_design},
+                                                          catenae::compressor<float, 1>{example::bus_design}});
         }
     };
     struct fast_compressor {
-        using type = dynamics::chained_t<catenae::compressor<2>>;
+        using type = dynamics::chained_t<catenae::compressor<float, 2>>;
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::compressor<2>{*catenae::compressor_design<float>::make(dynamics::k_fast)});
+                catenae::compressor<float, 2>{*catenae::compressor_design<float>::make(dynamics::k_fast)});
         }
     };
     struct ceiling_limiter {
-        using type = dynamics::chained_t<catenae::limiter<2, 48>>;
-        static type shipped() noexcept { return dynamics::chained(catenae::limiter<2, 48>{example::ceiling_design}); }
+        using type = dynamics::chained_t<catenae::limiter<float, 2, 48>>;
+        static type shipped() noexcept {
+            return dynamics::chained(catenae::limiter<float, 2, 48>{example::ceiling_design});
+        }
     };
     struct floor_gate {
-        using type = dynamics::chained_t<catenae::expander<2>>;
-        static type shipped() noexcept { return dynamics::chained(catenae::expander<2>{example::gate_design}); }
+        using type = dynamics::chained_t<catenae::expander<float, 2>>;
+        static type shipped() noexcept { return dynamics::chained(catenae::expander<float, 2>{example::gate_design}); }
     };
 
     // The golden models: the same specifications in double.
     struct bus_compressor_f64 {
-        using type = dynamics::chained_t<catenae::compressor_f64<2>>;
+        using type = dynamics::chained_t<catenae::compressor<double, 2>>;
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::compressor_f64<2>{*catenae::compressor_design<double>::make(dynamics::k_bus)});
+                catenae::compressor<double, 2>{*catenae::compressor_design<double>::make(dynamics::k_bus)});
         }
     };
     struct ceiling_limiter_f64 {
-        using type = dynamics::chained_t<catenae::limiter_f64<2, 48>>;
+        using type = dynamics::chained_t<catenae::limiter<double, 2, 48>>;
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::limiter_f64<2, 48>{*catenae::limiter_design<double>::make(dynamics::k_ceiling)});
+                catenae::limiter<double, 2, 48>{*catenae::limiter_design<double>::make(dynamics::k_ceiling)});
         }
     };
     struct floor_gate_f64 {
-        using type = dynamics::chained_t<catenae::expander_f64<2>>;
+        using type = dynamics::chained_t<catenae::expander<double, 2>>;
         static type shipped() noexcept {
             return dynamics::chained(
-                catenae::expander_f64<2>{*catenae::expander_design<double>::make(dynamics::k_gate)});
+                catenae::expander<double, 2>{*catenae::expander_design<double>::make(dynamics::k_gate)});
         }
     };
 
     // In q31, from the example's tables: the integer log domain.
     struct bus_compressor_q31 {
-        using type = dynamics::chained_t<catenae::compressor_q31<2>>;
+        using type = dynamics::chained_t<catenae::compressor<catenae::q31, 2>>;
         static type shipped() noexcept {
-            return dynamics::chained(catenae::compressor_q31<2>{example::bus_design_q31});
+            return dynamics::chained(catenae::compressor<catenae::q31, 2>{example::bus_design_q31});
         }
     };
     struct ceiling_limiter_q31 {
-        using type = dynamics::chained_t<catenae::limiter_q31<2, 48>>;
+        using type = dynamics::chained_t<catenae::limiter<catenae::q31, 2, 48>>;
         static type shipped() noexcept {
-            return dynamics::chained(catenae::limiter_q31<2, 48>{example::ceiling_design_q31});
+            return dynamics::chained(catenae::limiter<catenae::q31, 2, 48>{example::ceiling_design_q31});
         }
     };
     struct floor_gate_q31 {
-        using type = dynamics::chained_t<catenae::expander_q31<2>>;
-        static type shipped() noexcept { return dynamics::chained(catenae::expander_q31<2>{example::gate_design_q31}); }
+        using type = dynamics::chained_t<catenae::expander<catenae::q31, 2>>;
+        static type shipped() noexcept {
+            return dynamics::chained(catenae::expander<catenae::q31, 2>{example::gate_design_q31});
+        }
     };
 
 } // namespace catenae_c_types

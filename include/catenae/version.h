@@ -21,7 +21,7 @@
 
 #include <cstdint>
 
-#include "catenae/detail/abi.h"
+#include "catenae/namespace.h"
 
 /// @brief The major version: the build's own (CAT-VERSION-001).
 #define CATENAE_VERSION_MAJOR 0
@@ -32,16 +32,12 @@
 /// @brief The three numbers in one (see `CATENAE_VERSION_MAJOR`).
 #define CATENAE_VERSION (CATENAE_VERSION_MAJOR * 65536u + CATENAE_VERSION_MINOR * 256u + CATENAE_VERSION_PATCH)
 
-/// @brief Everything catenae declares.
-namespace catenae {
-    /// @brief This build's configuration (catenae/detail/abi.h).
-    inline namespace CATENAE_ABI {
+CATENAE_BEGIN_NAMESPACE
 
-        /// @brief The version of the compiled core this image linked.
-        /// @return `CATENAE_VERSION` as it was when the compiled core was built.
-        [[nodiscard]] std::uint32_t version() noexcept;
+/// @brief The version of the compiled core this image linked.
+/// @return `CATENAE_VERSION` as it was when the compiled core was built.
+[[nodiscard]] std::uint32_t version() noexcept;
 
-    } // namespace CATENAE_ABI
-} // namespace catenae
+CATENAE_END_NAMESPACE
 
 #endif // CATENAE_VERSION_H

@@ -30,7 +30,7 @@ namespace {
     template <typename T, typename B>
     ::testing::AssertionResult gives(B bits, bool zero) {
         const T x    = of_bits<T>(bits);
-        const T out  = catenae::basic_sanitize<T, 1>::value(x);
+        const T out  = catenae::sanitize<T, 1>::value(x);
         const B got  = bits_of<B>(out);
         const B owed = zero ? B{0} : bits;
         if (got != owed) {
@@ -56,12 +56,14 @@ namespace {
                 ASSERT_TRUE((gives<float, std::uint32_t>(sign | (1u << bit), true)));               // a subnormal
             }
         }
-        EXPECT_EQ(catenae::sanitize<1>::value(std::numeric_limits<float>::quiet_NaN()), 0.0f);
-        EXPECT_EQ(catenae::sanitize<1>::value(std::numeric_limits<float>::signaling_NaN()), 0.0f);
-        EXPECT_EQ(catenae::sanitize<1>::value(-std::numeric_limits<float>::infinity()), 0.0f);
-        EXPECT_EQ(catenae::sanitize<1>::value(std::numeric_limits<float>::denorm_min()), 0.0f);
-        EXPECT_EQ(catenae::sanitize<1>::value(std::numeric_limits<float>::min()), std::numeric_limits<float>::min());
-        EXPECT_EQ(catenae::sanitize<1>::value(-std::numeric_limits<float>::max()), -std::numeric_limits<float>::max());
+        EXPECT_EQ((catenae::sanitize<float, 1>::value(std::numeric_limits<float>::quiet_NaN())), 0.0f);
+        EXPECT_EQ((catenae::sanitize<float, 1>::value(std::numeric_limits<float>::signaling_NaN())), 0.0f);
+        EXPECT_EQ((catenae::sanitize<float, 1>::value(-std::numeric_limits<float>::infinity())), 0.0f);
+        EXPECT_EQ((catenae::sanitize<float, 1>::value(std::numeric_limits<float>::denorm_min())), 0.0f);
+        EXPECT_EQ((catenae::sanitize<float, 1>::value(std::numeric_limits<float>::min())),
+                  std::numeric_limits<float>::min());
+        EXPECT_EQ((catenae::sanitize<float, 1>::value(-std::numeric_limits<float>::max())),
+                  -std::numeric_limits<float>::max());
     }
 
     // Verifies CAT-SANITIZE-001, in double.
@@ -77,13 +79,13 @@ namespace {
                 }
             }
         }
-        EXPECT_EQ(catenae::sanitize_f64<1>::value(std::numeric_limits<double>::denorm_min()), 0.0);
-        EXPECT_EQ(catenae::sanitize_f64<1>::value(std::numeric_limits<double>::infinity()), 0.0);
+        EXPECT_EQ((catenae::sanitize<double, 1>::value(std::numeric_limits<double>::denorm_min())), 0.0);
+        EXPECT_EQ((catenae::sanitize<double, 1>::value(std::numeric_limits<double>::infinity())), 0.0);
     }
 
     // Verifies CAT-SANITIZE-002: twice is once; in place and apart alike; the generic tests.
     TEST(sanitize, TwiceIsOnceAndItPassesTheGenericTests) {
-        using s_t = catenae::sanitize<2>;
+        using s_t = catenae::sanitize<float, 2>;
         std::vector<float> in;
         for (std::uint32_t bits = 0; bits < 0xFFFFFFFFu - 0x01000193u; bits += 0x01000193u) {
             in.push_back(of_bits<float>(bits)); // every class, both signs
@@ -105,7 +107,7 @@ namespace {
         EXPECT_TRUE(catenae_test::counts_are_exact(s));
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(s, true));
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(s));
-        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::sanitize_f64<3>{}));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::sanitize<double, 3>{}));
     }
 
 } // namespace

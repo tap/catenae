@@ -13,19 +13,19 @@
 namespace catenae_c_types {
 
     namespace planar {
-        inline constexpr auto mono_strip      = catenae::gain<1>{0.5f, 96} | catenae::delay<1, 32>{};
+        inline constexpr auto mono_strip      = catenae::gain<float, 1>{0.5f, 96} | catenae::delay<float, 1, 32>{};
         inline constexpr auto six_from_mono   = catenae::chain(catenae::planar<6>(mono_strip));
-        inline constexpr auto six_interleaved = catenae::gain<6>{0.5f, 96} | catenae::delay<6, 32>{};
+        inline constexpr auto six_interleaved = catenae::gain<float, 6>{0.5f, 96} | catenae::delay<float, 6, 32>{};
     } // namespace planar
 
     /// One configuration, six states: the mono strip over each channel of a six-channel port.
     struct six_from_mono {
-        using type = std::remove_cv_t<decltype(planar::six_from_mono)>;
+        using type = decltype(planar::six_from_mono);
         static type shipped() noexcept { return planar::six_from_mono; }
     };
     /// The same strip written for six channels, interleaved.
     struct six_interleaved {
-        using type = std::remove_cv_t<decltype(planar::six_interleaved)>;
+        using type = decltype(planar::six_interleaved);
         static type shipped() noexcept { return planar::six_interleaved; }
     };
 

@@ -36,10 +36,11 @@ namespace catenae_probe {
 
     // The path: 24-bit packed little-endian stereo in and out, every C2 stage in float between.
     constexpr auto c2_path = catenae::chain(catenae::unpack<wire::s24le_packed, 2>{})
-                             | catenae::convert<catenae::q31, float, 2>{} | catenae::sanitize<2>{}
-                             | catenae::mix<2, 2>{{0.75f, 0.25f, 0.25f, 0.75f}, 32} | catenae::dither<2, 24>{}
-                             | catenae::convert<float, catenae::q31, 2>{} | catenae::pack<wire::s24le_packed, 2>{};
-    using c2_path_t = std::remove_cv_t<decltype(c2_path)>;
+                             | catenae::convert<catenae::q31, float, 2>{} | catenae::sanitize<float, 2>{}
+                             | catenae::mix<float, 2, 2>{{0.75f, 0.25f, 0.25f, 0.75f}, 32}
+                             | catenae::dither<float, 2, 24>{} | catenae::convert<float, catenae::q31, 2>{}
+                             | catenae::pack<wire::s24le_packed, 2>{};
+    using c2_path_t = decltype(c2_path);
 
     /// A callback's block: 64 stereo frames of three-byte samples.
     using block = std::array<std::byte, 64 * 2 * 3>;
@@ -56,7 +57,7 @@ namespace catenae_probe {
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block& in, block& out) noexcept {
-        static_cast<void>(c2_path.process(s_memory, in, out));
+        c2_path.process(s_memory, in, out);
     }
 
 } // namespace catenae_probe

@@ -9,7 +9,7 @@
 
 namespace cf {
     /// A gain that says its latency is not exact, as a designed recursive filter would.
-    struct recursive_arm : catenae::gain<1> {
+    struct recursive_arm : catenae::gain<float, 1> {
         static constexpr bool has_exact_latency = false;
     };
 } // namespace cf
@@ -23,4 +23,5 @@ constexpr catenae::align k_align = catenae::align::by_caller;
 #else
 constexpr catenae::align k_align = catenae::align::by_type;
 #endif
-static_assert(catenae::parallel<cf::recursive_arm, catenae::gain<1>, k_align>::input_group == 1, "the type is formed");
+static_assert(catenae::parallel<cf::recursive_arm, catenae::gain<float, 1>, k_align>::input_group == 1,
+              "the type is formed");

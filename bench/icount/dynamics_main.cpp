@@ -5,9 +5,9 @@
 //
 // One scenario per binary, chosen at compile time (bare-metal targets have no argv):
 //
-//   catenae_icount_compressor_f32   CATENAE_DYNAMICS_KIND=0: compressor<2>, the strip's design
-//   catenae_icount_expander_f32     1: expander<2>
-//   catenae_icount_limiter_f32      2: limiter<2, 48>
+//   catenae_icount_compressor_f32   CATENAE_DYNAMICS_KIND=0: compressor<float, 2>, the strip's design
+//   catenae_icount_expander_f32     1: expander<float, 2>
+//   catenae_icount_limiter_f32      2: limiter<float, 2, 48>
 //   catenae_icount_dynamics         3: the strip, the three in one chain
 //   catenae_icount_dynamics_q31     4: the strip in q31, from its tables
 //
@@ -41,11 +41,11 @@ namespace {
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
 
 #if CATENAE_DYNAMICS_KIND == 0
-    constexpr auto k_path = catenae::chain(catenae::compressor<2>{example::bus_design});
+    constexpr auto k_path = catenae::chain(catenae::compressor<float, 2>{example::bus_design});
 #elif CATENAE_DYNAMICS_KIND == 1
-    constexpr auto k_path = catenae::chain(catenae::expander<2>{example::gate_design});
+    constexpr auto k_path = catenae::chain(catenae::expander<float, 2>{example::gate_design});
 #elif CATENAE_DYNAMICS_KIND == 2
-    constexpr auto k_path = catenae::chain(catenae::limiter<2, 48>{example::ceiling_design});
+    constexpr auto k_path = catenae::chain(catenae::limiter<float, 2, 48>{example::ceiling_design});
 #elif CATENAE_DYNAMICS_KIND == 3
     constexpr auto k_path = example::dynamics_strip;
 #elif CATENAE_DYNAMICS_KIND == 4
@@ -55,7 +55,7 @@ namespace {
 #endif
     constexpr bool k_q31 = CATENAE_DYNAMICS_KIND == 4;
     using value_type     = std::conditional_t<k_q31, std::int32_t, float>;
-    using path_t         = std::remove_cv_t<decltype(k_path)>;
+    using path_t         = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 
@@ -102,7 +102,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
             seed = seed * 1664525u + 1013904223u;
             v    = noise<value_type>(seed, level);
         }
-        static_cast<void>(k_path.process(s_memory, in, out));
+        k_path.process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             std::uint32_t bits = 0;
             std::memcpy(&bits, &out[at], sizeof out[at]);

@@ -367,9 +367,9 @@ namespace {
         static_assert(catenae::fir_design<float, 301>::workspace_size == 151, "(Taps + 1) / 2");
         static_assert(takes_a_temporary<catenae::fir_design<float, 128>>::value, "a value is copied");
         static_assert(!takes_a_temporary<catenae::fir_design<float, 129>>::value, "a view refuses a temporary");
-        static_assert(!catenae::holds_view<catenae::fir<2, 128>>::value, "by value");
-        static_assert(catenae::holds_view<catenae::fir<2, 129>>::value, "a view");
-        static_assert(catenae::holds_view<catenae::fir_q15<1, 257>>::value, "a view");
+        static_assert(!catenae::holds_view<catenae::fir<float, 2, 128>>::value, "by value");
+        static_assert(catenae::holds_view<catenae::fir<float, 2, 129>>::value, "a view");
+        static_assert(catenae::holds_view<catenae::fir<catenae::q15, 1, 257>>::value, "a view");
 
         using d301 = catenae::fir_design<catenae::q15, 301>;
         static std::array<std::int16_t, 301> table{};

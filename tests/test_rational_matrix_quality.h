@@ -441,9 +441,11 @@ namespace catenae_test {
                 static_cast<void>(c.process(std::vector<double>(1, 0.25), y));
             }
             c.reset();
-            const double        latency = c.latency();
-            std::vector<double> impulse(c.frames_needed(static_cast<std::size_t>(2.0 * latency) + 16), 0.0);
-            impulse[0] = 1.0;
+            const double latency = c.latency();
+            // The one made first and the zeros appended: written into a block of a computed length,
+            // GCC on arm64 warns that the block may be null.
+            std::vector<double> impulse(1, 1.0);
+            impulse.resize(c.frames_needed(static_cast<std::size_t>(2.0 * latency) + 16), 0.0);
             static_cast<void>(c.process(impulse, y));
             std::size_t peak = 0;
             for (std::size_t n = 1; n < y.size(); ++n) {

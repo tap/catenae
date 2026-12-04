@@ -167,9 +167,9 @@ namespace {
                 }
             }
         });
-        const unsigned long past = clipped; // newlib's printf on the bare-metal legs parses no size_t
+        const unsigned past = m::printable(clipped);
         std::printf("[ measured ] %s: the Chebyshev II's largest joint under full-scale drive is %.3f of full scale "
-                    "(limit 4), its outputs within %.3g of the double filter's; %lu outputs past full scale, every "
+                    "(limit 4), its outputs within %.3g of the double filter's; %u outputs past full scale, every "
                     "one at the rail\n",
                     k_format<TypeParam>, largest, error, past);
         EXPECT_GT(clipped, 0u) << "the drives reach the output's saturation";
@@ -204,10 +204,10 @@ namespace {
                 most   = std::max(most, frames);
             }
         });
-        const unsigned long within = most;
-        const unsigned long slack  = margin;
-        std::printf("[ measured ] %s: every Chebyshev II state reaches exactly zero within %lu frames, inside its "
-                    "tail (least slack %lu frames)\n",
+        const unsigned within = m::printable(most);
+        const unsigned slack  = m::printable(margin);
+        std::printf("[ measured ] %s: every Chebyshev II state reaches exactly zero within %u frames, inside its "
+                    "tail (least slack %u frames)\n",
                     k_format<TypeParam>, within, slack);
     }
 

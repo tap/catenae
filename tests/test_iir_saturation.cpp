@@ -170,8 +170,8 @@ namespace {
         drive_never_wraps<TypeParam, catenae::economy>(seen);
         drive_never_wraps<TypeParam, catenae::balanced>(seen);
         drive_never_wraps<TypeParam, catenae::transparent>(seen);
-        const unsigned long clipped = seen.clipped; // newlib's printf on the bare-metal legs parses no size_t
-        std::printf("[ measured ] %s: the largest joint under full-scale drive is %.3f of full scale (limit 4); %lu "
+        const unsigned clipped = m::printable(seen.clipped);
+        std::printf("[ measured ] %s: the largest joint under full-scale drive is %.3f of full scale (limit 4); %u "
                     "outputs past full scale, every one at the rail\n",
                     k_format<TypeParam>, seen.largest, clipped);
         EXPECT_GT(seen.clipped, 0u) << "the drives reach the output's saturation";
@@ -224,8 +224,8 @@ namespace {
         profile_is_zero_within_its_tails<TypeParam, catenae::economy>(margin);
         profile_is_zero_within_its_tails<TypeParam, catenae::balanced>(margin);
         profile_is_zero_within_its_tails<TypeParam, catenae::transparent>(margin);
-        const unsigned long slack = margin;
-        std::printf("[ measured ] %s: every joint reaches exactly zero inside its tail (least slack %lu frames)\n",
+        const unsigned slack = m::printable(margin);
+        std::printf("[ measured ] %s: every joint reaches exactly zero inside its tail (least slack %u frames)\n",
                     k_format<TypeParam>, slack);
     }
 

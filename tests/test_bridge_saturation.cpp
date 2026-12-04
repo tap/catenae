@@ -48,10 +48,8 @@ namespace {
 
     template <typename S>
     const char* format_name() {
-        if constexpr (std::is_same<S, catenae::q15>::value) {
-            return "Q15";
-        }
-        return std::is_same<S, catenae::q31>::value ? "Q31" : "Q4.27";
+        // One return: MSVC calls a return after an `if constexpr` that returned unreachable.
+        return std::is_same<S, catenae::q15>::value ? "Q15" : (std::is_same<S, catenae::q31>::value ? "Q31" : "Q4.27");
     }
 
     /// One LSB of the storage V as a fraction of its full scale.

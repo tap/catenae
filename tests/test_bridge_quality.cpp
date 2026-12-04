@@ -48,27 +48,22 @@ namespace {
 
     template <typename S>
     const char* format_name() {
-        if constexpr (std::is_same<S, float>::value) {
-            return "float";
-        }
-        if constexpr (std::is_same<S, double>::value) {
-            return "double";
-        }
-        if constexpr (std::is_same<S, catenae::q15>::value) {
-            return "Q15";
-        }
-        return std::is_same<S, catenae::q31>::value ? "Q31" : "Q4.27";
+        // One return: MSVC calls a return after an `if constexpr` that returned unreachable.
+        return std::is_same<S, float>::value ? "float"
+                                             : (std::is_same<S, double>::value
+                                                    ? "double"
+                                                    : (std::is_same<S, catenae::q15>::value
+                                                           ? "Q15"
+                                                           : (std::is_same<S, catenae::q31>::value ? "Q31" : "Q4.27")));
     }
 
     template <typename Profile>
     const char* profile_name() {
-        if constexpr (std::is_same<Profile, catenae::super_economy>::value) {
-            return "super_economy";
-        }
-        if constexpr (std::is_same<Profile, catenae::economy>::value) {
-            return "economy";
-        }
-        return std::is_same<Profile, catenae::balanced>::value ? "balanced" : "transparent";
+        return std::is_same<Profile, catenae::super_economy>::value
+                   ? "super_economy"
+                   : (std::is_same<Profile, catenae::economy>::value
+                          ? "economy"
+                          : (std::is_same<Profile, catenae::balanced>::value ? "balanced" : "transparent"));
     }
 
     /// One channel of an interleaved stream past the stage's fill, as the instruments take it.

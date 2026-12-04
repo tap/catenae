@@ -48,6 +48,13 @@ namespace catenae_test {
             return an::to_fraction(v);
         }
 
+        /// A count as printf's %u takes it: newlib's printf on the bare-metal legs parses no %zu,
+        /// MSVC refuses a size_t narrowed without a cast, and where size_t is unsigned a cast written
+        /// at the call is one GCC calls useless.
+        inline unsigned printable(std::size_t n) noexcept {
+            return static_cast<unsigned>(n);
+        }
+
         /// v of full scale as V: rounded and saturated in a fixed format.
         template <typename V>
         V from_unit(double v) {

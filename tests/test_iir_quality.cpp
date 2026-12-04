@@ -89,14 +89,14 @@ namespace {
     /// the mirrored stopband's sum. Each design's attained stopband is the table's.
     template <typename Profile, std::uint32_t Divisor>
     void stage_meets_its_spec() {
-        using nl_design       = typename catenae::iir_up2<double, 1, Profile, Divisor, iir_phase::nonlinear>::design;
-        using nr_design       = typename catenae::iir_up2<double, 1, Profile, Divisor, iir_phase::near_linear>::design;
-        const double        a = static_cast<double>(Profile::attenuation_db);
-        const double        f_pass = m::passband_of<Profile> / (2.0 * static_cast<double>(Divisor));
-        const band_measure  nl     = measure_bands(response<Profile, Divisor, iir_phase::nonlinear>(), f_pass);
-        const band_measure  nr     = measure_bands(response<Profile, Divisor, iir_phase::near_linear>(), f_pass);
-        const unsigned long d      = Divisor; // newlib's printf on the bare-metal legs parses no size_t
-        std::printf("[ measured ] %s d%lu: nonlinear stopband %.2f dB, passband %.1e, |H|^2 + |H'|^2 - 1 %.1e; "
+        using nl_design      = typename catenae::iir_up2<double, 1, Profile, Divisor, iir_phase::nonlinear>::design;
+        using nr_design      = typename catenae::iir_up2<double, 1, Profile, Divisor, iir_phase::near_linear>::design;
+        const double       a = static_cast<double>(Profile::attenuation_db);
+        const double       f_pass = m::passband_of<Profile> / (2.0 * static_cast<double>(Divisor));
+        const band_measure nl     = measure_bands(response<Profile, Divisor, iir_phase::nonlinear>(), f_pass);
+        const band_measure nr     = measure_bands(response<Profile, Divisor, iir_phase::near_linear>(), f_pass);
+        const unsigned     d      = m::printable(Divisor);
+        std::printf("[ measured ] %s d%u: nonlinear stopband %.2f dB, passband %.1e, |H|^2 + |H'|^2 - 1 %.1e; "
                     "near-linear stopband %.2f dB, passband %.1e\n",
                     m::profile_name<Profile>, d, nl.stopband_db, nl.passband_dev, nl.complement, nr.stopband_db,
                     nr.passband_dev);

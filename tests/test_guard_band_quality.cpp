@@ -125,17 +125,17 @@ namespace {
     // Verifies CAT-GUARD-BAND-006.
     TEST(guard_band_quality, EachFormMeetsItsSpec) {
         m::for_each_guard_setting([](auto s) {
-            using setting            = decltype(s);
-            using chebyshev          = typename setting::template filter<double, guard_phase::nonlinear>;
-            using fir                = typename setting::template filter<double, guard_phase::linear>;
-            const double        a    = setting::attenuation_db;
-            const double        p    = setting::passband;
-            const auto          hn   = response<chebyshev>();
-            const band_measure  mn   = measure_bands(hn, p, chebyshev::design::stop_edge);
-            const band_measure  ml   = measure_bands(response<fir>(), p, fir::design::stop_edge);
-            const unsigned long taps = fir::table().size(); // newlib's printf parses no size_t
+            using setting           = decltype(s);
+            using chebyshev         = typename setting::template filter<double, guard_phase::nonlinear>;
+            using fir               = typename setting::template filter<double, guard_phase::linear>;
+            const double       a    = setting::attenuation_db;
+            const double       p    = setting::passband;
+            const auto         hn   = response<chebyshev>();
+            const band_measure mn   = measure_bands(hn, p, chebyshev::design::stop_edge);
+            const band_measure ml   = measure_bands(response<fir>(), p, fir::design::stop_edge);
+            const unsigned     taps = m::printable(fir::table().size());
             std::printf("[ measured ] %s, order %u: Chebyshev II stopband %.3f dB from %.4f, passband %.5f .. %.5f dB, "
-                        "Nyquist %.0f dB; type II FIR (N = %lu) stopband %.2f dB, passband %.5f dB peak to peak, "
+                        "Nyquist %.0f dB; type II FIR (N = %u) stopband %.2f dB, passband %.5f dB peak to peak, "
                         "Nyquist %.0f dB\n",
                         setting::name, setting::order, mn.stopband_db, chebyshev::design::stop_edge, mn.pass_min_db,
                         mn.pass_max_db, mn.nyquist_db, taps, ml.stopband_db, ml.pass_max_db - ml.pass_min_db,

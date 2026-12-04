@@ -30,6 +30,7 @@
 #include "catenae/profile.h"
 #include "catenae/rational_chain.h"
 #include "catenae/resample.h"
+#include "catenae_test/floating_point.h"
 #include "test_iir_measure.h"
 
 namespace {
@@ -138,6 +139,24 @@ namespace {
 
     // ---- The tail ------------------------------------------------------------------------------
 
+    /// Whether a chain states a residue. A double stage's does not fit a float and is stated as
+    /// float's smallest positive value, which the host's flush-to-zero reads as zero in a
+    /// comparison made at run time, the chain's own of its stages' among them. So the chain's is
+    /// read with the bits clear, into a volatile that the compiler cannot move past them, and
+    /// judged by its bit pattern.
+    template <typename Chain>
+    bool states_a_residue(const Chain& chain) {
+        volatile float held = 0.0f;
+        {
+            const catenae_test::flush_to_zero_scope gradual(false);
+            held = chain.flush_residue();
+        }
+        const float   residue = held;
+        std::uint32_t bits    = 0;
+        std::memcpy(&bits, &residue, sizeof(bits));
+        return (bits & 0x7fffffffu) != 0u;
+    }
+
     /// After noise and then the chain's tail of zero frames, the next 512 frames in write silence:
     /// exactly, in fixed point and where no floating stage of the chain states a residue; else
     /// within SampleRateTap's bound for a cycle carried through the stages after it, 64 times the
@@ -153,7 +172,7 @@ namespace {
             const double   normal  = static_cast<double>(std::numeric_limits<v>::min());
             const double   cycles  = 64.0 * normal;
             const double   gradual = 1024.0 * static_cast<double>(std::numeric_limits<v>::denorm_min());
-            bound                  = c.chain().flush_residue() > 0.0f ? cycles : 0.0;
+            bound                  = states_a_residue(c.chain()) ? cycles : 0.0;
             bound                  = flushed ? bound : std::max(bound, gradual);
         }
         static_cast<void>(c.run(m::noise<v>(fed / k_shorter * ch, 0x6161u)));

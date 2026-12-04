@@ -1,14 +1,13 @@
 /// @file recursive_tail.h
-/// @brief How many zero frames a biquad cascade takes to decay: the tails a recursive design's
-/// `make()` stores (PLAN.md 3.3: a header template on the section count, its matrices on the
-/// stack, run where the stack admits it and never in the audio callback).
+/// @brief How many zero frames a biquad cascade takes to decay: the tails a recursive design's `make()` stores.
 ///
-/// With zero input the cascade is s' = A s, A its 2K x 2K state-transition matrix (transposed
-/// direct form II, (z1, z2) per section in processing order). `decay_frames(sections, start,
-/// goal)` is the smallest n with start + ln ||A^n||_inf < goal, found by binary lifting over
-/// A^(2^j), each power kept normalised with a separate log scale and recomputed from a few
-/// checkpoints by squaring, so the stack holds four matrices and a few more whatever the
-/// answer. Carried from DspTap's `butterworth.h` at b26a7db (`scaled_matrix`,
+/// It is a header template on the section count, its matrices on the stack, run where the stack
+/// admits it and never in the audio callback. With zero input the cascade is s' = A s, A its
+/// 2K x 2K state-transition matrix (transposed direct form II, (z1, z2) per section in processing
+/// order). `decay_frames(sections, start, goal)` is the smallest n with start + ln ||A^n||_inf <
+/// goal, found by binary lifting over A^(2^j), each power kept normalised with a separate log
+/// scale and recomputed from a few checkpoints by squaring, so the stack holds four matrices and a
+/// few more whatever the answer. Carried from DspTap's `butterworth.h` at b26a7db (`scaled_matrix`,
 /// `cascade_transition`, `cascade_flush_window`; NOTICE.md), with the start and the goal made
 /// arguments so one search gives both tails:
 ///

@@ -189,7 +189,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011 and CAT-STAGE-012.
+    // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TEST(harness, FixturesPassWithExactNumbers) {
         expect_all_pass(block_stage<1, 4>{});
         expect_all_pass(block_stage<2, 3>{});
@@ -200,13 +200,13 @@ namespace {
         expect_all_pass(running_sum<false>{});
     }
 
-    // Verifies CAT-STAGE-011.
+    // @relation(CAT-STAGE-011, scope=function)
     TEST(harness, ResetTestCatchesAForgottenMember) {
         EXPECT_FALSE(catenae_test::reset_ignores_storage(running_sum<true>{}));
         EXPECT_TRUE(catenae_test::counts_are_exact(running_sum<true>{}));
     }
 
-    // Verifies CAT-STAGE-009.
+    // @relation(CAT-STAGE-009, scope=function)
     TEST(harness, CountTestCatchesEachWrongCount) {
         EXPECT_FALSE(catenae_test::counts_are_exact(miscounts{}));
         EXPECT_FALSE(catenae_test::counts_are_exact(needs_too_much{}));
@@ -214,7 +214,7 @@ namespace {
         EXPECT_FALSE(catenae_test::counts_are_exact(miscounts_from_rest{}));
     }
 
-    // Verifies CAT-STAGE-010.
+    // @relation(CAT-STAGE-010, scope=function)
     TEST(harness, ArrivalTestCatchesEachWrongNumber) {
         EXPECT_FALSE(catenae_test::arrival_numbers_hold(claims_group_2{}, false));
         EXPECT_FALSE(catenae_test::arrival_numbers_hold(understates_shortfall{}, false));
@@ -227,7 +227,7 @@ namespace {
         EXPECT_FALSE(catenae_test::arrival_numbers_hold(claims_quantum_2{}, true));
     }
 
-    // Verifies CAT-STAGE-012.
+    // @relation(CAT-STAGE-012, scope=function)
     TEST(harness, ChunkingTestCatchesCallDependentOutput) {
         EXPECT_FALSE(catenae_test::chunking_is_bit_exact(call_counter{}));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(call_counter{}));

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An analyzer that leaves out results_ready.
-// Verifies CAT-ANALYZER-001.
+// @relation(CAT-ANALYZER-001, scope=file)
 // Expect: catenae: an analyzer declares std::uint32_t results_ready
 
 #ifndef CATENAE_CF_CONTROL

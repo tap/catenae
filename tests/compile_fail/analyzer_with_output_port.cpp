@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An analyzer that declares an output port: tap<> passes the audio through, so it has none.
-// Verifies CAT-ANALYZER-001.
+// @relation(CAT-ANALYZER-001, scope=file)
 // Expect: catenae: an analyzer has no output port
 
 #ifndef CATENAE_CF_CONTROL

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A generator that leaves out generate.
-// Verifies CAT-GENERATOR-001.
+// @relation(CAT-GENERATOR-001, scope=file)
 // Expect: catenae: a generator declares void generate
 
 #ifndef CATENAE_CF_CONTROL

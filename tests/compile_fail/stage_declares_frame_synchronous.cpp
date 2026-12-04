@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage that declares is_frame_synchronous, which stage_traits derives (D35).
-// Verifies CAT-STAGE-004.
+// @relation(CAT-STAGE-004, scope=file)
 // Expect: catenae: a stage never declares is_frame_synchronous
 
 #ifndef CATENAE_CF_CONTROL

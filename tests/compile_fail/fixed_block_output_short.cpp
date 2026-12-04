@@ -2,7 +2,7 @@
 //
 // A fixed output block one frame short of what a 1:1 chain writes for its input block (the
 // guide's Stages and chains quotes this message).
-// Verifies CAT-CHAIN-004.
+// @relation(CAT-CHAIN-004, scope=file)
 // Expect: catenae: a fixed output block holds max_outputs_for of the input block
 
 #include <array>

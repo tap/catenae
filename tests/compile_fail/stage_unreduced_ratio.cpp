@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage whose rate_ratio is 2/2, not reduced.
-// Verifies CAT-STAGE-006.
+// @relation(CAT-STAGE-006, scope=file)
 // Expect: catenae: a stage's rate_ratio is a reduced ratio
 
 #ifndef CATENAE_CF_CONTROL

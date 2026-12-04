@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An analyzer that neither writes reset nor declares rests_at_zero.
-// Verifies CAT-ANALYZER-002.
+// @relation(CAT-ANALYZER-002, scope=file)
 // Expect: or declares rests_at_zero = true: exactly one
 
 #ifndef CATENAE_CF_CONTROL

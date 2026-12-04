@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A number as an operand of |.
-// Verifies CAT-CHAIN-001.
+// @relation(CAT-CHAIN-001, scope=file)
 // Expect: catenae: both sides of \| are stages
 
 #include "catenae/gain.h"

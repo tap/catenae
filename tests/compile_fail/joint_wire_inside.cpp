@@ -1,8 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A wire port at a joint, wire to wire: only unpack reads one and pack writes one.
-// Verifies CAT-CHAIN-001.
-// @relation(CAT-PORT-003, scope=file)
+// @relation(CAT-CHAIN-001, CAT-PORT-003, scope=file)
 // Expect: catenae: a wire port joins nothing inside a chain
 
 #include "cf_ports.h"

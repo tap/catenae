@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage whose workspace has a constructor.
-// Verifies CAT-STAGE-002.
+// @relation(CAT-STAGE-002, scope=file)
 // Expect: catenae: a stage's workspace is a plain aggregate
 
 #ifndef CATENAE_CF_CONTROL

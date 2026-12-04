@@ -153,7 +153,7 @@ namespace {
         EXPECT_TRUE(reproduces_at_its_delay(k_trails, 1001));
     }
 
-    // Verifies CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011 and CAT-STAGE-012 for steady<>.
+    // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TEST(steady, PassesTheGenericTests) {
         const steady<block_stage<2, 24>> blocks{block_stage<2, 24>{}};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(blocks));

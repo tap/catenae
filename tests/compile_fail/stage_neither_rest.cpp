@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage that neither writes reset nor declares rests_at_zero.
-// Verifies CAT-STAGE-003.
+// @relation(CAT-STAGE-003, scope=file)
 // Expect: or declares rests_at_zero = true: exactly one
 
 #ifndef CATENAE_CF_CONTROL

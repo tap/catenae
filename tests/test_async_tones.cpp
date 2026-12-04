@@ -231,7 +231,7 @@ namespace {
     // The instrument is not the floor of what follows: exact tones 0.137 ppm off the nominal
     // ratio, as a servo's settling leaves them, stored in float, measure at float's quantisation
     // (ProgramWeighted.InstrumentFloor: above 145 dB; SampleRateTap measured 151.9).
-    // Verifies CAT-MEASURE-003.
+    // @relation(CAT-MEASURE-003, scope=function)
     TEST(async_tones, TheCombsInstrumentReachesFloatsFloorOffTheNominalRatio) {
         const an::tone_comb comb = program_comb();
         const double        rho  = 1.0 + 0.137e-6;

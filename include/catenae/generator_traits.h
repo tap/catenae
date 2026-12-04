@@ -1,18 +1,24 @@
 /// @file generator_traits.h
-/// @brief What a generator declares, read and checked: `generator_traits<T>`, `is_generator<T>`
-/// (D55).
+/// @brief What a generator declares, read and checked: `generator_traits<T>` and `is_generator<T>`.
 ///
-/// | Contract  |                                                                                |
-/// |-----------|--------------------------------------------------------------------------------|
-/// | Members   | the table of PLAN.md section 6.4; the generator contract page                  |
-/// | Writes    | an output port, and reads nothing; `emit<Ch, Generator>` and                   |
-/// |           | `inject<Ch, Generator>` put one in a chain                                     |
-/// | Frames    | exactly the frames asked for, any number, every call: it has no ratio, no      |
-/// |           | latency and no tail, since nothing arrives for it to trail                     |
-/// | Rest      | as a stage's: `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one |
-/// | Rationale | D55, D34, D49                                                                  |
+/// A generator writes a signal and reads nothing: a tone, a noise, a click. Like a stage it is a
+/// configuration, a small constant, and a state, plain storage; unlike a stage it has no input, so
+/// nothing arrives for it to trail, and it writes exactly the frames it is asked for.
+/// `generator_traits<T>` reads the members of the generator contract, which its page documents
+/// once, and checks each when it is instantiated, with one `static_assert` for each that is missing
+/// or ill-typed; one that declares an input port fails too. A generator opts in by specialising
+/// `is_generator<T>`. `emit<Ch, Generator>` and `inject<Ch, Generator>` put one in a chain.
 ///
-/// The requirements are on the generator contract's page, CAT-GENERATOR-001 onwards.
+/// | Contract |                                                                                        |
+/// |----------|----------------------------------------------------------------------------------------|
+/// | Members  | the generator contract's table, on its page (`docs/contracts/generator.md`)            |
+/// | Writes   | an output port, and reads nothing; `emit` and `inject` put one in a chain              |
+/// | Frames   | exactly the frames asked for, any number, every call: no ratio, no latency and no tail |
+/// | Rest     | as a stage's: `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one    |
+/// | Size     | a configuration is trivially copyable, and at most 512 bytes                           |
+///
+/// Its requirements, @reqref{CAT-GENERATOR-001} to @reqref{CAT-GENERATOR-003}, are in
+/// `requirements/generator.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -79,7 +85,7 @@ struct generator_traits {
     static_assert(sizeof(T) <= max_configuration_bytes,
                   "catenae: a generator's configuration is at most 512 bytes; a table is held by view (D54)");
 
-    static constexpr bool rests_at_zero = k_declares_rest; ///< D49
+    static constexpr bool rests_at_zero = k_declares_rest; ///< its rest is zero
 
     /// Whether the generator's author opted it in.
     static constexpr bool opted_in = is_generator<T>::value;

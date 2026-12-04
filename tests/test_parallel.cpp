@@ -241,7 +241,7 @@ namespace {
         EXPECT_EQ(up::max_outputs_for(3), 6u);
     }
 
-    // Verifies CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011 and CAT-STAGE-012 for parallel<>.
+    // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TEST(parallel, PassesTheGenericTests) {
         const parallel<catenae::delay<float, 1, 3>, catenae::gain<float, 2>> aligned{catenae::delay<float, 1, 3>{},
                                                                                      catenae::gain<float, 2>{0.5f, 0}};

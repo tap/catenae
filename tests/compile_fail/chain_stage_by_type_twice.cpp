@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage asked for by a type the chain has two of: those are named by position.
-// Verifies CAT-CHAIN-016.
+// @relation(CAT-CHAIN-016, scope=file)
 // Expect: catenae: stage<T>\(\): this chain has more than one stage of type T
 
 #include "catenae/delay.h"

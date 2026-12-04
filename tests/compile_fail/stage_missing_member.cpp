@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage that leaves out a member of section 3.2: max_lead.
-// Verifies CAT-STAGE-001.
+// @relation(CAT-STAGE-001, scope=file)
 // Expect: catenae: a stage declares static constexpr ratio max_lead
 
 #ifndef CATENAE_CF_CONTROL

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage in place with an input group of 2: one that writes in bursts is not in place.
-// Verifies CAT-STAGE-005.
+// @relation(CAT-STAGE-005, scope=file)
 // Expect: catenae: a stage is in place only with one port type, input_group 1
 
 #ifndef CATENAE_CF_CONTROL

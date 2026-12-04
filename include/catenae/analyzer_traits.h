@@ -1,15 +1,22 @@
 /// @file analyzer_traits.h
-/// @brief What an analyzer declares, read and checked: `analyzer_traits<T>`, `is_analyzer<T>` (D11).
+/// @brief What an analyzer declares, read and checked: `analyzer_traits<T>` and `is_analyzer<T>`.
 ///
-/// | Contract  |                                                                                |
-/// |-----------|--------------------------------------------------------------------------------|
-/// | Members   | the table of PLAN.md section 6.2; the analyzer contract page                   |
-/// | Reads     | an input port, and writes nothing; `tap<Ch, Analyzer>` puts one in a chain (C5) |
-/// | Results   | one every `hop_frames`, over the last `window_frames`; a 32-bit count that wraps |
-/// | Rest      | as a stage's: `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one |
-/// | Rationale | D11, D44, D49                                                                  |
+/// An analyzer reads a signal and writes nothing: a meter, a pitch tracker. `tap<Ch, Analyzer>` is
+/// the stage that holds one and passes its input through, and its results are read on the chain's
+/// thread and leave it through a mailbox. `analyzer_traits<T>` reads the members of the analyzer
+/// contract, which its page documents once, and checks each when it is instantiated, with one
+/// `static_assert` for each that is missing or ill-typed; one that declares an output port fails
+/// too. An analyzer opts in by specialising `is_analyzer<T>`.
 ///
-/// The requirements are on the analyzer contract's page, CAT-ANALYZER-001 onwards.
+/// | Contract |                                                                                     |
+/// |----------|-------------------------------------------------------------------------------------|
+/// | Members  | the analyzer contract's table, on its page (`docs/contracts/analyzer.md`)           |
+/// | Reads    | an input port, and writes nothing; `tap<Ch, Analyzer>` puts one in a chain          |
+/// | Results  | one every `hop_frames`, over the last `window_frames`; a 32-bit count that wraps    |
+/// | Rest     | as a stage's: `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one |
+///
+/// Its requirements, @reqref{CAT-ANALYZER-001} to @reqref{CAT-ANALYZER-003}, are in
+/// `requirements/analyzer.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -96,7 +103,7 @@ struct analyzer_traits {
                   "catenae: an analyzer declares std::uint32_t results_ready(const state&) const, a count that wraps");
     static_assert(std::is_trivially_copyable<T>::value, "catenae: an analyzer's configuration is trivially copyable");
 
-    static constexpr bool rests_at_zero = k_declares_rest; ///< D49
+    static constexpr bool rests_at_zero = k_declares_rest; ///< its rest is zero
 
     /// Whether the analyzer's author opted it in.
     static constexpr bool opted_in = is_analyzer<T>::value;

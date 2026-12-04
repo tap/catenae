@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A parallel written with the const type of a constant arm: parallel{a, b} deduces the arm's own.
-// Verifies CAT-CHAIN-017.
+// @relation(CAT-CHAIN-017, scope=file)
 // Expect: catenae: a stage that another holds is named by its own type
 
 #include <type_traits>

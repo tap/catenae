@@ -4,8 +4,8 @@
 // Copyright 2026 Timothy Place
 //
 // The traits read a stage's, a junction's or an analyzer's members through these, so that a
-// missing member fails with its own static_assert and never with a cascade of template errors
-// (PLAN.md section 3.2): every query is well-formed whether or not the member exists.
+// missing member fails with its own static_assert and never with a cascade of template errors:
+// every query is well-formed whether or not the member exists.
 
 #ifndef CATENAE_DETAIL_DETECT_H
 #define CATENAE_DETAIL_DETECT_H

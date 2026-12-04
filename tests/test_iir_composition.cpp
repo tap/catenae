@@ -204,7 +204,8 @@ namespace {
     // has it: a chain's flush is its tail of zero frames, so what is left to pin is the silence
     // after it, at super_economy (order 5 behind the nonlinear half-band drains, order 7 behind the
     // others may cycle), economy and transparent.
-    // Verifies CAT-IIR-HALFBAND-002, CAT-GUARD-BAND-002 and CAT-CHAIN-018.
+    // Verifies CAT-IIR-HALFBAND-002 and CAT-GUARD-BAND-002.
+    // @relation(CAT-CHAIN-018, scope=function)
     TYPED_TEST(iir_composition_formats, MixedChainsAreSilentAfterTheirTails) {
         mixed_chains_are_silent_after_their_tails<TypeParam, catenae::super_economy, guard_phase::nonlinear>();
         mixed_chains_are_silent_after_their_tails<TypeParam, catenae::economy, guard_phase::nonlinear>();

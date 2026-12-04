@@ -135,7 +135,7 @@ Probe `strip`: each cell is the recorded figure / its ceiling, in bytes (start-u
 | `image.bss` | 1,820 / 1,920 | 1,820 / 1,920 | 1,820 / 1,920 | 1,820 / 1,920 | 1,092 / 1,152 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 100 / 128 | 100 / 128 | 100 / 128 | 100 / 128 | 48 / 64 |
-| `image.text` | 9,240 / 9,536 | 8,024 / 8,320 | 7,880 / 8,128 | 7,948 / 8,192 | 8,244 / 8,512 |
+| `image.text` | 9,496 / 9,792 | 8,024 / 8,320 | 7,924 / 8,192 | 7,996 / 8,256 | 8,276 / 8,576 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -143,16 +143,16 @@ Probe `strip`: each cell is the recorded figure / its ceiling, in bytes (start-u
 | `unit.bss` | 804 / 832 | 804 / 832 | 804 / 832 | 804 / 832 | 804 / 832 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 12 / 64 | 12 / 64 | 12 / 64 | 12 / 64 | 12 / 64 |
-| `unit.text` | 538 / 576 | 522 / 576 | 522 / 576 | 588 / 640 | 1,108 / 1,152 |
+| `unit.text` | 578 / 640 | 566 / 640 | 566 / 640 | 636 / 704 | 1,124 / 1,216 |
 | `sizeof.state` | 288 / 320 | 288 / 320 | 288 / 320 | 288 / 320 |  |
 | `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.process.measured` | 64 / 72 | 40 / 48 | 40 / 48 | 40 / 48 |  |
-| `stack.process.static` | 64 / 72 | 40 / 48 | 40 / 48 | 40 / 48 |  |
+| `stack.process.static` | 88 / 96 | 40 / 48 | 40 / 48 | 40 / 48 |  |
 | `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
 | `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
-| `code.process` | 1,566 / 1,664 | 488 / 512 | 488 / 512 | 552 / 576 |  |
+| `code.process` | 1,776 / 1,856 | 532 / 576 | 532 / 576 | 600 / 640 |  |
 | `code.reset` | 218 / 256 | 218 / 256 | 218 / 256 | 218 / 256 |  |
 
 Probe `strip_object`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
@@ -184,7 +184,7 @@ Probe `c1`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `image.bss` | 5,576 / 5,760 | 5,576 / 5,760 | 5,576 / 5,760 | 5,576 / 5,760 | 4,844 / 4,992 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 124 / 128 | 124 / 128 | 124 / 128 | 124 / 128 | 72 / 128 |
-| `image.text` | 10,584 / 10,944 | 8,984 / 9,280 | 8,884 / 9,152 | 9,044 / 9,344 | 10,484 / 10,816 |
+| `image.text` | 10,584 / 10,944 | 9,048 / 9,344 | 8,912 / 9,216 | 9,072 / 9,408 | 10,484 / 10,816 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -192,17 +192,17 @@ Probe `c1`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `unit.bss` | 4,560 / 4,736 | 4,560 / 4,736 | 4,560 / 4,736 | 4,560 / 4,736 | 4,560 / 4,736 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 36 / 64 | 36 / 64 | 36 / 64 | 36 / 64 | 36 / 64 |
-| `unit.text` | 1,570 / 1,664 | 1,526 / 1,600 | 1,526 / 1,600 | 1,680 / 1,792 | 3,284 / 3,392 |
+| `unit.text` | 1,596 / 1,664 | 1,556 / 1,664 | 1,556 / 1,664 | 1,710 / 1,792 | 3,316 / 3,456 |
 | `sizeof.state` | 696 / 768 | 696 / 768 | 696 / 768 | 696 / 768 |  |
 | `sizeof.workspace` | 3,864 / 4,032 | 3,864 / 4,032 | 3,864 / 4,032 | 3,864 / 4,032 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.process.measured` | 96 / 104 | 40 / 48 | 40 / 48 | 40 / 48 |  |
 | `stack.process.static` | 96 / 104 | 40 / 48 | 40 / 48 | 40 / 48 |  |
-| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
-| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
-| `code.process` | 3,168 / 3,264 | 1,400 / 1,472 | 1,400 / 1,472 | 1,552 / 1,600 |  |
-| `code.reset` | 302 / 320 | 302 / 320 | 302 / 320 | 302 / 320 |  |
+| `stack.reset.measured` | 44 / 48 | 44 / 48 | 48 / 56 | 48 / 56 |  |
+| `stack.reset.static` | 44 / 48 | 44 / 48 | 48 / 56 | 48 / 56 |  |
+| `code.process` | 3,216 / 3,328 | 1,452 / 1,536 | 1,452 / 1,536 | 1,604 / 1,664 |  |
+| `code.reset` | 324 / 384 | 324 / 384 | 324 / 384 | 324 / 384 |  |
 
 Probe `c2`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -211,7 +211,7 @@ Probe `c2`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `image.bss` | 3,540 / 3,648 | 3,540 / 3,648 | 3,540 / 3,648 | 3,540 / 3,648 | 2,812 / 2,944 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 128 / 192 | 128 / 192 | 128 / 192 | 128 / 192 | 80 / 128 |
-| `image.text` | 9,560 / 9,856 | 8,344 / 8,640 | 8,192 / 8,448 | 8,220 / 8,512 | 9,348 / 9,664 |
+| `image.text` | 9,560 / 9,856 | 8,344 / 8,640 | 8,240 / 8,512 | 8,260 / 8,512 | 9,380 / 9,664 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -219,7 +219,7 @@ Probe `c2`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `unit.bss` | 2,524 / 2,624 | 2,524 / 2,624 | 2,524 / 2,624 | 2,524 / 2,624 | 2,524 / 2,624 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 40 / 64 | 40 / 64 | 40 / 64 | 40 / 64 | 40 / 64 |
-| `unit.text` | 738 / 768 | 726 / 768 | 722 / 768 | 738 / 768 | 1,752 / 1,856 |
+| `unit.text` | 790 / 832 | 774 / 832 | 770 / 832 | 778 / 832 | 1,788 / 1,856 |
 | `sizeof.state` | 84 / 128 | 84 / 128 | 84 / 128 | 84 / 128 |  |
 | `sizeof.workspace` | 2,440 / 2,560 | 2,440 / 2,560 | 2,440 / 2,560 | 2,440 / 2,560 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -228,7 +228,7 @@ Probe `c2`: each cell is the recorded figure / its ceiling, in bytes (start-up f
 | `stack.process.static` | 80 / 88 | 32 / 40 | 32 / 40 | 40 / 48 |  |
 | `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
 | `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
-| `code.process` | 2,206 / 2,304 | 780 / 832 | 776 / 832 | 794 / 832 |  |
+| `code.process` | 2,258 / 2,368 | 828 / 896 | 824 / 896 | 834 / 896 |  |
 | `code.reset` | 258 / 320 | 258 / 320 | 258 / 320 | 262 / 320 |  |
 
 Probe `fft`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
@@ -297,7 +297,7 @@ Probe `recursive`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `image.bss` | 1,588 / 1,664 | 1,588 / 1,664 | 1,588 / 1,664 | 1,588 / 1,664 | 860 / 896 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 156 / 192 | 156 / 192 | 156 / 192 | 156 / 192 | 104 / 128 |
-| `image.text` | 9,432 / 9,728 | 8,216 / 8,512 | 8,060 / 8,320 | 8,084 / 8,384 | 8,404 / 8,704 |
+| `image.text` | 9,688 / 9,984 | 8,216 / 8,512 | 8,104 / 8,384 | 8,128 / 8,384 | 8,436 / 8,704 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -305,7 +305,7 @@ Probe `recursive`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `unit.bss` | 572 / 640 | 572 / 640 | 572 / 640 | 572 / 640 | 572 / 640 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 68 / 128 | 68 / 128 | 68 / 128 | 68 / 128 | 68 / 128 |
-| `unit.text` | 730 / 768 | 700 / 768 | 700 / 768 | 722 / 768 | 1,264 / 1,344 |
+| `unit.text` | 770 / 832 | 744 / 768 | 744 / 768 | 766 / 832 | 1,280 / 1,344 |
 | `sizeof.state` | 56 / 64 | 56 / 64 | 56 / 64 | 56 / 64 |  |
 | `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -314,7 +314,7 @@ Probe `recursive`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.process.static` | 184 / 192 | 128 / 136 | 128 / 136 | 128 / 136 |  |
 | `stack.reset.measured` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
 | `stack.reset.static` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
-| `code.process` | 2,118 / 2,240 | 674 / 704 | 674 / 704 | 694 / 768 |  |
+| `code.process` | 2,328 / 2,432 | 718 / 768 | 718 / 768 | 738 / 768 |  |
 | `code.reset` | 210 / 256 | 210 / 256 | 210 / 256 | 210 / 256 |  |
 
 Probe `recursive_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
@@ -433,7 +433,7 @@ Probe `fir`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 | `image.bss` | 2,568 / 2,688 | 2,568 / 2,688 | 2,568 / 2,688 | 2,568 / 2,688 | 1,836 / 1,920 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
 | `image.rodata` | 348 / 384 | 348 / 384 | 348 / 384 | 348 / 384 | 296 / 320 |
-| `image.text` | 9,368 / 9,664 | 8,088 / 8,384 | 7,992 / 8,256 | 8,012 / 8,256 | 8,372 / 8,640 |
+| `image.text` | 9,688 / 9,984 | 8,152 / 8,448 | 8,036 / 8,320 | 8,056 / 8,320 | 8,404 / 8,704 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -441,7 +441,7 @@ Probe `fir`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 | `unit.bss` | 1,552 / 1,600 | 1,552 / 1,600 | 1,552 / 1,600 | 1,552 / 1,600 | 1,552 / 1,600 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `unit.rodata` | 260 / 320 | 260 / 320 | 260 / 320 | 260 / 320 | 260 / 320 |
-| `unit.text` | 700 / 768 | 630 / 704 | 634 / 704 | 652 / 704 | 1,236 / 1,280 |
+| `unit.text` | 748 / 832 | 674 / 704 | 678 / 704 | 696 / 768 | 1,252 / 1,344 |
 | `sizeof.state` | 1,036 / 1,088 | 1,036 / 1,088 | 1,036 / 1,088 | 1,036 / 1,088 |  |
 | `sizeof.workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
@@ -450,7 +450,7 @@ Probe `fir`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 | `stack.process.static` | 104 / 112 | 64 / 72 | 64 / 72 | 64 / 72 |  |
 | `stack.reset.measured` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
 | `stack.reset.static` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
-| `code.process` | 2,076 / 2,176 | 592 / 640 | 596 / 640 | 612 / 640 |  |
+| `code.process` | 2,294 / 2,368 | 636 / 704 | 640 / 704 | 656 / 704 |  |
 | `code.reset` | 222 / 256 | 222 / 256 | 222 / 256 | 222 / 256 |  |
 
 Probe `overdrive`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
@@ -1044,6 +1044,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the 21 converter workloads `two_thirds_` to `bridge_down_`, in float, Q15 and Q31, every key, and the four `callmax_` converter workloads, every key but `host`; `ceilings.json`: the probe sets `rational`, `iir` and `bridge`, every key but `host` | Bench run [46637913972](https://github.com/tap/catenae/actions/runs/46637913972) at `df225ba`, 2026-12-01 (`workflow_dispatch` on `claude/catenae-c7-capi`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The synchronous converters' first counts and figures. Run [46629143406](https://github.com/tap/catenae/actions/runs/46629143406) at `7991ddc` counted the same on the five other keys and failed to build Hexagon's, whose clang checks the conversions of every `if constexpr` branch outside a template (`4081f70`). Every other count and figure in that run equal to its record or within the tolerance of it as in the runs before it (the M55's `callmax_design_compressor` and `_expander` at +0.17 %, the host's `meters_q31` at +0.6 %), the records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.RationalImageHasNoSoftwareDouble`, `link_gate.IirImageHasNoSoftwareDouble` and `link_gate.BridgeImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `async`, every key but `host` | Bench run [46506627307](https://github.com/tap/catenae/actions/runs/46506627307) at `c033ac6`, 2026-11-30 (`workflow_dispatch` on `claude/catenae-c8-junction`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The converter's first figures. Every other figure in that run equal to its record, every count equal to the row above, and the link-stage gate passing on each Arm key, `link_gate.AsyncImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `fft`, every key but `host` | Bench run [45821938097](https://github.com/tap/catenae/actions/runs/45821938097) at `4989d0e`, 2026-11-26: its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. Plans made at run time to 2^20 (Q1) widened the kernel's 29 pending entries from 16 to 32 bits, so `forward` and `inverse` reach 56 B more stack on each Arm key (480 B static on the M33, M4F and M55, 568 B on the soft-float M4), and the code figures moved by under 70 B, inside their ceilings, recorded too; every other figure in that run equal to its record (C2's `c2` probe among them), and the link-stage gate's tests passing on each Arm key. The run before, [45771572341](https://github.com/tap/catenae/actions/runs/45771572341) at `e7bf0d2`, recorded the 16-bit list. Run [45834933446](https://github.com/tap/catenae/actions/runs/45834933446) at `a23f18f`, after the merge of `main`, measured every figure of every probe set equal to its record, `c2` among them: the two `scripts/ceilings.py` fixes leave C2's bounds where they were recorded |
+| `ceilings.json`: the probe sets `strip`, `c1`, `c2`, `fir` and `recursive`, every key but `host` | Bench run [47425828763](https://github.com/tap/catenae/actions/runs/47425828763) at `76703aa`, 2026-12-04 (`workflow_dispatch` on `claude/catenae-five`): its `ceilings-measured-<key>.json` artifacts, each figure of the five probe sets copied and its ceiling computed by `scripts/ceilings.py`'s rule. Re-recorded because a float `gain` or `mix` now tests whether the level or coefficient it applies is finite when a new one is set, and jumps to the new one if not: each of the five sets holds one, and their code grew (on the M33 the strip's `process` from 488 to 532 B, `c2`'s from 776 to 824 B; on the soft-float M4, whose compares are calls, the strip's from 1,566 to 1,776 B and its stack from 64 to 88 B). `c1`'s `reset` reaches 22 B more code and 16 B more stack on every Arm key (302 to 324 B, and 32 to 48 B on the M33 and M55), as GCC places its callees differently beside the larger `run`. Against `main`'s Bench run [47417577298](https://github.com/tap/catenae/actions/runs/47417577298) at `edd7346`, no figure of another probe set moved, and every count moved by under 0.05 % with every checksum the same, the records kept |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;

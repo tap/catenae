@@ -1,0 +1,84 @@
+[DOCUMENT]
+TITLE: fir
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``fir`` and ``fir_any`` (``include/catenae/fir.h``) promise: every channel through a design's
+taps in direct form, ``fir`` at the exact latency of linear phase and ``fir_any`` at its design's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-001
+TITLE: Each channel through its taps
+KIND: Promise
+WHEN: From reset, in every format, in place or not, the input cut into calls of any sizes.
+THEN: >>>
+Each channel's output is its input through the design's taps by the kernel's sum; every channel
+alike, and the same bits for any chunking.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-002
+TITLE: The latency
+KIND: Promise
+WHEN: The stage's latency is read, or an impulse is run through it.
+THEN: >>>
+``fir`` has exact latency (Taps - 1) / 2: a linear-phase design delays an impulse by it, and
+``latency()`` is it with no deviation; ``fir_any`` has none, and reports its design's.
+<<<
+RATIONALE: >>>
+A linear-phase design delays every frequency alike, so the latency is a constant of the type and
+``parallel`` aligns it by type; any other design delays each frequency its own way.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-003
+TITLE: Silence after the tail
+KIND: Promise
+WHEN: Taps - 1 zero frames have been run.
+THEN: The output is silence, exactly: both tails are Taps - 1 and the residue 0.
+
+[REQUIREMENT]
+UID: CAT-FIR-004
+TITLE: A new design
+KIND: Promise
+WHEN: A design is set between calls (``set_design()``).
+THEN: >>>
+It applies from the next call to the history as it stands; the output is that of a stage of the
+new design run from the same history.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-005
+TITLE: The floors
+KIND: Promise
+WHEN: The format is float, or one of the fixed formats.
+THEN: >>>
+The float stage follows the double one within its stated floor, and each fixed format the double
+one within its stated floor in LSBs; Q4.27's arithmetic is q31's, its floor q31's less 24 dB of
+headroom.
+<<<
+RATIONALE: >>>
+The kernel does not know Q4.27's binary point, so it runs q31's arithmetic on a word whose full
+scale is 16 of q31's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-006
+TITLE: A value that is not finite
+KIND: Limit
+WHEN: A float or double stage is given a NaN or an infinity.
+THEN: >>>
+The Taps outputs of that channel from that frame are not finite; then the history holds it no
+longer, and the output is again the input's through the taps.
+<<<
+RATIONALE: >>>
+Content is not a precondition: any bytes are valid samples. The value leaves the history after
+Taps frames, as every sample does; a caller who cannot vouch for its input puts ``sanitize``
+before the stage.
+<<<

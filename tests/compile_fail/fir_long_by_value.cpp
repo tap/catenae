@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // make(spec) for a design too long to hold by value: it is a table, written into the caller's.
-// Verifies CAT-FIR-DESIGN-003.
+// @relation(CAT-FIR-DESIGN-003, scope=file)
 // Expect: a design this long is a table
 
 #include "catenae/fir_design.h"

@@ -73,7 +73,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FIR-KERNEL-001.
+    // @relation(CAT-FIR-KERNEL-001, scope=function)
     TYPED_TEST(fir_kernel_formats, TheDotIsTheCardsSum) {
         dot_is_the_cards_sum<TypeParam, 1>();
         dot_is_the_cards_sum<TypeParam, 2>();
@@ -85,7 +85,7 @@ namespace {
         dot_is_the_cards_sum<TypeParam, 64>();
     }
 
-    // Verifies CAT-FIR-KERNEL-001.
+    // @relation(CAT-FIR-KERNEL-001, scope=function)
     TEST(fir_kernel, AFloatSumIsNotOneAscendingSum) {
         // The order is the design (D36): the four sums round differently from one running sum,
         // which a window of 1 then 2^-24 eight times shows. One sum loses every small product;
@@ -160,7 +160,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FIR-KERNEL-002.
+    // @relation(CAT-FIR-KERNEL-002, scope=function)
     TYPED_TEST(fir_kernel_formats, TheBlockIsTheFrameKernelFrameAfterFrame) {
         block_is_frame_by_frame<TypeParam, 1, 1>();
         block_is_frame_by_frame<TypeParam, 1, 2>();

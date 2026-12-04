@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <type_traits>
 #include <vector>
 
@@ -103,7 +104,7 @@ namespace {
         EXPECT_EQ(std::memcmp(buffer.data(), out.data(), out.size() * sizeof(v)), 0);
     }
 
-    // Verifies CAT-FIR-001.
+    // @relation(CAT-FIR-001, scope=function)
     TYPED_TEST(fir_formats, EachChannelIsItsTapsByTheKernel) {
         each_channel_by_the_kernel<TypeParam, 63, 3>(design<TypeParam, 63>(fir_lowpass{0.1, 60.0}));
         each_channel_by_the_kernel<TypeParam, 1, 2>(design<TypeParam, 1>(fir_lowpass{0.1, 60.0}));
@@ -124,7 +125,7 @@ namespace {
         return !(a < b) && !(a > b);
     }
 
-    // Verifies CAT-FIR-001.
+    // @relation(CAT-FIR-001, scope=function)
     TEST(fir, ATableDesignIsWhatMakeGives) {
         // examples/fir_tables.h, constants: from make() on the hosted Linux leg, bit for bit; within
         // a float ulp, and a Q15 LSB, of make() wherever another libm rounds the double design
@@ -146,7 +147,7 @@ namespace {
         EXPECT_EQ(sum, 16384);
     }
 
-    // Verifies CAT-FIR-002.
+    // @relation(CAT-FIR-002, scope=function)
     TYPED_TEST(fir_formats, ItsLatencyIsExactAndOfItsType) {
         using odd  = catenae::stage_traits<catenae::fir<TypeParam, 2, 63>>;
         using even = catenae::stage_traits<catenae::fir<TypeParam, 2, 64>>;
@@ -169,7 +170,7 @@ namespace {
         EXPECT_EQ(std::max_element(h.begin(), h.end()) - h.begin(), 31);
     }
 
-    // Verifies CAT-FIR-002.
+    // @relation(CAT-FIR-002, scope=function)
     TEST(fir, ParallelAlignsItByType) {
         // A dry arm beside a 63-tap FIR is delayed by its 31 frames, so the two meet in time.
         using arms = catenae::parallel<catenae::fir<float, 1, 63>, catenae::gain<float, 1>, catenae::align::by_type>;
@@ -228,7 +229,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FIR-003.
+    // @relation(CAT-FIR-003, scope=function)
     TYPED_TEST(fir_formats, AfterItsTailTheOutputIsSilence) {
         silence_after_the_tail<TypeParam, 1>(design<TypeParam, 1>(fir_lowpass{0.1, 60.0}));
         silence_after_the_tail<TypeParam, 2>(design<TypeParam, 2>(fir_lowpass{0.1, 60.0}));
@@ -236,7 +237,7 @@ namespace {
         silence_after_the_tail<TypeParam, 300>(design<TypeParam, 300>(fir_lowpass{0.05, 80.0}));
     }
 
-    // Verifies CAT-FIR-004.
+    // @relation(CAT-FIR-004, scope=function)
     TYPED_TEST(fir_formats, ANewDesignAppliesToTheHistoryAsItStands) {
         using v                                               = catenae::storage_t<TypeParam>;
         constexpr std::size_t                          frames = 200;
@@ -281,7 +282,7 @@ namespace {
         return worst;
     }
 
-    // Verifies CAT-FIR-005.
+    // @relation(CAT-FIR-005, scope=function)
     TEST(fir, FloatFollowsTheDoubleFilterWithinItsFloor) {
         // Measured on the hosted legs at contraction off (the floats are IEEE's on every leg):
         // 6.4e-8 (-143.9 dBFS) at 63 taps on noise at -6 dBFS, 1.1e-7 (-139.0) at -0.1 dBFS,
@@ -336,7 +337,7 @@ namespace {
         return f;
     }
 
-    // Verifies CAT-FIR-005.
+    // @relation(CAT-FIR-005, scope=function)
     TEST(fir, FixedFormatsFollowTheDoubleFilterWithinTheirFloors) {
         // The arithmetic: one rounding, so half an LSB of the exact sum of the stage's own taps
         // in Q15; in Q31 the pre-shift's truncation adds less than Taps 2^-14 LSB. The taps'
@@ -356,7 +357,7 @@ namespace {
         EXPECT_LT(q31_255.design, 15.0);
     }
 
-    // Verifies CAT-FIR-005.
+    // @relation(CAT-FIR-005, scope=function)
     TEST(fir, Q4_27IsQ31sArithmetic) {
         // The kernel does not know the binary point: the same raw words through the same taps.
         const auto                      d31 = design<catenae::q31, 63>(fir_lowpass{0.1, 60.0});
@@ -368,7 +369,7 @@ namespace {
         EXPECT_EQ(y31, y27);
     }
 
-    // Verifies CAT-FIR-005.
+    // @relation(CAT-FIR-005, scope=function)
     TEST(fir, AFixedOutputSaturates) {
         // Three taps of 1.0 (Q1.14 16384): sums of up to three full-scale samples, held at the
         // rails, never wrapped; 32767 + 32767 - 32768 is in range and passes.
@@ -377,6 +378,46 @@ namespace {
         const std::vector<std::int16_t>        in  = {32767, 32767, 32767, -32768, -32768, -32768};
         const std::vector<std::int16_t>        out = run_all(stage, in);
         EXPECT_EQ(out, (std::vector<std::int16_t>{32767, 32767, 32767, 32766, -32768, -32768}));
+    }
+
+
+    /// A NaN or an infinity at frame 100 of channel 0 of a two-channel stage, against a twin run
+    /// without it: the Taps outputs of that channel from that frame are not finite, and every
+    /// other output is the twin's, bit for bit.
+    template <typename S, std::size_t Taps, typename Spec>
+    void spoils_taps_outputs(const Spec& spec, S bad) {
+        constexpr std::size_t          frames = 100 + Taps + 100;
+        const catenae::fir<S, 2, Taps> stage(design<S, Taps>(spec));
+        const std::vector<S>           clean = noise<S>(2 * frames, 11);
+        std::vector<S>                 in    = noise<S>(2 * frames, 11);
+        in[2 * 100]                          = bad;
+        const std::vector<S> want            = run_all(stage, clean);
+        const std::vector<S> got             = run_all(stage, in);
+        for (std::size_t f = 0; f < frames; ++f) {
+            const bool spoilt = f >= 100 && f < 100 + Taps;
+            ASSERT_EQ(std::isfinite(got[2 * f]), !spoilt) << Taps << " taps, frame " << f;
+            if (!spoilt) {
+                ASSERT_EQ(std::memcmp(&got[2 * f], &want[2 * f], sizeof(S)), 0) << Taps << " taps, frame " << f;
+            }
+            ASSERT_EQ(std::memcmp(&got[2 * f + 1], &want[2 * f + 1], sizeof(S)), 0)
+                << Taps << " taps, channel 1, frame " << f;
+        }
+    }
+
+    // Content is not a precondition: a value that is not finite reaches the Taps outputs of its
+    // channel whose window holds it, and leaves the history with the frame that pushes it out.
+    // @relation(CAT-FIR-006, scope=function)
+    TEST(fir, ANonFiniteSampleSpoilsTapsOutputsOfItsChannel) {
+        using lf = std::numeric_limits<float>;
+        using ld = std::numeric_limits<double>;
+        for (const float bad : {lf::quiet_NaN(), lf::infinity(), -lf::infinity()}) {
+            spoils_taps_outputs<float, 63>(fir_lowpass{0.1, 60.0}, bad);
+            spoils_taps_outputs<float, 1>(fir_lowpass{0.1, 60.0}, bad);
+        }
+        for (const double bad : {ld::quiet_NaN(), ld::infinity(), -ld::infinity()}) {
+            spoils_taps_outputs<double, 63>(fir_bandpass{0.05, 0.2, 80.0}, bad);
+            spoils_taps_outputs<double, 300>(fir_bandpass{0.05, 0.2, 80.0}, bad);
+        }
     }
 
 } // namespace

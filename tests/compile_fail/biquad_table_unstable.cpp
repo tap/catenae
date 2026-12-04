@@ -2,7 +2,7 @@
 //
 // A constant biquad design from a table with a pole on the unit circle (a2 = 1): from_table's
 // check fails while the constant is evaluated, and check_failed is not constexpr.
-// Verifies CAT-BIQUAD-DESIGN-005.
+// @relation(CAT-BIQUAD-DESIGN-005, scope=file)
 // Expect: check_failed
 
 #include "catenae/biquad_design.h"

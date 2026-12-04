@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <type_traits>
@@ -66,7 +67,7 @@ namespace {
         return b >= down && b <= up;
     }
 
-    // Verifies CAT-BIQUAD-003.
+    // @relation(CAT-BIQUAD-003, scope=function)
     TEST(biquad, ATableDesignIsWhatMakeGives) {
         // examples/lowpass_table.h, a constant: from make() on the hosted Linux leg, bit for bit;
         // within a float ulp of make() wherever another libm rounds the double design otherwise.
@@ -86,7 +87,7 @@ namespace {
         EXPECT_EQ(table.flush_residue(), made.flush_residue());
     }
 
-    // Verifies CAT-BIQUAD-001.
+    // @relation(CAT-BIQUAD-001, scope=function)
     TYPED_TEST(biquad_formats, EachChannelIsItsSectionsInOrder) {
         constexpr std::size_t                   ch     = 3;
         constexpr std::size_t                   frames = 500;
@@ -124,7 +125,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
     }
 
-    // Verifies CAT-BIQUAD-002.
+    // @relation(CAT-BIQUAD-002, scope=function)
     TYPED_TEST(biquad_formats, ANewDesignAppliesToTheStateAsItStands) {
         constexpr std::size_t                         frames = 300;
         const auto                                    first  = cookbook<TypeParam>(biquad_response::lowpass, 0.05, 0.7);
@@ -148,7 +149,7 @@ namespace {
         EXPECT_EQ(std::memcmp(&stage.design(), &second, sizeof(second)), 0);
     }
 
-    // Verifies CAT-BIQUAD-003.
+    // @relation(CAT-BIQUAD-003, scope=function)
     TYPED_TEST(biquad_formats, ItReportsItsDesignsNumbers) {
         const auto                                  d = butterworth_at<TypeParam, 4>(0.1);
         const catenae::butterworth<TypeParam, 2, 4> stage(d);
@@ -168,7 +169,7 @@ namespace {
         EXPECT_EQ(strip.latency().nominal, d.latency().nominal);
     }
 
-    // Verifies CAT-BIQUAD-004.
+    // @relation(CAT-BIQUAD-004, scope=function)
     TEST(biquad, AtAuditRunChecksTheFlushToZeroSetting) {
         const catenae::biquad<float, 1>  stage(cookbook<float>(biquad_response::lowpass, 0.1, 0.7));
         catenae::biquad<float, 1>::state st{};
@@ -190,7 +191,7 @@ namespace {
         EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>());
     }
 
-    // Verifies CAT-BIQUAD-005.
+    // @relation(CAT-BIQUAD-005, scope=function)
     TEST(biquad, FloatFollowsTheDoubleRecursion) {
 #if defined(CATENAE_TEST_EMULATED)
         constexpr std::size_t frames = 4800;
@@ -239,7 +240,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-005.
+    // @relation(CAT-BIQUAD-005, scope=function)
     TEST(biquad, AfterItsTailTheOutputIsWithinTheResidue) {
 #if defined(CATENAE_TEST_EMULATED)
         const std::array<double, 2> cutoffs = {0.05, 0.45};
@@ -254,6 +255,106 @@ namespace {
         residue_holds(cookbook<float>(biquad_response::allpass, 0.3, 0.7), "all-pass");
         residue_holds(cookbook<float>(biquad_response::notch, 0.15, 8.0), "notch");
         residue_holds(cookbook<float>(biquad_response::high_shelf, 0.1, 0.7, -6.0), "high shelf");
+    }
+
+
+    /// A NaN or an infinity into channel 0 of a two-channel stage at frame 3 of 64, then 4,096
+    /// zero frames: every output of channel 0 from that frame is not finite, channel 1 stays
+    /// silent, and once reset the stage runs zeros to zeros again.
+    template <typename S, std::size_t K>
+    void poisoned_until_reset(const catenae::biquad_design<S, K>& design, S bad) {
+        using stage_type                  = catenae::biquad<S, 2, K>;
+        constexpr std::size_t      frames = 64 + 4096;
+        const stage_type           stage(design);
+        typename stage_type::state st{};
+        catenae::no_workspace      ws{};
+        std::vector<S>             in(2 * frames, S(0));
+        std::vector<S>             out(in.size());
+        in[2 * 3] = bad;
+        static_cast<void>(stage.run(st, ws, catenae::span<const S>(in), catenae::span<S>(out)));
+        for (std::size_t f = 0; f < frames; ++f) {
+            ASSERT_EQ(std::isfinite(out[2 * f]), f < 3) << "channel 0, frame " << f;
+            ASSERT_EQ(out[2 * f + 1], S(0)) << "channel 1, frame " << f;
+        }
+        bool poisoned = false;
+        for (const S v : st.z) {
+            poisoned = poisoned || !std::isfinite(v);
+        }
+        EXPECT_TRUE(poisoned);
+        catenae::stage_traits<stage_type>::reset(stage, st);
+        const std::vector<S> zeros(2 * 64, S(0));
+        std::vector<S>       after(zeros.size(), S(1));
+        static_cast<void>(stage.run(st, ws, catenae::span<const S>(zeros), catenae::span<S>(after)));
+        for (const S v : after) {
+            ASSERT_EQ(v, S(0));
+        }
+    }
+
+    // A recursion keeps what enters its state: a value that is not finite stays there, in every
+    // later output of its channel, until the state is reset.
+    // @relation(CAT-BIQUAD-011, scope=function)
+    TYPED_TEST(biquad_formats, ANonFiniteValuePoisonsTheStateUntilReset) {
+        using limits = std::numeric_limits<TypeParam>;
+        for (const TypeParam bad : {limits::quiet_NaN(), limits::infinity(), -limits::infinity()}) {
+            poisoned_until_reset(butterworth_at<TypeParam, 4>(0.1), bad);
+            poisoned_until_reset(cookbook<TypeParam>(biquad_response::bandpass_peak, 0.2, 3.0), bad);
+        }
+    }
+
+    /// A full-scale square wave of the period given, then the exact tail of zeros, then 4,096
+    /// zero frames more: the largest output of those last frames, in float's smallest normals.
+    template <std::size_t K>
+    float left_after_the_tail(const catenae::biquad_design<float, K>& design, std::size_t period) {
+        const catenae::biquad<float, 1, K>           stage(design);
+        typename catenae::biquad<float, 1, K>::state st{};
+        catenae::no_workspace                        ws{};
+        std::vector<float>                           in(4096);
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            in[n] = (n % period) < period / 2 ? 1.0f : -1.0f;
+        }
+        std::vector<float> out(in.size());
+        static_cast<void>(stage.run(st, ws, catenae::span<const float>(in), catenae::span<float>(out)));
+        const std::vector<float> zeros(stage.tail_frames() + 4096, 0.0f);
+        std::vector<float>       tail(zeros.size());
+        static_cast<void>(stage.run(st, ws, catenae::span<const float>(zeros), catenae::span<float>(tail)));
+        float left = 0.0f;
+        for (std::size_t n = stage.tail_frames(); n < tail.size(); ++n) {
+            const float v = std::fabs(tail[n]);
+            left          = v > left ? v : left;
+        }
+        return left / std::numeric_limits<float>::min();
+    }
+
+    // Under flush-to-zero a product that would be subnormal is zero, so near its rest a float
+    // section no longer runs its own recursion, and some designs hold a cycle of a few smallest
+    // normals after their tail, within their residue. Where the build does not flush, or no bit
+    // governs float, the output stays within the residue all the same.
+    // @relation(CAT-BIQUAD-012, scope=function)
+    TEST(biquad, UnderFlushToZeroSomeFloatDesignsCycleAfterTheirTail) {
+#if defined(CATENAE_TEST_EMULATED)
+        const std::array<std::size_t, 2> periods = {6, 37};
+#else
+        const std::array<std::size_t, 6> periods = {6, 10, 14, 22, 37, 64};
+#endif
+        constexpr bool flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
+        const auto     high    = butterworth_at<float, 16>(0.45);
+        const auto     notch   = cookbook<float>(biquad_response::notch, 0.15, 8.0);
+        const float    bound   = high.flush_residue() / std::numeric_limits<float>::min(); // 256
+        std::size_t    cycling = 0;
+        float          largest = 0.0f;
+        for (const std::size_t period : periods) {
+            for (const float left : {left_after_the_tail(high, period), left_after_the_tail(notch, period)}) {
+                EXPECT_LE(left, bound) << "period " << period;
+                cycling += left > 0.0f ? 1u : 0u;
+                largest = left > largest ? left : largest;
+            }
+        }
+        std::printf("after the tail under %s: %u of %u runs still moving, the largest %.2f smallest normals\n",
+                    flushed ? "flush-to-zero" : "gradual underflow", static_cast<unsigned>(cycling),
+                    static_cast<unsigned>(2 * periods.size()), static_cast<double>(largest));
+        if constexpr (flushed) {
+            EXPECT_GT(cycling, 0u);
+        }
     }
 
 } // namespace

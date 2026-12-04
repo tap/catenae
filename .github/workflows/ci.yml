@@ -45,8 +45,10 @@ jobs:
     # 60 (runs 46425466078 and 46465157970); bridge's two images (C7's fourth part, the coverage
     # matrix's 360 chains in five formats) add some five CPU-minutes to each of a job's builds,
     # four on Windows and twelve on macOS. With them MSVC at C++20 took 71 minutes (run
-    # 46502404703) and macOS 68 (run 46538849170), so the job has half as much again.
-    timeout-minutes: 120
+    # 46502404703) and macOS 68 (run 46538849170). With the converters' quality images macOS
+    # took 116 minutes and MSVC at C++23 105 (run 47267253268), and macOS then ran out of 120 in
+    # its waf builds (run 47317860605), so the job has half as much again.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:

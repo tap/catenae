@@ -1,164 +1,188 @@
-# Recursive third-bands, up and down by 3: a draft plan
+# Recursive third-bands, up and down by 3: the plan
 
-**Status: a draft for the maintainer, 2026-12-04. `PLAN.md` is unchanged.** One thing is
-decided: the stage is a template of its own, not part of the half-band (Q2). The draft was
-audited the same day (`audit.md`, 25 findings). The errors of fact the audit found in section
-2 and in Q11 are corrected below; its other findings change the exploration, the decisions and
-the order of work, and are not yet folded in. C7 is closed and `iir_halfband` refuses a ratio of 3 on purpose
-(`tests/compile_fail/iir_halfband_ratio.cpp`), so this is new scope ahead of C9. The plan has
-an exploration that is throwaway and ends in findings, a set of decisions that are the
-maintainer's, and then the implementation in three pull requests.
+**Status: revised 2026-12-04, after the audit (`audit.md`) and the maintainer's answers
+(`response.md`). `PLAN.md` is unchanged, by the maintainer's choice: the milestone's row and
+its decision are written there once the exploration has passed its go test.** Everything in
+this directory is throwaway evidence, as `docs/sketches/config-state/` is.
 
-## 1. What is proposed
+## 1. What is proposed, and what it is for
 
 A three-path recursive stage by 3, the sibling of the two-path half-band:
 
     H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)]
 
 Each path is a cascade of allpass sections in z^3 behind a commutator (Renfors and Saramäki,
-"Recursive Nth-band digital filters", Parts I and II, IEEE Trans. CAS 34(1), 1987; Valenzuela
-and Constantinides 1983). It would be written `iir_up3<S, Ch, Profile, Divisor, Phase>` and
-`iir_down3<...>`, with cascades by 6 and 12.
+"Recursive Nth-band digital filters", Parts I and II, IEEE Trans. CAS 34(1), 1987; Milić,
+*Multirate Filtering for Digital Signal Processing*, 2009, chapters V and VII). It is written
+`iir_up3<S, Ch, Profile, Divisor, Phase>` and `iir_down3<...>`, in both phase variants, with
+cascades by 6, 12 and 24.
+
+It is for **cost and latency both**. The go test at the end of the exploration is that it
+beats the FIR `up3` and `down3` clearly on each.
 
 ## 2. What is known
 
-Lawson's reweighted least squares over first-order sections reaches every profile's
-attenuation, once the ascending coefficients are dealt to the paths in turn (path 0, 1, 2, 0,
-and so on), as the half-band's even and odd rule deals them. The smallest design that meets
-A + 1 dB:
+The smallest design that meets A + 1 dB at each profile and design divisor, measured from its
+coefficients alone on 4,000,001 points, with the worst case of any joint for a full-scale
+input (in full scales):
 
-| Profile, divisor | Multiplies per decimated output | Stopband reached | Multiplies the FIR `down3` executes |
-|---|---|---|---|
-| economy, 1 | 7 | 72.7 dB | 41 |
-| economy, 2 | 4 | 82.1 dB | 17 |
-| transparent, 1 | 14 | 128.4 dB | 101 |
+| Profile | d = 1 | d = 2 | d = 4 | d = 8 |
+|---|---|---|---|---|
+| super_economy | 6, 76.7 dB, 2.82 | 4, 87.5 dB, 2.51 | 3, 74.8 dB, 2.36 | 2, 87.4 dB, 2.00 |
+| economy | 7, 72.7 dB, 3.15 | 4, 82.1 dB, 2.52 | 3, 71.7 dB, 2.36 | 2, 84.4 dB, 2.00 |
+| balanced | 8, 81.3 dB, 3.41 | 4, 79.5 dB, 2.52 | 4, 110.8 dB, 2.48 | 2, 82.9 dB, 2.00 |
+| transparent | 14, 128.4 dB, 4.34 | 8, 143.0 dB, 3.01 | 6, 154.0 dB, 2.69 | 4, 139.0 dB, 2.47 |
 
-    pip install numpy scipy
-    python3 docs/sketches/third-band/measure_designs.py   # all four profiles at 1, 2, 4 and 8
+    pip install numpy==2.5.5 scipy==1.18.1                 # notebooks/requirements.txt's pins
+    python3 docs/sketches/third-band/measure_designs.py    # about 4 minutes
 
-The designs are `designs.json`, made by the audit's reviewer and measured here from their
-coefficients alone; `audit.md` has the whole table. The FIR's figure is 4 m + 1, the taps left
-once `resample.h` trims each row to its nonzero span, with m from `detail/rational_pins.h`.
-Multiplies overstate the gain: the ratchet puts the existing `iir_down2` at 2.2 to 4.4 times
-fewer instructions than `down2`, not the 9.75 their multiplies suggest (audit, finding 4).
+- **The design is Lawson's reweighted least squares from one fixed start:** ascending
+  coefficients dealt to the paths in turn (path 0, 1, 2, 0, and so on), as the half-band's
+  even and odd rule deals them. It converged at all sixteen keys.
+- **Every coefficient is real and in (0, 1)**, so `allpass1_path` runs these designs
+  unchanged. The largest pole radius, in z^3, is 0.967.
+- **Dealt in turn, the response at the higher rate's Nyquist is 1/3 (-9.54 dB).** Any other
+  parity of the paths' orders can make it 1: H(-1) = 1/3 [(-1)^n0 - (-1)^n1 + (-1)^n2].
+- **Two bands are not attenuated:** between the passband and 1/3 - f_pass (the response is
+  2/3 at 1/6), and from 1/3 + f_pass to 1/2. A decimator folds both onto the lower rate's
+  guard band; an interpolator leaves two images of its input's guard band, one at the output's
+  Nyquist. The half-band has one such band and the FIR by 3 none.
+- **The FIR `down3` executes 4 m + 1 multiplies** (41, 17 and 101 at economy 1, economy 2 and
+  transparent 1), not its 6 m - 1 taps. Multiplies overstate the gain: the ratchet puts
+  `iir_down2` at 2.2 to 4.4 times fewer instructions than `down2` on the M4F
+  (`bench/baselines.json`), where their multiplies say 9.75.
+- **The reviewer's figures, not re-run by the lead:** float32 coefficients cost under 0.5 dB
+  at transparent; the float32 recursion's error is -142.3 dB; the delay at DC is 1.42 frames
+  of the lower rate at economy and its stray 1.36 (the half-band's 1.20 and 1.28); the
+  existing guard band orders hold -A/2 behind a decimator at divisor 1.
 
-`third_band.py` and `third_band_transparent.py` are this draft's first search, kept because
-the audit refers to them. They deal the coefficients in blocks and so stop one multiply short
-of these: 8 at economy and 15 at transparent.
+`third_band.py` and `third_band_transparent.py` are the first draft's search, which dealt the
+coefficients in blocks and stopped one multiply short. They are kept because the audit refers
+to them.
 
-- **Every coefficient is real and in (0, 1)**, as the half-band's are, so `allpass1_path` runs
-  these designs unchanged. The largest pole radius, in z^3, is 0.967 at transparent.
-- **The response at the higher rate's Nyquist is 1/3 (-9.54 dB) when the coefficients are
-  dealt in turn**, and 1 when the first and third paths' orders share a parity the second's
-  does not: H(-1) = 1/3 [(-1)^n0 - (-1)^n1 + (-1)^n2]. Only 1/3 ± f_pass of the higher rate
-  is attenuated. Below it, around 1/6, and above it, up to 1/2, nothing is (audit, finding 8).
-- **At transparent and divisor 1 a joint can reach 4.34 full scales**, past the two guard
-  bits the fixed-point sections have (audit, finding 2). No other design passes 3.41.
-- **Only the paper's abstract has been read.** It confirms a Remez-type design for N > 2, in
-  both phase variants, and that Part II covers multistage converters.
+What the half-band already has that serves:
 
-What carries over from the half-band, by reading the code:
+- `detail/iir_allpass.h`: the first- and second-order sections and the paths that chain them.
+- `iir_halfband.h`: the arrival counts, already written in L and M.
 
-- `detail/iir_allpass.h`: the sections and paths in all five formats.
-- `iir_halfband.h`: the counts (`outputs_for`, `frames_needed`, `max_lead`) are already in
-  terms of L and M. The machine needs a third path, a latch of two frames and a phase of three.
-- `tools/tablegen/iir_numbers.h`: the flush and practical windows of first-order paths.
-- `tools/reference/make_iir_vectors.py`: scipy's direct form of a sum of allpass paths.
+What is new code, though it has a model beside it:
 
-What does not:
+- The designer. Gazsi's closed form is the two-path case, and no near-linear designer was
+  ever in catenae.
+- The machine: a third path, a latch of two frames, a phase of three.
+- `tools/tablegen/iir_numbers.h`: the group delay and the fixed-point windows take the
+  two-path design.
+- `tools/reference/make_iir_vectors.py`: its direct form is fixed at two paths.
+- The fixed-point mean of three, and a third guard bit.
 
-- **The design.** Gazsi's closed form is the two-path case. The near-linear half-bands are
-  carried rows whose designer was never in catenae.
-- **The decimator's output in fixed point.** It is a third of three joints. `output_mean2` is
-  a shift, and three Q2.60 joints do not fit one `int64` sum.
-- **The stopband's wording.** CAT-IIR-HALFBAND-007 promises A "from" an edge. A third-band can
-  promise it only on the bands that alias onto the passband.
+## 3. Decided (the maintainer, 2026-12-04)
 
-## 3. Exploration (throwaway, in this directory)
+| | Decision | Decided |
+|---|---|---|
+| Q1 | Where it sits | A milestone of its own, after CG and before C9 |
+| Q2 | Its shape | A template of its own, `iir_thirdband<S, Ch, Ratio, Profile, Divisor, Phase>` in `iir_thirdband.h`, with `iir_up3` and `iir_down3`. What it shares with the half-band (`iir_phase`, the rows, the format index, the residue) moves to a header both include |
+| Q3 | The designs | Generated by C++ in `tools/tablegen` over `cx_math.h`, from the fixed start and a fixed count of iterations, and bit-pinned: `iir_tables.h` stays the generator's output on every host (PLAN.md 3.3, 12) |
+| Q4 | Which designs | The four profiles at the divisors 1, 2, 4 and 8, the half-band's keys: by 3, 6, 12 and 24 |
+| Q5 | The cascades | `iir_up_by` and `iir_down_by` take 3, 6, 12 and 24 beside 2 to 16, and move to a header of their own. The half-band's requirements 003 and 005 and its card's Cascades row are reworded; the existing cascades' types and pins do not change |
+| Q5a | A cascade's order | The cheapest, measured: one order for each factor and direction, the same at all four profiles and both phases, by ratchet instructions summed over the profiles in `float` and Q15 on the M4F. The half-band designs that order needs are added |
+| Q6 | Near-linear | Before the freeze, in this milestone. If it fails its test the exploration brings it back |
+| Q8 | The guard band filter | Reused with no new kind, if the exploration confirms its orders hold in both directions and in the cascades. If an order fails, it comes back |
+| Q9 | The mean of three | Exact, round half up: the sum shifted down, then divided by 3 |
+| Q9a | Guard bits | A third, for the whole stage: Q3.28 and Q3.59 joints at every design. The section arithmetic gains the count as a parameter; the half-band's bits do not change |
+| Q10 | Formats | `float` and `double` with the stage; q15, q31 and Q4.27 in the next pull request, before the freeze (D47 as last applied) |
+| Q11 | The guide | A section of `rate_within_a_family`, with rows in its notebook and its C ABI section. The page is at 1251 of 1600 words |
+| Q12 | `PLAN.md` | Written after the exploration: the row and the decision once the go test is passed |
 
-No library code, no change to a contract. Each item ends in a finding with its number and the
-command that prints it, as `docs/fit.md` and `trial/README.md` do.
+Still open, and why:
+
+- **"Clearly", as a number.** Proposed reading of the go test: at every profile, at most two
+  thirds of the FIR's ratchet instructions per frame of the lower rate in `float` and in Q15
+  on the M4F, in both directions, and at most half its latency. The exploration reports the
+  margins either way. The maintainer has not seen this reading.
+- **Q7, the stopband's requirement.** It follows from section 2: A on 1/3 ± p / (3 d) of the
+  higher rate, the split rule that keeps Nyquist at 1/3, and both unattenuated bands stated
+  on the card as a limit a test pins (D12). Its wording is written with the stage.
+
+## 4. The exploration (throwaway, in this directory)
+
+No library code and no change to a contract. Its findings are numbered in `findings.md` here,
+each with the command that prints it. When the milestone is recorded the findings move to
+`docs/` as `docs/fit.md` did, and this directory goes. Python runs in
+`notebooks/requirements.txt`'s environment.
 
 | | Question | How | Done when |
 |---|---|---|---|
-| E1 | Does the paper's Remez-type design reach A + 1 dB at every profile and divisor, and at how few multiplies? | The designer in Python over mpmath at 60 digits, the paper's rule for the paths' orders; the crude search as its cross-check | A table of 4 profiles by the divisors 1, 2, 4, 8: orders, coefficients, attained attenuation, largest pole radius |
-| E2 | Are the optimal designs always first-order sections with coefficients in (0, 1)? | Read from E1; where not, design with second-order sections | Stated per design; if any needs `allpass2_path`, the windows' counts are re-derived |
-| E3 | What survives rounding the coefficients? | E1's designs through `float` and Q0.31 coefficients, measured at 60 digits | Attained attenuation per format; transparent in `float` is the one to watch |
-| E4 | What do the paths cost in headroom and residue? | A bit-exact Python model of the Q15 and Q31 sections (as `iir_numbers.h` runs them), full-scale drive, zero-input decay | Largest joint against 4 full scales; no limit cycle; the windows |
-| E5 | How should a third of three joints be rounded? | The model with the exact sum over 3, round half up, against a Q0.31 multiply by 1/3 | Full-scale DC within 1 LSB or not, for each |
-| E6 | What does the unattenuated band cost, and does the guard band filter cover it? | Worst alias onto (p, 1/2) of the lower rate, alone and behind each existing `guard_band` order, by SampleRateTap's rule of -A/2 | The order the rule asks for at each profile; whether it is one of the six settings |
-| E7 | Is a near-linear third-band worth having? | Two allpass paths approximating delays of K - 1/3 and K - 2/3 beside a pure delay, by E1's algorithm | Orders, delay and deviation per profile, against the FIR's cost |
-| E8 | Where does the stage by 3 sit in a cascade? | Multiplies per frame for by 6 and 12 with the by-3 stage at the high-rate end (third-band divisors 2 and 4, no new half-band) and at the low end (half-bands at divisors 3 and 6, which do not exist) | A table; Part II's own advice quoted |
-| E9 | Is it worth it? | Multiplies and latency against `up3` and `down3` at each profile | A go or no-go for the maintainer, with the numbers |
+| E1 | Does a designer in double over `cx_math.h` converge from the fixed start in a fixed count of iterations, to the same bits on every host? | The designer in C++ as a throwaway tool; its sixteen designs against `designs.json` and against a Python design at 60 digits; built with GCC and Clang, at -O0 and -O2, contraction off | Bit-identical output across the four builds; attenuation, pole radius, and the delay at DC and its stray at each key |
+| E2 | Is every coefficient in (0, 1) at every key? | Read from E1 | Stated per design. A negative coefficient under floor truncation can stick, so one outside changes E4 |
+| E3 | What survives `float`? | E1's designs with `float` coefficients, and the recursion run in float32: its error against double, and its tail | The attained attenuation and the error floor at each key |
+| E4 | What do Q3.28 and Q3.59 joints cost, and do they hold? | A bit-exact model of the sections with three guard bits. Each joint's worst case as the L1 norm of its impulse response, not a drive. Round-off against the half-band's Q2.29 at the same profile. Zero-input decay | Every joint below 8 and every difference below 16; the noise the third bit costs; no limit cycle; the windows |
+| E5 | What does the exact mean of three cost? | The model's sum shifted down and divided by 3, round half up; compiled for the Cortex-M4 as a division and as a reciprocal multiply | Full-scale DC exact in Q15 and Q31; the instruction count of each form, and whether the division is a library call |
+| E6 | Do the guard band filter's orders hold? | Both aliases summed behind a decimator and both images ahead of an interpolator, at every key, alone and inside each cascade of E8, in both phases, by the rule of -A/2 | A table against the six settings. An order that fails comes back to the maintainer |
+| E7 | Is there a near-linear third-band worth having? | Two allpass paths approximating delays of K - 1/3 and K - 2/3 beside a pure delay of K, by E1's method, in second-order sections; the parity rule of section 2 applied | At each key: the order, K, the delay's deviation against the near-linear half-band's, the joints' worst case, and the cost and latency against the linear-phase FIR. A failure comes back |
+| E8 | Which order is cheapest at each factor? | A throwaway skeleton of the stage in `float` and Q15, counted by `scripts/icount.py` on the M4F, in every order of 6, 12 and 24, both directions, with Gazsi's half-bands at the divisors 3, 6 and 12 each order asks for | One order per factor and direction, with the half-band designs it adds. In the near-linear phase those designs need E7's designer too |
+| E9 | Does it pass the go test? | The skeleton against `up3` and `down3` at the four profiles: instructions per frame of the lower rate, both directions, with and without the guard band filter, and the latency | The margins, against section 3's reading of "clearly" |
 
-The exploration stops and reports if E1 fails at any profile, if E3 loses transparent in
-`float`, or if E4 finds a limit cycle the half-band's truncation rule does not remove.
+It stops and reports if E1's designer is not bit-stable, if E3 loses a profile in `float`, if
+E4 finds a limit cycle or a joint at 8 or more, or if E9 fails.
 
-## 4. Decisions for the maintainer
+## 5. Implementation, in six pull requests
 
-Q1 is asked before any work; the rest after the exploration, each with what it found.
+Each ends with its battery green on every CI leg at both levels and its numbers recorded.
+Each records itself: the umbrella header and the glossary's row with the header that needs
+them (`scripts/check_umbrella.py`; `CLAUDE.md`), and `PLAN.md`, `CLAUDE.md` and `NOTICE.md`
+with each part, as C7's parts did. `NOTICE.md`'s rows for the files this work edits
+(`iir_allpass.h`, `iir_numbers.h`, `make_iir_vectors.py`) are brought up to date, and the new
+header's row says its machine follows the one ported from SampleRateTap.
 
-| | Decision | Recommendation |
-|---|---|---|
-| Q1 | Is this a milestone, and where? | A row of its own after CG and before C9, since the freeze follows it |
-| Q2 | Its name and shape | **Decided 2026-12-04: a template of its own.** As recommended: `iir_thirdband<S, Ch, Ratio, Profile, Divisor, Phase>` in `iir_thirdband.h`, with `iir_up3` and `iir_down3`. Not a generalised `iir_halfband`: that card is at its budget and its pins stay untouched. The half-band's refusal is reworded to name it. "Third-band" gets its glossary row |
-| Q3 | How the designs are pinned | Decide after E1. Either the designer is C++ in `tools/tablegen` over `cx_math.h` with a fixed iteration count, so the tables stay the generator's output bit for bit; or it is Python in `tools/reference`, its rows committed as the near-linear ones are, re-designed by `--check` to a tolerance. The first is the repository's habit and more work |
-| Q4 | Which designs exist | The four profiles at the divisors 1, 2 and 4, which serve by 3, 6 and 12 with the stage by 3 at the high-rate end; 8 if E1 shows it costs nothing |
-| Q5 | The cascades | `iir_up_by` and `iir_down_by` take the factors 3, 6 and 12 beside 2 to 16, or two new names if E8 argues for it |
-| Q6 | Near-linear | A later part, only if E7 shows a design worth its cost |
-| Q7 | The stopband's requirement | A new one, worded on the bands 1/3 ± p / (3 d) of the higher rate, and the card stating the -9.54 dB at Nyquist as a limit a test pins (D12) |
-| Q8 | The guard band filter behind it | A third-band kind beside `half_band_kind`'s, its order from E6. If the rule asks for an order outside the six settings, the linear form needs an FIR row that nothing in catenae designs today: that is its own decision |
-| Q9 | The mean of three in fixed point | The exact sum over 3, round half up, through `wide_accumulator` in Q31, if E5 holds DC within 1 LSB |
-| Q10 | Formats | All five in the first version, Q4.27 on Q31's words as the half-band runs it |
-| Q11 | Pages | A section of `rate_within_a_family` (the page, its notebook, its C ABI section), not a page of its own. The page is at 1251 of 1600 words by `scripts/check_budgets.py` |
+**1. The designer and the tables.** The designer in `tools/tablegen`; the sixteen nonlinear
+designs in `iir_tables.h` with their delay at DC, strays and windows; the half-band designs
+E8's order adds; their fingerprints (CAT-IIR-TABLES). The generator's new group delay and
+windows for three paths are written here.
 
-## 5. Implementation, in three pull requests
+**2. The stage, in `float` and `double`.** `iir_thirdband.h` with its card and requirements,
+`Phase` in its signature and `near_linear` refused with a message until part 4; the shared
+header (Q2); `tests/q31_traits.cpp`'s row. The battery mirrors the half-band's, in an image of
+its own for the M55's code and ITCM: the machine against its card's formula, the same bits
+for any chunking; arrival, latency, tails and residue; the compile-fail cases (a ratio, a
+divisor, the phase), with `iir_halfband_ratio.cpp` reworded; the pins from the battery's own
+output; scipy's direct form, its reference written here and not before; A on the stated bands
+and the limits at 1/6 and at Nyquist; non-finite input and flush-to-zero.
 
-Each ends with the battery green on every CI leg at both levels, and its numbers recorded.
+**3. Fixed point.** The guard-bit count as a parameter of `detail/iir_allpass.h`; the mean of
+three as a named function with its requirement; q15, q31 and Q4.27 in the battery, with
+saturation, headroom judged by each joint's worst case, and the pins.
 
-**1. The designs.** The designer (Q3), the designs keyed like the half-band's
-(`nonlinear_thirdband_design<A, PassNum, PassDen, Divisor>` in `iir_tables.h`) with their
-group delay at DC, deviations and windows written beside them, their fingerprints pinned
-(CAT-IIR-TABLES), and `make_iir_vectors.py` extended to write their scipy reference. The method
-is cited in the generator and the header; nothing is carried, so `NOTICE.md` gains no row.
+**4. Near-linear**, if E7 passed: its designer and tables, the stage's delay path and its
+ring, and the battery again in that phase.
 
-**2. The stage.** `iir_thirdband.h` with its card and requirements, the section arithmetic's
-mean of three (Q9), and the cascades (Q5). Its battery mirrors the half-band's nine
-requirements:
+**5. The cascades.** `iir_up_by` and `iir_down_by` in a header of their own, by 3, 6, 12 and
+24 in E8's order, in both phases; the half-band's requirements 003 and 005 and its card
+reworded; `iir_cascade_factor.cpp`; the chains' fingerprints; the guard band filter's card
+saying it serves both stages; an all-recursive 8 to 48 kHz case in `test_iir_composition.cpp`.
 
-- the machine against the formula on its card, the same bits for any chunking, through the
-  generic harness;
-- the arrival numbers, latency, tails and residue;
-- the compile-fail cases (a ratio, a divisor, a factor), and `iir_halfband_ratio.cpp` reworded;
-- the pins, taken from the battery's own output (`docs/contracts/conventions.md`, "Pins");
-- scipy's direct form, in `float` and `double` within measured floors;
-- the alias and image A down on the stated bands, and the Nyquist limit;
-- saturation and headroom in Q15 and Q31, non-finite input, flush-to-zero.
-
-The tests are an image of their own, as the half-band's are, for the M55's code and ITCM. The
-guard band's third-band kind (Q8) and an all-recursive 8 to 48 kHz case in
-`test_iir_composition.cpp` come here.
-
-**3. The harness and the pages.** The ratchet's rows (`iir_up3` and `iir_down3` in `float`, Q15
-and Q31, 64 stereo frames a call) and the `iir` probe set's ceilings, each number copied from
-the CI run that measured it; the C ABI's rows with `capi/exports.txt`; the notebook
-re-executed; the guide's section, written by a spawned Fable-model agent (D53); the umbrella
-header, the glossary, `PLAN.md`'s row and `CLAUDE.md`'s paragraph.
-
-A fourth, the near-linear variant, follows only on Q6.
+**6. The harness and the pages.** The ratchet's rows (`iir_up3` and `iir_down3` in `float`,
+Q15 and Q31) and a probe of the stage's own with its link-gate test, so the `iir` probe's pins
+do not move; `scripts/ceilings.py` and `bench/README.md`; the C ABI's rows with
+`capi/exports.txt`; `examples/rate_within_a_family.{h,cpp}`, the notebook re-executed, and the
+guide's section, written by a spawned Fable-model agent (D53); CI's time limits where the new
+images need them.
 
 ## 6. What could stop it
 
-- **The design's convergence.** The crude search already falls into poles at the bound. E1 has
-  to show the Remez-type iteration is reliable at 120 dB, or the designs are not reproducible.
-- **Transparent in `float`.** A pole radius of 0.97 in z^3 at 120 dB is where coefficient
-  rounding and round-off show first. E3 and E4 measure it before any library code.
-- **The unattenuated band.** Alone, the stage is weaker than the FIR `down3`, which attenuates
-  everything above its edge. If E6 shows the guard band filter must grow to cover it, the cost
-  in E9 changes.
+- **The designer's bits.** An iteration in double must give the same table on every host. E1
+  settles it first; if it cannot, Q3 comes back to the maintainer.
+- **Near-linear.** Nothing has been tried. It needs second-order sections, whose joints and
+  windows are not the first-order ones measured so far.
+- **The cheapest order may reach into the half-band.** Designs at the divisors 3, 6 or 12
+  change `iir_halfband`'s refusal, its third requirement and `iir_tables.h`, though no
+  existing pin. In the near-linear phase they need a designer the half-band never had.
+- **Instructions, not multiplies.** In Q31 an allpass multiply is 32 by 64 bits. The go test
+  may pass in `float` and fail in fixed point.
 - **The 60-line budget** on a header's card: the half-band's and the guard band filter's are
-  both at 60 of 60.
+  both at 60 of 60, and both are reworded here.
+- **CG is unfinished** (its ratchet rows, C ABI section and notebook), and this follows it.
 
 ## 7. Not in this plan
 
-The four-path stage by 4, any other factor, a custom profile and a designer at run time.
+The four-path stage by 4, any other factor, a custom profile, a designer at run time, and a
+new order or kind for the guard band filter.

@@ -343,8 +343,9 @@ namespace {
 
     /// Every pull of pushes of `push` beside pulls of `pull` late in turn, by 1 frame, by their
     /// common divisor, by half a push, by a frame less than a push and by a push, from every
-    /// `stride`-th phase of the producer: none is a resync or an underrun, and the pulls on time
-    /// stay within a push of the target. Returns the most a late pull found, from the target.
+    /// `stride`-th phase of the producer and every `stride`-th pull of the pattern, the ring
+    /// started on time: none is a resync or an underrun, and the pulls on time stay within a push
+    /// of the target. Returns the most a late pull found, from the target.
     template <typename Ring>
     long late_by_a_push_or_less(std::size_t push, std::size_t pull, std::size_t stride) {
         const std::size_t g       = common_divisor(push, pull);
@@ -375,17 +376,46 @@ namespace {
     // The review of the resync (2026-12-04): with the high water one push above the target, a pull
     // late by 17 frames was resynced where 48-frame pushes meet 64-frame pulls, the ring of the
     // guide's Two clocks, since pulls on time there already find up to 32 frames above the target.
-    // At two pushes a pull late by a push or less never is. Verifies CAT-HANDOFF-001 and CAT-HANDOFF-006.
+    // At two pushes a pull late by a push or less never is, from a start made on time. The most a
+    // late pull finds is the target, a push less the common divisor, and one push more: each case
+    // reaches it, so the worst is run. The emulated legs run the first two rings; the others, and
+    // 441 beside 480 at every seventh phase and pull, are the hosted legs'.
+    // Verifies CAT-HANDOFF-001 and CAT-HANDOFF-006.
     TEST(handoff, APullLateByAPushOrLessIsLeftAlone) {
-        // A late pull finds up to the target, a push less the common divisor, and one push more:
         // 128 + 32 + 48 here, above the 176 that one push allowed.
-        EXPECT_EQ((late_by_a_push_or_less<catenae::handoff<float, 1, 1024, 128, 48>>(48, 64, 1)), 80);
+        EXPECT_EQ((late_by_a_push_or_less<catenae::handoff<float, 1, 1024, 128, 48>>(48, 64, 1)), 2 * 48 - 16);
         EXPECT_EQ((late_by_a_push_or_less<link_t>(64, 64, 1)), 64); // the same size: one push more
 #if !defined(CATENAE_TEST_EMULATED)
-        EXPECT_GT((late_by_a_push_or_less<link_t>(64, 63, 3)), 64);
-        EXPECT_GT((late_by_a_push_or_less<catenae::handoff<float, 1, 2048, 512, 480>>(480, 64, 5)), 480);
+        EXPECT_EQ((late_by_a_push_or_less<link_t>(64, 63, 1)), 2 * 64 - 1);
+        EXPECT_EQ((late_by_a_push_or_less<catenae::handoff<float, 1, 2048, 512, 480>>(480, 64, 1)), 2 * 480 - 32);
         EXPECT_GT((late_by_a_push_or_less<catenae::handoff<float, 1, 4096, 1024, 441>>(441, 480, 7)), 441);
 #endif
+    }
+
+    // The high water to the frame: a pull that finds the target and two pushes is left, and one
+    // that finds a frame more is trimmed. Verifies CAT-HANDOFF-006.
+    TEST(handoff, TheHighWaterIsTheTargetAndTwoPushesToTheFrame) {
+        for (const std::size_t over : {std::size_t{0}, std::size_t{1}}) {
+            const link_t          link{};
+            auto                  st = std::make_unique<state_t>();
+            std::array<float, 64> block{};
+            const auto            push = [&](std::size_t frames) {
+                ASSERT_EQ(link.push(*st, catenae::span<const float>(block.data(), frames)), frames);
+            };
+            push(64);
+            push(64);
+            ASSERT_EQ(link.pull(*st, catenae::span<float>(block)), 64u); // it starts: 64 held
+            push(64);
+            push(64);
+            push(64);
+            if (over != 0) {
+                push(over);
+            }
+            ASSERT_EQ(link.report(*st).fill_frames, link_t::high_water_frames + over);
+            ASSERT_EQ(link.pull(*st, catenae::span<float>(block)), 64u);
+            EXPECT_EQ(link.report(*st).resyncs, over) << over;
+            EXPECT_EQ(link.report(*st).fill_frames, over == 0 ? 192u : 64u) << over;
+        }
     }
 
     // A stall of whole periods where the sizes differ: one period is never past the high water
@@ -445,6 +475,66 @@ namespace {
         static_cast<void>(b.push());
         EXPECT_EQ(b.pull(), 64u);
         EXPECT_EQ(b.seen().back(), 128u);
+    }
+
+    // A limit the card states: a stall the ring leaves untrimmed leaves the fill where it is, here
+    // two pushes above the target, and from there a pull late enough to catch one push more passes
+    // the high water. Verifies CAT-HANDOFF-006.
+    TEST(handoff, APullLateAfterAnUntrimmedStallIsTrimmed) {
+        bench b;
+        for (int period = 0; period < 10; ++period) {
+            static_cast<void>(b.push());
+            static_cast<void>(b.pull());
+        }
+        static_cast<void>(b.push()); // two periods are skipped
+        static_cast<void>(b.push());
+        for (int period = 0; period < 5; ++period) {
+            static_cast<void>(b.push());
+            static_cast<void>(b.pull());
+            EXPECT_EQ(b.seen().back(), 256u); // at the high water, and left there
+        }
+        EXPECT_EQ(b.report().resyncs, 0u);
+        static_cast<void>(b.push());
+        static_cast<void>(b.push()); // the pull is late by less than a push, and this one arrives first
+        static_cast<void>(b.pull());
+        EXPECT_EQ(b.report().resyncs, 1u); // 320 found
+        EXPECT_EQ(b.seen().back(), 128u);
+    }
+
+    // A limit the card states: the start leaves the target at the pull that makes it. Where pushes
+    // and pulls of 64 meet a target of 64, the least serves() accepts, a first pull made on time
+    // never runs dry; one made late, after the push that was due with it, keeps that push's
+    // frames from the pulls that follow, and the next runs dry. Verifies CAT-HANDOFF-001 and
+    // CAT-HANDOFF-003.
+    TEST(handoff, ALateStartLeavesThePullsAfterItShort) {
+        using ring = catenae::handoff<float, 1, 256, 64, 64>;
+        static_assert(ring::serves(64, 64), "the least target for 64 and 64");
+        for (const bool late : {false, true}) {
+            const ring            link{};
+            auto                  st = std::make_unique<ring::state>();
+            std::array<float, 64> block{};
+            const auto            push = [&] { static_cast<void>(link.push(*st, catenae::span<const float>(block))); };
+            const auto            pull = [&] { return link.pull(*st, catenae::span<float>(block)); };
+            push();
+            if (late) {
+                push(); // the push due with the first pull, made before it
+            }
+            EXPECT_EQ(pull(), 64u); // the start: the target and no more, whatever it found
+            if (!late) {
+                push();
+            }
+            for (int period = 0; period < 20; ++period) {
+                const std::size_t got = pull();
+                push();
+                if (!late) {
+                    EXPECT_EQ(got, 64u) << period;
+                }
+                else if (period == 0) {
+                    EXPECT_EQ(got, 0u); // dry: the frames that push brought were discarded at the start
+                }
+            }
+            EXPECT_EQ(link.report(*st).underruns, late ? 1u : 0u);
+        }
     }
 
     // Verifies CAT-HANDOFF-004: the boundary checks.

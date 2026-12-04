@@ -152,11 +152,11 @@ numbers.
 - A push the ring cannot hold is an overrun. The newest frames are dropped.
 - A pull that finds more than the target and two pushes, here 448 frames, is a resync.
   It discards the oldest frames above the target, pays out from there, and adds one to
-  `resyncs` in the ring's report. A pull late by a push or less is never resynced, even
-  where pushes and pulls differ in size. A consumer more than a push late that makes up
-  the time is resynced, and its next pulls find less: an underrun at worst.
-- The nominal latency is the target. A pull sees a fill within one push of it while both
-  sides keep time, and at most two pushes above it after a stall.
+  `resyncs` in the ring's report. Started on time, the ring never resyncs a pull late by
+  a push or less, whatever the sizes. A late first pull, or a consumer over a push late
+  that makes up the time, leaves later pulls short: an underrun at worst.
+- The nominal latency is the target: within one push of it while both sides keep time
+  and, after a stall, up to two pushes above, where a late pull can be resynced.
 
 `fed_by` always returns the frames asked for, so an underrun shows as a count: `starved`,
 in its state, is the number of input frames the junction supplied as silence.

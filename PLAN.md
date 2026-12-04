@@ -544,12 +544,14 @@ later, outside the charter, a jitter buffer.
   trim had been deferred). The high water is two pushes above `Target`, the maintainer's
   choice of 2026-12-04: at one push, a pull late by far less than a push was resynced where
   the sizes differ (the review of that change measured 17 frames for 48-frame pushes beside
-  64-frame pulls). At two, a pull late by a push or less never is, a stall that leaves the
-  fill at `Target` + 2 `Push` or under is not trimmed, and that is the range `latency()`
-  reports. A consumer late by more than a push that then makes up the time, where a stall
-  skips it, is resynced as a stall is, and its next pulls find less by what the late one
-  caught, an underrun at worst. After an overrun the ring holds the oldest frames it kept,
-  so what a start or a resync then pays out is older than the present by what was dropped.
+  64-frame pulls). At two, from a start or a trim made on time, a pull late by a push or
+  less never is; a stall that leaves the fill at `Target` + 2 `Push` or under is not
+  trimmed, a pull late after it can be, and that is the range `latency()` reports. A start
+  or a trim leaves `Target` at the pull that makes it. So one made by a late pull, a late
+  first pull or a consumer late by more than a push that then makes up the time, where a
+  stall skips it, leaves the pulls after it short by what the late one caught, an underrun
+  at worst. After an overrun the ring holds the oldest frames it kept, so what a start or a
+  resync then pays out is older than the present by what was dropped.
 - For the fill never to run out, `Target` is at least the largest pull, plus `Push`, less a
   number that divides every push and every pull (1 when their sizes vary); and the capacity
   holds `Target` and one push (asserted). 64-frame pushes and pulls need 64; 480-frame

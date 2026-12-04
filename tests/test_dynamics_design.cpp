@@ -38,7 +38,7 @@ namespace {
         return {t, r, w, range, a, h, rel};
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-001.
+    // @relation(CAT-DYNAMICS-DESIGN-001, scope=function)
     TEST(dynamics_design, TheNumbersAreTheSpecsInNepers) {
         const auto c = catenae::compressor_design<double>::make(comp(-20.0, 4.0, 6.0, 10.0, 1000.0, 3.0));
         ASSERT_TRUE(c.has_value());
@@ -81,7 +81,7 @@ namespace {
         EXPECT_EQ(gate->numbers().below, k_inf);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-001.
+    // @relation(CAT-DYNAMICS-DESIGN-001, scope=function)
     TEST(dynamics_design, FloatIsDoubleRounded) {
         const catenae::compressor_spec cs = comp(-18.0, 3.0, 8.0, 25.0, 4000.0, 2.0);
         const auto                     cd = catenae::compressor_design<double>::make(cs);
@@ -103,7 +103,7 @@ namespace {
                && b <= std::nextafter(a, std::numeric_limits<float>::infinity());
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TEST(dynamics_design, ATableDesignIsWhatMakeGives) {
         // examples/dynamics_tables.h, constants: from make() on the hosted Linux leg, bit for bit;
         // within a float ulp of make() wherever another libm rounds the double design otherwise.
@@ -141,7 +141,7 @@ namespace {
         EXPECT_EQ(et.hold, e->numbers().hold);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-002.
+    // @relation(CAT-DYNAMICS-DESIGN-002, scope=function)
     TYPED_TEST(dynamics_design_formats, MakeRejectsWhatItsCardNames) {
         using cd             = catenae::compressor_design<TypeParam>;
         using ld             = catenae::limiter_design<TypeParam>;
@@ -184,7 +184,7 @@ namespace {
         EXPECT_EQ(status_of(ed::make(expd(-50.0, k_inf, 6.0, 200.0, 0.0, 0xFFFFFFFFu, 0.0))), 0);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_design_formats, FromTableAcceptsItsOwnNumbersBitForBit) {
         using cd     = catenae::compressor_design<TypeParam>;
         const auto c = cd::make(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0));
@@ -213,7 +213,7 @@ namespace {
         EXPECT_EQ(a.hold, b.hold);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_design_formats, FromTableRefusesNumbersOutOfRange) {
         using cd = catenae::compressor_design<TypeParam>;
         auto n   = cd::make(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0))->numbers();

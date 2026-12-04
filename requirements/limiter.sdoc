@@ -1,0 +1,115 @@
+[DOCUMENT]
+TITLE: limiter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``limiter`` (``include/catenae/limiter.h``) promises: a look-ahead peak limiter whose output
+never exceeds its ceiling, its look-ahead of ``Lookahead`` frames, L, a count in its type and its
+exact latency. A frame's level x is the log of the largest magnitude of its channels, at least
+2^-32; T is the threshold, the ceiling exp(T), and aR the release's coefficient.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIMITER-001
+TITLE: Each frame's gain
+KIND: Promise
+WHEN: From reset, in place or not, the input cut into calls of any sizes.
+THEN: >>>
+Each output frame is the input frame L frames earlier times exp(-y), held within the ceiling, y
+the gain after the current frame: the required reduction r = max(0, x - T), at most 128 nepers
+and rounded up to a multiple of 2^-12 neper; the maximum of r over the last L + 1 frames; a, the
+mean of the last L + 1 maxima, rounded up; and y = max(a, aR y + (1 - aR) a), below 2^-64 nepers
+taken as 0. Every channel takes the same gain, and the output is the same bits for any chunking.
+<<<
+RATIONALE: >>>
+On its grid the reduction is a whole number of steps, so the window's maximum, by Lemire's wedge
+of candidates, and its mean are exact in 32-bit integers.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIMITER-002
+TITLE: The ceiling
+KIND: Promise
+WHEN: Any input, at any level.
+THEN: >>>
+No output sample exceeds the ceiling in magnitude, and under one design the last hold moves no
+sample by more than 4 ULP.
+<<<
+RATIONALE: >>>
+Each of the L + 1 maxima the mean takes covers the frame it is applied to, so the mean is at
+least that frame's r. The last hold at the ceiling is for the rounding of ``log`` and ``exp``,
+which the grid's rounding up already covers: it moved no sample in the battery.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIMITER-003
+TITLE: Below the threshold
+KIND: Promise
+WHEN: >>>
+A limiter of ``Lookahead`` frames, 1 to 4,096 (0 does not compile), whose input stays below the
+threshold.
+<<<
+THEN: >>>
+The output is the input delayed by ``Lookahead`` frames, bit for bit. Whatever the input, its
+exact latency and its tail are ``Lookahead`` frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIMITER-004
+TITLE: A new design
+KIND: Promise
+WHEN: A design is set between calls (``set_design()``).
+THEN: It applies from the next call to the state as it stands.
+
+[REQUIREMENT]
+UID: CAT-LIMITER-005
+TITLE: Float and fixed point
+KIND: Promise
+WHEN: The format is float, or q15, q31 or Q4.27, beside the double stage on the same input.
+THEN: >>>
+The float stage follows the double one within the bound its battery states. In q15, q31 and
+Q4.27 the stage runs the window in integers: r in bits as Q8.24 on a grid of 2^-12 bit, the
+release floored, the gain 2^-y in Q4.27 and the ceiling 2^T in the sample's units, rounded down;
+it holds no sample above its ceiling, and follows the double stage within the bounds its battery
+states.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIMITER-006
+TITLE: A sample that is not finite
+KIND: Limit
+WHEN: A sample is a NaN or an infinity.
+THEN: Its own output is not finite; on Hexagon (clang 19) it is held within the ceiling instead.
+
+[REQUIREMENT]
+UID: CAT-LIMITER-007
+TITLE: Beyond 128 nepers
+KIND: Limit
+WHEN: A double sample is louder than 128 nepers (1,112 dB) above the threshold.
+THEN: It is held at the ceiling by the last step alone.
+RATIONALE: >>>
+The required reduction is taken as 128 nepers at most, so that the window's sum over 4,097
+frames stays exact in 32 bits, and a louder sample is still above the ceiling after it. A float
+cannot hold a level that far above any threshold a design accepts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIMITER-008
+TITLE: After a new design
+KIND: Limit
+WHEN: A design is set between calls (``set_design()``).
+THEN: >>>
+The window carries the old design's reductions for L + 1 frames, and the last step holds the new
+design's ceiling.
+<<<
+RATIONALE: >>>
+The window holds the reductions it took, in grid steps, not the levels they were taken from, so a
+new threshold applies to each frame as it arrives. A lower one is met only as the window fills
+with its reductions; until then the gain falls short, and the last step clips the output at the
+new ceiling.
+<<<

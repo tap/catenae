@@ -1,0 +1,93 @@
+[DOCUMENT]
+TITLE: compressor
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``compressor`` (``include/catenae/compressor.h``) promises: a feed-forward compressor with a
+soft knee, after Giannoulis, Massberg and Reiss (JAES 60(6), 2012), its channels linked by their
+largest level, from a design. A frame's level is the log of the largest magnitude of its
+channels, at least 2^-32; M is the make-up gain, aA and aR the attack's and the release's
+coefficients.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-001
+TITLE: Each frame's gain
+KIND: Promise
+WHEN: From reset, in place or not, the input cut into calls of any sizes.
+THEN: >>>
+Each frame is multiplied by exp(M - y), y the detector's value after the frame's reduction, by
+these equations in order: r is the gain computer's reduction at the frame's level, then
+y1 = max(r, aR y1 + (1 - aR) r) and y = aA y + (1 - aA) y1, each value below 2^-64 nepers taken
+as 0. Every channel takes the same gain, and the output is the same bits for any chunking.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-002
+TITLE: The static curve
+KIND: Promise
+WHEN: The stage has settled on a steady level.
+THEN: >>>
+Its output level is the gain computer's static curve: unity below the knee, the ratio above it,
+the quadratic of Giannoulis, Massberg and Reiss across it, and the make-up gain added.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-003
+TITLE: Latency, tail and rest
+KIND: Promise
+WHEN: Any input, then silence.
+THEN: >>>
+Its exact latency is 0 and its tail 0; the silence brings its state to rest, exactly 0, in
+finite time.
+<<<
+RATIONALE: >>>
+A one-pole decays toward 0 without reaching it, through subnormals that one host flushes and
+another does not. A value below 2^-64 nepers is taken as 0, and in fixed point each step is
+floored toward less reduction, so the state comes to rest exactly, as reset leaves it, whatever
+the host does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-004
+TITLE: A new design
+KIND: Promise
+WHEN: A design is set between calls (``set_design()``).
+THEN: It applies from the next call to the state as it stands.
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-005
+TITLE: Float and fixed point
+KIND: Promise
+WHEN: The format is float, or q15, q31 or Q4.27, beside the double stage on the same input.
+THEN: >>>
+The float stage follows the double one within the bound its battery states. In q15, q31 and
+Q4.27 the stage runs the same equations in integers, in bits as Q8.24: the level is log2 of the
+largest magnitude against full scale (silence -32 bits), each one-pole is
+y += (2^31 - alpha)(x - y) / 2^31 floored, toward less reduction, and the gain 2^(M - y) is in
+Q4.27, each sample one rounding of its product, saturated; and it follows the double stage
+within the bounds its battery states.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-006
+TITLE: A NaN sample
+KIND: Limit
+WHEN: A sample is a NaN.
+THEN: It is passed through, a NaN out, and is not read as a level.
+RATIONALE: >>>
+A NaN is not the largest of anything, so its frame's level is the largest of its other channels'
+magnitudes, or the floor's; the gain multiplies it as it does any other sample.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPRESSOR-007
+TITLE: An infinite sample
+KIND: Limit
+WHEN: A sample is infinite.
+THEN: It holds the gain at 0 until the stage is reset.

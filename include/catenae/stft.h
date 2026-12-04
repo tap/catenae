@@ -1,67 +1,37 @@
 /// @file stft.h
-/// @brief `stft` and `istft`: a time-domain port into frames of spectra and back, windowed,
-/// overlapped and resynthesized by Griffin and Lim's least-squares rule (PLAN.md 5.2, 9.5: C5).
+/// @brief `stft` and `istft`: a port into frames of windowed spectra and back, by least squares.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `stft`: `port<S, Ch>` into `spectrum<S, Ch, N/2 + 1>`; `istft` the reverse   |
-/// | Geometry   | a segment of N frames, a power of two from 16 to 65536, each `Hop` frames;   |
-/// |            | Hop divides N and is at most N/2, so a frame is in two segments at least     |
-/// | Analysis   | per channel, the last N samples times the window w, through the forward      |
-/// |            | transform (D25): frame k's segment is the samples k Hop + Hop - N to k Hop + |
-/// |            | Hop - 1 since reset, samples before reset being 0. It is stamped by its      |
-/// |            | segment's first: so its exact latency is (N - Hop) / Hop of its frames       |
-/// | Synthesis  | per channel, each frame through the inverse, times w, overlap-added, and     |
-/// |            | each sample divided by sum_m w(n - m Hop)^2 (Griffin and Lim, "Signal        |
-/// |            | estimation from modified short-time Fourier transform", IEEE Trans. ASSP     |
-/// |            | 32(2), 1984): the least-squares signal of a modified spectrum, and the       |
-/// |            | input itself of an unmodified one. A segment's first Hop frames are complete |
-/// |            | when its spectrum arrives, so they are written then: latency 0               |
-/// | Pair       | `stft | istft` is 1:1, its input group Hop, and its output the input N -     |
-/// |            | Hop frames later: for noise within [-1, 1], at most 4.2e-7 apart in float and |
-/// |            | 8.9e-16 in double over every window at 512 by hops of 256, 128 and 64 and    |
-/// |            | 4096 by 1024 (the battery pins 6e-7 and 1.2e-15); q31 its floor in dBFS      |
-/// | Ratio      | `stft`: 1/Hop, input group Hop, up to (Hop - 1) / Hop of a frame behind, a   |
-/// |            | frame at a time; `istft`: Hop/1, frame by frame, Hop frames at a time        |
-/// | Configured | a `window_design<S, N>`, which views its table, so both hold a view (D54);   |
-/// |            | `stft{window::hann}` takes a named window's constant                         |
-/// | State      | `stft`: per channel the segment's samples and the hop's count, at rest all   |
-/// |            | zero; `istft`: per channel the overlap-add, and the Hop divisors, scaled by  |
-/// |            | 2/N, that its `reset` computes in S from the window (q31: each a mantissa    |
-/// |            | and a shift, in integer arithmetic)                                          |
-/// | Workspace  | `stft`: none, each channel transformed in its place (q15: the forward's      |
-/// |            | scratch, N/2 complex<int32_t>); `istft`: one frame of N/2 + 1 bins           |
-/// | Tail       | `stft` N - 1 frames, `istft` N/Hop - 1 frames; exact, no residue: zeros in   |
-/// |            | transform to zeros                                                           |
-/// | Formats    | float, double, q31; q15 `stft` only: a Q15 spectrum is for analysis (D38)    |
-/// | Fixed point| a sample times its window, rounded once half up; the spectrum the FFT's.     |
-/// |            | `istft` in q31: the block-floating inverse's e applied as a shift of the     |
-/// |            | product with the window, rounded once, into an overlap-add in Q(g).(31 - g), |
-/// |            | g = log2(N / Hop); each sample times its divisor, rounded once, saturated. A |
-/// |            | phase whose squared windows sum below 2^(g - 31) (only from a caller's       |
-/// |            | table) is not reconstructed: its samples come out zero or at full scale      |
-/// | Contraction| pinned at contraction off: the transforms are the core's, and the windowing  |
-/// |            | and overlap-add are header templates under the caller's flags                |
-/// | Rationale  | D24, D25, D35, D37, D38, D47, D49, D54, PLAN.md 5.2, 9.5                     |
+/// `stft` keeps each channel's last N samples, its segment, and every `Hop` frames multiplies them
+/// by the window w and transforms them forward into a frame of N/2 + 1 bins a channel, each
+/// channel in its place in the output: frame k's segment is the samples k Hop + Hop - N to k Hop +
+/// Hop - 1 since reset, those before reset 0. `istft` takes each frame through the inverse,
+/// multiplies it by w again, overlap-adds it, and divides each sample by sum_m w(n - m Hop)^2: the
+/// least-squares signal of a modified spectrum, and the input itself of an unmodified one (Griffin
+/// and Lim, "Signal estimation from modified short-time Fourier transform", IEEE Trans. ASSP 32(2),
+/// 1984). Its `reset` computes the Hop divisors from the window, scaled by 2/N, in S; in q31 each
+/// is a mantissa and a shift, from the exact squares in integer arithmetic. In q31 the inverse is
+/// block floating, and `istft` applies its exponent as a shift before the overlap-add, so no stage
+/// between the two sees one. Both view their window's table, so a window made into a caller's
+/// storage must outlive them.
 ///
-/// @req{CAT-STFT-001} From reset, `stft` writes, each Hop frames, every channel's forward of
-/// its last N samples times the window (samples before reset 0), bit for bit for any chunking:
-/// input group Hop, shortfall (Hop - 1)/Hop, no lead, exact latency (N - Hop)/Hop frames.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `stft`: `port<S, Ch>` into `spectrum<S, Ch, N/2 + 1>`; `istft` the reverse                         |
+/// | Geometry    | a segment of N frames, a power of two from 16 to 65536, each `Hop`; Hop divides N, at most N/2     |
+/// | Ratio       | `stft`: 1/Hop, input group Hop, (Hop - 1)/Hop behind; `istft`: Hop/1, a hop at a time              |
+/// | Configured  | a `window_design<S, N>`, a view of its table, or a named window's constant: `window::hann`         |
+/// | State       | `stft`: the segments and the hop's count, at rest zero; `istft`: overlap-add, divisors, `reset`    |
+/// | Workspace   | `stft`: the engine's scratch, if any; `istft`: a frame of N/2 + 1 bins, and the scratch if any     |
+/// | Latency     | exact: `stft` (N - Hop)/Hop of its frames, stamped by a segment's first; `istft` 0                 |
+/// | Tail        | `stft` N - 1 frames, `istft` N/Hop - 1 frames; exact, no residue: zeros in transform to zeros      |
+/// | Pair        | `stft` then `istft`: 1:1, input group Hop, the input N - Hop frames later within its floor         |
+/// | Formats     | float, double, q31; q15 `stft` only: a q15 spectrum is for analysis                                |
+/// | Fixed point | a sample times the window rounded once, half up; `istft` in q31: overlap-add in Q(g).(31 - g)      |
+/// | Contraction | pinned with it off: the transforms are the core's; windowing and overlap-add take a caller's flags |
+/// | Limits      | q31: a phase whose squared windows sum below 2^(g - 31), only from a caller's table                |
 ///
-/// @req{CAT-STFT-002} `istft` writes, for each frame, Hop samples per channel: the overlap-add of
-/// each inverse times the window, each sample divided by its sum of squared windows, bit for bit
-/// for any chunking, exact latency 0.
-///
-/// @req{CAT-STFT-003} `stft | istft` reproduces its input N - Hop frames later within the floor its
-/// battery states, for every window and both formats, and its tails are exact with no residue.
-///
-/// @req{CAT-STFT-004} A geometry whose hop does not divide N, or is above N/2, does not compile,
-/// and neither does an `istft` in q15 (D38).
-///
-/// @req{CAT-STFT-005} In q15 and q31, `stft` writes each frame's forward of its segment's samples
-/// times the window, each product rounded once; `istft` in q31 writes the overlap-add of each
-/// block-floating inverse, shifted by its exponent before the sum and divided by the sum of
-/// squared windows, bit for bit for any chunking and within the floor its battery states.
+/// Its requirements, @reqref{CAT-STFT-001} to @reqref{CAT-STFT-006}, are in `requirements/stft.sdoc`,
+/// its limit @reqref{CAT-STFT-006}.
 //
 // Copyright 2026 Timothy Place
 

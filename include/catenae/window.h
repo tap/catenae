@@ -1,57 +1,34 @@
 /// @file window.h
-/// @brief The analysis and synthesis windows of `stft` and `istft`: five named windows as
-/// constants of the compiled core, Kaiser's made by `make()`, and `window_design<S, N>`, the view
-/// a stage holds (C5, D37, D54).
+/// @brief The windows of `stft` and `istft`: five named in the core, Kaiser's by `make()`, and their view.
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | Windows     | periodic, of length N: w[n] for n = 0 to N - 1, symmetric, w[n] = w[N - n],  |
-/// |             | so N/2 + 1 values are stored. Hann 0.5 - 0.5 cos t; square-root Hann         |
-/// |             | sin(t / 2); Hamming 0.54 - 0.46 cos t; Blackman 0.42 - 0.5 cos t + 0.08     |
-/// |             | cos 2t; Blackman-Harris 0.35875 - 0.48829 cos t + 0.14128 cos 2t - 0.01168   |
-/// |             | cos 3t, its minimum 4-term form; t = 2 pi n / N (Harris, "On the use of      |
-/// |             | windows for harmonic analysis with the discrete Fourier transform", Proc.   |
-/// |             | IEEE 66(1), 1978). Kaiser I0(beta sqrt(1 - (2n / N - 1)^2)) / I0(beta)       |
-/// |             | (Kaiser, "Nonrecursive digital filter design using the I0-sinh window       |
-/// |             | function", 1974)                                                            |
-/// | Arithmetic  | the cosines are the FFT's own, integer arithmetic (src/fft_trig.h), each     |
-/// |             | sum written in 1 - cos so no term cancels, in double, then rounded to S once: |
-/// |             | the same bits on every target, from a table or from `make()`. Kaiser's I0 is |
-/// |             | its power series in double (the FIR designer's), and its argument a square  |
-/// |             | root: IEEE arithmetic only                                                  |
-/// | Fixed point | q15 in Q0.15, q31 in Q0.31: the double rounded half away from zero, 1.0 held |
-/// |             | at the largest value (32767, 2^31 - 1), and a value past w[0] below one LSB  |
-/// |             | held at one LSB (Hann's first 10 at 8192 in Q15, a large beta's tails), so a |
-/// |             | made window is one `from_table` takes                                        |
-/// | Constants   | `window::hann`, `sqrt_hann`, `hamming`, `blackman`, `blackman_harris` name a |
-/// |             | table of the core, `window_tables<S, Shape, N>`, at each power of two N from |
-/// |             | 16 to 8192 (`window_max_table_size`): constant, one section per table, so an |
-/// |             | image linked with section garbage collection (`--gc-sections`, as every     |
-/// |             | bare-metal leg is) keeps only those it names; without, all 200: 737,460 B    |
-/// | Make        | `make(shape, table)` builds a named window at any FFT length into the       |
-/// |             | caller's N/2 + 1 values, the constants' bits; `make(window::kaiser{beta},     |
-/// |             | table)` a Kaiser                                                            |
-/// | Table       | `from_table(half)` checks, in S: every value finite, w[0] not negative and   |
-/// |             | every other value above 0, so a hop of at most N/2 never meets a zero sum   |
-/// |             | of squares; a failing table does not initialise a constant, and at run time |
-/// |             | reaches `check::table_rejected`                                            |
-/// | Rejects     | `make`: `status::invalid_argument` for a beta that is NaN, infinite or       |
-/// |             | negative; `status::out_of_range` for a beta above 50                        |
-/// | Formats     | float, double, q15 and q31 (D38, D47)                                        |
-/// | Rationale   | D12, D24, D37, D38, D47, D54                                                |
+/// A window is periodic, of length N, and symmetric, so of w[0] to w[N - 1] only w[0] to w[N/2] are
+/// stored. With t = 2 pi n / N, Hann is 0.5 - 0.5 cos t; square-root Hann sin(t / 2); Hamming
+/// 0.54 - 0.46 cos t; Blackman 0.42 - 0.5 cos t + 0.08 cos 2t; and Blackman-Harris, in its minimum
+/// 4-term form, 0.35875 - 0.48829 cos t + 0.14128 cos 2t - 0.01168 cos 3t (Harris, "On the use of
+/// windows for harmonic analysis with the discrete Fourier transform", Proc. IEEE 66(1), 1978).
+/// Kaiser's is I0(beta sqrt(1 - (2n / N - 1)^2)) / I0(beta) (Kaiser, "Nonrecursive digital filter
+/// design using the I0-sinh window function", 1974). The cosines are the FFT's own, from integer
+/// arithmetic, and each sum is written in 1 - cos so that no term cancels, computed in double and
+/// rounded to S once: the same bits on every target, from a table or from `make()`. Kaiser's I0 is
+/// its power series in double, the FIR designer's, and its argument a square root, so it rests on
+/// IEEE arithmetic alone. A `window_design<S, N>` is the view of its N/2 + 1 values a stage holds,
+/// so a window made into a caller's storage must outlive the stages that hold it.
 ///
-/// @req{CAT-WINDOW-001} Each named window, from its table or from `make()`, is its formula at
-/// every n from 0 to N/2, within the rounding to S of a double computed from exact cosines, and
-/// the table's bits are `make()`'s; Kaiser's is its formula within float's or double's rounding,
-/// and in q15 and q31 within half an LSB, 1.0 held at the largest value and a value past w[0]
-/// below one LSB held at one.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Windows     | periodic, of length N, symmetric, w[n] = w[N - n]: w[0] to w[N/2] are stored                       |
+/// | Named       | `window::hann`, `sqrt_hann`, `hamming`, `blackman`, `blackman_harris`                              |
+/// | Kaiser      | `window::kaiser{beta}`, beta from 0 to 50, made by `make()`                                        |
+/// | Constants   | `window_tables<S, Shape, N>`: each named window at each power of two N from 16 to 8192             |
+/// | Make        | `make(shape, table)`, `make(window::kaiser{beta}, table)`: into the caller's N/2 + 1 values        |
+/// | Table       | `from_table(half)`, checked in S: finite, w[0] not negative, every other value above 0             |
+/// | Rejects     | `make()`: `status::invalid_argument` for a beta NaN, infinite or negative; `out_of_range` above 50 |
+/// | Fixed point | the double rounded half away from zero; 1.0 at the largest value, past w[0] at least one LSB       |
+/// | Formats     | float, double, q15 and q31                                                                         |
+/// | Limits      | none                                                                                               |
 ///
-/// @req{CAT-WINDOW-002} `make()` rejects what its card names with the status it names, and
-/// `from_table` accepts a window of finite values positive past n = 0 and refuses any other: in
-/// a constant it does not compile, at run time `check::table_rejected`.
-///
-/// @req{CAT-WINDOW-003} A named window has a constant only at a power of two from 16 to 8192, in
-/// float, double, q15 and q31; another length does not compile.
+/// Its requirements, @reqref{CAT-WINDOW-001} to @reqref{CAT-WINDOW-003}, are in
+/// `requirements/window.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

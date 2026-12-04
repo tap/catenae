@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
 // A q15 forward with no scratch, against one given its scratch.
-// Verifies CAT-FFT-010.
 // Requires: CATENAE_FFT_Q15=own
+// @relation(CAT-FFT-010, scope=file)
 // Expect: catenae: a q15 forward takes its scratch: forward\(frame, scratch\)
 
 #include <array>

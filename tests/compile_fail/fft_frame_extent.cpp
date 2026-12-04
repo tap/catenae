@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A plan of 512 from its constant tables given a std::array of 256 bins, against one of 257.
-// Verifies CAT-FFT-008.
+// @relation(CAT-FFT-008, scope=file)
 // Expect: catenae: an FFT frame of length N holds N/2 \+ 1 bins
 
 #include <array>

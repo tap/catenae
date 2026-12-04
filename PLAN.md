@@ -990,8 +990,8 @@ class gain {
 };
 ```
 
-`gain`'s requirements, the ramp's formula, its chunking and its fixed point among them, are
-CAT-GAIN-001 to CAT-GAIN-008 (`requirements/gain.sdoc`).
+`gain`'s requirements, the ramp's formula, its chunking, its fixed point and the jump from a
+level that is not finite among them, are CAT-GAIN-001 to CAT-GAIN-009 (`requirements/gain.sdoc`).
 
 This listing and the next are excerpts. A whole stage also declares `is_in_place`,
 `has_exact_latency` with `exact_latency`, `latency()` and its tails (section 3.2), which the
@@ -1397,7 +1397,7 @@ are in `assets/icon/`.
    /// | ...         |                                                                                                    |
    /// | Limits      | a level that is not finite                                                                         |
    ///
-   /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
+   /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-009}, are in
    /// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.
    ```
 

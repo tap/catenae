@@ -1,22 +1,19 @@
 /// @file version.h
 /// @brief The version a translation unit was compiled against, and the one it linked.
 ///
-/// | Contract  |                                                                          |
-/// |-----------|--------------------------------------------------------------------------|
-/// | Numbers   | `CATENAE_VERSION_MAJOR`, `_MINOR`, `_PATCH`: the build's own version     |
-/// | Packed    | `CATENAE_VERSION`: major x 65536 + minor x 256 + patch, unsigned         |
-/// | Compiled  | `catenae::version()`: the packed number the compiled core was built with |
-/// | Rationale | D4 (the compiled core), D26 (the builds that state the version)          |
+/// The build states one version, in CMake's `project()` and in the `wscript`'s `VERSION`, and
+/// this header gives it as three numbers and as one packed number. The compiled core returns
+/// the packed number it was built with, so a translation unit can tell whether the headers it
+/// was compiled against are those of the library it links.
 ///
-/// @req{CAT-VERSION-001} The three numbers are the version the build states: CMake's
-/// `project()` and the `wscript`'s `VERSION`.
+/// | Contract |                                                                          |
+/// |----------|--------------------------------------------------------------------------|
+/// | Numbers  | `CATENAE_VERSION_MAJOR`, `_MINOR`, `_PATCH`: the build's own version     |
+/// | Packed   | `CATENAE_VERSION`: major x 65536 + minor x 256 + patch, unsigned         |
+/// | Compiled | `catenae::version()`: the packed number the compiled core was built with |
 ///
-/// @req{CAT-VERSION-002} `CATENAE_VERSION` is `CATENAE_VERSION_MAJOR` x 65536 +
-/// `CATENAE_VERSION_MINOR` x 256 + `CATENAE_VERSION_PATCH`, as an unsigned number.
-///
-/// @req{CAT-VERSION-003} `catenae::version()` returns the `CATENAE_VERSION` that the compiled
-/// core was built with, so a translation unit can tell whether it was compiled against the
-/// headers of the library it links.
+/// Its requirements, @reqref{CAT-VERSION-001} to @reqref{CAT-VERSION-003}, are in
+/// `requirements/version.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -27,7 +24,7 @@
 
 #include "catenae/namespace.h"
 
-/// The major version: the build's own (CAT-VERSION-001).
+/// The major version: the build's own.
 #define CATENAE_VERSION_MAJOR 0
 /// The minor version (see `CATENAE_VERSION_MAJOR`).
 #define CATENAE_VERSION_MINOR 0

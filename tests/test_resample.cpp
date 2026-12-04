@@ -128,7 +128,7 @@ namespace {
         is_a_nyquist_design<short_design<8>>();
     }
 
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(profiles, TheirNumbersAreTheCards) {
         static_assert(catenae::super_economy::attenuation_db == 70
                           && catenae::super_economy::passband == catenae::ratio{1, 3},
@@ -150,7 +150,7 @@ namespace {
         static_assert(catenae::is_profile_v<catenae::economy> && !catenae::is_profile_v<float>, "the four alone");
     }
 
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(profiles, EveryPinMeetsItsStopband) {
         // 140 pins over 46 tables: each the profile's attenuation with 1 dB to spare at its
         // relaxed passband. That each is also the shortest that does is the table generator's

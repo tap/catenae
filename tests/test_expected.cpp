@@ -33,7 +33,7 @@ namespace {
         return design{taps, 0.5f};
     }
 
-    // Verifies CAT-EXPECTED-001.
+    // @relation(CAT-EXPECTED-001, scope=function)
     TEST(expected, ValueIsReachedEveryWay) {
         auto made = make(8);
         EXPECT_TRUE(made.has_value());
@@ -48,7 +48,7 @@ namespace {
         EXPECT_EQ(viewed.value_or(design{1, 1.0f}).taps, 9);
     }
 
-    // Verifies CAT-EXPECTED-002.
+    // @relation(CAT-EXPECTED-002, scope=function)
     TEST(expected, ErrorIsWhyThereIsNone) {
         const auto none = make(0);
         EXPECT_FALSE(none.has_value());
@@ -61,7 +61,7 @@ namespace {
         EXPECT_EQ(unsupported.value_or(7), 7);
     }
 
-    // Verifies CAT-EXPECTED-003.
+    // @relation(CAT-EXPECTED-003, scope=function)
     TEST(expected, EmptyAccessIsACheckInEveryBuild) {
         auto       none   = make(0);
         const auto viewed = make(0);
@@ -75,8 +75,9 @@ namespace {
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(none.error()));
     }
 
-    // Verifies CAT-EXPECTED-004: usable in a constant expression (that an ignored one is an
-    // error is tests/compile_fail/ignored_expected.cpp and ignored_status.cpp).
+    // Usable in a constant expression (that an ignored one is an error is
+    // tests/compile_fail/ignored_expected.cpp and ignored_status.cpp).
+    // @relation(CAT-EXPECTED-004, scope=function)
     TEST(expected, IsAConstantExpression) {
         static_assert(make(8).has_value() && make(8).value().taps == 8, "a value, at compile time");
         static_assert(!make(0).has_value() && make(0).error() == status::invalid_argument, "an error, too");
@@ -86,7 +87,7 @@ namespace {
         EXPECT_TRUE(make(1).has_value());
     }
 
-    // Verifies CAT-EXPECTED-006.
+    // @relation(CAT-EXPECTED-006, scope=function)
     TEST(expected, AnExpectedAboutToEndGivesACopy) {
         using e_t = expected<design, status>;
         static_assert(std::is_same<decltype(*std::declval<e_t>()), design>::value, "*make() is a copy");
@@ -106,7 +107,7 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::expected_not_error, static_cast<void>(make(3).error()));
     }
 
-    // Verifies CAT-EXPECTED-005.
+    // @relation(CAT-EXPECTED-005, scope=function)
     TEST(expected, StatusCodesAreStableNumbers) {
         static_assert(std::is_same<std::underlying_type_t<status>, std::uint8_t>::value, "a status is one byte");
         EXPECT_EQ(static_cast<int>(status::invalid_argument), 1);

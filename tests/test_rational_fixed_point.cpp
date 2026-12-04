@@ -464,7 +464,7 @@ namespace {
     // decimator's Q15 table is its band's interpolator's, so it attains what the interpolator
     // does; the 120 dB promise is float's and Q31's.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, QuantizedTablesAttainTheirStatedStopbands) {
         q::for_each_profile([]([[maybe_unused]] auto p) {
             using profile    = typename decltype(p)::type;
@@ -537,7 +537,7 @@ namespace {
     // is a chain through bridge's, so within a family they are bounds. At the 70 dB profiles
     // every one attains the tier.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, RelaxedQ15TablesAttainTheSeventyDecibelTier) {
         const worst_band se  = worst_relaxed_q15<catenae::super_economy>();
         const worst_band eco = worst_relaxed_q15<catenae::economy>();
@@ -572,7 +572,7 @@ namespace {
     // SampleRateTap's rows of the 4th-band stage at every design divisor the coverage matrix runs
     // it at, measured 2026-11-21 (GCC 13, x86-64): the worst -70.9 dB, at the m = 4 design.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, TheFourthBandsRelaxedQ15TablesAttainTheirStatedStopbands) {
         fourth_band_at<catenae::super_economy, 2>(-70.9);
         fourth_band_at<catenae::super_economy, 3>(-70.9);
@@ -619,7 +619,7 @@ namespace {
     // -82.6 dB in Q15, the format's floor, short of the 120 dB promise, which is float's and
     // Q31's.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, TheTransparentTiersRelaxedQ15TablesAttainTheirStatedStopbands) {
         transparent_tier_at<6>(-85.0);
         transparent_tier_at<8>(-82.6);

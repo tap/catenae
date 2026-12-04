@@ -181,7 +181,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-002, CAT-TRAITS-002.
+    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-TRAITS-002, scope=function)
     TYPED_TEST(rational_fixed_rounding, AnImpulsesTiesRoundHalfUp) {
         using eco = catenae::economy;
         ties_round_half_up<TypeParam, r<2, 1>, eco>();

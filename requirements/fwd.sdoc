@@ -1,0 +1,31 @@
+[DOCUMENT]
+TITLE: fwd
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``fwd.h`` (``include/catenae/fwd.h``) promises: the forward declarations a consumer writes
+in place of its own, inline namespace and default arguments included.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FWD-001
+TITLE: The declared types are the defined ones
+KIND: Promise
+WHEN: >>>
+A translation unit includes only ``fwd.h`` and names a type it declares, or includes it with the
+type's defining header.
+<<<
+THEN: >>>
+The type it declares is the type its defining header defines: the first can name it, and the
+second sees one entity.
+<<<
+RATIONALE: >>>
+Every name of catenae is declared in an inline namespace that carries the build's check level, so
+a declaration a consumer wrote as ``namespace catenae { class span; }`` would name another
+entity.
+<<<

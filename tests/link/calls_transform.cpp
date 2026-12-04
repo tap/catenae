@@ -4,7 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// Verifies CAT-ABI-002.
+// @relation(CAT-ABI-002, scope=file)
 
 #include <array>
 #include <cstddef>

@@ -1,39 +1,31 @@
 /// @file compiler.h
-/// @brief The compiler extensions catenae uses, each in one place (PLAN.md section 8).
+/// @brief The compiler extensions catenae uses, each in one place.
 ///
-/// | Extension                         | What it is for                                        | Deviation |
-/// |-----------------------------------|-------------------------------------------------------|-----------|
-/// | `CATENAE_CONSTINIT`               | a static that start-up code would build does not compile | DEV-001 |
-/// | `CATENAE_NOINLINE`, `_ALWAYS_INLINE` | inlining control                                   | DEV-002   |
-/// | `CATENAE_RESTRICT`                | no aliasing between a kernel's pointers               | DEV-003   |
-/// | `detail::atomic_*` on a `std::uint32_t` | the words a junction's two sides share (D19)    | DEV-004   |
-/// | `detail::atomic_load_*`, `_store_*` on a `float` | a measured number one side publishes   | DEV-004   |
-/// | `detail::floating_point_control()` | reading the thread's flush-to-zero setting (AOU-008)  | DEV-005   |
-/// | `CATENAE_TRAP()`                  | stopping the program where it stands (CAT-CHECK-006)   | DEV-018   |
+/// Each extension of the language catenae relies on is spelled here once, in each compiler's
+/// form, with the deviation that records it. `CATENAE_CONSTINIT` requires a static to be
+/// constant-initialised on GCC and Clang and is empty on MSVC, where those two carry the check;
+/// plain storage is written with `{}`, which is zero, in `.bss`, on every compiler. The atomic
+/// operations act on a plain 32-bit word, or a `float` as one, so a state that holds the words a
+/// junction's two sides share is a plain aggregate with no start-up code; each is lock-free, with
+/// the memory order its name states, and on MSVC each is an interlocked intrinsic, a full
+/// barrier. `detail::subnormals_flushed<S>()` reads whether the calling thread flushes S's
+/// subnormal results to zero, from the control register where one governs S (carried from
+/// DspTap's `subnormals.h`, NOTICE.md). Nothing in catenae writes that register: it assumes the
+/// host's flush-to-zero setting is the one the build states (`CATENAE_FLUSH_TO_ZERO`), and checks
+/// it at the audit level.
 ///
-/// @req{CAT-COMPILER-001} A static declared `CATENAE_CONSTINIT` that would need start-up code
-/// does not compile on GCC and Clang, at C++17, 20 and 23; on MSVC the macro is empty and
-/// those two carry the check (PLAN.md section 3.3). Plain storage is written with `{}`:
-/// `CATENAE_CONSTINIT static T s{};` is zero, in `.bss`, on every compiler.
+/// | Contract   |                                                                                           |
+/// |------------|-------------------------------------------------------------------------------------------|
+/// | Constant   | `CATENAE_CONSTINIT`: a static that start-up code would build does not compile (DEV-001)   |
+/// | Inlining   | `CATENAE_NOINLINE`, `CATENAE_ALWAYS_INLINE` (DEV-002)                                     |
+/// | No alias   | `CATENAE_RESTRICT`: no aliasing between a kernel's pointers (DEV-003)                     |
+/// | Atomics    | `detail::atomic_*` on a `std::uint32_t`: the words a junction's two sides share (DEV-004) |
+/// | On a float | `detail::atomic_load_*`, `_store_*` on a `float`: a number one side measures (DEV-004)    |
+/// | Control    | `detail::floating_point_control()`: the thread's flush-to-zero setting, read (DEV-005)    |
+/// | Trap       | `CATENAE_TRAP()`: the program stopped where it stands (DEV-018)                           |
 ///
-/// Why `{}`: GCC accepts a plain aggregate with no initializer as constant-initialised, but
-/// Clang (its attribute, and C++20's `constinit` alike) rejects it, its members being
-/// uninitialised; value-initialisation is a constant on both, and still costs no start-up code.
-///
-/// @req{CAT-COMPILER-002} The atomic operations act on a plain `std::uint32_t`, so a state
-/// that holds the word is a plain aggregate with no start-up code; each is lock-free on every
-/// target CI runs (asserted), with the memory order its name states.
-///
-/// @req{CAT-COMPILER-003} The loads and stores also act on a plain `float`, as one lock-free
-/// 32-bit word with the order its name states, so a number one side measures (a junction's
-/// report) is shared as a `float` with no copy of its bits in the caller.
-///
-/// @req{CAT-COMPILER-004} `detail::subnormals_flushed<S>()` is whether the calling thread
-/// flushes S's subnormal results to zero, read from the control register (MXCSR's FTZ and DAZ
-/// on x86-64, FPCR.FZ on AArch64, FPSCR.FZ on 32-bit Arm) where one governs S's arithmetic,
-/// and `detail::k_subnormal_control<S>` is false where none does (software float, Hexagon).
-/// Nothing in catenae writes the register; the host sets it (carried from DspTap's
-/// `subnormals.h`, NOTICE.md).
+/// Its requirements, @reqref{CAT-COMPILER-001} to @reqref{CAT-COMPILER-004}, are in
+/// `requirements/compiler.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -287,9 +279,9 @@ namespace detail {
         }
     }
 
-    /// Whether the calling thread's setting is the one the build states (AOU-008):
-    /// with CATENAE_FLUSH_TO_ZERO on, every bit set; off, none of them. True where no
-    /// bit governs S: there is nothing to differ.
+    /// Whether the calling thread's setting is the one the build states, as the library
+    /// assumes: with CATENAE_FLUSH_TO_ZERO on, every bit set; off, none of them. True where
+    /// no bit governs S: there is nothing to differ.
     template <typename S>
     inline bool flush_to_zero_as_stated() noexcept {
         if constexpr (k_subnormal_control<S>) {

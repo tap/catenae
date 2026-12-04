@@ -1,0 +1,63 @@
+[DOCUMENT]
+TITLE: ratio
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``ratio`` (``include/catenae/ratio.h``) promises: a rate, a shortfall, a lead or a latency
+as an exact fraction, and as a type for a template argument.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIO-001
+TITLE: Equality and the reduced form
+KIND: Promise
+WHEN: Two ratios are compared for equality, or a ratio is reduced.
+THEN: >>>
+Two ratios are equal when they are the same fraction, reduced or not; ``reduce`` gives the form
+with gcd(up, down) = 1, and ``is_reduced`` says whether a ratio is in it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIO-002
+TITLE: Exact arithmetic
+KIND: Promise
+WHEN: Ratios are summed, subtracted, multiplied or compared.
+THEN: >>>
+The result is exact and ``constexpr``, computed in 64-bit intermediates and reduced back to 32
+bits.
+<<<
+RATIONALE: >>>
+A chain composes its stages' rates, shortfalls, leads and latencies, so a rounding in any of
+them would leave the chain's own numbers wrong.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIO-003
+TITLE: A difference below zero
+KIND: Promise
+WHEN: ``a - b`` is taken where ``a`` is the smaller fraction.
+THEN: It is an audit check (``check::invariant``).
+RATIONALE: >>>
+A ratio is an exact non-negative fraction of unsigned terms, so a difference below zero has no
+value it could take.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIO-004
+TITLE: A ratio as a type
+KIND: Promise
+WHEN: ``ratio_t<Up, Down>`` is formed.
+THEN: >>>
+Its ``value`` is Up/Down reduced, ``up`` and ``down`` are that value's terms, and ``type`` is the
+reduced ``ratio_t``; a denominator of 0 does not compile.
+<<<
+RATIONALE: >>>
+C++17 takes no class as a template argument, so a template that is given a ratio, such as a
+stage's rate, is given a type. Like ``std::ratio``, its value is reduced, and two spellings of
+one fraction are two types whose ``type`` is the same.
+<<<

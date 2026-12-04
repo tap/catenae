@@ -574,6 +574,27 @@ class chain_body {
         return process(m.state, m.workspace, in, out);
     }
 
+    /// The caller's entry for planar audio in its own containers: Ch channels in a
+    /// `std::array`, or a class derived from one, each channel a container a span views. Its
+    /// views are made and then checked as the entry above checks them (CAT-CHAIN-019).
+    template <typename In, typename Out, typename P = input_port,
+              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
+    [[nodiscard]] std::size_t process(state& st, workspace& ws, const std::array<In, P::channels>& in,
+                                      std::array<Out, output_port::channels>& out) const noexcept {
+        static_assert(std::is_constructible<span<const in_value>, const In&>::value
+                          && std::is_constructible<span<out_value>, Out&>::value,
+                      "catenae: a planar entry's channels are each a container a span of the port's values views");
+        return process(st, ws, in_views::in_of_channels(in), out_views::out_of_channels(out));
+    }
+
+    /// The same, over one instance's memory.
+    template <typename In, typename Out, typename P = input_port,
+              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
+    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const std::array<In, P::channels>& in,
+                                      std::array<Out, output_port::channels>& out) const noexcept {
+        return process(m.state, m.workspace, in, out);
+    }
+
     /// The caller's entry for fixed blocks: every size checked by the compiler. Through a
     /// chain that is not frame-synchronous it returns the frames written, which depend on
     /// where the calls before it left the state.

@@ -75,9 +75,9 @@ with three coefficients by 0.71 dB: both are margins a change of method could mo
 
 **B2. Its output is the same bits on every build tried, with contraction off.** [designer]
 The whole output (every coefficient, stopband, delay and stray in hexadecimal) has one SHA-256,
-`720228e4...7570`, from GCC 13 at -O2, Clang 18 at -O2 and at -O3 -march=native, all with
+`720228e4...7570`, from GCC 13 and Clang 18 at -O0 and at -O2 and Clang at -O3 -march=native, all with
 `-ffp-contract=off`, and from GCC at -O2 with contraction left at its default (x86-64 without
-`-march` has no fused multiply-add to contract to). The builds at -O0 and for AArch64 under QEMU were still running when this was written; their hashes are added when they finish.
+`-march` has no fused multiply-add to contract to). The build for AArch64 under QEMU was still running when this was written.
 With contraction allowed and a fused multiply-add available (GCC, -O3 -march=native, no
 `-ffp-contract=off`) 97 of 98 lines differ, in the low bits: the same counts and the same
 decibels to 0.01, coefficients equal to about ten digits. So the generator must be built with
@@ -95,7 +95,7 @@ limits the designer.
 
 **B4. One run costs 95 s at -O2.** [designer] A CTest check that the committed table is the
 generator's output would take that long on a host like this one, and far longer unoptimised
-(the -O0 builds had not finished after 15 minutes of processor time).
+(the -O0 builds took between five and eleven minutes each here, beside other work).
 
 ## E2. The coefficients' range
 

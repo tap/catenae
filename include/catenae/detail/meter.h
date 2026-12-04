@@ -1,6 +1,6 @@
 /// @file meter.h
 /// @brief What the meters and the correlators share: the type a window's sum is held in, the
-/// one rounding point of a 32-bit fixed-point product, a magnitude and a largest-of (C5, D47).
+/// one rounding point of a 32-bit fixed-point product, a magnitude and a largest-of.
 //
 // Copyright 2026 Timothy Place
 
@@ -70,8 +70,8 @@ namespace detail {
         }
     }
 
-    /// What a meter sums products in: a floating format's own type (float in float,
-    /// D36), 64 bits for a fixed-point format.
+    /// What a meter sums products in: a floating format's own type (float in float), 64 bits
+    /// for a fixed-point format.
     template <typename S>
     using meter_sum_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
 

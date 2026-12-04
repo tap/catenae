@@ -1,67 +1,50 @@
 /// @file loudness_meter.h
-/// @brief `loudness_meter`: programme loudness after ITU-R BS.1770-4 and EBU Tech 3341, its
-/// momentary, short-term and gated integrated powers at every hop (C5).
+/// @brief `loudness_meter`: programme loudness after ITU-R BS.1770-4 and EBU Tech 3341, three powers every hop.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, loudness_meter<S, ...>>` |
-/// | Filter     | each channel through its `k_weighting_design` by the biquad kernel's cascade, |
-/// |            | as a `biquad<S, Ch, 2>` stage runs it; its squares summed in S per hop from 0. |
-/// |            | In fixed point the Q31 ladder's, q15 widened to Q0.31: the last joint rounded |
-/// |            | to Q2.29, squared exactly, rounded by floor(log2 Hop) bits and summed in 64  |
-/// |            | bits, a hop read over full scale with the gain shift's 2^2k put back         |
-/// | Steps      | BS.1770-4's 400 ms blocks overlap by 75 %: a step of 100 ms, `HopsPerStep`   |
-/// |            | hops of `Hop` frames; `make(rate)` takes only a rate whose 100 ms, rounded to |
-/// |            | a frame, is `Hop x HopsPerStep`                                              |
-/// | Results    | every hop, three mean squares of the K-weighted signal, each channel weighed |
-/// |            | by its G and summed (eq. 2): `momentary` over the last 4 steps, `short_term` |
-/// |            | over the last 30 (3 s), each the hops' sums oldest first from 0 over the     |
-/// |            | window's frames, frames before reset silence; `integrated` the gated mean of |
-/// |            | every whole block since reset (eq. 5 to 7). Tech 3341's "EBU mode", unsmoothed; |
-/// |            | a hop of 20 ms (`HopsPerStep` 5) reads its tests 13 and 14 exactly           |
-/// | Gating     | at each step's end from the fourth, the last 4 steps' block, l = -0.691 + 10 |
-/// |            | log10 of its power: above -70 LUFS it counts in a histogram of 1,000 bins of |
-/// |            | 0.1 LU, bin b the blocks nearest -70 + b / 10 LUFS, the top bin all above. The |
-/// |            | integrated power is the mean, each block at its bin's centre, of the bins    |
-/// |            | above the absolute-gated mean's loudness less 10 LU; 0 until a block counts  |
-/// | Reading    | `lufs(power)`: -0.691 + 10 log10 power, off the audio path; silence reads    |
-/// |            | minus infinity                                                               |
-/// | Weights    | each channel's G (BS.1770-4 Table 3: 1, 1.41 a surround, 0 an LFE); 1 each   |
-/// | State      | each channel's filter and hop, 3 s of hops' sums, the histogram's 1,000      |
-/// |            | 32-bit counts, the latest result; at rest all zero (`rests_at_zero`). Reset  |
-/// |            | starts all three again; a meter not fed is paused                            |
-/// | Formats    | float, double, q15, q31, Q4.27 (D47); q15's K-weighting is q31's, as its     |
-/// |            | lowest frequency is a stage's noise, which a meter's powers do not carry     |
-/// | Limits     | each block read at its bin's centre: within 0.05 LU of BS.1770-4's exact     |
-/// |            | mean, a block near the relative gate judged by its bin, and the bin chosen   |
-/// |            | through the compiled log10, so a block a rounding from a bin's edge may fall |
-/// |            | either side on another target. Above +29.95 LUFS a block counts as +29.9; a  |
-/// |            | bin saturates at 2^32 - 1 blocks (13 years). A NaN holds its filter until    |
-/// |            | reset: the windows read NaN, no block counts. Subnormals are as `biquad`'s   |
-/// | Cost       | per frame and channel two sections and a square; per hop the 3 s summed; per |
-/// |            | step a log10 and two passes over the histogram                               |
-/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add can |
-/// |            | move a result by an ULP                                                      |
-/// | Rationale  | D11, D12, D24, D47, D49                                                      |
+/// A loudness meter runs each channel through its `k_weighting_design` by the biquad kernel's
+/// cascade, as a `biquad<S, Ch, 2>` stage runs it, and sums the squares in S per hop from 0. In
+/// fixed point it runs the Q31 ladder, q15 widened to Q0.31, since q15's own lowest frequency is a
+/// stage's noise, which a meter's powers do not carry; it rounds the last joint to Q2.29, squares
+/// it exactly, rounds the square by floor(log2 Hop) bits and sums in 64 bits, reading a hop over
+/// full scale with the gain shift's 2^2k put back. Every hop it gives three mean squares of the
+/// K-weighted signal, each channel weighed by its G and summed (BS.1770-4 eq. 2): `momentary` over
+/// the last 4 steps, `short_term` over the last 30 (3 s), each the hops' sums oldest first from 0
+/// over the window's frames, frames before reset silence; and `integrated`, the gated mean of every
+/// whole block since reset (eq. 5 to 7). It is EBU Tech 3341's "EBU mode", unsmoothed; a hop of
+/// 20 ms (`HopsPerStep` 5) reads its tests 13 and 14 exactly.
 ///
-/// @req{CAT-LOUDNESS-001} Each hop's momentary and short-term powers are the card's sums of the
-/// K-weighted signal, bit for bit: over a `biquad<S, Ch, 2>` stage's output of the same design, in
-/// calls of any size.
+/// BS.1770-4's 400 ms blocks overlap by 75 %: a step is 100 ms, `HopsPerStep` hops of `Hop` frames,
+/// and `make(rate)` takes only a rate whose 100 ms, rounded to a frame, is `Hop x HopsPerStep`. At
+/// each step's end from the fourth the last 4 steps are a block, of loudness l = -0.691 + 10 log10
+/// of its power: above -70 LUFS it counts in a histogram of 1,000 bins of 0.1 LU, bin b the blocks
+/// nearest -70 + b / 10 LUFS, the top bin all above. The integrated power is the mean, each block
+/// at its bin's centre, of the bins above the absolute-gated mean's loudness less 10 LU, and 0
+/// until a block counts. Each channel's G is BS.1770-4 Table 3's: 1, 1.41 for a surround channel, 0
+/// for an LFE. Reset starts all three again; a meter not fed is paused. Its limits are the
+/// histogram's and the filter's: a block is read at its bin's centre, its bin chosen through the
+/// compiled log10; a block above the top bin counts in it; a bin's count stops at its largest; a
+/// NaN holds its channel's filter until reset; and its subnormals are a `biquad` stage's. It
+/// assumes that the host's flush-to-zero setting is the one the build states, and checks it at
+/// audit. It is an analyzer: `tap<Ch, loudness_meter<S, ...>>` puts it in a chain.
 ///
-/// @req{CAT-LOUDNESS-002} At 48 kHz EBU Tech 3341's tests 1 to 6, 9 and 12, and 10, 11, 13 and
-/// 14 at a hop of 20 ms, read within their 0.1 LU, and tests 1 and 2 at 44.1 and 96 kHz.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in, none out                                                                         |
+/// | Configured  | `Hop` and `HopsPerStep` as template arguments; `make(rate)`, with weights, or `from_table`         |
+/// | Steps       | a step of 100 ms, `HopsPerStep` hops of `Hop` frames; a block the last 4 steps, at a step's end    |
+/// | Results     | every hop, the `momentary` (400 ms), `short_term` (3 s) and `integrated` (gated) powers            |
+/// | Reading     | `lufs(power)`: -0.691 + 10 log10 power, off the audio path; silence reads minus infinity           |
+/// | Weights     | each channel's G, BS.1770-4 Table 3's: 1, 1.41 a surround, 0 an LFE; 1 each by default             |
+/// | Rejects     | `status::out_of_range` for a rate, `status::invalid_argument` for a weight; the K-weighting's      |
+/// | State       | each channel's filter and hop, 3 s of hops' sums, 1,000 32-bit counts, the latest; rests at zero   |
+/// | Formats     | float, double, q15, q31, Q4.27; q15's K-weighting is q31's                                         |
+/// | Cost        | a frame and channel: two sections, a square; a hop: 3 s summed; a step: log10, the histogram twice |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a result by an ULP        |
+/// | Limits      | a block at its bin's centre; above the top bin; a bin's largest count; a NaN; subnormals           |
 ///
-/// @req{CAT-LOUDNESS-003} The integrated power is the card's histogram over the meter's blocks,
-/// within 0.05 LU of the exact gated mean: a steady block reads its bin's centre, -70 LUFS and
-/// 10 LU below the absolute-gated mean gate, nothing counts until a block, and a block above the
-/// top bin counts in it.
-///
-/// @req{CAT-LOUDNESS-004} `make()` rejects a rate whose 100 ms is not `Hop x HopsPerStep` frames
-/// and a weight negative or not finite, with the card's statuses; `from_table` refuses such a
-/// weight.
-///
-/// @req{CAT-LOUDNESS-005} In q15, q31 and Q4.27 Tech 3341's tests 1 to 6 read within their 0.1 LU,
-/// and each hop's momentary power follows the float meter's on the same samples within 0.001 LU.
+/// Its requirements, @reqref{CAT-LOUDNESS-001} to @reqref{CAT-LOUDNESS-010}, are in
+/// `requirements/loudness_meter.sdoc`, its limits @reqref{CAT-LOUDNESS-006} to
+/// @reqref{CAT-LOUDNESS-010}.
 //
 // Copyright 2026 Timothy Place
 

@@ -105,7 +105,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-PEAK-METER-001.
+    // @relation(CAT-PEAK-METER-001, scope=function)
     TYPED_TEST(meters, PeakIsTheWindowsLargestMagnitude) {
         using format  = TypeParam;
         using meter_t = catenae::peak_meter<format, k_ch, k_hop, k_window>;
@@ -128,7 +128,7 @@ namespace {
         EXPECT_TRUE(analyzer_test::same_bits(whole[0], expected.back()));
     }
 
-    // Verifies CAT-RMS-METER-001.
+    // @relation(CAT-RMS-METER-001, scope=function)
     TYPED_TEST(meters, EnergyIsTheWindowsSumOfSquares) {
         using format           = TypeParam;
         using meter_t          = catenae::rms_meter<format, k_ch, k_hop, k_window>;
@@ -153,7 +153,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RMS-METER-003, CAT-PEAK-METER-003.
+    // @relation(CAT-RMS-METER-003, CAT-PEAK-METER-003, scope=function)
     TYPED_TEST(meters, ReadingsAreDecibelsOfFullScale) {
         using format = TypeParam;
         using value  = catenae::storage_t<format>;
@@ -191,7 +191,7 @@ namespace {
         EXPECT_TRUE(std::isinf(pk::dbfs(value{})) && pk::dbfs(value{}) < 0);
     }
 
-    // Verifies CAT-PEAK-METER-002, CAT-RMS-METER-002.
+    // @relation(CAT-PEAK-METER-002, CAT-RMS-METER-002, scope=function)
     TEST(meters, FixedPointExtremesDoNotOverflow) {
         // The most negative Q15 reads as the most positive.
         using pk15 = catenae::peak_meter<catenae::q15, 1, 4>;
@@ -217,7 +217,7 @@ namespace {
         EXPECT_GT(f[0][0], 0);
     }
 
-    // Verifies CAT-PEAK-METER-002.
+    // @relation(CAT-PEAK-METER-005, scope=function)
     TEST(meters, NaNIsThePeakUntilTheWindowPassesIt) {
         using pk = catenae::peak_meter<float, 1, 4, 8>;
         std::vector<float> in(24, 0.25f);
@@ -229,6 +229,26 @@ namespace {
         EXPECT_TRUE(std::isnan(got[2][0]));  // still in the window of 8
         EXPECT_FALSE(std::isnan(got[3][0])); // passed
         EXPECT_EQ(got[3][0], 0.25f);
+    }
+
+    // A NaN or an infinity of either sign makes its channel's energy a NaN or an infinity until the
+    // window has passed it, each hop's sum standing alone in the window's.
+    // @relation(CAT-RMS-METER-005, scope=function)
+    TEST(meters, NonFiniteIsTheEnergyUntilTheWindowPassesIt) {
+        using rms = catenae::rms_meter<float, 1, 4, 8>;
+        for (const float bad : {std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(),
+                                -std::numeric_limits<float>::infinity()}) {
+            std::vector<float> in(24, 0.25f);
+            in[5]          = bad;
+            const auto got = analyzer_test::results_of(rms{}, in, 4, 1);
+            ASSERT_EQ(got.size(), 6u);
+            EXPECT_TRUE(std::isfinite(got[0][0])) << bad;             // frames 0 to 3
+            EXPECT_FALSE(std::isfinite(got[1][0])) << bad;            // the hop with it
+            EXPECT_EQ(std::isnan(got[1][0]), std::isnan(bad)) << bad; // a NaN for a NaN
+            EXPECT_FALSE(std::isfinite(got[2][0])) << bad;            // still in the window of 8
+            EXPECT_EQ(std::isnan(got[2][0]), std::isnan(bad)) << bad;
+            EXPECT_EQ(got[3][0], 0.5f) << bad; // passed: 8 frames of 1/16
+        }
     }
 
 } // namespace

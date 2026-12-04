@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A tap over a stage, which is not an analyzer: a tap holds a type that specialises is_analyzer.
-// Verifies CAT-TAP-003.
+// @relation(CAT-TAP-003, scope=file)
 // Expect: catenae: a tap holds an analyzer
 
 #include "catenae/gain.h"

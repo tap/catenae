@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A cross-correlation of channel 1 with itself: it reads two channels of its port.
-// Verifies CAT-CROSS-CORRELATION-003.
+// @relation(CAT-CROSS-CORRELATION-003, scope=file)
 // Expect: catenae: a cross-correlation reads two channels of its port
 
 #include "catenae/cross_correlation.h"

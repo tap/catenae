@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A true-peak meter whose window of 100 frames is not a whole number of its 64-frame hops.
-// Verifies CAT-TRUE-PEAK-004.
+// @relation(CAT-TRUE-PEAK-004, scope=file)
 // Expect: catenae: a meter's window is a whole number of its hops
 
 #include "catenae/true_peak_meter.h"

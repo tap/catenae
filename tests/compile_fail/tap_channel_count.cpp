@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A tap of two channels over a meter of one: a tap's channel count is its analyzer's port's.
-// Verifies CAT-TAP-003.
+// @relation(CAT-TAP-003, scope=file)
 // Expect: catenae: a tap's channel count is its analyzer's port's
 
 #include "catenae/peak_meter.h"

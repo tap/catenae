@@ -1,40 +1,30 @@
 /// @file autocorrelation.h
-/// @brief `autocorrelation`: each channel's sums of x[n] x[n - k] for lags 0 to `MaxLag`, over a
-/// window of whole hops, a result every hop; computed directly (C5, D11).
+/// @brief `autocorrelation`: each channel's lagged sums x[n] x[n - k] over a window of whole hops.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, autocorrelation<S, ...>>` |
-/// | Results    | every `Hop` frames, per channel and lag k from 0 to `MaxLag`, r[k] = the sum |
-/// |            | over the last `Window` frames n of x[n] x[n - k]; x[n - k] may precede the   |
-/// |            | window; frames before reset count as silence                                 |
-/// | Sum        | as `rms_meter`'s: each hop in frame order, the hops oldest first, in the     |
-/// |            | format's own type; a fixed-point format in 64 bits, Q15 exactly, a 32-bit    |
-/// |            | format's products each rounded half up by s = floor(log2 Window) bits        |
-/// | Result     | `std::array<std::array<sum, MaxLag + 1>, Ch>`, raw sums: r[c][0] is the      |
-/// |            | channel's energy                                                             |
-/// | Reading    | `normalized(r, c, k)`: r[c][k] / r[c][0], in [-1, 1]; 0 for a silent channel; |
-/// |            | off the audio path                                                           |
-/// | State      | `MaxLag` past frames per channel (written twice, so a lag reads one span),   |
-/// |            | each hop's sums, the hop so far and the latest result; at rest all zero      |
-/// |            | (`rests_at_zero`)                                                            |
-/// | Formats    | float, double, q15, q31, Q4.27 (D47)                                         |
-/// | Cost       | per frame and channel `MaxLag + 1` products; per hop `Window / Hop` adds a   |
-/// |            | lag and channel                                                              |
-/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add can |
-/// |            | move a float sum by an ULP                                                   |
-/// | Rationale  | D11, D24, D36, D47, D49; lag 0 alone is `rms_meter`                          |
+/// An autocorrelation sums, for each channel and each lag k from 0 to `MaxLag`, x[n] x[n - k] over
+/// the last `Window` frames n, a whole number of its `Hop`-frame hops, and gives the sums every
+/// hop; lag 0 alone is `rms_meter`'s energy. It computes them directly: x[n - k] may precede the
+/// window, and frames before reset count as silence. It sums as `rms_meter` does, each hop in frame
+/// order and the window's hops oldest first, in the format's own type; a fixed-point format sums in
+/// 64 bits, Q15's products exactly and a 32-bit format's each rounded half up by s = floor(log2
+/// Window) bits. It keeps `MaxLag` past frames per channel, each written twice, so a lag reads one
+/// span. `normalized(r, c, k)` reads r[c][k] / r[c][0], in [-1, 1], and 0 for a silent channel, off
+/// the audio path. It is an analyzer: `tap<Ch, autocorrelation<S, ...>>` puts it in a chain.
 ///
-/// @req{CAT-AUTOCORRELATION-001} After every `Hop` frames from reset, each channel's r[k] for k
-/// from 0 to `MaxLag` is the sum over its last `Window` frames n of x[n] x[n - k], frames before
-/// reset counting as zero, each hop in frame order and the hops oldest first, in the format's
-/// own type, bit for bit; in a 32-bit format each product rounded half up by floor(log2 Window).
+/// | Contract    |                                                                                                  |
+/// |-------------|--------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in, none out                                                                       |
+/// | Configured  | by its template arguments: `MaxLag` above 0, `Hop` and `Window`, a whole number of hops          |
+/// | Results     | every `Hop` frames, per channel and lag k from 0 to `MaxLag`, r[k] over the last `Window` frames |
+/// | Result      | `std::array<std::array<sum, MaxLag + 1>, Ch>`, raw sums: r[c][0] is the channel's energy         |
+/// | Reading     | `normalized(r, c, k)`: r[c][k] / r[c][0], in [-1, 1]; 0 for a silent channel                     |
+/// | State       | `MaxLag` past frames per channel, each hop's sums, the hop so far, the latest; rests at zero     |
+/// | Formats     | float, double, q15, q31, Q4.27                                                                   |
+/// | Cost        | per frame and channel `MaxLag + 1` products; per hop `Window / Hop` adds a lag and channel       |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a float sum by an ULP   |
 ///
-/// @req{CAT-AUTOCORRELATION-002} `normalized` is r[k] / r[0], and 0 where r[0] is 0; a sine's
-/// normalized r at its period is within 0.01 of 1.
-///
-/// @req{CAT-AUTOCORRELATION-003} A window that is not a whole number of hops, or a `MaxLag` of 0,
-/// does not compile.
+/// Its requirements, @reqref{CAT-AUTOCORRELATION-001} to @reqref{CAT-AUTOCORRELATION-003}, are in
+/// `requirements/autocorrelation.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

@@ -27,7 +27,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D14 | catenae is not part of the TapHouse family. Its namespace is `catenae::` and its banner is `Copyright 2026 Timothy Place` (the maintainer alone since 2026-12-03, where it also named the contributors). |
 | D33 | The license is not chosen. It is decided after the coding is complete; until then there is no license file and no SPDX line. `NOTICE.md` records where every carried file came from and the license it had there (DspTap and SampleRateTap are MIT). |
 | D3 | DspTap and SampleRateTap are sources of material, not dependencies: no submodule, no link. Code is carried in by copy, ported, and recorded in `NOTICE.md` with the commit it came from. |
-| D15 | catenae stands alone. SampleRateTap and DspTap are retired, and catenae is where their converters, kernels and designs live from here. Its proof of them is its own: every quality a card states is measured on catenae's output by catenae's battery, and the fingerprints first recorded from SampleRateTap at `4496888` are catenae's pins, which move only in a change that means to move the numbers (`docs/contracts/conventions.md`, "Pins"). `NOTICE.md` stays as the record of what was carried and the license it had there. catenae's contracts owe `tap::dsp::sync_stage` nothing. (The maintainer's choice of 2026-12-03, where this row read "catenae and SampleRateTap coexist for good"; the wording here is *proposed*, his to accept.) |
+| D15 | catenae stands alone. SampleRateTap and DspTap are retired, and catenae is where their converters, kernels and designs live from here. Its proof of them is its own: every quality a card states is measured on catenae's output by catenae's battery, and the fingerprints first recorded from SampleRateTap at `4496888` are catenae's pins, which move only in a change that means to move the numbers (`docs/contracts/conventions.md`, "Pins"). `NOTICE.md` stays as the record of what was carried and the license it had there. catenae's contracts owe `tap::dsp::sync_stage` nothing. (The maintainer's choice of 2026-12-03, where this row read "catenae and SampleRateTap coexist for good"; the wording here accepted on 2026-12-04.) |
 | D16 | Once the architecture is stable, catenae duplicates all of SampleRateTap (`rational`, `bridge`, `async`), re-implemented on catenae's contracts. "Stable" is decided on the evidence of the fit milestone, CF (section 10). |
 
 ### Language and rules
@@ -484,11 +484,13 @@ channel 1:  re[0] im[0]  re[1] im[1]  ...  re[N/2] im[N/2]
   no exponent travels. Under D38 a Q15 inverse transform does not compile. The Q31 `istft`
   runs the own engine's block-floating inverse and applies its exponent as a shift before
   the overlap-add, so no spectral stage sees one; restoring unity gain is a saturating
-  shift. Its floor is an absolute number per length (measured on DspTap's engine with white
-  noise: -154.5, -152.0, -148.7 and -142.8 dBFS at N = 256, 512, 1024 and 4096; fixed
-  scaling both ways gave -122.3, -116.7, -110.2 and -98.2). CMSIS-DSP has no block-floating
-  inverse, so on that back end the Q31 `istft` is fixed scaling both ways with its own,
-  higher floor: the contract number is per back end.
+  shift. Its floor is an absolute number per length: -154.2, -152.0, -148.8 and -142.8
+  dBFS at N = 256, 512, 1024 and 4096, white noise forward and back through catenae's
+  engine (`ctest -R Q31RoundTripFloorPerLength -V`). Fixed scaling both ways gave -122.3,
+  -116.7, -110.2 and -98.2 on DspTap's engine, where the choice between the two was
+  measured. CMSIS-DSP has no block-floating inverse, so on that back end the Q31 `istft`
+  is fixed scaling both ways with its own, higher floor: the contract number is per back
+  end.
 - Split complex (vDSP's form) was measured against this at C4, and D25 is frozen as it stands:
   split is the cheaper for a bin times a filter's on the M4F, the M33 and the host, the
   dearer on the M55, and within a few per cent for a real gain per bin on every Cortex-M

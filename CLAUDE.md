@@ -120,8 +120,8 @@ its notebook (`notebooks/two_clocks.ipynb`) and the guide's Two clocks around
 `examples/two_clocks.cpp`, pins the block beat the estimate follows as a limit on its card, and
 removes `fit/async`.
 
-**SampleRateTap and DspTap are retired** (D15, the maintainer's choice of 2026-12-03; its new
-wording in `PLAN.md` is *proposed*, his to accept), and catenae stands alone. The converters'
+**SampleRateTap and DspTap are retired** (D15 as it now reads, the maintainer's choice of
+2026-12-03, its wording accepted the day after), and catenae stands alone. The converters'
 fingerprints and reference values are catenae's own pins (`docs/contracts/conventions.md`, "Pins"): the programs that recorded them
 from the two libraries are gone from `tools/reference/`, which keeps the scipy generators, and a
 pin moves only in a change that means to move the numbers, its new value taken from the battery's

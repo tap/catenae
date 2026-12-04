@@ -188,8 +188,10 @@ jobs:
     runs-on: ubuntu-24.04-arm
     # Four trees (two levels, natively and under TSan) of every image: 22 minutes at C7's second
     # part, and the arm runners' speed varies by up to four times on one test. With bridge's two
-    # images (C7's fourth part) it took up to 36 (run 46530555519).
-    timeout-minutes: 60
+    # images (C7's fourth part) it took up to 36 (run 46530555519). With the converters' quality
+    # images it took 56 (run 47267253268) and then ran out of 60 twice, 39 minutes into the
+    # TSan trees (runs 47317860605 and 47336517302), and the job has half as much again.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 

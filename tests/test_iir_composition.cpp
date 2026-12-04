@@ -30,7 +30,6 @@
 #include "catenae/profile.h"
 #include "catenae/rational_chain.h"
 #include "catenae/resample.h"
-#include "catenae_test/floating_point.h"
 #include "test_iir_measure.h"
 
 namespace {
@@ -139,23 +138,22 @@ namespace {
 
     // ---- The tail ------------------------------------------------------------------------------
 
-    /// Whether a chain states a residue. A double stage's does not fit a float and is stated as
-    /// float's smallest positive value, which the host's flush-to-zero reads as zero in a
-    /// comparison made at run time, the chain's own of its stages' among them. So the chain's is
-    /// read with the bits clear, into a volatile that the compiler cannot move past them, and
-    /// judged by its bit pattern.
-    template <typename Chain>
-    bool states_a_residue(const Chain& chain) {
-        volatile float held = 0.0f;
-        {
-            const catenae_test::flush_to_zero_scope gradual(false);
-            held = chain.flush_residue();
-        }
-        const float   residue = held;
-        std::uint32_t bits    = 0;
-        std::memcpy(&bits, &residue, sizeof(bits));
-        return (bits & 0x7fffffffu) != 0u;
-    }
+    /// Whether a stage's type states a residue. A double stage's does not fit a float and is
+    /// stated as float's smallest positive value, which the host's flush-to-zero reads as zero
+    /// in a comparison made at run time, the chain's own of its stages' among them, and which a
+    /// compiler may or may not have folded before then. So it is read here from the types, in
+    /// constant expressions: a recursive stage's is its type's; a chain's is any of its stages';
+    /// and a stage whose residue is its object's (the FIR ones) states none.
+    template <typename T, typename = void>
+    struct states_a_residue : std::false_type {};
+
+    template <typename T>
+    struct states_a_residue<T, std::void_t<decltype(T::flush_residue())>>
+    : std::integral_constant<bool, (T::flush_residue() > 0.0f)> {};
+
+    template <typename... Stages>
+    struct states_a_residue<catenae::chain<Stages...>, void>
+    : std::integral_constant<bool, (states_a_residue<Stages>::value || ...)> {};
 
     /// After noise and then the chain's tail of zero frames, the next 512 frames in write silence:
     /// exactly, in fixed point and where no floating stage of the chain states a residue; else
@@ -172,8 +170,13 @@ namespace {
             const double   normal  = static_cast<double>(std::numeric_limits<v>::min());
             const double   cycles  = 64.0 * normal;
             const double   gradual = 1024.0 * static_cast<double>(std::numeric_limits<v>::denorm_min());
-            bound                  = states_a_residue(c.chain()) ? cycles : 0.0;
-            bound                  = flushed ? bound : std::max(bound, gradual);
+            bound                  = states_a_residue<Chain>::value ? cycles : 0.0;
+            if constexpr (std::is_same<v, float>::value) {
+                // In float a stated residue is a normal number, or the bits are clear: the
+                // chain's own reading is safe to make, and agrees.
+                ASSERT_EQ(c.chain().flush_residue() > 0.0f, states_a_residue<Chain>::value);
+            }
+            bound = flushed ? bound : std::max(bound, gradual);
         }
         static_cast<void>(c.run(m::noise<v>(fed / k_shorter * ch, 0x6161u)));
         c.skip_zeros(c.chain().tail_frames());

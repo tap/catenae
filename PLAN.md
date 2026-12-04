@@ -1377,10 +1377,11 @@ are in `assets/icon/`.
    pin or a generated table. Everywhere else links to it.
 2. **A contract is a card, not an essay.** Every stage's header opens with what it does in a
    paragraph of words, its method cited there and what it assumes of its caller said there,
-   then the same fixed fields as a table, then where its requirements are. The contract's own
-   members are documented once, on the stage contract's page, and excluded by name from the
-   undocumented-member check. `include/catenae/gain.h` and `requirements/gain.sdoc` are the
-   pattern:
+   then the same fixed fields as a table, then where its requirements are. Each row of the
+   table stands on one line, within the column limit: Doxygen renders a line that continues a
+   cell as a row of its own, with an empty label. The contract's own members are documented
+   once, on the stage contract's page, and excluded by name from the undocumented-member
+   check. `include/catenae/gain.h` and `requirements/gain.sdoc` are the pattern:
 
    ```cpp
    /// @file gain.h

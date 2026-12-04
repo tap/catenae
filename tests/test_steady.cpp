@@ -112,7 +112,7 @@ namespace {
         return ::testing::AssertionSuccess();
     }
 
-    // Verifies CAT-STEADY-001.
+    // @relation(CAT-STEADY-001, scope=function)
     TEST(steady, IsFrameSynchronousAroundAnyOneToOne) {
         using wrapped = steady<nest_96_128>;
         static_assert(wrapped::input_group == 1 && wrapped::output_quantum == 1
@@ -128,7 +128,7 @@ namespace {
         EXPECT_TRUE(catenae_test::arrival_numbers_hold(wrapped{k_96_128}, true));
     }
 
-    // Verifies CAT-STEADY-002.
+    // @relation(CAT-STEADY-002, scope=function)
     TEST(steady, PrimesByTheShortfall) {
         static_assert(steady<block_stage<1, 128>>::added_latency_frames == 127, "a 128-frame block: 127");
         static_assert(steady<nest_96_128>::added_latency_frames == 191, "96 before 128: 191");
@@ -139,7 +139,8 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-STEADY-002: block sizes that do not nest.
+    // Block sizes that do not nest.
+    // @relation(CAT-STEADY-002, scope=function)
     TEST(steady, ReproducesNonNestingBlocksAtItsDelay) {
         EXPECT_TRUE(reproduces_at_its_delay(k_96_128, 3000));
         EXPECT_TRUE(reproduces_at_its_delay(k_480_512, 6000));
@@ -147,7 +148,8 @@ namespace {
         EXPECT_TRUE(reproduces_at_its_delay(block_stage<2, 128>{}, 1500));
     }
 
-    // Verifies CAT-STEADY-002: a chain that leads and one that trails.
+    // A chain that leads and one that trails.
+    // @relation(CAT-STEADY-002, scope=function)
     TEST(steady, ReproducesLeadingAndTrailingChainsAtItsDelay) {
         EXPECT_TRUE(reproduces_at_its_delay(k_leads, 1001));
         EXPECT_TRUE(reproduces_at_its_delay(k_trails, 1001));
@@ -169,7 +171,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(in_a_chain));
     }
 
-    // Verifies CAT-STEADY-003.
+    // @relation(CAT-STEADY-003, scope=function)
     TEST(steady, LatencyAndTailsAddThePriming) {
         using wrapped_block = steady<block_stage<1, 128>>;
         static_assert(wrapped_block::has_exact_latency && same_terms(wrapped_block::exact_latency, ratio{127, 1}),
@@ -215,6 +217,27 @@ namespace {
         }
     }
 
+    // A 128-frame block stage in calls of one frame: every call writes its frame, but the
+    // configuration writes its whole block in the one call that completes it and nothing in the
+    // 127 before, so that call does the block's work.
+    // @relation(CAT-STEADY-005, scope=function)
+    TEST(steady, EvensOutTheFramesNotTheWork) {
+        using wrapped = steady<block_stage<1, 128>>;
+        const wrapped w{block_stage<1, 128>{}};
+        auto          st = std::make_unique<wrapped::state>();
+        auto          ws = std::make_unique<wrapped::workspace>();
+        w.reset(*st);
+        const std::vector<float> in = ramp_input(3 * 128);
+        for (std::size_t f = 0; f < in.size(); ++f) {
+            const std::size_t before = st->held;
+            float             out    = 0.0f;
+            ASSERT_EQ(w.run(*st, *ws, catenae::span<const float>(&in[f], 1), catenae::span<float>(&out, 1)), 1u);
+            // What joined the FIFO in this call, one frame having left it.
+            const std::size_t written = st->held + std::size_t{1} - before;
+            EXPECT_EQ(written, f % 128 == 127 ? 128u : 0u) << f;
+        }
+    }
+
     /// A 1:1 stage that says it never trails and does: the FIFO, primed by nothing, runs short.
     struct trails_unannounced : block_stage<1, 8> {
         static constexpr ratio max_shortfall{0, 1};
@@ -250,7 +273,7 @@ namespace catenae {
 
 namespace {
 
-    // Verifies CAT-STEADY-004.
+    // @relation(CAT-STEADY-004, scope=function)
     TEST(steady, TheFifoNeverRunsShortOrOver) {
         // Every pattern the reproduction tests run passes the audit-level checks...
         CATENAE_EXPECT_NO_CHECK(EXPECT_TRUE(reproduces_at_its_delay(k_96_128, 1000)));

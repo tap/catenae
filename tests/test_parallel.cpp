@@ -151,7 +151,7 @@ namespace {
         return moved;
     }
 
-    // Verifies CAT-PARALLEL-001.
+    // @relation(CAT-PARALLEL-001, scope=function)
     TEST(parallel, PortsAreTheArmsSideBySide) {
         using p = parallel<sum_to_mono, catenae::delay<float, 3, 4>, align::by_caller>;
         static_assert(std::is_same<p::input_port, port<float, 5>>::value, "two channels then three");
@@ -169,7 +169,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(channels(out, 4, 1, 3), b));
     }
 
-    // Verifies CAT-PARALLEL-002.
+    // @relation(CAT-PARALLEL-002, scope=function)
     TEST(parallel, ByTypeDelaysTheArmAhead) {
         using p = parallel<catenae::delay<float, 1, 5>, catenae::gain<float, 2>>;
         static_assert(
@@ -200,7 +200,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(channels(o2, 2, 1, 1), b2));
     }
 
-    // Verifies CAT-PARALLEL-003.
+    // @relation(CAT-PARALLEL-003, scope=function)
     TEST(parallel, ByCallerInsertsNoDelay) {
         using p = parallel<catenae::delay<float, 1, 5>, catenae::gain<float, 1>, align::by_caller>;
         static_assert(!p::has_exact_latency && same_terms(p::exact_latency, ratio{0, 1}), "not exact");
@@ -227,7 +227,7 @@ namespace {
                                             run_in_calls(chain(up2_toy<2>{}), channels(in2, 3, 1, 2), 200)));
     }
 
-    // Verifies CAT-PARALLEL-004.
+    // @relation(CAT-PARALLEL-004, scope=function)
     TEST(parallel, CountsAndTails) {
         using p = parallel<catenae::delay<float, 1, 2>, catenae::delay<float, 1, 9>>;
         const p pair{catenae::delay<float, 1, 2>{}, catenae::delay<float, 1, 9>{}};
@@ -258,7 +258,8 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(inside));
     }
 
-    // Verifies CAT-PARALLEL-001: planar ports, in and out.
+    // Planar ports, in and out.
+    // @relation(CAT-PARALLEL-001, scope=function)
     TEST(parallel, CarriesPlanarPorts) {
         // Interleaved in, planar out: each frame's values land in their channels.
         using to_planar = parallel<catenae::deinterleave<float, 2>, catenae::deinterleave<float, 1>>;

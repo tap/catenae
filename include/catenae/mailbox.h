@@ -1,36 +1,24 @@
 /// @file mailbox.h
-/// @brief `mailbox<T>`: one value from one thread to one other, the newest winning and nobody
-/// waiting (D44, PLAN.md 6.3).
+/// @brief `mailbox<T>`: one value from one thread to one other, the newest winning and nobody waiting.
 ///
-/// | Contract   |                                                                                |
-/// |------------|--------------------------------------------------------------------------------|
-/// | Value      | `T`, trivially copyable and trivially destructible, owning all it refers to;  |
-/// |            | a `T` that says it holds a view (`holds_view<T>`, a table design) is refused   |
-/// | Sides      | one poster thread, one taker thread; an interrupt handler counts as a thread   |
-/// | Storage    | three slots of `T` and one atomic word; starts empty, `.bss` when static       |
-/// | Waits      | never: a post replaces a value never taken, a take finds a value or nothing   |
-/// | Limits     | a value that refers to storage it does not own and does not say so is a race  |
-/// |            | the compiler cannot see (AOU-004)                                              |
-/// | Method     | a triple buffer: each side owns a slot and swaps it with the one in the middle |
-/// | Rationale  | D19, D22, D44                                                                  |
+/// A `mailbox<T>` carries a value from a poster thread to a taker thread: a design to the audio
+/// thread, a reading from it. It is a triple buffer: each side owns a slot and swaps it with the
+/// one in the middle through one atomic word, so a value is never read while it is written and
+/// neither side waits. It assumes one thread on each side, an interrupt handler counting as one,
+/// and a posted value that owns everything it refers to. A `T` that says it holds a view
+/// (`holds_view<T>`, a table design) does not compile: a table design is replaced through an
+/// acknowledgement instead, its generation posted back through a second mailbox.
 ///
-/// @req{CAT-MAILBOX-001} A take after a post calls its function once, with the newest value
-/// posted; a take with nothing new returns false and calls nothing. A value never taken is
-/// replaced by the next post. Neither side waits, and a mailbox starts empty.
+/// | Contract |                                                                              |
+/// |----------|------------------------------------------------------------------------------|
+/// | Value    | `T`, trivially copyable and trivially destructible, owning all it refers to  |
+/// | Sides    | one poster thread, one taker thread; an interrupt handler counts as a thread |
+/// | Storage  | three slots of `T` and one atomic word; starts empty, `.bss` when static     |
+/// | Waits    | never: a post replaces a value never taken, a take finds a value or nothing  |
+/// | Limits   | a value that refers to storage it does not own and does not say so           |
 ///
-/// @req{CAT-MAILBOX-002} Memory orders: a post writes its own slot and then exchanges it into
-/// the middle with acquire and release, so a take that exchanges it out (acquire and release)
-/// sees the whole value; a take first loads the middle word with acquire to see whether
-/// anything is new. Each side touches only its own slot, so a value is never read while it is
-/// written; two threads put two million 64-byte values through it, none torn, none out of order.
-///
-/// @req{CAT-MAILBOX-003} A post begins its value's lifetime with placement new in the poster's
-/// slot, never by assignment, and a take reads it through `std::launder` (DEV-013);
-/// `scripts/check_slots.py` refuses an assignment into a slot.
-///
-/// @req{CAT-MAILBOX-004} A mailbox of a type that holds a view (`holds_view<T>`, true for a
-/// `table_view`, and for a chain, `steady<>` or `parallel<>` with a stage that holds one) does
-/// not compile: a table design is replaced through the acknowledgement of PLAN.md 6.3.
+/// Its requirements, @reqref{CAT-MAILBOX-001} to @reqref{CAT-MAILBOX-005}, are in
+/// `requirements/mailbox.sdoc`, its limit @reqref{CAT-MAILBOX-005}.
 //
 // Copyright 2026 Timothy Place
 
@@ -65,7 +53,9 @@ class mailbox {
     /// Empty: a constant constructor, so a static mailbox is in .bss with no start-up code.
     constexpr mailbox() noexcept = default;
 
-    /// The posting thread, and only it. Never waits; a value not yet taken is replaced.
+    /// The posting thread, and only it. Never waits; a value not yet taken is replaced. The
+    /// value begins its lifetime in a slot by placement new, and a take reads it through
+    /// `std::launder` (DEV-013, CAT-MAILBOX-003).
     void post(const T& value) noexcept {
         // The value begins its lifetime in the poster's slot (assignment could not, for a
         // T with no trivial default constructor), then that slot becomes the middle one.

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An arm whose latency is not exact, which only the caller can align.
-// Verifies CAT-PARALLEL-002.
+// @relation(CAT-PARALLEL-002, scope=file)
 // Expect: catenae: parallel<> aligns arms whose latency is exact
 
 #include <type_traits>

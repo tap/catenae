@@ -1,0 +1,47 @@
+[DOCUMENT]
+TITLE: delay
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``delay`` (``include/catenae/delay.h``) promises: a fixed delay of exactly ``Frames`` frames,
+as a 1:1 stage.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-001
+TITLE: The frames later
+KIND: Promise
+WHEN: Frames arrive from reset, in every format, in place or not.
+THEN: >>>
+Output frame n is input frame n - Frames, bit for bit, and silence (all zero) for n < Frames; in
+place it writes the same.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-002
+TITLE: Its latency and tail
+KIND: Promise
+WHEN: Its latency and tails are read, and it is fed Frames zero frames.
+THEN: >>>
+``exact_latency`` is Frames/1 and ``latency()`` is {Frames, 0}, and after Frames zero frames the
+output is silence: ``tail_frames()`` and ``practical_tail_frames()`` are Frames,
+``flush_residue()`` 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DELAY-003
+TITLE: Its length
+KIND: Limit
+WHEN: ``Frames`` is outside 1 to 2^32 - 1.
+THEN: >>>
+The delay does not compile: 1 and 2^32 - 1 compile, 0 does not, and nor does 2^32 where
+``std::size_t`` holds it.
+<<<
+RATIONALE: >>>
+Its write index and the numerator of its exact latency are 32-bit words.
+<<<

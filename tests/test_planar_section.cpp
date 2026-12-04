@@ -86,7 +86,7 @@ namespace {
         return ::testing::AssertionSuccess();
     }
 
-    // Verifies CAT-PLANAR-001.
+    // @relation(CAT-PLANAR-001, scope=function)
     TEST(planar_section, EachChannelIsTheMonoChainAlone) {
         const catenae::planar_section<3, catenae::gain<float, 1>, catenae::delay<float, 1, 5>> strip(
             catenae::gain<float, 1>{0.5f, 32}, catenae::delay<float, 1, 5>{});
@@ -110,7 +110,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(blocks));
     }
 
-    // Verifies CAT-PLANAR-001.
+    // @relation(CAT-PLANAR-001, scope=function)
     TEST(planar_section, ItIsTheInterleavedStageWhereItsKernelIsTheSame) {
         // Each stage's arithmetic is per channel, so its Ch-channel form and Ch mono forms agree
         // bit for bit, as the layout benchmark's pairs do.
@@ -138,7 +138,7 @@ namespace {
         EXPECT_TRUE(same_bits(buffer, run_in(halve, in, in.size())));
     }
 
-    // Verifies CAT-PLANAR-002.
+    // @relation(CAT-PLANAR-002, scope=function)
     TEST(planar_section, ItsNumbersAreTheMonoChains) {
         using up     = catenae::stage_traits<catenae::planar_section<2, catenae::up2<float, 1>>>;
         using up_one = catenae::stage_traits<catenae::chain<catenae::up2<float, 1>>>;

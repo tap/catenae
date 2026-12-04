@@ -560,7 +560,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-PARALLEL-004: the larger arm's residue, either arm, by the same reading.
+    // A parallel's residue: the larger arm's, either arm, by the same reading.
+    // @relation(CAT-PARALLEL-004, scope=function)
     TEST(chain, AParallelsResidueIsTheLargerArmsWhateverTheFlushToZero) {
         using chain_residue::of_object;
         using chain_residue::of_type;

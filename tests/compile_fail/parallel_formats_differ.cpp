@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An arm in float beside one in double: one sample format a side.
-// Verifies CAT-PARALLEL-001.
+// @relation(CAT-PARALLEL-001, scope=file)
 // Expect: catenae: parallel<>'s arms read one sample format and one layout
 
 #include "catenae/gain.h"

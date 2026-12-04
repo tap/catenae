@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An oversampler around a stage that changes the rate: its stage is 1:1 and frame-synchronous.
-// Verifies CAT-OVERSAMPLE-003.
+// @relation(CAT-OVERSAMPLE-003, scope=file)
 // Expect: oversample's stage is 1:1 and frame-synchronous
 
 #include "catenae/gain.h"

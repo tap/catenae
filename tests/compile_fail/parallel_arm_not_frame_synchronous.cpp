@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An arm that writes in blocks of four: parallel<> needs frame-synchronous arms.
-// Verifies CAT-PARALLEL-001.
+// @relation(CAT-PARALLEL-001, scope=file)
 // Expect: catenae: parallel<>'s arms are frame-synchronous
 
 #include "catenae/gain.h"

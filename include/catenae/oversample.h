@@ -1,33 +1,30 @@
 /// @file oversample.h
-/// @brief `oversample<Factor, Stage>`: up by Factor, a stage at the inner rate, down by Factor,
-/// with the delay that makes the latency a whole number of frames (D39, PLAN.md 4).
+/// @brief `oversample<Factor, Stage>`: a stage run at 2 or 4 times its port's rate, its latency whole.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | the stage's `port<S, Ch>`, in and out                                        |
-/// | Stage      | 1:1 and frame-synchronous, one port in and out, in a resample format         |
-/// | Factor     | 2: `up2<S, Ch>`, the stage, `down2<S, Ch>`; 4: `up2<S, Ch>`,                 |
-/// |            | `up2<S, Ch, economy, 2>`, the stage, `down2<S, Ch, economy, 2>`,             |
-/// |            | `down2<S, Ch>`: the inner pair at divisor 2                                  |
-/// | Delay      | the fewest frames at an inner rate that make the latency whole, from the parts' |
-/// |            | exact latencies (the stage's taken as 0 when it has none): none at 2 times    |
-/// |            | around a stage whose latency is even, one frame at the doubled rate at 4 times |
-/// |            | around one of none, where the bare chain is 47/2 frames                      |
-/// | Latency    | exact and whole when the stage's is exact: 19 frames at 2 times, 24 at 4     |
-/// |            | around a stage of none; otherwise the parts' nominal, the rate changers whole |
-/// | Ratio      | 1:1, frame-synchronous: the composition of its parts (a chain in blocks of 64) |
-/// | Tail       | the chain's: its parts' tails composed                                       |
-/// | Rationale  | D35, D39, D43, PLAN.md 4, 9.4                                                  |
+/// An `oversample<Factor, Stage>` is a chain, in blocks of 64: by 2, `up2<S, Ch>`, the stage and
+/// `down2<S, Ch>`; by 4, `up2<S, Ch>`, `up2<S, Ch, economy, 2>`, the stage,
+/// `down2<S, Ch, economy, 2>` and `down2<S, Ch>`, the inner pair at divisor 2. To its parts it adds
+/// a `delay` of the fewest frames at an inner rate that make the latency a whole number of frames,
+/// from the parts' exact latencies, the stage's taken as 0 when it has none: none at 2 times around
+/// a stage whose latency is even, one frame at the doubled rate at 4 times around one of none,
+/// where the bare chain is 47/2 frames. Around a stage with an exact latency, its own is exact and
+/// whole, so a dry arm beside it in a `parallel` aligns by type; around one without, the rate
+/// changers' part is made whole and the latency is the parts' nominal. The stage is 1:1 and
+/// frame-synchronous, reads and writes one interleaved port, and is in a format `resample` runs in.
 ///
-/// @req{CAT-OVERSAMPLE-001} `oversample<Factor, Stage>` is its parts in order with the card's
-/// delay: 1:1, frame-synchronous, its exact latency whole (19 frames at 2 times and 24 at 4
-/// around a stage of no latency), and its output the same bits for any chunking.
+/// | Contract   |                                                                                             |
+/// |------------|---------------------------------------------------------------------------------------------|
+/// | Ports      | the stage's `port<S, Ch>`, in and out                                                       |
+/// | Ratio      | 1:1, frame-synchronous: the composition of its parts                                        |
+/// | Configured | by its stage, which `inner()` reaches; `Factor` names the parts                             |
+/// | State      | the chain's: each part's own                                                                |
+/// | Workspace  | the chain's                                                                                 |
+/// | Latency    | exact and whole when the stage's is exact: 19 frames at 2 times, 24 at 4 around one of none |
+/// | Tail       | the chain's: its parts' tails composed                                                      |
+/// | Formats    | the stage's                                                                                 |
 ///
-/// @req{CAT-OVERSAMPLE-002} Its impulse response through a linear stage is symmetric about its
-/// latency, so a `parallel` dry arm aligned by type lines up with it.
-///
-/// @req{CAT-OVERSAMPLE-003} A factor other than 2 or 4, a stage that changes the rate or is not
-/// frame-synchronous, and a latency no inner delay makes whole do not compile.
+/// Its requirements, @reqref{CAT-OVERSAMPLE-001} to @reqref{CAT-OVERSAMPLE-003}, are in
+/// `requirements/oversample.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

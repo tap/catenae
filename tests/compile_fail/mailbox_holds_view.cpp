@@ -2,7 +2,7 @@
 //
 // A mailbox of a chain with a stage that holds its table by view: the chain holds a view, and
 // a table design is replaced through an acknowledgement instead (PLAN.md 6.3).
-// Verifies CAT-MAILBOX-004.
+// @relation(CAT-MAILBOX-004, scope=file)
 // Expect: catenae: a mailbox carries a value that owns what it refers to, not one that holds a view
 
 #include "catenae/chain.h"

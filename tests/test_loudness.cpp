@@ -617,15 +617,15 @@ namespace {
         using stage                = catenae::biquad<sample, 1, 2>;
         const auto design          = catenae::k_weighting_design<sample>::make(48000.0);
         ASSERT_TRUE(design.has_value());
-        const mono             meter = mono::from_table(*design, {sample(1)});
-        stage                  filter{*design};
-        typename stage::state  fs{};
-        catenae::no_workspace  ws{};
-        auto                   st = rested<mono>();
-        std::array<sample, 30> ring{}; // each hop's weighted sum, the oldest at `slot`
-        std::size_t            slot = 0;
-        std::vector<sample>    x(hop);
-        std::vector<sample>    y(hop);
+        const mono              meter = mono::from_table(*design, {sample(1)});
+        stage                   filter{*design};
+        typename stage::state   fs{};
+        catenae::no_workspace   ws{};
+        auto                    st = rested<mono>();
+        std::array<sample, 150> ring{}; // each hop's weighted sum, the oldest at `slot`
+        std::size_t             slot = 0;
+        std::vector<sample>     x(hop);
+        std::vector<sample>     y(hop);
         for (std::size_t h = 0; h < hops; ++h) {
             for (std::size_t f = 0; f < hop; ++f) {
                 x[f] = h > 0 ? sample(0) : (f % 2 == 0 ? sample(1) : sample(-1));
@@ -639,11 +639,11 @@ namespace {
             q += sample(1) * e;
             ring[slot]       = q;
             slot             = slot + 1 == ring.size() ? 0 : slot + 1;
-            sample momentary = 0; // the last 20 hops, oldest first
-            for (std::size_t k = 10; k < ring.size(); ++k) {
+            sample momentary = 0; // the last 20 hops (400 ms), oldest first
+            for (std::size_t k = ring.size() - 20; k < ring.size(); ++k) {
                 momentary += ring[(slot + k) % ring.size()];
             }
-            sample short_term = 0; // the last 30
+            sample short_term = 0; // the last 150 (3 s)
             for (std::size_t k = 0; k < ring.size(); ++k) {
                 short_term += ring[(slot + k) % ring.size()];
             }
@@ -652,7 +652,7 @@ namespace {
                 analyzer_test::same_bits(meter.result(*st).momentary, momentary / static_cast<sample>(hop * 20)))
                 << "hop " << h;
             EXPECT_TRUE(
-                analyzer_test::same_bits(meter.result(*st).short_term, short_term / static_cast<sample>(hop * 30)))
+                analyzer_test::same_bits(meter.result(*st).short_term, short_term / static_cast<sample>(hop * 150)))
                 << "hop " << h;
         }
     }

@@ -29,9 +29,9 @@
 /// |            | 4496888 (polyphase_filter.h, sample_traits.h), NOTICE.md; the float dot's   |
 /// |            | four sums and the double blend are new                                       |
 ///
-/// @req{CAT-ASYNC-RESAMPLER-001} In q15 and q31, mono and stereo, at a deviation of +5e-3 and
-/// -5e-3 over every ROM bank, the output is SampleRateTap's bit for bit; in float within the
-/// card's tolerance of it; and a forward and a backward slip each happen within the run.
+/// @req{CAT-ASYNC-RESAMPLER-001} In q15 and q31, mono and stereo, at a deviation of +5e-3 and -5e-3
+/// over every ROM bank, the output is its pin bit for bit; in float within twice its measured error
+/// of its pinned values; and a forward and a backward slip each happen within the run.
 ///
 /// @req{CAT-ASYNC-RESAMPLER-002} The output and the phase it reaches are the same, bit for bit,
 /// for any split of the output frames into calls (1, 64, 256, and 64, 37, 1, 100) and any pop
@@ -40,6 +40,31 @@
 /// @req{CAT-ASYNC-RESAMPLER-003} At a deviation of 0 the phase stays at 0: each output frame is
 /// row 0 against the newest `Taps` input frames, the frames advancing one for one, exactly; and
 /// at any deviation a constant input comes out within the card's ripple of the row sums.
+///
+/// @req{CAT-ASYNC-RESAMPLER-004} Through the converter at +200 ppm a sine at half scale keeps
+/// its bank's floor: balanced over 114, 106 and 100 dB at 6, 12 and 19.5 kHz of 48 kHz (96 at
+/// 19.5 kHz in q31 and Q4.27), transparent over 103 dB at 19.5 kHz, and q15 over 73 dB at each.
+///
+/// @req{CAT-ASYNC-RESAMPLER-005} A slip leaves no step: a 1 kHz sine of amplitude A through
+/// +500 ppm has a second difference under 1.5 A w^2, a clean sine's being A w^2, in float and
+/// double.
+///
+/// @req{CAT-ASYNC-RESAMPLER-006} A fixed format saturates and never wraps, in q15, q31 and
+/// Q4.27: a sine at 0.99 of the rail keeps that second difference within 4 LSBs; noise at the
+/// rails comes out the double model's output clamped, within 1.8e-3 of the rail in q15 and
+/// 6.6e-8 in the others; a constant at a rail stays within 2.4e-3 and 5.8e-8 of it.
+///
+/// @req{CAT-ASYNC-RESAMPLER-007} A burst of NaN and infinities in one channel makes non-finite
+/// only the outputs whose window holds it, a span of at most the burst, `Taps` and 1 frames; the
+/// other channel and the converter's report are those of a twin given no burst, bit for bit.
+///
+/// @req{CAT-ASYNC-RESAMPLER-008} Each of 12 channels in float and of 16 in q15 comes out with
+/// its own tone, over 100 and 72 dB, and under -100 and -72 dB of any other channel's; beside a
+/// tone a silent channel stays exactly zero.
+///
+/// @req{CAT-ASYNC-RESAMPLER-009} At every phase a sine comes out the sine delayed by the bank's
+/// group delay: through balanced its error is under -95 dB of it to 10 kHz and -65 dB at 19 kHz
+/// of 48 kHz, through transparent under -104 dB at 997 Hz and -80 dB at 19 kHz.
 //
 // Copyright 2026 Timothy Place
 
@@ -238,7 +263,16 @@ namespace detail {
                     s[2] += row[t + 2] * x[(t + 2) * Ch];
                     s[3] += row[t + 3] * x[(t + 3) * Ch];
                 }
-                for (std::size_t k = 0; t < Taps; ++t, ++k) {
+                // The taps past a multiple of 4, at most three, and the loop says so: counting to
+                // `Taps` by t alone, GCC 13 at -O3 warns that a fifth sum would be reached where a
+                // one-frame pull is inlined (-Waggressive-loop-optimizations, on by default:
+                // `g++ -std=c++17 -O3` with no other flag, 13.3.0, over a function that pushes one
+                // local and pulls into another through `async<double, 1, 256, 48, 1,
+                // async_balanced>`). The loop stays a loop: written out, counted to `Taps % 4`, or
+                // left out by `if constexpr` where no tap is past a multiple of 4, GCC 13 compiles
+                // the float converter to 31 % more instructions on x86-64
+                // (`scripts/icount.py --key host`, async_f32).
+                for (std::size_t k = 0; k < 3 && t < Taps; ++t, ++k) {
                     s[k] += row[t] * x[t * Ch];
                 }
                 return (s[0] + s[1]) + (s[2] + s[3]);

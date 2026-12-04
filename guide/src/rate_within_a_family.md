@@ -108,8 +108,12 @@ Three profiles reject 70 dB and differ in how far the passband reaches: 1/3, 3/8
 
 `iir_down2` is a recursive half-band: two allpass paths, summed. A half-band's
 transition band folds onto the top of the low rate's band, its aliases strongest near
-half that rate. The guard band filter removes that band at the low rate: at economy it
-is flat to 3/8 of its rate within 0.0100 dB and 70 dB down from 0.471.
+half that rate. The guard band filter removes that band at the low rate. At economy it
+is flat to 3/8 of its rate within 0.0100 dB, and its design in `double` is 70 dB down from
+its stop edge, 0.4530 of its rate (`ctest -R guard_band_quality.EachForm -V`). Each lobe
+of that stopband comes back to the 70 dB. In `float`, rounding leaves the lobes just short
+of it, so the notebook, which looks for where the `float` filter's response last rises
+past 70 dB, reads 0.471.
 
 In frames at 48 kHz, the monitor path is 1.73 late at DC and 7.52 at 3/8. The FIR
 half-band down is 9.50 at every frequency. That is the trade: a recursion delays each
@@ -118,8 +122,11 @@ frequency its own way, so the type has no `exact_latency`, and the
 type.
 
 The recursive half-band up, at the four profiles in the table's order, rejects 89.96,
-77.55, 71.31 and 125.40 dB. Its group delay at DC is 2.53, 2.40, 2.31 and 4.16 frames at
-96 kHz, rising to 4.21, 4.96, 5.54 and 11.92 at the passband edge. A near-linear variant
+77.55, 71.31 and 125.40 dB: the notebook's numbers, from a click through the `float`
+stage. The designs in `double` attain 89.97, 77.56, 71.31 and 127.89
+(`ctest -R iir_quality.EveryStage -V`), so `float`'s rounding shows at transparent alone.
+The stage's group delay at DC is 2.53, 2.40, 2.31 and 4.16 frames at 96 kHz, rising to
+4.21, 4.96, 5.54 and 11.92 at the passband edge. A near-linear variant
 sits between the two kinds: at economy, 14.00 frames, departing by at most 0.02 over the
 passband, with 77.48 dB.
 
@@ -158,7 +165,10 @@ Fixed point on the M33, as a multiple of float:
 
 Each format's floor against double fed the same rounded input, at economy, the largest
 difference over the peak: for the FIR half-band up, float -134.7 dB, Q15 -87.8 and Q31
--186.7; for the recursive one, -137.6, -93.8 and -187.8.
+-186.7; for the recursive one, -137.6, -93.8 and -187.8. `double` and the fixed formats
+give the same bits on every target CI runs, and the battery holds each stage to a pin.
+`float` adds in `float`, as [What arithmetic costs](what_arithmetic_costs.md) explains,
+and is held to `double` within its floor.
 
 The example runs on every CI leg:
 
@@ -186,8 +196,7 @@ joints, Q2.60.
 
 A stage such as the 2/3 one does not return n frames for n:
 [Bursts and buffering](bursts_and_buffering.md) is about that. A rate outside the family
-is [Between 44.1 and 48 kHz](between_44k1_and_48k.md), and
-[Moving from SampleRateTap](moving_from_samplerate_tap.md) maps the older names.
+is [Between 44.1 and 48 kHz](between_44k1_and_48k.md).
 
 The cards are on the pages of [`resample.h`](api/resample_8h.html),
 [`rational_chain.h`](api/rational__chain_8h.html),

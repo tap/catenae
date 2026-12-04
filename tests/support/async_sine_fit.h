@@ -1,7 +1,6 @@
 /// @file async_sine_fit.h
 /// @brief The sine fit the asynchronous converter's quality is measured with, the standard library
-/// alone, so the battery and the out-of-tree reference generator
-/// (tools/reference/srt_async_quality.cpp) measure with one copy.
+/// alone: the copy its recorded reference was measured with (tests/support/async_converter_reference.h).
 //
 // Copyright 2026 Timothy Place
 

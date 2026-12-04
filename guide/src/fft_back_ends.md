@@ -189,8 +189,9 @@ passed in CI run 46297630453, linked above.
 - **The `q31` floor.** CMSIS-DSP has no block-floating inverse, so its `q31` round trip
   is fixed scaling both ways: -91.4 dBFS at 4096 on the M55 and -92.0 on the M33, about
   6 dB worse for each doubling (`RoundTripFloorPerLength`, CI run 46297630453). The own engine's
-  block-floating inverse measures -142.8 dBFS at 4096, on DspTap's engine with white
-  noise (PLAN.md 5.2). The `q31` `istft`'s floor is a number for each back end.
+  block-floating inverse measures -142.8 dBFS at 4096, on white noise
+  (`ctest -R Q31RoundTripFloorPerLength -V`). The `q31` `istft`'s floor is a number for
+  each back end.
 - **vDSP's `double` floor.** On Apple Silicon the FFT FIR measures 1.11e-15 of full
   scale and the STFT pair at most 1.44e-15, Blackman-Harris at 512 and 256, where the
   own engine's are 3.2e-16 and 8.9e-16 (CI run 46282687831).

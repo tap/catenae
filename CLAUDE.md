@@ -18,8 +18,8 @@ the chain, its composition and its first stages (`map`, `gain`, `delay`, `interl
 `deinterleave`, `convert`); `steady` and `parallel`; `handoff`, `mailbox`, `feeding` and
 `fed_by`; and the harness rows (the link-stage gate's first probe image, the layout benchmark,
 the example chain's pinned numbers), with the guide's first five chapters. **CF** is done
-too: throwaway skeletons of SampleRateTap's three engines and the first C ABI manifest in
-`fit/`, whose findings (`fit/README.md`, F1 to F19) the maintainer decided, and the contract
+too: throwaway skeletons of SampleRateTap's three engines and the first C ABI manifest, whose
+findings (F1 to F19, now `docs/fit.md`) the maintainer decided, and the contract
 changes they led to (`ratio_t`, `table_view` and `holds_view`, `outputs_from_rest` and the
 exact largest pull, `fed_by`'s flush). **C2** is done too, in two pull requests: `unpack`
 and `pack` over the ten wire formats of `catenae/wire.h`, their loops the first compiled code
@@ -73,36 +73,32 @@ maintainer's choices): the first gives `rational`'s FIR stages the four profiles
 `profile.h` over SampleRateTap's pins (`detail/rational_pins.h`, which the table generator
 searches again), each design `nyquist_at<Profile, Band, Divisor>` and the stages
 `rational` and `up2` to `down8` over them, with the history's slack a template argument
-(F14); they are checked against fingerprints of SampleRateTap's own stages
-(`tests/support/rational_fingerprints.h`, written by `tools/reference/srt_rational_fingerprints.cpp`,
-built out of tree) and against scipy (`tests/support/rational_vectors.h`, written by
+(F14); they are checked against their pins, fingerprints first recorded from SampleRateTap's own
+stages (`tests/support/rational_fingerprints.h`) and against scipy (`tests/support/rational_vectors.h`, written by
 `tools/reference/make_rational_vectors.py`), in an image of their own on every leg
 (`catenae_tests_reference`), since with the battery they pass the M55's code and ITCM. The second
 gives `rational` its chains (`rational_chain.h`): `rational_chain<S, Ch, Profile, Ratios...>`,
 each stage at its design divisor, the 25 named chains as families and the eight by intent,
-checked against SampleRateTap's chains by fingerprint and its scipy legs, and the coverage
-matrix's 92 rows within a family, carried as data (`tests/support/rational_matrix_rows.h`, by
-`tools/reference/carry_matrix_rows.py`) and pinned with catenae's own types. The third gives the
+checked against their pins by fingerprint and against scipy, and the coverage
+matrix's 92 rows within a family, carried as data (`tests/support/rational_matrix_rows.h`)
+and pinned with catenae's own types. The third gives the
 recursive stages (`iir_halfband.h`): the two-path allpass half-bands by 2, nonlinear and
 near-linear, at the four profiles and the divisors 1, 2, 4 and 8, their designs and numbers
 written by `tools/tablegen/iir_tables.cpp` into `iir_tables.h` (DspTap's closed forms over its
 libm-free math, carried, and its committed rows), their cascades by 4, 8 and 16, and the guard
 band filter (`guard_band.h`), a Chebyshev II or a type II FIR chosen by the half-band it serves;
-checked against SampleRateTap's fingerprints (the generator's `iir`, `iir_chains` and `guard`
-modes) and its scipy legs (`tools/reference/make_iir_vectors.py`), in an image of their own,
+checked against their pins and against scipy (`tools/reference/make_iir_vectors.py`), in an image of their own,
 `catenae_tests_iir`. The fourth gives `bridge` (`bridge.h`): `bridge<S, Ch, Ratio, Profile,
 Slack>` at 160/147 or 147/160 alone, `bridge_to_48k` and `bridge_to_44k1`, SampleRateTap's
 converter over a symmetry-halved table, its eight designs written by
 `tools/tablegen/bridge_tables.cpp` into `bridge_tables.h` (the profiles' numbers in
 `detail/bridge_pins.h`); and the chains across the families (`bridge_chain.h`,
 `bridge_chain<S, Ch, Profile, Ratios...>`), each rational stage at SampleRateTap's coverage
-divisor, 147/160 below the lower end; checked against SampleRateTap's fingerprints (the
-generator's `bridge` and `bridge_chains` modes), the coverage matrix's 90 rows through bridge
-(`tests/support/bridge_matrix_rows.h`) and its scipy leg (`tools/reference/make_bridge_vectors.py`),
+divisor, 147/160 below the lower end; checked against their pins, the coverage matrix's 90 rows
+through bridge (`tests/support/bridge_matrix_rows.h`) and scipy (`tools/reference/make_bridge_vectors.py`),
 in two images of their own, `catenae_tests_bridge` and `catenae_tests_bridge_chains`; on the M55
 bridge's tables are placed in DDR, beside CMSIS-DSP's. The fifth gives the converters their pages
-(`guide/src/rate_within_a_family.md`, `between_44k1_and_48k.md` and `moving_from_samplerate_tap.md`,
-the last for `rational` and `bridge`, linking to `async`'s section of Two clocks), their examples
+(`guide/src/rate_within_a_family.md` and `between_44k1_and_48k.md`), their examples
 (`examples/rate_within_a_family.h`, `between_44k1_and_48k.h`), a section of the C ABI and an executed
 notebook beside each of the first two, the ratchet's converter scenarios
 (`bench/icount/converters_main.cpp`) and the probe sets `rational`, `iir` and `bridge`.
@@ -112,19 +108,30 @@ notebook beside each of the first two, the ratchet's converter scenarios
 (`catenae/async_bank.h`: SampleRateTap's four profiles as `async_fast`, `async_balanced`,
 `async_program` and `async_transparent`, tables in ROM that `tools/tablegen/async_bank_tables.cpp`
 writes into `src/async_bank_*.cpp`, and any other made by `make()`) and its fractional resampler
-(`detail/async_resampler.h`), checked against SampleRateTap through
-`tools/reference/srt_async_fingerprints.cpp` in the images `catenae_tests_async` and
+(`detail/async_resampler.h`), checked against their pins in the images `catenae_tests_async` and
 `catenae_tests_async_banks`. The second gives it its servo (`catenae/async_servo.h`, compiled in
 float in `src/async_servo.cpp`) and the junction itself (`catenae/async.h`: `async<S, Ch, ...>` in
 `float`, `double`, q15, q31 and Q4.27), its batteries (two clocks on one
 thread in `tests/test_async_sim.h`, the quality scenario in `tests/test_async_quality.h` against
-SampleRateTap's converter through `tools/reference/srt_async_quality.cpp`, real threads, and a
+the reference recorded for it, `tests/support/async_converter_reference.h`, real threads, and a
 timer interrupt on the bare-metal legs), and its ratchet scenarios and probe (`async`). The third gives
 it its C ABI section (`capi/two_clocks.cpp`, the example's ring and converter in float and q15),
 its notebook (`notebooks/two_clocks.ipynb`) and the guide's Two clocks around
-`examples/two_clocks.cpp`, pins the block beat the estimate follows as a limit on its card
-(`tools/reference/srt_async_blocks.cpp` runs SampleRateTap's converter in the same scenario), and
+`examples/two_clocks.cpp`, pins the block beat the estimate follows as a limit on its card, and
 removes `fit/async`.
+
+**SampleRateTap and DspTap are retired** (D15 as it now reads, the maintainer's choice of
+2026-12-03, its wording accepted the day after), and catenae stands alone. The converters'
+fingerprints and reference values are catenae's own pins (`docs/contracts/conventions.md`, "Pins"): the programs that recorded them
+from the two libraries are gone from `tools/reference/`, which keeps the scipy generators, and a
+pin moves only in a change that means to move the numbers, its new value taken from the battery's
+own output. Each converter's quality, saturation and non-finite behaviour is measured on catenae's
+own output, the two libraries' batteries carried (`NOTICE.md`) into four images,
+`catenae_tests_rational_quality`, `catenae_tests_iir_quality`, `catenae_tests_async_quality` and,
+within `catenae_tests_bridge`, bridge's, over the instruments of
+`tests/support/catenae_test/analysis.h`. No header, test name, guide page or requirement compares
+catenae with either library; where code or a number was carried from one, its comment and
+`NOTICE.md` still say so, with the commit.
 
 **CG**, generators and the TapTools trial, follows the audit of 2026-12-01 (`docs/audits/2026-12-01-library.md`,
 findings 39 and 41) and is under way. Its first part gives the generator contract (D55, *proposed*:
@@ -209,7 +216,7 @@ tables, and the guide prints the same rows as its Glossary page. A length or a t
 in frames, never in samples; the N frames a transform reads are its *segment*; a *design* is what
 a stage is configured by, a *spec* what a *designer* is asked for; and *profile* has the two
 senses its row tells apart, a format's and a converter's quality tier. A new word gets its row
-in the change that brings it. The examples, the trial and the fit skeletons are written in the
+in the change that brings it. The examples and the trial are written in the
 shortest forms the library has: `catenae/stage.h` alone in a stage's header, a stage found by
 its name or its type, the stage's own `make()`, a container passed where a span is taken, and no
 wrapper or cast the library does not ask for; an example that changes keeps to them. The
@@ -259,9 +266,9 @@ analyzers' tests are an image of their own, `catenae_tests_analyzers`.
   formatting; public constants have no `k_` prefix (D20, D30).
 - Warnings are errors under the strict sets of section 7.3; a suppression is a recorded
   deviation (D31). Written with MISRA C++:2023 and ASIL B in mind; nothing is claimed (D23).
-- catenae is not a Tap-family library and has no submodules. DspTap and SampleRateTap are
-  sources: code is carried in by copy, ported, and recorded in `NOTICE.md` with the commit
-  it came from (D3, D14).
+- catenae is not a Tap-family library and has no submodules. DspTap and SampleRateTap were
+  its sources and are retired: what was carried in by copy or ported is recorded in
+  `NOTICE.md` with the commit it came from, and nothing depends on either (D3, D14, D15).
 - **No license is chosen yet (D33).** Add no license file and no SPDX or other license
   identifier. The banner is `Copyright 2026 Timothy Place`.
 - Published literature only, cited; honest limits stated and pinned by a test (D12).
@@ -288,7 +295,6 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release            # -DCATENAE_CXX_STANDA
 cmake --build build                                       # -DCATENAE_CHECKS=audit,
                                                           # -DCATENAE_FLUSH_TO_ZERO=off
 ctest --test-dir build --output-on-failure                # -L compile_fail, -L '^link$' for those
-                                                          # -DCATENAE_BUILD_FIT=ON, -L fit: CF's skeletons
                                                           # -DCATENAE_BUILD_TRIAL=ON, -L trial: CG's
 
 python3 waf configure --std=17 --gtest=/path/to/googletest   # waf from waf.io; GoogleTest at
@@ -385,8 +391,8 @@ CTest check failing when the committed figure is not what they draw, and a mailb
 `handoff` between threads; `racy_level.cpp`, the race they replace, is built and run only
 under the thread sanitizer, by a check that passes only on its report); `tests/bare_metal/`
 what only the Cortex-M legs build (a timer interrupt as the mailbox's poster and the
-junction's producer); `fit/` CF's skeletons, which nothing under `include/` or `src/`
-includes and C7 replaces (C8 removed `fit/async`); `bench/` the harness's workloads
+junction's producer); `docs/fit.md` CF's findings (its skeletons, `fit/`, were removed on
+2026-12-03, C7 and C8 having replaced them); `bench/` the harness's workloads
 and records; `cmake/` and `platform/` the targets; `tools/warnings/` the warning sets, read by
 both builds; `tools/tablegen/` the table generators, whose outputs
 `include/catenae/nyquist_tables.h`, `examples/fft_fir_tables.h` and
@@ -395,8 +401,7 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 `tablegen.FftFirTablesAreTheGeneratorsOutput`, `tablegen.LogDomainTablesAreTheGeneratorsOutput`,
 `tablegen.IirTablesAreTheGeneratorsOutput`, `tablegen.BridgeTablesAreTheGeneratorsOutput`; the
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
-`tools/reference/` the generators of the converters' references (scipy's, and the out-of-tree
-one that fingerprints SampleRateTap's stages); `scripts/` the checks and the harness; `guide/` the mdBook source and
+`tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and `@req` conventions),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI

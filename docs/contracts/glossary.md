@@ -20,6 +20,7 @@ and @ref mailbox_contract.
 | **wire format** | How samples sit in bytes outside a chain: their width, their packing and their byte order (`catenae::wire`). Only `unpack` reads one and only `pack` writes one (D8). |
 | **native format** | The sample format a wire format unpacks to and packs from: `q15` for 16-bit, `q31` for 24- and 32-bit (D29). |
 | **level** | A signal's magnitude, or a gain's: linear, 1.0 being full scale, unless dB is written. The build's *check level* is always written with both words. |
+| **rail** | A fixed format's largest or smallest word, +1 less an LSB and -1 in a fractional format: where an output past full scale saturates, never wrapping to the other sign. |
 | **crest factor** | A signal's peak over its RMS, in dB: 3.01 for a sine, 4.77 for uniform noise, and whatever a `pink_noise`'s design sets from 3 to 12. |
 
 ## A stage
@@ -71,4 +72,5 @@ and @ref mailbox_contract.
 | Word | Meaning |
 |---|---|
 | **check level** | How much the library checks as it runs, chosen when it is built: `boundary`, where a caller's buffers enter, always on; `audit`, the library's own promises as well (D27). |
+| **pin** | A value the repository holds and the battery compares the library's own output with: a number, a design's tap count, or a fingerprint (FNV-1a-64 over an output's words) where the promise is of exact bits. A stage that *reproduces its pin* gives those bits. A pin moves only in a change that means to move the numbers. |
 <!-- ANCHOR_END: words -->

@@ -1,9 +1,13 @@
 /// @file async_converter_reference.h
-/// @brief SampleRateTap's asynchronous converter at 4496888 in the scenario of
-/// tests/test_async_quality.h: written by tools/reference/srt_async_quality.cpp, never edited by
-/// hand.
+/// @brief The asynchronous converter's reference in the scenario of tests/test_async_quality.h:
+/// each profile's SNR and final estimate, a floor the battery holds the junction to
+/// (CAT-ASYNC-006).
 //
 // Copyright 2026 Timothy Place
+//
+// Recorded from SampleRateTap's converter at 4496888 with DspTap at 4b30a02 in that scenario, by a
+// program built out of tree (GCC 13, glibc 2.39, x86-64), and from those commits again, identical,
+// on 2026-12-03. catenae's own since (docs/contracts/conventions.md, "Pins").
 
 #ifndef CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H
 #define CATENAE_TESTS_SUPPORT_ASYNC_CONVERTER_REFERENCE_H

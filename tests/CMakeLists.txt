@@ -96,12 +96,14 @@ function(catenae_add_gtest_executable target)
 endfunction()
 
 # The battery. Adding a source here puts its suites on every leg, the QEMU legs included; the
-# MAIN_FILTER (none yet) is the complete list of what does not run there, each entry a budget
-# decision written next to it.
+# MAIN_FILTER (none yet) is the list of what an emulated leg builds and does not run, each entry a
+# budget decision written next to it. A test an emulated leg does not build at all is compiled out
+# in its own file under CATENAE_TEST_EMULATED, its reason written there.
 catenae_add_gtest_executable(catenae_tests
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
+        test_analysis.cpp
         test_biquad.cpp
         test_biquad_design.cpp
         test_biquad_fixed.cpp
@@ -188,7 +190,7 @@ target_compile_definitions(catenae_tests PRIVATE
     CATENAE_TEST_PROJECT_VERSION_MINOR=${PROJECT_VERSION_MINOR}
     CATENAE_TEST_PROJECT_VERSION_PATCH=${PROJECT_VERSION_PATCH})
 
-# The converters' references (C7): SampleRateTap's fingerprints and scipy's vectors, every stage
+# The converters' references (C7): their pins' fingerprints and scipy's vectors, every stage
 # of each in every format they pin. An image of their own, on every leg as the battery is: with
 # the battery they pass the M55's 2 MB of code and 512 KB of ITCM, and Hexagon's 8 MB branch reach.
 catenae_add_gtest_executable(catenae_tests_reference
@@ -206,6 +208,25 @@ catenae_add_gtest_executable(catenae_tests_reference
         test_rational_reference_transparent.cpp
         test_rational_scipy.cpp)
 target_include_directories(catenae_tests_reference PRIVATE support fixtures)
+
+# rational's quality on its own output (the audit of 2026-12-01, findings 15 and 16): the
+# coverage matrix's tone battery, the low-band round trip, the formats' floors, saturation and
+# non-finite input, carried from SampleRateTap's batteries. An image of its own, as the references
+# are: the reference image is near the M55's code limit.
+catenae_add_gtest_executable(catenae_tests_rational_quality
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_rational_fixed_point.cpp
+        test_rational_latency_and_gain.cpp
+        test_rational_low_band.cpp
+        test_rational_matrix_quality_balanced.cpp
+        test_rational_matrix_quality_economy.cpp
+        test_rational_matrix_quality_super_economy.cpp
+        test_rational_matrix_quality_transparent.cpp
+        test_rational_non_finite.cpp
+        test_rational_saturation.cpp)
+target_include_directories(catenae_tests_rational_quality PRIVATE support fixtures)
 
 # The generators (CG): the contract, the stages that hold one, and the test signals. An image
 # of their own, as the references are, so that the battery's stays within the M55's.
@@ -269,6 +290,23 @@ catenae_add_gtest_executable(catenae_tests_iir
         test_iir_tables.cpp)
 target_include_directories(catenae_tests_iir PRIVATE support fixtures)
 
+# What the recursive converters do with a signal, measured on their own output: the stopbands,
+# aliases and images, the round trip, full-scale drives in the fixed formats and non-finite input
+# (SampleRateTap's own tests of them, carried). An image of its own, beside the references.
+catenae_add_gtest_executable(catenae_tests_iir_quality
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_guard_band_limits.cpp
+        test_guard_band_quality.cpp
+        test_guard_band_saturation.cpp
+        test_iir_composition.cpp
+        test_iir_flush_to_zero.cpp
+        test_iir_non_finite.cpp
+        test_iir_quality.cpp
+        test_iir_saturation.cpp)
+target_include_directories(catenae_tests_iir_quality PRIVATE support fixtures)
+
 # bridge (C7's fourth part): the stage, its contracts and its references, and the coverage
 # matrix's chains through it. Two images of their own, as the references are: the 360 chains in
 # five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run
@@ -281,8 +319,16 @@ catenae_add_gtest_executable(catenae_tests_bridge
         test_bridge_chain_reference_economy.cpp
         test_bridge_chain_reference_super_economy.cpp
         test_bridge_cross_validation.cpp
+        test_bridge_design.cpp
         test_bridge_matrix.cpp
+        test_bridge_matrix_quality_balanced.cpp
+        test_bridge_matrix_quality_economy.cpp
+        test_bridge_matrix_quality_super_economy.cpp
+        test_bridge_matrix_quality_transparent.cpp
+        test_bridge_non_finite.cpp
+        test_bridge_quality.cpp
         test_bridge_reference.cpp
+        test_bridge_saturation.cpp
         test_bridge_scipy.cpp)
 target_include_directories(catenae_tests_bridge PRIVATE support fixtures)
 catenae_add_gtest_executable(catenae_tests_bridge_chains
@@ -293,7 +339,7 @@ catenae_add_gtest_executable(catenae_tests_bridge_chains
         test_bridge_chain_reference_transparent.cpp)
 target_include_directories(catenae_tests_bridge_chains PRIVATE support fixtures)
 
-# The asynchronous converter (C8): its banks and resampler against SampleRateTap's, in images of
+# The asynchronous converter (C8): its banks and resampler against their pins, in images of
 # their own, on every leg as the battery is. The two large banks' tables (1 MB in four formats)
 # are an image apart from the two small ones', so that each fits the M55's 2 MB of code.
 catenae_add_gtest_executable(catenae_tests_async
@@ -322,6 +368,22 @@ catenae_add_gtest_executable(catenae_tests_async_banks
         test_async_program.cpp
         test_async_transparent.cpp)
 target_include_directories(catenae_tests_async_banks PRIVATE support fixtures)
+# The converter measured on its own output (the audit of 2026-12-01, findings 15 and 16): tones
+# across the band, a program-weighted comb, its banks' responses, a drifting clock, slips, full
+# scale and non-finite input. An image apart: the hosted legs link all four banks into it, and
+# the emulated ones, where the long runs are compiled out, only the two small ones.
+catenae_add_gtest_executable(catenae_tests_async_quality
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_async_bank_response.cpp
+        test_async_channels.cpp
+        test_async_lifecycle.cpp
+        test_async_non_finite.cpp
+        test_async_saturation.cpp
+        test_async_tones.cpp
+        test_async_tracking.cpp)
+target_include_directories(catenae_tests_async_quality PRIVATE support fixtures)
 
 # Every stage a template on its sample format, its contract (not its arithmetic) instantiated
 # for q31 (D47): an object built on every leg.

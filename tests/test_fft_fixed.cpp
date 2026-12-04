@@ -338,8 +338,8 @@ namespace {
     }
 
     // Verifies CAT-FFT-002: q31's forward then inverse returns x 2^-(e + 1); its floor, in dBFS
-    // per length, is what D38 states for resynthesis (PLAN.md 5.2: DspTap measured -154.5, -152.0,
-    // -148.7 and -142.8 dBFS at 256, 512, 1024 and 4096).
+    // per length, is what D38 states for resynthesis (PLAN.md 5.2 quotes what this prints at 256,
+    // 512, 1024 and 4096: -154.2, -152.0, -148.8 and -142.8 dBFS on x86-64).
     TEST(fft_fixed, Q31RoundTripFloorPerLength) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             const auto  held = plan_of<catenae::q31>(n); // its storage outlives the plan

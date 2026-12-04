@@ -1,8 +1,13 @@
 /// @file async_fingerprints.h
-/// @brief SampleRateTap's asynchronous converter at 4496888, as fingerprints and values: written by
-/// tools/reference/srt_async_fingerprints.cpp, never edited by hand.
+/// @brief The asynchronous converter's pins: its banks' tables and its resampler's output, as
+/// fingerprints and values (tests/test_async_bank.cpp, tests/test_async_resampler.cpp).
 //
 // Copyright 2026 Timothy Place
+//
+// First recorded from SampleRateTap at 4496888 with DspTap at 4b30a02, by a generator built out of
+// tree (GCC 13, glibc 2.39, x86-64, contraction off), and from those commits again, identical, on
+// 2026-12-03. catenae's own since (docs/contracts/conventions.md, "Pins"): a value moves only in a
+// change that means to move the numbers.
 
 #ifndef CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_ASYNC_FINGERPRINTS_H

@@ -22,18 +22,24 @@
 /// |            | `divisor`; NOTICE.md), whose chains through bridge its tests build           |
 /// | Rationale  | D12, D13, D37, PLAN.md 3.3                                                   |
 ///
-/// @req{CAT-BRIDGE-CHAIN-001} Each rational stage's design divisor is SampleRateTap's: its lower
+/// @req{CAT-BRIDGE-CHAIN-001} Each rational stage's design divisor is the coverage rule's: its lower
 /// rate over the lower of the chain's ends, rounded down to 2^a 3^b at or above 1 and 147/160
 /// below; a chain without exactly one bridge, or whose divisor the profiles do not pin, does not
 /// compile, with the reason.
 ///
 /// @req{CAT-BRIDGE-CHAIN-002} Every row of the coverage matrix through bridge is a chain of this
 /// form at each tier, and its ratio, divisors, MACs per output and latency at every profile are
-/// SampleRateTap's.
+/// the matrix's.
 ///
-/// @req{CAT-BRIDGE-CHAIN-003} At every profile the rows' chains are SampleRateTap's: double, Q15 and
-/// Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
-/// its measured floor of double.
+/// @req{CAT-BRIDGE-CHAIN-003} At every profile the rows' chains reproduce their pins: double, Q15
+/// and Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float
+/// within its measured floor of double.
+///
+/// @req{CAT-BRIDGE-CHAIN-004} On tones, the chain of every row through bridge at every profile, in
+/// float and double: every image and alias of a passband tone, and each of a stopband tone that
+/// lands in the passband, is at or below -A beside a passband tone at unity, A the profile's 70 or
+/// 120 dB, and a passband tone's gain is within 0.01 dB a stage of unity, 0.0001 dB a stage at
+/// transparent.
 //
 // Copyright 2026 Timothy Place
 

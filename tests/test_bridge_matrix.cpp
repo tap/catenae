@@ -86,7 +86,7 @@ namespace {
     using row_chain_at = row_chain<Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>()>>;
 
     /// A chain's MACs per output frame per channel: each stage's multiplies per output, carried to
-    /// the chain's output rate, summed (SampleRateTap's macs_per_output_exact).
+    /// the chain's output rate, summed.
     template <typename Chain>
     struct cost_of;
 
@@ -168,7 +168,7 @@ namespace {
     }
 
     // Verifies CAT-BRIDGE-CHAIN-002.
-    TEST(bridge_matrix, EveryRowThroughBridgeIsSampleRateTaps) {
+    TEST(bridge_matrix, EveryRowThroughBridgeReproducesItsPins) {
         static_assert(row_count == 90, "the matrix's rows through bridge");
         std::size_t flagged = 0;
         for (std::size_t profile = 0; profile < 4; ++profile) {

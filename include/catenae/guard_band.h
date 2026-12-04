@@ -32,7 +32,7 @@
 /// |            | zero, within 16 times S's smallest normal; else none, and without flush-to-  |
 /// |            | zero 32 of S's smallest subnormals                                           |
 /// | Limits     | Q15's linear form at transparent runs the double rows' Q1.14 taps: -70.9 and |
-/// |            | -69.2 dB from the stop edge, format-limited (DspTap has no Q15 row there)    |
+/// |            | -69.2 dB from the stop edge, format-limited (no Q15 row was designed there)  |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
 /// | Method     | SampleRateTap's rational/guard_band.h at 4496888 over DspTap's designs and   |
 /// |            | rows at 4b30a02 (NOTICE.md); the designs `iir_tables.h`'s                    |
@@ -42,12 +42,11 @@
 /// the same bits for any chunking and, in the linear form, any slack, in every format.
 ///
 /// @req{CAT-GUARD-BAND-002} The order behind each kind, the latency, the tails and the residue are
-/// the card's; after the tail from a driven state the output is silence, but within the residue
-/// where the card states one.
+/// the card's; after the tail from a driven state the output is silence, or within that residue.
 ///
-/// @req{CAT-GUARD-BAND-003} At its six settings, both forms are SampleRateTap's filter at 4496888
-/// through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within
-/// its measured floor of double; and their latency and tail are SampleRateTap's.
+/// @req{CAT-GUARD-BAND-003} At its six settings, both forms reproduce their pins through a run
+/// and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its measured
+/// floor of double; and their latency and tail are the pinned numbers.
 ///
 /// @req{CAT-GUARD-BAND-004} The linear form's taps in each fixed format are symmetric and sum to
 /// the design's, rounded; Q15's attain the tier at 70 dB and its stated limit at 120 dB.
@@ -55,6 +54,20 @@
 /// @req{CAT-GUARD-BAND-005} At its six settings the Chebyshev II is scipy's own design and the FIR
 /// its row through scipy, float and double within their measured floors and Q15's own rows within
 /// theirs of the reference clamped to Q15; the Chebyshev II's latency holds scipy's group delay.
+///
+/// @req{CAT-GUARD-BAND-006} At its six settings the Chebyshev II is A down from its stop edge and
+/// within 0.01 dB of unity to p, the FIR A down from the same edge and flat within 0.01 dB peak to
+/// peak; both are zero at Nyquist, exactly in a fixed format's output.
+///
+/// @req{CAT-GUARD-BAND-007} Behind each half-band by 2, either form leaves a tone's alias A down in
+/// the passband and past its stop edge, and A/2 down between them.
+///
+/// @req{CAT-GUARD-BAND-008} In Q15 and Q31 a full-scale drive keeps the Chebyshev II's joints below
+/// 4 full scales, and an output of either form past full scale is the rail; DC passes the Chebyshev
+/// II at unity and the FIR at its taps' sum.
+///
+/// @req{CAT-GUARD-BAND-009} A NaN or an infinity stays in the Chebyshev II's state until reset, and
+/// leaves the FIR N - 1 frames after it, the outputs from there the clean run's bit for bit.
 //
 // Copyright 2026 Timothy Place
 

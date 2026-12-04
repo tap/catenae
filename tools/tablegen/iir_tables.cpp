@@ -300,9 +300,9 @@ int main(int argc, char** argv) {
 /// | Values    | in hexadecimal: every bit                                                        |
 /// | Rationale | D37, PLAN.md 3.3, 12; CF finding F15 (a design keyed by its numbers)             |
 ///
-/// @req{CAT-IIR-TABLES-001} The nonlinear half-bands and the Chebyshev II designs are the bits
-/// DspTap's constant evaluation gives at 4b30a02: each design's FNV-1a-64 fingerprint is DspTap's
-/// pin for it (DspTap's tests/support/iir_constexpr_pins.h).
+/// @req{CAT-IIR-TABLES-001} The nonlinear half-bands and the Chebyshev II designs reproduce
+/// their pins bit for bit: each design's FNV-1a-64 fingerprint, a byte at a time, is the one
+/// the battery holds for it.
 //
 // Copyright 2026 Timothy Place
 //

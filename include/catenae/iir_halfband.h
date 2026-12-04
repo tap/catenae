@@ -23,7 +23,7 @@
 /// |            | = 1 else 1; n frames from rest write ceil(n L / M)                           |
 /// | Latency    | not exact: nonlinear, the group delay at DC and its largest stray over the   |
 /// |            | passband; near-linear, K down or 2K up and the design's deviation            |
-/// | Tail       | SampleRateTap's window: to an exactly zero state under flush-to-zero         |
+/// | Tail       | the window to an exactly zero state under flush-to-zero                      |
 /// |            | (floating: the format's largest value to its smallest normal through the     |
 /// |            | largest pole radius, a frame a section; fixed: the decay from the headroom), |
 /// |            | with the ring and the latch; practical: 120 dB through that radius           |
@@ -47,19 +47,27 @@
 /// @req{CAT-IIR-HALFBAND-003} Only a profile and a design divisor of 1, 2, 4 or 8 compile, and a
 /// cascade only by 2, 4, 8 or 16; each refusal names its reason.
 ///
-/// @req{CAT-IIR-HALFBAND-004} At every profile and divisor, both variants and both directions are
-/// SampleRateTap's stages at 4496888 through a run and the tail: double, Q15 and Q31 bit for bit,
-/// Q4.27 Q31's words, float within its measured floor of double; and their latency and tail are
-/// SampleRateTap's.
+/// @req{CAT-IIR-HALFBAND-004} At every profile and divisor, both variants and both directions
+/// reproduce their pins through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's
+/// words, float within its measured floor of double; and their latency and tail are the pinned
+/// numbers.
 ///
-/// @req{CAT-IIR-HALFBAND-005} Every cascade, both variants and directions, at every profile, is
-/// SampleRateTap's through a run and DspTap's flush, a stage at a time: double, Q15 and Q31 bit for
+/// @req{CAT-IIR-HALFBAND-005} Every cascade, both variants and directions, at every profile,
+/// reproduces its pin through a run and a flush a stage at a time: double, Q15 and Q31 bit for
 /// bit, Q4.27 Q31's words, float within its floor of double; its own flush, zero padding, gives the
 /// same frames but within the residue of a stage that cycles.
 ///
 /// @req{CAT-IIR-HALFBAND-006} Every stage of the battery is scipy's direct form of its transfer
 /// function, float and double within their measured floors, and its latency and deviation hold
 /// scipy's group delay at DC and at the passband edge.
+///
+/// @req{CAT-IIR-HALFBAND-007} Each stage at divisor d holds its profile's A, in double with 1 dB
+/// to spare, from 1/2 - p / (2 d) of its higher rate, so a tone's alias or image is A down.
+///
+/// @req{CAT-IIR-HALFBAND-008} In Q15 and Q31 a full-scale drive keeps every joint below 4 full
+/// scales; an output past full scale is the rail, and full-scale DC settles within 1 LSB.
+///
+/// @req{CAT-IIR-HALFBAND-009} A NaN or infinity in a floating stage's recursion stays until reset.
 //
 // Copyright 2026 Timothy Place
 
@@ -185,7 +193,7 @@ class iir_halfband {
                   "catenae: a recursive half-band is float, double, q15, q31 or q4_27");
     static_assert((Ratio::up == 2 && Ratio::down == 1) || (Ratio::up == 1 && Ratio::down == 2),
                   "catenae: a recursive half-band converts by 2 (ratio_t<2, 1> or ratio_t<1, 2>); by 3, and "
-                  "the four-path stage by 4, SampleRateTap does not ship");
+                  "the four-path stage by 4, catenae does not have");
     static_assert(Divisor == 1 || Divisor == 2 || Divisor == 4 || Divisor == 8,
                   "catenae: a recursive half-band's design divisor is 1, 2, 4 or 8, the generated designs'");
     using value_type                            = storage_t<S>;

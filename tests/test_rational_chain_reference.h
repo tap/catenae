@@ -1,5 +1,5 @@
 /// @file test_rational_chain_reference.h
-/// @brief rational's named chains against SampleRateTap's (CAT-RATIONAL-CHAIN-003): each chain run
+/// @brief rational's named chains against their pins (CAT-RATIONAL-CHAIN-003): each chain run
 /// over the fingerprints' input and zero-padded to their length, its flush against that padding,
 /// and the checks every profile's battery makes (tests/test_rational_chain_reference_*.cpp).
 //
@@ -83,7 +83,7 @@ namespace catenae_test {
             return out;
         }
 
-        /// One chain's checks at a profile: double, Q15 and Q31 are SampleRateTap's process and flush
+        /// One chain's checks at a profile: double, Q15 and Q31 are the pinned process and flush
         /// bit for bit, Q4.27 Q31's words, float within `float_bound` of the block's peak from double,
         /// and its own flush the zero-padded stream's prefix.
         template <template <typename, std::size_t, typename> class F, typename Profile>

@@ -5,7 +5,7 @@
 The audit of 2026-12-01 (finding 41) advised against a whole fork of TapTools and for a trial
 of three kernels, each chosen because it forces a design catenae had left open: `svf` (a
 signal-rate control, many parameters), `delay` (a length set at run time) and `vco` (a
-source). These are those three, as throwaway skeletons in the manner of `fit/`. Nothing under
+source). These are those three, as throwaway skeletons in the manner of CF's (`docs/fit.md`). Nothing under
 `include/` or `src/` includes them. Built only with `-DCATENAE_BUILD_TRIAL=ON` (which needs
 the battery), into one GoogleTest target labelled `trial`:
 

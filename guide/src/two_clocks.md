@@ -78,7 +78,9 @@ async, -200 ppm, 120 s: locked at 1.59 s, quiet at 4.52 s, estimate -200.00 ppm 
 - **A fractional resampler.** For each output frame it advances its read position by
   1 + the estimate input frames, and interpolates there with a polyphase filter bank
   held in ROM. There are four banks, `async_fast`, `async_balanced` (the default),
-  `async_program` and `async_transparent`.
+  `async_program` and `async_transparent`. Any other is made by `async_bank_design`'s
+  `make()` into the caller's table, outside the audio path, and a spec it rejects is a
+  `status`.
 - **A servo.** On each pull it compares the backlog with the target and moves the
   estimate. It runs in `float` and has three stages: acquire, 10 Hz wide; track, 1 Hz;
   quiet, 0.05 Hz. "Locked" above is the first pull in track. Neither run falls back.
@@ -90,13 +92,18 @@ one, and fills again with its estimate kept. A push that does not fit keeps what
 the backlog reaches the high water it drops to the target, which is counted as a resync.
 
 Any thread may read its report: the phase (`filling`, `acquire`, `track`, `quiet`), the
-estimate in ppm, the smoothed backlog, and the three counts.
+estimate in ppm, the smoothed backlog, and the three counts. Each is one 32-bit word, read
+on its own, so none is torn and the six are not one snapshot.
 
 A target serves pulls of up to Target - Push - 8 frames, here 72. Behind `fed_by` that
 is checked when the type is formed, and `tests/compile_fail/async_target_too_small.cpp`
 pins the refusal. The configuration is the template arguments and a servo made by
-`make(rate, spec)`, a constant expression. The state is plain storage, at rest when
-zero, static, with no heap. One thread per side, as for every junction (AOU-001).
+`make(rate, spec)`, a constant expression: the spec is in Hz and seconds, and `make` turns
+it into per-frame gains and poles. The state is plain storage, at rest when zero, static,
+with no heap. One thread per side, as for every junction (AOU-001).
+
+The formats are `float`, `double`, q15, q31 and Q4.27. The ring and the resampler run in
+the format named, and the servo in `float` whichever it is.
 
 ### Its own cost
 
@@ -115,8 +122,7 @@ bytes of read-only data. The float image links no software `double`
 The card's quality is measured with a frame a push and a frame a pull, at +200 ppm, on
 the last second of 40 s of a 997 Hz sine at half scale. The balanced bank gives 142.3 dB
 in float, 158.2 in double, 76.1 in q15 and 158.1 in q31 (`ctest -R ConverterQuality
--V`). Float, q15 and q31 are each no less than SampleRateTap's converter there, less
-1 dB.
+-V`). The battery pins each 1 dB under.
 
 ### What was given up
 
@@ -138,32 +144,6 @@ in float, 158.2 in double, 76.1 in q15 and 158.1 in q31 (`ctest -R ConverterQual
 - **A fixed latency.** Nominally it is the target plus the bank's group delay. Once
   locked it is within a push and 8 frames of that.
 - **A copy's price.** The counts and the bank above, against a ring's copy.
-
-### Moving across from SampleRateTap
-
-The converter is SampleRateTap's, ported. Its servo's source calls the beat above the
-loop "phase-tracking the block beat as benign latency breathing". In SampleRateTap's own
-converter, 48 beside 64 at +200 ppm is still acquiring on every pull of the last 20 s
-of 60. Its estimate swings between its clamps of ±1,500 ppm, at 43.1 dB by the same
-fit, with no underrun (`tools/reference/srt_async_blocks.cpp`, built and run out of
-tree against SampleRateTap at 4496888; its header gives the command). What differs:
-
-- **The target** is a template argument, and the largest pull is checked when the type
-  is formed. SampleRateTap raises its effective target at run time when it sees a
-  larger pull.
-- **The state** is plain static storage with no constructor. SampleRateTap's converter
-  holds `std::vector`s, designs its bank when constructed, and throws on a bad
-  configuration.
-- **The banks** are the same four, bit for bit, as tables in ROM. Any other is made by
-  `make()` into the caller's storage, and a bad spec is a `status`.
-- **The servo** is rewritten in `float`. SampleRateTap's is `double` and calls `exp` on
-  every pull, some fifty software-double calls on a Cortex-M33. Its constants are in Hz
-  and seconds, and `make(rate)` turns them into per-frame poles. The three stages and
-  their bandwidths are SampleRateTap's. Both promotions are judged on the quiet cascade.
-- **The report** is six 32-bit words, each read on its own. SampleRateTap's status has
-  `filling`, `acquiring` and `locked`, a `double` estimate and 64-bit counters.
-- **The formats** are float, double, q15, q31 and Q4.27, where SampleRateTap has float,
-  Q15 and Q31. The resampler's fixed-point output is SampleRateTap's bit for bit.
 
 The cards are on the pages of [`async.h`](api/async_8h.html),
 [`async_servo.h`](api/async__servo_8h.html) and [`async_bank.h`](api/async__bank_8h.html).

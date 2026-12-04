@@ -1,12 +1,12 @@
 /// @file test_iir_tables.cpp
-/// @brief The generated recursive designs against DspTap's pins (CAT-IIR-TABLES-001).
+/// @brief The generated recursive designs against their pins (CAT-IIR-TABLES-001).
 //
 // Copyright 2026 Timothy Place
 //
-// DspTap pins its constexpr designs as FNV-1a-64 fingerprints over their values' bit patterns, a
+// DspTap pinned its constexpr designs as FNV-1a-64 fingerprints over their values' bit patterns, a
 // byte at a time (DspTap's tests/test_iir_constexpr.cpp and tests/support/iir_constexpr_pins.h at
 // 4b30a02); the pins below are its rows for the designs catenae tabulates, carried as data. The
-// generator computes these designs on the host where DspTap evaluates them at compile time, so a
+// generator computes these designs on the host where DspTap evaluated them at compile time, so a
 // match says the two give the same bits.
 
 #include <array>
@@ -62,7 +62,7 @@ namespace {
     }
 
     // Verifies CAT-IIR-TABLES-001.
-    TEST(iir_tables, NonlinearHalfBandsAreDspTapsBits) {
+    TEST(iir_tables, NonlinearHalfBandsReproduceTheirPins) {
         // DspTap's k_halfband rows: the four profiles at the divisors 1, 2, 4 and 8.
         constexpr std::uint64_t pins[4][4] = {
             {0xdf6e7799f934fb14ULL, 0x24fb0306bbe599c8ULL, 0x4dd97b29f692a952ULL, 0x196d51279d529ddbULL},
@@ -80,7 +80,7 @@ namespace {
     }
 
     // Verifies CAT-IIR-TABLES-001.
-    TEST(iir_tables, GuardBandChebyshevIsDspTapsBits) {
+    TEST(iir_tables, GuardBandChebyshevReproducesItsPins) {
         // DspTap's k_cheby2 rows at the orders the guard band settings take.
         EXPECT_EQ((cheby2_fingerprint<catenae::guard_band_cheby2_design<70, 1, 3, 5>>()), 0x4c3ebe62135d4918ULL);
         EXPECT_EQ((cheby2_fingerprint<catenae::guard_band_cheby2_design<70, 1, 3, 7>>()), 0x773e7395bae775edULL);

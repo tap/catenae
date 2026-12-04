@@ -1,7 +1,7 @@
 /// @file test_async_quality.h
-/// @brief The asynchronous converter's quality, measured as SampleRateTap measures its own: a sine
-/// through two clocks, the output's residual after the best-fitting sine (tests/test_async_<bank>
-/// call it, one a bank; SampleRateTap's own numbers are tests/support/async_converter_reference.h).
+/// @brief The asynchronous converter's quality: a sine through two clocks, the output's residual
+/// after the best-fitting sine (tests/test_async_<bank> call it, one a bank; the reference recorded
+/// for the scenario is tests/support/async_converter_reference.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -27,8 +27,8 @@ namespace catenae_test {
 
     namespace async_quality {
 
-        // The scenario, SampleRateTap's (async/tests/test_quality.cpp at 4496888), and the reference
-        // generator's: a 997 Hz sine at half of full scale pushed a frame at a time at 48 kHz
+        // The scenario, carried from SampleRateTap's async/tests/test_quality.cpp at 4496888 (NOTICE.md),
+        // and the recorded reference's: a 997 Hz sine at half of full scale pushed a frame at a time at 48 kHz
         // (1 + 200e-6) and pulled a frame at a time at 48 kHz, for 40 s, so the quiet loop forgets its
         // acquisition; the last second analysed by a sine fit that tracks its frequency.
         constexpr double      rate     = 48000.0;
@@ -99,34 +99,34 @@ namespace catenae_test {
         }
 
         /// The converter over `Bank` in S that the scenario runs: a frame a push and a pull, and
-        /// SampleRateTap's default target of 48.
+        /// a target of 48 frames, the reference's.
         template <typename S, typename Bank>
         using converter = catenae::async<S, 1, 256, 48, 1, Bank>;
 
-        /// Each format's SNR at least its floor, and at least SampleRateTap's for its profile less
+        /// Each format's SNR at least its floor, and at least the reference's for its profile less
         /// 1 dB in float, q15 and q31; the estimate within 0.05 ppm of the truth.
         template <typename Bank>
         void check(std::size_t index, const double (&floors)[5]) {
-            const async_reference::converter_row& srt = async_reference::k_converters[index];
+            const async_reference::converter_row& ref = async_reference::k_converters[index];
             const measured                        f   = run(converter<float, Bank>{});
             const measured                        d   = run(converter<double, Bank>{});
             const measured                        a   = run(converter<catenae::q15, Bank>{});
             const measured                        b   = run(converter<catenae::q31, Bank>{});
             const measured                        c   = run(converter<catenae::q4_27, Bank>{});
             std::printf("[ measured ] SNR at 997 Hz, +200 ppm: float %.2f, double %.2f, q15 %.2f, q31 %.2f, Q4.27 %.2f "
-                        "dB; SampleRateTap's float %.2f, q15 %.2f, q31 %.2f dB\n",
-                        f.snr_db, d.snr_db, a.snr_db, b.snr_db, c.snr_db, srt.float_snr_db, srt.q15_snr_db,
-                        srt.q31_snr_db);
+                        "dB; the reference's float %.2f, q15 %.2f, q31 %.2f dB\n",
+                        f.snr_db, d.snr_db, a.snr_db, b.snr_db, c.snr_db, ref.float_snr_db, ref.q15_snr_db,
+                        ref.q31_snr_db);
             EXPECT_GE(f.snr_db, floors[0]);
             EXPECT_GE(d.snr_db, floors[1]);
             EXPECT_GE(a.snr_db, floors[2]);
             EXPECT_GE(b.snr_db, floors[3]);
             EXPECT_GE(c.snr_db, floors[4]);
-            EXPECT_GE(f.snr_db, srt.float_snr_db - 1.0);
-            EXPECT_GE(a.snr_db, srt.q15_snr_db - 1.0);
-            EXPECT_GE(b.snr_db, srt.q31_snr_db - 1.0);
+            EXPECT_GE(f.snr_db, ref.float_snr_db - 1.0);
+            EXPECT_GE(a.snr_db, ref.q15_snr_db - 1.0);
+            EXPECT_GE(b.snr_db, ref.q31_snr_db - 1.0);
             EXPECT_NEAR(f.ppm, ppm, 0.05);
-            EXPECT_NEAR(srt.float_ppm, ppm, 0.05);
+            EXPECT_NEAR(ref.float_ppm, ppm, 0.05);
         }
 
     } // namespace async_quality

@@ -428,6 +428,21 @@ namespace {
         EXPECT_FLOAT_EQ(far.estimate, s.limit());
     }
 
+    // An update of no frame, the first after a restart, holds nothing and averages nothing: the
+    // hold's mean stays a number (it was 0 / 0 there, replaced before it was read, and raised the
+    // invalid flag).
+    // Verifies CAT-ASYNC-003.
+    TEST(async, AnUpdateOfNoFrameAveragesNothing) {
+        const catenae::async_servo s = stereo{}.servo();
+        catenae::async_servo_state st{};
+        catenae::detail::async_servo_restart(s, st, false, 100.0f);
+        const float estimate = catenae::detail::async_servo_update(s, st, 100.0f, 100.0f, 0);
+        EXPECT_TRUE(std::isfinite(estimate));
+        EXPECT_TRUE(std::isfinite(st.average));
+        EXPECT_EQ(st.held, 0u);
+        EXPECT_EQ(st.stage, catenae::async_stage::acquire);
+    }
+
     // The stages: a backlog at the target holds acquire for its 0.5 s, then track for its 2 s,
     // then quiet; an error past the unlock threshold falls back. Verifies CAT-ASYNC-SERVO-003.
     TEST(async, TheServosStagesAdvanceAndFallBack) {

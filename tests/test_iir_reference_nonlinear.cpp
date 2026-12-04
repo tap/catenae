@@ -1,5 +1,5 @@
 /// @file test_iir_reference_nonlinear.cpp
-/// @brief The nonlinear half-bands by 2 against SampleRateTap's (tests/test_iir_reference.h).
+/// @brief The nonlinear half-bands by 2 against their pins (tests/test_iir_reference.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -18,7 +18,7 @@ namespace {
     // run's frames as a fraction of their peak (the [ floor ] lines print them).
 
     // Verifies CAT-IIR-HALFBAND-004.
-    TEST(iir_reference, NonlinearStagesAreSampleRateTaps) {
+    TEST(iir_reference, NonlinearStagesReproduceTheirPins) {
         r::check_profile<iir_phase::nonlinear, catenae::super_economy>(0, 2.28e-7);
         r::check_profile<iir_phase::nonlinear, catenae::economy>(1, 2.34e-7);
         r::check_profile<iir_phase::nonlinear, catenae::balanced>(2, 3.48e-7);

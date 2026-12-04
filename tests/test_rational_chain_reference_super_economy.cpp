@@ -1,5 +1,5 @@
 /// @file test_rational_chain_reference_super_economy.cpp
-/// @brief super_economy's 25 named chains against SampleRateTap's (tests/test_rational_chain_reference.h).
+/// @brief super_economy's 25 named chains against their pins (tests/test_rational_chain_reference.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -14,7 +14,7 @@ namespace {
     // float's floors against double, a fraction of the block's peak, measured on x86-64 (GCC 13,
     // the battery's contraction off) and pinned at twice.
     // Verifies CAT-RATIONAL-CHAIN-003.
-    TEST(rational_chain_reference, SuperEconomyIsSampleRateTaps) {
+    TEST(rational_chain_reference, SuperEconomyReproducesItsPins) {
         using catenae::super_economy;
         namespace r = catenae_test::rational_chain_reference;
         r::check<catenae::up2_ratio3over2, super_economy>("up2_ratio3over2", 0, 4e-07);

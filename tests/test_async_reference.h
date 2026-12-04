@@ -1,5 +1,5 @@
 /// @file test_async_reference.h
-/// @brief The asynchronous converter's banks and resampler against SampleRateTap's
+/// @brief The asynchronous converter's banks and resampler against their pins
 /// (CAT-ASYNC-BANK-001, CAT-ASYNC-RESAMPLER-001): the input the fingerprints were made over, the
 /// resampler run as the generator runs it, and the checks every bank's battery makes
 /// (tests/test_async_<bank>.cpp, one a bank).
@@ -30,7 +30,7 @@ namespace catenae_test {
 
     namespace async_reference {
 
-        /// The generator's geometry (tools/reference/srt_async_fingerprints.cpp).
+        /// The geometry the pins were recorded with.
         constexpr std::size_t in_frames     = 1024;
         constexpr std::size_t out_frames    = 256;
         constexpr std::size_t chunk         = 16;
@@ -81,7 +81,7 @@ namespace catenae_test {
             return h;
         }
 
-        /// A deviation as the resampler's signed Q0.64 step, converted as SampleRateTap converts.
+        /// A deviation as the resampler's signed Q0.64 step, converted as the pins' generator converted it.
         inline std::int64_t step_of(double eps) noexcept {
             return static_cast<std::int64_t>(eps * 0x1p64);
         }
@@ -145,7 +145,7 @@ namespace catenae_test {
             return most;
         }
 
-        /// The tables' hashes against SampleRateTap's, and the last row against row 0 in each.
+        /// The tables' hashes against their pins, and the last row against row 0 in each.
         template <typename Bank>
         void check_tables(std::size_t index) {
             const table_row& want = k_tables[index];
@@ -194,7 +194,7 @@ namespace catenae_test {
             EXPECT_LE(worst, float_tolerance);
         }
 
-        /// The resampler against SampleRateTap's: fixed point bit for bit, float and double within
+        /// The resampler against its pins: fixed point bit for bit, float and double within
         /// `float_tolerance` and `double_tolerance` of its float output, a slip each way.
         template <typename Bank>
         void check_resampler(std::size_t index, double float_tolerance, double double_tolerance) {
@@ -215,8 +215,8 @@ namespace catenae_test {
                 const auto   g  = run<Bank, double, 2>(eps);
                 const double ef = max_difference(f.out, k_resampled_f32[index][d], out_frames * 2);
                 const double eg = max_difference(g.out, k_resampled_f32[index][d], out_frames * 2);
-                std::printf("[ measured ] eps %+g: float within %.3g, double within %.3g of SampleRateTap's float\n",
-                            eps, ef, eg);
+                std::printf("[ measured ] eps %+g: float within %.3g, double within %.3g of the pinned float\n", eps,
+                            ef, eg);
                 EXPECT_LE(ef, float_tolerance) << "eps " << eps;
                 EXPECT_LE(eg, double_tolerance) << "eps " << eps;
             }

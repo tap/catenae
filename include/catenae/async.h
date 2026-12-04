@@ -29,7 +29,7 @@
 /// |            | 136.8, 141.1 dB; double 110.7, 158.2, 138.1, 172.3; q15 78.3, 76.1, 77.8,    |
 /// |            | 76.3; q31 and Q4.27 110.7, 158.1, 138.1, 168.0 (x86-64, GCC 13,              |
 /// |            | `ctest -R ConverterQuality -V`); each pinned 1 dB under, and at no less      |
-/// |            | than SampleRateTap's converter in that scenario less 1 dB                    |
+/// |            | than the reference recorded for that scenario less 1 dB                      |
 /// | Limits     | it may stay in acquisition, served, where pulls and pushes repeat only every |
 /// |            | few thousand frames (31 beside 32), at 500 ppm or more with block pushes,    |
 /// |            | or behind a block larger than its request (`steady<>`, F1); where whole      |
@@ -59,8 +59,8 @@
 /// readable from a third, under the thread sanitizer and with a timer interrupt as producer.
 ///
 /// @req{CAT-ASYNC-006} A 997 Hz sine at half scale, +200 ppm, a frame a push and pull, comes
-/// out after 40 s at the card's SNR in each format, and at no less than SampleRateTap's
-/// converter of the profile less 1 dB in float, q15 and q31.
+/// out after 40 s at the card's SNR in each format, and at no less than the reference recorded
+/// for the profile less 1 dB in float, q15 and q31.
 ///
 /// @req{CAT-ASYNC-007} The step is the estimate times 2^64 toward zero, the cast's value at every
 /// float within the clamp, from the float's bits: the float image links no software double. It

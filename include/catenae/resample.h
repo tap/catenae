@@ -18,7 +18,7 @@
 /// | Q15 gains  | a decimator's branches each at unity and the 1/M in the one rounding; a mixed |
 /// |            | ratio going down at a power-of-two gain G (G L / M < 2) shifted back out     |
 /// | Sum        | double and fixed point: the traits' mac chain, rows in order, each oldest tap |
-/// |            | first, one rounding (SampleRateTap's, bit for bit); float: four partial sums, |
+/// |            | first, one rounding (as pinned, bit for bit); float: four partial sums,       |
 /// |            | s_m over each row's taps t = m mod 4, then (s0 + s1) + (s2 + s3) (D36)       |
 /// | State      | the history lines (one per channel, M for a decimator), each T + `Slack`     |
 /// |            | frames (64, SampleRateTap's, unless named; 0 too: a line slides back every   |
@@ -53,13 +53,20 @@
 /// @req{CAT-RESAMPLE-004} Only the charter's ratios, a design of the ratio's band and a pinned
 /// divisor compile; each refusal names its reason.
 ///
-/// @req{CAT-RESAMPLE-005} At every profile, at design divisor 1, the sixteen stages are
-/// SampleRateTap's at 4496888: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within
-/// its measured floor of double; and any slack gives the same bits as SampleRateTap's 64.
+/// @req{CAT-RESAMPLE-005} At every profile, at design divisor 1, the sixteen stages reproduce
+/// their pins: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its measured
+/// floor of double; and any slack gives the same bits as the default 64.
 ///
 /// @req{CAT-RESAMPLE-006} The sixteen at economy and the pair by 2 at transparent are scipy's
 /// upfirdn over a design written from the published math, in float and double within their
 /// measured floors.
+///
+/// @req{CAT-RESAMPLE-007} In Q15, Q31 and Q4.27 a full-scale drive saturates and never wraps:
+/// each output within 2e-3 (Q15) or 1e-7 of the double stage's, clamped to the format's range.
+///
+/// @req{CAT-RESAMPLE-008} A non-finite float or double input reaches only its own channel and
+/// only the outputs whose windows cover it, at most ceil((b + tail) L / M) + 1 for a burst of b
+/// frames; every other output is the bits of a stage fed finite samples in its place.
 //
 // Copyright 2026 Timothy Place
 

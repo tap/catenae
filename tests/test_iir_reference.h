@@ -1,14 +1,14 @@
 /// @file test_iir_reference.h
-/// @brief The recursive half-bands against SampleRateTap's (CAT-IIR-HALFBAND-004): each stage by
+/// @brief The recursive half-bands against their pins (CAT-IIR-HALFBAND-004): each stage by
 /// 2, both variants, at every profile and design divisor, run from rest over the fingerprints'
 /// input and then its tail of zeros; the checks each variant's battery makes
 /// (tests/test_iir_reference_*.cpp).
 //
 // Copyright 2026 Timothy Place
 //
-// SampleRateTap's flush() feeds window_frames() zeros and writes what they make ready; catenae's
-// tail_frames() is that window, so a run of that many zeros writes the same frames. Both run under
-// the host's flush-to-zero (the generator sets it; the battery's is the build's, on by default).
+// The pins were recorded with a flush of the stage's window of zeros, writing what they make ready;
+// tail_frames() is that window, so a run of that many zeros writes the same frames. They were
+// recorded under the host's flush-to-zero (the battery's is the build's, on by default).
 
 #ifndef CATENAE_TESTS_TEST_IIR_REFERENCE_H
 #define CATENAE_TESTS_TEST_IIR_REFERENCE_H
@@ -35,7 +35,7 @@ namespace catenae_test {
         using catenae::iir_phase;
 
         /// Whether this build flushes double's subnormals (the host's flush-to-zero, where a control bit
-        /// governs double): SampleRateTap's double pins under it, else those with it off, IEEE's gradual
+        /// governs double): the double pins recorded under it, else those with it off, IEEE's gradual
         /// underflow, as the soft-float M4, double on the M4F and M33, and Hexagon compute.
         constexpr bool k_double_flushes = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<double>;
 
@@ -72,9 +72,9 @@ namespace catenae_test {
             return out;
         }
 
-        /// One stage's checks: double, Q15 and Q31 are SampleRateTap's bits through the run and the
+        /// One stage's checks: double, Q15 and Q31 are the pinned bits through the run and the
         /// tail, Q4.27 Q31's words, float within `float_bound` of the run's peak from double; the
-        /// tails in every format and the latency are SampleRateTap's.
+        /// tails in every format and the latency are the pinned numbers.
         template <iir_phase Phase, typename Profile, std::uint32_t Divisor, std::uint32_t Up>
         void check(std::size_t profile, double float_bound, double& worst) {
             using ratio        = catenae::ratio_t<Up, Up == 2 ? 1 : 2>;

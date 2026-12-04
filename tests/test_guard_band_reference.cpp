@@ -1,5 +1,5 @@
 /// @file test_guard_band_reference.cpp
-/// @brief The guard band filter against SampleRateTap's (CAT-GUARD-BAND-003): both forms at the
+/// @brief The guard band filter against their pins (CAT-GUARD-BAND-003): both forms at the
 /// six named settings, run from rest over the fingerprints' input and then their tail of zeros.
 //
 // Copyright 2026 Timothy Place
@@ -24,7 +24,7 @@ namespace {
     using catenae::half_band_kind;
 
     /// Whether this build flushes double's subnormals (the host's flush-to-zero, where a control bit
-    /// governs double): SampleRateTap's double pins under it, else those with it off, IEEE's gradual
+    /// governs double): the double pins recorded under it, else those with it off, IEEE's gradual
     /// underflow, as the soft-float M4, double on the M4F and M33, and Hexagon compute.
     constexpr bool k_double_flushes = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<double>;
 
@@ -47,9 +47,9 @@ namespace {
         return out;
     }
 
-    /// One setting's checks: double, Q15 and Q31 are SampleRateTap's run and tail bit for bit,
+    /// One setting's checks: double, Q15 and Q31 are the pinned run and tail bit for bit,
     /// Q4.27 Q31's words, float within `float_bound` of the peak from double; the tails in every
-    /// format and the latency are SampleRateTap's.
+    /// format and the latency are the pinned numbers.
     template <guard_phase Form, half_band_kind Kind, typename Profile>
     void check(std::size_t setting, double float_bound, double& worst) {
         const fp::row& pin = fp::rows[(Form == guard_phase::linear ? 6 : 0) + setting];
@@ -100,12 +100,12 @@ namespace {
     // frames as a fraction of their peak (the [ floor ] lines print them).
 
     // Verifies CAT-GUARD-BAND-003.
-    TEST(guard_band_reference, ChebyshevIsSampleRateTaps) {
+    TEST(guard_band_reference, ChebyshevReproducesItsPins) {
         check_form<guard_phase::nonlinear>(1.0);
     }
 
     // Verifies CAT-GUARD-BAND-003.
-    TEST(guard_band_reference, FirIsSampleRateTaps) {
+    TEST(guard_band_reference, FirReproducesItsPins) {
         check_form<guard_phase::linear>(1.0);
     }
 

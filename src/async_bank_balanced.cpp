@@ -10,7 +10,7 @@
 // The generator runs the library's own async_bank_design<S, 256, 48>::make() from the bank's
 // spec, on the hosted Linux build (GCC 13, glibc's sin, cos, sqrt and pow), at contraction off.
 // Each table is (phases + 1) x taps, rows tap-reversed; floating values are in hexadecimal, so
-// every bit is written. The battery checks them against SampleRateTap's (CAT-ASYNC-BANK-001)
+// every bit is written. The battery checks them against their pins (CAT-ASYNC-BANK-001)
 // and against make() (CAT-ASYNC-BANK-003).
 
 #include <cstdint>

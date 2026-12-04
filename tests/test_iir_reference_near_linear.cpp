@@ -1,5 +1,5 @@
 /// @file test_iir_reference_near_linear.cpp
-/// @brief The near-linear half-bands by 2 against SampleRateTap's (tests/test_iir_reference.h).
+/// @brief The near-linear half-bands by 2 against their pins (tests/test_iir_reference.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -18,7 +18,7 @@ namespace {
     // run's frames as a fraction of their peak (the [ floor ] lines print them).
 
     // Verifies CAT-IIR-HALFBAND-004.
-    TEST(iir_reference, NearLinearStagesAreSampleRateTaps) {
+    TEST(iir_reference, NearLinearStagesReproduceTheirPins) {
         r::check_profile<iir_phase::near_linear, catenae::super_economy>(0, 1.8e-7);
         r::check_profile<iir_phase::near_linear, catenae::economy>(1, 3.76e-7);
         r::check_profile<iir_phase::near_linear, catenae::balanced>(2, 3.06e-7);

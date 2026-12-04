@@ -657,8 +657,8 @@ namespace {
         const auto q15 = square_at_the_resonance<catenae::q15>();
         const auto q31 = square_at_the_resonance<catenae::q31>();
         std::printf("a full-scale square at a low-pass's resonance, Q 3.9 at 0.05: the last joint asked for %.2f "
-                    "full scales; %zu of 4000 frames of the wrong sign in q15, %zu in q31\n",
-                    q15.second, q15.first, q31.first);
+                    "full scales; %u of 4000 frames of the wrong sign in q15, %u in q31\n",
+                    q15.second, static_cast<unsigned>(q15.first), static_cast<unsigned>(q31.first));
         EXPECT_GT(q15.second, 4.0);
         EXPECT_LT(q15.second, 8.0);
         EXPECT_GT(q15.first, 400u); // the limit the card states; a kernel that saturates changes both

@@ -261,7 +261,7 @@ namespace {
 /// |-----------|----------------------------------------------------------------------------------|
 /// | A design  | `bridge_design<Up, Down, TapsPerPhase, AttenuationDb>`: L/M 160/147 or 147/160,   |
 /// |           | the four profiles' (`catenae/detail/bridge_pins.h`), eight in all                |
-/// | Prototype | SampleRateTap's: DspTap's Kaiser-windowed sinc, L T taps at L times the input   |
+/// | Prototype | a Kaiser-windowed sinc, L T taps at L times the input                           |
 /// |           | rate, the cutoff midway between the passband edge and the output's Nyquist      |
 /// |           | frequency, each branch then times the reciprocal of its sum (unity at DC)       |
 /// | Rows      | the low half of the branches, ceil(L / 2) rows of T taps, each tap-reversed; a  |
@@ -270,8 +270,8 @@ namespace {
 /// | Values    | in hexadecimal: every bit, from the hosted Linux build (glibc's sin)             |
 /// | Rationale | D37, PLAN.md 3.3, 12; CF finding F15 (a design keyed by its numbers)             |
 ///
-/// @req{CAT-BRIDGE-TABLES-001} The rows are SampleRateTap's phase table's at 4496888 in double,
-/// bit for bit, in each direction at every profile.
+/// @req{CAT-BRIDGE-TABLES-001} The rows in double reproduce their pins bit for bit, in each
+/// direction at every profile.
 //
 // Copyright 2026 Timothy Place
 //

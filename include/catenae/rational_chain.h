@@ -16,7 +16,7 @@
 /// | Named      | the 25 chains of the coverage matrix's within-family rows at both attenuation |
 /// |            | tiers, named by their stages in order; each a family as the stages are:      |
 /// |            | `up2_up3<S, Ch, Profile = economy>`, in every format                         |
-/// | By intent  | `down_by4` to `up_by16_transparent`: SampleRateTap's eight, each the matrix's |
+/// | By intent  | `down_by4` to `up_by16_transparent`: eight, each the coverage matrix's       |
 /// |            | chain at its tier; `_transparent` the 120 dB tier's, at transparent unless   |
 /// |            | named, where the tiers differ (by 16 alone); every one runs at every profile |
 /// | Contract   | `chain<>`'s: the counts, the exact latency at the output rate, the flush     |
@@ -30,11 +30,32 @@
 ///
 /// @req{CAT-RATIONAL-CHAIN-002} The named chains are the coverage matrix's: every within-family
 /// row's chain at each tier is a single stage or one of the 25, and each row's ratio, divisors,
-/// MACs per output and latency at every profile are SampleRateTap's.
+/// MACs per output and latency at every profile are the matrix's.
 ///
-/// @req{CAT-RATIONAL-CHAIN-003} The 25 at every profile are SampleRateTap's chains: double, Q15 and
-/// Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
+/// @req{CAT-RATIONAL-CHAIN-003} The 25 at every profile reproduce their pins: double, Q15 and Q31
+/// bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float within
 /// its measured floor of double; and scipy's at economy, within their floors.
+///
+/// @req{CAT-RATIONAL-CHAIN-004} On tones, the chain of every within-family row of the coverage
+/// matrix at every profile, in float and double: every image and alias of a passband tone, and
+/// each of a stopband tone that lands in the passband, is at or below -A beside a passband tone
+/// at unity, A the profile's 70 or 120 dB (what a stopband tone leaves between the passband's
+/// edge and the output's Nyquist frequency is unspecified), and a passband tone's gain is within
+/// 0.01 dB a stage of unity, 0.0001 dB a stage at transparent.
+///
+/// @req{CAT-RATIONAL-CHAIN-005} A chain down by 4, 8 or 16, a transform pair and the chain back
+/// up delay by the whole chain's exact latency, a whole number of frames: a change of zero added
+/// to the input so delayed is the input bit for bit, and a tone removed at the low rate is at or
+/// below -60 dB (-100 dB at transparent) at that delay, and only 2 sin(pi f / rate) of it a
+/// frame either side.
+///
+/// @req{CAT-RATIONAL-CHAIN-006} A non-finite input reaches only its own channel and only the
+/// outputs each stage's window covers in turn; every other output is the bits of a chain fed
+/// finite samples in its place.
+///
+/// @req{CAT-RATIONAL-CHAIN-007} A constant comes out of a chain at its level, exactly in Q15,
+/// Q31 and Q4.27; and on the reference noise at economy a Q15 chain is within 4e-4 of the double
+/// chain, its RMS departure below -80 dBFS, and a Q31 chain within 1e-8.
 //
 // Copyright 2026 Timothy Place
 

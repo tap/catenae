@@ -38,18 +38,18 @@ figures are bytes, except the count of start-up functions.
 
 | Figure | `strip_object` | `strip` |
 |---|--:|--:|
-| The whole image's `.text`, runtime included | 18,100 | 7,880 |
+| The whole image's `.text`, runtime included | 18,100 | 7,924 |
 | The probe's own `.bss` | 32 | 804 |
 | The probe's own `.data` | 0 | 0 |
 | Start-up functions the probe's own code adds | 1 | 0 |
 | What the heap holds after start-up | 1,360 | not measured |
 | The start-up's worst-case stack, static | no static bound | 12 |
 | `process`: worst-case stack, static / measured | 16 / 16 | 40 / 40 |
-| `process`: code it can reach | 136 | 488 |
+| `process`: code it can reach | 136 | 532 |
 | `reset`: stack / code it can reach | none: the constructor | 32 / 218 |
 
 The numbers are from
-[bench run 45715344934](https://github.com/tap/catenae/actions/runs/45715344934). They are
+[bench run 47425828763](https://github.com/tap/catenae/actions/runs/47425828763). They are
 recorded in `bench/ceilings.json`, and this reproduces them:
 
 ```sh
@@ -60,7 +60,7 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 ```
 
 A start-up function is one the runtime calls before `main`. The strip's 12 bytes of
-start-up stack are the C library's own (newlib's `register_fini`), not catenae's. The 488
+start-up stack are the C library's own (newlib's `register_fini`), not catenae's. The 532
 bytes that the strip's `process` can reach include `memcmp`, and the 218 of its `reset`
 include `memset`.
 
@@ -78,7 +78,7 @@ Read the first column against the map.
 - **The start-up's stack has no static bound.** `operator new` calls the new-handler
   through a pointer, and a call through a pointer cannot be followed in the image.
   `scripts/ceilings.py` says so for this probe.
-- **The image is 10,388 bytes larger.**
+- **The image is 10,176 bytes larger.**
 
 The second and third are visible in the image itself:
 
@@ -91,7 +91,7 @@ The first command prints three entries. Run on `catenae_probe_strip`, it prints 
 
 Two things in this table do not favour catenae, and they are part of the measurement.
 
-The object's `process` is the smaller one: 136 bytes of code and 16 of stack, against 488
+The object's `process` is the smaller one: 136 bytes of code and 16 of stack, against 532
 and 40 for the chain. What the heap object costs is at start-up and in the map, not in
 its loop.
 

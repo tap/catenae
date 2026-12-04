@@ -263,9 +263,12 @@ namespace detail {
                     s[2] += row[t + 2] * x[(t + 2) * Ch];
                     s[3] += row[t + 3] * x[(t + 3) * Ch];
                 }
-                // The taps past a multiple of 4, counted by a constant: GCC 13 at -O3, counting to
-                // `Taps` by t alone, warns that a fifth sum would be reached.
-                for (std::size_t k = 0; k < Taps % 4; ++k, ++t) {
+                // The taps past a multiple of 4, at most three, and the loop says so: counting to
+                // `Taps` by t alone, GCC 13 at -O3 warns that a fifth sum would be reached where a
+                // one-frame pull is inlined. The loop stays a loop: written out, or counted to
+                // `Taps % 4`, GCC 13 compiles the float converter to 31 % more instructions on
+                // x86-64 (`scripts/icount.py --key host`, async_f32).
+                for (std::size_t k = 0; k < 3 && t < Taps; ++t, ++k) {
                     s[k] += row[t] * x[t * Ch];
                 }
                 return (s[0] + s[1]) + (s[2] + s[3]);

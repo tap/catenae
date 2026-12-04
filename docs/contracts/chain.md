@@ -20,6 +20,7 @@ of each.
 | `flush(state, workspace, out[, tail::exact])` | The end of the stream, resumable: zeros until `out` cannot take another burst or the tail is fed. Finished when `flush_remaining(state)` is 0. |
 | `stage<I>()`, `stage_state<I>(state)` | One stage's configuration, and its part of a state, by position. |
 | `stage<T>()`, `stage_state<T>(state)` | The same by type, for the one stage of type `T`, as `std::get<T>` reads a tuple: `strip.stage<gain<float, 2>>()`. A chain with none of that type, or with two, does not compile; two of one type are reached by position, or by a name each: `named<Name, Stage>` (`catenae/named.h`) is the stage with a name, a type of the caller's that adds no byte, and `strip.stage<Name>()` reaches it. |
+| `stage<I>(chain)`, `stage<T>(chain)`, `apply_design<I>(chain, design)`, `apply_design<T>(chain, design)` | The same stage from a function of the namespace, and its `set_design(design)`. In a template of the caller's, where the chain's type depends on a parameter, the member is written `m_chain.template stage<T>()`; the function takes no `template`: `catenae::apply_design<fader>(m_chain, design)`. |
 | The arrival numbers, latency, tails | Composed from the stages' (PLAN.md section 4). |
 
 ## Requirements
@@ -105,4 +106,12 @@ stage's, stated as float's smallest positive value) as zero. A residue that is i
 (a static `constexpr` member) is compared in a constant expression and any other by its bits,
 read back through a volatile so that the compiler compares integers; `parallel` compares its
 arms' the same way.
+
+@req{CAT-CHAIN-019} `stage<I>(chain)` and `stage<T>(chain)`, functions of the namespace, give
+the stage `chain.stage<I>()` and `chain.stage<T>()` give, the same object, const from a const
+chain and in a constant expression from a constant one; `apply_design<I>(chain, design)` and
+`apply_design<T>(chain, design)` are that stage's `set_design(design)`. A call of one on a chain
+whose type depends on a template parameter is written without `template`, which the member
+asks for there; a `T` that no stage answers to, or that two do, does not compile, with the
+member's message.
 

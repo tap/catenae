@@ -240,6 +240,14 @@ above the test; and its header opens with a paragraph of words, the card's table
 a section of the plan or an assumption by number; a `DEV-nnn` stays beside the construct it
 excuses. The site carries the requirements' pages at `/requirements/`, with the results of the
 tests that cite them. Every other header keeps `@req` and `// Verifies` until it moves.
+And one that takes a keyword away, the maintainer's choice the same day (PLAN.md 3.3, "A stage
+of a chain without `template`"). `catenae::stage<I>(chain)` and `catenae::stage<T>(chain)` give
+the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
+`catenae::apply_design<I>(chain, design)` and `catenae::apply_design<T>(chain, design)` are its
+`set_design(design)` (CAT-CHAIN-019, `chain.h`). They are functions of the namespace, so where a
+chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
+code, a test, the bench or an example in that position calls the function. The members stay
+for a chain whose type is known.
 
 ## How to work here
 

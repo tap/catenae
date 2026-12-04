@@ -905,6 +905,39 @@ struct holds_view<blocked_chain<Block, Stages...>> : std::integral_constant<bool
 };
 
 
+/// Stage `I` of a chain, the one `c.stage<I>()` reaches, const from a const chain. A function
+/// of the namespace takes no `template` before its name where the chain's type depends on a
+/// template parameter: `stage<0>(m_chain)`, as `std::get<0>` reads a tuple (CAT-CHAIN-019).
+template <std::size_t I, typename Chain>
+constexpr decltype(auto) stage(Chain& c) noexcept {
+    return c.template stage<I>();
+}
+
+
+/// The one stage of type `T` or named `T`, the one `c.stage<T>()` reaches, const from a const
+/// chain: `stage<fader>(m_chain)` (CAT-CHAIN-019).
+template <typename T, typename Chain>
+constexpr decltype(auto) stage(Chain& c) noexcept {
+    return c.template stage<T>();
+}
+
+
+/// Gives stage `I` of a chain a design, between calls: `stage<I>(c).set_design(design)`, as
+/// `apply_design<0>(m_chain, design)` (CAT-CHAIN-019).
+template <std::size_t I, typename Chain, typename Design>
+constexpr void apply_design(Chain& c, const Design& design) noexcept {
+    stage<I>(c).set_design(design);
+}
+
+
+/// Gives the one stage of type `T` or named `T` a design, between calls:
+/// `apply_design<fader>(m_chain, design)` (CAT-CHAIN-019).
+template <typename T, typename Chain, typename Design>
+constexpr void apply_design(Chain& c, const Design& design) noexcept {
+    stage<T>(c).set_design(design);
+}
+
+
 namespace detail {
 
     template <typename T>
@@ -920,7 +953,7 @@ namespace detail {
     template <typename... As, typename... Bs, std::size_t... I, std::size_t... J>
     constexpr chain<As..., Bs...> joined(const chain<As...>& a, const chain<Bs...>& b, std::index_sequence<I...>,
                                          std::index_sequence<J...>) noexcept {
-        return chain<As..., Bs...>(a.template stage<I>()..., b.template stage<J>()...);
+        return chain<As..., Bs...>(stage<I>(a)..., stage<J>(b)...);
     }
 
 } // namespace detail
@@ -969,7 +1002,7 @@ namespace detail {
     template <std::size_t Block, std::size_t Old, typename... Ss, std::size_t... I>
     constexpr blocked_chain<Block, Ss...> reblock_from(const chain_body<Old, Ss...>& c,
                                                        std::index_sequence<I...>) noexcept {
-        return blocked_chain<Block, Ss...>(c.template stage<I>()...);
+        return blocked_chain<Block, Ss...>(stage<I>(c)...);
     }
 
 } // namespace detail

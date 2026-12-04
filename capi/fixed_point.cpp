@@ -51,7 +51,7 @@ namespace catenae_c_types {
 
             static void rows(const type& c, const catenae::state_of<type>&, double* out) noexcept {
                 constexpr double unit = catenae::format_traits<S>::is_fixed_point ? 1073741824.0 : 1.0;
-                const auto&      r    = c.template stage<0>().design().table()[0];
+                const auto&      r    = catenae::stage<0>(c).design().table()[0];
                 for (std::size_t j = 0; j < 5; ++j) {
                     out[j] = static_cast<double>(r[j]) / unit;
                 }

@@ -260,6 +260,16 @@ for every divisor of the group.
   spacing. `catenae/stage.h` also brings `namespace.h`, `sample_traits.h` and
   `table_view.h`, so a stage's header names none of them, and `detail/convert.h` is gone,
   `k_never` being `chain.h`'s.
+- **A stage of a chain without `template`** (the maintainer's choice, 2026-12-04). A member
+  template called on an object whose type depends on a template parameter is written with
+  the keyword, `m_chain.template stage<Name>().set_design(design)`, in any class of the
+  caller's that takes its chain as a parameter. Two functions of the namespace are written
+  without it there, as `std::get` is: `stage<I>(chain)` and `stage<T>(chain)` give the stage
+  the members give, and `apply_design<I>(chain, design)` and `apply_design<T>(chain, design)`
+  are its `set_design(design)` (CAT-CHAIN-019). The members stay, and are the shorter form
+  where the chain's type is known; `set_design` is still the only setter a stage has. Only
+  the functions themselves spell the keyword in the library, the bench, the C ABI or the
+  tests, besides `span`'s `first<N>()` and `subspan<N>()` in `fft_fir_design.h`.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no

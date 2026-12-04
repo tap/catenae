@@ -2,7 +2,7 @@
 //
 // A planar_section of a stereo gain: it runs mono stages, one channel in and one out, over each
 // channel of its port.
-// @relation(CAT-PLANAR-003, scope=file)
+// @relation(CAT-PLANAR-003, scope=line)
 // Expect: catenae: a planar_section runs mono stages
 
 #include "catenae/gain.h"

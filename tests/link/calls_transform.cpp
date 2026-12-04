@@ -4,7 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// @relation(CAT-ABI-002, scope=file)
+// @relation(CAT-ABI-002, scope=line)
 
 #include <array>
 #include <cstddef>

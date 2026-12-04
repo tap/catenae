@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // convert from a format to the same format.
-// @relation(CAT-CONVERT-006, scope=file)
+// @relation(CAT-CONVERT-006, scope=line)
 // Expect: catenae: convert is between two different formats
 
 #include "catenae/convert.h"

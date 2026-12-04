@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage whose state has a default member initialiser: no longer trivially constructible.
-// @relation(CAT-STAGE-002, scope=file)
+// @relation(CAT-STAGE-002, scope=line)
 // Expect: catenae: a stage's state is a plain aggregate
 
 #ifndef CATENAE_CF_CONTROL

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A chain written with a const stage's type as a member: decltype of a constexpr stage is const.
-// @relation(CAT-CHAIN-017, scope=file)
+// @relation(CAT-CHAIN-017, scope=line)
 // Expect: catenae: a stage that another holds is named by its own type
 
 #include <type_traits>

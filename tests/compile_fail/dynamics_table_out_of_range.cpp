@@ -2,7 +2,7 @@
 //
 // A constant compressor design from a table whose attack coefficient is 1: from_table's check
 // fails while the constant is evaluated, and check_failed is not constexpr.
-// @relation(CAT-DYNAMICS-DESIGN-003, scope=file)
+// @relation(CAT-DYNAMICS-DESIGN-003, scope=line)
 // Expect: check_failed
 
 #include "catenae/dynamics_design.h"

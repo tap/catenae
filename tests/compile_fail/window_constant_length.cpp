@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A named window's constant at 16384, past the constants' 8192: make() builds a longer one.
-// @relation(CAT-WINDOW-003, scope=file)
+// @relation(CAT-WINDOW-003, scope=line)
 // Expect: catenae: a named window's constant is a power of two from 16 to 8192
 
 #include "catenae/window.h"

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A pull side whose chain writes a planar port: fed_by writes an interleaved one.
-// @relation(CAT-FED-BY-005, scope=file)
+// @relation(CAT-FED-BY-005, scope=line)
 // Expect: catenae: fed_by writes an interleaved port
 
 #include "catenae/fed_by.h"

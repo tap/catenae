@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A limiter that looks no frames ahead: its look-ahead is 1 to 4,096 frames.
-// @relation(CAT-LIMITER-003, scope=file)
+// @relation(CAT-LIMITER-003, scope=line)
 // Expect: catenae: a limiter looks 1 to 4,096 frames ahead
 
 #include "catenae/limiter.h"

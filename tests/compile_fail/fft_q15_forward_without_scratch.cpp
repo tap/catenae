@@ -2,7 +2,7 @@
 //
 // A q15 forward with no scratch, against one given its scratch.
 // Requires: CATENAE_FFT_Q15=own
-// @relation(CAT-FFT-010, scope=file)
+// @relation(CAT-FFT-010, scope=line)
 // Expect: catenae: a q15 forward takes its scratch: forward\(frame, scratch\)
 
 #include <array>

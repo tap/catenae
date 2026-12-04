@@ -2,7 +2,7 @@
 //
 // A constant linear-phase FIR design from a table that is neither symmetric nor antisymmetric:
 // from_table's check fails while the constant is evaluated, and check_failed is not constexpr.
-// @relation(CAT-FIR-DESIGN-004, scope=file)
+// @relation(CAT-FIR-DESIGN-004, scope=line)
 // Expect: check_failed
 
 #include <array>

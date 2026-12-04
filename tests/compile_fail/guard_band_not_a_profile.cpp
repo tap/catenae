@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A guard band filter at a type that is not one of the four profiles: its order is not named.
-// @relation(CAT-GUARD-BAND-002, scope=file)
+// @relation(CAT-GUARD-BAND-002, scope=line)
 // Expect: a profile is super_economy, economy, balanced or transparent
 
 #include "catenae/guard_band.h"

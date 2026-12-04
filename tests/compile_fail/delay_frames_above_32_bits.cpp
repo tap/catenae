@@ -3,7 +3,7 @@
 // A delay of 2^32 frames, one above the range, against one of 2^32 - 1: a std::size_t holds the
 // first only where it is wider than 32 bits.
 // Requires: CMAKE_SIZEOF_VOID_P=8
-// @relation(CAT-DELAY-003, scope=file)
+// @relation(CAT-DELAY-003, scope=line)
 // Expect: catenae: a delay is from 1 to 2\^32 - 1 frames
 
 #include <cstddef>

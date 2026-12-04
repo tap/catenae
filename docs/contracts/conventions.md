@@ -48,8 +48,9 @@ grammar is `requirements/catenae.sgra`: each `[REQUIREMENT]` has its `UID`, a `T
 (`Promise` or `Limit`), a `WHEN` and a `THEN`, and a `RATIONALE` in words where the reason is
 not plain. A test cites the requirements it pins with a marker on the comment lines directly
 above it, `// @relation(CAT-GAIN-002, scope=function)`, any prose above the marker; a
-compile-fail case or a link probe uses `scope=file` in its opening comment. StrictDoc reads the
-markers, lists each requirement with the tests that cite it, and on the site with their
+compile-fail case or a link probe uses `scope=line` in its opening comment, since StrictDoc
+reads a `scope=file` marker only from a file's first comment line, the banner's. StrictDoc reads
+the markers, lists each requirement with the tests that cite it, and on the site with their
 results (`scripts/build_site.sh`); `@reqref{CAT-GAIN-002}` in a header or on a page links to
 its entry.
 

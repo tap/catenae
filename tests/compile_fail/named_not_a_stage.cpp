@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A name given to a type that is not a stage.
-// @relation(CAT-NAMED-003, scope=file)
+// @relation(CAT-NAMED-003, scope=line)
 // Expect: catenae: named<Name, Stage> names a stage
 
 #include "catenae/gain.h"

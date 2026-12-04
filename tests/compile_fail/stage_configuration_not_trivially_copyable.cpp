@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage whose configuration has a copy constructor of its own.
-// @relation(CAT-STAGE-007, scope=file)
+// @relation(CAT-STAGE-007, scope=line)
 // Expect: catenae: a stage's configuration is trivially copyable
 
 #ifndef CATENAE_CF_CONTROL

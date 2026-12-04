@@ -3,7 +3,7 @@
 // A constant float plan of 16 on CMSIS-DSP, against one of 32: a length outside a back end's range
 // does not compile (PLAN.md 7.2, no silent fallback).
 // Requires: CATENAE_FFT_F32=cmsis
-// @relation(CAT-FFT-004, scope=file)
+// @relation(CAT-FFT-004, scope=line)
 // Expect: catenae: CMSIS-DSP's float FFT takes a power of two from 32 to 4096
 
 #include <cstddef>

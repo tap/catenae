@@ -2,7 +2,7 @@
 //
 // A recursive cascade by 32: its first stage would need the design divisor 16, which the
 // generated designs do not cover.
-// @relation(CAT-IIR-HALFBAND-003, scope=file)
+// @relation(CAT-IIR-HALFBAND-003, scope=line)
 // Expect: a recursive cascade is by 2, 4, 8 or 16
 
 #include "catenae/iir_halfband.h"

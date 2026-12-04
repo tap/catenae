@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A junction whose capacity is 12 frames.
-// @relation(CAT-JUNCTION-004, scope=file)
+// @relation(CAT-JUNCTION-004, scope=line)
 // Expect: catenae: a junction's capacity_frames is a power of two
 
 #ifndef CATENAE_CF_CONTROL

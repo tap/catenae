@@ -2,7 +2,7 @@
 //
 // A constant FFT FIR design from a spectrum whose DC bin is not real, as no real filter's is:
 // from_table's check fails while the constant is evaluated, and check_failed is not constexpr.
-// @relation(CAT-FFT-FIR-DESIGN-002, scope=file)
+// @relation(CAT-FFT-FIR-DESIGN-002, scope=line)
 // Expect: check_failed
 
 #include <array>

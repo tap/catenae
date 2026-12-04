@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // Two channels written into a stage that reads one.
-// @relation(CAT-CHAIN-001, CAT-PORT-003, scope=file)
+// @relation(CAT-CHAIN-001, CAT-PORT-003, scope=line)
 // Expect: catenae: one stage's output and the next stage's input have different channel counts
 
 #include "cf_ports.h"

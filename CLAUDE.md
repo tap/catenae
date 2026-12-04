@@ -236,7 +236,7 @@ header's requirements are a StrictDoc document, `requirements/<stem>.sdoc`, and 
 page's `requirements/<page>.sdoc` (grammar `catenae.sgra`, configuration `strictdoc_config.py`,
 StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and a THEN with its reason
 in words, and each limit on a card a requirement of kind Limit that a test pins; the tests cite
-them with `// @relation(CAT-..., scope=function)` above the test, `scope=file` in a
+them with `// @relation(CAT-..., scope=function)` above the test, `scope=line` in a
 compile-fail case's or a link probe's opening comment; and a header opens with a paragraph of
 words, the card's table without `Method` or `Rationale`, one row to a line, and a line of
 `@reqref{...}` links. No header names a decision, a section of the plan or an assumption by

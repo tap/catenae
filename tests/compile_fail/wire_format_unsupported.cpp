@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A wire format of 16 bits in a 32-bit word: not one of the formats unpack and pack move.
-// @relation(CAT-WIRE-005, scope=file)
+// @relation(CAT-WIRE-005, scope=line)
 // Expect: catenae: a wire format is 16-bit, 24-bit packed, 24 bits in 32, or 32-bit
 
 #include "catenae/wire.h"

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // bridge at something that is not one of the four profiles: there is no custom design.
-// @relation(CAT-BRIDGE-004, scope=file)
+// @relation(CAT-BRIDGE-004, scope=line)
 // Expect: a profile is super_economy, economy, balanced or transparent
 
 #include "catenae/bridge.h"

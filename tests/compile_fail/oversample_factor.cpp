@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An oversampler by 3: oversample is by 2 or by 4.
-// @relation(CAT-OVERSAMPLE-003, scope=file)
+// @relation(CAT-OVERSAMPLE-003, scope=line)
 // Expect: oversample is by 2 or by 4
 
 #include "catenae/gain.h"

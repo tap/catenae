@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // unpack given a sample format where a wire format belongs.
-// @relation(CAT-WIRE-005, scope=file)
+// @relation(CAT-WIRE-005, scope=line)
 // Expect: catenae: unpack reads a wire format
 
 #include "catenae/unpack.h"

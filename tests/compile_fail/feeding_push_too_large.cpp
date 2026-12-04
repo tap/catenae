@@ -3,7 +3,7 @@
 // A chain whose block is 64 frames feeding a handoff whose largest push is 32: a host's block of
 // 64 would be pushed whole, and the junction refuses a push above its largest. A largest push of
 // 64 compiles.
-// @relation(CAT-FEEDING-002, scope=file)
+// @relation(CAT-FEEDING-002, scope=line)
 // Expect: catenae: one block of the chain writes more frames than the junction's largest push
 
 #include <cstddef>

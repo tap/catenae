@@ -2,7 +2,7 @@
 //
 // A pull side for requests of up to 256 frames behind a handoff fed 64 at a time whose target is
 // 128: it needs 256 + 64 - 1 (PLAN.md 9.6), so the pull side does not compile; 320 does.
-// @relation(CAT-FED-BY-003, scope=file)
+// @relation(CAT-FED-BY-003, scope=line)
 // Expect: catenae: the junction does not serve this pull side
 
 #include <cstddef>

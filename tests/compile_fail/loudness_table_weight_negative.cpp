@@ -2,7 +2,7 @@
 //
 // A constant loudness meter from BS.1770-4's 48 kHz table with a negative weight: from_table's
 // check fails while the constant is evaluated, and check_failed is not constexpr.
-// @relation(CAT-LOUDNESS-004, scope=file)
+// @relation(CAT-LOUDNESS-004, scope=line)
 // Expect: check_failed
 
 #include "catenae/biquad_design.h"

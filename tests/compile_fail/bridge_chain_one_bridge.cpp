@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A chain through bridge with no bridge in it: that is rational's chain, by another name.
-// @relation(CAT-BRIDGE-CHAIN-001, scope=file)
+// @relation(CAT-BRIDGE-CHAIN-001, scope=line)
 // Expect: a chain through bridge has exactly one bridge stage
 
 #include "catenae/bridge_chain.h"

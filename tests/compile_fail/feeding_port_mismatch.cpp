@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stereo chain feeding a mono junction: the chain's output port is not the sink port.
-// @relation(CAT-FEEDING-001, scope=file)
+// @relation(CAT-FEEDING-001, scope=line)
 // Expect: catenae: one stage's output and the next stage's input have different channel counts
 
 #include <cstddef>

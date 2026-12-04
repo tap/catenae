@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage asked for by a type the chain has none of.
-// @relation(CAT-CHAIN-016, scope=file)
+// @relation(CAT-CHAIN-016, scope=line)
 // Expect: catenae: stage<T>\(\): this chain has no stage of type T
 
 #include "catenae/delay.h"

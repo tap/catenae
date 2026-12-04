@@ -2,7 +2,7 @@
 //
 // A stage that declares rests_at_zero = false: the member says the state rests at zero, and is
 // declared only to say so (D49).
-// @relation(CAT-STAGE-003, scope=file)
+// @relation(CAT-STAGE-003, scope=line)
 // Expect: or declares rests_at_zero = true: exactly one
 
 #ifndef CATENAE_CF_CONTROL

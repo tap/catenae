@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An arm at 2:1 beside one at 1:1.
-// @relation(CAT-PARALLEL-001, scope=file)
+// @relation(CAT-PARALLEL-001, scope=line)
 // Expect: catenae: parallel<>'s arms run at one ratio
 
 #include "catenae/gain.h"

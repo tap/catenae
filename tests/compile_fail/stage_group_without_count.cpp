@@ -2,7 +2,7 @@
 //
 // A stage with an input group of 2 that does not say what it writes from rest: its arrival
 // numbers bound the count, and fed_by needs it exactly.
-// @relation(CAT-STAGE-013, scope=file)
+// @relation(CAT-STAGE-013, scope=line)
 // Expect: catenae: a stage whose input_group is above 1 declares static constexpr std::size_t outputs_from_rest
 
 #define CF_OMIT_INPUT_GROUP

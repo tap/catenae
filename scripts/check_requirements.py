@@ -11,7 +11,8 @@ A requirement is a `[REQUIREMENT]` of a StrictDoc document (requirements/*.sdoc)
 directly above it, `// @relation(CAT-GAIN-001, scope=function)`, which StrictDoc reads. A test
 is any GoogleTest TEST, TEST_F, TEST_P, TYPED_TEST or TYPED_TEST_P under tests/, and each source
 of the compile-fail battery and the link tests (tests/compile_fail/*.cpp, tests/link/*.cpp),
-whose marker, of `scope=file`, stands in its opening comment.
+whose marker, of `scope=line`, stands in its opening comment: StrictDoc reads a `scope=file`
+marker only from a file's first comment line, which is the banner's.
 
 Failures: a requirement declared twice; one without a WHEN or a THEN; one no test cites; a test
 that cites none; a requirement named in a test's comment but not by its marker; a marker, or an
@@ -195,7 +196,7 @@ def main() -> int:
     failures += [f"{where}: an @relation marker that stands above no test" for where in stray]
     for test in found:
         where, name = test.where, test.label
-        scope = "file" if test.macro == "FILE" else "function"
+        scope = "line" if test.macro == "FILE" else "function"
         if not test.prose and not test.markers:
             failures.append(f"{where}: {name} cites no requirement (put its marker above it: "
                             f"// @relation(CAT-..., scope={scope}))")

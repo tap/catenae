@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An emit of two channels over a tone of one: an emit's channel count is its generator's port's.
-// @relation(CAT-EMIT-002, scope=file)
+// @relation(CAT-EMIT-002, scope=line)
 // Expect: catenae: an emit's channel count is its generator's port's
 
 #include "catenae/emit.h"

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // sanitize over q31, where every value is a valid sample.
-// @relation(CAT-SANITIZE-002, scope=file)
+// @relation(CAT-SANITIZE-002, scope=line)
 // Expect: catenae: sanitize is for float and double: a fixed-point value is always valid
 
 #include "catenae/sanitize.h"

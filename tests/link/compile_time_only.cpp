@@ -4,7 +4,7 @@
 // Copyright 2026 Timothy Place
 //
 // Nothing in it differs by level, so it links anywhere.
-// @relation(CAT-ABI-001, scope=file)
+// @relation(CAT-ABI-001, scope=line)
 
 #include "catenae/ratio.h"
 #include "catenae/span.h"

@@ -3,7 +3,7 @@
 // A constant float plan of 131072 on vDSP, against one of 65536: vDSP's range here ends where its
 // setup, made at load, ends (PLAN.md 7.2).
 // Requires: CATENAE_FFT_F32=vdsp
-// @relation(CAT-FFT-004, scope=file)
+// @relation(CAT-FFT-004, scope=line)
 // Expect: catenae: vDSP's FFT takes a power of two from 4 to 65536 here
 
 #include <cstddef>

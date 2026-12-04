@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A resample by 3 given a half-band: its design is the third-band filter of its ratio.
-// @relation(CAT-RESAMPLE-004, scope=file)
+// @relation(CAT-RESAMPLE-004, scope=line)
 // Expect: design is the max\(L, M\)-th-band filter
 
 #include "catenae/resample.h"

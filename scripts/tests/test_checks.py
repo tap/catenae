@@ -201,10 +201,10 @@ class Requirements(Tree):
                           "tests/t.cpp": "// Two lines of prose, which name CAT-DOC-001.\n"
                                          "// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
                                          "TYPED_TEST(r, Both) {}\n",
-                          "tests/compile_fail/two.cpp": "// A case.\n// @relation(CAT-DOC-002, scope=file)\n"
+                          "tests/compile_fail/two.cpp": "// A case.\n// @relation(CAT-DOC-002, scope=line)\n"
                                                         "// Expect: no\n#include \"x.h\"\n",
                           "tests/compile_fail/cf.h": "// A template, not a case.\n",
-                          "tests/link/probe.cpp": "// A probe.\n// @relation(CAT-DOC-002, scope=file)\nint main() {}\n"})
+                          "tests/link/probe.cpp": "// A probe.\n// @relation(CAT-DOC-002, scope=line)\nint main() {}\n"})
         self.assertPasses(run("check_requirements.py", "--root", str(self.root)))
         proc = run("check_requirements.py", "--root", str(self.root), "--gtest-filter")
         self.assertPasses(proc)
@@ -217,19 +217,21 @@ class Requirements(Tree):
                           "include/catenae/r.h": "/// @reqref{CAT-DOC-009}\n///\n/// @req{CAT-AREA-001} one.\nint f();\n",
                           "docs/contracts/area.md": "# Area\n\n@req{CAT-AREA-002} two.\n",
                           "tests/t.cpp": "// Verifies CAT-DOC-001.\nTEST(r, Prose) {}\n"
-                                         "// @relation(CAT-DOC-007, scope=file)\nTEST(r, Unknown) {}\n"
+                                         "// @relation(CAT-DOC-007, scope=line)\nTEST(r, Unknown) {}\n"
                                          "TEST(r, None) {}\n"
                                          "// Verifies CAT-AREA-009.\nTYPED_TEST(r, Dangling) {}\n"
                                          "void g() {\n    // @relation(CAT-DOC-001, scope=function)\n    h();\n}\n",
-                          "tests/link/probe.cpp": "// A probe.\nint main() {}\n// @relation(CAT-DOC-001, scope=file)\n"})
+                          "tests/link/probe.cpp": "// A probe.\nint main() {}\n// @relation(CAT-DOC-001, scope=line)\n",
+                          "tests/compile_fail/old.cpp": "// A case.\n// @relation(CAT-DOC-001, scope=file)\n"})
         self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
                            "CAT-DOC-002 has no THEN", "CAT-DOC-001 is declared again",
                            "r.Prose names CAT-DOC-001 in its comment but not by a marker",
-                           "r.Unknown has a marker of scope 'file', where its scope is 'function'",
+                           "r.Unknown has a marker of scope 'line', where its scope is 'function'",
                            "r.Unknown has a marker for CAT-DOC-007, which no requirements/*.sdoc declares",
                            "r.None cites no requirement",
                            "r.Dangling names CAT-AREA-009, which no requirements/*.sdoc declares",
                            "link.probe cites no requirement",
+                           "compile_fail.old has a marker of scope 'file', where its scope is 'line'",
                            "tests/t.cpp:9: an @relation marker that stands above no test",
                            "tests/link/probe.cpp:3: an @relation marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",

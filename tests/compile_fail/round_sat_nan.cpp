@@ -3,7 +3,7 @@
 // round_sat of a NaN, evaluated while a constant is: its conversion to an integer type is not
 // defined, and GCC and Clang refuse it as a constant (MSVC's evaluation of it is not pinned).
 // Compilers: GNU Clang AppleClang
-// @relation(CAT-NARROW-002, scope=file)
+// @relation(CAT-NARROW-002, scope=line)
 // Expect: overflow in constant expression|produces a NaN|outside the range of representable values
 
 #include <cstdint>

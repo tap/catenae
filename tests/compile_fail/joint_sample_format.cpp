@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // float written into a stage that reads double.
-// @relation(CAT-CHAIN-001, CAT-PORT-003, scope=file)
+// @relation(CAT-CHAIN-001, CAT-PORT-003, scope=line)
 // Expect: catenae: one stage's output and the next stage's input carry different sample formats
 
 #include "cf_ports.h"

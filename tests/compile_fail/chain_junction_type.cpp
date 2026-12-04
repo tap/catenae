@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A junction written into a chain's type.
-// @relation(CAT-CHAIN-001, scope=file)
+// @relation(CAT-CHAIN-001, scope=line)
 // Expect: catenae: a junction is never inside a chain
 
 #define CF_OPT_IN

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A q15 inverse given its scratch, against a q31 one: a Q15 spectrum is for analysis only (D38).
-// @relation(CAT-FFT-010, scope=file)
+// @relation(CAT-FFT-010, scope=line)
 // Expect: catenae: a q15 spectrum is for analysis only: it has no inverse \(D38\)
 
 #include <array>

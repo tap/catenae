@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A delay of no frames: a delay is from 1 to 2^32 - 1 frames, so 1 compiles and 0 does not.
-// @relation(CAT-DELAY-003, scope=file)
+// @relation(CAT-DELAY-003, scope=line)
 // Expect: catenae: a delay is from 1 to 2\^32 - 1 frames
 
 #include <cstddef>

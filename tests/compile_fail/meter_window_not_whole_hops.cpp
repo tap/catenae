@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An RMS meter whose window of 100 frames is not a whole number of its 64-frame hops.
-// @relation(CAT-RMS-METER-004, CAT-PEAK-METER-004, CAT-AUTOCORRELATION-003, scope=file)
+// @relation(CAT-RMS-METER-004, CAT-PEAK-METER-004, CAT-AUTOCORRELATION-003, scope=line)
 // Expect: catenae: a meter's window is a whole number of its hops
 
 #include "catenae/rms_meter.h"

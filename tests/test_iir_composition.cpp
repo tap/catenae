@@ -172,11 +172,13 @@ namespace {
             const double   gradual = 1024.0 * static_cast<double>(std::numeric_limits<v>::denorm_min());
             bound                  = states_a_residue<Chain>::value ? cycles : 0.0;
             // The chain's own answer agrees in float and in double (CAT-CHAIN-018), read by its
-            // bits: in double it is a subnormal, zero to a comparison where the thread flushes.
+            // bits: in double it is a subnormal, zero to a comparison where the thread flushes,
+            // and through a volatile, so that the compiler does not compare the float instead.
             const float   stated = c.chain().flush_residue();
             std::uint32_t bits   = 0;
             std::memcpy(&bits, &stated, sizeof bits);
-            ASSERT_EQ(bits != 0, states_a_residue<Chain>::value);
+            volatile std::uint32_t held = bits;
+            ASSERT_EQ(held != 0, states_a_residue<Chain>::value);
             bound = flushed ? bound : std::max(bound, gradual);
         }
         static_cast<void>(c.run(m::noise<v>(fed / k_shorter * ch, 0x6161u)));

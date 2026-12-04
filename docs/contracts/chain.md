@@ -102,6 +102,7 @@ or a `steady` written with a const stage's type does not compile, with one messa
 @req{CAT-CHAIN-018} `flush_residue()` is the largest of the stages' own whatever the thread's
 flush-to-zero bits, under which the floating-point unit reads a subnormal residue (a double
 stage's, stated as float's smallest positive value) as zero. A residue that is its stage's type's
-(a static `constexpr` member) is compared in a constant expression and any other by its bits;
-`parallel` compares its arms' the same way.
+(a static `constexpr` member) is compared in a constant expression and any other by its bits,
+read back through a volatile so that the compiler compares integers; `parallel` compares its
+arms' the same way.
 

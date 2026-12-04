@@ -263,7 +263,7 @@ class parallel {
 
     /// The larger of the arms' residues, by their bits (CAT-CHAIN-018).
     float flush_residue() const noexcept {
-        return detail::larger_residue(m_a.flush_residue(), m_b.flush_residue());
+        return detail::larger_residue(detail::residue_of(m_a), detail::residue_of(m_b));
     }
 
   private:

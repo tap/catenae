@@ -15,6 +15,11 @@
 //    compared in a constant expression, which is IEEE's whatever the thread's bits;
 //  - any other (a biquad's is its design's, a wrapper's its stage's) is compared by its bits,
 //    which order as residues do, none being negative.
+//
+// The bits are read back through a volatile. A compiler that knows an integer is a float's bits
+// may compare the floats in its place, which is right by IEEE and wrong on such a thread: Clang
+// 19 compiles `(bits & 0x7fffffff) == 0` to a floating-point compare with zero. What it cannot
+// see through, it compares as integers.
 
 #ifndef CATENAE_DETAIL_RESIDUE_H
 #define CATENAE_DETAIL_RESIDUE_H
@@ -63,11 +68,30 @@ namespace detail {
         return largest;
     }
 
-    /// A residue's bits without its sign (a memcpy bit cast, DEV-006): they order as residues do.
+    /// T's residue where it is its type's, read once in a constant expression: no call
+    /// computes it on the thread, where a subnormal product would be flushed.
+    template <typename T>
+    inline constexpr float k_typed_residue = typed_residue<T>();
+
+    /// A stage's residue: its type's as that constant, any other from the object.
+    template <typename T>
+    float residue_of(const T& stage) noexcept {
+        if constexpr (residue_is_typed<T>::value) {
+            static_cast<void>(stage);
+            return k_typed_residue<T>;
+        }
+        else {
+            return stage.flush_residue();
+        }
+    }
+
+    /// A residue's bits without its sign (a memcpy bit cast, DEV-006), which order as residues
+    /// do, read back through a volatile so that what compares them compares integers.
     inline std::uint32_t residue_bits(float residue) noexcept {
         std::uint32_t bits = 0;
         std::memcpy(&bits, &residue, sizeof bits);
-        return bits & 0x7fffffffu;
+        volatile std::uint32_t held = bits & 0x7fffffffu;
+        return held;
     }
 
     /// The larger of two residues by their bits, whatever the thread's flush-to-zero bits.

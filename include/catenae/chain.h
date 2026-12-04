@@ -545,7 +545,7 @@ class chain_body {
     /// stages' types' are compared in a constant expression and the rest by their bits, so the
     /// answer is the same whatever the thread's flush-to-zero bits (CAT-CHAIN-018).
     float flush_residue() const noexcept {
-        return residue_from<0>(k_typed_residue);
+        return residue_from<0>(k_largest_typed_residue);
     }
 
     /// The trusted form: the work a block at a time, no check. What an enclosing chain calls.
@@ -840,7 +840,7 @@ class chain_body {
     }
 
     /// The largest residue among the stages whose residue is their type's, 0 where none is.
-    static constexpr float k_typed_residue = detail::largest_typed_residue<Stages...>();
+    static constexpr float k_largest_typed_residue = detail::largest_typed_residue<Stages...>();
 
     /// The largest so far and the residues of stage I and after that are their objects'.
     template <std::size_t I>

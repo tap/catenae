@@ -225,8 +225,11 @@ And one from the review of the converters' proof, the maintainer's choice of 202
 holds stages (a chain, `parallel`) never compares their residues with the floating-point unit, to
 which a subnormal one (a double stage's, stated as float's smallest positive value) is zero on a
 thread that flushes to zero: a residue that is its stage's type's is compared in a constant
-expression, any other by its bits (`catenae/detail/residue.h`, CAT-CHAIN-018). A test that asks
-whether a residue is stated reads its bits, or the stage's type in a constant expression.
+expression, any other by its bits (`catenae/detail/residue.h`, CAT-CHAIN-018). The bits are read
+back through a volatile: Clang 19 compiles a test of a float's bits against zero to a
+floating-point compare, which such a thread answers wrongly. A test that asks whether a residue
+is stated reads its bits the same way, or the stage's type in a constant expression, and makes
+no subnormal by arithmetic on the thread.
 
 ## How to work here
 

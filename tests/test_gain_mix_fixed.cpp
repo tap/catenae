@@ -67,7 +67,7 @@ namespace {
 
     // ---- gain ----
 
-    // Verifies CAT-GAIN-005.
+    // @relation(CAT-GAIN-005, scope=function)
     TYPED_TEST(gain_mix_formats, AGainAtUnityIsItsInputBitForBit) {
         using raw    = catenae::storage_t<TypeParam>;
         using gain_t = catenae::gain<TypeParam, 2>;
@@ -80,7 +80,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(run(g, st, in, 2, 2), in));
     }
 
-    // Verifies CAT-GAIN-005, CAT-GAIN-001.
+    // @relation(CAT-GAIN-005, CAT-GAIN-001, scope=function)
     TYPED_TEST(gain_mix_formats, EveryGainSampleIsOneRoundingOfItsProduct) {
         using raw           = catenae::storage_t<TypeParam>;
         using gain_t        = catenae::gain<TypeParam, 2>;
@@ -109,7 +109,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GAIN-005, CAT-GAIN-002.
+    // @relation(CAT-GAIN-005, CAT-GAIN-002, scope=function)
     TYPED_TEST(gain_mix_formats, AGainRampIsTheFormulaInIntegersAndEndsOnItsGoal) {
         using raw                 = catenae::storage_t<TypeParam>;
         using gain_t              = catenae::gain<TypeParam, 1>;
@@ -136,7 +136,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GAIN-003.
+    // @relation(CAT-GAIN-003, scope=function)
     TYPED_TEST(gain_mix_formats, AGainRampIsTheSameInAnyChunking) {
         using raw    = catenae::storage_t<TypeParam>;
         using gain_t = catenae::gain<TypeParam, 2>;
@@ -164,7 +164,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GAIN-003.
+    // @relation(CAT-GAIN-003, scope=function)
     TYPED_TEST(gain_mix_formats, AGainPassesTheGenericHarness) {
         const catenae::gain<TypeParam, 2> g{q4_27(0.6), 40};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(g));

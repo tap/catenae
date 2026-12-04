@@ -67,7 +67,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D10 | Capabilities are published constants read through `stage_traits<T>`, and nothing is inferred from a member that is missing: a stage that rests at zero says so (D49). A type opts in as a stage by specialising `is_stage<T>`. |
 | D27 | **Checks.** Joints inside a chain are proven at compile time and cost nothing at run time. A run-time *boundary* check exists only where the caller's buffers enter (`process`, `flush`, `push`, `pull`, `feeding`, `fed_by`), is written once from the traits, and is on in every build; with fixed-size blocks it is compile-time too. An *audit* check, on the library's own promises, is an explicit build option. The level is part of an inline namespace that the handler's name carries too, so a file with a run-time check or a call into the compiled core does not link against another level. |
 | D19 | A *junction* is a first-class concept with its own contract, for the place where two threads or two clocks meet. Like a stage it is a configuration and a state, and its state is plain storage: the words its two sides share are plain 32-bit words read and written through atomic operations, not `std::atomic` members, so a static one has no start-up code at any standard. The asynchronous converter is one. A chain never contains one. |
-| D51 | `handoff` has a fill policy stated as numbers: a target fill; silence until the ring holds it; on the pull that starts paying out, the oldest frames above the target discarded; filling again after an underrun; the newest frames dropped on an overrun. So a pull that starts, or starts again, sees exactly the target whichever side began first and however early, and the target is the nominal latency. The target is at least the largest pull plus the largest push, less a number that divides every push and every pull (1 when their sizes vary); the library asserts it wherever it makes the pull itself. Every junction has a consumer-side `restart` beside the at-rest `reset`. |
+| D51 | `handoff` has a fill policy stated as numbers: a target fill; silence until the ring holds it; on the pull that starts paying out, the oldest frames above the target discarded; filling again after an underrun; the newest frames dropped on an overrun. So a pull that starts, or starts again, sees exactly the target whichever side began first and however early, and the target is the nominal latency. The target is at least the largest pull plus the largest push, less a number that divides every push and every pull (1 when their sizes vary); the library asserts it wherever it makes the pull itself. Every junction has a consumer-side `restart` beside the at-rest `reset`. Its requirements are CAT-HANDOFF-001 to CAT-HANDOFF-016 (`requirements/handoff.sdoc`). |
 | D52 | The exact pull makes at most one pull on its junction per request, and none when its holdover covers the request, because a junction may clock a servo or a fill policy from its pulls. The largest request is a template argument that sizes the staging and fixes the largest pull, which is published. A two-step pull (declare the request, then take it in pieces) would need no staging and is deferred. |
 | D44 | A *mailbox* carries one value between two threads: one poster, one taker, the newest wins, nobody waits. A new configuration reaches the audio thread this way and a reading leaves it. A posted value owns everything it refers to. A change takes effect at the next call after it is collected; whether it is smoothed is the stage's matter. |
 | D11 | Read-only analysis is a sibling `analyzer` concept; `tap<Ch, Analyzer>` puts one in a chain and passes the audio through. |
@@ -99,9 +99,9 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 
 | # | Decision |
 |---|---|
-| D32 | Four kinds of document with one job each (README, guide, reference, record), executed notebooks and generated tables, under rules that keep them short (section 11). |
+| D32 | Four kinds of document with one job each (README, guide, reference, record), executed notebooks and generated tables, under rules that keep them short (section 11). The requirements are documents of their own: one StrictDoc document per stage in `requirements/`, each requirement a WHEN and a THEN with its reason in words, cited by the tests that pin it and linked from the stage's header (section 11.2, rules 2 and 3; the maintainer's choice of 2026-12-04, piloted on `handoff` and `gain` before the other headers move). |
 | D41 | The guide is a tutorial for one reader: an experienced software engineer who has not worked on embedded hardware. |
-| D46 | mdBook for the guide, Doxygen for the reference, one site. No print edition. Notebooks arrive with the C ABI. |
+| D46 | mdBook for the guide, Doxygen for the reference, StrictDoc for the requirements (D32), one site. No print edition. Notebooks arrive with the C ABI. |
 | D53 | The guide's chapters are written by a spawned Fable-model agent, whatever model is doing the implementation work. The reference comments and the cards stay with the code's author. |
 
 ## 2. Charter
@@ -990,6 +990,9 @@ class gain {
 };
 ```
 
+`gain`'s requirements, the ramp's formula, its chunking and its fixed point among them, are
+CAT-GAIN-001 to CAT-GAIN-008 (`requirements/gain.sdoc`).
+
 This listing and the next are excerpts. A whole stage also declares `is_in_place`,
 `has_exact_latency` with `exact_latency`, `latency()` and its tails (section 3.2), which the
 sketch does not have; `stage_traits` reports each one that is missing.
@@ -1372,34 +1375,62 @@ are in `assets/icon/`.
 
 1. **One home for each fact.** A number lives in one place that a machine checks: a test's
    pin or a generated table. Everywhere else links to it.
-2. **A contract is a card, not an essay.** Every stage's header carries the same fixed
-   fields as a table, then its requirements. The contract's own members are documented once,
-   on the stage contract's page, and excluded by name from the undocumented-member check.
+2. **A contract is a card, not an essay.** Every stage's header opens with what it does in a
+   paragraph of words, its method cited there and what it assumes of its caller said there,
+   then the same fixed fields as a table, then where its requirements are. The contract's own
+   members are documented once, on the stage contract's page, and excluded by name from the
+   undocumented-member check. `include/catenae/gain.h` and `requirements/gain.sdoc` are the
+   pattern:
 
    ```cpp
-   /// @brief Butterworth low-pass, even order, as a 1:1 stage.
+   /// @file gain.h
+   /// @brief `gain`: a level that ramps when it changes, so a change does not click.
    ///
-   /// | Contract   |                                                                       |
-   /// |------------|-----------------------------------------------------------------------|
-   /// | Ports      | `port<S, Ch>` in and out                                              |
-   /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)   |
-   /// | Configured | by a `butterworth_design<S, Order>`; `set_design()` between calls     |
-   /// | State      | two words per section and channel; at rest all zero (`rests_at_zero`) |
-   /// | Workspace  | none                                                                  |
-   /// | Latency    | nominal: group delay at DC; deviation: its excess up to the cutoff    |
-   /// | Tail       | `tail_frames()`; residue <= 256 x min normal, orders 2-8, fc >= 0.002 |
-   /// | Formats    | `float`, `double`                                                     |
-   /// | Limits     | a non-finite input poisons the state until it is reset               |
-   /// | Method     | bilinear transform, pre-warped (Oppenheim and Schafer, sec. 7.2)      |
-   /// | Rationale  | D9, D34, D37, D49                                                     |
+   /// A `gain_design<S>` holds a level and a ramp of R frames. A design set between calls starts a
+   /// linear ramp from the level applied now to the new one, each frame's level computed from the
+   /// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps.
+   /// ...
    ///
-   /// @req{CAT-BUTTERWORTH-001} |H| is -3.0103 dB at the cutoff, within 1e-4 dB.
+   /// | Contract    |                                                                                                    |
+   /// |-------------|----------------------------------------------------------------------------------------------------|
+   /// | Ports       | `port<S, Ch>` in and out                                                                           |
+   /// | ...         |                                                                                                    |
+   /// | Limits      | a level that is not finite                                                                         |
+   ///
+   /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
+   /// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.
    ```
 
-   Each `@req` is one requirement with its identifier. Doxygen collects them into a page,
-   and a script checks that every identifier is cited by a test and every test cites one.
-3. **A header describes the present.** What the code used to do is the changelog's; why is
-   the plan's, by decision number; how a number was measured is the generated table's.
+   ```
+   [REQUIREMENT]
+   UID: CAT-GAIN-002
+   TITLE: A new level
+   KIND: Promise
+   WHEN: A level is set between calls (``set_design()``) with a ramp of R frames.
+   THEN: >>>
+   The k-th frame of the ramp (k from 1) applies goal - step x (R - k), with step = (goal - start) /
+   R, so the R-th applies the goal exactly and the levels move monotonically; R = 0 jumps to the
+   goal.
+   <<<
+   RATIONALE: >>>
+   A level that jumps puts a step into the signal, which is heard as a click; ...
+   <<<
+   ```
+
+   A requirement is one promise, or one limit (a known failure mode), with its identifier, a
+   title, a WHEN and a THEN, and a RATIONALE where the reason is not plain. A test cites the
+   requirements it pins with a marker StrictDoc reads, `// @relation(CAT-GAIN-002,
+   scope=function)`; StrictDoc lists each requirement with those tests and, on the site, their
+   results, and a script checks that every identifier is cited by a test and every test cites
+   one. A stage not yet moved keeps its requirements in the header as `@req{CAT-<AREA>-<nnn>}`,
+   which Doxygen collects into a page, its card with its `Method` and `Rationale` rows, and its
+   tests name the identifier in the comment above them, until it moves.
+3. **A header describes the present, in words.** What the code used to do is the changelog's;
+   why is the requirement's RATIONALE, and a decision of section 1 names the requirements it
+   led to, not the other way round, so a header names no decision, section of this plan or
+   assumption by number. A deviation's number (`DEV-<nnn>`) stays beside the construct it
+   excuses, where the suppression check counts it. How a number was measured is the generated
+   table's.
 4. **Budgets, enforced like the size ceilings.** A header comment, the README and a guide
    page each have a length ceiling checked in CI.
 5. **A guide page answers one question**, starts with the answer, and every listing is

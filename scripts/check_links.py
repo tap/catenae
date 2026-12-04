@@ -6,21 +6,28 @@
 
 Reads every HTML page of the composed site (the guide at the root, the reference under api/)
 and checks each relative href and src: the file it names exists, a directory has an
-index.html, and an #anchor into another page of the site is an id or a name there. A
+index.html, and an #anchor into another page of the site is an id or a name there. StrictDoc's
+pages (requirements/) point into a test's source as #reqid#first#last, lines its own script
+finds by a `data-reqid` attribute and highlights: such an anchor's reqid is one there, or empty
+for lines of the file alone. A
 site-absolute link is read against --base, the path the site is served from (mdBook's 404 page
 links that way). Links to other sites (http, https, mailto) are not fetched.
 """
 import argparse
 import html.parser
 import pathlib
+import re
 import sys
 import urllib.parse
+
+# StrictDoc's lines of a source: #reqid#first#last.
+LINE_RANGE = re.compile(r"^(.*)#\d+#\d+$")
 
 
 class Links(html.parser.HTMLParser):
     def __init__(self):
         super().__init__()
-        self.links, self.anchors = [], set()
+        self.links, self.anchors, self.reqids = [], set(), set()
 
     def handle_starttag(self, tag, attrs):
         for name, value in attrs:
@@ -30,6 +37,8 @@ class Links(html.parser.HTMLParser):
                 self.links.append(value)
             if name in ("id", "name"):
                 self.anchors.add(value)
+            if name == "data-reqid":
+                self.reqids.add(value)
 
 
 def parse(page: pathlib.Path) -> Links:
@@ -69,8 +78,13 @@ def main() -> int:
                 broken.append(f"{page.relative_to(site)}: {link} (no such file in the site)")
                 continue
             if url.fragment and target.suffix == ".html":
-                anchors = parsed[target].anchors if target in parsed else parse(target).anchors
-                if url.fragment not in anchors:
+                there = parsed[target] if target in parsed else parse(target)
+                lines = LINE_RANGE.match(url.fragment)
+                if lines:
+                    found = lines.group(1) in there.reqids or not lines.group(1)
+                else:
+                    found = url.fragment in there.anchors
+                if not found:
                     broken.append(f"{page.relative_to(site)}: {link} (no anchor #{url.fragment})")
     for b in broken:
         print(b)

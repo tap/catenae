@@ -1,0 +1,211 @@
+[DOCUMENT]
+TITLE: handoff
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``handoff`` (``include/catenae/handoff.h``) promises: a ring of frames between a producer
+thread and a consumer thread of one clock, which pays out from a fill of ``Target`` frames.
+``Push`` is the producer's largest push, and the high water is ``Target`` + 2 ``Push``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-001
+TITLE: The start
+KIND: Promise
+WHEN: >>>
+A pull finds ``Target`` frames after silence (the first pull, or one after an underrun or a
+``restart``), with the producer 0, 2 or 100 periods ahead, or with the consumer ahead.
+<<<
+THEN: >>>
+It discards the oldest frames above ``Target`` and pays out from exactly ``Target``; every pull
+before it delivers silence.
+<<<
+RATIONALE: >>>
+Without the discard, a producer that started early would leave the latency above the target for
+good, with no underrun to show it. With it, the target is the latency whichever side began first
+and however early.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-011
+TITLE: The steady fill
+KIND: Promise
+WHEN: >>>
+Both sides keep time from a start or a trim made on time, with pushes of one size and pulls of
+one size, the same or not.
+<<<
+THEN: The fill each pull sees is within ``Push`` of ``Target``.
+RATIONALE: >>>
+Pushes and pulls of different sizes move the fill by up to a push less their common divisor,
+either way, so one push is the band a ring on time stays in.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-002
+TITLE: An underrun
+KIND: Promise
+WHEN: A running pull finds fewer frames than it asks for.
+THEN: >>>
+It delivers what there is, pads with silence, counts one underrun and fills to ``Target`` again,
+with the start's discard. So a producer held up that then delivers its backlog at once costs one
+underrun and returns to ``Target``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-016
+TITLE: An overrun
+KIND: Promise
+WHEN: A push brings more frames than the ring has room for.
+THEN: It keeps what fits, drops the newest frames and counts one overrun.
+RATIONALE: >>>
+Each index has one writer, and the oldest frames are the consumer's to discard, so the producer
+drops its own newest.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-003
+TITLE: What a ring serves
+KIND: Promise
+WHEN: ``serves(largest_pull, quantum)`` is asked.
+THEN: >>>
+It is true exactly when ``quantum`` divides ``Push`` and ``Target + quantum >= largest_pull +
+Push``: 64-frame pushes and pulls need a target of 64; 480-frame pushes beside 64-frame pulls
+need 512, and at 480 the ring underruns.
+<<<
+RATIONALE: >>>
+For the fill never to run out, the target covers the largest pull and a push, less a number that
+divides every push and every pull (1 when their sizes vary). A caller that pulls by hand in one
+fixed block can assert it at compile time.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-004
+TITLE: A restart or a reset
+KIND: Promise
+WHEN: >>>
+``restart`` is called on the consumer's thread while the producer runs, or ``reset`` while
+neither side runs.
+<<<
+THEN: >>>
+``restart`` discards what is buffered and the ring fills to ``Target`` again. ``reset`` returns
+it to rest: empty, filling, and every count zero.
+<<<
+RATIONALE: >>>
+The consumer can start again without stopping the producer, since the frames it discards are its
+own to drop; a reset touches both sides' words, so it waits for both to stop.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-012
+TITLE: A report
+KIND: Promise
+WHEN: ``report`` is read while both sides run.
+THEN: >>>
+It reads the consumer's index before the producer's, so its fill can only over-estimate, and
+clamps the fill to the capacity.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-013
+TITLE: The boundary
+KIND: Promise
+WHEN: >>>
+A ``push`` is above ``Push`` frames or is not whole frames, or a ``pull`` is above ``Target``
+frames.
+<<<
+THEN: The call is a boundary failure.
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-005
+TITLE: Two threads
+KIND: Promise
+WHEN: A producer thread pushes and a consumer thread pulls.
+THEN: >>>
+The producer writes the ring, then stores its index with release; the consumer loads it with
+acquire before reading, and stores its own index with release after, which the producer loads
+with acquire before it writes over those frames. A frame is never read while it is written, and
+every frame arrives untorn and in order. Each other word has one writer, with a relaxed load and
+store.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-006
+TITLE: A resync
+KIND: Promise
+WHEN: A running pull finds more than ``Target`` + 2 ``Push`` frames.
+THEN: >>>
+It discards the oldest frames above ``Target``, pays out from there and counts one resync;
+``reset`` zeroes the count.
+<<<
+RATIONALE: >>>
+Without the trim, one stall of the consumer would leave the ring late for good, by up to its
+capacity, while its latency still said the target. The high water is two pushes up, not one:
+where pushes and pulls differ in size, a pull on time already finds up to a push less their
+common divisor above the target, so at one push a pull late by far less than a push was trimmed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-014
+TITLE: A late pull
+KIND: Promise
+WHEN: >>>
+A pull is late by a push or less, after a start or a trim made on time, whatever the two sizes.
+<<<
+THEN: It is no resync.
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-015
+TITLE: After a stall
+KIND: Promise
+WHEN: The consumer stalls for whole periods and the fill passes ``Target`` + 2 ``Push``.
+THEN: The pulls after the trim see within ``Push`` of ``Target`` again, and none underruns.
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-007
+TITLE: A late start
+KIND: Limit
+WHEN: >>>
+A start or a trim is made by a late pull: a late first pull, or a consumer more than a push late
+that then makes up the time.
+<<<
+THEN: >>>
+``Target`` is set at that pull, so the on-time pulls after it are short by what it caught, an
+underrun at worst.
+<<<
+RATIONALE: >>>
+A start or a trim takes the fill at the pull that makes it, and that pull cannot know it is late.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-008
+TITLE: A stall that is not trimmed
+KIND: Limit
+WHEN: A stall leaves no more than ``Target`` + 2 ``Push`` frames.
+THEN: >>>
+It is not trimmed: the fill stays up to two pushes above ``Target``, within the range
+``latency()`` reports, and a pull late by a push or less after it can be a resync.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-009
+TITLE: A small ring
+KIND: Limit
+WHEN: The capacity is no more than ``Target`` + 2 ``Push`` frames.
+THEN: >>>
+No pull can find more than the high water, so a stall overruns the ring and is never trimmed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-HANDOFF-010
+TITLE: After an overrun
+KIND: Limit
+WHEN: A start or a resync follows an overrun.
+THEN: >>>
+The ``Target`` frames it pays out are older than the present by what was dropped, since the ring
+kept its oldest frames.
+<<<

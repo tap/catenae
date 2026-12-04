@@ -20,7 +20,11 @@ MARKDOWN_SUPPORT       = YES
 JAVADOC_AUTOBRIEF      = YES
 # The requirements page (PLAN.md section 11.2): each @req{ID} is an entry of the
 # "Requirements" list, under its identifier. @req is an alias of \xrefitem, not a built-in.
-ALIASES                = "req{1}=\xrefitem req \"Requirement\" \"Requirements\" <b>\1</b>"
+# @reqref{ID} links to a requirement of requirements/*.sdoc on the site's StrictDoc pages, at
+# /requirements/, through the tag file that scripts/build_site.sh makes from StrictDoc's.
+ALIASES                = "req{1}=\xrefitem req \"Requirement\" \"Requirements\" <b>\1</b>" \
+                         "reqref{1}=\ref \1 \"\1\""
+TAGFILES               = build-docs/requirements.tag=../requirements
 EXTRACT_ALL            = NO
 EXTRACT_PRIVATE        = NO
 EXTRACT_STATIC         = NO

@@ -1,57 +1,34 @@
 /// @file gain.h
-/// @brief `gain`: a level that ramps when it changes, so a change does not click (PLAN.md 9.1).
+/// @brief `gain`: a level that ramps when it changes, so a change does not click.
 ///
-/// | Contract   |                                                                           |
-/// |------------|---------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                  |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)       |
-/// | Configured | a `gain_design<S>`: a level and a ramp length in frames; `set_design()`   |
-/// |            | between calls                                                             |
-/// | Level      | in S for a floating format; in fixed point Q4.27 in an int32 (1.0 is 2^27, at |
-/// |            | most just under 16, +24.08 dB), whatever the sample's format              |
-/// | State      | the level applied now, the one it ramps to, the step and the frames left  |
-/// | Rest       | at the configured level with no ramp running (`reset`, not zero)          |
-/// | Workspace  | none                                                                      |
-/// | Latency    | exactly 0                                                                 |
-/// | Tail       | 0 frames                                                                  |
-/// | Formats    | float, double, q15, q31 and Q4.27                                         |
-/// | Limits     | a non-finite level poisons the output until a finite one is set and ramped to |
-/// |            | a steady level runs in runs of 16 that the compiler may vectorise: where its  |
-/// |            | vector unit flushes subnormals and its scalar unit does not (the M55 under    |
-/// |            | QEMU at -O3), subnormal samples and NaN payloads can differ between builds    |
-/// |            | of one source, as they could before; the build's setting is AOU-008's     |
-/// | Buffers    | `in` and `out` are one buffer or do not overlap (AOU-007), which its loops    |
-/// |            | tell the compiler through `CATENAE_RESTRICT` (DEV-003); checked at audit  |
-/// | Method     | a linear ramp, each frame's level computed from the goal, not accumulated; |
-/// |            | in fixed point the step is (goal - start) / R in 64 bits, truncated toward  |
-/// |            | zero, so frame R is still the goal exactly, and each sample is a 64-bit   |
-/// |            | product rounded once, half up, by 27 bits and saturated, unity the input  |
-/// |            | bit for bit                                                               |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, and a fused multiply-add there can move a ramp's levels by an ULP  |
-/// | Rationale  | D24, D34, D47, D49, PLAN.md 9.1                                           |
+/// A `gain_design<S>` holds a level and a ramp of R frames. A design set between calls starts a
+/// linear ramp from the level applied now to the new one, each frame's level computed from the
+/// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps.
+/// In fixed point the level is Q4.27 whatever the sample's format, the ramp's step is truncated
+/// toward zero in 64 bits, and each sample is its 64-bit product rounded once, half up, and
+/// saturated. A steady level is applied in runs of 16 samples, which the compiler may vectorise:
+/// where the vector unit flushes subnormals and the scalar unit does not (the M55 under QEMU at
+/// -O3), subnormal samples and NaN payloads can differ between builds of one source. It assumes
+/// that `in` and `out` are one buffer or do not overlap, and that the host's flush-to-zero setting
+/// is the one the build states.
 ///
-/// @req{CAT-GAIN-001} From reset every frame is multiplied by the configured level, every
-/// channel alike, in place or not.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                           |
+/// | Ratio       | 1:1, in place, input group 1                                                                       |
+/// | Configured  | a `gain_design<S>`: a level and a ramp length; `set_design()` between calls                        |
+/// | Level       | in S when floating; Q4.27 in an int32 when fixed, under 16 (+24.08 dB)                             |
+/// | State       | the level applied now, its goal, the step and the frames left                                      |
+/// | Rest        | the configured level with no ramp running, by `reset`, not zero                                    |
+/// | Workspace   | none                                                                                               |
+/// | Latency     | exactly 0                                                                                          |
+/// | Tail        | 0 frames                                                                                           |
+/// | Formats     | float, double, q15, q31, Q4.27                                                                     |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a ramp's levels by an ULP |
+/// | Limits      | a level that is not finite                                                                         |
 ///
-/// @req{CAT-GAIN-002} A level set between calls (`set_design()`) is reached over the ramp's R
-/// frames: the k-th frame of the ramp (k from 1) applies goal - step x (R - k), step = (goal -
-/// start) / R, so the R-th applies the goal exactly and the levels move monotonically; R = 0 jumps.
-///
-/// @req{CAT-GAIN-003} A gain's output is the same for any chunking of its input, a ramp that
-/// spans calls included.
-///
-/// @req{CAT-GAIN-004} At the audit level, `run` checks that `out` holds as many values as `in`
-/// (`check::index_out_of_range`) and that the two are one buffer or do not overlap
-/// (`check::buffers_overlap`), which its loops assume (AOU-007, DEV-003).
-///
-/// @req{CAT-GAIN-005} In q15, q31 and Q4.27 a sample times a Q4.27 level is x g / 2^27 rounded
-/// half up and saturated, unity is the input bit for bit, and the ramp is CAT-GAIN-002's in
-/// integers, its step truncated toward zero.
-///
-/// @req{CAT-GAIN-006} `design()` is the level and the ramp's length as configured, and a gain
-/// made from a design is the gain made from that level and length. A design set with a new
-/// length and the level unchanged starts no ramp; the length is the next change of level's.
+/// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
+/// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.
 //
 // Copyright 2026 Timothy Place
 
@@ -200,8 +177,8 @@ class gain : public one_to_one_immediate {
                 to[frame * Ch + c] = times(from[frame * Ch + c], level);
             }
         }
-        // The rest is at one level. `in` and `out` are one buffer or do not overlap
-        // (AOU-007, `is_in_place`), and each case has a loop that says so.
+        // The rest is at one level. `in` and `out` are one buffer or do not overlap, which
+        // `is_in_place` allows and audit checks above, and each case has a loop that says so.
         const std::size_t done = frame * Ch;
         const std::size_t left = (frames - frame) * Ch;
         if (from == to) {
@@ -259,7 +236,8 @@ class gain : public one_to_one_immediate {
     /// unrolls, a whole number of every vector width in use.
     static constexpr std::size_t k_run = 16;
 
-    /// `count` samples times `level`, from one buffer to another that it does not overlap.
+    /// `count` samples times `level`, from one buffer to another that it does not overlap. The
+    /// compiler is told so (DEV-003), and `run` checks it at audit.
     static void scale(const value_type* CATENAE_RESTRICT from, value_type* CATENAE_RESTRICT to, std::size_t count,
                       level_type level) noexcept {
         std::size_t i = 0;
@@ -273,7 +251,7 @@ class gain : public one_to_one_immediate {
         }
     }
 
-    /// `count` samples times `level`, where they stand.
+    /// `count` samples times `level`, where they stand, through the one pointer (DEV-003).
     static void scale_in_place(value_type* CATENAE_RESTRICT samples, std::size_t count, level_type level) noexcept {
         std::size_t i = 0;
         for (; i + k_run <= count; i += k_run) {

@@ -6,26 +6,23 @@ and every test cites one.
     scripts/check_requirements.py [--root DIR] [--trace FILE]
     scripts/check_requirements.py [--root DIR] --gtest-filter
 
-A requirement is declared in one of two ways. In a StrictDoc document (requirements/*.sdoc), a
-`[REQUIREMENT]` with its `UID: CAT-<AREA>-<nnn>`, a WHEN and a THEN; a test cites it with a
-marker in the comment directly above it, `// @relation(CAT-GAIN-001, scope=function)`, which
-StrictDoc reads. Or, where a stage has not moved to a document yet, as `@req{CAT-<AREA>-<nnn>}`
-in a `///` comment of catenae's own headers or sources (include/, src/) or on a contract's page
-(docs/contracts/*.md), where Doxygen collects it; a test cites it by naming its identifier in
-the comment directly above it (`// Verifies CAT-VERSION-001.`). A test is any GoogleTest TEST,
-TEST_F, TEST_P, TYPED_TEST or TYPED_TEST_P under tests/, and each source of the compile-fail
-battery and the link tests (tests/compile_fail/*.cpp, tests/link/*.cpp), which cites in its
-opening comment, with `scope=file` for a marker.
+A requirement is a `[REQUIREMENT]` of a StrictDoc document (requirements/*.sdoc), with its
+`UID: CAT-<AREA>-<nnn>`, a WHEN and a THEN. A test cites it with a marker in the comment
+directly above it, `// @relation(CAT-GAIN-001, scope=function)`, which StrictDoc reads. A test
+is any GoogleTest TEST, TEST_F, TEST_P, TYPED_TEST or TYPED_TEST_P under tests/, and each source
+of the compile-fail battery and the link tests (tests/compile_fail/*.cpp, tests/link/*.cpp),
+whose marker, of `scope=file`, stands in its opening comment.
 
-Failures: a requirement declared twice, in either way or in both; a document's requirement
-without a WHEN or a THEN; one no test cites; a test that cites none; a citation of an
-identifier nothing declares; a document's requirement named in a test's comment but not by its
-marker, and a marker that names a requirement no document declares (StrictDoc reads markers
-only, and fails on an identifier it does not know); a marker that stands above no test or has
-the wrong scope; and an `@reqref{...}`, the link a header makes to a document's requirement,
-to an identifier no document declares. --trace writes the trace as a Markdown table;
---gtest-filter prints the GoogleTest filter that runs the tests with markers, whose report
-StrictDoc joins to the requirements (scripts/build_site.sh).
+Failures: a requirement declared twice; one without a WHEN or a THEN; one no test cites; a test
+that cites none; a requirement named in a test's comment but not by its marker; a marker, or an
+identifier named in a test's comment, that no document declares (StrictDoc reads markers only,
+and fails on an identifier it does not know); a marker that stands above no test or has the
+wrong scope; an `@reqref{...}`, the link a header or a page makes to a requirement, to an
+identifier no document declares; and the retired form, `@req{...}` in catenae's own headers or
+sources (include/, src/) or on a contract's page (docs/contracts/*.md), whose requirement
+belongs in a document. --trace writes the trace as a Markdown table; --gtest-filter prints the
+GoogleTest filter that runs the tests with markers, whose report StrictDoc joins to the
+requirements (scripts/build_site.sh).
 """
 import argparse
 import pathlib
@@ -35,7 +32,7 @@ import sys
 import checks_common as common
 
 IDENT = r"CAT-[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{3}"
-DECLARED = re.compile(r"@req\{(" + IDENT + r")\}")
+RETIRED = re.compile(r"@req\{(" + IDENT + r")\}")
 CITED = re.compile(r"\b(" + IDENT + r")\b")
 MARKER = re.compile(r"@relation\(([^)]*)\)")
 REQREF = re.compile(r"@reqref\{(" + IDENT + r")\}")  # a malformed one fails Doxygen's build
@@ -95,17 +92,16 @@ def documents(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
     return declared, failures
 
 
-def declarations(root: pathlib.Path) -> tuple[dict[str, str], list[str]]:
-    declared, failures = {}, []
+def retired(root: pathlib.Path) -> list[str]:
+    """Each @req{...} left in catenae's headers, sources and contract pages."""
+    failures = []
     for path in declaring_files(root):
         rel = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text().splitlines(), 1):
-            for ident in DECLARED.findall(line):
-                if ident in declared:
-                    failures.append(f"{rel}:{number}: {ident} is declared again (first at {declared[ident]})")
-                else:
-                    declared[ident] = f"{rel}:{number}"
-    return declared, failures
+            for ident in RETIRED.findall(line):
+                failures.append(f"{rel}:{number}: @req{{{ident}}} is retired: the requirement belongs in {DOCUMENTS}/*.sdoc, "
+                                f"linked with @reqref{{{ident}}}")
+    return failures
 
 
 def parse_marker(text: str) -> tuple[list[str], str]:
@@ -193,41 +189,34 @@ def main() -> int:
     if args.gtest_filter:
         print(":".join(sorted({gtest_pattern(t) for t in found if t.markers and t.macro != "FILE"})))
         return 0
-    in_documents, failures = documents(root)
-    in_comments, more = declarations(root)
-    failures += more
-    for ident in sorted(set(in_documents) & set(in_comments)):
-        failures.append(f"{in_comments[ident]}: {ident} is declared again (first at {in_documents[ident]})")
-    declared = {**in_comments, **in_documents}
+    declared, failures = documents(root)
+    failures += retired(root)
     cited_by: dict[str, list[str]] = {ident: [] for ident in declared}
     failures += [f"{where}: an @relation marker that stands above no test" for where in stray]
     for test in found:
         where, name = test.where, test.label
         scope = "file" if test.macro == "FILE" else "function"
         if not test.prose and not test.markers:
-            failures.append(f"{where}: {name} cites no requirement (name its CAT-... identifier in the comment above it)")
+            failures.append(f"{where}: {name} cites no requirement (put its marker above it: "
+                            f"// @relation(CAT-..., scope={scope}))")
         for wrong in sorted(set(s for s in test.scopes if s != scope)):
             failures.append(f"{where}: {name} has a marker of scope '{wrong}', where its scope is '{scope}'")
         for ident in test.markers:
-            if ident not in in_documents:
-                failures.append(f"{where}: {name} has a marker for {ident}, which no {DOCUMENTS}/*.sdoc declares"
-                                + (" (it is an @req: cite it in words)" if ident in in_comments else ""))
+            if ident not in declared:
+                failures.append(f"{where}: {name} has a marker for {ident}, which no {DOCUMENTS}/*.sdoc declares")
             elif name not in cited_by[ident]:
                 cited_by[ident].append(name)
         for ident in test.prose:
-            if ident in in_documents:
-                if ident not in test.markers:
-                    failures.append(f"{where}: {name} names {ident} in its comment but not by a marker: "
-                                    f"// @relation({ident}, scope={scope})")
-            elif ident not in in_comments:
-                failures.append(f"{where}: {name} cites {ident}, which nothing declares")
-            elif name not in cited_by[ident]:
-                cited_by[ident].append(name)
+            if ident not in declared:
+                failures.append(f"{where}: {name} names {ident}, which no {DOCUMENTS}/*.sdoc declares")
+            elif ident not in test.markers:
+                failures.append(f"{where}: {name} names {ident} in its comment but not by a marker: "
+                                f"// @relation({ident}, scope={scope})")
     for path in common.source_files(root, common.CODE_DIRS) + pages(root):
         rel = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text().splitlines(), 1):
             for ident in REQREF.findall(line):
-                if ident not in in_documents:
+                if ident not in declared:
                     failures.append(f"{rel}:{number}: @reqref{{{ident}}} links to no requirement of {DOCUMENTS}/*.sdoc")
     for ident, names in sorted(cited_by.items()):
         if not names:
@@ -236,8 +225,8 @@ def main() -> int:
         rows = ["| Requirement | Declared | Tests |", "|---|---|---|"]
         rows += [f"| {i} | `{declared[i]}` | {', '.join(f'`{n}`' for n in cited_by[i])} |" for i in sorted(declared)]
         args.trace.write_text("\n".join(rows) + "\n")
-    return common.report(failures, f"requirements trace: {len(declared)} requirement(s), "
-                                   f"{len(in_documents)} of them in {DOCUMENTS}/, {len(found)} test(s), each traced.")
+    return common.report(failures, f"requirements trace: {len(declared)} requirement(s) in {DOCUMENTS}/, "
+                                   f"{len(found)} test(s), each traced.")
 
 
 if __name__ == "__main__":

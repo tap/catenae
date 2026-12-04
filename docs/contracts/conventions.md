@@ -30,9 +30,7 @@ the fields its contract needs. A card states the present, in words: what the cod
 is the changelog's, and why it is so is its requirements' RATIONALE. It names no decision, no
 section of the plan and no assumption by number; a deviation's number stays beside the
 construct it excuses (below). A run of `///` lines is at most 60 lines of text, a bare `///`
-not counted (`scripts/check_budgets.py`). `handoff.h` and `gain.h` have this card; a header
-not moved yet keeps the earlier one, with a `Method` row, a `Rationale` row naming decisions
-by number, and its requirements as `@req` below the table (next section).
+not counted (`scripts/check_budgets.py`). `include/catenae/gain.h` is the pattern.
 
 `@brief` is the card's alone, under `@file`. A declaration's comment opens with its summary
 sentence, which the reference takes as its brief, and a blank line stands above it unless it
@@ -44,25 +42,22 @@ A requirement is one promise, or one limit, with one identifier, `CAT-<AREA>-<nn
 its classes of input and its boundary values: "512 compiles, 516 does not", not "at most about
 512". An identifier is never reused: a promise withdrawn leaves a gap.
 
-A stage's requirements are a StrictDoc document, `requirements/<stage>.sdoc`, whose grammar
-is `requirements/catenae.sgra`: each `[REQUIREMENT]` has its `UID`, a `TITLE`, a `KIND`
+A header's requirements are a StrictDoc document, `requirements/<stem>.sdoc` (a contract
+page's are `requirements/<page>.sdoc`, and the measuring instruments' `measure.sdoc`), whose
+grammar is `requirements/catenae.sgra`: each `[REQUIREMENT]` has its `UID`, a `TITLE`, a `KIND`
 (`Promise` or `Limit`), a `WHEN` and a `THEN`, and a `RATIONALE` in words where the reason is
 not plain. A test cites the requirements it pins with a marker on the comment lines directly
 above it, `// @relation(CAT-GAIN-002, scope=function)`, any prose above the marker; a
 compile-fail case or a link probe uses `scope=file` in its opening comment. StrictDoc reads the
 markers, lists each requirement with the tests that cite it, and on the site with their
-results (`scripts/build_site.sh`); `@reqref{CAT-GAIN-002}` in a header links to its entry.
+results (`scripts/build_site.sh`); `@reqref{CAT-GAIN-002}` in a header or on a page links to
+its entry.
 
-A header not moved yet, or a contract's page (`docs/contracts/`), declares a requirement as
-`@req{CAT-<AREA>-<nnn>}` in a `///` comment, with a bare `///` above it, and Doxygen collects
-it onto the requirements page; a test cites it on the comment line directly above it,
-`// Verifies CAT-SPAN-004.`, and a compile-fail case or a link probe in its opening comment.
-
-`scripts/check_requirements.py` reads both and fails the build when an identifier is declared
-twice, when one is cited by nothing, when a test cites none, when a citation names an
-identifier nothing declares, when a document's requirement has no WHEN or THEN or is cited in
-words rather than by its marker, and when a marker or an `@reqref` names an identifier no
-document declares.
+`scripts/check_requirements.py` fails the build when an identifier is declared twice, when one
+is cited by no test, when a test cites none, when a requirement has no WHEN or THEN, when a
+test names one in words rather than by its marker, when a marker, a test's words or an
+`@reqref` name an identifier no document declares, and when `@req{...}`, the form the
+requirements were written in before these documents, is left in a header or on a page.
 
 ## Measured numbers
 

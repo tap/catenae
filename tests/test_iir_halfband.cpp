@@ -346,7 +346,7 @@ namespace {
         silent_after_the_tail<S, 1, Profile, 8, Phase>();
     }
 
-    // @relation(CAT-IIR-HALFBAND-002, scope=function)
+    // @relation(CAT-IIR-HALFBAND-002, CAT-STAGE-019, scope=function)
     TYPED_TEST(iir_formats, AfterItsTailTheStateIsZero) {
         using cycling      = catenae::iir_up2<TypeParam, 1, catenae::transparent, 1, iir_phase::near_linear>;
         constexpr bool has = cycling::flush_residue() > 0.0f;

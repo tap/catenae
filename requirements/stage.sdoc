@@ -204,3 +204,23 @@ It has a static ``make()`` that takes the designer's arguments and returns
 ``expected<T, status>``: the one constructed from the designer's design, bit for bit in what it
 writes, or the designer's status when the designer refuses.
 <<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-019
+TITLE: Silence within the residue
+KIND: Promise
+WHEN: >>>
+A stage has had any input within full scale, then ``tail_frames()`` frames of zeros, under the
+build's flush-to-zero setting, and its input stays zero.
+<<<
+THEN: >>>
+Every later output sample, on every channel, is at most ``flush_residue()`` in magnitude, full
+scale being 1, and exactly 0 where ``flush_residue()`` is 0.
+<<<
+RATIONALE: >>>
+A finite impulse response, and a recursion in fixed point, are exactly silent once the input has
+left their memory. A recursion in floating point keeps what rounding leaves, subnormals that decay
+or a limit cycle that never does, and the residue bounds it, so a caller can tell what is left of
+a stream from a signal. The tests drive each stage at or near full scale, run its tail, and read
+the frames after it.
+<<<

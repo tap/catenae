@@ -494,7 +494,7 @@ namespace {
         return {y == 0, joints};
     }
 
-    // @relation(CAT-BIQUAD-008, scope=function)
+    // @relation(CAT-BIQUAD-008, CAT-STAGE-019, scope=function)
     TYPED_TEST(fixed_formats, AfterItsExactTailTheOutputIsZero) {
         const double low = catenae::min_frequency<TypeParam>;
         for (const double f : {low, 0.01, 0.1, 0.45}) {

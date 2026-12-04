@@ -229,7 +229,7 @@ namespace {
         }
     }
 
-    // @relation(CAT-FIR-003, scope=function)
+    // @relation(CAT-FIR-003, CAT-STAGE-019, scope=function)
     TYPED_TEST(fir_formats, AfterItsTailTheOutputIsSilence) {
         silence_after_the_tail<TypeParam, 1>(design<TypeParam, 1>(fir_lowpass{0.1, 60.0}));
         silence_after_the_tail<TypeParam, 2>(design<TypeParam, 2>(fir_lowpass{0.1, 60.0}));

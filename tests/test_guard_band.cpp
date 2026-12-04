@@ -279,7 +279,7 @@ namespace {
         }
     }
 
-    // @relation(CAT-GUARD-BAND-002, scope=function)
+    // @relation(CAT-GUARD-BAND-002, CAT-STAGE-019, scope=function)
     TYPED_TEST(guard_band_formats, AfterItsTailTheOutputIsSilence) {
         using k                  = half_band_kind;
         using order5             = catenae::guard_band<TypeParam, 1, k::nonlinear, catenae::super_economy>;

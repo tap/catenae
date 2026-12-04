@@ -37,7 +37,7 @@ public header.
 | `max_outputs_for(n)` | `static constexpr`: a bound on any call of n frames from any state, non-decreasing in n. |
 | `outputs_from_rest(n)` | `static constexpr`: exactly what the first n frames after reset write, O(n). Declared by a stage whose `input_group` is above 1, where `max_shortfall` and `max_lead` only bound the count; `stage_traits` derives n L/M for any other. `fed_by` sizes its one pull from it (CAT-FED-BY-003, @reqref{CAT-STAGE-013}). |
 | `latency()` | `stage_latency{nominal, deviation}` in output frames. |
-| `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the output is silence within the residue, and the frames to -120 dB re full scale. |
+| `tail_frames()`, `practical_tail_frames()`, `flush_residue()` | Zero input frames after which the output is silence within the residue (@reqref{CAT-STAGE-019}), and the frames to -120 dB re full scale. |
 | `make(...)` | `static`, on a stage whose design a designer makes: the designer's arguments in, `expected<stage, status>` out. `compressor<float, 2>::make(spec)` is the compressor of `compressor_design<float>::make(spec)`, or that designer's status. Outside the audio path, as the designer is (@reqref{CAT-STAGE-017}). |
 | `design_type`, `design()`, `set_design(const design_type&)` | A stage whose parameters can change names what it is configured with, is made from one, returns it and takes a new one, between calls and never during one. Neither can fail and neither is synchronised. A stage with nothing to change has none of the three (@reqref{CAT-STAGE-014}). |
 

@@ -240,7 +240,7 @@ namespace {
         }
     }
 
-    // @relation(CAT-BIQUAD-005, scope=function)
+    // @relation(CAT-BIQUAD-005, CAT-STAGE-019, scope=function)
     TEST(biquad, AfterItsTailTheOutputIsWithinTheResidue) {
 #if defined(CATENAE_TEST_EMULATED)
         const std::array<double, 2> cutoffs = {0.05, 0.45};

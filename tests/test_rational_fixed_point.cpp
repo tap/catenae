@@ -254,8 +254,10 @@ namespace {
     // The structural zeros never enter the dot of an interpolator, a decimator or a mixed ratio
     // going up: every stored row is trimmed to its nonzero span and no design zero lies inside
     // it. A mixed ratio going down (2/3, 3/4, 3/8) runs the L-phase machine over a band-M design,
-    // so each of its L rows crosses every M-th of the band's zeros: those it multiplies, and the
-    // count is printed.
+    // so each of its L rows crosses every M-th of the band's zeros: those it multiplies, and only
+    // those. A band's design of m taps a branch has 2 (m - 1) structural zeros, and the rows hold
+    // each once, so the count is held to that: one fewer would be a zero trimmed with a span's end,
+    // one more a zero that is not the band's.
     //
     // Verifies CAT-RESAMPLE-002.
     TEST(rational_fixed_point_tables, TheDotsAreTheRowsNonzeroSpans) {
@@ -279,6 +281,9 @@ namespace {
                     EXPECT_EQ(f.zeros + w15.zeros, 0u) << label << ": a structural zero inside a dot";
                 }
                 else {
+                    constexpr std::size_t m = catenae::nyquist_pin<profile, ratio::down, 1>::taps_per_branch;
+                    EXPECT_EQ(f.zeros, 2 * (m - 1)) << label << ": the band's structural zeros, each once";
+                    EXPECT_LE(w15.zeros, f.zeros) << label << ": Q15's spans are within the design's";
                     std::printf("[ measured ] %u/%u at %s: %u of %u multiplies a superblock meet a structural zero\n",
                                 q::printable(ratio::up), q::printable(ratio::down), q::profile_names[at],
                                 q::printable(f.zeros), q::printable(pin.macs[at]));

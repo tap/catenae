@@ -402,14 +402,32 @@ namespace {
         // delay path plus (N - 1) / 2, exactly.
         EXPECT_EQ(table[1][5].nominal, 7.0 + 24.5);
         EXPECT_EQ(table[1][11].nominal, 14.0 + 49.0);
-        // In Q15 the linear form's rows are two taps longer at super_economy and balanced: the
-        // chain's latency follows, a frame more going down and two going up.
-        const std::array<offering, 12> se = column<catenae::q15, catenae::super_economy>();
-        const std::array<offering, 12> ba = column<catenae::q15, catenae::balanced>();
-        EXPECT_NEAR(se[2].nominal, table[0][2].nominal + 1.0, 1e-4);
-        EXPECT_NEAR(se[11].nominal, table[0][11].nominal + 2.0, 1e-4);
-        EXPECT_NEAR(ba[5].nominal, table[2][5].nominal + 1.0, 1e-4);
-        EXPECT_NEAR(ba[8].nominal, table[2][8].nominal + 2.0, 1e-4);
+        // In Q15 the linear form's rows are two taps longer at super_economy and balanced, so the
+        // chain's latency is a frame more going down and two going up; economy's and transparent's
+        // are the double rows'. SampleRateTap's Q15 table, where it has the linear form: the
+        // nominal to 0.0005, the deviation and the half-band's multiplies the double table's.
+        const std::array<std::array<offering, 12>, 4> q15 = {
+            {column<catenae::q15, catenae::super_economy>(), column<catenae::q15, catenae::economy>(),
+             column<catenae::q15, catenae::balanced>(), column<catenae::q15, catenae::transparent>()}};
+        constexpr std::array<std::size_t, 4>           linear_rows = {2, 5, 8, 11};
+        constexpr std::array<std::array<double, 4>, 4> nominal_q15 = {{
+            {{16.7666, 25.6996, 30.6568, 37.5824}},
+            {{24.5, 31.5, 37.5, 69.5}},
+            {{33.5332, 51.3993, 61.3136, 75.1649}},
+            {{49, 63, 75, 139}},
+        }};
+        for (std::size_t k = 0; k < 4; ++k) {
+            const std::size_t row = linear_rows[k];
+            std::printf("[ measured ] Q15 %s:", rows[row]);
+            for (std::size_t i = 0; i < 4; ++i) {
+                const offering& o = q15[i][row];
+                std::printf(" %s %.4f (+%.4f) frames;", names[i], o.nominal, o.deviation);
+                EXPECT_EQ(o.multiplies, half_band_multiplies[row / 3][i]) << "Q15 " << rows[row] << " " << names[i];
+                EXPECT_NEAR(o.nominal, nominal_q15[k][i], 0.0005) << "Q15 " << rows[row] << " " << names[i];
+                EXPECT_NEAR(o.deviation, table[i][row].deviation, 1e-6) << "Q15 " << rows[row] << " " << names[i];
+            }
+            std::printf("\n");
+        }
     }
 
 } // namespace

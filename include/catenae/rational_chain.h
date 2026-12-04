@@ -37,10 +37,11 @@
 /// its measured floor of double; and scipy's at economy, within their floors.
 ///
 /// @req{CAT-RATIONAL-CHAIN-004} On tones, the chain of every within-family row of the coverage
-/// matrix at every profile, in float and double: every image and alias of a tone in the passband
-/// or the stopband is at or below -A beside a passband tone at unity, A the profile's 70 or
-/// 120 dB, and a passband tone's gain is within 0.01 dB a stage of unity, 0.0001 dB a stage at
-/// transparent.
+/// matrix at every profile, in float and double: every image and alias of a passband tone, and
+/// each of a stopband tone that lands in the passband, is at or below -A beside a passband tone
+/// at unity, A the profile's 70 or 120 dB (what a stopband tone leaves between the passband's
+/// edge and the output's Nyquist frequency is unspecified), and a passband tone's gain is within
+/// 0.01 dB a stage of unity, 0.0001 dB a stage at transparent.
 ///
 /// @req{CAT-RATIONAL-CHAIN-005} A chain down by 4, 8 or 16, a transform pair and the chain back
 /// up delay by the whole chain's exact latency, a whole number of frames: a change of zero added

@@ -61,8 +61,8 @@
 /// function, float and double within their measured floors, and its latency and deviation hold
 /// scipy's group delay at DC and at the passband edge.
 ///
-/// @req{CAT-IIR-HALFBAND-007} Each stage at divisor d holds its profile's A, with 1 dB to spare,
-/// from 1/2 - p / (2 d) of its higher rate, so a tone's alias or image is A down.
+/// @req{CAT-IIR-HALFBAND-007} Each stage at divisor d holds its profile's A, in double with 1 dB
+/// to spare, from 1/2 - p / (2 d) of its higher rate, so a tone's alias or image is A down.
 ///
 /// @req{CAT-IIR-HALFBAND-008} In Q15 and Q31 a full-scale drive keeps every joint below 4 full
 /// scales; an output past full scale is the rail, and full-scale DC settles within 1 LSB.

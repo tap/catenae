@@ -42,8 +42,7 @@
 /// the same bits for any chunking and, in the linear form, any slack, in every format.
 ///
 /// @req{CAT-GUARD-BAND-002} The order behind each kind, the latency, the tails and the residue are
-/// the card's; after the tail from a driven state the output is silence, but within the residue
-/// where the card states one.
+/// the card's; after the tail from a driven state the output is silence, or within that residue.
 ///
 /// @req{CAT-GUARD-BAND-003} At its six settings, both forms reproduce their pins through a run
 /// and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its measured
@@ -64,7 +63,8 @@
 /// the passband and past its stop edge, and A/2 down between them.
 ///
 /// @req{CAT-GUARD-BAND-008} In Q15 and Q31 a full-scale drive keeps the Chebyshev II's joints below
-/// 4 full scales, and an output of either form past full scale is the rail; DC passes at unity.
+/// 4 full scales, and an output of either form past full scale is the rail; DC passes the Chebyshev
+/// II at unity and the FIR at its taps' sum.
 ///
 /// @req{CAT-GUARD-BAND-009} A NaN or an infinity stays in the Chebyshev II's state until reset, and
 /// leaves the FIR N - 1 frames after it, the outputs from there the clean run's bit for bit.

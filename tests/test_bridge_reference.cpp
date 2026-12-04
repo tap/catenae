@@ -91,7 +91,7 @@ namespace {
 
     /// The design's stored rows in double against their pins, by fingerprint.
     template <typename Ratio, typename Profile>
-    void rows_are_sample_rate_taps(std::size_t profile) {
+    void rows_are_their_pins(std::size_t profile) {
         using design       = typename catenae::bridge<double, 1, Ratio, Profile>::design;
         const fp::row* pin = find(Ratio::up, Ratio::down, profile);
         ASSERT_NE(pin, nullptr);
@@ -104,14 +104,14 @@ namespace {
     TEST(bridge_reference, TheTablesReproduceTheirPins) {
         using up   = ratio_t<160, 147>;
         using down = ratio_t<147, 160>;
-        rows_are_sample_rate_taps<up, catenae::super_economy>(0);
-        rows_are_sample_rate_taps<up, catenae::economy>(1);
-        rows_are_sample_rate_taps<up, catenae::balanced>(2);
-        rows_are_sample_rate_taps<up, catenae::transparent>(3);
-        rows_are_sample_rate_taps<down, catenae::super_economy>(0);
-        rows_are_sample_rate_taps<down, catenae::economy>(1);
-        rows_are_sample_rate_taps<down, catenae::balanced>(2);
-        rows_are_sample_rate_taps<down, catenae::transparent>(3);
+        rows_are_their_pins<up, catenae::super_economy>(0);
+        rows_are_their_pins<up, catenae::economy>(1);
+        rows_are_their_pins<up, catenae::balanced>(2);
+        rows_are_their_pins<up, catenae::transparent>(3);
+        rows_are_their_pins<down, catenae::super_economy>(0);
+        rows_are_their_pins<down, catenae::economy>(1);
+        rows_are_their_pins<down, catenae::balanced>(2);
+        rows_are_their_pins<down, catenae::transparent>(3);
     }
 
     // Verifies CAT-BRIDGE-005.

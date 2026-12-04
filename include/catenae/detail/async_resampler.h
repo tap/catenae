@@ -29,9 +29,9 @@
 /// |            | 4496888 (polyphase_filter.h, sample_traits.h), NOTICE.md; the float dot's   |
 /// |            | four sums and the double blend are new                                       |
 ///
-/// @req{CAT-ASYNC-RESAMPLER-001} In q15 and q31, mono and stereo, at a deviation of +5e-3 and
-/// -5e-3 over every ROM bank, the output is its pin bit for bit; in float within the card's
-/// tolerance of its pinned values; and a forward and a backward slip each happen within the run.
+/// @req{CAT-ASYNC-RESAMPLER-001} In q15 and q31, mono and stereo, at a deviation of +5e-3 and -5e-3
+/// over every ROM bank, the output is its pin bit for bit; in float within twice its measured error
+/// of its pinned values; and a forward and a backward slip each happen within the run.
 ///
 /// @req{CAT-ASYNC-RESAMPLER-002} The output and the phase it reaches are the same, bit for bit,
 /// for any split of the output frames into calls (1, 64, 256, and 64, 37, 1, 100) and any pop
@@ -265,9 +265,13 @@ namespace detail {
                 }
                 // The taps past a multiple of 4, at most three, and the loop says so: counting to
                 // `Taps` by t alone, GCC 13 at -O3 warns that a fifth sum would be reached where a
-                // one-frame pull is inlined. The loop stays a loop: written out, or counted to
-                // `Taps % 4`, GCC 13 compiles the float converter to 31 % more instructions on
-                // x86-64 (`scripts/icount.py --key host`, async_f32).
+                // one-frame pull is inlined (-Waggressive-loop-optimizations, on by default:
+                // `g++ -std=c++17 -O3` with no other flag, 13.3.0, over a function that pushes one
+                // local and pulls into another through `async<double, 1, 256, 48, 1,
+                // async_balanced>`). The loop stays a loop: written out, counted to `Taps % 4`, or
+                // left out by `if constexpr` where no tap is past a multiple of 4, GCC 13 compiles
+                // the float converter to 31 % more instructions on x86-64
+                // (`scripts/icount.py --key host`, async_f32).
                 for (std::size_t k = 0; k < 3 && t < Taps; ++t, ++k) {
                     s[k] += row[t] * x[t * Ch];
                 }

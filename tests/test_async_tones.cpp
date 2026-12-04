@@ -284,6 +284,7 @@ namespace {
         EXPECT_GT(f.snr_db, 70.0);
         EXPECT_GT(d.snr_db, 70.0);
         EXPECT_LT(f.snr_db, 96.0); // a limit: under the bank's own 96 dB
+        EXPECT_LT(d.snr_db, 96.0);
     }
 
 #endif // CATENAE_TEST_EMULATED

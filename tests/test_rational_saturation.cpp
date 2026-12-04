@@ -147,6 +147,8 @@ namespace {
             every_stage<TypeParam, catenae::economy>(saturation_bound<TypeParam>(), "a sine", drive);
         const drive_result tra =
             every_stage<TypeParam, catenae::transparent>(saturation_bound<TypeParam>(), "a sine", drive);
+        EXPECT_GT(eco.clipped, 0u) << "the drive never left the format's range: nothing was clipped";
+        EXPECT_GT(tra.clipped, 0u) << "the drive never left the format's range: nothing was clipped";
         std::printf("[ measured ] full-scale sine, %u-bit words: worst |format - clamp(double)| %.2e, %u outputs past "
                     "the rails in double\n",
                     q::printable(8 * sizeof(catenae::storage_t<TypeParam>)), std::max(eco.worst, tra.worst),

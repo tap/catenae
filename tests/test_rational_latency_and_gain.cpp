@@ -258,6 +258,8 @@ namespace {
     // SampleRateTap's numbers at economy: up 3 (N = 59: 29 frames at 3 r) then up 4 at divisor 3
     // (N = 31: 15 at 12 r) then up 4 at divisor 12 (N = 23: 11 at 48 r) is 29 16 + 15 4 + 11 =
     // 535 frames; the mixed ratios' chains are ones no row of the coverage matrix runs.
+    // SampleRateTap's case of up 2, up 8, up 3 is not carried: its last stage is designed at
+    // divisor 16, which catenae pins no design for (compile_fail/rational_chain_unpinned_divisor).
     //
     // Verifies CAT-RATIONAL-CHAIN-002, CAT-RESAMPLE-003.
     TEST(rational_latency, AChainsImpulsePeaksOnTheExactSumOfItsStages) {

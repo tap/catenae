@@ -62,8 +62,8 @@
 /// edge, and A + 1 dB down from the output's Nyquist frequency to four times the input rate.
 ///
 /// @req{CAT-BRIDGE-009} A 997 Hz tone at half scale keeps an SNR above 85 dB going down and 80 dB
-/// going up at economy and 115 dB at transparent, in Q15 above 72 and 68 dB; a tone in the
-/// stopband leaves every product in the audio band A + 1 dB below it.
+/// going up at economy and 115 dB at transparent (in Q15, either way, 72 dB at economy and 68 at
+/// transparent); a tone in the stopband leaves every product in the audio band A + 1 dB below it.
 ///
 /// @req{CAT-BRIDGE-010} A fixed format's output is the double stage's clamped to the word, within
 /// its rows' quantization and one LSB: past full scale the rail, never a wrap; a tie rounds up.

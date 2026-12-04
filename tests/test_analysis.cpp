@@ -99,6 +99,8 @@ namespace {
             x[i] = static_cast<float>(0.5 * std::sin(2.0 * an::pi * nu_true * static_cast<double>(i)));
         }
         const an::sine_fit fit = an::fit_sine_tracked(x, 997.0 / 48000.0);
+        // The requirement's 1e-10 is the hosted window's: a quarter of the frames, as an emulated
+        // leg takes, resolve the frequency eight times less finely (the error goes as n^-3/2).
         EXPECT_NEAR(fit.freq_norm, nu_true, k_short ? 1e-9 : 1e-10);
         EXPECT_NEAR(fit.amplitude, 0.5, 1e-6);
         EXPECT_GT(an::snr_db(fit), 100.0);
@@ -135,9 +137,11 @@ namespace {
 
     /// An integer range is read as fractions, exactly: its fit is the double instrument's on the
     /// same fractions bit for bit, and the unquantised signal's within the quantisation noise,
-    /// whose residual is 1 / sqrt(12) of an LSB. The exponent reports the fit of x * 2^e.
+    /// whose residual is 1 / sqrt(12) of an LSB. The exponent reports the fit of x * 2^e. The SNR
+    /// is held from both sides: every floor stated with these instruments is a lower bound, which
+    /// an instrument that read high would loosen and no one-sided check here would catch.
     template <typename I>
-    void quantised_sine_agrees(double residual_lsb_expected, double snr_min_db, double amplitude_max_lsb,
+    void quantised_sine_agrees(double residual_lsb_expected, double snr_db, double amplitude_max_lsb,
                                double dc_max_lsb) {
         const double        lsb = std::ldexp(1.0, -fraction_bits<I>());
         const double        nu  = 997.0 / 48000.0;
@@ -165,7 +169,7 @@ namespace {
                     dc_dev_lsb);
         EXPECT_GT(residual_lsb, residual_lsb_expected / 2.0);
         EXPECT_LT(residual_lsb, residual_lsb_expected * 2.0);
-        EXPECT_GT(an::snr_db(fit_q), snr_min_db);
+        EXPECT_NEAR(an::snr_db(fit_q), snr_db, 0.5);
         EXPECT_LT(amp_dev_lsb, amplitude_max_lsb);
         EXPECT_LT(dc_dev_lsb, dc_max_lsb);
 
@@ -189,22 +193,23 @@ namespace {
 
     // DspTap's measurements (x86-64, glibc 2.39, GCC 13.3): Q15 residual 0.2886 LSB rms, 92.07 dB
     // (theory 1.76 + 6.02 x 15 - 6.02), |amplitude - exact| 1.69e-3 LSB, |dc| 2.60e-3 LSB; pinned
-    // at twice the deviations and 0.5 dB under the SNR. The test prints what it measures.
+    // at twice the deviations and within 0.5 dB of the SNR. The test prints what it measures.
     // Verifies CAT-MEASURE-002.
     TEST(analysis, AQ15RangeIsReadAsItsFractions) {
-        quantised_sine_agrees<std::int16_t>(0.2886, 92.07 - 0.5, 1.69e-3 * 2.0, 2.60e-3 * 2.0);
+        quantised_sine_agrees<std::int16_t>(0.2886, 92.07, 1.69e-3 * 2.0, 2.60e-3 * 2.0);
     }
 
     // Q31: residual 0.2873 LSB rms, 188.44 dB, |amplitude - exact| 2.04e-4 LSB, |dc| 2.58e-3 LSB.
     // Verifies CAT-MEASURE-002.
     TEST(analysis, AQ31RangeIsReadAsItsFractions) {
-        quantised_sine_agrees<std::int32_t>(0.2873, 188.44 - 0.5, 2.04e-4 * 2.0, 2.58e-3 * 2.0);
+        quantised_sine_agrees<std::int32_t>(0.2873, 188.44, 2.04e-4 * 2.0, 2.58e-3 * 2.0);
     }
 
 #ifndef CATENAE_TEST_EMULATED // three joint fits of 32,768 frames: the hosted legs' test
     // The joint fit over integer ranges is the double instrument on the same fractions, and a
     // quantised comb scores at its format's floor: DspTap measured 83.86 dB in Q15 and 180.15 dB in
-    // Q31 (12 pink tones, 32,768 frames at 48 kHz, peak sum 0.5), pinned 1 dB under.
+    // Q31 (12 pink tones, 32,768 frames at 48 kHz, peak sum 0.5), pinned within 1 dB, above as
+    // below.
     // Verifies CAT-MEASURE-003.
     TEST(analysis, AQuantisedCombScoresAtItsFormatsFloor) {
         const an::tone_comb comb = an::tone_comb::pink(12, 40.0, 20000.0, 0.5);
@@ -219,8 +224,8 @@ namespace {
         EXPECT_TRUE(same_bits(snr_q15, an::program_weighted_snr_db(fractions(q15), comb, 48000.0)));
         EXPECT_TRUE(same_bits(snr_q31, an::program_weighted_snr_db(fractions(q31), comb, 48000.0)));
         std::printf("program-weighted snr on the quantised comb: Q15 %.2f dB, Q31 %.2f dB\n", snr_q15, snr_q31);
-        EXPECT_GT(snr_q15, 83.86 - 1.0);
-        EXPECT_GT(snr_q31, 180.15 - 1.0);
+        EXPECT_NEAR(snr_q15, 83.86, 1.0);
+        EXPECT_NEAR(snr_q31, 180.15, 1.0);
     }
 #endif
 

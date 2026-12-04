@@ -8,14 +8,18 @@
 /// | Clocks     | shared: one producer thread, one consumer thread, one clock                     |
 /// | Configured | by its template arguments: `Capacity` frames, a `Target` fill, the largest `Push` |
 /// | State      | the ring and six 32-bit words; at rest all zero                                 |
-/// | Latency    | nominal `Target` frames, within `Push` of it while it runs                      |
+/// | Latency    | nominal `Target` frames: within `Push` of it while both sides keep time, and at |
+/// |            | most twice `Push` above it after a stall                                        |
 /// | Fill       | silence until `Target`; the oldest above it discarded when it starts paying out |
-/// | Resync     | a pull that finds more than `Target` + `Push` frames, its consumer late by more |
-/// |            | than a push, discards the oldest above `Target` and counts one resync           |
-/// | Limits     | a producer whose pushes come early by more than `Push` frames is resynced: give |
-/// |            | `Push` the jitter. After an overrun the ring holds the oldest frames it kept,   |
-/// |            | so the `Target` frames a start or a resync then pays out are older than the     |
-/// |            | present by what was dropped                                                     |
+/// | Resync     | a pull that finds more than `Target` + 2 `Push` frames drops the oldest above   |
+/// |            | `Target` and counts one resync; a pull late by a push or less never finds that  |
+/// | Limits     | a consumer late by more than a push that then makes up the time, where a stall  |
+/// |            | skips it, is resynced as a stall is, and its next pulls find less by what the   |
+/// |            | late one caught: an underrun at worst. A stall that leaves no more than the     |
+/// |            | high water is not trimmed, and a ring of no more capacity than that overruns    |
+/// |            | instead. After an overrun the ring holds the oldest frames it kept, so the      |
+/// |            | `Target` frames a start or a resync then pays out are older than the present by |
+/// |            | what was dropped                                                                |
 /// | Formats    | float, double, q15, q31, Q4.27                                                  |
 /// | Method     | a single-producer single-consumer ring over two indices that wrap               |
 /// | Rationale  | D19, D44, D51, D52                                                              |
@@ -23,8 +27,9 @@
 /// @req{CAT-HANDOFF-001} A pull delivers silence until the ring holds `Target` frames; the pull
 /// that finds them discards the oldest frames above `Target` and pays out. So a pull that
 /// starts, or starts again, sees exactly `Target` frames, with the producer 0, 2 or 100 periods
-/// ahead and with the consumer ahead; while it runs, the fill a pull sees stays within `Push`
-/// of `Target`, after a consumer's stall too (CAT-HANDOFF-006).
+/// ahead and with the consumer ahead. While it runs and both sides keep time, pushes of one
+/// size and pulls of one size, the same or not, the fill a pull sees stays within `Push` of
+/// `Target`; after a consumer's stall it is at most `Target` + 2 `Push` (CAT-HANDOFF-006).
 ///
 /// @req{CAT-HANDOFF-002} A pull the ring cannot fill is an underrun: it delivers what there is,
 /// pads with silence, counts one underrun and fills to `Target` again. A push the ring cannot
@@ -47,11 +52,15 @@
 /// those frames. A frame is never read while it is written, and two threads move every frame
 /// through it untorn and in order. Each other word has one writer: a relaxed load and store.
 ///
-/// @req{CAT-HANDOFF-006} A pull that finds more than `Target` + `Push` frames while it runs is a
-/// resync: its consumer was late by more than a push, so it discards the oldest frames above
-/// `Target`, pays out from there and counts one resync. After a stall of any length the next
-/// pull sees `Target` again and `latency()` holds; a fill of `Target` + `Push` or less is left
-/// as it is. `reset` zeroes the count.
+/// @req{CAT-HANDOFF-006} A pull that finds more than `Target` + 2 `Push` frames while it runs
+/// is a resync: it discards the oldest frames above `Target`, pays out from there and counts
+/// one resync. Pushes and pulls of different sizes put the fill an on-time pull sees up to a
+/// push above `Target`, and a pull late by a push or less catches one push more, so neither is
+/// a resync; a fill of `Target` + 2 `Push` or less is left as it is, and `latency()` holds.
+/// After a stall of whole periods that passes it, the pulls that follow see within `Push` of
+/// `Target` again and none underruns. A consumer late by more than a push that then makes up
+/// the time is resynced as a stall is, and its next pulls find less by what the late one
+/// caught: an underrun at worst. `reset` zeroes the count.
 //
 // Copyright 2026 Timothy Place
 
@@ -104,7 +113,7 @@ class handoff {
     using value_type                            = storage_t<S>;
     static constexpr std::uint32_t k_capacity   = static_cast<std::uint32_t>(Capacity);
     static constexpr std::uint32_t k_target     = static_cast<std::uint32_t>(Target);
-    static constexpr std::uint32_t k_high_water = static_cast<std::uint32_t>(Target + Push);
+    static constexpr std::uint32_t k_high_water = static_cast<std::uint32_t>(Target + 2 * Push);
 
   public:
     static constexpr clocks      clocking = clocks::shared;  ///< two threads, one clock
@@ -113,8 +122,9 @@ class handoff {
     static constexpr std::size_t target_frames   = Target;   ///< the fill it pays out from
     static constexpr std::size_t largest_push    = Push;     ///< the producer's largest push
 
-    /// The fill above which a pull drops to `Target`: no pull sees more while it runs.
-    static constexpr std::size_t high_water_frames = Target + Push;
+    /// The fill above which a pull drops to `Target`: the fill on-time pulls of another size
+    /// than the pushes can see, `Push` above it, and one push more for a pull that is late.
+    static constexpr std::size_t high_water_frames = Target + 2 * Push;
 
     /// The ring and the words its two sides share: plain storage, at rest all zero.
     struct state {
@@ -172,7 +182,7 @@ class handoff {
             detail::atomic_store_relaxed(st.running, 1u);
         }
         else if (fill > k_high_water) {
-            tail = head - k_target; // late by more than a push: at the target again
+            tail = head - k_target; // past the high water: at the target again
             fill = k_target;
             detail::atomic_store_relaxed(st.resyncs, detail::atomic_load_relaxed(st.resyncs) + 1u);
         }
@@ -219,9 +229,10 @@ class handoff {
                            detail::atomic_load_relaxed(shared.resyncs)};
     }
 
-    /// `Target` frames, within `Push` of it while it runs.
+    /// `Target` frames, and the most a pull's fill is from it: twice `Push`, above, after a
+    /// stall; within `Push` while both sides keep time.
     junction_latency latency(const state&) const noexcept {
-        return {static_cast<float>(Target), static_cast<float>(Push)};
+        return {static_cast<float>(Target), static_cast<float>(2 * Push)};
     }
 
   private:

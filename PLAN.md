@@ -534,17 +534,22 @@ later, outside the charter, a jitter buffer.
   and the ring fills to the target again, with the same discard. A producer that was held
   up and then delivers its backlog at once costs one underrun and returns to `Target`.
 - A push the ring cannot hold is an overrun and drops the newest frames.
-- While it runs, the fill a pull sees stays within one push of `Target`: that is the
-  latency's range, and `Target` its nominal value.
-- A consumer that stalls while the producer runs finds more than `Target` + `Push` frames at
-  its next pull. That pull discards the oldest frames above `Target`, pays out from there and
-  counts a resync, so the fill a pull sees is within one push of `Target` again and the
-  latency is what `latency()` reports (the audit of 2026-12-01, finding 4; the maintainer's
-  choice of 2026-12-03, where a high-water trim had been deferred). A stall of one period
-  leaves the fill at `Target` + `Push`, the top of the range. A producer whose pushes come
-  early by more than `Push` frames is resynced too, so `Push` is given the jitter. After an
-  overrun the ring holds the oldest frames it kept, so what a start or a resync then pays
-  out is older than the present by what was dropped.
+- While it runs and both sides keep time, the fill a pull sees stays within one push of
+  `Target`, its nominal latency: pushes and pulls of different sizes move it by up to a push
+  less their common divisor, either way.
+- A consumer that stalls while the producer runs finds more than `Target` + 2 `Push` frames
+  at its next pull. That pull discards the oldest frames above `Target`, pays out from there
+  and counts a resync, so the fill a pull sees is within one push of `Target` again (the
+  audit of 2026-12-01, finding 4; the maintainer's choice of 2026-12-03, where a high-water
+  trim had been deferred). The high water is two pushes above `Target`, the maintainer's
+  choice of 2026-12-04: at one push, a pull late by far less than a push was resynced where
+  the sizes differ (the review of that change measured 17 frames for 48-frame pushes beside
+  64-frame pulls). At two, a pull late by a push or less never is, a stall that leaves the
+  fill at `Target` + 2 `Push` or under is not trimmed, and that is the range `latency()`
+  reports. A consumer late by more than a push that then makes up the time, where a stall
+  skips it, is resynced as a stall is, and its next pulls find less by what the late one
+  caught, an underrun at worst. After an overrun the ring holds the oldest frames it kept,
+  so what a start or a resync then pays out is older than the present by what was dropped.
 - For the fill never to run out, `Target` is at least the largest pull, plus `Push`, less a
   number that divides every push and every pull (1 when their sizes vary); and the capacity
   holds `Target` and one push (asserted). 64-frame pushes and pulls need 64; 480-frame

@@ -12,3 +12,5 @@ __pycache__/
 .lock-waf*
 .waf*
 /waf
+# a coverage run's raw profile
+*.profraw

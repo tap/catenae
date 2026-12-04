@@ -581,6 +581,11 @@ namespace {
         const auto low8  = catenae::butterworth_design<S, 8>::make(f);
         const auto shelf = catenae::biquad_design<S>::make({biquad_response::low_shelf, f, 0.7071, 6.0});
         EXPECT_TRUE(low2.has_value() && low8.has_value() && shelf.has_value()) << f;
+        if (!(low2.has_value() && low8.has_value() && shelf.has_value())) {
+            // A design another libm's rounding refused is the one failed expectation above, and no
+            // bound holds it: reading it would be a failed check, which stops the battery.
+            return std::numeric_limits<double>::infinity();
+        }
         double worst = 0.0;
         for (const double level : {1.0, 1e-2, 1e-4}) {
             worst = std::max(worst, std::fabs(settled_db(catenae::butterworth<S, 1, 2>(*low2), f, level)));

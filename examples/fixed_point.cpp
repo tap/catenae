@@ -162,7 +162,7 @@ int main() {
         }
     }
     // Integers from end to end: the same bits on every target, so one constant.
-    const bool same = hash == 0x67cf11069b7e5d7cull;
+    const bool same = hash == 0xefe576c4f7672b97ull;
     std::printf("the codec path in q31, half a second: checksum %016llx%s\n", static_cast<unsigned long long>(hash),
                 same ? ", every target's" : "");
 

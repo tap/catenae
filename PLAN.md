@@ -329,10 +329,14 @@ for every divisor of the group.
 - **Content is not a precondition.** Any bytes are valid samples. A non-finite float poisons
   a recursive state until it is reset; a caller who cannot vouch for its input adds an
   explicit `sanitize` stage.
-- **A failed check** calls one `[[noreturn]]` handler, `catenae::check_failed(check)`, with
-  an enumerated code (no strings in ROM). It is declared inside the inline namespace below
-  and the library defines none: the integrator must, and it is where their system enters its
-  safe state. A trapping default ships as a separate source file.
+- **A failed check** calls one handler, `catenae::check_failed(check)`, with an enumerated
+  code (no strings in ROM). It is declared inside the inline namespace below and the library
+  defines none: the integrator must, and it is where their system enters its safe state. It
+  must not return, and it is not declared `[[noreturn]]`: a compiler builds on that promise,
+  so a handler that broke it would run on into whatever follows. Each check traps behind its
+  call instead, so a handler that returns stops the program there (the maintainer's choice of
+  2026-12-03, on finding 7 of the audit of 2026-12-01). A trapping default ships as a
+  separate source file.
 - **One level per configuration.** Checks are inline functions. `CATENAE_CHECKS` is
   `boundary` (the default) or `audit`, independent of the build type, written into
   `catenae/config.h` by each build system. One hand-written header, `catenae/namespace.h`,
@@ -511,6 +515,7 @@ call sites meet. Like a stage it is a configuration and a state, and it is read 
 | `report(const state&) const` | Any thread. Each field (state, fill, underruns, overruns, a rate estimate; each junction has its own report type) is individually atomic and 32 bits wide; there is no snapshot across fields. A fill computed from two indices reads the consumer's first and the producer's second, so it can only over-estimate, and is clamped to the capacity; or the consumer publishes its fill as one word, which is `async`'s form. New design: the carried ring has no query a third thread may call. |
 | `latency(const state&) const` | `{nominal, range}` in source frames: a junction's delay breathes with its fill. Callable from any thread. It takes the state because a junction that follows a clock moves its target as it runs; `handoff`'s is a constant. |
 | `capacity_frames` | A template argument, a power of two (asserted). |
+| `largest_push` | The most frames one push may hold, a constant. `feeding` asserts that one block of its chain writes no more, so no size of a host's block makes it push too much (the audit of 2026-12-01, finding 1). |
 | `reset(state&) const` | Empties it, only while neither side is running. A static state needs none before first use. |
 | `restart(state&) const` | The consumer's thread, while the producer runs: discards what is buffered and starts filling again. |
 
@@ -529,11 +534,24 @@ later, outside the charter, a jitter buffer.
   and the ring fills to the target again, with the same discard. A producer that was held
   up and then delivers its backlog at once costs one underrun and returns to `Target`.
 - A push the ring cannot hold is an overrun and drops the newest frames.
-- While it runs, the fill a pull sees stays within one push of `Target`: that is the
-  latency's range, and `Target` its nominal value.
-- A consumer that stalls while the producer runs lets the fill, and so the latency, rise by
-  what it missed. It stays there until an overrun caps it at the capacity or the consumer
-  calls `restart`. `report` shows the fill.
+- While it runs and both sides keep time, the fill a pull sees stays within one push of
+  `Target`, its nominal latency: pushes and pulls of different sizes move it by up to a push
+  less their common divisor, either way.
+- A consumer that stalls while the producer runs finds more than `Target` + 2 `Push` frames
+  at its next pull. That pull discards the oldest frames above `Target`, pays out from there
+  and counts a resync, so the fill a pull sees is within one push of `Target` again (the
+  audit of 2026-12-01, finding 4; the maintainer's choice of 2026-12-03, where a high-water
+  trim had been deferred). The high water is two pushes above `Target`, the maintainer's
+  choice of 2026-12-04: at one push, a pull late by far less than a push was resynced where
+  the sizes differ (the review of that change measured 17 frames for 48-frame pushes beside
+  64-frame pulls). At two, from a start or a trim made on time, a pull late by a push or
+  less never is; a stall that leaves the fill at `Target` + 2 `Push` or under is not
+  trimmed, a pull late after it can be, and that is the range `latency()` reports. A start
+  or a trim leaves `Target` at the pull that makes it. So one made by a late pull, a late
+  first pull or a consumer late by more than a push that then makes up the time, where a
+  stall skips it, leaves the pulls after it short by what the late one caught, an underrun
+  at worst. After an overrun the ring holds the oldest frames it kept, so what a start or a
+  resync then pays out is older than the present by what was dropped.
 - For the fill never to run out, `Target` is at least the largest pull, plus `Push`, less a
   number that divides every push and every pull (1 when their sizes vary); and the capacity
   holds `Target` and one push (asserted). 64-frame pushes and pulls need 64; 480-frame
@@ -1522,10 +1540,11 @@ The versions the plan was written against: DspTap 0.7.0, SampleRateTap 0.9.0.
 
 None gates a milestone. Deferred designs, each named where it is deferred: a block-floating
 forward transform and Q15 resynthesis (D38); a `parallel` that re-aligns at run time and a
-delay whose length is set at run time (D43); a two-step pull (D52); a high-water trim for a
-`handoff` whose consumer stalls (section 6.1); ARMv6-M (section 6.1); a Neon adapter and an HVX back end (section
+delay whose length is set at run time (D43); a two-step pull (D52); ARMv6-M (section 6.1); a Neon adapter and an HVX back end (section
 7.2); a jitter buffer (section 6.1); a stage with two audio inputs (section 2); smoothing of
 a filter's redesign (section 9.2); a MISRA checker and a safety case (section 8); a fader's
 taper as a ramp law for `gain`, linear in the fader's position rather than in amplitude, Jamoma's
 MIDI gain ((p / 100)^4.817, 100 at 0 dB and 127 at +10 dB) the model (C6); fixed-point generators, a
-swept sine, and a pull entry for a chain that changes the rate after an `emit` (D55).
+swept sine, and a pull entry for a chain that changes the rate after an `emit` (D55); a float
+biquad form that holds its gain below 1e-3 of the rate (the audit of 2026-12-01, finding 3: the
+card of `biquad_design.h` states the direct form's error there and a test pins it).

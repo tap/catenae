@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// check_failed is [[noreturn]] and the library defines none (PLAN.md section 3.4); the battery
+// check_failed must not return and the library defines none (PLAN.md section 3.4); the battery
 // defines one (check_trap.cpp) that, while a test has armed it, records the code and jumps
 // back with longjmp, and otherwise aborts. It works on every leg, the bare-metal ones included,
 // where GoogleTest has no death tests. The setjmp is in fails_a_check, a frame that holds

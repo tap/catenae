@@ -38,6 +38,7 @@ namespace catenae_fixtures {
         static constexpr catenae::clocks clocking = catenae::clocks::shared;
         static constexpr catenae::ratio  rate_ratio{1, 1};
         static constexpr std::size_t     capacity_frames = Capacity;
+        static constexpr std::size_t     largest_push    = Capacity; // a push of any size it can hold
 
         struct state {
             std::array<float, Capacity * Ch> ring;

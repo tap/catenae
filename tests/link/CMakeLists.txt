@@ -2,12 +2,13 @@
 #
 # The link tests of PLAN.md section 3.4. The compiled core and the trapping handler are built
 # again here in three configurations: each check level with the default FFT back ends, and
-# boundary with every FFT left out (`fftnone`). Four probes:
+# boundary with every FFT left out (`fftnone`). Five probes:
 #
 #   calls_core         calls catenae::version(): the compiled core
 #   runtime_check      holds a check of a run-time value: references check_failed
 #   compile_time_only  every check it has is evaluated while compiling: references nothing
 #   calls_transform    runs a float transform: the compiled core's FFT
+#   handler_returns    defines a handler that returns, and fails a check: run, it must be stopped
 #
 # Each of the first three is linked against the core and handler of each check level, and the
 # compile-time probe against nothing at all. A probe that references the core or the handler
@@ -93,6 +94,28 @@ foreach(_level IN LISTS _catenae_link_levels)
     endforeach()
     catenae_link_case(compile_time_only ${_level} none "")
 endforeach()
+
+# A handler that returns (CAT-CHECK-006): the probe, with its own handler in place of the
+# trapping one, is built at each level and run, and must be stopped behind the handler. Run on a
+# host only: under an emulator the trap is the emulator's to report. The test names the
+# directory the program is built into, not $<TARGET_FILE>: CTest (CMake 4) takes a target's file
+# in a test's command as a file that must exist before the test starts, and this one is built by
+# the test.
+if(NOT CMAKE_CROSSCOMPILING)
+    foreach(_level IN LISTS _catenae_link_levels)
+        set(_target catenae_link_handler_returns_${_level})
+        add_executable(${_target} EXCLUDE_FROM_ALL "${CMAKE_CURRENT_SOURCE_DIR}/handler_returns.cpp")
+        target_include_directories(${_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/${_level}/include"
+                                                      "${PROJECT_SOURCE_DIR}/include")
+        target_link_libraries(${_target} PRIVATE catenae_test_warnings catenae_no_exceptions)
+        add_test(NAME link.handler_returns.${_level}_is_stopped
+                 COMMAND "${CMAKE_COMMAND}" -DBUILD_DIR=${PROJECT_BINARY_DIR} -DTARGET=${_target} -DCONFIG=$<CONFIG>
+                         -DPROGRAM_DIR=${CMAKE_CURRENT_BINARY_DIR}
+                         -P "${PROJECT_SOURCE_DIR}/tests/support/expect_trap.cmake")
+        set_tests_properties(link.handler_returns.${_level}_is_stopped PROPERTIES
+            LABELS link RESOURCE_LOCK catenae_build_tree TIMEOUT 300)
+    endforeach()
+endif()
 
 # Across the FFT choices: what is not a transform does not carry them, and links either way.
 catenae_link_case(calls_core fftnone fftnone "")

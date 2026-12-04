@@ -9,6 +9,7 @@
 /// | `detail::atomic_*` on a `std::uint32_t` | the words a junction's two sides share (D19)    | DEV-004   |
 /// | `detail::atomic_load_*`, `_store_*` on a `float` | a measured number one side publishes   | DEV-004   |
 /// | `detail::floating_point_control()` | reading the thread's flush-to-zero setting (AOU-008)  | DEV-005   |
+/// | `CATENAE_TRAP()`                  | stopping the program where it stands (CAT-CHECK-006)   | DEV-018   |
 ///
 /// @req{CAT-COMPILER-001} A static declared `CATENAE_CONSTINIT` that would need start-up code
 /// does not compile on GCC and Clang, at C++17, 20 and 23; on MSVC the macro is empty and
@@ -69,6 +70,13 @@
 #define CATENAE_CONSTINIT __constinit
 #else
 #define CATENAE_CONSTINIT
+#endif
+
+/// Stops the program where it stands, with no return (DEV-018): the compiler's trap.
+#if defined(_MSC_VER) && !defined(__clang__)
+#define CATENAE_TRAP() __fastfail(7) // FAST_FAIL_FATAL_APP_EXIT
+#else
+#define CATENAE_TRAP() __builtin_trap()
 #endif
 
 // Inlining control (DEV-002) and the no-alias qualifier (DEV-003), each in its compiler's spelling.

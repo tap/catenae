@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include "catenae/handoff.h"
 #include "catenae/junction_traits.h"
 #include "catenae_fixtures/edges.h"
 
@@ -49,6 +50,14 @@ namespace {
     TEST(junction_traits, ServesIsAConstantOfTheType) {
         static_assert(traits::serves(8, 4) && !traits::serves(16, 4), "the ring serves what fits beside a quantum");
         static_assert((traits::capacity_frames & (traits::capacity_frames - 1)) == 0, "a power of two");
+        SUCCEED();
+    }
+
+    // Verifies CAT-JUNCTION-006: the largest push is the junction's, a constant.
+    TEST(junction_traits, LargestPushIsAConstantOfTheType) {
+        static_assert(traits::largest_push == 16, "the toy ring takes a push of all it holds");
+        static_assert((catenae::junction_traits<catenae::handoff<float, 1, 256, 64, 32>>::largest_push == 32),
+                      "a handoff's is its Push");
         SUCCEED();
     }
 

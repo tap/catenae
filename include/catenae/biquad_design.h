@@ -14,7 +14,7 @@
 /// |             | cutoff, bilinear with pre-warping, poles in increasing radius (Oppenheim and  |
 /// |             | Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap, NOTICE.md)  |
 /// | Frequencies | cycles per sample, `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4  |
-/// |             | in float, q31 and Q4.27, 1e-3 in q15 (its reasons beside it)                  |
+/// |             | in float (its gain holds from 1e-3), q31 and Q4.27, 1e-3 in q15 (reasons beside it) |
 /// | Rejects     | `status::invalid_argument`: a NaN or infinite argument, a Q not above 0;      |
 /// |             | `status::out_of_range`: a frequency outside the bounds, coefficients that in S |
 /// |             | are not finite or put a pole on or outside the unit circle, and in fixed point |
@@ -24,12 +24,10 @@
 /// |             | over the points of 1,025 from 0 to 1/2 within 3 dB of the largest gain (all of |
 /// |             | them for peaking, shelving and all-pass); a Butterworth's over 1,025 points  |
 /// |             | from 0 to its cutoff, DspTap's definition                                     |
-/// | Numbers     | the tails, the residue and `make()`'s cost: the class's card               |
-/// | Table       | `from_table(rows, numbers)` checks, exactly in S, each row's poles inside the |
-/// |             | unit circle and its coefficients finite: a failing table does not initialise a |
-/// |             | constant, and one met at run time reaches `check::table_rejected`; in fixed   |
-/// |             | point `from_table(rows, numbers, k)`, a gain shift of 0 to 3                   |
-/// | Formats     | float, double, q15, q31 and Q4.27, the fixed-point ones on the class's card  |
+/// | Table       | `from_table(rows, numbers)` checks, exactly in S, each row's poles inside the unit circle |
+/// |             | and its coefficients finite: a failing table does not initialise a constant, and one met |
+/// |             | at run time reaches `check::table_rejected`; in fixed point a gain shift k of 0 to 3 too |
+/// | Formats     | float, double, q15, q31 and Q4.27; fixed point, tails, residue and cost: the class's card |
 /// | Rationale   | D24, D37, D47, D54, PLAN.md 3.3                                               |
 ///
 /// @req{CAT-BIQUAD-DESIGN-001} Each of the cookbook's nine is its formula: at the battery's
@@ -64,6 +62,14 @@
 ///
 /// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and none
 /// in floating point, any other refused as `check::table_rejected`; the examples' tables are make()'s.
+///
+/// @req{CAT-BIQUAD-DESIGN-010} In fixed point a numerator's zero at z = 1 or z = -1 is exact in the
+/// rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers: a high-pass's or a band-pass's output
+/// from a constant input, and a low-pass's from one that alternates, decays to 0 in q15, q31 and Q4.27.
+///
+/// @req{CAT-BIQUAD-DESIGN-011} A float design's settled gain is the double design's within the bound
+/// `min_frequency` states for its frequency, 0.1 dB from 1e-3 of the rate; below 1e-3 it is not, more
+/// than 1 dB off somewhere between 1e-4 and 2e-4, where the double design is within 1e-6 dB.
 
 // Copyright 2026 Timothy Place
 
@@ -151,6 +157,15 @@ struct biquad_numbers {
 /// design within 0.045 dB of the double one at every order (at 1e-5 a Butterworth's b0 is
 /// about one LSB). In q15 1e-3, where the noise of its Q2.29 joints, which poles near
 /// z = 1 amplify, leaves every order at least 12 bits (-71.6 dBFS at order 16).
+///
+/// Float's 1e-4 is stability alone. Single precision in a direct form: below about 1e-3 of the
+/// rate a float design's gain at and below its frequency departs from the double design's, by an
+/// amount that depends on the signal's level. The settled gain of a Butterworth low-pass (orders
+/// 2 and 8) and of a +6 dB low shelf from a step of 0, -40 and -80 dBFS, the worst of 12
+/// frequencies a band: 0.002 dB from 5e-3, 0.026 from 2e-3, 0.077 from 1e-3, 0.19 from 5e-4, 0.90
+/// from 2e-4 and 4.28 dB from 1e-4 to 2e-4 (a 20 Hz low-pass at 192 kHz: -4.3 dB at -80 dBFS), as
+/// `biquad_design.AFloatDesignsLowFrequencyGainIsAsStated` prints them. Below 1e-3 use double,
+/// q31 or Q4.27, which hold.
 template <typename S>
 inline constexpr double min_frequency =
     std::is_same<S, double>::value ? 1e-5 : (std::is_same<S, q15>::value ? 1e-3 : 1e-4);
@@ -252,7 +267,9 @@ namespace detail {
 
     /// Each coefficient times 2^30, rounded half away from zero, into `rows`, the last
     /// section's numerator times 2^-k for the least gain shift k, 0 to 3, that puts it in
-    /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it.
+    /// Q2.30's [-2, 2): k, or -1 where no k does or another coefficient is outside it. A
+    /// numerator with a zero at z = 1 or z = -1 keeps it exactly: b1 as rounded, and b2
+    /// what b0 leaves of it, within an LSB of its own rounding.
     int to_q2_30(span<const biquad_row<double>> exact, span<biquad_row<std::int32_t>> rows) noexcept;
 
     /// A design's gain shift: none in floating point, k in fixed point.
@@ -335,7 +352,10 @@ class k_weighting_design; // catenae/loudness_design.h
 /// | Numbers, and fixed point |                                                       |
 /// |-------------|--------------------------------------------------------------------|
 /// | Rows        | in fixed point Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half away |
-/// |             | from zero; the stability check holds in them                       |
+/// |             | from zero; the stability check holds in them. A numerator's zero at |
+/// |             | z = 1 or z = -1 is kept exact, b2 taking what b0 leaves of the      |
+/// |             | rounded b1, within an LSB of its own rounding: a high-pass passes   |
+/// |             | no DC, a low-pass nothing at Nyquist                                |
 /// | Scaling     | `make()` scales the sections by the L-infinity rule (Jackson 1970), |
 /// |             | each inner joint's peak gain 1 and the last carrying the design's   |
 /// |             | own, G: the cascade is the double design's (DspTap's               |

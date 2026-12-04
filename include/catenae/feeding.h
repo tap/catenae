@@ -5,15 +5,22 @@
 /// | Contract   |                                                                                |
 /// |------------|--------------------------------------------------------------------------------|
 /// | Joins      | a chain's output port to a junction's sink port: the same type (a joint)      |
-/// | Memory     | `feeding_state<Chain>`, the chain's state; `feeding_workspace<Chain>`, its workspace and one block in
-/// transit | | Pushes     | one a block of the chain's: up to `max_outputs_for(block)` frames each       | | Checks |
-/// as `process`: whole frames in, and the chain reset at the audit level         | | Returns    | the frames the
-/// junction kept; fewer than the chain wrote is an overrun       | | Rationale  | D19, D27, D52 |
+/// | Memory     | `feeding_state<Chain>`, the chain's state; `feeding_workspace<Chain>`, its     |
+/// |            | workspace and one block in transit                                             |
+/// | Pushes     | one a block of the chain's: up to `max_outputs_for(block)` frames each, which  |
+/// |            | the junction's `largest_push` holds (compile time)                             |
+/// | Checks     | as `process`: whole frames in, and the chain reset at the audit level          |
+/// | Returns    | the frames the junction kept; fewer than the chain wrote is an overrun         |
+/// | Rationale  | D19, D27, D52                                                                  |
 ///
 /// @req{CAT-FEEDING-001} `feeding` runs the chain over its input a block at a time and pushes
 /// what each block wrote, so the junction holds what the chain alone would write, in order; it
 /// returns the frames the junction kept. A chain whose output port is not the junction's sink
 /// port does not compile.
+///
+/// @req{CAT-FEEDING-002} A chain whose largest push, `max_outputs_for(block)` frames, is above the
+/// junction's `largest_push` does not compile: no size of the caller's input makes `feeding`
+/// push more than the junction takes.
 //
 // Copyright 2026 Timothy Place
 
@@ -71,6 +78,9 @@ template <typename Junction, typename Chain>
     using out_views = detail::views<out_port>;
     static_assert(traits::opted_in, "catenae: feeding pushes into a junction, which opts in through is_junction");
     static_assert(joint<0, out_port, typename traits::sink_port>::value, "the chain's output is the sink port");
+    static_assert(feeding_scratch<std::remove_cv_t<Chain>>::largest_push <= traits::largest_push,
+                  "catenae: one block of the chain writes more frames than the junction's largest push: give the "
+                  "chain a smaller block (with_block) or the junction a larger push");
     constexpr std::size_t cap = feeding_scratch<std::remove_cv_t<Chain>>::largest_push;
     detail::check_always(in_views::whole(in), check::input_not_whole_frames);
     const std::size_t frames = in_views::frames(in);

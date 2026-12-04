@@ -63,7 +63,8 @@
 /// converter of the profile less 1 dB in float, q15 and q31.
 ///
 /// @req{CAT-ASYNC-007} The step is the estimate times 2^64 toward zero, the cast's value at every
-/// float within the clamp, from the float's bits: the float image links no software double.
+/// float within the clamp, from the float's bits: the float image links no software double. It
+/// is defined at every float: the largest step of its sign from 2^-1 up, and 0 for a NaN.
 //
 // Copyright 2026 Timothy Place
 
@@ -135,21 +136,25 @@ namespace detail {
         }
     };
 
-    /// x 2^64 toward zero, for |x| below 2^-1, from the float's bits: the value the cast
+    /// x 2^64 toward zero, from the float's bits: for |x| below 2^-1 the value the cast
     /// gives, without the conversion routine, which reaches software double on a core
-    /// with no double FPU (libgcc's __aeabi_f2ulz).
+    /// with no double FPU (libgcc's __aeabi_f2ulz). It is defined for every float: at 2^-1
+    /// or above, an infinity included, it is the largest step of x's sign, and a NaN is 0.
     inline std::int64_t async_q64(float x) noexcept {
         std::uint32_t bits = 0;
         std::memcpy(&bits, &x, sizeof bits);
         const auto exponent = static_cast<int>((bits >> 23u) & 0xffu);
-        if (exponent == 0) {
-            return 0; // zero, or below 2^-126: under 2^-62 a step
+        if (exponent == 0 || (exponent == 255 && (bits & 0x7fffffu) != 0u)) {
+            return 0; // zero, or below 2^-126: under 2^-62 a step; or a NaN
         }
         const std::uint64_t mantissa  = (bits & 0x7fffffu) | 0x800000u; // x = m 2^(e - 150)
         const int           shift     = exponent - 150 + 64;            // x 2^64 = m 2^shift
         std::uint64_t       magnitude = 0;
-        if (shift >= 0) {
-            magnitude = mantissa << static_cast<unsigned>(shift); // below 2^63 for |x| < 2^-1
+        if (shift > 39) {
+            magnitude = 0x7fffffffffffffffu; // 2^-1 or above: m 2^shift would pass 2^63
+        }
+        else if (shift >= 0) {
+            magnitude = mantissa << static_cast<unsigned>(shift); // below 2^63: m is below 2^24
         }
         else if (shift > -64) {
             magnitude = mantissa >> static_cast<unsigned>(-shift);

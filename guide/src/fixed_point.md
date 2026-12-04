@@ -127,6 +127,13 @@ Each format has a lowest frequency: 1e-4 of the rate in `float`, q31 and Q4.27, 
 1e-3 in q15, which is 48 Hz at 48 kHz. Below it `make()` returns `out_of_range`. That is
 the "refused" of the table.
 
+Float's 1e-4 is where its design is still stable, not where its gain holds. Below about
+1e-3 of the rate a `float` design's gain, at and below its frequency, departs from the
+`double` design's by an amount that depends on the signal's level. Measured on low-passes
+and a low shelf, it is within 0.077 dB from 1e-3 up, and off by as much as 0.19 dB from
+5e-4, 0.90 from 2e-4 and 4.28 below that (`min_frequency` in `biquad_design.h`).
+`double`, q31 and Q4.27 hold theirs.
+
 ```cpp
 {{#include ../../examples/fixed_point.cpp:refused}}
 ```
@@ -176,7 +183,7 @@ against one constant on every CI leg.
 ```text
 the 20 Hz high-pass in q15: out_of_range
 its arithmetic against a double model of its rows: float -82.6 dBFS rms, q31 -197.5
-the codec path in q31, half a second: checksum 67cf11069b7e5d7c, every target's
+the codec path in q31, half a second: checksum efe576c4f7672b97, every target's
 CATENAE_EXAMPLE_DONE ok=1
 ```
 

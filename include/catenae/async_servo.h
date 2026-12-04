@@ -36,8 +36,9 @@
 /// @req{CAT-ASYNC-SERVO-001} `make` rejects a rate or a number that is not finite and positive,
 /// a damping that is not positive, an unlock threshold not above the lock threshold, and a
 /// deviation outside (0, 100000] ppm with `status::invalid_argument`; a corner at or above half
-/// the rate with `status::out_of_range`; its gains are the card's, Kp, Ki and each pole within
-/// float's rounding of the double formula.
+/// the rate, and a hold that rounds to no frame at the rate or is above 4e9 frames, with
+/// `status::out_of_range`; its gains are the card's, Kp, Ki and each pole within float's
+/// rounding of the double formula.
 ///
 /// @req{CAT-ASYNC-SERVO-002} At a constant backlog error the estimate moves by Kp and Ki as the
 /// card states; it never leaves the clamp; a pull of n frames moves each smoother as n pulls of
@@ -224,6 +225,9 @@ class async_servo {
             || spec.acquire_smoother_hz >= half || spec.track_smoother_hz >= half || spec.quiet_smoother_hz >= half
             || spec.lock_hold_seconds * rate_hz > 4.0e9 || spec.quiet_hold_seconds * rate_hz > 4.0e9) {
             return unexpected(status::out_of_range);
+        }
+        if (frames_of(spec.lock_hold_seconds, rate_hz) == 0u || frames_of(spec.quiet_hold_seconds, rate_hz) == 0u) {
+            return unexpected(status::out_of_range); // a hold of no frame has no mean
         }
         return async_servo(spec, rate_hz, push);
     }

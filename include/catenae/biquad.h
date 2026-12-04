@@ -27,9 +27,12 @@
 /// |            | flush-to-zero some float designs cycle a few times S's smallest normal after |
 /// |            | their tail (DspTap's limit). In fixed point a joint past its word, 4 full    |
 /// |            | scales in q15 and 8 in q31, wraps: no full-scale sine takes a design make()  |
-/// |            | gives past 4, but an input matched to a resonance's impulse response can     |
-/// |            | (q15, +11 dB of Q 40: 4.17). One q31 design of the battery's 1,128 holds a   |
-/// |            | zero-input cycle of 201 LSB of a Q2.60 joint, its output silent              |
+/// |            | gives past 4, but a square wave at a resonance does, its fundamental 4 / pi  |
+/// |            | of its level (q15, a low-pass of Q 3.9 at 0.05 of the rate: 4.96 asked for,  |
+/// |            | 725 of 4,000 output frames of the wrong sign; q31 holds it), and so does an  |
+/// |            | input matched to a resonance's impulse response (q15, +11 dB of Q 40: 4.17). |
+/// |            | One q31 design of the battery's 1,128 holds a zero-input cycle of 201 LSB of |
+/// |            | a Q2.60 joint, its output silent                                             |
 /// | Formats    | float, double, q15, q31 and Q4.27, which is q31's integers (D29, D47)        |
 /// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add     |
 /// |            | moves a floating format's last bits within the float-double bound            |
@@ -63,6 +66,9 @@
 ///
 /// @req{CAT-BIQUAD-009} A full-scale sine at a +12 dB peak keeps every joint below 4 full scales;
 /// the input matched to a +11 dB peak of Q 40 wraps q15's last joint and not q31's.
+///
+/// @req{CAT-BIQUAD-010} A full-scale square wave at a low-pass's resonance of Q 3.9 wraps q15's
+/// last joint, its output of the wrong sign for over a tenth of the frames, and not q31's.
 //
 // Copyright 2026 Timothy Place
 

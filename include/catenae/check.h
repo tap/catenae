@@ -4,13 +4,14 @@
 /// | Contract  |                                                                              |
 /// |-----------|------------------------------------------------------------------------------|
 /// | Levels    | `boundary` (every build), `audit` (a build option, CATENAE_CHECKS)          |
-/// | Handler   | `check_failed(check)`, `[[noreturn]]`, defined by the integrator, not here  |
+/// | Handler   | `check_failed(check)`, defined by the integrator, not here. It must not      |
+/// |           | return: every check traps behind it, so one that does stops there            |
 /// | Codes     | `enum class check`: no strings in ROM                                         |
 /// | Default   | a trapping handler ships apart, as `catenae::trap_handler` (src/handler/)   |
 /// | Rationale | D27, D21, D23                                                                |
 ///
-/// @req{CAT-CHECK-001} A failed check calls `check_failed` with its code and nothing returns
-/// from it; the library defines no handler, so an image without one does not link.
+/// @req{CAT-CHECK-001} A failed check calls `check_failed` with its code, and what follows the
+/// check does not run; the library defines no handler, so an image without one does not link.
 ///
 /// @req{CAT-CHECK-002} A boundary check runs in every build; an audit check runs only when
 /// the build's level is audit, and costs nothing otherwise.
@@ -23,6 +24,9 @@
 ///
 /// @req{CAT-CHECK-005} A code is one byte and keeps its number: boundary codes from 1, the
 /// vocabulary's from 32, audit codes from 64. A code is added with a new number.
+///
+/// @req{CAT-CHECK-006} A handler that returns is stopped: a failed check traps behind its call
+/// to `check_failed`, at both levels, and nothing after the check runs.
 //
 // Copyright 2026 Timothy Place
 
@@ -68,8 +72,11 @@ enum class check : std::uint8_t {
 
 
 /// Where every failed check goes. Defined by the integrator: it is where their system
-/// enters its safe state, and it must not return.
-[[noreturn]] void check_failed(check code) noexcept;
+/// enters its safe state, and it must not return. It is not declared `[[noreturn]]`, whose
+/// promise a compiler builds on: the checks trap behind it, so a handler that returns stops
+/// there instead of running on. (Clang's `-Wmissing-noreturn` suggests the attribute at a
+/// handler's definition, where it cannot be added: DEV-019.)
+void check_failed(check code) noexcept;
 
 
 namespace detail {
@@ -77,10 +84,16 @@ namespace detail {
     /// Whether this build runs the audit checks.
     inline constexpr bool k_audit_level = CATENAE_CHECKS == CATENAE_CHECKS_AUDIT;
 
+    /// A failed check's path, out of line: the handler, and the trap behind it.
+    [[noreturn]] CATENAE_NOINLINE inline void check_failed_then_trap(check code) noexcept {
+        check_failed(code);
+        CATENAE_TRAP();
+    }
+
     /// A check in every build.
     CATENAE_ALWAYS_INLINE constexpr void check_always(bool ok, check code) noexcept {
         if (!ok) {
-            check_failed(code);
+            check_failed_then_trap(code);
         }
     }
 
@@ -88,7 +101,7 @@ namespace detail {
     CATENAE_ALWAYS_INLINE constexpr void check_audit(bool ok, check code) noexcept {
         if constexpr (k_audit_level) {
             if (!ok) {
-                check_failed(code);
+                check_failed_then_trap(code);
             }
         }
         else {

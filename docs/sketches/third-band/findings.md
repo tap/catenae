@@ -77,9 +77,9 @@ with three coefficients by 0.71 dB: both are margins a change of method could mo
 The whole output (every coefficient, stopband, delay and stray in hexadecimal) has one SHA-256,
 `720228e4...7570`, from GCC 13 and Clang 18 at -O0 and at -O2 and Clang at -O3 -march=native, all with
 `-ffp-contract=off`, and from GCC at -O2 with contraction left at its default (x86-64 without
-`-march` has no fused multiply-add to contract to). The build for AArch64 under QEMU was still running when this was written.
-With contraction allowed and a fused multiply-add available (GCC, -O3 -march=native, no
-`-ffp-contract=off`) 97 of 98 lines differ, in the low bits: the same counts and the same
+`-march` has no fused multiply-add to contract to). GCC 13 for AArch64 at -O2 with `-ffp-contract=off`, run under `qemu-aarch64`, gives the same hash.
+With contraction allowed and a fused multiply-add available (GCC at -O3 -march=native, and
+GCC for AArch64 at -O2, neither with `-ffp-contract=off`) 97 of 98 lines differ, in the low bits: the same counts and the same
 decibels to 0.01, coefficients equal to about ten digits. So the generator must be built with
 contraction off, as `catenae_tablegen` already is (`tests/CMakeLists.txt:399`).
 
@@ -374,7 +374,8 @@ Each with what the measurements suggest; none is settled here.
 
 ## Not done
 
-- The design at 60 digits (B3), and the designer on a host that is not x86-64 or AArch64.
+- The design at 60 digits (B3), and the designer under MSVC or on a host that is not x86-64 or
+  AArch64.
 - The counts on the M33 and the M55, and in Q31: the skeleton has no Q31, and the ratchet's
   other keys were not built.
 - Half-band designs at the divisors 3, 6 and 12 (stood in for, B18), and the cascades' counts

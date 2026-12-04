@@ -43,7 +43,7 @@ namespace {
     // blocks beat against each other, so the estimate moves and the residual is its modulation:
     // far under q15's own floor (tests/test_async_quality.h), far above what a wrong row, a wrap or
     // a channel out of place would leave (under 10 dB). SampleRateTap's floor: 35 dB.
-    // Verifies CAT-ASYNC-006.
+    // @relation(CAT-ASYNC-006, scope=function)
     TEST(async_tones, AShortRunInQ15HoldsItsGate) {
         using link = catenae::async<catenae::q15, 1, 256, 48, 8, catenae::async_balanced>;
         const link          j{};
@@ -119,7 +119,7 @@ namespace {
     // kHz) and to its 96 dB at 19.5 kHz; q15, whose floor is its format's and not the blend's, to
     // the 73 dB SampleRateTap holds it to at 997 Hz (FixedPoint.AsrcQualityQ15_997Hz). Q4.27 is
     // driven at half of its own one, 2^26, sixteen times lower in the word than q31's.
-    // Verifies CAT-ASYNC-RESAMPLER-004.
+    // @relation(CAT-ASYNC-RESAMPLER-004, scope=function)
     TEST(async_tones, BalancedHoldsItsFloorsAcrossTheBand) {
         struct point {
             double hz;
@@ -139,7 +139,7 @@ namespace {
     // The transparent bank's 512 phases against balanced's 256: SampleRateTap's floor of 103 dB at
     // 19.5 kHz for its float converter (AsrcQuality.Transparent19_5kHz), the other formats held as
     // above.
-    // Verifies CAT-ASYNC-RESAMPLER-004.
+    // @relation(CAT-ASYNC-RESAMPLER-004, scope=function)
     TEST(async_tones, TransparentHoldsItsFloorNearNyquist) {
         const row r = measure<catenae::async_transparent>(19500.0);
         EXPECT_GT(r.f32, 103.0);
@@ -172,7 +172,7 @@ namespace {
     // converter (AsrcQuality16k.Balanced333Hz, Balanced2kHz, Balanced4kHz, Balanced6_5kHz); double
     // held to the same. With the servo left at its 48 kHz tuning the beat of the slips, 3.2 Hz
     // where it was 9.6, passes the quiet cascade 28.6 dB less attenuated: printed, not held.
-    // Verifies CAT-ASYNC-SERVO-004.
+    // @relation(CAT-ASYNC-SERVO-004, scope=function)
     TEST(async_tones, At16kHzAScaledServoHoldsTheSameFloors) {
         constexpr double rate   = 16000.0;
         const auto       made_f = converter<float, catenae::async_balanced>::make(rate, scaled_to(rate));
@@ -255,7 +255,7 @@ namespace {
     // keeps within a few dB of it here because its zeros at every multiple of the rate hold the
     // images of the loud low octaves (ProgramWeighted.BalancedBaseline, EconomyNearBalanced);
     // double held to the same. (q31 measured double's numbers to 0.01 dB, 2026-12-03.)
-    // Verifies CAT-ASYNC-BANK-007.
+    // @relation(CAT-ASYNC-BANK-007, scope=function)
     TEST(async_tones, ProgramWeightedTheProgramBankStaysNearBalanced) {
         const double bal_f = program_snr_db(converter<float, catenae::async_balanced>{});
         const double bal_d = program_snr_db(converter<double, catenae::async_balanced>{});
@@ -273,7 +273,7 @@ namespace {
     // The limit the program bank trades for that, kept visible: its worst single sine, at 19.5
     // kHz, where its transition has begun (it is flat to 18 kHz) and 512 phases blend. SampleRateTap
     // measured 77.4 dB and held 70 (ProgramWeighted.EconomyWorstCaseSineIsDocumented).
-    // Verifies CAT-ASYNC-BANK-007.
+    // @relation(CAT-ASYNC-BANK-007, scope=function)
     TEST(async_tones, TheProgramBankTradesItsWorstSineNearNyquist) {
         const sig::tone_result f =
             sig::tone(converter<float, catenae::async_program>{}, 48000.0, 19500.0, k_ppm, 0.5, 40.0);

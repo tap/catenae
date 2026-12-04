@@ -75,7 +75,7 @@ namespace {
     // 10 kHz and -65 dB at 19 kHz of 48 (FractionalDelayAccuracyBalanced). The error holds both
     // the blend's floor and the prototype's passband ripple, which reads here as its departure
     // from 1 (0.01 dB is -58.7 dB); a delay half a phase out reads -72 dB at 1 kHz.
-    // Verifies CAT-ASYNC-RESAMPLER-009.
+    // @relation(CAT-ASYNC-RESAMPLER-009, scope=function)
     TEST(async_bank_response, ASineThroughBalancedIsTheSineDelayedByItsGroupDelay) {
         struct point {
             double hz;
@@ -99,7 +99,7 @@ namespace {
 
     // The transparent bank: -104 dB at 997 Hz and -80 dB at 19 kHz
     // (FractionalDelayAccuracyTransparent).
-    // Verifies CAT-ASYNC-RESAMPLER-009.
+    // @relation(CAT-ASYNC-RESAMPLER-009, scope=function)
     TEST(async_bank_response, ASineThroughTransparentIsTheSineDelayedByItsGroupDelay) {
         struct point {
             double hz;
@@ -204,22 +204,22 @@ namespace {
         }
     }
 
-    // Verifies CAT-ASYNC-BANK-006.
+    // @relation(CAT-ASYNC-BANK-006, scope=function)
     TEST(async_bank_response, FastMeetsItsSpec) {
         expect_meets_its_spec<catenae::async_fast>("fast");
     }
 
-    // Verifies CAT-ASYNC-BANK-006.
+    // @relation(CAT-ASYNC-BANK-006, scope=function)
     TEST(async_bank_response, BalancedMeetsItsSpec) {
         expect_meets_its_spec<catenae::async_balanced>("balanced");
     }
 
-    // Verifies CAT-ASYNC-BANK-006.
+    // @relation(CAT-ASYNC-BANK-006, scope=function)
     TEST(async_bank_response, ProgramMeetsItsSpec) {
         expect_meets_its_spec<catenae::async_program>("program");
     }
 
-    // Verifies CAT-ASYNC-BANK-006.
+    // @relation(CAT-ASYNC-BANK-006, scope=function)
     TEST(async_bank_response, TransparentMeetsItsSpec) {
         expect_meets_its_spec<catenae::async_transparent>("transparent");
     }

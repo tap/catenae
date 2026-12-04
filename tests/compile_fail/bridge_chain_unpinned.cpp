@@ -2,7 +2,7 @@
 //
 // A chain that dips below its lower end by more than bridge's step: 48 to 44.1 to 22.05 to 88.2
 // kHz runs its up4 at 147/320 of the 48 kHz end, a divisor no profile pins.
-// Verifies CAT-BRIDGE-CHAIN-001.
+// @relation(CAT-BRIDGE-CHAIN-001, scope=file)
 // Expect: by a fraction other than 147/160, which no profile pins
 
 #include "catenae/bridge_chain.h"

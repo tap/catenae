@@ -1,0 +1,149 @@
+[DOCUMENT]
+TITLE: async
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``async`` (``include/catenae/async.h``) promises: an asynchronous converter, a junction
+between two clocks of nominally one rate, which follows their ratio and absorbs it. ``Push`` is
+the producer's largest push, and the margin is 8 frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-001
+TITLE: It locks with block pushes
+KIND: Promise
+WHEN: Pushes of 32 frames, two clocks a fixed deviation apart, pulls in a fixed pattern.
+THEN: >>>
+With pulls of 24, 25, 26 or 48, of 26 and 25 or of 43 and 42 in turn, at +/-200 ppm, it locks
+(track or quiet) within 5 s, never underruns, and its estimate over whole beats is within 1 ppm;
+with pulls of 31, or at +/-1,000 ppm, it never underruns and its estimate is within 5 ppm.
+<<<
+RATIONALE: >>>
+Pushes and pulls of different sizes make the backlog a pull sees a sawtooth of up to a push,
+repeating every lcm(pull, push) frames. The servo judges its lock on a cascade that removes that
+ripple where it repeats fast, so such a pattern locks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-002
+TITLE: Behind fed_by
+KIND: Promise
+WHEN: >>>
+Behind ``fed_by``: a 128-frame block at 64-frame requests, a chain by 4 at 102, by 3/2 at 64,
+and the block in ``steady<>`` at 160; and the block bare at 160.
+<<<
+THEN: >>>
+It locks with no underrun at the first four; bare behind the block at 160 it is served, and
+at +200 ppm stays in acquisition.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-003
+TITLE: What it serves
+KIND: Promise
+WHEN: >>>
+``serves(p, q)`` is asked; a pull, a push or an input reaches the boundary; ``fed_by`` is formed
+behind it.
+<<<
+THEN: >>>
+``serves(p, q)`` is true exactly when p + ``Push`` + 8 is at most ``Target``: beside pushes of 64
+at a target of 200, a pull of 128 is served and 129 is not. A larger pull, a push above ``Push``,
+or input not of whole frames is a boundary failure, and ``fed_by`` behind a target too small
+does not compile: for requests of up to 256 frames beside pushes of 64, a target of 300 does not
+compile and 328 does.
+<<<
+RATIONALE: >>>
+The target holds the largest pull, a push and a margin of 8 frames for the servo's breathing. The
+quantum does not enter, since the resampler takes fractional input.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-004
+TITLE: The fill, the counts, a restart and a reset
+KIND: Promise
+WHEN: >>>
+From rest; at an underrun, an overrun or a resync at the high water; at a ``restart`` or a
+``reset``.
+<<<
+THEN: >>>
+Silence until the backlog holds ``Target`` and the bank's taps, then 64 frames fade in; an
+underrun, an overrun, a resync at the high water each count once; ``restart`` empties it and
+forgets; ``reset`` leaves every word zero but the ring's frames.
+<<<
+RATIONALE: >>>
+The pull that starts discards the oldest frames above the target and the bank's history, as a
+``handoff`` does, so a start sees ``Target`` whichever side began first and however early.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-005
+TITLE: Two threads
+KIND: Promise
+WHEN: >>>
+A producer thread pushes and a consumer thread pulls, ``report`` read from a third: under the
+thread sanitizer, and with a timer interrupt as the producer.
+<<<
+THEN: Every frame moves through it untorn and in order, and ``report`` is readable from the third.
+
+[REQUIREMENT]
+UID: CAT-ASYNC-006
+TITLE: The quality
+KIND: Promise
+WHEN: >>>
+A 997 Hz sine at half scale through +200 ppm, a frame a push and a pull, the last second of 40 s
+analysed, in each format and bank.
+<<<
+THEN: >>>
+It comes out at an SNR no less than the one measured less 1 dB, the measured SNR at fast,
+balanced, program and transparent being float 110.7, 142.3, 136.8 and 141.1 dB; double
+110.7, 158.2, 138.1 and 172.3; q15 78.3, 76.1, 77.8 and 76.3; q31 and Q4.27 110.7, 158.1,
+138.1 and 168.0 (x86-64, GCC 13, ``ctest -R ConverterQuality -V``); and at no less than the
+reference recorded for the profile less 1 dB in float, q15 and q31.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-007
+TITLE: The step
+KIND: Promise
+WHEN: The servo's float estimate becomes the resampler's step, at every float.
+THEN: >>>
+The step is the estimate times 2^64 toward zero, the cast's value at every float within the
+clamp, from the float's bits: the float image links no software double. It is defined at every
+float: the largest step of its sign from 2^-1 up, and 0 for a NaN.
+<<<
+RATIONALE: >>>
+The cast's conversion routine reaches software double on a core with no double FPU (libgcc's
+``__aeabi_f2ulz``), so the step is made from the float's bits instead.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-008
+TITLE: It may stay in acquisition
+KIND: Limit
+WHEN: >>>
+Pulls and pushes repeat only every few thousand frames (31 beside 32), the clocks are 500 ppm or
+more apart with block pushes, or it is behind a block larger than its request.
+<<<
+THEN: It may stay in acquisition, served.
+RATIONALE: >>>
+Behind a block, ``steady<>`` is the answer: it evens the block's pulls out, and behind it the
+converter locks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-009
+TITLE: A slow beat moves the estimate
+KIND: Limit
+WHEN: Pushes and pulls are whole blocks that beat slowly.
+THEN: >>>
+Its estimate follows the beat: at 200 ppm, 48 beside 64 within 25 ppm, 32 beside 32 within 150.
+<<<
+RATIONALE: >>>
+Once a beat, the backlog a pull sees steps by the largest block that divides both, and the
+estimate follows the step; over whole beats it is right all the same.
+<<<

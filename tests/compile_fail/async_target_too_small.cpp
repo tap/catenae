@@ -3,7 +3,7 @@
 // A pull side for requests of up to 256 frames behind an asynchronous converter fed 64 at a time
 // whose target is 300: it needs 256 + 64 + 8 (catenae/async.h's rule), so the pull side does not
 // compile; 328 does.
-// Verifies CAT-ASYNC-003.
+// @relation(CAT-ASYNC-003, scope=file)
 // Expect: catenae: the junction does not serve this pull side
 
 #include <cstddef>

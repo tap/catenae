@@ -59,12 +59,13 @@ namespace {
     }
 
     // The floors against scipy's float32 output, a fraction of its peak, measured on x86-64 (GCC 13, the battery's
-    // contraction off) and pinned at twice. Verifies CAT-BRIDGE-006.
+    // contraction off) and pinned at twice.
+    // @relation(CAT-BRIDGE-006, scope=function)
     TEST(bridge_scipy, BothDirectionsAreScipysInDouble) {
         check_all<double>({7.5e-08, 8.8e-08, 8.5e-08, 8.5e-08, 9.9e-08, 9e-08, 8.6e-08, 9.6e-08});
     }
 
-    // Verifies CAT-BRIDGE-006.
+    // @relation(CAT-BRIDGE-006, scope=function)
     TEST(bridge_scipy, BothDirectionsAreScipysInFloat) {
         check_all<float>({2.6e-07, 3.9e-07, 3.5e-07, 3.5e-07, 2.6e-07, 2.8e-07, 2.6e-07, 3.9e-07});
     }

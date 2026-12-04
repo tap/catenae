@@ -1,70 +1,38 @@
 /// @file async.h
-/// @brief `async`: the asynchronous converter, a junction between two clocks of nominally one
-/// rate, which follows their ratio and absorbs it (D16, D19, PLAN.md 6.1 and 12).
+/// @brief `async`: the asynchronous converter, a junction between two clocks that absorbs their ratio.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` pushed at the input clock, the same pulled at the output clock |
-/// | Clocks     | independent, nominally 1:1; it follows `max_deviation_ppm` (1,000 by default) |
-/// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's |
-/// |            | gains by `make(rate, spec)`, a constant expression; a made bank's view       |
-/// | State      | the ring, its words, the servo's and the resampler's memory; at rest all zero |
-/// | Fill       | silence until the backlog holds `Target` and a history of the bank's taps;   |
-/// |            | then the oldest frames above them are discarded, as a handoff's are (D51),   |
-/// |            | the history primed, the servo seeded, and 64 frames fade in                  |
-/// | Rate       | each output frame advances the read position 1 + the servo's estimate input  |
-/// |            | frames (catenae/detail/async_resampler.h, catenae/async_servo.h)             |
-/// | Serves     | pulls of up to `Target` - `Push` - 8 frames, any pattern (`serves`); a push  |
-/// |            | may be smaller than `Push`, never larger                                     |
-/// | Underrun   | the frames made, then silence; one underrun; it fills again, the estimate kept |
-/// | Overrun    | a push keeps what fits, the newest dropped; above max(3 Target, 2 Target +   |
-/// |            | taps) the backlog drops to `Target` (a resync)                               |
-/// | Latency    | nominal `Target` + the bank's group delay in source frames, within `Push` +  |
-/// |            | 8 of it once locked                                                          |
-/// | Report     | phase, estimate (ppm), smoothed backlog, underruns, overruns, resyncs        |
-/// | Formats    | float, double, q15, q31, Q4.27: the ring and the resampler in S, the servo   |
-/// |            | in float                                                                     |
-/// | Quality    | SNR of a 997 Hz sine at half scale, +200 ppm, a frame a push and a pull, the |
-/// |            | last of 40 s; fast, balanced, program, transparent: float 110.7, 142.3,      |
-/// |            | 136.8, 141.1 dB; double 110.7, 158.2, 138.1, 172.3; q15 78.3, 76.1, 77.8,    |
-/// |            | 76.3; q31 and Q4.27 110.7, 158.1, 138.1, 168.0 (x86-64, GCC 13,              |
-/// |            | `ctest -R ConverterQuality -V`); each pinned 1 dB under, and at no less      |
-/// |            | than the reference recorded for that scenario less 1 dB                      |
-/// | Limits     | it may stay in acquisition, served, where pulls and pushes repeat only every |
-/// |            | few thousand frames (31 beside 32), at 500 ppm or more with block pushes,    |
-/// |            | or behind a block larger than its request (`steady<>`, F1); where whole      |
-/// |            | blocks beat slowly its estimate follows the beat (at 200 ppm, 48 beside 64   |
-/// |            | within 25 ppm, 32 beside 32 within 150); each pinned by a test               |
-/// | Method     | SampleRateTap's basic_converter at 4496888, NOTICE.md; the target's rule new |
-/// | Rationale  | D16, D19, D24, D42, D51, D52, PLAN.md 6.1 and 12                             |
+/// An `async<S, Ch, Capacity, Target, Push, Bank>` joins a producer thread at the input clock to a
+/// consumer thread at the output clock, the two of nominally one rate, and absorbs their ratio. The
+/// producer pushes up to `Push` frames at a time into a ring of `Capacity` frames. Each frame the
+/// consumer pulls advances a read position by 1 + the servo's estimate input frames, through a
+/// fractional resampler over the polyphase `Bank` (`catenae/detail/async_resampler.h`), and the
+/// servo holds the backlog at `Target` (`catenae/async_servo.h`). The servo's gains are made by
+/// `make(rate, spec)`, a constant expression; over a made bank the configuration views its table.
 ///
-/// @req{CAT-ASYNC-001} With 32-frame pushes and pulls of 24, 25, 26 or 48, of 26 and 25 or of 43
-/// and 42 in turn, at +/-200 ppm, it locks (track or quiet) within 5 s, never underruns, and its
-/// estimate over whole beats is within 1 ppm; with pulls of 31, or at +/-1,000 ppm, it never
-/// underruns and its estimate is within 5 ppm.
+/// It pays out silence until the backlog holds `Target` and a history of the bank's taps; then the
+/// oldest frames above them are discarded, as a handoff's are, the history primed, the servo
+/// seeded, and 64 frames fade in. A pull that runs short pads with silence, counts one underrun and
+/// fills again, keeping the estimate. A push keeps what fits, the newest dropped, and counts one
+/// overrun; above max(3 Target, 2 Target + taps) the backlog drops to `Target` (a resync). It
+/// serves pulls of up to `Target` - `Push` - 8 frames in any pattern (`serves`), and a push may be
+/// smaller than `Push`, never larger. It is SampleRateTap's `basic_converter` at 4496888
+/// (`NOTICE.md`); the target's rule is new. It assumes one thread on each side, and a configuration
+/// that does not change while either runs.
 ///
-/// @req{CAT-ASYNC-002} Behind `fed_by` it locks with no underrun at CF's patterns: a 128-frame
-/// block at 64-frame requests, a chain by 4 at 102, by 3/2 at 64, and the block in `steady<>` at
-/// 160; bare behind the block at 160 it is served, and at +200 ppm stays in acquisition (F1).
+/// | Contract   |                                                                                                  |
+/// |------------|--------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` pushed at the input clock, the same pulled at the output clock                     |
+/// | Clocks     | independent, nominally 1:1; it follows `max_deviation_ppm` (1,000 by default)                    |
+/// | Configured | `Capacity`, the `Target` backlog, the largest `Push`, the `Bank`; the servo's gains by `make`    |
+/// | State      | the ring, its words, the servo's and the resampler's memory; at rest all zero                    |
+/// | Latency    | nominal `Target` + the bank's group delay in source frames, within `Push` + 8 once locked        |
+/// | Report     | phase, estimate (ppm), smoothed backlog, underruns, overruns, resyncs                            |
+/// | Formats    | float, double, q15, q31, Q4.27: the ring and the resampler in S, the servo in float              |
+/// | Quality    | a 997 Hz sine at half scale through +200 ppm: an SNR measured per bank and format                |
+/// | Limits     | it may stay in acquisition, served; where whole blocks beat slowly its estimate follows the beat |
 ///
-/// @req{CAT-ASYNC-003} `serves(p, q)` is true exactly when p + `Push` + 8 is at most `Target`;
-/// a larger pull, a push above `Push`, or input not of whole frames is a boundary failure, and
-/// `fed_by` behind a target too small does not compile.
-///
-/// @req{CAT-ASYNC-004} Silence until the backlog holds `Target` and the bank's taps, then 64
-/// frames fade in; an underrun, an overrun, a resync at the high water each count once;
-/// `restart` empties it and forgets; `reset` leaves every word zero but the ring's frames.
-///
-/// @req{CAT-ASYNC-005} Two threads move every frame through it untorn and in order, `report`
-/// readable from a third, under the thread sanitizer and with a timer interrupt as producer.
-///
-/// @req{CAT-ASYNC-006} A 997 Hz sine at half scale, +200 ppm, a frame a push and pull, comes
-/// out after 40 s at the card's SNR in each format, and at no less than the reference recorded
-/// for the profile less 1 dB in float, q15 and q31.
-///
-/// @req{CAT-ASYNC-007} The step is the estimate times 2^64 toward zero, the cast's value at every
-/// float within the clamp, from the float's bits: the float image links no software double. It
-/// is defined at every float: the largest step of its sign from 2^-1 up, and 0 for a NaN.
+/// Its requirements, @reqref{CAT-ASYNC-001} to @reqref{CAT-ASYNC-009}, are in
+/// `requirements/async.sdoc`, its two limits @reqref{CAT-ASYNC-008} and @reqref{CAT-ASYNC-009}.
 //
 // Copyright 2026 Timothy Place
 
@@ -402,7 +370,7 @@ class async {
     }
 
     /// The target and a history are buffered: the oldest frames above them discarded, as a
-    /// handoff discards them (D51), so a start sees `Target` whenever it comes; then prime,
+    /// handoff discards them, so a start sees `Target` whenever it comes; then prime,
     /// seed the servo, keep its estimate.
     void start(state& st) const noexcept {
         kernel::reset(st.resampler);

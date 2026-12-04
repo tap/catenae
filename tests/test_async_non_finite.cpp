@@ -108,7 +108,7 @@ namespace {
     // most the burst, the bank's taps and one slip; the report is the twin's at every pull; a
     // second of clean output follows (a tenth under an emulator); the estimate's mean over the
     // last two seconds is within 50 ppm.
-    // Verifies CAT-ASYNC-RESAMPLER-007.
+    // @relation(CAT-ASYNC-001, CAT-ASYNC-RESAMPLER-007, scope=function)
     TYPED_TEST(async_non_finite, ABurstLeavesWithTheWindowAndTheServoNeverSeesIt) {
         using format                       = TypeParam;
         constexpr std::size_t channels     = 2;

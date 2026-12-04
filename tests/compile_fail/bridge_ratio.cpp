@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // bridge at a ratio of rational's: bridge converts 44.1 <-> 48 kHz and nothing else (D12).
-// Verifies CAT-BRIDGE-004.
+// @relation(CAT-BRIDGE-004, scope=file)
 // Expect: a bridge's ratio is ratio_t<160, 147>
 
 #include "catenae/bridge.h"

@@ -1,45 +1,27 @@
 /// @file bridge_chain.h
-/// @brief `bridge_chain`: a chain across the two rate families, one bridge stage among
-/// rational's, each rational stage designed at its own rate.
+/// @brief `bridge_chain`: a chain across the two rate families, one bridge stage among rational's.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Type       | `bridge_chain<S, Ch, Profile, Ratios...>` is the `chain<>` of its            |
-/// |            | stages in order: `bridge<S, Ch, R_i, Profile>` for the one ratio of          |
-/// |            | 160/147 or 147/160, `rational<S, Ch, R_i, Profile, d_i>` for the rest;       |
-/// |            | a type, written by the caller (D13), never looked up from a pair of rates (D12) |
-/// | Divisors   | r_min, the lower of the chain's input and output rates; d_i, stage i's lower |
-/// |            | rate over r_min: the largest 2^a 3^b at or below it when it is 1 or more     |
-/// |            | (exact within a family, a relaxation across), or the fraction itself below 1, |
-/// |            | which a stage at bridge's 44.1 kHz side under a 48 kHz r_min makes 147/160:  |
-/// |            | that stage runs the profile's design at 147/160 (`detail/rational_pins.h`)   |
-/// |            | Computed when the type is formed; a divisor the profiles do not pin does not |
-/// |            | compile                                                                      |
-/// | Profile    | the chain's: f_pass is the profile's at r_min; bridge runs its own design of |
-/// |            | the profile; no default on the general form                                  |
-/// | Contract   | `chain<>`'s: the counts, the exact latency at the output rate, the flush     |
-/// | Method     | SampleRateTap's coverage rule (rational/tools/coverage/matrix.py at 4496888, |
-/// |            | `divisor`; NOTICE.md), whose chains through bridge its tests build           |
-/// | Rationale  | D12, D13, D37, PLAN.md 3.3                                                   |
+/// A `bridge_chain<S, Ch, Profile, Ratios...>` is the `chain<>` of its stages in order:
+/// `bridge<S, Ch, R_i, Profile>` for the one ratio of 160/147 or 147/160, and
+/// `rational<S, Ch, R_i, Profile, d_i>` for the rest. It is a type the caller writes, never looked
+/// up from a pair of rates. Each rational stage is designed at its own rate by SampleRateTap's
+/// coverage rule (`rational/tools/coverage/matrix.py` at 4496888, its `divisor`; `NOTICE.md`),
+/// whose chains through bridge the tests build. With r_min the lower of the chain's input and
+/// output rates, stage i's design divisor d_i is its lower rate over r_min: the largest 2^a 3^b at
+/// or below it when it is 1 or more (exact within a family, a relaxation across), or the fraction
+/// itself below 1, which a stage at bridge's 44.1 kHz side under a 48 kHz r_min makes 147/160, and
+/// that stage runs the profile's design at 147/160 (`catenae/detail/rational_pins.h`). The divisors
+/// are computed when the type is formed, and one the profiles do not pin does not compile.
 ///
-/// @req{CAT-BRIDGE-CHAIN-001} Each rational stage's design divisor is the coverage rule's: its lower
-/// rate over the lower of the chain's ends, rounded down to 2^a 3^b at or above 1 and 147/160
-/// below; a chain without exactly one bridge, or whose divisor the profiles do not pin, does not
-/// compile, with the reason.
+/// | Contract |                                                                                                  |
+/// |----------|--------------------------------------------------------------------------------------------------|
+/// | Type     | `chain<>` of `bridge<S, Ch, R_i, Profile>` at 160/147 or 147/160, `rational<..., d_i>` elsewhere |
+/// | Divisors | d_i: stage i's lower rate over r_min, down to 2^a 3^b at 1 or above, the fraction below 1        |
+/// | Profile  | the chain's: f_pass is the profile's at r_min; bridge runs its own design; no default            |
+/// | Composed | `chain<>`'s: the counts, the exact latency at the output rate, the flush                         |
 ///
-/// @req{CAT-BRIDGE-CHAIN-002} Every row of the coverage matrix through bridge is a chain of this
-/// form at each tier, and its ratio, divisors, MACs per output and latency at every profile are
-/// the matrix's.
-///
-/// @req{CAT-BRIDGE-CHAIN-003} At every profile the rows' chains reproduce their pins: double, Q15
-/// and Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float
-/// within its measured floor of double.
-///
-/// @req{CAT-BRIDGE-CHAIN-004} On tones, the chain of every row through bridge at every profile, in
-/// float and double: every image and alias of a passband tone, and each of a stopband tone that
-/// lands in the passband, is at or below -A beside a passband tone at unity, A the profile's 70 or
-/// 120 dB, and a passband tone's gain is within 0.01 dB a stage of unity, 0.0001 dB a stage at
-/// transparent.
+/// Its requirements, @reqref{CAT-BRIDGE-CHAIN-001} to @reqref{CAT-BRIDGE-CHAIN-004}, are in
+/// `requirements/bridge_chain.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

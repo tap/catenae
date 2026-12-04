@@ -195,6 +195,77 @@ class Requirements(Tree):
                            "link.probe cites no requirement", "1 finding(s)")
 
 
+    SDOC = """
+        [DOCUMENT]
+        TITLE: area
+
+        [TEXT]
+        STATEMENT: >>>
+        [REQUIREMENT] in a text block is not a requirement.
+        <<<
+
+        [REQUIREMENT]
+        UID: CAT-DOC-001
+        TITLE: One
+        KIND: Promise
+        WHEN: Always.
+        THEN: >>>
+        It holds.
+        <<<
+
+        [REQUIREMENT]
+        UID: CAT-DOC-002
+        TITLE: Two
+        KIND: Limit
+        WHEN: Sometimes.
+        THEN: It does not.
+        """
+
+    def test_documents_and_markers_trace_beside_req(self):
+        write(self.root, {"requirements/area.sdoc": self.SDOC,
+                          "include/catenae/r.h": "/// See @reqref{CAT-DOC-001}.\n/// @req{CAT-AREA-001} one.\nint f();\n",
+                          "tests/t.cpp": "// Two lines of prose.\n// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
+                                         "TYPED_TEST(r, Both) {}\n// Verifies CAT-AREA-001.\nTEST(r, Old) {}\n",
+                          "tests/link/probe.cpp": "// A probe.\n// @relation(CAT-DOC-002, scope=file)\nint main() {}\n"})
+        self.assertPasses(run("check_requirements.py", "--root", str(self.root)))
+        proc = run("check_requirements.py", "--root", str(self.root), "--gtest-filter")
+        self.assertPasses(proc)
+        self.assertEqual(proc.stdout.strip(), "r/*.Both")
+
+    def test_every_break_with_documents_is_refused(self):
+        write(self.root, {"requirements/area.sdoc": self.SDOC.replace("        THEN: It does not.\n", "")
+                          + "\n        [REQUIREMENT]\n        UID: CAT-AREA-001\n        WHEN: x.\n        THEN: y.\n"
+                          + "\n        [REQUIREMENT]\n        UID: CAT-DOC-003\n        WHEN: x.\n        THEN: y.\n",
+                          "include/catenae/r.h": "/// @reqref{CAT-DOC-009}\n/// @req{CAT-AREA-001} one.\n"
+                                                 "/// @req{CAT-AREA-002} two.\nint f();\n",
+                          "tests/t.cpp": "// Verifies CAT-DOC-001.\nTEST(r, Prose) {}\n"
+                                         "// @relation(CAT-AREA-002, scope=function)\nTEST(r, OldByMarker) {}\n"
+                                         "// @relation(CAT-DOC-007, scope=file)\nTEST(r, Unknown) {}\n"
+                                         "void g() {\n    // @relation(CAT-DOC-001, scope=function)\n    h();\n}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
+                           "CAT-DOC-002 has no THEN", "CAT-AREA-001 is declared again",
+                           "r.Prose names CAT-DOC-001 in its comment but not by a marker",
+                           "r.OldByMarker has a marker for CAT-AREA-002, which no requirements/*.sdoc declares "
+                           "(it is an @req: cite it in words)",
+                           "r.Unknown has a marker of scope 'file', where its scope is 'function'",
+                           "r.Unknown has a marker for CAT-DOC-007, which no requirements/*.sdoc declares",
+                           "tests/t.cpp:8: an @relation marker that stands above no test",
+                           "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
+                           "CAT-DOC-003 is cited by no test", "CAT-AREA-002 is cited by no test")
+
+
+class Links(Tree):
+    def test_strictdoc_line_ranges_are_checked_by_their_reqid(self):
+        write(self.root, {"site/src.html": '<div id="top" data-reqid="suite.Test"></div>\n',
+                          "site/index.html": '<a href="src.html#top">a</a> <a href="src.html#suite.Test#3#9">b</a> '
+                                             '<a href="src.html##3#9">c</a>\n'})
+        self.assertPasses(run("check_links.py", str(self.root / "site")))
+        write(self.root, {"site/index.html": '<a href="src.html#suite.Other#3#9">a</a> <a href="src.html#suite.Test">b</a>\n'})
+        self.assertRefuses(run("check_links.py", str(self.root / "site")),
+                           "src.html#suite.Other#3#9 (no anchor #suite.Other#3#9)",
+                           "src.html#suite.Test (no anchor #suite.Test)", "2 broken")
+
+
 class Budgets(Tree):
     def test_each_budget_is_enforced(self):
         write(self.root, {"README.md": "word " * 1000,

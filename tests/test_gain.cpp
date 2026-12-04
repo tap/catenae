@@ -3,10 +3,13 @@
 //
 // Copyright 2026 Timothy Place
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <type_traits>
 #include <vector>
 
@@ -29,7 +32,7 @@ namespace {
         return std::vector<T>(values, T{1});
     }
 
-    // Verifies CAT-GAIN-001.
+    // @relation(CAT-GAIN-001, scope=function)
     TYPED_TEST(gain_formats, AtRestEveryFrameTimesTheLevel) {
         using g_t = catenae::gain<TypeParam, 3>;
         constexpr g_t           g{static_cast<TypeParam>(0.25), 16};
@@ -49,9 +52,10 @@ namespace {
         EXPECT_EQ(std::memcmp(same.data(), out.data(), same.size() * sizeof(TypeParam)), 0);
     }
 
-    // Verifies CAT-GAIN-001. The steady level is applied in runs of 16 samples with a remainder,
-    // by one loop when the buffers are one and by another when they are apart: every length up
-    // to three runs, both ways, and nothing written past the frames given.
+    // The steady level is applied in runs of 16 samples with a remainder, by one loop when the
+    // buffers are one and by another when they are apart: every length up to three runs, both
+    // ways, and nothing written past the frames given.
+    // @relation(CAT-GAIN-001, scope=function)
     TYPED_TEST(gain_formats, EveryLengthIsExactInPlaceAndApart) {
         using g_t = catenae::gain<TypeParam, 3>;
         constexpr g_t           g{static_cast<TypeParam>(0.75), 0};
@@ -83,7 +87,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GAIN-002.
+    // @relation(CAT-GAIN-002, scope=function)
     TYPED_TEST(gain_formats, ANewLevelIsReachedOverTheRamp) {
         using g_t = catenae::gain<TypeParam, 1>;
         g_t                     g{TypeParam{1}, 8};
@@ -111,9 +115,9 @@ namespace {
         EXPECT_EQ(out[0], TypeParam{3});
     }
 
-    // Verifies CAT-GAIN-002. A ramp that ends inside a call hands over to the steady level in
-    // the same call: the ramp's frames by the formula, every later frame at the goal exactly,
-    // and the same in place as apart.
+    // A ramp that ends inside a call hands over to the steady level in the same call: the ramp's
+    // frames by the formula, every later frame at the goal exactly, and the same in place as apart.
+    // @relation(CAT-GAIN-002, scope=function)
     TYPED_TEST(gain_formats, ARampThatEndsInsideACallMeetsTheGoal) {
         using g_t = catenae::gain<TypeParam, 2>;
         g_t                     g{TypeParam{1}, 5};
@@ -138,7 +142,7 @@ namespace {
         EXPECT_EQ(std::memcmp(same.data(), apart.data(), apart.size() * sizeof(TypeParam)), 0);
     }
 
-    // Verifies CAT-GAIN-006.
+    // @relation(CAT-GAIN-006, CAT-GAIN-008, scope=function)
     TYPED_TEST(gain_formats, ItsDesignIsItsLevelAndItsRamp) {
         using g_t      = catenae::gain<TypeParam, 1>;
         using design_t = catenae::gain_design<TypeParam>;
@@ -179,7 +183,7 @@ namespace {
         EXPECT_EQ(from_design[3], TypeParam{3}); // 4 frames to the goal
     }
 
-    // Verifies CAT-GAIN-003.
+    // @relation(CAT-GAIN-003, scope=function)
     TYPED_TEST(gain_formats, ARampIsTheSameInAnyChunking) {
         using g_t = catenae::gain<TypeParam, 2>;
         // The level differs from what reset leaves only if it changes after reset; a changed
@@ -209,7 +213,56 @@ namespace {
         EXPECT_EQ(std::memcmp(whole.data(), pieces.data(), whole.size() * sizeof(TypeParam)), 0);
     }
 
-    // Verifies CAT-GAIN-004.
+    // A level that is not finite, a NaN or an infinity, leaves no output finite from the change
+    // on, and a ramp back to a finite level starts from it, so none is after the ramp either; a
+    // finite level set with no ramp ends it, and so does a reset.
+    // @relation(CAT-GAIN-007, scope=function)
+    TYPED_TEST(gain_formats, ALevelThatIsNotFiniteLastsUntilAJumpOrAReset) {
+        using g_t    = catenae::gain<TypeParam, 1>;
+        using limits = std::numeric_limits<TypeParam>;
+        typename g_t::workspace      ws{};
+        const std::vector<TypeParam> in = ones<TypeParam>(16);
+        std::vector<TypeParam>       out(16);
+        const auto                   run = [&](const g_t& g, typename g_t::state& st) {
+            static_cast<void>(g.run(st, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(out)));
+        };
+        const auto none_finite = [&] {
+            return std::none_of(out.begin(), out.end(), [](TypeParam v) { return std::isfinite(v); });
+        };
+        const std::array<TypeParam, 2> bad = {limits::quiet_NaN(), limits::infinity()};
+        for (const TypeParam level : bad) {
+            g_t                 g{TypeParam{1}, 8};
+            typename g_t::state st{};
+            g.reset(st);
+            g.set_design(g.design().with_level(level));
+            run(g, st);
+            EXPECT_TRUE(none_finite()) << level;
+            // A ramp to a finite level: its 8 frames and the 8 after it, then 16 more.
+            g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
+            run(g, st);
+            EXPECT_TRUE(none_finite()) << level;
+            run(g, st);
+            EXPECT_TRUE(none_finite()) << level;
+            // A finite level with no ramp is applied from the first frame.
+            g.set_design(g.design().with_level(static_cast<TypeParam>(0.25)).with_ramp_frames(0));
+            run(g, st);
+            for (const TypeParam v : out) {
+                EXPECT_EQ(v, static_cast<TypeParam>(0.25)) << level;
+            }
+            // So is the configured level after a reset.
+            g.set_design(g.design().with_level(level).with_ramp_frames(8));
+            run(g, st);
+            EXPECT_TRUE(none_finite()) << level;
+            g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
+            g.reset(st);
+            run(g, st);
+            for (const TypeParam v : out) {
+                EXPECT_EQ(v, static_cast<TypeParam>(0.5)) << level;
+            }
+        }
+    }
+
+    // @relation(CAT-GAIN-004, scope=function)
     TEST(gain, ItsBuffersAreCheckedAtTheAuditLevel) {
         using g_t = catenae::gain<float, 2>;
         constexpr g_t           g{0.5f, 0};

@@ -1,70 +1,29 @@
 /// @file handoff.h
-/// @brief `handoff`: a ring of frames between two threads of one clock, with a fill policy
-/// stated as numbers (D19, D51, PLAN.md 6.1).
+/// @brief `handoff`: a ring of frames between two threads of one clock.
 ///
-/// | Contract   |                                                                                 |
-/// |------------|---------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` pushed, the same pulled                                           |
-/// | Clocks     | shared: one producer thread, one consumer thread, one clock                     |
-/// | Configured | by its template arguments: `Capacity` frames, a `Target` fill, the largest `Push` |
-/// | State      | the ring and six 32-bit words; at rest all zero                                 |
-/// | Latency    | nominal `Target` frames: within `Push` of it while both sides keep time from a  |
-/// |            | start or a trim made on time, and at most twice `Push` above it after a stall   |
-/// | Fill       | silence until `Target`; the oldest above it discarded when it starts paying out |
-/// | Resync     | a pull that finds more than `Target` + 2 `Push` frames drops the oldest above   |
-/// |            | `Target` and counts one resync; from such a start a pull late by a push or less |
-/// |            | never finds that                                                                |
-/// | Limits     | a start or a trim leaves `Target` at the pull that makes it, so one made by a   |
-/// |            | late pull leaves the pulls after it short by what it caught, an underrun at     |
-/// |            | worst: a late first pull does, and a consumer over a push late that then makes  |
-/// |            | up the time, which is trimmed as a stall is. A stall that leaves no more than   |
-/// |            | the high water is not trimmed, and a pull late after it can be. A ring of no    |
-/// |            | more capacity than the high water overruns before it is trimmed. After an       |
-/// |            | overrun the ring holds the oldest frames it kept, so the `Target` frames a      |
-/// |            | start or a resync then pays out are older than the present by what was dropped  |
-/// | Formats    | float, double, q15, q31, Q4.27                                                  |
-/// | Method     | a single-producer single-consumer ring over two indices that wrap               |
-/// | Rationale  | D19, D44, D51, D52                                                              |
+/// A producer thread pushes up to `Push` frames at a time into a ring of `Capacity` frames, and a
+/// consumer thread pulls them. The ring pays out from a fill of `Target` frames, so its latency is
+/// `Target` whichever side starts first. A pull that finds more than `Target` + 2 `Push` frames
+/// drops the oldest above `Target` and counts a resync; one that finds too few pads with silence
+/// and counts an underrun; a push the ring cannot hold drops its newest frames and counts an
+/// overrun. It is a single-producer single-consumer ring over two indices that wrap, and it
+/// assumes one thread on each side and a configuration that does not change while either runs.
 ///
-/// @req{CAT-HANDOFF-001} A pull delivers silence until the ring holds `Target` frames; the pull
-/// that finds them discards the oldest frames above `Target` and pays out. So a pull that
-/// starts, or starts again, sees exactly `Target` frames, with the producer 0, 2 or 100 periods
-/// ahead and with the consumer ahead. From a start or a trim made on time, while both sides
-/// keep time with pushes of one size and pulls of one size, the same or not, the fill a pull
-/// sees stays within `Push` of `Target`; after a consumer's stall it is at most `Target` +
-/// 2 `Push` (CAT-HANDOFF-006).
+/// | Contract   |                                                                          |
+/// |------------|--------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` pushed, the same pulled                                    |
+/// | Clocks     | shared: one producer thread, one consumer thread                         |
+/// | Configured | by its template arguments: `Capacity`, `Target` and the largest `Push`   |
+/// | State      | the ring and six 32-bit words; at rest all zero                          |
+/// | Latency    | nominal `Target` frames: within `Push` of it while both sides keep time, |
+/// |            | at most 2 `Push` above it after a stall                                  |
+/// | Limits     | a late start, a stall that is not trimmed, a ring no larger than its     |
+/// |            | high water, and the frames paid out after an overrun                     |
+/// | Formats    | float, double, q15, q31, Q4.27                                           |
 ///
-/// @req{CAT-HANDOFF-002} A pull the ring cannot fill is an underrun: it delivers what there is,
-/// pads with silence, counts one underrun and fills to `Target` again. A push the ring cannot
-/// hold is an overrun: it keeps what fits, drops the newest frames and counts one overrun. A
-/// producer held up that then delivers its backlog costs one underrun and returns to `Target`.
-///
-/// @req{CAT-HANDOFF-003} `serves(largest_pull, quantum)` is true exactly when `quantum` divides
-/// `Push` and `Target + quantum >= largest_pull + Push`: 64-frame pushes and pulls need a target
-/// of 64; 480-frame pushes beside 64-frame pulls need 512, and at 480 the ring underruns.
-///
-/// @req{CAT-HANDOFF-004} `restart`, on the consumer's thread while the producer runs, discards
-/// what is buffered and fills to `Target` again; `reset` empties it while neither side runs.
-/// `report` reads the consumer's index before the producer's, so its fill can only
-/// over-estimate, and clamps it to the capacity. `push` above `Push` frames, or of input that is
-/// not whole frames, and `pull` above `Target` frames, are boundary failures.
-///
-/// @req{CAT-HANDOFF-005} Memory orders: the producer writes the ring and then stores its index
-/// with release; the consumer loads it with acquire before reading, and stores its own index
-/// with release after reading, which the producer loads with acquire before it writes over
-/// those frames. A frame is never read while it is written, and two threads move every frame
-/// through it untorn and in order. Each other word has one writer: a relaxed load and store.
-///
-/// @req{CAT-HANDOFF-006} A pull that finds more than `Target` + 2 `Push` frames while it runs
-/// is a resync: it discards the oldest frames above `Target`, pays out from there and counts
-/// one resync; a fill of `Target` + 2 `Push` or less is left, and `latency()` holds. From a
-/// start or a trim made on time, a pull late by a push or less is no resync, whatever the two
-/// sizes, and after a stall of whole periods that passes the high water the pulls that follow
-/// see within `Push` of `Target` again and none underruns. `reset` zeroes the count. Its
-/// limits: a stall that does not pass it leaves the fill up to two pushes above `Target`,
-/// where a pull late by a push or less can be a resync; and a start or a trim made by a late
-/// pull, as for a consumer over a push late that then makes up the time, leaves the on-time
-/// pulls after it short by what that pull caught, an underrun at worst.
+/// Its requirements, @reqref{CAT-HANDOFF-001} to @reqref{CAT-HANDOFF-016}, are in
+/// `requirements/handoff.sdoc`, its four limits @reqref{CAT-HANDOFF-007} to
+/// @reqref{CAT-HANDOFF-010}.
 //
 // Copyright 2026 Timothy Place
 

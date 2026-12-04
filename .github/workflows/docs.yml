@@ -1,8 +1,9 @@
 # Copyright 2026 Timothy Place
 #
-# The site (D46, PLAN.md section 11): the guide (mdBook) at / and the reference (Doxygen) at
-# /api/, built on every pull request with every warning an error and every internal link
-# checked (scripts/build_site.sh), and published to GitHub Pages from main. Carried from
+# The site (D46, PLAN.md section 11): the guide (mdBook) at /, the reference (Doxygen) at /api/
+# and the requirements (StrictDoc) at /requirements/, each requirement with the results of the
+# tests that cite it, built on every pull request with every warning an error and every internal
+# link checked (scripts/build_site.sh), and published to GitHub Pages from main. Carried from
 # SampleRateTap's book-pages.yml and its ci.yml book job (NOTICE.md); catenae has no print
 # edition (D46).
 name: Docs
@@ -28,9 +29,16 @@ jobs:
   build:
     name: Guide and reference
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+
+      - name: Build the battery, whose results the requirements' pages list
+        env:
+          CXX: g++-13
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_EXAMPLES=OFF
+          cmake --build build --target catenae_tests -j 4
 
       - name: Install Doxygen
         run: scripts/apt_install.sh --no-install-recommends doxygen
@@ -43,12 +51,22 @@ jobs:
           tar -xzf /tmp/mdbook.tar.gz -C "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Install StrictDoc (pinned)
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/strictdoc"
+          "$RUNNER_TEMP/strictdoc/bin/pip" install --quiet -r tools/strictdoc/requirements.txt
+          echo "$RUNNER_TEMP/strictdoc/bin" >> "$GITHUB_PATH"
+
       - name: Versions
         run: |
           doxygen --version
           mdbook --version
+          strictdoc version
 
       - name: Build the site (warnings are errors, links checked)
+        env:
+          CATENAE_TESTS: build/tests/catenae_tests
         run: scripts/build_site.sh
 
       - name: Upload the site for Pages

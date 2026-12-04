@@ -52,7 +52,8 @@ pull request.
 | 21 | Section 5: the glossary's row arrives with the header. Its wording, covering the FIR's third-band too, is written then |
 | 25 | E8 no longer quotes the paper: the order is measured |
 
-## Still open
+## Nothing is open
 
-The number behind "clearly". `README.md` section 3 proposes a reading (at most two thirds of
-the FIR's instructions and at most half its latency), which the maintainer has not seen.
+The number behind "clearly" was the last question. The maintainer accepted the proposed
+reading the same day (Q13): at most two thirds of the FIR's instructions and at most half its
+latency.

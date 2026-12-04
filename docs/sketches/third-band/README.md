@@ -93,15 +93,11 @@ What is new code, though it has a model beside it:
 | Q11 | The guide | A section of `rate_within_a_family`, with rows in its notebook and its C ABI section. The page is at 1251 of 1600 words |
 | Q12 | `PLAN.md` | Written after the exploration: the row and the decision once the go test is passed |
 
-Still open, and why:
+| Q13 | "Clearly", as a number | At every profile, at most two thirds of the FIR's ratchet instructions per frame of the lower rate in `float` and in Q15 on the M4F, in both directions, and at most half its latency. The exploration reports the margins either way |
 
-- **"Clearly", as a number.** Proposed reading of the go test: at every profile, at most two
-  thirds of the FIR's ratchet instructions per frame of the lower rate in `float` and in Q15
-  on the M4F, in both directions, and at most half its latency. The exploration reports the
-  margins either way. The maintainer has not seen this reading.
-- **Q7, the stopband's requirement.** It follows from section 2: A on 1/3 ± p / (3 d) of the
-  higher rate, the split rule that keeps Nyquist at 1/3, and both unattenuated bands stated
-  on the card as a limit a test pins (D12). Its wording is written with the stage.
+Following from these, and written with the stage: **Q7, the stopband's requirement.** A on
+1/3 ± p / (3 d) of the higher rate, the split rule that keeps Nyquist at 1/3, and both
+unattenuated bands stated on the card as a limit a test pins (D12).
 
 ## 4. The exploration (throwaway, in this directory)
 
@@ -120,7 +116,7 @@ each with the command that prints it. When the milestone is recorded the finding
 | E6 | Do the guard band filter's orders hold? | Both aliases summed behind a decimator and both images ahead of an interpolator, at every key, alone and inside each cascade of E8, in both phases, by the rule of -A/2 | A table against the six settings. An order that fails comes back to the maintainer |
 | E7 | Is there a near-linear third-band worth having? | Two allpass paths approximating delays of K - 1/3 and K - 2/3 beside a pure delay of K, by E1's method, in second-order sections; the parity rule of section 2 applied | At each key: the order, K, the delay's deviation against the near-linear half-band's, the joints' worst case, and the cost and latency against the linear-phase FIR. A failure comes back |
 | E8 | Which order is cheapest at each factor? | A throwaway skeleton of the stage in `float` and Q15, counted by `scripts/icount.py` on the M4F, in every order of 6, 12 and 24, both directions, with Gazsi's half-bands at the divisors 3, 6 and 12 each order asks for | One order per factor and direction, with the half-band designs it adds. In the near-linear phase those designs need E7's designer too |
-| E9 | Does it pass the go test? | The skeleton against `up3` and `down3` at the four profiles: instructions per frame of the lower rate, both directions, with and without the guard band filter, and the latency | The margins, against section 3's reading of "clearly" |
+| E9 | Does it pass the go test? | The skeleton against `up3` and `down3` at the four profiles: instructions per frame of the lower rate, both directions, with and without the guard band filter, and the latency | The margins, against Q13 |
 
 It stops and reports if E1's designer is not bit-stable, if E3 loses a profile in `float`, if
 E4 finds a limit cycle or a joint at 8 or more, or if E9 fails.

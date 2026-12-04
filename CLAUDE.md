@@ -145,6 +145,13 @@ contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with Tap
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
+
+**CT**, recursive stages by 3 (D56, the maintainer's choices of 2026-12-04), follows CG: a
+three-path stage beside the half-band, `iir_thirdband<S, Ch, Ratio, Profile, Divisor, Phase>`
+with `iir_up3` and `iir_down3`, in six pull requests that its row in `PLAN.md` lists. Its
+exploration (`docs/sketches/third-band/`: the plan, its audit, the findings B1 to B24 and the
+maintainer's responses) is throwaway evidence, as `docs/sketches/config-state/` is: nothing is
+copied from it unread, and its designer and skeleton are rewritten for the library.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

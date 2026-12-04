@@ -10,8 +10,7 @@
 // EveryRowMeetsTransparent, and Matrix.EveryRowStreamsExactlyAndPeaksAtItsLatency. The rows are
 // the carried table's (tests/support/rational_matrix_rows.h); the chains are catenae's own types,
 // built from each row's ratios as tests/test_rational_matrix.cpp builds them; and the amplitudes
-// are read by the battery's instrument (catenae_test/analysis.h). SampleRateTap's other 90 rows
-// go through bridge and are not here.
+// are read by the battery's instrument (catenae_test/analysis.h).
 //
 // The measurement is SampleRateTap's. A tone at an exact bin of the analysis window goes through
 // the chain, and the amplitude is read at its own bin and at every bin an image or an alias can
@@ -21,6 +20,9 @@
 // transient, n a multiple of every R_j / f_out's denominator, so every such frequency is a bin,
 // the fit's two columns are orthogonal over it, and each component is read without leakage,
 // which is what resolves -120 dB beside a tone at -6 dBFS.
+//
+// SampleRateTap's other 90 rows go through bridge: tests/test_bridge_matrix_quality.h runs this
+// measurement over them.
 //
 // SampleRateTap runs it in double. Here it runs in float too: float's four partial sums are
 // catenae's own arithmetic, which no fingerprint of SampleRateTap's reaches.
@@ -120,6 +122,7 @@ namespace catenae_test {
             virtual std::size_t                outputs_for(std::size_t n) const                       = 0;
             virtual std::size_t                frames_needed(std::size_t k) const                     = 0;
             virtual std::size_t                process(const std::vector<V>& in, std::vector<V>& out) = 0;
+            virtual std::size_t                flush_outputs() const                                  = 0;
             virtual std::size_t                flush(std::vector<V>& out)                             = 0;
             virtual double                     latency() const                                        = 0;
             virtual std::unique_ptr<any_chain> clone() const                                          = 0;
@@ -152,6 +155,12 @@ namespace catenae_test {
                 out.resize(m_chain.outputs_for(m_memory->state, in.size()));
                 return m_chain.process(*m_memory, catenae::span<const v>(in.data(), in.size()),
                                        catenae::span<v>(out.data(), out.size()));
+            }
+
+            /// What a flush from here writes: the outputs of the exact tail's frames.
+            std::size_t flush_outputs() const override {
+                return m_chain.outputs_for(m_memory->state,
+                                           m_chain.flush_remaining(m_memory->state, catenae::tail::exact));
             }
 
             /// The whole tail, the exact one; `out` is sized to what it writes.
@@ -205,8 +214,10 @@ namespace catenae_test {
         }
 
         /// The rates along a row's chain at a tier, in Hz: before each stage, and after the last.
-        inline std::vector<std::size_t> rates_of(const m::row& r, bool tier120) {
-            const m::stage*          stages = tier120 ? r.tier120 : r.tier70;
+        /// A row is this matrix's or the one through bridge's (tests/test_bridge_matrix_quality.h).
+        template <typename Row>
+        std::vector<std::size_t> rates_of(const Row& r, bool tier120) {
+            const auto*              stages = tier120 ? r.tier120 : r.tier70;
             const std::size_t        count  = tier120 ? r.tier120_stages : r.tier70_stages;
             std::vector<std::size_t> rates{r.src_hz};
             for (std::size_t k = 0; k < count; ++k) {
@@ -325,8 +336,8 @@ namespace catenae_test {
 
         /// One row at one profile: seven tones over the passband, and up to five from the chain's
         /// stop edge to the input's Nyquist, where the input can hold any.
-        template <typename V, typename Profile>
-        row_measurement measure_row(const m::row& r, any_chain<V>& c) {
+        template <typename V, typename Profile, typename Row>
+        row_measurement measure_row(const Row& r, any_chain<V>& c) {
             const std::vector<std::size_t> rates = rates_of(r, std::is_same<Profile, catenae::transparent>::value);
             const double                   r_min = static_cast<double>(std::min(r.src_hz, r.dst_hz));
             const double                   f_pass =
@@ -415,8 +426,8 @@ namespace catenae_test {
 
         /// One row's chain at the profile that selects its tier: the counts from a few positions,
         /// the impulse at the latency, and silence once the tail is flushed.
-        template <typename Profile>
-        void row_streams(const m::row& r, any_chain<double>& c) {
+        template <typename Profile, typename Row>
+        void row_streams(const Row& r, any_chain<double>& c) {
             const bool        t120 = std::is_same<Profile, catenae::transparent>::value;
             const std::size_t up   = catenae::reduce(catenae::ratio{r.dst_hz, r.src_hz}).up;
             const auto        what = [&] {
@@ -458,7 +469,9 @@ namespace catenae_test {
             // Flushed, the chain is at rest: zeros in, zeros out.
             c.reset();
             static_cast<void>(c.process(x, y));
-            EXPECT_GT(c.flush(y), 0u) << what() << ": a flush writes its tail";
+            const std::size_t tail = c.flush_outputs();
+            EXPECT_GT(tail, 0u) << what() << ": a flush writes its tail";
+            EXPECT_EQ(c.flush(y), tail) << what() << ": a flush writes the count stated for it";
             const std::vector<double> zeros(c.frames_needed(8) + 8, 0.0);
             static_cast<void>(c.process(zeros, y));
             for (const double v : y) {

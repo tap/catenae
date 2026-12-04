@@ -96,8 +96,9 @@ function(catenae_add_gtest_executable target)
 endfunction()
 
 # The battery. Adding a source here puts its suites on every leg, the QEMU legs included; the
-# MAIN_FILTER (none yet) is the complete list of what does not run there, each entry a budget
-# decision written next to it.
+# MAIN_FILTER (none yet) is the list of what an emulated leg builds and does not run, each entry a
+# budget decision written next to it. A test an emulated leg does not build at all is compiled out
+# in its own file under CATENAE_TEST_EMULATED, its reason written there.
 catenae_add_gtest_executable(catenae_tests
     SOURCES
         support/catenae_test/check_trap.cpp
@@ -320,6 +321,10 @@ catenae_add_gtest_executable(catenae_tests_bridge
         test_bridge_cross_validation.cpp
         test_bridge_design.cpp
         test_bridge_matrix.cpp
+        test_bridge_matrix_quality_balanced.cpp
+        test_bridge_matrix_quality_economy.cpp
+        test_bridge_matrix_quality_super_economy.cpp
+        test_bridge_matrix_quality_transparent.cpp
         test_bridge_non_finite.cpp
         test_bridge_quality.cpp
         test_bridge_reference.cpp

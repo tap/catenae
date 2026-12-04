@@ -34,6 +34,12 @@
 /// @req{CAT-BRIDGE-CHAIN-003} At every profile the rows' chains reproduce their pins: double, Q15
 /// and Q31 bit for bit, its flush a prefix of the zero-padded run, Q4.27 Q31's words, and float
 /// within its measured floor of double.
+///
+/// @req{CAT-BRIDGE-CHAIN-004} On tones, the chain of every row through bridge at every profile, in
+/// float and double: every image and alias of a passband tone, and each of a stopband tone that
+/// lands in the passband, is at or below -A beside a passband tone at unity, A the profile's 70 or
+/// 120 dB, and a passband tone's gain is within 0.01 dB a stage of unity, 0.0001 dB a stage at
+/// transparent.
 //
 // Copyright 2026 Timothy Place
 

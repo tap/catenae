@@ -236,6 +236,45 @@ namespace catenae_test {
             double gain_db;        ///< the tone's own bin
         };
 
+        /// Bin b of an n-frame window, folded into [0, n / 2].
+        inline std::size_t fold_bin(std::size_t b, std::size_t n) {
+            const std::size_t at = b % n;
+            return at > n / 2 ? n - at : at;
+        }
+
+        /// The bins a tone at `bin` can reach through a chain: its images and aliases about every
+        /// multiple of every rate the chain passes through, folded.
+        inline std::set<std::size_t> product_bins(const std::vector<std::size_t>& rates, std::size_t n,
+                                                  std::size_t bin) {
+            std::set<std::size_t> bins;
+            for (const std::size_t r : rates) {
+                const std::size_t ru = r * n / rates.back(); // exact by n's construction
+                for (std::size_t k = 0; k * ru <= 2 * n + bin; ++k) {
+                    bins.insert(fold_bin(k * ru + bin, n));
+                    bins.insert(fold_bin(k * ru >= bin ? k * ru - bin : bin - k * ru, n));
+                }
+            }
+            return bins;
+        }
+
+        /// The amplitude at bin b of a window. The instrument at an exact bin of the window is that
+        /// bin of its DFT: the two columns are orthogonal over a whole number of cycles. At DC and
+        /// at the output's Nyquist, where a stopband tone's own bin can fold, a sine has one column,
+        /// and the bin is the plain sum a DFT gives there.
+        inline double bin_amplitude(const std::vector<double>& window, std::size_t b) {
+            const std::size_t n = window.size();
+            if (b == 0 || 2 * b == n) {
+                double sum = 0.0;
+                for (std::size_t k = 0; k < n; ++k) {
+                    sum += b != 0 && k % 2 == 1 ? -window[k] : window[k];
+                }
+                return 2.0 * std::fabs(sum) / static_cast<double>(n);
+            }
+            const an::tone_fit fit = an::fit_tone_fixed(an::view<double>{window.data(), window.size()},
+                                                        static_cast<double>(b) / static_cast<double>(n));
+            return std::hypot(fit.a, fit.b);
+        }
+
         /// A tone of amplitude 1/2 at input frequency bin f_out / n through the chain from rest.
         template <typename V>
         tone_result measure_tone(any_chain<V>& c, const std::vector<std::size_t>& rates, std::size_t n, std::size_t bin,
@@ -259,37 +298,11 @@ namespace catenae_test {
             for (std::size_t k = 0; k < n; ++k) {
                 window[k] = static_cast<double>(y[skip + k]);
             }
-            const auto fold = [n](std::size_t b) {
-                const std::size_t at = b % n;
-                return at > n / 2 ? n - at : at;
-            };
-            const std::size_t     own = fold(bin);
-            std::set<std::size_t> bins;
-            for (const std::size_t r : rates) {
-                const std::size_t ru = r * n / rates.back(); // exact by n's construction
-                for (std::size_t k = 0; k * ru <= 2 * n + bin; ++k) {
-                    bins.insert(fold(k * ru + bin));
-                    bins.insert(fold(k * ru >= bin ? k * ru - bin : bin - k * ru));
-                }
-            }
-            // The instrument at an exact bin of the window is that bin of its DFT: the two columns
-            // are orthogonal over a whole number of cycles. At DC and at the output's Nyquist, where
-            // a stopband tone's own bin can fold, a sine has one column, and the bin is the plain
-            // sum SampleRateTap's DFT gives there.
-            const auto amplitude = [&](std::size_t b) {
-                if (b == 0 || 2 * b == n) {
-                    double sum = 0.0;
-                    for (std::size_t k = 0; k < n; ++k) {
-                        sum += b != 0 && k % 2 == 1 ? -window[k] : window[k];
-                    }
-                    return 2.0 * std::fabs(sum) / static_cast<double>(n);
-                }
-                const an::tone_fit fit = an::fit_tone_fixed(an::view<double>{window.data(), window.size()},
-                                                            static_cast<double>(b) / static_cast<double>(n));
-                return std::hypot(fit.a, fit.b);
-            };
-            double worst = 0.0;
-            double image = 0.0;
+            const std::size_t           own       = fold_bin(bin, n);
+            const std::set<std::size_t> bins      = product_bins(rates, n, bin);
+            const auto                  amplitude = [&window](std::size_t b) { return bin_amplitude(window, b); };
+            double                      worst     = 0.0;
+            double                      image     = 0.0;
             for (const std::size_t b : bins) {
                 if (b != own && b != 0 && (everywhere || b <= pass_bin)) {
                     const double a = amplitude(b);

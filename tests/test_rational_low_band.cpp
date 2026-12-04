@@ -216,6 +216,18 @@ namespace {
         }
     };
 
+    /// One output frame into each tone's meters: the delayed input, then the output against the
+    /// input at T - 1, T and T + 1.
+    template <typename V>
+    void push_meters(std::vector<std::array<goertzel, 4>>& meters, const std::array<V, 3>& x_back, V out) {
+        for (std::array<goertzel, 4>& meter : meters) {
+            meter[0].push(static_cast<double>(x_back[1]));
+            for (std::size_t d = 0; d < 3; ++d) {
+                meter[d + 1].push(static_cast<double>(x_back[d] + out));
+            }
+        }
+    }
+
     /// The round trip through the chains Down and Up, the change removing the low-rate bins
     /// [lo, hi], each tone measured over `span` full-rate frames once every stage and every
     /// segment of the change is in its steady state (nothing measured for a change of zero,
@@ -265,12 +277,7 @@ namespace {
                 const v y       = x_back[1] + out[j];
                 got.bit_for_bit = got.bit_for_bit && std::memcmp(&y, &x_back[1], sizeof(v)) == 0;
                 if (n >= start) {
-                    for (std::array<goertzel, 4>& meter : meters) {
-                        meter[0].push(static_cast<double>(x_back[1]));
-                        for (std::size_t d = 0; d < 3; ++d) {
-                            meter[d + 1].push(static_cast<double>(x_back[d] + out[j]));
-                        }
-                    }
+                    push_meters(meters, x_back, out[j]);
                 }
             }
         }

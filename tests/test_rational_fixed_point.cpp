@@ -262,21 +262,21 @@ namespace {
         q::for_each_profile([]([[maybe_unused]] auto p) {
             using profile = typename decltype(p)::type;
             q::for_each_ratio([]([[maybe_unused]] auto tagged) {
-                using ratio           = typename decltype(tagged)::type;
-                const std::size_t at  = q::profile_index<profile>();
-                const ratio_pins& pin = pins_of<ratio>();
-                const std::size_t q15 = at == 3 ? pin.q15_macs_transparent : pin.macs[at];
-                const dot_count   f   = count_the_dots<float, ratio, profile>();
-                const dot_count   w31 = count_the_dots<catenae::q31, ratio, profile>();
-                const dot_count   w15 = count_the_dots<catenae::q15, ratio, profile>();
-                const std::string at_ = where<float, ratio, profile>();
-                EXPECT_EQ(f.spans, pin.macs[at]) << at_;
-                EXPECT_EQ(w31.spans, pin.macs[at]) << at_ << ": Q31 keeps every nonzero tap";
-                EXPECT_EQ(w15.spans, q15) << at_ << ": Q15's quantized span";
-                EXPECT_EQ(w31.zeros, f.zeros) << at_;
+                using ratio             = typename decltype(tagged)::type;
+                const std::size_t at    = q::profile_index<profile>();
+                const ratio_pins& pin   = pins_of<ratio>();
+                const std::size_t q15   = at == 3 ? pin.q15_macs_transparent : pin.macs[at];
+                const dot_count   f     = count_the_dots<float, ratio, profile>();
+                const dot_count   w31   = count_the_dots<catenae::q31, ratio, profile>();
+                const dot_count   w15   = count_the_dots<catenae::q15, ratio, profile>();
+                const std::string label = where<float, ratio, profile>();
+                EXPECT_EQ(f.spans, pin.macs[at]) << label;
+                EXPECT_EQ(w31.spans, pin.macs[at]) << label << ": Q31 keeps every nonzero tap";
+                EXPECT_EQ(w15.spans, q15) << label << ": Q15's quantized span";
+                EXPECT_EQ(w31.zeros, f.zeros) << label;
                 constexpr bool mixed_down = ratio::up != 1 && ratio::down > ratio::up;
                 if constexpr (!mixed_down) {
-                    EXPECT_EQ(f.zeros + w15.zeros, 0u) << at_ << ": a structural zero inside a dot";
+                    EXPECT_EQ(f.zeros + w15.zeros, 0u) << label << ": a structural zero inside a dot";
                 }
                 else {
                     std::printf("[ measured ] %u/%u at %s: %u of %u multiplies a superblock meet a structural zero\n",
@@ -331,17 +331,17 @@ namespace {
         q::for_each_profile([&]([[maybe_unused]] auto p) {
             using profile = typename decltype(p)::type;
             q::for_each_ratio([&]([[maybe_unused]] auto tagged) {
-                using ratio                   = typename decltype(tagged)::type;
-                const std::size_t         at  = q::profile_index<profile>();
-                const std::vector<double> d   = q::run_units<catenae::rational<double, 1, ratio, profile>>(x);
-                const departure           w31 = departure_of<catenae::q31, ratio, profile>(x, d);
-                const departure           w27 = departure_of<catenae::q4_27, ratio, profile>(x, d);
-                const departure           w15 = departure_of<catenae::q15, ratio, profile>(x, d);
-                const std::string         at_ = where<double, ratio, profile>();
-                EXPECT_LT(w31.worst, 5e-9) << at_ << ": Q31 against double";
-                EXPECT_LT(w27.worst, 5e-9) << at_ << ": Q4.27's words against double";
-                EXPECT_LT(w15.worst, 2.5e-4) << at_ << ": Q15 against double";
-                EXPECT_NEAR(w15.rms_db, pins_of<ratio>().q15_rms_dbfs[at], 1.0) << at_ << ": Q15's RMS floor";
+                using ratio                     = typename decltype(tagged)::type;
+                const std::size_t         at    = q::profile_index<profile>();
+                const std::vector<double> d     = q::run_units<catenae::rational<double, 1, ratio, profile>>(x);
+                const departure           w31   = departure_of<catenae::q31, ratio, profile>(x, d);
+                const departure           w27   = departure_of<catenae::q4_27, ratio, profile>(x, d);
+                const departure           w15   = departure_of<catenae::q15, ratio, profile>(x, d);
+                const std::string         label = where<double, ratio, profile>();
+                EXPECT_LT(w31.worst, 5e-9) << label << ": Q31 against double";
+                EXPECT_LT(w27.worst, 5e-9) << label << ": Q4.27's words against double";
+                EXPECT_LT(w15.worst, 2.5e-4) << label << ": Q15 against double";
+                EXPECT_NEAR(w15.rms_db, pins_of<ratio>().q15_rms_dbfs[at], 1.0) << label << ": Q15's RMS floor";
                 all.worst_q31     = std::max(all.worst_q31, w31.worst);
                 all.worst_q4_27   = std::max(all.worst_q4_27, w27.worst);
                 all.worst_q15     = std::max(all.worst_q15, w15.worst);

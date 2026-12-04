@@ -92,17 +92,45 @@ namespace {
         }
     }
 
+    /// What an impulse `impulse` at input offset d makes of output n: one stored coefficient through
+    /// the one rounding, or zero. The L-phase machine: output n reads row (n M) mod L at the tap
+    /// that x[d] meets, T - 1 - (floor(n M / L) - d). The commutator: x[d] sits in line d, read by
+    /// branch (M - d) mod M one output later unless d is 0.
+    template <typename S, typename Ratio, typename Profile>
+    catenae::storage_t<S> impulse_output(catenae::storage_t<S> impulse, std::size_t d, std::size_t n,
+                                         std::size_t& ties) {
+        using stage                 = catenae::rational<S, 1, Ratio, Profile>;
+        constexpr std::size_t l     = Ratio::up;
+        constexpr std::size_t m     = Ratio::down;
+        constexpr std::size_t gain  = stage::table_gain();
+        const std::size_t     t_len = stage::row_length();
+        if constexpr (l == 1) {
+            if (d > 0 && n == 0) {
+                return catenae::storage_t<S>{0};
+            }
+            const std::size_t s = d == 0 ? n : n - 1;
+            if (s >= t_len) {
+                return catenae::storage_t<S>{0};
+            }
+            return one_product<S, gain>(impulse, stage::coefficient((m - d) % m, t_len - 1 - s), ties);
+        }
+        else {
+            const std::size_t newest = n * m / l;
+            if (newest < d || newest - d >= t_len) {
+                return catenae::storage_t<S>{0};
+            }
+            return one_product<S, gain>(impulse, stage::coefficient((n * m) % l, t_len - 1 - (newest - d)), ties);
+        }
+    }
+
     /// An impulse of `amplitude` at each input offset d below M reproduces one stored
-    /// coefficient an output, through the one rounding. The L-phase machine: output n reads row
-    /// (n M) mod L at the tap that x[d] meets, T - 1 - (floor(n M / L) - d). The commutator:
-    /// x[d] sits in line d, read by branch (M - d) mod M one output later unless d is 0.
+    /// coefficient an output (impulse_output); the count of ties it met.
     template <typename S, typename Ratio, typename Profile>
     std::size_t impulse_reproduces_the_table(catenae::storage_t<S> amplitude) {
         using stage                 = catenae::rational<S, 1, Ratio, Profile>;
         using v                     = catenae::storage_t<S>;
         constexpr std::size_t l     = Ratio::up;
         constexpr std::size_t m     = Ratio::down;
-        constexpr std::size_t gain  = stage::table_gain();
         const std::size_t     t_len = stage::row_length();
         std::size_t           ties  = 0;
         for (std::size_t d = 0; d < m; ++d) {
@@ -110,22 +138,7 @@ namespace {
             x[d]                   = amplitude;
             const std::vector<v> y = q::run_words<stage>(x);
             for (std::size_t n = 0; n < y.size(); ++n) {
-                v expected{0};
-                if constexpr (l == 1) {
-                    if (!(d > 0 && n == 0)) {
-                        const std::size_t s = d == 0 ? n : n - 1;
-                        if (s < t_len) {
-                            expected = one_product<S, gain>(x[d], stage::coefficient((m - d) % m, t_len - 1 - s), ties);
-                        }
-                    }
-                }
-                else {
-                    const std::size_t newest = n * m / l;
-                    if (newest >= d && newest - d < t_len) {
-                        expected =
-                            one_product<S, gain>(x[d], stage::coefficient((n * m) % l, t_len - 1 - (newest - d)), ties);
-                    }
-                }
+                const v expected = impulse_output<S, Ratio, Profile>(x[d], d, n, ties);
                 if (y[n] != expected) {
                     ADD_FAILURE() << l << "/" << m << ", impulse at " << d << ", output " << n << ": got " << +y[n]
                                   << ", expected " << +expected;

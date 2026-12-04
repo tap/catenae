@@ -419,8 +419,10 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/log_domain_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_log_domain.cmake")
     # The recursive designs: DspTap's closed forms over its libm-free math (carried) and its
-    # committed rows; beside them the numbers glibc computes (the delays, the windows, the tails),
-    # the Chebyshev II's practical tail by the library's own search (catenae/detail/recursive_tail.h).
+    # committed rows, and the third-bands' designer over the same math (D56), which is most of
+    # the generator's run; beside them the numbers glibc computes (the delays, the windows, the
+    # tails), the Chebyshev II's practical tail by the library's own search
+    # (catenae/detail/recursive_tail.h).
     add_executable(catenae_tablegen_iir "${PROJECT_SOURCE_DIR}/tools/tablegen/iir_tables.cpp")
     target_link_libraries(catenae_tablegen_iir PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
     # Its delays and deviations are glibc's x86-64 libm's last bits, where the header was written; on

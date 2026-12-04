@@ -4,7 +4,9 @@
 // The nonlinear half-bands and the guard band's Chebyshev II are computed here by DspTap's closed
 // forms (iir_design.h, over cx_math.h, both carried), which DspTap evaluates at compile time and
 // C++17 cannot; the near-linear half-bands and the guard band FIRs are DspTap's committed rows,
-// carried (iir_carried.h). Every value is written in hexadecimal, so every bit is.
+// carried (iir_carried.h). The nonlinear third-bands are catenae's own (D56), found by the
+// designer of iir_thirdband_design.h over the same math. Every value is written in hexadecimal,
+// so every bit is.
 //
 //   catenae_tablegen_iir include/catenae/iir_tables.h
 
@@ -17,6 +19,7 @@
 #include "iir_carried.h"
 #include "iir_design.h"
 #include "iir_numbers.h"
+#include "iir_thirdband_design.h"
 
 namespace {
 
@@ -170,6 +173,65 @@ namespace {
         }
     }
 
+    /// The nonlinear third-bands. False when a key has no design within the designer's counts.
+    bool thirdband(std::FILE* f) {
+        std::fprintf(f, "// ---- The nonlinear three-path third-bands: the generator's own designer ----\n\n");
+        for (const spec& s : k_specs) {
+            for (const int d : k_divisors) {
+                const double pass = static_cast<double>(s.pass_num) / static_cast<double>(s.pass_den);
+                const tg::nonlinear_thirdband_design x = tg::design_nonlinear_thirdband(s.stop_db, pass, d);
+                if (x.count == 0) {
+                    std::fprintf(stderr, "no third-band of up to %zu coefficients for %s at divisor %d\n",
+                                 tg::k_max_thirdband_coefficients, s.profile, d);
+                    return false;
+                }
+                std::fprintf(f,
+                             "/// %s at design divisor %d: %zu allpass coefficients, the fewest that hold %d dB.\n"
+                             "template <>\n"
+                             "struct nonlinear_thirdband_design<%d, %d, %d, %d> {\n"
+                             "    /// The coefficients of the three paths together.\n"
+                             "    static constexpr std::size_t count = %zu;\n"
+                             "\n    /// The sections of path 0, of path 1 and of path 2.\n"
+                             "    static constexpr std::array<std::size_t, 3> split = {{%zu, %zu, %zu}};\n"
+                             "\n    /// The passband edge over the higher rate.\n"
+                             "    static constexpr double f_pass = %s;\n"
+                             "\n    /// Attained on %zu points of the stopband 1/3 +- f_pass.\n"
+                             "    static constexpr double stopband_db = %s;\n"
+                             "\n    /// Path after path, each path's ascending.\n"
+                             "    static constexpr std::array<double, %zu> coefficients = {{\n",
+                             s.profile, d, x.count, s.stop_db + static_cast<int>(tg::k_iir_design_margin_db), s.stop_db,
+                             s.pass_num, s.pass_den, d, x.count, x.path_size(0), x.path_size(1), x.path_size(2),
+                             hex(x.f_pass).c_str(), tg::k_thirdband_measuring_points, hex(x.stopband_db).c_str(),
+                             x.count);
+                values(f, x.coefficients.data(), x.count, "a");
+                std::fprintf(f, "    }};\n");
+                // The passband p / d of the lower rate, as the half-band's: a decimator's delay at
+                // f (cycles per output frame) is tau(f / 3) / 3, an interpolator's tau(f).
+                const double band = pass / static_cast<double>(d);
+                const auto   tau  = [&x](double fh) { return tg::nonlinear_group_delay(x, fh); };
+                number(f, "The group delay at DC, in high-rate samples.", "group_delay_dc", tau(0.0));
+                number(f, "Its largest stray over the passband, in a decimator's output frames.", "deviation_down",
+                       tg::deviation_from_dc([&tau](double fo) { return tau(fo / 3.0) / 3.0; }, band, 256));
+                number(f, "The same in an interpolator's output frames.", "deviation_up",
+                       tg::deviation_from_dc(tau, band / 3.0, 256));
+                double r = 0.0;
+                for (std::size_t i = 0; i < x.count; ++i) {
+                    r = x.coefficients[i] > r ? x.coefficients[i] : r;
+                }
+                const std::size_t flush[4] = {
+                    tg::floating_flush_frames<float>(r, x.count), tg::floating_flush_frames<double>(r, x.count),
+                    tg::fixed_first_order_frames<tg::q15>(x), tg::fixed_first_order_frames<tg::q31>(x)};
+                per_format(f, "Path frames to an exactly zero state, in float, double, Q15 and Q31.", "flush_path",
+                           flush);
+                std::fprintf(f,
+                             "\n    /// Path frames from full scale to 120 dB below.\n"
+                             "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
+                             tg::radius_practical_frames(r, x.count));
+            }
+        }
+        return true;
+    }
+
     void cheby2(std::FILE* f) {
         std::fprintf(f, "// ---- The guard band filter's odd-order Chebyshev II ----\n\n");
         const double ones[tg::k_max_cheby2_sections] = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
@@ -282,17 +344,22 @@ int main(int argc, char** argv) {
         return 1;
     }
     std::fprintf(f, "%s", R"(/// @file iir_tables.h
-/// @brief The recursive designs the half-band stages and the guard band filter run, as constants:
-/// generated by tools/tablegen, never edited by hand (PLAN.md 3.3, 12).
+/// @brief The recursive designs the half-band and third-band stages and the guard band filter run,
+/// as constants: generated by tools/tablegen, never edited by hand (PLAN.md 3.3, 12).
 ///
 /// | Contract  |                                                                                  |
 /// |-----------|----------------------------------------------------------------------------------|
 /// | Half-bands| `nonlinear_halfband_design` and `near_linear_halfband_design<A, PassNum, PassDen,|
 /// |           | Divisor>`: the four profiles at the design divisors 1, 2, 4 and 8                |
+/// | By 3      | `nonlinear_thirdband_design<A, PassNum, PassDen, Divisor>`: three paths, at the  |
+/// |           | same sixteen keys                                                                |
 /// | Guard band| `guard_band_cheby2_design`, `guard_band_fir_design` and `guard_band_fir_q15_     |
 /// |           | design<A, PassNum, PassDen, Order>`: the orders the guard band settings take     |
 /// | Nonlinear | Gazsi's closed form as DspTap rewrites it (iir_design.h at 4b30a02), computed by |
 /// |           | the generator over DspTap's libm-free math (both carried, tools/tablegen)        |
+/// | Three-path| no closed form: least squares on the stopband 1/3 +- f_pass, reweighted to equal |
+/// |           | ripple (Lawson), over the same math; the fewest coefficients that hold A + 1 dB  |
+/// |           | (D56, tools/tablegen/iir_thirdband_design.h)                                     |
 /// | Chebyshev | the bilinear prototype, each section at unity DC gain, ordered by pole radius,   |
 /// |           | DspTap's committed L-infinity gains (all 1) applied                              |
 /// | Carried   | the near-linear half-bands and the FIRs: DspTap's committed rows (NOTICE.md)     |
@@ -303,6 +370,11 @@ int main(int argc, char** argv) {
 /// @req{CAT-IIR-TABLES-001} The nonlinear half-bands and the Chebyshev II designs reproduce
 /// their pins bit for bit: each design's FNV-1a-64 fingerprint, a byte at a time, is the one
 /// the battery holds for it.
+///
+/// @req{CAT-IIR-TABLES-002} The nonlinear third-bands reproduce their pins bit for bit, by the
+/// same fingerprint, and each holds its profile's attenuation and 1 dB on its stopband: the
+/// battery measures the response of the coefficients as written, and finds the value the table
+/// states.
 //
 // Copyright 2026 Timothy Place
 //
@@ -332,11 +404,14 @@ namespace detail {
     primary(f, "nonlinear_halfband_design", "Divisor", "A profile's nonlinear two-path half-band at a design divisor");
     primary(f, "near_linear_halfband_design", "Divisor",
             "A profile's near-linear two-path half-band at a design divisor");
+    primary(f, "nonlinear_thirdband_design", "Divisor",
+            "A profile's nonlinear three-path third-band at a design divisor");
     primary(f, "guard_band_cheby2_design", "Order", "The guard band filter's Chebyshev II at a profile's numbers");
     primary(f, "guard_band_fir_design", "Order", "The guard band filter's type II FIR at a profile's numbers");
     primary(f, "guard_band_fir_q15_design", "Order", "The guard band filter's type II FIR designed for Q15");
     nonlinear(f);
     near_linear(f);
+    const bool designed = thirdband(f);
     cheby2(f);
     fir(f, catenae_tablegen::carried_fir_rows,
         sizeof catenae_tablegen::carried_fir_rows / sizeof catenae_tablegen::carried_fir_rows[0],
@@ -345,5 +420,5 @@ namespace detail {
         sizeof catenae_tablegen::carried_fir_q15_rows / sizeof catenae_tablegen::carried_fir_q15_rows[0],
         "guard_band_fir_q15_design", "designed for Q15");
     std::fprintf(f, "CATENAE_END_NAMESPACE\n\n#endif // CATENAE_IIR_TABLES_H\n");
-    return std::fclose(f) == 0 ? 0 : 1;
+    return std::fclose(f) == 0 && designed ? 0 : 1;
 }

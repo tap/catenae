@@ -151,7 +151,14 @@ three-path stage beside the half-band, `iir_thirdband<S, Ch, Ratio, Profile, Div
 with `iir_up3` and `iir_down3`, in six pull requests that its row in `PLAN.md` lists. Its
 exploration (`docs/sketches/third-band/`: the plan, its audit, the findings B1 to B24 and the
 maintainer's responses) is throwaway evidence, as `docs/sketches/config-state/` is: nothing is
-copied from it unread, and its designer and skeleton are rewritten for the library.
+copied from it unread, and its designer and skeleton are rewritten for the library. Its first
+part is written: the designer (`tools/tablegen/iir_thirdband_design.h`: Lawson's reweighted least
+squares over `cx_math.h` from a fixed start in fixed counts, so its designs are the same bits on
+every host) and the sixteen `nonlinear_thirdband_design` tables that `iir_tables.cpp` writes into
+`iir_tables.h` with their delay at DC, its deviation and their windows, each pinned by
+fingerprint and measured on its stopband by the battery (CAT-IIR-TABLES-002). The designer is
+most of the generator's run, about fifteen seconds at `-O2`; a change to one of its counts or to
+the order of an operation moves the pins.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

@@ -122,9 +122,12 @@ namespace {
         }
         const auto seen = static_cast<std::size_t>(
             std::count_if(worst_by_phase.begin(), worst_by_phase.end(), [](double w) { return w >= 0.0; }));
-        // Counts as unsigned: newlib-nano's printf, on the bare-metal legs, has no %zu.
+        // Counts as unsigned: newlib-nano's printf, on the bare-metal legs, has no %zu. `Phases` goes
+        // through a named count: where std::size_t is unsigned, a cast of the argument itself is one
+        // to its own type, which the warning set refuses.
+        const std::size_t phases = Phases;
         std::printf("[ measured ] cross-validation %s, async L = %u: worst |diff| %.3e (%.1f dB), %u of %u phases\n",
-                    up ? "up" : "down", static_cast<unsigned>(Phases), worst, 20.0 * std::log10(worst + 1e-18),
+                    up ? "up" : "down", static_cast<unsigned>(phases), worst, 20.0 * std::log10(worst + 1e-18),
                     static_cast<unsigned>(seen), static_cast<unsigned>(l));
         return {worst, seen};
     }

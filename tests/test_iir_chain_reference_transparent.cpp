@@ -1,5 +1,5 @@
 /// @file test_iir_chain_reference_transparent.cpp
-/// @brief transparent's recursive cascades against SampleRateTap's (tests/test_iir_chain_reference.h).
+/// @brief transparent's recursive cascades against their pins (tests/test_iir_chain_reference.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -19,12 +19,12 @@ namespace {
     // double's smallest normal, measured at 9.15e-308, 4.1 times it.
 
     // Verifies CAT-IIR-HALFBAND-005.
-    TEST(iir_chain_reference, NonlinearTransparentCascadesAreSampleRateTaps) {
+    TEST(iir_chain_reference, NonlinearTransparentCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::nonlinear, catenae::transparent>(3, 4.76e-7);
     }
 
     // Verifies CAT-IIR-HALFBAND-005.
-    TEST(iir_chain_reference, NearLinearTransparentCascadesAreSampleRateTaps) {
+    TEST(iir_chain_reference, NearLinearTransparentCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::near_linear, catenae::transparent>(3, 5.72e-7);
     }
 

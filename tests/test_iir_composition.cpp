@@ -325,7 +325,7 @@ namespace {
     // (SampleRateTap's rows also count the filter's multiplies, which catenae's filter does not
     // state.)
     // Verifies CAT-IIR-HALFBAND-002 and CAT-GUARD-BAND-002.
-    TEST(iir_composition, TheOfferingTablesLatenciesAreSampleRateTaps) {
+    TEST(iir_composition, TheOfferingTablesLatenciesReproduceTheirPins) {
         const std::array<std::array<offering, 12>, 4> table = {
             {column<double, catenae::super_economy>(), column<double, catenae::economy>(),
              column<double, catenae::balanced>(), column<double, catenae::transparent>()}};

@@ -1,5 +1,5 @@
 /// @file test_bridge_reference.cpp
-/// @brief bridge against SampleRateTap's converter (CAT-BRIDGE-005): each direction at every
+/// @brief bridge against its pins (CAT-BRIDGE-005): each direction at every
 /// profile from rest over the fingerprints' input, then its flush.
 //
 // Copyright 2026 Timothy Place
@@ -28,7 +28,7 @@ namespace {
     constexpr std::size_t input_frames = 480;
 
     /// The stage from rest over the input in one call, then its tail of zeros in another: the run
-    /// and SampleRateTap's flush (taps() zeros).
+    /// and the flush the pins were recorded with (taps() zeros).
     template <typename S, typename Ratio, typename Profile, std::size_t Slack = 64>
     std::vector<catenae::storage_t<S>> flushed() {
         using stage              = catenae::bridge<S, rr::channels, Ratio, Profile, Slack>;
@@ -59,7 +59,7 @@ namespace {
         return nullptr;
     }
 
-    /// One direction at one profile: double, Q15 and Q31 SampleRateTap's bits through the run and
+    /// One direction at one profile: double, Q15 and Q31 the pinned bits through the run and
     /// the flush, Q4.27 Q31's words, float within `float_bound` of the block's peak from double, and
     /// two other slacks double's bits.
     template <typename Ratio, typename Profile>
@@ -82,14 +82,14 @@ namespace {
 
     // float's floors against double, a fraction of the block's peak, measured on x86-64 (GCC 13, the battery's
     // contraction off) and pinned at twice. Verifies CAT-BRIDGE-005.
-    TEST(bridge_reference, UpIsSampleRateTaps) {
+    TEST(bridge_reference, UpReproducesItsPins) {
         check<ratio_t<160, 147>, catenae::super_economy>(0, 2.2e-07);
         check<ratio_t<160, 147>, catenae::economy>(1, 3e-07);
         check<ratio_t<160, 147>, catenae::balanced>(2, 2.7e-07);
         check<ratio_t<160, 147>, catenae::transparent>(3, 2.9e-07);
     }
 
-    /// The design's stored rows in double against SampleRateTap's phase table's, by fingerprint.
+    /// The design's stored rows in double against their pins, by fingerprint.
     template <typename Ratio, typename Profile>
     void rows_are_sample_rate_taps(std::size_t profile) {
         using design       = typename catenae::bridge<double, 1, Ratio, Profile>::design;
@@ -101,7 +101,7 @@ namespace {
     }
 
     // Verifies CAT-BRIDGE-TABLES-001.
-    TEST(bridge_reference, TheTablesAreSampleRateTaps) {
+    TEST(bridge_reference, TheTablesReproduceTheirPins) {
         using up   = ratio_t<160, 147>;
         using down = ratio_t<147, 160>;
         rows_are_sample_rate_taps<up, catenae::super_economy>(0);
@@ -115,7 +115,7 @@ namespace {
     }
 
     // Verifies CAT-BRIDGE-005.
-    TEST(bridge_reference, DownIsSampleRateTaps) {
+    TEST(bridge_reference, DownReproducesItsPins) {
         check<ratio_t<147, 160>, catenae::super_economy>(0, 3.2e-07);
         check<ratio_t<147, 160>, catenae::economy>(1, 3.2e-07);
         check<ratio_t<147, 160>, catenae::balanced>(2, 3.2e-07);

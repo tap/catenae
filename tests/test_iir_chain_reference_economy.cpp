@@ -1,5 +1,5 @@
 /// @file test_iir_chain_reference_economy.cpp
-/// @brief economy's recursive cascades against SampleRateTap's (tests/test_iir_chain_reference.h).
+/// @brief economy's recursive cascades against their pins (tests/test_iir_chain_reference.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -19,12 +19,12 @@ namespace {
     // double's smallest normal, measured at 9.15e-308, 4.1 times it.
 
     // Verifies CAT-IIR-HALFBAND-005.
-    TEST(iir_chain_reference, NonlinearEconomyCascadesAreSampleRateTaps) {
+    TEST(iir_chain_reference, NonlinearEconomyCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::nonlinear, catenae::economy>(1, 3.1e-7);
     }
 
     // Verifies CAT-IIR-HALFBAND-005.
-    TEST(iir_chain_reference, NearLinearEconomyCascadesAreSampleRateTaps) {
+    TEST(iir_chain_reference, NearLinearEconomyCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::near_linear, catenae::economy>(1, 4.48e-7);
     }
 

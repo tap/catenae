@@ -87,7 +87,7 @@ namespace {
     using row_chain_at = row_chain<Row, Tier120, Profile, std::make_index_sequence<stages_of<Row, Tier120>()>>;
 
     /// A chain's MACs per output frame per channel: each stage's multiplies per output, carried to
-    /// the chain's output rate, summed (SampleRateTap's macs_per_output_exact).
+    /// the chain's output rate, summed.
     template <typename Chain>
     struct cost_of;
 
@@ -179,7 +179,7 @@ namespace {
     constexpr std::array<measured, 4 * row_count> k_measured = measure_all(std::make_index_sequence<row_count>{});
 
     // Verifies CAT-RATIONAL-CHAIN-002.
-    TEST(rational_matrix, EveryRowWithinAFamilyIsSampleRateTaps) {
+    TEST(rational_matrix, EveryRowWithinAFamilyReproducesItsPins) {
         static_assert(row_count == 92, "the matrix's rows within a family");
         std::array<bool, named_count> used{};
         for (std::size_t profile = 0; profile < 4; ++profile) {

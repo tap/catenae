@@ -1,5 +1,5 @@
 /// @file test_rational_reference.h
-/// @brief rational's stages against SampleRateTap's (CAT-RESAMPLE-005): the input the
+/// @brief rational's stages against their pins (CAT-RESAMPLE-005): the input the
 /// fingerprints were made over, each stage run from rest, and the checks every profile's
 /// battery makes (tests/test_rational_reference_*.cpp, one per profile).
 //
@@ -28,7 +28,7 @@ namespace catenae_test {
 
     namespace rational_reference {
 
-        /// The generator's geometry (tools/reference/srt_rational_fingerprints.cpp).
+        /// The geometry the pins were recorded with.
         constexpr std::size_t frames   = 240;
         constexpr std::size_t channels = 2;
 
@@ -118,7 +118,7 @@ namespace catenae_test {
             return e / peak;
         }
 
-        /// One stage's checks: double, Q15 and Q31 are SampleRateTap's bits, Q4.27 is Q31's
+        /// One stage's checks: double, Q15 and Q31 are the pinned bits, Q4.27 is Q31's
         /// arithmetic on the same words, and float is within `float_bound` of the block's peak from
         /// double.
         template <typename Ratio, typename Profile>

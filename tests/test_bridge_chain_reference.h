@@ -1,5 +1,5 @@
 /// @file test_bridge_chain_reference.h
-/// @brief The coverage matrix's chains through bridge against SampleRateTap's
+/// @brief The coverage matrix's chains through bridge against their pins
 /// (CAT-BRIDGE-CHAIN-003): each row's chain at a profile from rest over the fingerprints' input,
 /// and the checks every profile's battery makes (tests/test_bridge_chain_reference_*.cpp).
 //
@@ -111,7 +111,7 @@ namespace catenae_test {
             return out;
         }
 
-        /// One row's checks at a profile: double, Q15 and Q31 SampleRateTap's process and flush bit
+        /// One row's checks at a profile: double, Q15 and Q31 the pinned process and flush bit
         /// for bit, Q4.27 Q31's words, its own flush the zero-padded stream's prefix; float's error
         /// from double, as a fraction of the block's peak, returned.
         template <std::size_t Row, bool Tier120, typename Profile>

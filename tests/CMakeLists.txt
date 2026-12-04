@@ -189,7 +189,7 @@ target_compile_definitions(catenae_tests PRIVATE
     CATENAE_TEST_PROJECT_VERSION_MINOR=${PROJECT_VERSION_MINOR}
     CATENAE_TEST_PROJECT_VERSION_PATCH=${PROJECT_VERSION_PATCH})
 
-# The converters' references (C7): SampleRateTap's fingerprints and scipy's vectors, every stage
+# The converters' references (C7): their pins' fingerprints and scipy's vectors, every stage
 # of each in every format they pin. An image of their own, on every leg as the battery is: with
 # the battery they pass the M55's 2 MB of code and 512 KB of ITCM, and Hexagon's 8 MB branch reach.
 catenae_add_gtest_executable(catenae_tests_reference
@@ -334,7 +334,7 @@ catenae_add_gtest_executable(catenae_tests_bridge_chains
         test_bridge_chain_reference_transparent.cpp)
 target_include_directories(catenae_tests_bridge_chains PRIVATE support fixtures)
 
-# The asynchronous converter (C8): its banks and resampler against SampleRateTap's, in images of
+# The asynchronous converter (C8): its banks and resampler against their pins, in images of
 # their own, on every leg as the battery is. The two large banks' tables (1 MB in four formats)
 # are an image apart from the two small ones', so that each fits the M55's 2 MB of code.
 catenae_add_gtest_executable(catenae_tests_async

@@ -1,5 +1,5 @@
 /// @file test_bridge_chain_reference_transparent.cpp
-/// @brief The coverage matrix's chains through bridge at transparent against SampleRateTap's
+/// @brief The coverage matrix's chains through bridge at transparent against their pins
 /// (tests/test_bridge_chain_reference.h).
 //
 // Copyright 2026 Timothy Place
@@ -13,7 +13,7 @@ namespace {
 
     // float's worst floor against double over the 90 rows, a fraction of the block's peak, measured on x86-64
     // (GCC 13, the battery's contraction off) and pinned at twice. Verifies CAT-BRIDGE-CHAIN-003.
-    TEST(bridge_chain_reference, TransparentIsSampleRateTaps) {
+    TEST(bridge_chain_reference, TransparentReproducesItsPins) {
         catenae_test::bridge_chain_reference::check_profile<true, catenae::transparent>(3, 1.06e-06);
     }
 

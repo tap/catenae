@@ -1,5 +1,5 @@
 /// @file test_iir_chain_reference_balanced.cpp
-/// @brief balanced's recursive cascades against SampleRateTap's (tests/test_iir_chain_reference.h).
+/// @brief balanced's recursive cascades against their pins (tests/test_iir_chain_reference.h).
 //
 // Copyright 2026 Timothy Place
 
@@ -19,12 +19,12 @@ namespace {
     // double's smallest normal, measured at 9.15e-308, 4.1 times it.
 
     // Verifies CAT-IIR-HALFBAND-005.
-    TEST(iir_chain_reference, NonlinearBalancedCascadesAreSampleRateTaps) {
+    TEST(iir_chain_reference, NonlinearBalancedCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::nonlinear, catenae::balanced>(2, 3.62e-7);
     }
 
     // Verifies CAT-IIR-HALFBAND-005.
-    TEST(iir_chain_reference, NearLinearBalancedCascadesAreSampleRateTaps) {
+    TEST(iir_chain_reference, NearLinearBalancedCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::near_linear, catenae::balanced>(2, 3.32e-7);
     }
 

@@ -1,14 +1,14 @@
 /// @file test_iir_chain_reference.h
-/// @brief The recursive cascades against SampleRateTap's (CAT-IIR-HALFBAND-005): down and up by
+/// @brief The recursive cascades against their pins (CAT-IIR-HALFBAND-005): down and up by
 /// 4, 8 and 16, both variants, run from rest over the fingerprints' 480 frames and then flushed;
 /// the checks every profile's battery makes (tests/test_iir_chain_reference_*.cpp).
 //
 // Copyright 2026 Timothy Place
 //
-// DspTap's chain flushes stage by stage: each stage its window of zeros in turn, run through the
-// stages after it. catenae's chain flushes by zeros at its input. The pins are checked against
-// DspTap's rule run over catenae's own stages (stagewise, below); catenae's flush is then the
-// zero-padded stream, which is the same frames wherever a stage's state is exactly zero after its
+// The pins were recorded with a flush a stage at a time: each stage its window of zeros in turn,
+// run through the stages after it. catenae's chain flushes by zeros at its input. The pins are
+// checked against that rule run over catenae's own stages (stagewise, below); catenae's flush is
+// then the zero-padded stream, which is the same frames wherever a stage's state is exactly zero after its
 // window, and differs by its residue where one cycles: the near-linear stage at transparent and
 // divisor 1 in floating point (its card), first in the cascades going up.
 //
@@ -49,7 +49,7 @@ namespace catenae_test {
         using catenae::iir_phase;
 
         /// Whether this build flushes double's subnormals (the host's flush-to-zero, where a control bit
-        /// governs double): SampleRateTap's double pins under it, else those with it off, IEEE's gradual
+        /// governs double): the double pins recorded under it, else those with it off, IEEE's gradual
         /// underflow, as the soft-float M4, double on the M4F and M33, and Hexagon compute.
         constexpr bool k_double_flushes = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<double>;
 
@@ -82,7 +82,7 @@ namespace catenae_test {
             return y;
         }
 
-        /// DspTap's chain over catenae's stages, a block at a time: the input through every stage, then
+        /// The pins' flush over catenae's stages, a block at a time: the input through every stage, then
         /// each stage's tail of zeros in turn through the stages after it.
         template <typename V, typename... St>
         class stagewise {
@@ -162,7 +162,7 @@ namespace catenae_test {
             }
         };
 
-        /// A cascade's stages, as catenae's chain holds them, run by DspTap's rule.
+        /// A cascade's stages, as catenae's chain holds them, flushed a stage at a time.
         template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile, typename Index>
         struct stagewise_of;
 
@@ -277,11 +277,11 @@ namespace catenae_test {
             }
         }
 
-        /// One cascade's checks: by DspTap's rule, double, Q15 and Q31 are SampleRateTap's run and flush
+        /// One cascade's checks: flushed a stage at a time, double, Q15 and Q31 are the pinned run and flush
         /// bit for bit and Q4.27 Q31's words; catenae's own flush, the zero-padded stream, is those
         /// frames bit for bit, but within the stated residue where a stage cycles; float is within
-        /// `float_bound` of the peak from double; its nominal latency is SampleRateTap's, and its
-        /// deviation, the stages' summed, bounds SampleRateTap's.
+        /// `float_bound` of the peak from double; its nominal latency is the pinned one, and its
+        /// deviation, the stages' summed, bounds the pinned one.
         template <iir_phase Phase, std::size_t Factor, bool Up, typename Profile>
         void check(std::size_t profile, double float_bound, double& worst) {
             const fp::row* pin = find(Phase, Up, Factor, profile);
@@ -325,7 +325,7 @@ namespace catenae_test {
             }
             if (cycles || !k_double_flushes) {
                 // A stage's residue after its window, a cycle under flush-to-zero or subnormals without
-                // it, runs on through the later stages under zero padding and not under DspTap's rule.
+                // it, runs on through the later stages under zero padding and not under a flush a stage at a time.
                 by_stage<double, Phase, Factor, Up, Profile> s;
                 padded<d_chain, double>                      p(pin->frames_f64);
                 const double                                 gap = compare<double, double>(p, s).first;

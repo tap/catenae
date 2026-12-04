@@ -29,9 +29,9 @@
 /// Why the promotions are judged on the quiet cascade: the backlog a pull sees carries the
 /// pattern of whole pushes against pulls, a sawtooth of up to a push repeating every
 /// lcm(pull, push) frames (25-frame pulls beside 32-frame pushes: 420 Hz, about 10 frames).
-/// SampleRateTap judged acquisition on its 50 Hz smoother, through which that ripple never stays
-/// within a frame, so the loop never left acquisition (F1). The cascade removes it; the loop
-/// keeps SampleRateTap's single poles, whose phase margin a deeper prefilter would spend.
+/// Judged on the 50 Hz smoother alone, as the servo this one was ported from judged it, that ripple
+/// never stays within a frame, and the loop never left acquisition (F1). The cascade removes it;
+/// the loop keeps its single poles, whose phase margin a deeper prefilter would spend.
 ///
 /// @req{CAT-ASYNC-SERVO-001} `make` rejects a rate or a number that is not finite and positive,
 /// a damping that is not positive, an unlock threshold not above the lock threshold, and a

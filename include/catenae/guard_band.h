@@ -32,7 +32,7 @@
 /// |            | zero, within 16 times S's smallest normal; else none, and without flush-to-  |
 /// |            | zero 32 of S's smallest subnormals                                           |
 /// | Limits     | Q15's linear form at transparent runs the double rows' Q1.14 taps: -70.9 and |
-/// |            | -69.2 dB from the stop edge, format-limited (DspTap has no Q15 row there)    |
+/// |            | -69.2 dB from the stop edge, format-limited (no Q15 row was designed there)  |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
 /// | Method     | SampleRateTap's rational/guard_band.h at 4496888 over DspTap's designs and   |
 /// |            | rows at 4b30a02 (NOTICE.md); the designs `iir_tables.h`'s                    |

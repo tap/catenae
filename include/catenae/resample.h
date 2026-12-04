@@ -18,7 +18,7 @@
 /// | Q15 gains  | a decimator's branches each at unity and the 1/M in the one rounding; a mixed |
 /// |            | ratio going down at a power-of-two gain G (G L / M < 2) shifted back out     |
 /// | Sum        | double and fixed point: the traits' mac chain, rows in order, each oldest tap |
-/// |            | first, one rounding (SampleRateTap's, bit for bit); float: four partial sums, |
+/// |            | first, one rounding (as pinned, bit for bit); float: four partial sums,       |
 /// |            | s_m over each row's taps t = m mod 4, then (s0 + s1) + (s2 + s3) (D36)       |
 /// | State      | the history lines (one per channel, M for a decimator), each T + `Slack`     |
 /// |            | frames (64, SampleRateTap's, unless named; 0 too: a line slides back every   |

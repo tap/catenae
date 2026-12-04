@@ -18,7 +18,7 @@
 /// |            | Q31 by DspTap's row-sum-preserving quantization of each stored row, so every |
 /// |            | phase sums to the format's unity exactly; float the rows rounded once        |
 /// | Sum        | double and fixed point: the traits' mac chain over the window, oldest sample |
-/// |            | first, one rounding (SampleRateTap's, bit for bit); float: four partial sums, |
+/// |            | first, one rounding (as pinned, bit for bit); float: four partial sums,       |
 /// |            | s_m over the taps t = m mod 4, then (s0 + s1) + (s2 + s3) (D36)              |
 /// | State      | a history line a channel of T + `Slack` frames (64, SampleRateTap's, unless  |
 /// |            | named; 0 too: a line slides back every Slack + 1 appends), where they end,   |
@@ -27,7 +27,7 @@
 /// | Arrival    | input group M, no shortfall, a lead of (M - 1) / M, output quantum 1; n      |
 /// |            | frames from rest write ceil(n L / M)                                         |
 /// | Latency    | exactly (L T - 1) / (2 M) output frames, a constant of the type (D39)        |
-/// | Tail       | T frames (SampleRateTap's flush feeds T zeros); no residue                   |
+/// | Tail       | T frames (a flush feeds T zeros); no residue                                 |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
 /// | Method     | SampleRateTap's bridge at 4496888 (NOTICE.md): its design, its symmetry-     |
 /// |            | halved phase table, its schedule and walk, as a stage with a plain state     |

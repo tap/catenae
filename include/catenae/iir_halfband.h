@@ -193,7 +193,7 @@ class iir_halfband {
                   "catenae: a recursive half-band is float, double, q15, q31 or q4_27");
     static_assert((Ratio::up == 2 && Ratio::down == 1) || (Ratio::up == 1 && Ratio::down == 2),
                   "catenae: a recursive half-band converts by 2 (ratio_t<2, 1> or ratio_t<1, 2>); by 3, and "
-                  "the four-path stage by 4, SampleRateTap does not ship");
+                  "the four-path stage by 4, catenae does not have");
     static_assert(Divisor == 1 || Divisor == 2 || Divisor == 4 || Divisor == 8,
                   "catenae: a recursive half-band's design divisor is 1, 2, 4 or 8, the generated designs'");
     using value_type                            = storage_t<S>;

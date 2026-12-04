@@ -49,6 +49,16 @@ derived the same way from its composed `input_group`.
 written: `gain<float, 2>`, `gain<double, 2>`, `gain<q31, 2>`. No argument has a default that
 stands for a format, and no name does (D24). What follows the sample type is the stage's own.
 
+**The residue.** `flush_residue()` is a `float` whatever the stage's sample type, and 0 where the
+output after the tail is silence exactly. A `double` stage's bound, a small multiple of double's
+smallest normal or subnormal value, is below anything a float holds, and is stated as float's
+smallest positive value, a subnormal: that says a residue is stated, and is not the bound, which
+the stage's card or its designer's states. On a thread that flushes to zero (AOU-008) the
+floating-point unit reads a subnormal as zero, in any comparison a caller writes there:
+`stage.flush_residue() > 0.0f` is false. Whether a residue is stated is read from its bits, as
+what holds stages reads it (CAT-CHAIN-018), or in a constant expression where the member is
+static; the library has no call that asks.
+
 **A base for a frame-by-frame stage.** Most stages write one frame for each frame they read,
 in the call that reads it, and would each declare the same numbers. `one_to_one`
 (`catenae/one_to_one.h`, which `catenae/stage.h` brings) declares them once: `rate_ratio` 1/1,

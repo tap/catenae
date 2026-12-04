@@ -321,8 +321,9 @@ namespace {
     // Cross-precision on the reference noise (480 frames, peak 0.9), every stage against double.
     // SampleRateTap measured worst |Q31 - double| 2.5e-9 (3/4 at transparent) and Q15's RMS
     // departure -90.0 to -100.5 dBFS by stage, its worst sample 1.38e-4; its float, summed in
-    // double, 5.7e-8. catenae's float sums in float (D36), so its floor is its own and is
-    // FloatFollowsDoubleWithinItsFloor's below.
+    // double, 5.7e-8. catenae's float sums in float (D36), so that bound is not carried: its float
+    // floor is its own, a stage at a time against the block's peak (tests/test_rational_reference.h,
+    // CAT-RESAMPLE-005).
     //
     // Verifies CAT-RESAMPLE-001.
     TEST(rational_fixed_point_floors, Q31TracksDoubleAndQ15IsTheFormatsFloor) {
@@ -352,42 +353,6 @@ namespace {
                     "|Q4.27 - double| %.2e, |Q15 - double| %.2e, Q15's RMS at most %.1f dBFS\n",
                     all.worst_q31, all.worst_q4_27, all.worst_q15, all.worst_rms_q15);
         EXPECT_LT(all.worst_q31 * 10.0, 6e-8) << "Q31 a decade under SampleRateTap's float floor";
-    }
-
-    // DISABLED: it does not pass, and is kept as the finding it is. SampleRateTap's bound for its
-    // float is 6e-8 (FixedPoint.Q31TracksDoubleAndQ15IsTheFormatFloor, measured 5.7e-8, by 8 at
-    // transparent): its float stage sums in double and rounds once (DspTap's sample_traits<float>,
-    // accum = double). catenae's float sums in float, four partial sums (D36, the card's Sum row),
-    // and measures 1.09e-7 at worst (4/1 and 4/3 at transparent; GCC 13, x86-64, Release,
-    // contraction off), 32 of the 64 stages past 6e-8: 4 of 16 at super_economy, 9 at economy, 9
-    // at balanced, 10 at transparent. The float floor catenae states is its own, a stage at a time
-    // against the block's peak (tests/test_rational_reference.h, CAT-RESAMPLE-005).
-    //
-    // Verifies CAT-RESAMPLE-001.
-    TEST(rational_fixed_point_floors, DISABLED_FloatFollowsDoubleWithinSampleRateTapsFloor) {
-        const std::vector<double> x             = q::reference_noise();
-        double                    worst         = 0.0;
-        const char*               worst_profile = "";
-        std::size_t               worst_up      = 0;
-        std::size_t               worst_down    = 0;
-        q::for_each_profile([&]([[maybe_unused]] auto p) {
-            using profile = typename decltype(p)::type;
-            q::for_each_ratio([&]([[maybe_unused]] auto tagged) {
-                using ratio                 = typename decltype(tagged)::type;
-                const std::vector<double> d = q::run_units<catenae::rational<double, 1, ratio, profile>>(x);
-                const departure           f = departure_of<float, ratio, profile>(x, d);
-                EXPECT_LT(f.worst, 6e-8) << where<float, ratio, profile>() << ": float against double";
-                if (f.worst > worst) {
-                    worst         = f.worst;
-                    worst_profile = q::profile_names[q::profile_index<profile>()];
-                    worst_up      = ratio::up;
-                    worst_down    = ratio::down;
-                }
-            });
-        });
-        std::printf("[ measured ] sixteen ratios at four profiles on the reference noise: worst |float - double| %.2e "
-                    "(%u/%u at %s)\n",
-                    worst, q::printable(worst_up), q::printable(worst_down), worst_profile);
     }
 
     // ---- A chain's floor ---------------------------------------------------------------------

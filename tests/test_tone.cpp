@@ -51,7 +51,7 @@ namespace {
         return worst / static_cast<double>(t.amplitude());
     }
 
-    // Verifies CAT-TONE-001.
+    // @relation(CAT-TONE-001, scope=function)
     TYPED_TEST(tone, EveryFrameIsTheSine) {
         using sample = TypeParam;
         for (const double f : {0.01, 0.123456789, 0.25, 0.4999, 1.0 / 48.0, 997.0 / 48000.0}) {
@@ -65,7 +65,7 @@ namespace {
         EXPECT_EQ(generator_test::run(crest, 1)[0], sample{0.5});
     }
 
-    // Verifies CAT-TONE-002.
+    // @relation(CAT-TONE-002, scope=function)
     TYPED_TEST(tone, ThePhaseNeverDrifts) {
         using sample = TypeParam;
         // 3 cycles in 1024 frames: the step is a multiple of 2^22, so 1024 frames repeat bit for bit.
@@ -97,7 +97,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-TONE-003.
+    // @relation(CAT-TONE-003, scope=function)
     TYPED_TEST(tone, NoSampleExceedsTheAmplitude) {
         using sample = TypeParam;
         for (const double f : {0.25, 0.1, 1.0 / 3.0, 0.4999, 0.000123, 7.0 / 64.0}) {
@@ -110,7 +110,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-TONE-004.
+    // @relation(CAT-TONE-004, scope=function)
     TYPED_TEST(tone, AFrequencyIsTakenModuloOne) {
         using sample = TypeParam;
         const catenae::tone<sample, 1> alias{0.75, sample{0.5}};
@@ -133,7 +133,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-TONE-006.
+    // @relation(CAT-TONE-006, scope=function)
     TYPED_TEST(tone, ADesignSetBetweenCallsKeepsThePhase) {
         using sample = TypeParam;
         using tone_t = catenae::tone<sample, 1>;
@@ -168,7 +168,7 @@ namespace {
         EXPECT_EQ(restarted, generator_test::run(tone_t{0.125, sample{0.25}, 0.5}, rest.size()));
     }
 
-    // Verifies CAT-TONE-005.
+    // @relation(CAT-TONE-005, scope=function)
     TYPED_TEST(tone, WhatIsNotTheToneIsFarBelowIt) {
         using sample          = TypeParam;
         const double floor_db = sizeof(sample) == sizeof(float) ? 140.0 : 220.0;

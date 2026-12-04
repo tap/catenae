@@ -1,49 +1,28 @@
 /// @file tone.h
-/// @brief `tone`: a sine of a set frequency, amplitude and starting phase on every channel, a
-/// generator (D55).
+/// @brief `tone`: a sine of a set frequency, amplitude and starting phase on every channel; a generator.
 ///
-/// | Contract   |                                                                                |
-/// |------------|--------------------------------------------------------------------------------|
-/// | Port       | `port<S, Ch>` out, the same sample on every channel                            |
-/// | Signal     | frame n is amplitude x sin(2 pi (n f + phase)), f in cycles per sample and     |
-/// |            | the phase in cycles                                                            |
-/// | Configured | a `tone_design<S>`: frequency, amplitude and phase; `set_design()` between     |
-/// |            | calls. A frequency is taken modulo 1, so one above 1/2 is its alias, and is    |
-/// |            | realised to a step of 2^-32 of the rate (11 uHz at 48 kHz): `design()` and     |
-/// |            | `frequency()` report the one realised. Not finite, or of 1e9 or more in        |
-/// |            | magnitude, is 0. A design's phase is where the next `reset` starts: a design   |
-/// |            | set between calls leaves the running phase alone, so the tone is continuous    |
-/// | State      | the phase, 32 bits; at rest at the configured phase (`reset`)                  |
-/// | Exact      | the phase is an integer that wraps, so the tone never drifts: after any        |
-/// |            | number of frames it is where n f puts it, and its period is exact where f is   |
-/// |            | a multiple of 2^-32                                                            |
-/// | Bound      | no sample exceeds the amplitude in magnitude                                   |
-/// | Purity     | what is not the tone is at least 140 dB below it in `float`, and in `double`   |
-/// |            | at least 220 dB, the floor of the least-squares fit that measures it           |
-/// | Method     | a phase accumulator folded to a quarter wave, there the sine's Taylor series   |
-/// |            | in the fraction of the quarter: 7 terms in `float`, 13 in `double`             |
-/// | Formats    | float and double; a fixed format is reached through `convert`                  |
-/// | Rationale  | D55, D36, D12                                                                  |
+/// `tone<S, Ch>` is a generator: it writes a sine, the same sample on every channel, frame n being
+/// amplitude x sin(2 pi (n f + phase)), f in cycles per sample and the phase in cycles. The phase
+/// is a 32-bit integer that wraps, so the tone never drifts: after any number of frames it is where
+/// n f puts it, and its period is exact where f is a multiple of 2^-32. It is folded to a quarter
+/// wave, and there the sine is its Taylor series in the fraction of the quarter, 7 terms in `float`
+/// and 13 in `double`. A frequency is taken modulo 1, so one above 1/2 is its alias, and is
+/// realised to a step of 2^-32 of the rate (11 uHz at 48 kHz); one that is not finite, or of 1e9 or
+/// more in magnitude, is 0. A design's phase is where the next `reset` starts: a design set between
+/// calls leaves the running phase alone, so the tone is continuous.
 ///
-/// @req{CAT-TONE-001} Frame n is amplitude x sin(2 pi (n f + phase)) to 2.5e-7 of the amplitude
-/// in `float` and 1e-15 in `double`, at every frame from reset, on every channel alike.
+/// | Contract   |                                                                                  |
+/// |------------|----------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` out, the same sample on every channel                              |
+/// | Configured | a `tone_design<S>`: frequency, amplitude and phase; `set_design()` between calls |
+/// | State      | the phase, 32 bits; at rest at the configured phase (`reset`)                    |
+/// | Bound      | no sample exceeds the amplitude in magnitude                                     |
+/// | Purity     | what is not the tone is at least 140 dB below it in `float`, 220 dB in `double`  |
+/// | Formats    | float and double; a fixed format is reached through `convert`                    |
+/// | Limits     | none                                                                             |
 ///
-/// @req{CAT-TONE-002} The phase does not drift: 2^32 / step frames after reset the output
-/// repeats bit for bit, and a tone run for 10^7 frames matches the formula as closely as its
-/// first frames do.
-///
-/// @req{CAT-TONE-003} No sample exceeds the amplitude in magnitude, at any frequency and phase.
-///
-/// @req{CAT-TONE-004} A frequency is taken modulo 1 and `frequency()` is the one realised: 0.75
-/// gives the samples of -0.25's sine, and a frequency that is not finite gives silence at phase 0.
-///
-/// @req{CAT-TONE-005} Fitted by least squares over 2^16 frames, what is not the tone is at least
-/// 140 dB below it in `float` and 220 dB in `double`.
-///
-/// @req{CAT-TONE-006} `design()` is the frequency and phase realised and the amplitude, and a
-/// tone given its own design again is the same tone, bit for bit. A design set between calls
-/// changes the frequency and the amplitude from the next frame and leaves the running phase
-/// where it is; its phase is where the next reset starts.
+/// Its requirements, @reqref{CAT-TONE-001} to @reqref{CAT-TONE-006}, are in
+/// `requirements/tone.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

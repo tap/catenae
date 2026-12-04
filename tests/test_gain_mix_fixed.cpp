@@ -195,7 +195,7 @@ namespace {
                 traits::make_coeff(1.25), traits::make_coeff(-1.75), traits::make_coeff(0.01)};
     }
 
-    // Verifies CAT-MIX-004, CAT-MIX-001.
+    // @relation(CAT-MIX-004, CAT-MIX-001, scope=function)
     TYPED_TEST(gain_mix_formats, EachMixOutputIsItsRowsDotProductRoundedOnce) {
         using raw                           = catenae::storage_t<TypeParam>;
         using mix_t                         = catenae::mix<TypeParam, 3, 2>;
@@ -217,7 +217,7 @@ namespace {
         EXPECT_EQ(out[0], std::numeric_limits<raw>::max());
     }
 
-    // Verifies CAT-MIX-004, CAT-MIX-002.
+    // @relation(CAT-MIX-004, CAT-MIX-002, scope=function)
     TYPED_TEST(gain_mix_formats, AMixRampIsTheFormulaInIntegersAndEndsOnItsGoal) {
         using raw                           = catenae::storage_t<TypeParam>;
         using mix_t                         = catenae::mix<TypeParam, 3, 2>;
@@ -247,7 +247,7 @@ namespace {
         EXPECT_TRUE(st.current == b);
     }
 
-    // Verifies CAT-MIX-002.
+    // @relation(CAT-MIX-002, scope=function)
     TYPED_TEST(gain_mix_formats, AMixPassesTheGenericHarness) {
         const catenae::mix<TypeParam, 3, 2> mx{distinct_matrix<TypeParam>(), 40};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(mx));
@@ -256,7 +256,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(mx));
     }
 
-    // Verifies CAT-MIX-004.
+    // @relation(CAT-MIX-004, scope=function)
     TEST(mix_fixed, ItsCoefficientsAreItsFirDatapaths) {
         static_assert(std::is_same<catenae::mix<catenae::q15, 2, 1>::coefficient_type, std::int16_t>::value, "Q1.14");
         static_assert(std::is_same<catenae::mix<catenae::q31, 2, 1>::coefficient_type, std::int32_t>::value, "Q1.30");

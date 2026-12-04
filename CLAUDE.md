@@ -230,6 +230,16 @@ back through a volatile: Clang 19 compiles a test of a float's bits against zero
 floating-point compare, which such a thread answers wrongly. A test that asks whether a residue
 is stated reads its bits the same way, or the stage's type in a constant expression, and makes
 no subnormal by arithmetic on the thread.
+And the requirements, the maintainer's choice of 2026-12-04 (D32 and PLAN.md 11.2, rules 2 and
+3), piloted on `handoff` and `gain` before the other headers move. A moved stage's requirements
+are a StrictDoc document, `requirements/<stage>.sdoc` (grammar `catenae.sgra`, configuration
+`strictdoc_config.py`, StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and
+a THEN with its reason in words; its tests cite them with `// @relation(CAT-..., scope=function)`
+above the test; and its header opens with a paragraph of words, the card's table without
+`Method` or `Rationale`, and a line of `@reqref{...}` links. No moved header names a decision,
+a section of the plan or an assumption by number; a `DEV-nnn` stays beside the construct it
+excuses. The site carries the requirements' pages at `/requirements/`, with the results of the
+tests that cite them. Every other header keeps `@req` and `// Verifies` until it moves.
 
 ## How to work here
 
@@ -320,9 +330,10 @@ python3 scripts/check_umbrella.py                            # catenae/catenae.h
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
 python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
-python3 scripts/check_requirements.py                        # the @req trace
+python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and @req
 python3 scripts/check_budgets.py                             # the length budgets
-scripts/build_site.sh                                        # Doxygen + mdBook, links checked
+scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
+CATENAE_TESTS=build/tests/catenae_tests scripts/build_site.sh   # the requirements with their tests' results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
@@ -414,7 +425,8 @@ both builds; `tools/tablegen/` the table generators, whose outputs
 asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreTheGeneratorsOutput`);
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
-junction, mailbox and analyzer contract pages, the glossary, the card and `@req` conventions),
+junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
+`requirements/` the StrictDoc documents of the stages that have moved,
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

@@ -237,8 +237,9 @@ jobs:
     # Every image at two levels, each run under emulation: 17 minutes on the M33 at C7's second
     # part, and C7's recursive stages add an image that runs about two minutes there a level.
     # With bridge's two images (C7's fourth part) the M33 took 22 to 39 minutes at one commit
-    # on different runners (runs 46530555519 and 46538849170).
-    timeout-minutes: 60
+    # on different runners (runs 46530555519 and 46538849170). With the converters' quality
+    # images the M4 with soft float took 46 (run 47267253268), and the job has half as much again.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -305,7 +306,9 @@ jobs:
   cortex-m-cmsis:
     name: ${{ matrix.name }} with CMSIS-DSP (QEMU)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # With the converters' quality images the M33 took 33 minutes (run 47267253268), and the job
+    # has half as much again.
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -470,8 +473,9 @@ jobs:
     runs-on: ubuntu-24.04
     # With bridge's two images (C7's fourth part) the battery's two builds took 13.5 and 19.3
     # minutes on two runners at the same commit (runs 46502404703 and 46530555519), the second
-    # out of 20.
-    timeout-minutes: 40
+    # out of 20. With the converters' quality images the job took 29 (run 47267253268), and it
+    # has half as much again.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -563,7 +567,9 @@ jobs:
   coverage:
     name: Coverage (Clang 18, Release)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # With the converters' quality images the job took 17 minutes (run 47267253268), and on a
+    # slower runner the build alone took 16 and it ran out of 20 (run 47358415482): it has 30.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 

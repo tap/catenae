@@ -12,22 +12,20 @@
 /// that `in` and `out` are one buffer or do not overlap, and that the host's flush-to-zero setting
 /// is the one the build states.
 ///
-/// | Contract    |                                                                         |
-/// |-------------|-------------------------------------------------------------------------|
-/// | Ports       | `port<S, Ch>` in and out                                                |
-/// | Ratio       | 1:1, in place, input group 1                                            |
-/// | Configured  | a `gain_design<S>`: a level and a ramp length; `set_design()` between   |
-/// |             | calls                                                                   |
-/// | Level       | in S when floating; Q4.27 in an int32 when fixed, under 16 (+24.08 dB)  |
-/// | State       | the level applied now, its goal, the step and the frames left           |
-/// | Rest        | the configured level with no ramp running, by `reset`, not zero         |
-/// | Workspace   | none                                                                    |
-/// | Latency     | exactly 0                                                               |
-/// | Tail        | 0 frames                                                                |
-/// | Formats     | float, double, q15, q31, Q4.27                                          |
-/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can     |
-/// |             | move a ramp's levels by an ULP                                          |
-/// | Limits      | a level that is not finite                                              |
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                           |
+/// | Ratio       | 1:1, in place, input group 1                                                                       |
+/// | Configured  | a `gain_design<S>`: a level and a ramp length; `set_design()` between calls                        |
+/// | Level       | in S when floating; Q4.27 in an int32 when fixed, under 16 (+24.08 dB)                             |
+/// | State       | the level applied now, its goal, the step and the frames left                                      |
+/// | Rest        | the configured level with no ramp running, by `reset`, not zero                                    |
+/// | Workspace   | none                                                                                               |
+/// | Latency     | exactly 0                                                                                          |
+/// | Tail        | 0 frames                                                                                           |
+/// | Formats     | float, double, q15, q31, Q4.27                                                                     |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a ramp's levels by an ULP |
+/// | Limits      | a level that is not finite                                                                         |
 ///
 /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
 /// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.

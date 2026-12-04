@@ -1391,11 +1391,11 @@ are in `assets/icon/`.
    /// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps.
    /// ...
    ///
-   /// | Contract    |                                                                         |
-   /// |-------------|-------------------------------------------------------------------------|
-   /// | Ports       | `port<S, Ch>` in and out                                                |
-   /// | ...         |                                                                         |
-   /// | Limits      | a level that is not finite                                              |
+   /// | Contract    |                                                                                                    |
+   /// |-------------|----------------------------------------------------------------------------------------------------|
+   /// | Ports       | `port<S, Ch>` in and out                                                                           |
+   /// | ...         |                                                                                                    |
+   /// | Limits      | a level that is not finite                                                                         |
    ///
    /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
    /// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.

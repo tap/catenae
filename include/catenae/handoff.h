@@ -9,17 +9,15 @@
 /// overrun. It is a single-producer single-consumer ring over two indices that wrap, and it
 /// assumes one thread on each side and a configuration that does not change while either runs.
 ///
-/// | Contract   |                                                                          |
-/// |------------|--------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` pushed, the same pulled                                    |
-/// | Clocks     | shared: one producer thread, one consumer thread                         |
-/// | Configured | by its template arguments: `Capacity`, `Target` and the largest `Push`   |
-/// | State      | the ring and six 32-bit words; at rest all zero                          |
-/// | Latency    | nominal `Target` frames: within `Push` of it while both sides keep time, |
-/// |            | at most 2 `Push` above it after a stall                                  |
-/// | Limits     | a late start, a stall that is not trimmed, a ring no larger than its     |
-/// |            | high water, and the frames paid out after an overrun                     |
-/// | Formats    | float, double, q15, q31, Q4.27                                           |
+/// | Contract   |                                                                                                 |
+/// |------------|-------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` pushed, the same pulled                                                           |
+/// | Clocks     | shared: one producer thread, one consumer thread                                                |
+/// | Configured | by its template arguments: `Capacity`, `Target` and the largest `Push`                          |
+/// | State      | the ring and six 32-bit words; at rest all zero                                                 |
+/// | Latency    | nominal `Target` frames: within `Push` while both sides keep time, 2 `Push` above after a stall |
+/// | Limits     | a late start, a stall that is not trimmed, a small ring, after an overrun                       |
+/// | Formats    | float, double, q15, q31, Q4.27                                                                  |
 ///
 /// Its requirements, @reqref{CAT-HANDOFF-001} to @reqref{CAT-HANDOFF-016}, are in
 /// `requirements/handoff.sdoc`, its four limits @reqref{CAT-HANDOFF-007} to

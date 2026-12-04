@@ -233,8 +233,8 @@ def response(design, f, with_delay=False):
     return (h / paths, (weighted / h).real) if with_delay else h / paths
 
 
-def response_mp(design, f):
-    """|H| and the group delay at one f, at 50 digits, from the doubles as they are."""
+def response_mp(design, f, with_delay=False):
+    """|H| at one f, or the group delay there, at 50 digits, from the doubles as they are."""
     paths = design["paths"]
     z1 = mp.expjpi(-2 * mp.mpf(f))
     e = z1 ** paths
@@ -254,7 +254,7 @@ def response_mp(design, f):
         term = z1 ** i * a
         h += term
         weighted += (i + paths * tau) * term
-    return abs(h) / paths, (weighted / h).real
+    return (weighted / h).real if with_delay else abs(h) / paths
 
 
 def joints(flat, order):
@@ -302,7 +302,7 @@ def measure(design):
     mag = np.abs(response(design, f))
     peaks = np.flatnonzero((mag[1:-1] >= mag[:-2]) & (mag[1:-1] > mag[2:])) + 1
     checked = sorted(set([0, points - 1] + list(peaks) + list(range(0, points, points // 500))))
-    stop_mp = max(response_mp(design, f[i])[0] for i in checked)
+    stop_mp = max(response_mp(design, f[i]) for i in checked)
     out = {"stopband_db": db(float(mag.max())), "stopband_points": points,
            "stopband_db_50_digits": float(20 * mp.log10(stop_mp)), "stopband_points_50_digits": len(checked)}
 
@@ -311,10 +311,10 @@ def measure(design):
     nominal = paths * design["delay"]
     worst = int(np.argmax(np.abs(tau - nominal)))
     out["delay_deviation"] = float(np.abs(tau - nominal).max())
-    out["delay_deviation_50_digits"] = float(abs(response_mp(design, f[worst])[1] - nominal))
+    out["delay_deviation_50_digits"] = float(abs(response_mp(design, f[worst], with_delay=True) - nominal))
     out["delay_at_dc"] = float(tau[0])
     out["delay_deviation_from_dc"] = float(np.abs(tau - tau[0]).max())
-    lowest = min(response_mp(design, v)[0] for v in f[::100])
+    lowest = min(response_mp(design, v) for v in f[::100])
     out["passband_ripple_db"] = float(-20 * mp.log10(lowest))
 
     out["nyquist"] = float(abs(response(design, np.array([0.5]))[0]))
@@ -660,6 +660,7 @@ def main():
     pins, carried = read_pins(), read_carried()
     if args.design:
         designs = run_design(pins)
+        JSON.write_text(json.dumps(designs, indent=1) + "\n")
         print(f"designed in {time.time() - started:.0f} s")
     else:
         designs = json.loads(JSON.read_text())

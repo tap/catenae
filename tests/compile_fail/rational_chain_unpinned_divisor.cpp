@@ -2,7 +2,7 @@
 //
 // Five half-bands down: the first stage's lower rate is 16 times the chain's lowest, a design
 // divisor no profile pins (1, 2, 3, 4, 6, 8 and 12), so the chain does not exist. Four are 8 at most.
-// Verifies CAT-RATIONAL-CHAIN-001.
+// @relation(CAT-RATIONAL-CHAIN-001, scope=file)
 // Expect: the profile pins no design at this band and design divisor
 
 #include "catenae/rational_chain.h"

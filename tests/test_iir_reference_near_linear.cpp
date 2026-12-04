@@ -17,7 +17,7 @@ namespace {
     // Float's bounds are twice each profile's largest measured floor over its eight stages, the
     // run's frames as a fraction of their peak (the [ floor ] lines print them).
 
-    // Verifies CAT-IIR-HALFBAND-004.
+    // @relation(CAT-IIR-HALFBAND-004, scope=function)
     TEST(iir_reference, NearLinearStagesReproduceTheirPins) {
         r::check_profile<iir_phase::near_linear, catenae::super_economy>(0, 1.8e-7);
         r::check_profile<iir_phase::near_linear, catenae::economy>(1, 3.76e-7);

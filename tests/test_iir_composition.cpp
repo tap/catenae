@@ -126,7 +126,7 @@ namespace {
 
     // SampleRateTap's iir_composition_test.MixedChainsAreBitIdenticalForAnyChunking; balanced too,
     // whose Q15 linear form runs a Q15 row two taps longer than the double row.
-    // Verifies CAT-IIR-HALFBAND-001 and CAT-GUARD-BAND-001.
+    // @relation(CAT-IIR-HALFBAND-001, CAT-GUARD-BAND-001, scope=function)
     TYPED_TEST(iir_composition_formats, MixedChainsAreBitIdenticalForAnyChunking) {
         mixed_chains_chunk_alike<TypeParam, catenae::economy, guard_phase::nonlinear>();
         mixed_chains_chunk_alike<TypeParam, catenae::balanced, guard_phase::nonlinear>();
@@ -204,8 +204,7 @@ namespace {
     // has it: a chain's flush is its tail of zero frames, so what is left to pin is the silence
     // after it, at super_economy (order 5 behind the nonlinear half-band drains, order 7 behind the
     // others may cycle), economy and transparent.
-    // Verifies CAT-IIR-HALFBAND-002 and CAT-GUARD-BAND-002.
-    // @relation(CAT-CHAIN-018, scope=function)
+    // @relation(CAT-IIR-HALFBAND-002, CAT-GUARD-BAND-002, CAT-CHAIN-018, scope=function)
     TYPED_TEST(iir_composition_formats, MixedChainsAreSilentAfterTheirTails) {
         mixed_chains_are_silent_after_their_tails<TypeParam, catenae::super_economy, guard_phase::nonlinear>();
         mixed_chains_are_silent_after_their_tails<TypeParam, catenae::economy, guard_phase::nonlinear>();
@@ -230,7 +229,7 @@ namespace {
     // half-band interpolator (49/2 x 2 + 19 = 68 output frames), where the impulse response
     // delays every passband frequency by exactly that. In Q15 economy's row is as long as the
     // double row and super_economy's and balanced's two taps longer.
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(iir_composition, TheLinearFormKeepsAnAllFirChainsExactLatency) {
         using k           = half_band_kind;
         constexpr auto li = guard_phase::linear;
@@ -267,7 +266,7 @@ namespace {
     // twice the filter's (it runs at the input rate) plus the stage's, and the chain's impulse
     // response is delayed by it at DC and within the deviation over the passband. After the FIR
     // decimator: its exact latency plus the filter's nominal.
-    // Verifies CAT-IIR-HALFBAND-002 and CAT-GUARD-BAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, CAT-GUARD-BAND-002, scope=function)
     TEST(iir_composition, TheNominalLatencyComposesOverMixedChains) {
         using filter = guard<double, half_band_kind::nonlinear, catenae::economy, guard_phase::nonlinear>;
         using stage  = catenae::iir_up2<double, 1>;
@@ -350,7 +349,7 @@ namespace {
     // SampleRateTap pins them, to 0.0005; and the half-band's multiplies per output frame.
     // (SampleRateTap's rows also count the filter's multiplies, which catenae's filter does not
     // state.)
-    // Verifies CAT-IIR-HALFBAND-002 and CAT-GUARD-BAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, CAT-GUARD-BAND-002, scope=function)
     TEST(iir_composition, TheOfferingTablesLatenciesReproduceTheirPins) {
         const std::array<std::array<offering, 12>, 4> table = {
             {column<double, catenae::super_economy>(), column<double, catenae::economy>(),

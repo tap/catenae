@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A Nyquist design the generator never wrote: there is no such type.
-// Verifies CAT-RESAMPLE-004.
+// @relation(CAT-RESAMPLE-004, scope=file)
 // Expect: no generated Nyquist table at this band, length and attenuation
 
 #include "catenae/resample.h"

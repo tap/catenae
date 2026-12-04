@@ -119,7 +119,7 @@ namespace {
         return std::is_same<S, catenae::q15>::value ? 2e-3 : 1e-7;
     }
 
-    // Verifies CAT-RESAMPLE-007.
+    // @relation(CAT-RESAMPLE-007, scope=function)
     TYPED_TEST(rational_saturation, FullScaleNoiseSaturatesNeverWraps) {
         const std::vector<double> x     = full_scale_noise();
         const auto                drive = [&](catenae::ratio) -> const std::vector<double>& { return x; };
@@ -135,7 +135,7 @@ namespace {
                     q::printable(eco.clipped + tra.clipped));
     }
 
-    // Verifies CAT-RESAMPLE-007.
+    // @relation(CAT-RESAMPLE-007, scope=function)
     TYPED_TEST(rational_saturation, FullScaleSineSaturatesNeverWraps) {
         // A third of the passband's width below the stage's lower rate's Nyquist, in cycles a frame
         // of its input: inside every profile's passband, and no simple fraction of the rate.
@@ -174,7 +174,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TYPED_TEST(rational_saturation, FullScaleDcIsExactFromEveryPhase) {
         using v = catenae::storage_t<TypeParam>;
         q::for_each_profile([]([[maybe_unused]] auto p) {

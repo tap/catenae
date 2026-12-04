@@ -1,0 +1,136 @@
+[DOCUMENT]
+TITLE: resample
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``resample`` (``include/catenae/resample.h``) promises: one Nyquist stage at a compile-time
+L/M, its filter a generated design; ``rational`` and ``up2`` to ``down8`` name a profile's pinned
+design at a design divisor.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-001
+TITLE: The machines
+KIND: Promise
+WHEN: >>>
+A stage runs at any ratio of the battery, on any number of channels, its input cut into calls of
+any sizes.
+<<<
+THEN: >>>
+Each machine is the formula its card writes, y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k
+L] with x[< 0] = 0: in double bit for bit against the reference summed in the card's order, every
+channel alike; float within its stated floor of double; and the same bits for any chunking.
+<<<
+RATIONALE: >>>
+The order of summation is part of the numeric design, fixed before a floor is recorded. Double and
+the fixed formats keep the carried multiply-accumulate chain, so they are compared bit for bit;
+float accumulates in float, in four partial sums, so it never leaves a single-precision unit and
+is held to a floor of double.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-002
+TITLE: The rows
+KIND: Promise
+WHEN: A stage's rows are built from the double prototype, in any format.
+THEN: >>>
+They are the card's: going up, the prototype's branches; a decimator's, h / M; a mixed ratio's
+going down, its phases at unity. In Q15 and Q31 every row sums to its gain in the format exactly,
+and full-scale DC comes out at full scale.
+<<<
+RATIONALE: >>>
+The fixed formats quantise each row so that its sum is kept, so the rounding of the taps cannot
+move a constant from its level.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-003
+TITLE: Arrival, latency and tail
+KIND: Promise
+WHEN: A stage at any ratio is run from rest or from any state.
+THEN: >>>
+Its arrival numbers (input group M, no shortfall, a lead of (M - 1) / M, an output quantum of L
+when M = 1 and 1 otherwise), its counts from every state and from rest (n frames from rest write
+ceil(n L / M)), its exact latency (N - 1) / (2 M) and its tail (N - 1 frames decimating, T
+otherwise) are the card's, and an impulse's peak lands on the latency.
+<<<
+RATIONALE: >>>
+A group writes when its first frame arrives, so the stage is never behind, and one frame in from
+rest writes one out, which is its lead. The symmetric filter delays by (N - 1) / 2 samples at the
+composite rate, (N - 1) / (2 M) output frames, a constant of the type.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-004
+TITLE: What compiles
+KIND: Promise
+WHEN: A stage is named with a ratio, a design, and a profile and a design divisor.
+THEN: >>>
+Only the charter's ratios (L/M in lowest terms, L and M of the form 2^a 3^b, L != M), a design of
+the ratio's band max(L, M) and a pinned divisor compile; each refusal names its reason. A ratio by
+5, a third-band stage given a half-band, a design the generator never wrote, a type that is not
+one of the four profiles and ``up2`` at divisor 5 do not compile; ``up2`` at divisor 12 does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-005
+TITLE: The pins
+KIND: Promise
+WHEN: >>>
+The sixteen stages (up and down by 2, 3, 4, 6 and 8, and 3/2, 2/3, 4/3, 3/4, 8/3 and 3/8) run at
+every profile, at design divisor 1, with any slack.
+<<<
+THEN: >>>
+They reproduce their pins: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its
+measured floor of double; and any slack gives the same bits as the default 64.
+<<<
+RATIONALE: >>>
+Double and the fixed formats sum in one fixed order, so their bits are a function of the source
+and can be pinned; float sums in four partial sums in float, an order of its own, and is held to a
+floor of double instead. The pins were first recorded from SampleRateTap at 4496888 with DspTap at
+4b30a02, the libraries the stage was ported from, and are catenae's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-006
+TITLE: Against scipy
+KIND: Promise
+WHEN: The sixteen stages at economy and the pair by 2 at transparent run in float and double.
+THEN: >>>
+They are scipy's upfirdn over a design written from the published math, within their measured
+floors.
+<<<
+RATIONALE: >>>
+scipy and a design written from the published math share no code with the stage or with the
+libraries its pins came from, so they check the pins from outside.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-007
+TITLE: Saturation
+KIND: Promise
+WHEN: A Q15, Q31 or Q4.27 stage is driven at full scale.
+THEN: >>>
+It saturates and never wraps: each output is within 2e-3 (Q15) or 1e-7 (Q31 and Q4.27) of the
+double stage's, clamped to the format's range.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RESAMPLE-008
+TITLE: A non-finite input
+KIND: Limit
+WHEN: A float or double stage's input holds a burst of b frames that are not finite.
+THEN: >>>
+It reaches only its own channel and only the outputs whose windows cover it, at most
+ceil((b + tail) L / M) + 1; every other output is the bits of a stage fed finite samples in its
+place.
+<<<
+RATIONALE: >>>
+Every output is one sum over the window its row reads, so a sample that is not finite reaches the
+outputs whose windows hold it, and leaves with the window.
+<<<

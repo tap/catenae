@@ -132,7 +132,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GUARD-BAND-001.
+    // @relation(CAT-GUARD-BAND-001, scope=function)
     TEST(guard_band, EachFormIsTheCards) {
         form_is_the_cards<half_band_kind::nonlinear, catenae::super_economy, guard_phase::nonlinear>();
         form_is_the_cards<half_band_kind::fir, catenae::economy, guard_phase::nonlinear>();
@@ -189,7 +189,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-GUARD-BAND-001.
+    // @relation(CAT-GUARD-BAND-001, scope=function)
     TYPED_TEST(guard_band_formats, ItKeepsTheStageContract) {
         the_generic_tests_pass<catenae::guard_band<TypeParam, 2, half_band_kind::nonlinear>>();
         the_generic_tests_pass<
@@ -208,7 +208,7 @@ namespace {
     template <typename Profile, half_band_kind Kind>
     constexpr unsigned order = catenae::guard_band<float, 1, Kind, Profile>::order;
 
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(guard_band, TheOrderIsTheCards) {
         using k = half_band_kind;
         static_assert(order<catenae::super_economy, k::nonlinear> == 5 && order<catenae::super_economy, k::fir> == 7
@@ -249,7 +249,7 @@ namespace {
         EXPECT_NEAR(m / s, static_cast<double>(stage{}.latency().nominal), 1e-5) << "order " << stage::order;
     }
 
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(guard_band, TheChebyshevsLatencyIsTheDelayAtDc) {
         latency_is_the_dc_delay<half_band_kind::nonlinear, catenae::super_economy>();
         latency_is_the_dc_delay<half_band_kind::fir, catenae::super_economy>();
@@ -279,7 +279,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TYPED_TEST(guard_band_formats, AfterItsTailTheOutputIsSilence) {
         using k                  = half_band_kind;
         using order5             = catenae::guard_band<TypeParam, 1, k::nonlinear, catenae::super_economy>;
@@ -310,7 +310,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(guard_band, ThePracticalTailReaches120Db) {
         practical_tail_reaches_120_db<half_band_kind::nonlinear, catenae::super_economy>();
         practical_tail_reaches_120_db<half_band_kind::fir, catenae::super_economy>();
@@ -357,7 +357,7 @@ namespace {
         return stopband_db(taps, traits::coeff_scale, stage::design::stop_edge);
     }
 
-    // Verifies CAT-GUARD-BAND-004.
+    // @relation(CAT-GUARD-BAND-004, CAT-GUARD-BAND-010, scope=function)
     TEST(guard_band, TheFirsTapsAreTheCards) {
         using k = half_band_kind;
         // Q15 at 70 dB runs DspTap's Q15 rows, which keep the tier from the stop edge.

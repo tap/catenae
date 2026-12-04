@@ -131,7 +131,7 @@ namespace {
     // (the [ floor ] lines print them; double's is the direct form's own rounding against the
     // sections', largest at transparent's order 17).
 
-    // Verifies CAT-IIR-HALFBAND-006.
+    // @relation(CAT-IIR-HALFBAND-006, scope=function)
     TEST(iir_scipy, NonlinearHalfBandsAreScipys) {
         check_profile<iir_phase::nonlinear, catenae::super_economy>(0, 1.61e-7, 3.2e-15);
         check_profile<iir_phase::nonlinear, catenae::economy>(1, 2e-7, 2.92e-15);
@@ -139,7 +139,7 @@ namespace {
         check_profile<iir_phase::nonlinear, catenae::transparent>(3, 3.56e-7, 1.6e-13);
     }
 
-    // Verifies CAT-IIR-HALFBAND-006.
+    // @relation(CAT-IIR-HALFBAND-006, scope=function)
     TEST(iir_scipy, NearLinearHalfBandsAreScipys) {
         check_profile<iir_phase::near_linear, catenae::super_economy>(0, 1.49e-7, 7.5e-16);
         check_profile<iir_phase::near_linear, catenae::economy>(1, 2.4e-7, 7.52e-16);
@@ -209,7 +209,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-GUARD-BAND-005.
+    // @relation(CAT-GUARD-BAND-005, scope=function)
     TEST(iir_scipy, GuardBandFilterIsScipys) {
         const double bounds[5] = {1.14e-14, 1.7e-6, 1.07e-15, 4.12e-7, 4.2e-4};
         double       w[5]      = {};

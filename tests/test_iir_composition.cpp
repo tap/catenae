@@ -140,10 +140,10 @@ namespace {
 
     /// Whether a stage's type states a residue. A double stage's does not fit a float and is
     /// stated as float's smallest positive value, which the host's flush-to-zero reads as zero
-    /// in a comparison made at run time, the chain's own of its stages' among them, and which a
-    /// compiler may or may not have folded before then. So it is read here from the types, in
-    /// constant expressions: a recursive stage's is its type's; a chain's is any of its stages';
-    /// and a stage whose residue is its object's (the FIR ones) states none.
+    /// in a comparison made at run time, and which a compiler may or may not have folded before
+    /// then. So it is read here from the types, in constant expressions: a recursive stage's is
+    /// its type's; a chain's is any of its stages'; and a stage whose residue is its object's
+    /// (the FIR ones) states none. The chain's own answer is then read by its bits.
     template <typename T, typename = void>
     struct states_a_residue : std::false_type {};
 
@@ -171,11 +171,12 @@ namespace {
             const double   cycles  = 64.0 * normal;
             const double   gradual = 1024.0 * static_cast<double>(std::numeric_limits<v>::denorm_min());
             bound                  = states_a_residue<Chain>::value ? cycles : 0.0;
-            if constexpr (std::is_same<v, float>::value) {
-                // In float a stated residue is a normal number, or the bits are clear: the
-                // chain's own reading is safe to make, and agrees.
-                ASSERT_EQ(c.chain().flush_residue() > 0.0f, states_a_residue<Chain>::value);
-            }
+            // The chain's own answer agrees in float and in double (CAT-CHAIN-018), read by its
+            // bits: in double it is a subnormal, zero to a comparison where the thread flushes.
+            const float   stated = c.chain().flush_residue();
+            std::uint32_t bits   = 0;
+            std::memcpy(&bits, &stated, sizeof bits);
+            ASSERT_EQ(bits != 0, states_a_residue<Chain>::value);
             bound = flushed ? bound : std::max(bound, gradual);
         }
         static_cast<void>(c.run(m::noise<v>(fed / k_shorter * ch, 0x6161u)));
@@ -201,7 +202,7 @@ namespace {
     // has it: a chain's flush is its tail of zero frames, so what is left to pin is the silence
     // after it, at super_economy (order 5 behind the nonlinear half-band drains, order 7 behind the
     // others may cycle), economy and transparent.
-    // Verifies CAT-IIR-HALFBAND-002 and CAT-GUARD-BAND-002.
+    // Verifies CAT-IIR-HALFBAND-002, CAT-GUARD-BAND-002 and CAT-CHAIN-018.
     TYPED_TEST(iir_composition_formats, MixedChainsAreSilentAfterTheirTails) {
         mixed_chains_are_silent_after_their_tails<TypeParam, catenae::super_economy, guard_phase::nonlinear>();
         mixed_chains_are_silent_after_their_tails<TypeParam, catenae::economy, guard_phase::nonlinear>();

@@ -38,6 +38,7 @@
 #ifndef CATENAE_PARALLEL_H
 #define CATENAE_PARALLEL_H
 
+#include "catenae/detail/residue.h"
 #include "catenae/detail/views.h"
 #include "catenae/fwd.h"
 #include "catenae/stage.h"
@@ -260,11 +261,9 @@ class parallel {
         return longer(m_a.practical_tail_frames(), m_b.practical_tail_frames());
     }
 
-    /// The larger of the arms' residues.
+    /// The larger of the arms' residues, by their bits (CAT-CHAIN-018).
     float flush_residue() const noexcept {
-        const float a = m_a.flush_residue();
-        const float b = m_b.flush_residue();
-        return a > b ? a : b;
+        return detail::larger_residue(m_a.flush_residue(), m_b.flush_residue());
     }
 
   private:

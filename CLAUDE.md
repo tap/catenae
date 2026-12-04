@@ -221,6 +221,12 @@ shortest forms the library has: `catenae/stage.h` alone in a stage's header, a s
 its name or its type, the stage's own `make()`, a container passed where a span is taken, and no
 wrapper or cast the library does not ask for; an example that changes keeps to them. The
 analyzers' tests are an image of their own, `catenae_tests_analyzers`.
+And one from the review of the converters' proof, the maintainer's choice of 2026-12-04. What
+holds stages (a chain, `parallel`) never compares their residues with the floating-point unit, to
+which a subnormal one (a double stage's, stated as float's smallest positive value) is zero on a
+thread that flushes to zero: a residue that is its stage's type's is compared in a constant
+expression, any other by its bits (`catenae/detail/residue.h`, CAT-CHAIN-018). A test that asks
+whether a residue is stated reads its bits, or the stage's type in a constant expression.
 
 ## How to work here
 

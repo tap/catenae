@@ -406,7 +406,11 @@ for every divisor of the group.
   order-8 Butterworth: 14,736 at 0.01 of the sample rate, 149,085 at 0.001). A chain does not
   compose a residue: under flush-to-zero a recursion's residue is a standing limit cycle
   that later stages amplify by gains the contract does not carry, so flushing equals
-  zero-padding the input and each stage's card states its own residue.
+  zero-padding the input and each stage's card states its own residue. Its `flush_residue()`
+  is the largest of them, and is told without the floating-point unit, which reads a
+  subnormal residue as zero where the thread flushes: in a constant expression where a
+  residue is its stage's type's, by its bits where it is not (CAT-CHAIN-018, the maintainer's
+  choice of 2026-12-04).
 - The combinators:
   - `steady<Config>` (D35) wraps a 1:1 configuration and presents `input_group` 1. Its FIFO
     is primed with the configuration's `max_shortfall`, rounded up to a frame, and that is

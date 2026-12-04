@@ -95,9 +95,9 @@ The build compiles that block on every leg, so it cannot drift from the library.
 
 ## Targets
 
-CI builds and runs the battery on Linux (GCC, Clang, arm64), macOS (AppleClang) and Windows
-(MSVC) at C++17, 20 and 23, under the address, undefined-behaviour and thread sanitizers, and
-under emulation on the Cortex-M4 (soft float and M4F), Cortex-M33, Cortex-M55 and Hexagon.
+CI runs the battery on Linux (GCC, Clang) and Windows (MSVC) at C++17, 20 and 23, on arm64 and
+macOS at C++17, under the address, undefined-behaviour and thread sanitizers, and under
+emulation on the Cortex-M4 (soft float and M4F), Cortex-M33, Cortex-M55 and Hexagon.
 How each is built and measured is in [`CLAUDE.md`](CLAUDE.md) and
 [`bench/README.md`](bench/README.md).
 

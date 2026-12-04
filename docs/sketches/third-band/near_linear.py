@@ -15,11 +15,12 @@ weighted mean that bounds it. One start, no random numbers. The polynomial is fa
 digits into second-order sections by pole radius and a first-order one, the library's form
 (detail/iir_allpass.h), and everything reported is measured from those sections.
 
-  python3 near_linear.py            # measures near_linear_designs.json: under a minute
-  python3 near_linear.py --design   # the search again, writes the JSON, then measures: 2 to 3 minutes
-  python3 near_linear.py --probe    # stable designs below the natural delay: about 2 minutes
+  python3 near_linear.py            # measures near_linear_designs.json: 20 to 40 seconds
+  python3 near_linear.py --design   # the search again, writes the JSON, then measures: 3.5 minutes
+  python3 near_linear.py --probe    # stable designs below the natural delay: 1 to 2 minutes
 
-(numpy, scipy and mpmath; four processes. The times are of a shared four-core machine.)
+(numpy, scipy and mpmath; four processes. The times are of a shared four-core machine. Two runs
+of --design wrote the same JSON but for the seconds each search took.)
 
 The search: the half-bands at the library's sixteen keys (against the committed rows of
 tools/tablegen/iir_carried.h) and at the divisors 3, 6 and 12; the third-bands at the sixteen
@@ -457,7 +458,8 @@ def run_design(pins, carried):
     out = {"note": "Written by near_linear.py --design. sections: per path, (c1, c2) per second-order "
                    "section by pole radius, then c of the first-order one when the order is odd; "
                    "(c2 + c1 w^-1 + w^-2) / (1 + c1 w^-1 + c2 w^-2) and (c + w^-1) / (1 + c w^-1). "
-                   "Path 0 is a delay of `delay` path samples. `measured` is near_linear.py's own output.",
+                   "Path 0 is a delay of `delay` path samples; path i's allpass is its sections behind "
+                   "pads[i - 1] more. `measured` is near_linear.py's own output.",
            "half_band": [m[0] for m in made[:len(halves)]],
            "third_band": [m[0] for m in made[len(halves):]],
            "third_band_deviation_matched": [m[1] for m in made[len(halves):] if m[1]]}

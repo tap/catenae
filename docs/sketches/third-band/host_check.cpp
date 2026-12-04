@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "catenae/guard_band.h"
+#include "catenae/iir_halfband.h"
 #include "catenae/profile.h"
 #include "catenae/resample.h"
 #include "catenae/stage_traits.h"
@@ -108,6 +109,13 @@ namespace {
                     static_cast<double>(iir_up.nominal) / 3.0, static_cast<double>(iir_up.deviation) / 3.0,
                     static_cast<double>(guard.nominal), static_cast<double>(guard.deviation),
                     static_cast<double>(linear.nominal));
+        // The library's own near-linear half-band beside its FIR by 2, for E7's comparison.
+        const auto fir2  = catenae::down2<float, 1, Profile>{}.latency();
+        const auto near2 = catenae::iir_down2<float, 1, Profile, 1, catenae::iir_phase::near_linear>{}.latency();
+        std::printf("%-13s fir down2 %7.3f | near-linear iir down2 %6.3f +- %7.5f: %.3f of the FIR's\n", "",
+                    static_cast<double>(fir2.nominal), static_cast<double>(near2.nominal),
+                    static_cast<double>(near2.deviation),
+                    static_cast<double>(near2.nominal) / static_cast<double>(fir2.nominal));
     }
 
 } // namespace

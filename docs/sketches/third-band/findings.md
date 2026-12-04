@@ -14,10 +14,13 @@ numbers; the commands are listed once, under "The commands".
 - **No stop condition was met.** The designer is bit-stable (B2), no profile is lost in
   `float` (B5), no joint reaches 8 and nothing cycles (B8, B12), and the guard band filter's
   orders hold (B15).
-- **Six things come back to the maintainer**, listed under "To decide": the Q31 joint's format
+- **The near-linear form comes back** (B22 to B24). It can be built at every key, but at
+  divisor 1 its latency is 0.62 to 0.77 of the FIR's, not a half; the library's own near-linear
+  half-band stands in the same relation to its FIR.
+- **Five smaller things come back too**, listed under "To decide": the Q31 joint's format
   (B10), the order of the interpolator by 12 (B18), how latency is read behind a guard band
-  filter (B20), the designer's distance from the best design (B3), how the guard band's rule
-  reads with two aliases (B16), and the near-linear form (B22 to B24).
+  filter (B20), the designer's distance from the best design (B3), and how the guard band's
+  rule reads with two aliases (B16).
 
 ## The commands
 
@@ -34,7 +37,7 @@ scipy 1.18.1 and mpmath 1.4.1 (numpy's pin in `notebooks/requirements.txt` is 2.
 | [fixed] | in this directory, `python3 fixed_model.py`; against the library, `fixed_model_check.cpp` built as its banner says and `python3 fixed_model.py --library FILE` | 2.5 min |
 | [mean3] | `cc -O2 -DMEAN3_TEST mean3.c -o $S/mean3_test && $S/mean3_test`; the Cortex-M4 loop in `mean3.c`'s banner | 1 min |
 | [guard] | in this directory, `python3 guard_band.py` | 70 s |
-| [near] | in this directory, `python3 near_linear.py` | see B22 |
+| [near] | in this directory, `python3 near_linear.py` (measures `near_linear_designs.json`; `--design` searches again, `--probe` looks for shorter delays), and `python3 check_near_linear.py` | 21 s; 3.3 min; 42 s |
 
 The scenarios (`scenarios.h`, `scenarios.cmake`) are written by `python3 make_scenarios.py`, and
 `thirdband_designs.h` by `python3 make_designs_header.py designer_output.json designer_output.txt`.
@@ -99,7 +102,7 @@ generator's output would take that long on a host like this one, and far longer 
 
 ## E2. The coefficients' range
 
-**B4a. Every coefficient is inside (0, 1) at every key.** [designer] The smallest is 0.00894
+**B4b. Every coefficient is inside (0, 1) at every key.** [designer] The smallest is 0.00894
 and the largest 0.96760, both at transparent, divisor 1. E4's truncation analysis needs no
 negative case.
 
@@ -345,7 +348,67 @@ taken here is the stated one, the delay at DC of the stage alone. See "To decide
 
 ## E7. The near-linear form
 
-Not yet reported: the search was still running when this was written (B22 to B24 are kept for it).
+`near_linear.py` was written by a reviewer. Its checks: on the two-path case its designer gives
+the library's sixteen near-linear half-bands again (the same order and delay at 16 of 16, the
+stopband within 0.005 dB, coefficients within 9.1e-6), and its sixteen third-bands and their
+sixteen flatter alternatives were measured again by code written apart from it
+(`check_near_linear.py`): the stopband agrees to 0.0001 dB and the deviation to six digits.
+
+**B22. A near-linear stage by 3 exists at every key, and is stable.** [near]
+`H(z) = 1/3 [z^-3K + z^-1 A1(z^3) + z^-2 A2(z^3)]`, each allpass in second-order sections. The
+cheapest design that holds A + 1 dB, the fewest multiplies and then the smallest delay K:
+
+| Profile | d | Orders | K | Stopband, dB | Deviation, frames of the lower rate | Pole radius | Largest joint |
+|---|---|---|---|---|---|---|---|
+| super_economy | 1 | 5, 4 | 5 | -72.97 | 0.0156 | 0.790 | 2.67 |
+| | 2 | 2, 2 | 2 | -77.70 | 0.0058 | 0.639 | 2.28 |
+| | 4 | 2, 1 | 2 | -71.69 | 0.0080 | 0.506 | 2.01 |
+| | 8 | 1, 1 | 1 | -87.44 | 0.0029 | 0.501 | 2.00 |
+| economy | 1 | 6, 6 | 6 | -71.81 | 0.0218 | 0.846 | 2.87 |
+| | 2 | 2, 2 | 2 | -72.30 | 0.0095 | 0.644 | 2.29 |
+| | 4 | 2, 2 | 2 | -103.40 | 0.0005 | 0.624 | 2.25 |
+| | 8 | 1, 1 | 1 | -84.36 | 0.0036 | 0.502 | 2.00 |
+| balanced | 1 | 8, 7 | 8 | -75.44 | 0.0218 | 0.869 | 2.97 |
+| | 2 | 3, 2 | 3 | -73.82 | 0.0077 | 0.648 | 2.30 |
+| | 4 | 2, 2 | 2 | -101.02 | 0.0007 | 0.625 | 2.25 |
+| | 8 | 1, 1 | 1 | -82.94 | 0.0041 | 0.502 | 2.00 |
+| transparent | 1 | 19, 18 | 19 | -121.89 | 0.0004 | 0.924 | 3.54 |
+| | 2 | 5, 5 | 5 | -129.49 | 0.00005 | 0.765 | 2.59 |
+| | 4 | 3, 3 | 3 | -132.56 | 0.00003 | 0.684 | 2.38 |
+| | 8 | 2, 2 | 2 | -129.15 | 0.00005 | 0.620 | 2.24 |
+
+Where an order is one less than K the path carries a pure delay beside its sections, which
+costs no multiply. In every design the three paths have one parity, so `|H|` is 1/3 at Nyquist
+and 2/3 at 1/6, as the nonlinear form's; the parity that passes Nyquist whole is never the
+cheapest. One multiply fewer fails at every key that has more than two. Its joints stay below 4,
+the largest difference 5.09.
+
+**B23. It is the near-linear half-band's sibling: as far from its FIR as that one is.** [near],
+and [host], `host_check latency`. Latency is K frames of the lower rate, exact but for the
+deviation. Multiplies are counted, not instructions: no skeleton of this form was built.
+
+| Profile, d = 1 | Multiplies, of the FIR's | Latency, of the FIR's | The library's near-linear half-band's latency, of its FIR's |
+|---|---|---|---|
+| super_economy | 9 of 33 | 5 of 7.667: 0.65 | 5 of 7.5: 0.67 |
+| economy | 12 of 41 | 6 of 9.667: 0.62 | 7 of 9.5: 0.74 |
+| balanced | 15 of 49 | 8 of 11.667: 0.69 | 8 of 11.5: 0.70 |
+| transparent | 37 of 101 | 19 of 24.667: 0.77 | 19 of 24.5: 0.78 |
+
+Held to Q13's half of the FIR's latency it fails at divisor 1 at every profile, as the library's
+own near-linear half-band would against `down2`. A shorter delay was looked for and not found:
+stable designs of the same or two more orders at one frame less fall short of A + 1 by 1.2 to
+34 dB, in a local search that proves nothing. Against the FIR at the same divisor, the latency is under half at
+divisor 8 at every profile and at transparent 4, and nowhere else.
+
+**B24. Its delay is flat to 0.022 frames, which is 1.2 to 29 times the half-band's.** [near]
+In frames of the lower rate the cheapest designs deviate by 0.00003 to 0.0218, against the
+library's near-linear half-band's 0.00003 to 0.0134 at the same keys; the ratio is 1.18 to 2.5
+at thirteen keys and 5.5, 9.7 and 29 at balanced 2, economy 2 and super_economy 4, where the
+cheapest design has little to spare. A design that deviates no more than the half-band costs 1
+to 3 multiplies more and one frame more of delay (two at economy 1 and 2).
+
+Not examined for this form: instructions, `float`, fixed point in second-order sections (their
+windows and limit cycles), and the guard band filter's near-linear orders behind it.
 
 ## To decide
 
@@ -370,7 +433,14 @@ Each with what the measurements suggest; none is settled here.
 5. **The guard band's rule for a stage that folds two frequencies (B15, B16).** By each tone's
    alias, the battery's rule, the orders hold. By the power sum they hold. By amplitudes in
    phase super_economy would need order 7, which Q8 (no new kind) does not provide for.
-6. **The near-linear form.** Waits for E7.
+6. **The near-linear form (B22 to B24).** Q6 said a failure comes back, and no bar was set for
+   it. It can be built at every key. It does not meet Q13's latency at divisor 1 (0.62 to 0.77
+   of the FIR's against a half), and neither does the near-linear half-band the library has.
+   What it would give is `iir_phase::near_linear` for the cascades by 6, 12 and 24, at 27 to
+   37 % of the FIR's multiplies and a delay flat to 0.022 frames. Three ways on: take it on
+   those terms, as the half-band's sibling; ask first for what was not measured (its
+   instructions, its fixed point, its guard band orders); or leave `near_linear` refused for a
+   stage by 3. The measurements do not choose between them.
 
 ## Not done
 
@@ -378,8 +448,9 @@ Each with what the measurements suggest; none is settled here.
   AArch64.
 - The counts on the M33 and the M55, and in Q31: the skeleton has no Q31, and the ratchet's
   other keys were not built.
-- Half-band designs at the divisors 3, 6 and 12 (stood in for, B18), and the cascades' counts
-  in the near-linear phase.
+- Nonlinear half-band designs at the divisors 3, 6 and 12 in the counts (stood in for, B18);
+  `near_linear.py` designs the near-linear ones. The cascades' counts in the near-linear phase,
+  and everything B24's last paragraph lists.
 - The second-order section at three guard bits and Q4.27 on its own (B13).
 - The skeleton's tails and residue, which are placeholders; B7 and B12 give the numbers they
   would hold.

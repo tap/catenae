@@ -221,6 +221,15 @@ shortest forms the library has: `catenae/stage.h` alone in a stage's header, a s
 its name or its type, the stage's own `make()`, a container passed where a span is taken, and no
 wrapper or cast the library does not ask for; an example that changes keeps to them. The
 analyzers' tests are an image of their own, `catenae_tests_analyzers`.
+And one from the review of the converters' proof, the maintainer's choice of 2026-12-04. What
+holds stages (a chain, `parallel`) never compares their residues with the floating-point unit, to
+which a subnormal one (a double stage's, stated as float's smallest positive value) is zero on a
+thread that flushes to zero: a residue that is its stage's type's is compared in a constant
+expression, any other by its bits (`catenae/detail/residue.h`, CAT-CHAIN-018). The bits are read
+back through a volatile: Clang 19 compiles a test of a float's bits against zero to a
+floating-point compare, which such a thread answers wrongly. A test that asks whether a residue
+is stated reads its bits the same way, or the stage's type in a constant expression, and makes
+no subnormal by arithmetic on the thread.
 
 ## How to work here
 
@@ -347,7 +356,8 @@ and the header checks each time; the measurements are of the shipping level, `bo
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18, macOS AppleClang, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
+| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
+| macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
 | Linux arm64, native and under TSan | the runner's GCC | 17 | CMake | both |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both |
@@ -358,8 +368,9 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
 | The ratchet and the ceilings (`bench.yml`, six keys) | each key's | 17, 20, 23 (counts); 17 (sizes) | Release; MinSizeRel | boundary |
 
-macOS builds its three standards one after another in one job: hosted macOS runners are scarce,
-and a job queued for one too long is cancelled without running.
+macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
+had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
+and MSVC.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the

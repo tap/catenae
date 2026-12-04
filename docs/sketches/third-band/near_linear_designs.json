@@ -34,7 +34,7 @@
      ],
      4
     ],
-    "seconds": 0.9
+    "seconds": 1.0
    },
    "measured": {
     "stopband_db": -75.46996524864858,
@@ -90,7 +90,7 @@
      ],
      1
     ],
-    "seconds": 0.4
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -73.89249243729051,
@@ -200,7 +200,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.3
+    "seconds": 0.2
    },
    "measured": {
     "stopband_db": -83.04932355766837,
@@ -263,7 +263,7 @@
      ],
      1
     ],
-    "seconds": 0.4
+    "seconds": 0.6
    },
    "measured": {
     "stopband_db": -92.08538174143413,
@@ -310,7 +310,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.2
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -75.52387321693561,
@@ -366,7 +366,7 @@
     ],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.4
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -93.63553086963536,
@@ -425,7 +425,7 @@
      ],
      6
     ],
-    "seconds": 1.1
+    "seconds": 1.0
    },
    "measured": {
     "stopband_db": -77.48188745222423,
@@ -483,7 +483,7 @@
      ],
      2
     ],
-    "seconds": 0.7
+    "seconds": 0.6
    },
    "measured": {
     "stopband_db": -92.21378691835679,
@@ -547,7 +547,7 @@
      ],
      1
     ],
-    "seconds": 0.6
+    "seconds": 0.4
    },
    "measured": {
     "stopband_db": -99.59485389149594,
@@ -594,7 +594,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.3
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -79.97023849087458,
@@ -648,7 +648,7 @@
      ],
      1
     ],
-    "seconds": 0.5
+    "seconds": 0.3
    },
    "measured": {
     "stopband_db": -86.84829051169504,
@@ -695,7 +695,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.2
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -72.43697986263551,
@@ -751,7 +751,7 @@
     ],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.2
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -90.56197906278817,
@@ -811,7 +811,7 @@
      ],
      7
     ],
-    "seconds": 1.7
+    "seconds": 1.2
    },
    "measured": {
     "stopband_db": -74.64406279018975,
@@ -869,7 +869,7 @@
      ],
      2
     ],
-    "seconds": 0.7
+    "seconds": 0.5
    },
    "measured": {
     "stopband_db": -88.70471038299193,
@@ -933,7 +933,7 @@
      ],
      1
     ],
-    "seconds": 0.7
+    "seconds": 0.4
    },
    "measured": {
     "stopband_db": -97.20995277643739,
@@ -980,7 +980,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.2
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -78.55596180601064,
@@ -1034,7 +1034,7 @@
      ],
      1
     ],
-    "seconds": 0.6
+    "seconds": 0.4
    },
    "measured": {
     "stopband_db": -84.43339727086163,
@@ -1081,7 +1081,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.3
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -71.01844179320284,
@@ -1137,7 +1137,7 @@
     ],
     "unstable_candidates_met_by_least_squares": 0,
     "one_multiply_fewer": null,
-    "seconds": 0.4
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -89.15071780138179,
@@ -1208,7 +1208,7 @@
      ],
      18
     ],
-    "seconds": 4.9
+    "seconds": 3.5
    },
    "measured": {
     "stopband_db": -121.20826803630518,
@@ -1274,7 +1274,7 @@
      ],
      4
     ],
-    "seconds": 1.1
+    "seconds": 0.4
    },
    "measured": {
     "stopband_db": -126.87174093981062,
@@ -1331,7 +1331,7 @@
      ],
      2
     ],
-    "seconds": 0.7
+    "seconds": 0.2
    },
    "measured": {
     "stopband_db": -129.24269722520333,
@@ -1380,7 +1380,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 1,
     "one_multiply_fewer": null,
-    "seconds": 0.3
+    "seconds": 0.1
    },
    "measured": {
     "stopband_db": -125.34265032346181,
@@ -1436,7 +1436,7 @@
      ],
      3
     ],
-    "seconds": 0.7
+    "seconds": 0.5
    },
    "measured": {
     "stopband_db": -139.70851900036652,
@@ -1501,7 +1501,7 @@
      ],
      2
     ],
-    "seconds": 1.2
+    "seconds": 0.5
    },
    "measured": {
     "stopband_db": -154.20288999978197,
@@ -1565,7 +1565,7 @@
      ],
      1
     ],
-    "seconds": 0.8
+    "seconds": 0.3
    },
    "measured": {
     "stopband_db": -143.00589613292746,
@@ -1633,7 +1633,7 @@
      ],
      5
     ],
-    "seconds": 7.0
+    "seconds": 6.2
    },
    "measured": {
     "stopband_db": -78.17726454656284,
@@ -1898,7 +1898,7 @@
      ],
      5
     ],
-    "seconds": 10.2
+    "seconds": 10.7
    },
    "measured": {
     "stopband_db": -71.81351747071724,
@@ -1965,7 +1965,7 @@
      ],
      2
     ],
-    "seconds": 0.7
+    "seconds": 1.0
    },
    "measured": {
     "stopband_db": -72.29901230249213,
@@ -2238,7 +2238,7 @@
      ],
      3
     ],
-    "seconds": 2.3
+    "seconds": 2.0
    },
    "measured": {
     "stopband_db": -92.03229689772826,
@@ -2313,7 +2313,7 @@
      ],
      2
     ],
-    "seconds": 0.9
+    "seconds": 0.8
    },
    "measured": {
     "stopband_db": -101.01802969400515,
@@ -2464,7 +2464,7 @@
      ],
      18
     ],
-    "seconds": 70.6
+    "seconds": 69.8
    },
    "measured": {
     "stopband_db": -122.25998631316679,
@@ -2551,7 +2551,7 @@
      ],
      5
     ],
-    "seconds": 5.8
+    "seconds": 6.5
    },
    "measured": {
     "stopband_db": -129.48698595060503,
@@ -2613,7 +2613,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 2,
     "one_multiply_fewer": null,
-    "seconds": 1.4
+    "seconds": 1.5
    },
    "measured": {
     "stopband_db": -132.56402949135918,
@@ -2671,7 +2671,7 @@
     "others_at_this_cost": [],
     "unstable_candidates_met_by_least_squares": 1,
     "one_multiply_fewer": null,
-    "seconds": 0.7
+    "seconds": 0.8
    },
    "measured": {
     "stopband_db": -129.15050691459132,
@@ -2699,1223 +2699,7 @@
    }
   }
  ],
- "half_band_one_order_more": [
-  {
-   "paths": 2,
-   "profile": "super_economy",
-   "attenuation_db": 70,
-   "pass_num": 1,
-   "pass_den": 3,
-   "divisor": 1,
-   "f_pass": 0.16666666666666666,
-   "delay": 6,
-   "orders": [
-    6
-   ],
-   "sections": [
-    [
-     -0.2621615166837561,
-     0.0572310826028217,
-     0.2405746277075332,
-     0.08409725853014596,
-     0.5030962932954053,
-     -0.16678931902656516
-    ]
-   ],
-   "measured": {
-    "stopband_db": -86.44706464215922,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -86.44706464216094,
-    "stopband_points_50_digits": 507,
-    "delay_deviation": 0.00595196210049842,
-    "delay_deviation_50_digits": 0.005951962100497674,
-    "delay_at_dc": 12.000664675023975,
-    "delay_deviation_from_dc": 0.005287287076523484,
-    "passband_ripple_db": 9.841874625838817e-09,
-    "nyquist": 1.110223323026064e-16,
-    "sixth": 0.9999999988695357,
-    "pole_radius": 0.7311998839618286,
-    "joints_l1": [
-     [
-      1.5244512871322424,
-      1.2126105876582285,
-      2.4550553050319754
-     ]
-    ],
-    "worst_joint": 2.4550553050319754,
-    "worst_difference": 3.6144634799750763
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "super_economy",
-   "attenuation_db": 70,
-   "pass_num": 1,
-   "pass_den": 3,
-   "divisor": 2,
-   "f_pass": 0.08333333333333333,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.11798569559441013,
-     0.011039034263598025,
-     0.5563294160425757
-    ]
-   ],
-   "measured": {
-    "stopband_db": -99.77585844536969,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -99.77585844529298,
-    "stopband_points_50_digits": 504,
-    "delay_deviation": 0.0009342864841981324,
-    "delay_deviation_50_digits": 0.0009342864841994906,
-    "delay_at_dc": 5.999860872100804,
-    "delay_deviation_from_dc": 0.0010734143833941445,
-    "passband_ripple_db": 4.5729509068524765e-10,
-    "nyquist": 1.7038253642298098e-20,
-    "sixth": 0.9991710661956068,
-    "pole_radius": 0.5563294160425757,
-    "joints_l1": [
-     [
-      1.2355596827814141,
-      2.054451631681562
-     ]
-    ],
-    "worst_joint": 2.054451631681562,
-    "worst_difference": 3.0468483972710576
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "super_economy",
-   "attenuation_db": 70,
-   "pass_num": 1,
-   "pass_den": 3,
-   "divisor": 4,
-   "f_pass": 0.041666666666666664,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.1077255914887503,
-     0.00875783965261194,
-     0.5387440857501369
-    ]
-   ],
-   "measured": {
-    "stopband_db": -143.009934415422,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -143.0099344251354,
-    "stopband_points_50_digits": 521,
-    "delay_deviation": 1.314143205632945e-05,
-    "delay_deviation_50_digits": 1.3141432055354947e-05,
-    "delay_at_dc": 5.999998102810362,
-    "delay_deviation_from_dc": 1.5038621694607457e-05,
-    "passband_ripple_db": 2.171649486858545e-14,
-    "nyquist": 1.1102230246275877e-16,
-    "sixth": 0.9986937207959612,
-    "pole_radius": 0.5387440857501369,
-    "joints_l1": [
-     [
-      1.2150128785251462,
-      2.0187962657834264
-     ]
-    ],
-    "worst_joint": 2.0187962657834264,
-    "worst_difference": 3.011889853339423
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "super_economy",
-   "attenuation_db": 70,
-   "pass_num": 1,
-   "pass_den": 3,
-   "divisor": 8,
-   "f_pass": 0.020833333333333332,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.4008573350573471,
-     -0.02894149981229276
-    ]
-   ],
-   "measured": {
-    "stopband_db": -135.06874966423507,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -135.06874966566647,
-    "stopband_points_50_digits": 505,
-    "delay_deviation": 3.3674419133156164e-05,
-    "delay_deviation_50_digits": 3.3674419132175584e-05,
-    "delay_at_dc": 4.000006740032273,
-    "delay_deviation_from_dc": 2.6934386860411053e-05,
-    "passband_ripple_db": 1.3517903095077156e-13,
-    "nyquist": 1.11022302465584e-16,
-    "sixth": 0.9955158789382126,
-    "pole_radius": 0.4633224684818575,
-    "joints_l1": [
-     [
-      1.8828004947139168
-     ]
-    ],
-    "worst_joint": 1.8828004947139168,
-    "worst_difference": 2.8828004947139165
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "super_economy",
-   "attenuation_db": 70,
-   "pass_num": 1,
-   "pass_den": 3,
-   "divisor": 3,
-   "f_pass": 0.05555555555555555,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.11027599636707668,
-     0.009293160707309544,
-     0.5431963255307208
-    ]
-   ],
-   "measured": {
-    "stopband_db": -125.24168135363664,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -125.24168135379199,
-    "stopband_points_50_digits": 508,
-    "delay_deviation": 7.58243757514876e-05,
-    "delay_deviation_50_digits": 7.582437575209121e-05,
-    "delay_at_dc": 5.99998896518094,
-    "delay_deviation_from_dc": 8.685919481177251e-05,
-    "passband_ripple_db": 1.2990199525236659e-12,
-    "nyquist": 5.551115124770692e-17,
-    "sixth": 0.9988280819030485,
-    "pole_radius": 0.5431963255307208,
-    "joints_l1": [
-     [
-      1.2201150188772687,
-      2.0277460745907816
-     ]
-    ],
-    "worst_joint": 2.0277460745907816,
-    "worst_difference": 3.020660111382602
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "super_economy",
-   "attenuation_db": 70,
-   "pass_num": 1,
-   "pass_den": 3,
-   "divisor": 6,
-   "f_pass": 0.027777777777777776,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.40152491965141246,
-     -0.02923336584636532
-    ]
-   ],
-   "measured": {
-    "stopband_db": -122.52629929981322,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -122.52629930004547,
-    "stopband_points_50_digits": 503,
-    "delay_deviation": 0.00010699238830369495,
-    "delay_deviation_50_digits": 0.00010699238830346064,
-    "delay_at_dc": 4.0000214247366594,
-    "delay_deviation_from_dc": 8.556765164424718e-05,
-    "passband_ripple_db": 2.4274720955408316e-12,
-    "nyquist": 1.1102230249351927e-16,
-    "sixth": 0.9956035438963197,
-    "pole_radius": 0.4644648130985461,
-    "joints_l1": [
-     [
-      1.8849924207407596
-     ]
-    ],
-    "worst_joint": 1.8849924207407596,
-    "worst_difference": 2.88499242074076
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "super_economy",
-   "attenuation_db": 70,
-   "pass_num": 1,
-   "pass_den": 3,
-   "divisor": 12,
-   "f_pass": 0.013888888888888888,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.4003808992352303,
-     -0.0287351907306891
-    ]
-   ],
-   "measured": {
-    "stopband_db": -152.7125676879775,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -152.71256769463054,
-    "stopband_points_50_digits": 521,
-    "delay_deviation": 6.626771771323092e-06,
-    "delay_deviation_50_digits": 6.6267717704101915e-06,
-    "delay_at_dc": 4.000001325928814,
-    "delay_deviation_from_dc": 5.3008429574674665e-06,
-    "passband_ripple_db": 2.325559950009705e-15,
-    "nyquist": 1.110223024626344e-16,
-    "sixth": 0.9954528885312195,
-    "pole_radius": 0.4625097337901517,
-    "joints_l1": [
-     [
-      1.8812422229407368
-     ]
-    ],
-    "worst_joint": 1.8812422229407368,
-    "worst_difference": 2.881242222940737
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "economy",
-   "attenuation_db": 70,
-   "pass_num": 3,
-   "pass_den": 8,
-   "divisor": 1,
-   "f_pass": 0.1875,
-   "delay": 8,
-   "orders": [
-    8
-   ],
-   "sections": [
-    [
-     -0.46018347610696303,
-     0.10064330842337536,
-     -0.03768003437156087,
-     0.11308569202610755,
-     0.5099465553678273,
-     0.15388537322184828,
-     0.4773023436880194,
-     -0.24662480396299455
-    ]
-   ],
-   "measured": {
-    "stopband_db": -85.54179157197237,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -85.54179157195222,
-    "stopband_points_50_digits": 509,
-    "delay_deviation": 0.00858738267336534,
-    "delay_deviation_50_digits": 0.008587382673365318,
-    "delay_at_dc": 16.000906168071168,
-    "delay_deviation_from_dc": 0.007681214602197173,
-    "passband_ripple_db": 1.2121913810682253e-08,
-    "nyquist": 1.1102235792494403e-16,
-    "sixth": 0.9999999989298546,
-    "pole_radius": 0.7896313763754552,
-    "joints_l1": [
-     [
-      1.8523800314777914,
-      1.9841340487663903,
-      1.325790968591964,
-      2.6346705454833903
-     ]
-    ],
-    "worst_joint": 2.6346705454833903,
-    "worst_difference": 3.928771544453868
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "economy",
-   "attenuation_db": 70,
-   "pass_num": 3,
-   "pass_den": 8,
-   "divisor": 2,
-   "f_pass": 0.09375,
-   "delay": 4,
-   "orders": [
-    4
-   ],
-   "sections": [
-    [
-     -0.03917112787159194,
-     0.020610227504413773,
-     0.4931649147987978,
-     -0.07020823876950448
-    ]
-   ],
-   "measured": {
-    "stopband_db": -115.1589552238562,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -115.1589552237427,
-    "stopband_points_50_digits": 505,
-    "delay_deviation": 0.00022792387254000346,
-    "delay_deviation_50_digits": 0.00022792387253810518,
-    "delay_at_dc": 8.000027378047797,
-    "delay_deviation_from_dc": 0.00020054582474315907,
-    "passband_ripple_db": 1.3239672291598964e-11,
-    "nyquist": 3.3528438601179082e-21,
-    "sixth": 0.9997845231718798,
-    "pole_radius": 0.6085370775752309,
-    "joints_l1": [
-     [
-      1.1178894278094662,
-      2.158545482390794
-     ]
-    ],
-    "worst_joint": 2.158545482390794,
-    "worst_difference": 3.2106129050493566
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "economy",
-   "attenuation_db": 70,
-   "pass_num": 3,
-   "pass_den": 8,
-   "divisor": 4,
-   "f_pass": 0.046875,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.1085883622306103,
-     0.008936635986812824,
-     0.5402565323171733
-    ]
-   ],
-   "measured": {
-    "stopband_db": -135.7544527049222,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -135.7544527049715,
-    "stopband_points_50_digits": 511,
-    "delay_deviation": 2.6882699097008356e-05,
-    "delay_deviation_50_digits": 2.688269909790005e-05,
-    "delay_at_dc": 5.9999961083509445,
-    "delay_deviation_from_dc": 3.0774348152462494e-05,
-    "passband_ripple_db": 1.1543364223511408e-13,
-    "nyquist": 4.765895559203997e-22,
-    "sixth": 0.9987404343841472,
-    "pole_radius": 0.5402565323171733,
-    "joints_l1": [
-     [
-      1.2167385204961778,
-      2.021830907770388
-     ]
-    ],
-    "worst_joint": 2.021830907770388,
-    "worst_difference": 3.014863309290998
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "economy",
-   "attenuation_db": 70,
-   "pass_num": 3,
-   "pass_den": 8,
-   "divisor": 8,
-   "f_pass": 0.0234375,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.4010852528210822,
-     -0.0290407775004574
-    ]
-   ],
-   "measured": {
-    "stopband_db": -129.9369314270475,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -129.93693142755922,
-    "stopband_points_50_digits": 504,
-    "delay_deviation": 5.403722482100193e-05,
-    "delay_deviation_50_digits": 5.403722482158671e-05,
-    "delay_at_dc": 4.000010817448155,
-    "delay_deviation_from_dc": 4.3219776665992526e-05,
-    "passband_ripple_db": 4.4064731196268143e-13,
-    "nyquist": 1.3247553257263097e-21,
-    "sixth": 0.9955458868526316,
-    "pole_radius": 0.46371200629371684,
-    "joints_l1": [
-     [
-      1.883547715814863
-     ]
-    ],
-    "worst_joint": 1.883547715814863,
-    "worst_difference": 2.8835477158148635
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "economy",
-   "attenuation_db": 70,
-   "pass_num": 3,
-   "pass_den": 8,
-   "divisor": 3,
-   "f_pass": 0.0625,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.11186079178308282,
-     0.009636222004606109,
-     0.5459350175766458
-    ]
-   ],
-   "measured": {
-    "stopband_db": -117.91037323566519,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -117.91037323564666,
-    "stopband_points_50_digits": 504,
-    "delay_deviation": 0.0001562529843326388,
-    "delay_deviation_50_digits": 0.00015625298433253874,
-    "delay_at_dc": 5.999977149172786,
-    "delay_deviation_from_dc": 0.00017910381154706556,
-    "passband_ripple_db": 7.026579396135948e-12,
-    "nyquist": 2.7984192405709574e-21,
-    "sixth": 0.998906057096997,
-    "pole_radius": 0.5459350175766458,
-    "joints_l1": [
-     [
-      1.223287073850934,
-      2.0332767286866322
-     ]
-    ],
-    "worst_joint": 2.0332767286866322,
-    "worst_difference": 3.0260812411424984
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "economy",
-   "attenuation_db": 70,
-   "pass_num": 3,
-   "pass_den": 8,
-   "divisor": 6,
-   "f_pass": 0.03125,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.4019305601764379,
-     -0.029412316598924675
-    ]
-   ],
-   "measured": {
-    "stopband_db": -117.38149379780876,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -117.38149379790117,
-    "stopband_points_50_digits": 503,
-    "delay_deviation": 0.000171935307045068,
-    "delay_deviation_50_digits": 0.00017193530704507048,
-    "delay_at_dc": 4.000034438763784,
-    "delay_deviation_from_dc": 0.0001374965432612285,
-    "passband_ripple_db": 7.936603214057076e-12,
-    "nyquist": 4.217532183434406e-21,
-    "sixth": 0.9956564694958381,
-    "pole_radius": 0.46516096589678957,
-    "joints_l1": [
-     [
-      1.8863291713241104
-     ]
-    ],
-    "worst_joint": 1.8863291713241104,
-    "worst_difference": 2.8863291713241104
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "economy",
-   "attenuation_db": 70,
-   "pass_num": 3,
-   "pass_den": 8,
-   "divisor": 12,
-   "f_pass": 0.015625,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.40048211280120893,
-     -0.02877888144506392
-    ]
-   ],
-   "measured": {
-    "stopband_db": -147.58986501918938,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -147.58986502217203,
-    "stopband_points_50_digits": 514,
-    "delay_deviation": 1.0623281031740817e-05,
-    "delay_deviation_50_digits": 1.0623281031371109e-05,
-    "delay_at_dc": 4.00000212571921,
-    "delay_deviation_from_dc": 8.497561821307897e-06,
-    "passband_ripple_db": 7.56480624350078e-15,
-    "nyquist": 2.6032552276477924e-22,
-    "sixth": 0.995466299801393,
-    "pole_radius": 0.46268221573635726,
-    "joints_l1": [
-     [
-      1.881572842982895
-     ]
-    ],
-    "worst_joint": 1.881572842982895,
-    "worst_difference": 2.8815728429828953
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "balanced",
-   "attenuation_db": 70,
-   "pass_num": 19,
-   "pass_den": 48,
-   "divisor": 1,
-   "f_pass": 0.19791666666666666,
-   "delay": 9,
-   "orders": [
-    9
-   ],
-   "sections": [
-    [
-     -0.6885995842039797,
-     0.13363099355736266,
-     -0.38625239604714073,
-     0.138716853282067,
-     0.10307211451838962,
-     0.15351925603944605,
-     0.6480664105214705,
-     0.1992200563433873,
-     0.8158635055596044
-    ]
-   ],
-   "measured": {
-    "stopband_db": -81.35973869892565,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -81.35973869892314,
-    "stopband_points_50_digits": 510,
-    "delay_deviation": 0.014934090719396664,
-    "delay_deviation_50_digits": 0.01493409071940047,
-    "delay_at_dc": 17.99840025474092,
-    "delay_deviation_from_dc": 0.01653383597847835,
-    "passband_ripple_db": 3.175398532596058e-08,
-    "nyquist": 1.1102247531785676e-16,
-    "sixth": 0.9999999973850422,
-    "pole_radius": 0.8158635055596044,
-    "joints_l1": [
-     [
-      2.1934610092848845,
-      2.4209514304557787,
-      2.398451807355402,
-      1.8015148938454988,
-      2.7301779378282904
-     ]
-    ],
-    "worst_joint": 2.7301779378282904,
-    "worst_difference": 3.957042119962953
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "balanced",
-   "attenuation_db": 70,
-   "pass_num": 19,
-   "pass_den": 48,
-   "divisor": 2,
-   "f_pass": 0.09895833333333333,
-   "delay": 4,
-   "orders": [
-    4
-   ],
-   "sections": [
-    [
-     -0.03854341946823424,
-     0.02150148828246307,
-     0.4936150874715758,
-     -0.0723944492820579
-    ]
-   ],
-   "measured": {
-    "stopband_db": -110.64952248835297,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -110.64952248833146,
-    "stopband_points_50_digits": 505,
-    "delay_deviation": 0.00036070102146190663,
-    "delay_deviation_50_digits": 0.0003607010214638075,
-    "delay_at_dc": 8.000043724951599,
-    "delay_deviation_from_dc": 0.0003169760698629176,
-    "passband_ripple_db": 3.7396524301362316e-11,
-    "nyquist": 5.551115148952556e-17,
-    "sixth": 0.9998113199760897,
-    "pole_radius": 0.6119217901395002,
-    "joints_l1": [
-     [
-      1.1185632766082605,
-      2.1659747897691286
-     ]
-    ],
-    "worst_joint": 2.1659747897691286,
-    "worst_difference": 3.215685093460754
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "balanced",
-   "attenuation_db": 70,
-   "pass_num": 19,
-   "pass_den": 48,
-   "divisor": 4,
-   "f_pass": 0.049479166666666664,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.10906137388550163,
-     0.009035654021349263,
-     0.5410829709590897
-    ]
-   ],
-   "measured": {
-    "stopband_db": -132.41569041064974,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -132.41569041381754,
-    "stopband_points_50_digits": 509,
-    "delay_deviation": 3.7368205338950133e-05,
-    "delay_deviation_50_digits": 3.736820534030057e-05,
-    "delay_at_dc": 5.99999458239766,
-    "delay_deviation_from_dc": 4.27858076790244e-05,
-    "passband_ripple_db": 2.4900751410812256e-13,
-    "nyquist": 6.634649364135337e-22,
-    "sixth": 0.9987654920165707,
-    "pole_radius": 0.5410829709590897,
-    "joints_l1": [
-     [
-      1.2176847483604174,
-      2.0234915550489485
-     ]
-    ],
-    "worst_joint": 2.0234915550489485,
-    "worst_difference": 3.016490603705508
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "balanced",
-   "attenuation_db": 70,
-   "pass_num": 19,
-   "pass_den": 48,
-   "divisor": 8,
-   "f_pass": 0.024739583333333332,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.4012092987313805,
-     -0.029094969752071723
-    ]
-   ],
-   "measured": {
-    "stopband_db": -127.5797945632554,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -127.57979456308762,
-    "stopband_points_50_digits": 504,
-    "delay_deviation": 6.714979280619815e-05,
-    "delay_deviation_50_digits": 6.714979280671884e-05,
-    "delay_at_dc": 4.000013443511806,
-    "delay_deviation_from_dc": 5.37062810002098e-05,
-    "passband_ripple_db": 7.582366811217804e-13,
-    "nyquist": 1.6463553702213002e-21,
-    "sixth": 0.9955621846910616,
-    "pole_radius": 0.46392421775969184,
-    "joints_l1": [
-     [
-      1.8839548817885834
-     ]
-    ],
-    "worst_joint": 1.8839548817885834,
-    "worst_difference": 2.8839548817885836
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "balanced",
-   "attenuation_db": 70,
-   "pass_num": 19,
-   "pass_den": 48,
-   "divisor": 3,
-   "f_pass": 0.06597222222222222,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.1127349355625594,
-     0.00982890721588206,
-     0.5474367324566668
-    ]
-   ],
-   "measured": {
-    "stopband_db": -114.529940359318,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -114.52994035932666,
-    "stopband_points_50_digits": 504,
-    "delay_deviation": 0.00021807835508358409,
-    "delay_deviation_50_digits": 0.00021807835508352413,
-    "delay_at_dc": 5.9999680228061685,
-    "delay_deviation_from_dc": 0.00025005554891510684,
-    "passband_ripple_db": 1.5303481858360104e-11,
-    "nyquist": 3.916076807151147e-21,
-    "sixth": 0.9989473357235815,
-    "pole_radius": 0.5474367324566668,
-    "joints_l1": [
-     [
-      1.2250372899950777,
-      2.0363177579725393
-     ]
-    ],
-    "worst_joint": 2.0363177579725393,
-    "worst_difference": 3.029062548719971
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "balanced",
-   "attenuation_db": 70,
-   "pass_num": 19,
-   "pass_den": 48,
-   "divisor": 6,
-   "f_pass": 0.03298611111111111,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.40215137776795573,
-     -0.029510246907398275
-    ]
-   ],
-   "measured": {
-    "stopband_db": -115.01727549195307,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -115.01727549207071,
-    "stopband_points_50_digits": 503,
-    "delay_deviation": 0.000213822907257466,
-    "delay_deviation_50_digits": 0.00021382290725831135,
-    "delay_at_dc": 4.0000428353213655,
-    "delay_deviation_from_dc": 0.0001709875858919574,
-    "passband_ripple_db": 1.3679065000957505e-11,
-    "nyquist": 5.551115147912301e-17,
-    "sixth": 0.9956851715886688,
-    "pole_radius": 0.46554058176687935,
-    "joints_l1": [
-     [
-      1.8870584222548734
-     ]
-    ],
-    "worst_joint": 1.8870584222548734,
-    "worst_difference": 2.8870584222548734
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "balanced",
-   "attenuation_db": 70,
-   "pass_num": 19,
-   "pass_den": 48,
-   "divisor": 12,
-   "f_pass": 0.016493055555555556,
-   "delay": 2,
-   "orders": [
-    2
-   ],
-   "sections": [
-    [
-     0.4005371923165455,
-     -0.02880268860988208
-    ]
-   ],
-   "measured": {
-    "stopband_db": -145.2377738304437,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -145.2377738342633,
-    "stopband_points_50_digits": 508,
-    "delay_deviation": 1.3193820456613992e-05,
-    "delay_deviation_50_digits": 1.3193820456889779e-05,
-    "delay_at_dc": 4.000002640204617,
-    "delay_deviation_from_dc": 1.055361583990333e-05,
-    "passband_ripple_db": 1.3001903183965892e-14,
-    "nyquist": 3.2333181323876325e-22,
-    "sixth": 0.9954735913784037,
-    "pole_radius": 0.46277611836875615,
-    "joints_l1": [
-     [
-      1.881752857906795
-     ]
-    ],
-    "worst_joint": 1.881752857906795,
-    "worst_difference": 2.881752857906795
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "transparent",
-   "attenuation_db": 120,
-   "pass_num": 5,
-   "pass_den": 12,
-   "divisor": 1,
-   "f_pass": 0.20833333333333334,
-   "delay": 20,
-   "orders": [
-    20
-   ],
-   "sections": [
-    [
-     -0.9364311390838096,
-     0.24149862703020172,
-     -0.8036314990584209,
-     0.24259983168074764,
-     -0.5962089282329259,
-     0.24464664172424216,
-     -0.33317923360183005,
-     0.24803575243326237,
-     -0.037508193029557046,
-     0.25353112601730354,
-     0.26754154456723983,
-     0.26263894750762856,
-     0.5634401566981052,
-     0.27854668788060977,
-     0.8442109589120184,
-     0.3089159524229271,
-     1.135073064438179,
-     0.37786629679388434,
-     0.39369391129121417,
-     -0.4344824121560377
-    ]
-   ],
-   "measured": {
-    "stopband_db": -126.22841124934355,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -126.22841125114584,
-    "stopband_points_50_digits": 521,
-    "delay_deviation": 0.0002798119051874437,
-    "delay_deviation_50_digits": 0.00027981190519509307,
-    "delay_at_dc": 40.0000199829256,
-    "delay_deviation_from_dc": 0.0002598289795869846,
-    "passband_ripple_db": 1.0349017250138805e-12,
-    "nyquist": 3.3306690739653736e-16,
-    "sixth": 0.9999999999999823,
-    "pole_radius": 0.8847649275746601,
-    "joints_l1": [
-     [
-      2.422668661160314,
-      2.8731696653009324,
-      3.2255502114205417,
-      3.227072521708473,
-      3.2769354234411887,
-      3.274050000023218,
-      3.150449667637326,
-      2.7239830301336507,
-      1.8889312102705085,
-      3.0493643355307065
-     ]
-    ],
-    "worst_joint": 3.2769354234411887,
-    "worst_difference": 5.042538191501202
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "transparent",
-   "attenuation_db": 120,
-   "pass_num": 5,
-   "pass_den": 12,
-   "divisor": 2,
-   "f_pass": 0.10416666666666667,
-   "delay": 6,
-   "orders": [
-    6
-   ],
-   "sections": [
-    [
-     -0.190832812707524,
-     0.02444315019969039,
-     0.13113763456746302,
-     0.04387863098595449,
-     0.5293118656982877,
-     -0.09709533106822048
-    ]
-   ],
-   "measured": {
-    "stopband_db": -147.1055154782149,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -147.10551547552973,
-    "stopband_points_50_digits": 529,
-    "delay_deviation": 1.0410459742260514e-05,
-    "delay_deviation_50_digits": 1.0410459738207285e-05,
-    "delay_at_dc": 12.000000915466517,
-    "delay_deviation_from_dc": 9.494993225445114e-06,
-    "passband_ripple_db": 8.456837495369312e-15,
-    "nyquist": 1.1102230246257225e-16,
-    "sixth": 0.9999816784180232,
-    "pole_radius": 0.6734811936397058,
-    "joints_l1": [
-     [
-      1.3784453216169532,
-      1.2038890281679535,
-      2.3021152175453135
-     ]
-    ],
-    "worst_joint": 2.3021152175453135,
-    "worst_difference": 3.379459353905383
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "transparent",
-   "attenuation_db": 120,
-   "pass_num": 5,
-   "pass_den": 12,
-   "divisor": 4,
-   "f_pass": 0.052083333333333336,
-   "delay": 4,
-   "orders": [
-    4
-   ],
-   "sections": [
-    [
-     -0.042057446975350375,
-     0.016033527452231775,
-     0.48946881605890225,
-     -0.0585280730836397
-    ]
-   ],
-   "measured": {
-    "stopband_db": -162.7596035605788,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -162.75960369117837,
-    "stopband_points_50_digits": 678,
-    "delay_deviation": 1.7728468169053713e-06,
-    "delay_deviation_50_digits": 1.7728468160859817e-06,
-    "delay_at_dc": 8.000000201723152,
-    "delay_deviation_from_dc": 1.571123664945162e-06,
-    "passband_ripple_db": 2.300473577000361e-16,
-    "nyquist": 2.4703961303975898e-23,
-    "sixth": 0.9995740223003569,
-    "pole_radius": 0.5888608434527786,
-    "joints_l1": [
-     [
-      1.1137494670390393,
-      2.1162052995627922
-     ]
-    ],
-    "worst_joint": 2.1162052995627922,
-    "worst_difference": 3.179730661592168
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "transparent",
-   "attenuation_db": 120,
-   "pass_num": 5,
-   "pass_den": 12,
-   "divisor": 8,
-   "f_pass": 0.026041666666666668,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.10577787358094404,
-     0.008362741371012176,
-     0.5353053906437198
-    ]
-   ],
-   "measured": {
-    "stopband_db": -171.800532039374,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -171.8005325215262,
-    "stopband_points_50_digits": 904,
-    "delay_deviation": 7.67406082680111e-07,
-    "delay_deviation_50_digits": 7.674060833887192e-07,
-    "delay_at_dc": 5.9999998899090805,
-    "delay_deviation_from_dc": 8.774970021718786e-07,
-    "passband_ripple_db": 2.8689586994228676e-17,
-    "nyquist": 5.551115123125947e-17,
-    "sixth": 0.9985833330305596,
-    "pole_radius": 0.5353053906437198,
-    "joints_l1": [
-     [
-      1.2111184586543446,
-      2.011917914288399
-     ]
-    ],
-    "worst_joint": 2.011917914288399,
-    "worst_difference": 3.0051512614250013
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "transparent",
-   "attenuation_db": 120,
-   "pass_num": 5,
-   "pass_den": 12,
-   "divisor": 3,
-   "f_pass": 0.06944444444444445,
-   "delay": 5,
-   "orders": [
-    5
-   ],
-   "sections": [
-    [
-     -0.20473692681878836,
-     0.01422749409427561,
-     0.03419264632019184,
-     0.026109385395393578,
-     0.6293864513378352
-    ]
-   ],
-   "measured": {
-    "stopband_db": -167.64720898848182,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -167.64720920780059,
-    "stopband_points_50_digits": 815,
-    "delay_deviation": 1.1107406372445894e-06,
-    "delay_deviation_50_digits": 1.1107406387896467e-06,
-    "delay_at_dc": 9.999999893698675,
-    "delay_deviation_from_dc": 1.2170419623203088e-06,
-    "passband_ripple_db": 7.46557701196406e-17,
-    "nyquist": 1.301815776131757e-23,
-    "sixth": 0.9998733801804893,
-    "pole_radius": 0.6293864513378352,
-    "joints_l1": [
-     [
-      1.4036631496060914,
-      1.3504620926775608,
-      2.201105112842943
-     ]
-    ],
-    "worst_joint": 2.201105112842943,
-    "worst_difference": 3.205258792133319
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "transparent",
-   "attenuation_db": 120,
-   "pass_num": 5,
-   "pass_den": 12,
-   "divisor": 6,
-   "f_pass": 0.034722222222222224,
-   "delay": 4,
-   "orders": [
-    4
-   ],
-   "sections": [
-    [
-     -0.04256069070911421,
-     0.015084917860657562,
-     0.4883257501100863,
-     -0.05599721847811596
-    ]
-   ],
-   "measured": {
-    "stopband_db": -194.8507317146107,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -194.8507392242342,
-    "stopband_points_50_digits": 6378,
-    "delay_deviation": 6.66807071780795e-08,
-    "delay_deviation_50_digits": 6.668070969024188e-08,
-    "delay_at_dc": 8.000000007488412,
-    "delay_deviation_from_dc": 5.9192295509546966e-08,
-    "passband_ripple_db": 1.4213593350795242e-19,
-    "nyquist": 5.551115123125784e-17,
-    "sixth": 0.9995083787483385,
-    "pole_radius": 0.5841815922358191,
-    "joints_l1": [
-     [
-      1.1127061625715788,
-      2.1063358288688017
-     ]
-    ],
-    "worst_joint": 2.1063358288688017,
-    "worst_difference": 3.172053413719887
-   }
-  },
-  {
-   "paths": 2,
-   "profile": "transparent",
-   "attenuation_db": 120,
-   "pass_num": 5,
-   "pass_den": 12,
-   "divisor": 12,
-   "f_pass": 0.017361111111111112,
-   "delay": 3,
-   "orders": [
-    3
-   ],
-   "sections": [
-    [
-     -0.10509468193251277,
-     0.008226933484071202,
-     0.5340910687391144
-    ]
-   ],
-   "measured": {
-    "stopband_db": -196.52898894680177,
-    "stopband_points": 1000001,
-    "stopband_db_50_digits": -196.52899555957126,
-    "stopband_points_50_digits": 5730,
-    "delay_deviation": 6.688566589474476e-08,
-    "delay_deviation_50_digits": 6.688566686945202e-08,
-    "delay_at_dc": 5.999999990425801,
-    "delay_deviation_from_dc": 7.645986510596003e-08,
-    "passband_ripple_db": 9.657910569043422e-20,
-    "nyquist": 5.551115123125784e-17,
-    "sixth": 0.9985429432736339,
-    "pole_radius": 0.5340910687391144,
-    "joints_l1": [
-     [
-      1.2097528218270412,
-      2.0094958576412463
-     ]
-    ],
-    "worst_joint": 2.0094958576412463,
-    "worst_difference": 3.002778750888355
-   }
-  }
- ],
- "third_band_one_order_more": [
+ "third_band_deviation_matched": [
   {
    "paths": 3,
    "profile": "super_economy",
@@ -4136,60 +2920,62 @@
    "pass_den": 8,
    "divisor": 1,
    "f_pass": 0.125,
-   "delay": 7,
+   "delay": 8,
    "orders": [
-    7,
-    7
+    8,
+    8
    ],
    "sections": [
     [
-     -0.5779802341048608,
-     0.10089978723835258,
-     -0.18990329110585902,
-     0.11011795871868915,
-     0.40557959430911494,
-     0.14420995445870846,
-     0.68527884878325
+     -0.4891664535966389,
+     0.11100962912798705,
+     -0.057731467215538526,
+     0.12322713662474767,
+     0.4970298982255753,
+     0.16239357292618747,
+     0.3739602496295327,
+     -0.23082453287743146
     ],
     [
-     -0.4909651799763083,
-     0.07400437683591829,
-     -0.13427636321003592,
-     0.08299670702129801,
-     0.4246558320977999,
-     0.1171073958786605,
-     0.8563455300486263
+     -0.4158230985398747,
+     0.08430672555457344,
+     -0.01645742393186322,
+     0.09634126672120003,
+     0.5095018217706602,
+     0.13580550181889242,
+     0.5797677479511915,
+     -0.2465760928674453
     ]
    ],
    "measured": {
-    "stopband_db": -79.80012656364894,
+    "stopband_db": -87.66281523061846,
     "stopband_points": 2000001,
-    "stopband_db_50_digits": -79.8001265636542,
-    "stopband_points_50_digits": 515,
-    "delay_deviation": 0.03289247920611871,
-    "delay_deviation_50_digits": 0.032892479206122115,
-    "delay_at_dc": 20.996257052000765,
-    "delay_deviation_from_dc": 0.036635427205354176,
-    "passband_ripple_db": 9.094061479279417e-08,
+    "stopband_db_50_digits": -87.66281523061832,
+    "stopband_points_50_digits": 517,
+    "delay_deviation": 0.01636059285360858,
+    "delay_deviation_50_digits": 0.016360592853609694,
+    "delay_at_dc": 24.0016939531492,
+    "delay_deviation_from_dc": 0.014666639704408624,
+    "passband_ripple_db": 1.4876950561831867e-08,
     "nyquist": 0.3333333333333333,
-    "sixth": 0.6666666666666679,
-    "pole_radius": 0.8563455300486263,
+    "sixth": 0.6666666666666681,
+    "pole_radius": 0.86486974620077,
     "joints_l1": [
      [
-      2.0400116747136994,
-      2.2379447490237308,
-      1.7841982659544173,
-      2.1370522162217167
+      1.8984528150765474,
+      2.062130868370312,
+      1.438254812225782,
+      2.1710627228113326
      ],
      [
-      1.909555949330447,
-      2.0860217140532598,
-      1.50420743639195,
-      2.9136001379497936
+      1.7793726603443931,
+      1.8675684102942645,
+      1.3806129164369876,
+      2.951594257005975
      ]
     ],
-    "worst_joint": 2.9136001379497936,
-    "worst_difference": 3.9989500895135217
+    "worst_joint": 2.951594257005975,
+    "worst_difference": 4.226602657087483
    }
   },
   {
@@ -4200,48 +2986,50 @@
    "pass_den": 8,
    "divisor": 2,
    "f_pass": 0.0625,
-   "delay": 3,
+   "delay": 4,
    "orders": [
-    3,
-    3
+    4,
+    4
    ],
    "sections": [
     [
-     -0.14405485357344555,
-     0.014359332632693872,
-     0.4272797540489093
+     -0.06037720013813115,
+     0.02331538628486226,
+     0.3542823825919583,
+     -0.06006273948575906
     ],
     [
-     -0.08879083786877467,
-     0.008329140894115879,
-     0.7003178643356704
+     -0.011678738940363769,
+     0.01592443865756784,
+     0.6358717337308697,
+     -0.07318844343181176
     ]
    ],
    "measured": {
-    "stopband_db": -95.54000032066368,
+    "stopband_db": -118.09378368470982,
     "stopband_points": 2000001,
-    "stopband_db_50_digits": -95.54000032058248,
-    "stopband_points_50_digits": 507,
-    "delay_deviation": 0.00359397339798484,
-    "delay_deviation_50_digits": 0.00359397339798505,
-    "delay_at_dc": 8.99945418126567,
-    "delay_deviation_from_dc": 0.004139792132315634,
-    "passband_ripple_db": 2.425517983850085e-09,
-    "nyquist": 0.33333333333333326,
+    "stopband_db_50_digits": -118.09378368431311,
+    "stopband_points_50_digits": 509,
+    "delay_deviation": 0.00042226754245966447,
+    "delay_deviation_50_digits": 0.00042226754245955583,
+    "delay_at_dc": 12.000051033069159,
+    "delay_deviation_from_dc": 0.0003712344733006745,
+    "passband_ripple_db": 1.3471983789245458e-11,
+    "nyquist": 0.3333333333333333,
     "sixth": 0.6666666666666672,
-    "pole_radius": 0.7003178643356704,
+    "pole_radius": 0.7353944383085032,
     "joints_l1": [
      [
-      1.286744098539759,
-      1.704876450521183
+      1.1621833170468356,
+      1.776685185168944
      ],
      [
-      1.1785335614646308,
-      2.4204153032409024
+      1.0552993402757767,
+      2.509796883920664
      ]
     ],
-    "worst_joint": 2.4204153032409024,
-    "worst_difference": 3.419753334301605
+    "worst_joint": 2.509796883920664,
+    "worst_difference": 3.540141215774427
    }
   },
   {

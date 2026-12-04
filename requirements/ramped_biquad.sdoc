@@ -1,0 +1,224 @@
+[DOCUMENT]
+TITLE: ramped_biquad
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``ramped_biquad`` (``include/catenae/ramped_biquad.h``) promises: a cascade of biquad
+sections whose coefficients ramp when its filter changes, so a redesign does not click. A *row*
+is one section's five coefficients, b0, b1, b2, a1 and a2. The numbers its limits quote are
+printed by the tests that cite them (``catenae_tests --gtest_filter='ramped_biquad*'``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-001
+TITLE: At rest
+KIND: Promise
+WHEN: From reset, with no ramp running, in place or not.
+THEN: The output is ``biquad``'s of the same filter, bit for bit, every channel alike.
+RATIONALE: >>>
+A filter that is not changing should cost and sound exactly as the plain stage does, so the
+frames outside a ramp go through the plain stage's block kernel.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-002
+TITLE: A new filter
+KIND: Promise
+WHEN: A design with another filter is set between calls (``set_design()``) with a ramp of R frames.
+THEN: >>>
+The k-th frame of the ramp (k from 1) runs every channel through rows of goal - step x (R - k),
+with step = (goal - start) / R, for each coefficient of each section, where start is the rows
+applied to the frame before; so the R-th frame runs the new filter's rows exactly. R = 0 jumps:
+the next frame is the new filter's on the histories as they stand, as ``biquad``'s is.
+<<<
+RATIONALE: >>>
+Rows that jump put a step into the recursion, which is heard as a click; a ramp spreads the
+change over R frames. Each frame's rows are computed from the goal, not by adding the step to
+the last, because a float coefficient near 2 moves in steps of 2.4e-7: an added step smaller
+than half of that would be rounded away every frame, and the ramp would not move until its end.
+One count serves every coefficient, so the rows keep to the straight line between the two
+filters.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-003
+TITLE: After the ramp
+KIND: Promise
+WHEN: A ramp's R frames have run, in one call or several, the call that ends it running on.
+THEN: >>>
+From the next frame the output is ``biquad``'s of the new filter from the histories as they
+stand, bit for bit.
+<<<
+RATIONALE: >>>
+The ramp ends: the stage is the plain one again, at the plain one's cost, and what the new
+design reports is true of it from that frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-004
+TITLE: Any chunking
+KIND: Promise
+WHEN: The input is cut into calls of any sizes, a ramp that spans calls included.
+THEN: The output is the same.
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-005
+TITLE: A filter set while a ramp runs
+KIND: Promise
+WHEN: A design with another filter is set while a ramp runs; or the same filter is set again.
+THEN: >>>
+Another filter starts a ramp of R frames from the rows applied to the frame before. The same
+filter, compared by its rows' bits, changes nothing: at rest no ramp starts, and a running ramp
+keeps its count and its steps.
+<<<
+RATIONALE: >>>
+A control that sends a filter every call then moves the rows a fraction of the way each time,
+and one that sends its value whether or not it changed does not hold the ramp at its start.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-006
+TITLE: A new length
+KIND: Promise
+WHEN: A design is set with a new ramp length and the filter unchanged.
+THEN: >>>
+No ramp starts, and a running ramp keeps the count and the steps it started with; the new length
+is the next change of filter's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-007
+TITLE: Every frame's rows are a stable filter's
+KIND: Promise
+WHEN: >>>
+A ramp runs between two filters of the battery: cookbook sections of every response from the
+format's lowest frequency to its highest and of Q from 0.3 to 40, and Butterworths of order 8 and
+16, at ramps of 1 to 48,000 frames.
+<<<
+THEN: >>>
+Every frame's rows pass the check a table's do: finite, and each section's poles inside the unit
+circle, in S.
+<<<
+RATIONALE: >>>
+The stable a1 and a2 are the inside of a triangle, which is convex, so every point of the line
+between two stable rows is stable in exact arithmetic. A float row at the format's lowest
+frequency is a few ULPs inside that triangle's edge, and each frame's rows are rounded, so the
+promise is of what the battery finds, at the edge included.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-008
+TITLE: The design
+KIND: Promise
+WHEN: ``design()`` is read, or a stage or a design is made.
+THEN: >>>
+The design is the filter and the ramp's length as configured, an aggregate whose setters each
+replace one member, and a constant where its filter is one. A stage made from the two is the
+stage made from the design. ``make()`` gives the stage, or the design, of the filter the
+designer makes from the spec, and the designer's status when it makes none.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-009
+TITLE: What it reports
+KIND: Promise
+WHEN: Its latency, its tails or its residue are read; or a flush begins while a ramp runs.
+THEN: >>>
+The latency and the residue bound are the configured filter's, the new filter's from the moment
+it is set, and there is no exact latency. The exact and the practical tail are the filter's plus
+the ramp's length. After a full-scale input and the exact tail of zeros the output is within the
+residue bound, wherever in a ramp the zeros began.
+<<<
+RATIONALE: >>>
+The numbers are asked of the configuration, which cannot see whether a ramp is running, so the
+tail is long enough for one that has just begun: the ramp ends within its length, and the
+filter's own tail holds from any history it is left with.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-010
+TITLE: The audit level
+KIND: Promise
+WHEN: The build checks at the audit level.
+THEN: >>>
+``run`` checks that ``out`` holds as many values as ``in`` (``check::index_out_of_range``) and
+that the calling thread's flush-to-zero setting is the build's (``check::flush_to_zero``), where
+a control bit governs S.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-011
+TITLE: A transient that is smaller, not none
+KIND: Limit
+WHEN: >>>
+A constant input of 1 is settled in a low-pass at 0.01 of the rate, which becomes one at 0.1,
+both of Q 0.7071 and of unity gain at DC, as is every row between them.
+<<<
+THEN: >>>
+The output leaves 1 by 0.59 when the filter jumps, and by 0.24, 0.091 and 0.020 over ramps of 48,
+480 and 4,800 frames; its largest step from one frame to the next is 0.56, then 0.035, 0.0060 and
+0.00075.
+<<<
+RATIONALE: >>>
+The step, which is the click, falls about as 1 / R. What is left is a slow swell, which falls more
+slowly: the transposed direct form keeps sums in its histories that were made with the rows of a
+frame or two before, and while the rows move that difference is fed to the recursion every frame,
+where a filter at a low frequency amplifies it. A structure whose histories are the signal's own
+past, direct form I, leaves a constant alone under the same ramp; it would not be ``biquad`` at
+rest.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-012
+TITLE: Rows between two filters are no design
+KIND: Limit
+WHEN: A ramp is halfway between low-passes at 0.02 and at 0.2 of the rate, both of Q 4.
+THEN: >>>
+Its rows peak 15.2 dB above their gain at DC, at 0.133 of the rate, where each low-pass peaks at
+12.1 dB: 3.1 dB above either, at neither their mean, 0.11, nor their geometric mean, 0.063.
+<<<
+RATIONALE: >>>
+A straight line between two sets of coefficients is not a path through the filters a designer
+would make between them. The ramp is for making a change quiet, not for sweeping a filter: a
+filter that sweeps is designed at each point of its path.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-013
+TITLE: Stability while the rows move is not proven
+KIND: Limit
+WHEN: >>>
+Full-scale noise runs through ramps of 1 to 4,800 frames between unlike filters, each pair both
+ways: eight cookbook sections, of six responses, from 0.002 to 0.45 of the rate and of Q up to 20,
+and a Butterworth of order 8 between 0.01 and 0.4.
+<<<
+THEN: >>>
+The output stays finite and below 256 full scales. The largest seen is 114, through the
+Butterworth's ramp, and 26 between single sections, where the filters' own is 4.8 and a jump's
+is 21.
+<<<
+RATIONALE: >>>
+That every frame's rows are a stable filter's does not make the output bounded while they move
+(Laroche, "On the Stability of Time-Varying Recursive Filters", J. Audio Eng. Soc. 55 (6),
+460-471, 2007); nothing here proves it, and the battery states what it finds. Between filters
+that are far apart the rows on the way can have a gain far above either's, and a ramp is then
+louder than the jump it replaces: the ramp is for a change a listener would call an adjustment.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-014
+TITLE: Float and double only
+KIND: Limit
+WHEN: The sample format is q15, q31 or Q4.27.
+THEN: The stage does not compile, and says that a fixed-point redesign is not ramped yet.
+RATIONALE: >>>
+A fixed-point design's sections are scaled for that design, and its output is shifted by a count
+that is the design's own: two designs' rows are then not two points of one space, and the rows
+between them do not inherit either's headroom at the joints. Until that is answered a fixed-point
+redesign jumps, in ``biquad``.
+<<<

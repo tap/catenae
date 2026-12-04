@@ -13,7 +13,7 @@
 /// |            | point, `detail/iir_fixed.h`: direct form I on Q2.29 (q15) or Q2.60 joints,   |
 /// |            | Q2.30 coefficients, the output times 2^k rounded once. A block at a time     |
 /// | Redesign   | a new design applies from the next call to the state as it is: a step under  |
-/// |            | a live history, a small transient; smoothing it is not this stage's (9.2)    |
+/// |            | a live history, a transient; `ramped_biquad` ramps to it, in float and double |
 /// | Latency    | not exact: the design's `{nominal, deviation}` (`biquad_design.h`), so a     |
 /// |            | `parallel` arm with it is aligned by its caller (D43)                        |
 /// | Tail       | the design's exact and practical tails and its residue bound                 |

@@ -240,6 +240,18 @@ above the test; and its header opens with a paragraph of words, the card's table
 a section of the plan or an assumption by number; a `DEV-nnn` stays beside the construct it
 excuses. The site carries the requirements' pages at `/requirements/`, with the results of the
 tests that cite them. Every other header keeps `@req` and `// Verifies` until it moves.
+And a redesign that ramps (D56, *proposed*: the maintainer chose its shape on 2026-12-04 and has
+yet to accept the row). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
+`ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
+new filter over the length its design holds (`ramped_biquad_design`, a `biquad_design` and
+`ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
+`biquad` of the new filter. It is in `float` and `double`: a fixed-point redesign is still a step,
+in `biquad` (PLAN.md section 13). Its header was written in the moved form and its requirements
+are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
+pinned there (CAT-RAMPED-BIQUAD-011 to 013): a swell under a constant input that falls more slowly
+than the click, rows between two filters that are no design and can be louder than either, and
+stability while they move, which is not proven. Not yet done: its ratchet rows, which CI measures
+and records.
 
 ## How to work here
 

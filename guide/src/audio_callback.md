@@ -155,8 +155,11 @@ no byte to the strip and no instruction to a call; the card is on
 
 `set_design` copies the design into the configuration. It takes a finished design, so it
 has nothing to check or refuse. The new coefficients apply from the next block, to the
-filter's history as it stands. That is a small transient, and the stage's card says so;
-smoothing it is not this stage's work.
+filter's history as it stands. That is a transient, and the stage's card says so;
+smoothing it is not this stage's work. It is
+[`ramped_biquad`'s](api/ramped__biquad_8h.html): that stage ramps every coefficient to a
+new filter's over a number of frames its design holds, and is `biquad` otherwise. That
+quiets a change of design; it is not a filter that sweeps.
 
 Every stage with parameters is set this one way. The strip's gain has a design too, a
 `gain_design<float>`. It is two numbers, a level and a ramp, so no designer makes it, and

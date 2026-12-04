@@ -336,7 +336,7 @@ python3 scripts/check_suppressions.py                        # D31, against docs
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
-CATENAE_TESTS=build/tests/catenae_tests scripts/build_site.sh   # the requirements with their tests' results
+CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures

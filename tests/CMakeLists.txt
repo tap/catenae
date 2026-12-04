@@ -93,6 +93,7 @@ function(catenae_add_gtest_executable target)
         endif()
     else()
         target_link_libraries(${target} PRIVATE GTest::gtest_main)
+        set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
         set(_props TIMEOUT 300)
         if(arg_LABELS)
             list(APPEND _props LABELS "${arg_LABELS}")
@@ -471,3 +472,23 @@ file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/readme_quick_start.cpp"
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/README.md")
 add_library(catenae_readme_quick_start OBJECT "${CMAKE_CURRENT_BINARY_DIR}/readme_quick_start.cpp")
 target_link_libraries(catenae_readme_quick_start PRIVATE catenae::catenae catenae_test_warnings)
+
+
+# Every hosted battery image, built by one target, catenae_test_images, and listed one path to a
+# line in catenae_test_images.txt: the site's requirement pages report the results of the tests
+# that cite them, whichever image holds them (scripts/build_site.sh, the docs job).
+get_property(_images GLOBAL PROPERTY CATENAE_TEST_IMAGES)
+if(_images)
+    add_custom_target(catenae_test_images)
+    add_dependencies(catenae_test_images ${_images})
+    set(_paths "")
+    foreach(_image IN LISTS _images)
+        string(APPEND _paths "$<TARGET_FILE:${_image}>\n")
+    endforeach()
+    get_property(_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    if(_multi_config)
+        file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/catenae_test_images.txt" CONTENT "${_paths}")
+    else()
+        file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/catenae_test_images.txt" CONTENT "${_paths}")
+    endif()
+endif()

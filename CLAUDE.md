@@ -240,6 +240,14 @@ above the test; and its header opens with a paragraph of words, the card's table
 a section of the plan or an assumption by number; a `DEV-nnn` stays beside the construct it
 excuses. The site carries the requirements' pages at `/requirements/`, with the results of the
 tests that cite them. Every other header keeps `@req` and `// Verifies` until it moves.
+And one that takes a keyword away, the maintainer's choice the same day (PLAN.md 3.3, "A stage
+of a chain without `template`"). `catenae::stage<I>(chain)` and `catenae::stage<T>(chain)` give
+the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
+`catenae::apply_design<I>(chain, design)` and `catenae::apply_design<T>(chain, design)` are its
+`set_design(design)` (CAT-CHAIN-020, `chain.h`). They are functions of the namespace, so where a
+chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
+code, a test, the bench or an example in that position calls the function. The members stay
+for a chain whose type is known.
 And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row accepted the same
 day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
 `ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
@@ -383,7 +391,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
 | macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
-| Linux arm64, native and under TSan | the runner's GCC | 17 | CMake | both |
+| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both |
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
 | Hexagon, under qemu-hexagon | CodeLinaro clang 19 | 17 | CMake, Release | both |

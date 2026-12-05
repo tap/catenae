@@ -412,6 +412,84 @@ namespace {
         EXPECT_EQ(read_only.remaining, 0u);
     }
 
+    /// What a caller's own template holds: a chain whose type is its parameter, where the
+    /// members are written `m_chain.template stage<T>()` and the functions as they are here.
+    template <typename Chain>
+    class holder {
+      public:
+        explicit constexpr holder(const Chain& chain) noexcept
+        : m_chain(chain) {}
+
+        template <typename Name>
+        constexpr float level() const noexcept {
+            return catenae::stage<Name>(m_chain).design().level;
+        }
+
+        constexpr float first_level() const noexcept {
+            return catenae::stage<0>(m_chain).design().level;
+        }
+
+        constexpr std::size_t first_ramp_frames() const noexcept {
+            return catenae::stage<0>(m_chain).design().ramp_frames;
+        }
+
+        template <typename Name>
+        void set_level(float level) noexcept {
+            catenae::apply_design<Name>(m_chain, catenae::stage<Name>(m_chain).design().with_level(level));
+        }
+
+        void set_first_level(float level) noexcept {
+            catenae::apply_design<0>(m_chain, catenae::stage<0>(m_chain).design().with_level(level));
+        }
+
+        const Chain& chain() const noexcept {
+            return m_chain;
+        }
+
+      private:
+        Chain m_chain;
+    };
+
+    // Verifies CAT-CHAIN-020.
+    TEST(chain, StagesAndDesignsThroughFunctionsOfTheNamespace) {
+        using gain_t  = catenae::gain<float, 2>;
+        using delay_t = catenae::delay<float, 2, 2>;
+        auto c        = gain_t{1.0f, 0} | delay_t{};
+        // The objects the members reach, by position and by type, const from a const chain.
+        EXPECT_EQ(&catenae::stage<0>(c), &c.stage<0>());
+        EXPECT_EQ(&catenae::stage<gain_t>(c), &c.stage<gain_t>());
+        EXPECT_EQ(&catenae::stage<delay_t>(c), &c.stage<1>());
+        const auto& read_only = c;
+        static_assert(std::is_same<decltype(catenae::stage<0>(c)), gain_t&>::value
+                          && std::is_same<decltype(catenae::stage<gain_t>(c)), gain_t&>::value
+                          && std::is_same<decltype(catenae::stage<0>(read_only)), const gain_t&>::value
+                          && std::is_same<decltype(catenae::stage<gain_t>(read_only)), const gain_t&>::value,
+                      "the member's type");
+        EXPECT_EQ(&catenae::stage<gain_t>(read_only), &c.stage<0>());
+        // From a constant chain, in a constant expression.
+        constexpr auto k = gain_t{0.25f, 3} | delay_t{};
+        static_assert(catenae::stage<gain_t>(k).design().ramp_frames == 3
+                          && catenae::stage<0>(k).design().ramp_frames == 3,
+                      "read at compile time");
+
+        // A design, by position and by type: the stage's own set_design.
+        catenae::apply_design<0>(c, c.stage<0>().design().with_level(0.5f));
+        EXPECT_FLOAT_EQ(c.stage<0>().design().level, 0.5f);
+        catenae::apply_design<gain_t>(c, catenae::gain_design<float>{}.with_level(0.125f));
+        EXPECT_FLOAT_EQ(c.stage<0>().design().level, 0.125f);
+
+        // In a template of the caller's, where the chain's type is its parameter: no `template`.
+        holder<decltype(c)> held{c};
+        EXPECT_FLOAT_EQ(held.level<gain_t>(), 0.125f);
+        held.set_level<gain_t>(0.75f);
+        EXPECT_FLOAT_EQ(held.first_level(), 0.75f);
+        held.set_first_level(0.25f);
+        EXPECT_FLOAT_EQ(held.level<gain_t>(), 0.25f);
+        EXPECT_FLOAT_EQ(held.chain().stage<0>().design().level, 0.25f);
+        constexpr holder<decltype(c)> constant{k};
+        static_assert(constant.first_ramp_frames() == 3, "and in a constant expression");
+    }
+
     // Verifies CAT-CHAIN-017.
     TEST(chain, ItsTypeIsReadThroughDecltype) {
         constexpr auto strip = catenae::gain<float, 2>{1.0f, 4} | catenae::delay<float, 2, 2>{};
@@ -634,6 +712,45 @@ namespace {
         std::array<catenae::span<float>, 3> uneven{planes[0], planes[1], catenae::span<float>(planes[2].data(), 10)};
         CATENAE_EXPECT_CHECK(catenae::check::output_too_small,
                              static_cast<void>(to_plane.process(*m, catenae::span<const float>(in), uneven)));
+    }
+
+
+    /// A host's buffer: its channels in a class derived from `std::array`, each a container.
+    struct host_channels : std::array<std::vector<float>, 2> {};
+
+
+    // Verifies CAT-CHAIN-019.
+    TEST(chain, APlanarChainTakesTheCallersOwnChannels) {
+        constexpr auto strip =
+            catenae::interleave<float, 2>{} | catenae::gain<float, 2>{0.5f, 0} | catenae::deinterleave<float, 2>{};
+        using strip_t    = decltype(strip);
+        auto by_spans    = std::make_unique<catenae::memory_of<strip_t>>();
+        auto by_channels = std::make_unique<catenae::memory_of<strip_t>>();
+        strip.reset(by_spans->state);
+        strip.reset(by_channels->state);
+        const std::vector<float>          ramp = ramp_input(2 * 150);
+        host_channels                     in{};
+        host_channels                     out{};
+        std::array<std::vector<float>, 2> expected{};
+        for (std::size_t c = 0; c < 2; ++c) {
+            in[c].assign(ramp.begin() + static_cast<std::ptrdiff_t>(c * 150),
+                         ramp.begin() + static_cast<std::ptrdiff_t>((c + 1) * 150));
+            out[c].resize(150);
+            expected[c].resize(150);
+        }
+        const std::array<catenae::span<const float>, 2> in_spans{in[0], in[1]};
+        const std::array<catenae::span<float>, 2>       out_spans{expected[0], expected[1]};
+        EXPECT_EQ(strip.process(*by_spans, in_spans, out_spans), 150u);
+        EXPECT_EQ(strip.process(*by_channels, in, out), 150u);
+        for (std::size_t c = 0; c < 2; ++c) {
+            EXPECT_EQ(std::memcmp(out[c].data(), expected[c].data(), 150 * sizeof(float)), 0) << "channel " << c;
+        }
+        out[1].resize(10);
+        CATENAE_EXPECT_CHECK(catenae::check::output_too_small, static_cast<void>(strip.process(*by_channels, in, out)));
+        out[1].resize(150);
+        in[1].resize(10);
+        CATENAE_EXPECT_CHECK(catenae::check::input_not_whole_frames,
+                             static_cast<void>(strip.process(*by_channels, in, out)));
     }
 
     // Verifies CAT-CHAIN-015.

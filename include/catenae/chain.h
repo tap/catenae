@@ -909,7 +909,7 @@ struct holds_view<blocked_chain<Block, Stages...>> : std::integral_constant<bool
 /// of the namespace takes no `template` before its name where the chain's type depends on a
 /// template parameter: `stage<0>(m_chain)`, as `std::get<0>` reads a tuple (CAT-CHAIN-019).
 template <std::size_t I, typename Chain>
-constexpr decltype(auto) stage(Chain& c) noexcept {
+constexpr auto& stage(Chain& c) noexcept {
     return c.template stage<I>();
 }
 
@@ -917,7 +917,7 @@ constexpr decltype(auto) stage(Chain& c) noexcept {
 /// The one stage of type `T` or named `T`, the one `c.stage<T>()` reaches, const from a const
 /// chain: `stage<fader>(m_chain)` (CAT-CHAIN-019).
 template <typename T, typename Chain>
-constexpr decltype(auto) stage(Chain& c) noexcept {
+constexpr auto& stage(Chain& c) noexcept {
     return c.template stage<T>();
 }
 

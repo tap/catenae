@@ -318,6 +318,7 @@ catenae_add_gtest_executable(catenae_tests_iir_thirdband
         test_iir_thirdband_non_finite.cpp
         test_iir_thirdband_quality.cpp
         test_iir_thirdband_reference.cpp
+        test_iir_thirdband_saturation.cpp
         test_iir_thirdband_scipy.cpp)
 target_include_directories(catenae_tests_iir_thirdband PRIVATE support fixtures)
 

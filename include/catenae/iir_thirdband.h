@@ -1,6 +1,5 @@
 /// @file iir_thirdband.h
-/// @brief `iir_up3` and `iir_down3`: a recursive three-path third-band by 3 at a profile's
-/// numbers, beside the half-band by 2.
+/// @brief `iir_up3` and `iir_down3`: a recursive three-path third-band by 3 at a profile's numbers.
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
@@ -8,9 +7,9 @@
 /// | Structure  | H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)] (Renfors and Saramaki     |
 /// |            | 1987), each A_k a cascade of first-order allpass sections: `iir_phase::      |
 /// |            | nonlinear`. `near_linear` does not compile yet (PLAN.md 10, CT)              |
-/// | Machines   | down: y[k] = (A0(x[3k]) + A1(x[3k - 1]) + A2(x[3k - 2])) times S's 1/3, x[<  |
-/// |            | 0] = 0, output k as input 3k arrives, the two before it in latches. up:      |
-/// |            | y[3n + k] = A_k(x[n]) (the gain of 3 included)                               |
+/// | Machines   | down: y[k] = (A0(x[3k]) + A1(x[3k - 1]) + A2(x[3k - 2])) / 3, x[< 0] = 0,    |
+/// |            | output k as input 3k arrives, the two before it in latches. up: y[3n + k] =  |
+/// |            | A_k(x[n]) (the gain of 3 included)                                           |
 /// | Designs    | `iir_tables.h`, keyed by the profile and a design divisor of 1, 2, 4 or 8;   |
 /// |            | another does not compile. Coefficients per format at compile time            |
 /// | Stopband   | A, in double with 1 dB to spare, on 1/3 +- p / (3 d) of the higher rate: a   |
@@ -19,44 +18,50 @@
 /// |            | every design: what lies between the passband and the stopband, and above the |
 /// |            | stopband, is not held to A; it folds onto, or images from, the lower rate's  |
 /// |            | band above p / d of that rate                                                |
-/// | Arithmetic | `detail/iir_allpass.h`, in S: float and double. q15, q31 and q4_27 declare   |
-/// |            | the contract, and a run in them does not compile yet (D47; CT's third part)  |
-/// | State      | per channel the joints and the decimator's two latches, and the decimator's  |
-/// |            | phase; rests at zero                                                         |
+/// | Arithmetic | `detail/iir_allpass.h` at three guard bits. Floating in S, the mean the sum  |
+/// |            | times S's 1/3. Q15 on Q3.28 states, Q31 and Q4.27 on Q3.59: no joint reaches |
+/// |            | 8 full scales, the mean is exact, round half up, an output saturates         |
+/// | State      | per channel the joints, a decimator's two latches and phase; rests at zero   |
 /// | Arrival    | input group M, no shortfall, a lead of (M - 1) / M, output quantum L when M  |
 /// |            | = 1 else 1; n frames from rest write ceil(n L / M)                           |
 /// | Latency    | not exact: the group delay at DC and its largest stray over the passband     |
-/// | Tail       | the window to an exactly zero state under flush-to-zero (the format's        |
-/// |            | largest value to its smallest normal through the largest pole radius, a      |
-/// |            | frame a coefficient), with the latches; practical: 120 dB through that radius|
-/// | Residue    | none under flush-to-zero; without it, 16 of S's smallest subnormals          |
-/// | Method     | the half-band's machines (`iir_halfband.h`) written for three paths; the     |
-/// |            | designs are catenae's own (`tools/tablegen/iir_thirdband_design.h`)          |
+/// | Tail       | the window to an exactly zero state under flush-to-zero (floating: the       |
+/// |            | format's largest value to its smallest normal through the largest pole       |
+/// |            | radius, a frame a coefficient; fixed: the word's decay), with the latches;   |
+/// |            | practical: 120 dB through that radius                                        |
+/// | Residue    | none in fixed point or under flush-to-zero; else 16 of S's smallest          |
+/// |            | subnormals                                                                   |
+/// | Method     | `iir_halfband.h`'s machines for three paths; designs by `tools/tablegen`     |
 /// | Rationale  | D56, D24, D29, D35, D37, D47, D54, PLAN.md 3.3                               |
 ///
 /// @req{CAT-IIR-THIRDBAND-001} Each machine is the formula its card writes, every channel alike,
-/// and the same bits for any chunking.
+/// and the same bits for any chunking, in every format.
 ///
-/// @req{CAT-IIR-THIRDBAND-002} The arrival numbers, the counts from every state and from rest,
-/// the latency, the tails and the residue are the card's; after the tail from a driven state
-/// the state is all zero, within the residue.
+/// @req{CAT-IIR-THIRDBAND-002} The arrival numbers, the counts from any state and from rest, the
+/// latency, the tails and the residue are the card's; after its tail a driven state is all zero,
+/// within the residue.
 ///
 /// @req{CAT-IIR-THIRDBAND-003} Only a ratio of 3/1 or 1/3, a profile, a design divisor of 1, 2, 4
-/// or 8 and the nonlinear phase compile, and no run in q15, q31 or q4_27; each refusal names its
-/// reason.
+/// or 8 and the nonlinear phase compile; each refusal names its reason.
 ///
 /// @req{CAT-IIR-THIRDBAND-004} At every profile and divisor both directions reproduce their pins
-/// through a run and the tail, double bit for bit and float within its measured floor of double;
-/// their latency and tail are the pinned numbers.
+/// through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its
+/// measured floor of double; their latency and tail are the pinned numbers.
 ///
-/// @req{CAT-IIR-THIRDBAND-005} Every stage of the battery is scipy's direct form of its transfer
-/// function, float and double within their measured floors, and its latency and deviation hold
-/// scipy's group delay at DC and at the passband edge.
+/// @req{CAT-IIR-THIRDBAND-005} Each stage is scipy's direct form of its transfer function, float and
+/// double within measured floors; its latency and deviation hold scipy's group delay at DC and at
+/// the passband edge.
 ///
 /// @req{CAT-IIR-THIRDBAND-006} Each stage holds the card's stopband, so a passband tone's aliases
 /// or images are A down, and has the card's two limits.
 ///
 /// @req{CAT-IIR-THIRDBAND-007} A NaN or infinity in a floating stage's recursion stays until reset.
+///
+/// @req{CAT-IIR-THIRDBAND-008} In Q15 and Q31 a full-scale drive keeps every joint below 8 full
+/// scales; an output past full scale is the rail, and full-scale DC settles within 1 LSB.
+///
+/// @req{CAT-IIR-THIRDBAND-009} In Q15 and Q31 the mean of three is exact: the joints' sum over 3 and
+/// the state's scale, rounded half up and saturated, for any three words.
 //
 // Copyright 2026 Timothy Place
 
@@ -87,7 +92,7 @@ namespace detail {
     /// at compile time; each path's sections start at k_offset and its joints one further a path.
     template <typename V, typename Design>
     struct iir_thirdband_rows {
-        using arith                                          = allpass_arithmetic<V>;
+        using arith                                          = allpass_arithmetic<V, 3>;
         static constexpr std::size_t                k_count  = Design::count;
         static constexpr std::array<std::size_t, 3> k_size   = Design::split;
         static constexpr std::array<std::size_t, 3> k_offset = {{0, k_size[0], k_size[0] + k_size[1]}};
@@ -127,7 +132,7 @@ class iir_thirdband {
                   "yet (PLAN.md 10, CT)");
     using value_type                            = storage_t<S>;
     using design_type                           = typename detail::iir_thirdband_design_of<Profile, Divisor>::type;
-    using arith                                 = detail::allpass_arithmetic<value_type>;
+    using arith                                 = detail::allpass_arithmetic<value_type, 3>;
     using joint                                 = typename arith::state;
     using rows                                  = detail::iir_thirdband_rows<value_type, design_type>;
     static constexpr std::size_t k_up           = Ratio::up;
@@ -170,9 +175,6 @@ class iir_thirdband {
 
     /// Consumes every input frame and writes outputs_for(frames) frames.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-        static_assert(!k_fixed || detail::k_never<S>,
-                      "catenae: a recursive third-band runs in float and double; its fixed-point arithmetic is "
-                      "not written yet (PLAN.md 10, CT)");
         const std::size_t frames = in.size() / Ch;
         if constexpr (detail::k_audit_level) {
             detail::check_audit(out.size() >= outputs_for(st, frames) * Ch, check::index_out_of_range);

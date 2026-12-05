@@ -167,9 +167,16 @@ of its own, `catenae_tests_iir_thirdband`: the machines against the card's formu
 (`tests/support/iir_thirdband_fingerprints.h`, which the battery prints as "[ pin ]" lines),
 scipy's direct form (`tests/support/iir_thirdband_vectors.h`, a second header that
 `tools/reference/make_iir_vectors.py` writes), its stopband and the card's two limits (2/3 at 1/6
-of the higher rate, 1/3 at its Nyquist), non-finite input and flush-to-zero. In q15, q31 and
-Q4.27 its contract compiles and a run does not, nor does `iir_phase::near_linear`, until the parts
-that write them.
+of the higher rate, 1/3 at its Nyquist), non-finite input and flush-to-zero.
+Its third part is written too: fixed point. `detail/iir_allpass.h` takes its count of guard bits as
+a template argument (`allpass_arithmetic<V, Guard>`: two, the half-band's, whose bits did not
+move, or three), and the stage by 3 runs q15 on Q3.28 joints and q31 and Q4.27 on Q3.59, its
+decimator's mean of three exact, round half up and saturating (`output_mean3`, a multiply by
+0x55555556 and no division; CAT-IIR-THIRDBAND-009). Its battery gains
+`tests/test_iir_thirdband_saturation.cpp` (the mean against the definition's own inequality, DC,
+each joint driven to its own worst case, which reaches 4.341 full scales at transparent and so
+needs the third bit, the output's rail, the floor against the double stage, the tail) and the pins'
+Q15 and Q31 columns. `iir_phase::near_linear` does not compile until the part that writes it.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

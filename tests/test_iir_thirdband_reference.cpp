@@ -53,7 +53,8 @@ namespace {
     /// FNV-1a-64 over sample words as they are written, rr::fingerprint's a block at a time.
     template <typename V>
     void mix(std::uint64_t& h, const V* frames, std::size_t count) {
-        using bits = std::conditional_t<sizeof(V) == 8u, std::uint64_t, std::uint32_t>;
+        using bits = std::conditional_t<sizeof(V) == 8u, std::uint64_t,
+                                        std::conditional_t<sizeof(V) == 4u, std::uint32_t, std::uint16_t>>;
         for (std::size_t i = 0; i < count; ++i) {
             bits b = 0;
             std::memcpy(&b, &frames[i], sizeof b);
@@ -103,37 +104,54 @@ namespace {
         return r;
     }
 
-    /// One stage's checks: double is the pinned bits through the run and the tail, float within
-    /// `float_bound` of the run's peak from double; the tails and the latency are the pinned numbers.
+    /// The nonlinear stage in S.
+    template <typename S, typename Ratio, typename Profile, std::uint32_t Divisor>
+    using stage_in = catenae::iir_thirdband<S, rr::channels, Ratio, Profile, Divisor, catenae::iir_phase::nonlinear>;
+
+    /// One stage's checks: double, Q15 and Q31 are the pinned bits through the run and the tail,
+    /// Q4.27 Q31's words, float within `float_bound` of the run's peak from double; the tails in
+    /// every format and the latency are the pinned numbers.
     template <typename Profile, std::uint32_t Divisor, std::uint32_t Up>
     void check(std::size_t profile, double float_bound, double& worst) {
-        constexpr std::uint32_t down = Up == 3 ? 1 : 3;
-        using ratio                  = catenae::ratio_t<Up, down>;
-        using d_stage =
-            catenae::iir_thirdband<double, rr::channels, ratio, Profile, Divisor, catenae::iir_phase::nonlinear>;
-        using f_stage =
-            catenae::iir_thirdband<float, rr::channels, ratio, Profile, Divisor, catenae::iir_phase::nonlinear>;
+        constexpr std::uint32_t down   = Up == 3 ? 1 : 3;
+        using ratio                    = catenae::ratio_t<Up, down>;
+        using d_stage                  = stage_in<double, ratio, Profile, Divisor>;
+        using f_stage                  = stage_in<float, ratio, Profile, Divisor>;
+        using a_stage                  = stage_in<catenae::q15, ratio, Profile, Divisor>;
+        using b_stage                  = stage_in<catenae::q31, ratio, Profile, Divisor>;
+        using c_stage                  = stage_in<catenae::q4_27, ratio, Profile, Divisor>;
         const catenae::stage_latency l = d_stage{}.latency();
         const flushed_run<double>    d = flushed<d_stage>();
         const std::uint64_t          h = d.fingerprint;
+        const std::uint64_t          a = flushed<a_stage>().fingerprint;
+        const std::uint64_t          b = flushed<b_stage>().fingerprint;
 #if !defined(CATENAE_TEST_EMULATED)
         // A hosted leg alone prints the row: newlib's printf on the bare-metal legs parses no %a
-        // (nor %zu, nor PRIx64, so the fingerprint is two halves in plain unsigned everywhere).
-        std::printf("[ pin ] {%u, %u, %u, %u, %u, %u, %u, %u, %a, %a, %s = 0x%08x%08xu},\n", printable(Up),
-                    printable(down), printable(profile), printable(Divisor), printable(d.processed),
+        // (nor %zu, nor PRIx64, so a fingerprint is two halves in plain unsigned everywhere).
+        std::printf("[ pin ] {%u, %u, %u, %u, %u, %u, %u, %u, %u, %u, %a, %a, %s = 0x%08x%08xu, q15 = 0x%08x%08xu, "
+                    "q31 = 0x%08x%08xu},\n",
+                    printable(Up), printable(down), printable(profile), printable(Divisor), printable(d.processed),
                     printable(d.frames), printable(f_stage::tail_frames()), printable(d_stage::tail_frames()),
+                    printable(a_stage::tail_frames()), printable(b_stage::tail_frames()),
                     static_cast<double>(l.nominal), static_cast<double>(l.deviation),
-                    k_double_flushes ? "f64" : "f64_gradual", printable(h >> 32), printable(h & 0xffffffffu));
+                    k_double_flushes ? "f64" : "f64_gradual", printable(h >> 32), printable(h & 0xffffffffu),
+                    printable(a >> 32), printable(a & 0xffffffffu), printable(b >> 32), printable(b & 0xffffffffu));
 #endif
         const fp::row* pin = find(Up, profile, Divisor);
         ASSERT_NE(pin, nullptr) << Up << " d" << Divisor;
         EXPECT_EQ(f_stage::tail_frames(), pin->window_f32) << Up << " d" << Divisor;
         EXPECT_EQ(d_stage::tail_frames(), pin->window_f64) << Up << " d" << Divisor;
+        EXPECT_EQ(a_stage::tail_frames(), pin->window_q15) << Up << " d" << Divisor;
+        EXPECT_EQ(b_stage::tail_frames(), pin->window_q31) << Up << " d" << Divisor;
+        EXPECT_EQ(c_stage::tail_frames(), pin->window_q31) << Up << " d" << Divisor;
         EXPECT_EQ(l.nominal, static_cast<float>(pin->nominal)) << Up << " d" << Divisor;
         EXPECT_EQ(l.deviation, static_cast<float>(pin->deviation)) << Up << " d" << Divisor;
         EXPECT_EQ(d.processed, pin->processed) << Up << " d" << Divisor;
         EXPECT_EQ(d.frames, pin->frames) << Up << " d" << Divisor;
         EXPECT_EQ(h, k_double_flushes ? pin->f64 : pin->f64_gradual) << Up << " d" << Divisor << " in double";
+        EXPECT_EQ(a, pin->q15) << Up << " d" << Divisor << " in Q15";
+        EXPECT_EQ(b, pin->q31) << Up << " d" << Divisor << " in Q31";
+        EXPECT_EQ(flushed<c_stage>().fingerprint, pin->q31) << Up << " d" << Divisor << " in Q4.27";
         const flushed_run<float> f = flushed<f_stage>();
         const std::size_t        n = d.processed * rr::channels;
         ASSERT_EQ(f.processed, d.processed);

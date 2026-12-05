@@ -65,8 +65,8 @@ namespace {
         CATENAE_EXPECT_NO_CHECK(run_once<Stage>()); // the battery's setting is the build's
         if constexpr (catenae::detail::k_subnormal_control<float>) {
             const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
-            // A bit governs v's arithmetic only where k_subnormal_control<v> says so: not double's
-            // on a single-precision FPU.
+            // A bit governs v's arithmetic only where k_subnormal_control<v> says so: not a fixed
+            // format's, nor double's on a single-precision FPU.
             if constexpr (catenae::detail::k_audit_level && catenae::detail::k_subnormal_control<v>) {
                 CATENAE_EXPECT_CHECK(catenae::check::flush_to_zero, run_once<Stage>());
             }
@@ -83,6 +83,9 @@ namespace {
         checks_the_setting<catenae::iir_up3<double, 1>>();
         checks_the_setting<catenae::iir_down3<double, 1, catenae::transparent, 1>>();
         checks_the_setting<catenae::iir_up3<float, 1, catenae::economy, 2>>();
+        // No bit governs a fixed format's arithmetic: its run reads no setting.
+        checks_the_setting<catenae::iir_down3<catenae::q15, 1>>();
+        checks_the_setting<catenae::iir_up3<catenae::q31, 1>>();
     }
 
     // ---- The residue ---------------------------------------------------------------------------

@@ -27,7 +27,7 @@ namespace {
     template <typename T>
     class iir_thirdband_formats : public ::testing::Test {};
 
-    using formats = ::testing::Types<float, double>;
+    using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(iir_thirdband_formats, formats, );
 
     template <typename S, std::size_t Ch, std::uint32_t Up, typename Profile, std::uint32_t Divisor>
@@ -310,8 +310,10 @@ namespace {
         catenae::no_workspace ws{};
         catenae::stage_traits<stage>::reset(s, *st);
         std::vector<v> x = noise<S>(400 * 2, 5u + Divisor);
-        for (v& e : x) {
-            e = e < v{0} ? v{-1} : v{1}; // a full-scale square-ish drive
+        if constexpr (std::is_floating_point<v>::value) {
+            for (v& e : x) {
+                e = e < v{0} ? v{-1} : v{1}; // a full-scale square-ish drive
+            }
         }
         std::vector<v> y(stage::outputs_for(*st, 400) * 2);
         static_cast<void>(
@@ -358,9 +360,13 @@ namespace {
     // Verifies CAT-IIR-THIRDBAND-002.
     TYPED_TEST(iir_thirdband_formats, AfterItsTailTheStateIsZero) {
         using stage = catenae::iir_up3<TypeParam, 1, catenae::transparent>;
-        constexpr bool flushed =
-            CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<catenae::storage_t<TypeParam>>;
-        static_assert((stage::flush_residue() > 0.0f) == !flushed, "a residue only where nothing flushes to zero");
+        if constexpr (catenae::format_traits<TypeParam>::is_fixed_point) {
+            static_assert(stage::flush_residue() <= 0.0f, "no residue in fixed point");
+        }
+        else {
+            constexpr bool flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<TypeParam>;
+            static_assert((stage::flush_residue() > 0.0f) == !flushed, "a residue only where nothing flushes to zero");
+        }
         profile_is_silent_after_its_tails<TypeParam, catenae::super_economy>();
         profile_is_silent_after_its_tails<TypeParam, catenae::economy>();
         profile_is_silent_after_its_tails<TypeParam, catenae::balanced>();

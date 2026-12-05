@@ -187,14 +187,26 @@ jobs:
   # QEMU does not help. The junctions' and the mailbox's stress runs here from C1, under the
   # thread sanitizer; until then the battery runs natively and under TSan.
   arm64:
-    name: Linux arm64 (native), GCC and TSan
+    name: Linux arm64 (native), ${{ matrix.name }}
     runs-on: ubuntu-24.04-arm
-    # Four trees (two levels, natively and under TSan) of every image: 22 minutes at C7's second
-    # part, and the arm runners' speed varies by up to four times on one test. With bridge's two
-    # images (C7's fourth part) it took up to 36 (run 46530555519). With the converters' quality
-    # images it took 56 (run 47267253268) and then ran out of 60 twice, 39 minutes into the
-    # TSan trees (runs 47317860605 and 47336517302), and the job has half as much again.
-    timeout-minutes: 90
+    # Two levels of every image, natively in one job and under TSan in another. As one job of
+    # four trees it took 22 minutes at C7's second part, up to 36 with bridge's two images (run
+    # 46530555519) and 56 with the converters' quality images (run 47267253268), then ran out of
+    # 60 twice (runs 47317860605 and 47336517302) and took 77 of 90 (run 47375432042): 21
+    # natively and 56 under TSan. The arm runners' speed varies by up to four times on one
+    # test, so the two are jobs of their own since 2026-12-04, each with half as much again or
+    # more.
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: GCC
+            tree: native
+            minutes: 45
+          - name: TSan
+            tree: tsan
+            minutes: 90
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -202,6 +214,7 @@ jobs:
         run: g++ --version | head -1
 
       - name: Configure, build and test (boundary, then audit)
+        if: matrix.tree == 'native'
         run: |
           for level in boundary audit; do
             echo "::group::$level"
@@ -212,9 +225,11 @@ jobs:
           done
 
       - name: Narrow mmap randomization for TSan
+        if: matrix.tree == 'tsan'
         run: sudo sysctl vm.mmap_rnd_bits=28
 
       - name: Configure, build and test under TSan (boundary, then audit)
+        if: matrix.tree == 'tsan'
         env:
           TSAN_OPTIONS: halt_on_error=1
         run: |

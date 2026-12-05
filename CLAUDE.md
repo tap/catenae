@@ -151,7 +151,9 @@ filter whose design moves: its design holds each section's `g`, `k` and mixes, m
 that works in the stage's own type (a `float` design links no software double, and its latency and
 tails are closed forms, not `biquad_design`'s searches), and a design set between calls is ramped
 to, `g`, `k` and the mixes moving linearly, with no maths library on the audio path. It is written
-from the literature, not ported from the trial, whose `svf` goes when it lands. Its row in `PLAN.md`
+from the literature, not ported from the trial, whose `svf` goes when it lands. Its design document is `docs/design/svf.md`, the detail it is written from, over a numpy model
+(`docs/sketches/svf/model.py`, throwaway evidence) that prints each number the document quotes; the
+document's section 15 lists what is still the maintainer's to choose. Its row in `PLAN.md`
 lists its four pull requests: the stage in `float` and `double`; fixed point (q15, q31 and Q4.27,
 part of this work by the maintainer's word); the harness and the pages; and a signal-rate cutoff,
 which waits on the control input of section 13.

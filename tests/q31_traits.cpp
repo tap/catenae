@@ -5,7 +5,8 @@
 //
 // From C1 every stage is a template on its sample format, and CI instantiates its contract,
 // not its arithmetic, for q31: stage_traits reads every member and asserts it. Since C6 every
-// stage here also runs in q31, and its battery pins that arithmetic.
+// stage here also runs in q31, and its battery pins that arithmetic, but the recursive stage by
+// 3, whose fixed-point arithmetic follows its floating one (PLAN.md 10, CT).
 // Verifies CAT-STAGE-001.
 
 #include <cstdint>
@@ -27,6 +28,7 @@
 #include "catenae/guard_band.h"
 #include "catenae/handoff.h"
 #include "catenae/iir_halfband.h"
+#include "catenae/iir_thirdband.h"
 #include "catenae/interleave.h"
 #include "catenae/junction_traits.h"
 #include "catenae/limiter.h"
@@ -102,6 +104,9 @@ namespace {
         contract<catenae::iir_down2<catenae::q31, 2, catenae::transparent, 8, catenae::iir_phase::near_linear>>(),
         "a near-linear recursive half-band down in q31, relaxed");
     static_assert(contract<catenae::iir_down_by<catenae::q4_27, 2, 16>>(), "a recursive cascade in Q4.27");
+    static_assert(contract<catenae::iir_up3<catenae::q31, 2>>(), "a recursive third-band up in q31: its contract");
+    static_assert(contract<catenae::iir_down3<catenae::q4_27, 2, catenae::transparent, 8>>(),
+                  "a recursive third-band down in Q4.27, relaxed: its contract");
     static_assert(contract<catenae::guard_band<catenae::q31, 2, catenae::half_band_kind::nonlinear>>(),
                   "the Chebyshev II guard band filter in q31");
     static_assert(contract<catenae::guard_band<catenae::q31, 2, catenae::half_band_kind::fir, catenae::transparent,

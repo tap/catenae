@@ -307,6 +307,20 @@ catenae_add_gtest_executable(catenae_tests_iir_quality
         test_iir_saturation.cpp)
 target_include_directories(catenae_tests_iir_quality PRIVATE support fixtures)
 
+# CT: the recursive stage by 3, its contract, its pins and its references, and what it does with
+# a signal. An image of its own, as the half-band's are, for the M55's code and ITCM.
+catenae_add_gtest_executable(catenae_tests_iir_thirdband
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_iir_thirdband.cpp
+        test_iir_thirdband_flush_to_zero.cpp
+        test_iir_thirdband_non_finite.cpp
+        test_iir_thirdband_quality.cpp
+        test_iir_thirdband_reference.cpp
+        test_iir_thirdband_scipy.cpp)
+target_include_directories(catenae_tests_iir_thirdband PRIVATE support fixtures)
+
 # bridge (C7's fourth part): the stage, its contracts and its references, and the coverage
 # matrix's chains through it. Two images of their own, as the references are: the 360 chains in
 # five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run

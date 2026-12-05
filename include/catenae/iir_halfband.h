@@ -76,18 +76,12 @@
 
 #include "catenae/compiler.h"
 #include "catenae/detail/iir_allpass.h"
+#include "catenae/iir_phase.h"
 #include "catenae/iir_tables.h"
 #include "catenae/profile.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
-
-
-/// The phase variant of a recursive half-band (SampleRateTap's I2).
-enum class iir_phase : std::uint8_t {
-    nonlinear,   ///< elliptic two-path: the fewest multiplies, the delay rising to the band edge
-    near_linear, ///< one path a pure delay: the passband delayed by it, within a deviation
-};
 
 
 namespace detail {
@@ -103,18 +97,6 @@ namespace detail {
             std::conditional_t<Phase == iir_phase::nonlinear, nonlinear_halfband_design<k_a, k_num, k_den, Divisor>,
                                near_linear_halfband_design<k_a, k_num, k_den, Divisor>>;
     };
-
-    /// Where a format's numbers sit in a design's arrays: float, double, Q15, Q31 (Q4.27's).
-    template <typename V>
-    inline constexpr std::size_t k_iir_format_index =
-        std::is_same<V, float>::value ? 0 : (std::is_same<V, double>::value ? 1 : (sizeof(V) == 2 ? 2 : 3));
-
-    /// The residue bound as a float: factor times a positive v, or float's smallest positive
-    /// value where that rounds to zero; 0 for a factor of 0.
-    constexpr float iir_residue(double factor, double v) noexcept {
-        const auto f = static_cast<float>(factor * v);
-        return !(factor > 0.0) ? 0.0f : (f > 0.0f ? f : std::numeric_limits<float>::denorm_min());
-    }
 
     /// A variant's coefficients in storage V, built at compile time from the design.
     template <typename V, typename Design, iir_phase Phase>
@@ -192,8 +174,8 @@ class iir_halfband {
                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
                   "catenae: a recursive half-band is float, double, q15, q31 or q4_27");
     static_assert((Ratio::up == 2 && Ratio::down == 1) || (Ratio::up == 1 && Ratio::down == 2),
-                  "catenae: a recursive half-band converts by 2 (ratio_t<2, 1> or ratio_t<1, 2>); by 3, and "
-                  "the four-path stage by 4, catenae does not have");
+                  "catenae: a recursive half-band converts by 2 (ratio_t<2, 1> or ratio_t<1, 2>); by 3 is "
+                  "iir_thirdband, and the four-path stage by 4 catenae does not have");
     static_assert(Divisor == 1 || Divisor == 2 || Divisor == 4 || Divisor == 8,
                   "catenae: a recursive half-band's design divisor is 1, 2, 4 or 8, the generated designs'");
     using value_type                            = storage_t<S>;

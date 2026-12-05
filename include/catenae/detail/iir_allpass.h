@@ -1,6 +1,6 @@
 /// @file iir_allpass.h
-/// @brief The allpass sections the recursive half-bands run, in each format, and the paths that
-/// chain them: DspTap's arithmetic, over state the stage owns.
+/// @brief The allpass sections the recursive stages by 2 and by 3 run, in each format, and the
+/// paths that chain them: DspTap's arithmetic, over state the stage owns.
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
@@ -8,7 +8,7 @@
 /// |            | (c2 + c1 w^-1 + w^-2) / (1 + c1 w^-1 + c2 w^-2): y = c2 (x - y2) + c1 (x1 -   |
 /// |            | y1) + x2. A path's sections share their joints: n sections hold n + 1        |
 /// | Floating   | states, coefficients and products in S, the expressions as written (float's |
-/// |            | states in float: DspTap's I14)                                               |
+/// |            | states in float: DspTap's I14); the mean of three is the sum times S's 1/3   |
 /// | Q15        | states int32 in Q2.29, the input x 2^14; first-order coefficients Q0.31,    |
 /// |            | second-order Q2.30; every product and sum in 64 bits, the difference nodes  |
 /// |            | formed there and never stored; floor truncation at a first-order section's  |
@@ -72,6 +72,11 @@ namespace detail {
 
         static constexpr F output_mean2(state a, state b) noexcept {
             return static_cast<F>(0.5) * (a + b);
+        }
+
+        /// (a + b + c) times F's 1/3: the three-path stage's mean.
+        static constexpr F output_mean3(state a, state b, state c) noexcept {
+            return (a + b + c) * static_cast<F>(1.0 / 3.0);
         }
 
         /// y = x1 + a (x - y1).

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
-"""Writes tests/support/iir_vectors.h: the reference independent of both libraries that C7's third
-part checks the recursive half-bands and the guard band filter against (CAT-IIR-HALFBAND-006,
-CAT-GUARD-BAND-005).
+"""Writes tests/support/iir_vectors.h and tests/support/iir_thirdband_vectors.h: the reference
+independent of both libraries that C7's third part checks the recursive half-bands and the guard
+band filter against (CAT-IIR-HALFBAND-006, CAT-GUARD-BAND-005), and the one CT checks the recursive
+third-bands against (CAT-IIR-THIRDBAND-005).
 
 A port of SampleRateTap's two scipy legs (rational/tools/reference/make_iir_reference_vectors.py
 and make_guard_band_reference_vectors.py at 4496888, NOTICE.md), carrying the parts of DspTap's
@@ -23,13 +24,23 @@ cheby2_mp, sections_mag_mp):
     stop edge the committed rows'; the FIR, the committed row through lfilter, and in Q15 at 70 dB
     DspTap's Q15 row.
 
+The third-bands' header is catenae's own, by the same method:
+
+  - each third-band by 3, nonlinear, down and up, at the same sixteen keys, as ONE direct-form
+    b(z) / a(z) of H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)], its three paths' allpass
+    sections multiplied out at 60 digits, through scipy.signal.lfilter at the higher rate around
+    down-sampling (y[k] = (H x)[3k]) or zero-stuffing (y = 3 H (x stuffed)). The designs have no
+    closed form: their coefficients are catenae's own rows, read from iir_tables.h, where the
+    table generator writes them, with each path's count and the passband edge, which is checked
+    to be the key's.
+
 Each case carries scipy's group delay at DC and at the passband edge, in the stage's output
 frames. The input is SampleRateTap's: integers in Q15 at 0.9 of full scale, k / 32768 in float
-and double; 192 frames decimating (96 interpolating, the first of them), seed 0x1D2C3B4A, and 256
-for the guard band, seed 0x2E3D4C5B. The outputs are stored in double.
+and double; 192 frames decimating (96 interpolating by 2 and 64 by 3, the first of them), seed
+0x1D2C3B4A, and 256 for the guard band, seed 0x2E3D4C5B. The outputs are stored in double.
 
-    python3 tools/reference/make_iir_vectors.py            # writes the header
-    python3 tools/reference/make_iir_vectors.py --check    # fails if it is not this output
+    python3 tools/reference/make_iir_vectors.py            # writes the two headers
+    python3 tools/reference/make_iir_vectors.py --check    # fails if either is not this output
 
 with numpy, scipy and mpmath at notebooks/requirements.txt's pins.
 """
@@ -51,6 +62,7 @@ from scipy import signal  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "tests" / "support" / "iir_vectors.h"
+OUT_THIRDBAND = ROOT / "tests" / "support" / "iir_thirdband_vectors.h"
 TABLES = ROOT / "include" / "catenae" / "iir_tables.h"
 
 PROFILES = [("super_economy", 70, 1, 3), ("economy", 70, 3, 8), ("balanced", 70, 19, 48),
@@ -64,6 +76,7 @@ MARGIN_DB = 1.0
 RIPPLE_DB = 0.01
 N_DOWN = 192
 N_UP = 96
+N_UP3 = 64
 N_GUARD = 256
 DPS = 60
 COLUMN_LIMIT = 120
@@ -147,7 +160,8 @@ def sections_mag_mp(secs, f):
 # ---- The committed rows, as catenae's iir_tables.h carries them ----
 
 def generated(struct, key_name):
-    """{(A, num, den, key): {member: value}} of a generated design type: its scalars and arrays."""
+    """{(A, num, den, key): {member: value}} of a generated design type: its scalars and arrays,
+    an array of counts on its one line."""
     text = TABLES.read_text()
     out = {}
     pattern = r"struct " + struct + r"<(\d+), (\d+), (\d+), (\d+)> \{(.*?)\n\};"
@@ -159,6 +173,8 @@ def generated(struct, key_name):
             members[s.group(1)] = float.fromhex(v) if "0x" in v else int(v)
         for a in re.finditer(r"std::array<double, \d+> (\w+) = \{\{(.*?)\}\};", body, re.S):
             members[a.group(1)] = [float.fromhex(w.split(",")[0].strip()) for w in a.group(2).strip().split("\n")]
+        for a in re.finditer(r"std::array<std::size_t, \d+> (\w+) = \{\{([^{}]*)\}\};", body):
+            members[a.group(1)] = [int(w) for w in a.group(2).split(",")]
         out[tuple(int(g) for g in m.groups()[:4])] = members
     assert out, f"no {struct} in {TABLES} ({key_name})"
     return out
@@ -209,6 +225,17 @@ def two_path(path0, path1):
     return [x / 2 for x in b], poly_mul(d0, d1)
 
 
+def three_path(paths):
+    """H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)] from the paths' (num, den) in w = z^3."""
+    n = [stretch(path[0], 3) for path in paths]
+    d = [stretch(path[1], 3) for path in paths]
+    b = []
+    for k in range(3):
+        i, j = (m for m in range(3) if m != k)
+        b = poly_add(b, [mpmath.mpf(0)] * k + poly_mul(poly_mul(n[k], d[i]), d[j]))
+    return [x / 3 for x in b], poly_mul(poly_mul(d[0], d[1]), d[2])
+
+
 def nonlinear_transfer(stop_db, p, d):
     f_pass = p / (2.0 * d)
     order = halfband_order(stop_db + MARGIN_DB, f_pass)
@@ -232,22 +259,34 @@ def near_linear_transfer(row):
     return two_path(path0, cascade(sections))
 
 
-def run_halfband(ba, x, down):
+def thirdband_transfer(row):
+    """A third-band's direct form from its row: the coefficients path after path, `split` each."""
+    count, split, coefs = row["count"], row["split"], [mpmath.mpf(v) for v in row["coefficients"]]
+    assert len(split) == 3 and sum(split) == count == len(coefs), (count, split, len(coefs))
+    paths, at = [], 0
+    for n in split:
+        paths.append(cascade([allpass1(c) for c in coefs[at:at + n]]))
+        at += n
+    return three_path(paths)
+
+
+def run_paths(ba, x, down, by):
+    """The direct form at the higher rate around down-sampling by `by`, or zero-stuffing."""
     b = np.array([float(v) for v in ba[0]])
     a = np.array([float(v) for v in ba[1]])
     if down:
-        return signal.lfilter(b, a, x)[0::2]
-    u = np.zeros(2 * len(x))
-    u[0::2] = x
-    return 2.0 * signal.lfilter(b, a, u)
+        return signal.lfilter(b, a, x)[0::by]
+    u = np.zeros(by * len(x))
+    u[0::by] = x
+    return float(by) * signal.lfilter(b, a, u)
 
 
-def halfband_delays(ba, f_pass_hi, down):
+def path_delays(ba, f_pass_hi, down, by):
     """The direct form's group delay at DC and at the passband edge, in output frames."""
     b = np.array([float(v) for v in ba[0]])
     a = np.array([float(v) for v in ba[1]])
     _, gd = signal.group_delay((b, a), w=2.0 * np.pi * np.array([0.0, f_pass_hi]))
-    return list(gd / 2.0) if down else list(gd)
+    return list(gd / float(by)) if down else list(gd)
 
 
 def stop_edge(order, p, stop_db):
@@ -368,9 +407,9 @@ def render():
             nr_ba = near_linear_transfer(near[(stop_db, pn, pd, d)])
             for phase, ba in ((0, nl_ba), (1, nr_ba)):
                 for down in (1, 0):
-                    y = run_halfband(ba, x if down else x[:N_UP], down)
+                    y = run_paths(ba, x if down else x[:N_UP], down, 2)
                     tag = f"{'nonlinear' if phase == 0 else 'near_linear'}_{'down' if down else 'up'}_{name}_d{d}"
-                    gd = halfband_delays(ba, p / (2.0 * d), down)
+                    gd = path_delays(ba, p / (2.0 * d), down, 2)
                     out.append("")
                     out += doubles(tag, y, f"{'Down' if down else 'Up'} by 2, "
                                            f"{'nonlinear' if phase == 0 else 'near-linear'}, {name}, divisor {d}.")
@@ -414,19 +453,82 @@ def render():
     return "\n".join(out) + "\n"
 
 
+def render_thirdband():
+    mpmath.mp.dps = DPS
+    k_iir = xorshift_q15(N_DOWN, 0x1D2C3B4A)
+    x = np.array(k_iir, dtype=np.float64) / 32768.0
+    rows = generated("nonlinear_thirdband_design", "Divisor")
+    out = [
+        "/// @file iir_thirdband_vectors.h",
+        "/// @brief The recursive third-bands by scipy (tests/test_iir_thirdband_scipy.cpp,",
+        "/// CAT-IIR-THIRDBAND-005).",
+        "//",
+        "// Copyright 2026 Timothy Place",
+        "//",
+        "// Generated by tools/reference/make_iir_vectors.py, never edited by hand: each third-band",
+        "// as one direct form through scipy's lfilter around down-sampling or zero-stuffing, in",
+        "// double (that script says how).",
+        "",
+        "#ifndef CATENAE_TESTS_SUPPORT_IIR_THIRDBAND_VECTORS_H",
+        "#define CATENAE_TESTS_SUPPORT_IIR_THIRDBAND_VECTORS_H",
+        "",
+        "#include <cstddef>",
+        "#include <cstdint>",
+        "",
+        "namespace catenae_test {",
+        "",
+        "    namespace iir_thirdband_vectors {",
+        "",
+        "        /// A third-band's case: its stage, scipy's output and its group delay.",
+        "        struct thirdband_case {",
+        "            int           phase;    ///< 0 nonlinear",
+        "            int           down;     ///< 1 down by 3, 0 up",
+        "            std::size_t   profile;  ///< 0 super_economy to 3 transparent",
+        "            std::uint32_t divisor;  ///< the design divisor",
+        "            const double* expected; ///< scipy's output",
+        "            std::size_t   frames;   ///< its frames",
+        "            double        gd_dc;    ///< the group delay at DC, output frames",
+        "            double        gd_edge;  ///< at the passband edge",
+        "        };",
+        "",
+    ]
+    out += integers("input", k_iir, f"The third-bands' input in Q15: {N_DOWN} frames, the first {N_UP3} going up.")
+    cases = []
+    for pi, (name, stop_db, pn, pd) in enumerate(PROFILES):
+        for d in DIVISORS:
+            row = rows[(stop_db, pn, pd, d)]
+            f_pass = pn / (3.0 * pd * d)
+            assert abs(row["f_pass"] - f_pass) < 1e-15, f"{name} d{d}: {row['f_pass']}, the key's {f_pass}"
+            ba = thirdband_transfer(row)
+            for down in (1, 0):
+                y = run_paths(ba, x if down else x[:N_UP3], down, 3)
+                tag = f"nonlinear_{'down' if down else 'up'}_{name}_d{d}"
+                gd = path_delays(ba, f_pass, down, 3)
+                out.append("")
+                out += doubles(tag, y, f"{'Down' if down else 'Up'} by 3, nonlinear, {name}, divisor {d}.")
+                cases.append(f"{{0, {down}, {pi}, {d}, {tag}, {len(y)}, {gd[0]:.16e}, {gd[1]:.16e}}}")
+    out += ["", f"        /// The {len(cases)} third-band cases.",
+            f"        constexpr thirdband_case thirdbands[{len(cases)}] = {{"]
+    out += [f"            {c}," for c in cases]
+    out += ["        };", "", "    } // namespace iir_thirdband_vectors", "", "} // namespace catenae_test", "",
+            "#endif // CATENAE_TESTS_SUPPORT_IIR_THIRDBAND_VECTORS_H"]
+    return "\n".join(out) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="fail if the header is not this output")
+    parser.add_argument("--check", action="store_true", help="fail if a header is not this output")
     args = parser.parse_args()
-    text = render()
-    if args.check:
-        if OUT.read_text() != text:
-            print(f"{OUT.relative_to(ROOT)} is not make_iir_vectors.py's output", file=sys.stderr)
-            return 1
-        print(f"{OUT.relative_to(ROOT)} is make_iir_vectors.py's output")
-        return 0
-    OUT.write_text(text)
-    return 0
+    status = 0
+    for path, text in ((OUT, render()), (OUT_THIRDBAND, render_thirdband())):
+        if not args.check:
+            path.write_text(text)
+        elif not path.is_file() or path.read_text() != text:
+            print(f"{path.relative_to(ROOT)} is not make_iir_vectors.py's output", file=sys.stderr)
+            status = 1
+        else:
+            print(f"{path.relative_to(ROOT)} is make_iir_vectors.py's output")
+    return status
 
 
 if __name__ == "__main__":

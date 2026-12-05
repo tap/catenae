@@ -159,6 +159,17 @@ every host) and the sixteen `nonlinear_thirdband_design` tables that `iir_tables
 fingerprint and measured on its stopband by the battery (CAT-IIR-TABLES-002). The designer is
 most of the generator's run, about fifteen seconds at `-O2`; a change to one of its counts or to
 the order of an operation moves the pins.
+Its second part is written too: the stage (`catenae/iir_thirdband.h`) in `float` and `double`,
+nonlinear alone, a decimator's two inputs between outputs in latches and its mean the sum times
+the format's 1/3; `catenae/iir_phase.h`, what it shares with the half-band (the phase variant,
+the format index, the residue bound), moved out of `iir_halfband.h`; and its battery in an image
+of its own, `catenae_tests_iir_thirdband`: the machines against the card's formula, its pins
+(`tests/support/iir_thirdband_fingerprints.h`, which the battery prints as "[ pin ]" lines),
+scipy's direct form (`tests/support/iir_thirdband_vectors.h`, a second header that
+`tools/reference/make_iir_vectors.py` writes), its stopband and the card's two limits (2/3 at 1/6
+of the higher rate, 1/3 at its Nyquist), non-finite input and flush-to-zero. In q15, q31 and
+Q4.27 its contract compiles and a run does not, nor does `iir_phase::near_linear`, until the parts
+that write them.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

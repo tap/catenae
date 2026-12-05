@@ -385,8 +385,10 @@ and MSVC.
 A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
 2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
 `CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and
-`docs.yml` still run, and check and build them. `README.md` and the guide's figures are not in
-the list: a build compiles the first and a CTest check reads the second.
+`docs.yml` still run, and check and build the ones they read (the guide's pages,
+`docs/contracts/`, `docs/assumptions.md`, `docs/deviations.md`); no workflow reads the rest.
+`README.md` and the guide's figures are not in the list: a build compiles the first and a CTest
+check reads the second. `bench/README.md` is not either, by choice: it is the harness's record.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the

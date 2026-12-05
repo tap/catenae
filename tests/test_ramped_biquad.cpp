@@ -246,7 +246,7 @@ namespace {
         const auto              second  = butterworth_at<TypeParam, 8>(0.3);
         using stage_t                   = catenae::ramped_butterworth<TypeParam, ch, 8>;
         const std::vector<TypeParam> in = noise<TypeParam>((before + after) * ch, 17);
-        const auto                   by = [&](std::uint32_t seed, std::size_t largest) {
+        const auto                   by = [&](std::uint32_t seed, std::size_t largest) -> std::vector<TypeParam> {
             stage_t                 stage(first, length);
             typename stage_t::state st{};
             catenae::stage_traits<stage_t>::reset(stage, st);

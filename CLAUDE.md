@@ -382,7 +382,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
+| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 (a pull request: 17) | CMake and waf, Release | both |
 | macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
@@ -397,6 +397,10 @@ and the header checks each time; the measurements are of the shipping level, `bo
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
+A pull request builds C++17 alone on the Linux and Windows legs too (the maintainer's choice of
+2026-12-05); a push to main and a run on demand build C++20 and 23 beside it. The account runs
+20 jobs at once, and those six legs were a third of a pull request's CI. D2 is then checked on
+main after each merge, and by `bench.yml`, whose workloads compile at all three on every run.
 A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
 2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
 `CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and

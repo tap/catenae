@@ -248,6 +248,13 @@ the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
 chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
 code, a test, the bench or an example in that position calls the function. The members stay
 for a chain whose type is known.
+And one for a host whose buffers are planar, the maintainer's choices of 2026-12-04 and the day
+after (PLAN.md 3.3, "A planar chain's channels in the caller's own containers"). A chain whose
+input and output ports are planar takes its channels in the caller's own containers, `Ch` of
+them in a `std::array` or a class derived from one, each a container a span views, and `flush`
+takes a planar output's the same way (CAT-CHAIN-019, `chain.h` and `detail/views.h`). The entry
+takes part only where the entry over spans cannot take the arguments, and an output that is
+const or a temporary holds views.
 
 ## How to work here
 

@@ -364,6 +364,84 @@ namespace {
         EXPECT_EQ(st_moved.remaining, length - 1);
     }
 
+    // A length no shorter than what is left changes nothing. A shorter one gives the rest of the
+    // ramp the new length: a ramp of that many frames from the rows reached to the same goal, each
+    // frame's rows and output what such a ramp's are, and `biquad` of the goal after it.
+    // @relation(CAT-RAMPED-BIQUAD-006, scope=function)
+    TYPED_TEST(ramped_biquad_formats, ALengthShorterThanWhatIsLeftShortensARunningRamp) {
+        constexpr std::size_t   ch      = 2;
+        constexpr std::uint32_t length  = 200;
+        constexpr std::uint32_t shorter = 20;
+        const auto              first   = cookbook<TypeParam>(biquad_response::lowpass, 0.1, 0.7);
+        const auto              second  = cookbook<TypeParam>(biquad_response::highpass, 0.03, 2.0);
+        using stage_t                   = catenae::ramped_biquad<TypeParam, ch>;
+        using plain_t                   = catenae::biquad<TypeParam, ch>;
+        const std::vector<TypeParam> in = noise<TypeParam>(400 * ch, 31);
+        std::vector<TypeParam>       out(in.size());
+        stage_t                      stage(first, length);
+        typename stage_t::state      st{};
+        catenae::stage_traits<stage_t>::reset(stage, st);
+        run(stage, st, in, out, 0, 10);
+        stage.set_design(stage.design().with_filter(second));
+        run(stage, st, in, out, 10, 50);
+        EXPECT_EQ(st.remaining, 150u);
+        const table_of<TypeParam, 1> steps = st.step;
+        stage.set_design(stage.design().with_ramp_frames(150)); // what is left: the ramp is kept
+        run(stage, st, in, out, 60, 1);
+        EXPECT_EQ(st.remaining, 149u);
+        EXPECT_TRUE(bits_equal(st.step, steps));
+        EXPECT_TRUE(bits_equal(st.current, ramp_rows<TypeParam, 1>(first.table(), second.table(), length, 51)));
+        const table_of<TypeParam, 1>  reached = st.current;
+        std::array<TypeParam, ch * 2> z       = st.z;
+        stage.set_design(stage.design().with_ramp_frames(shorter));
+        for (std::uint32_t k = 1; k <= shorter; ++k) {
+            const std::size_t at = 60 + k;
+            run(stage, st, in, out, at, 1);
+            const auto rows = ramp_rows<TypeParam, 1>(reached, second.table(), shorter, k);
+            EXPECT_TRUE(bits_equal(st.current, rows)) << "frame " << k;
+            EXPECT_EQ(st.remaining, shorter - k);
+            for (std::size_t c = 0; c < ch; ++c) {
+                const TypeParam want =
+                    catenae::detail::biquad_cascade_frame<TypeParam, 1>(rows, z.data() + c * 2, in[at * ch + c]);
+                EXPECT_TRUE(bits_equal(want, out[at * ch + c])) << "frame " << k << " channel " << c;
+            }
+        }
+        EXPECT_TRUE(bits_equal(st.current, second.table())); // the goal, exactly
+        std::vector<TypeParam>  want(in.size());
+        const plain_t           plain(second);
+        typename plain_t::state st_plain = histories<TypeParam, ch, 1>(st);
+        run(stage, st, in, out, 81, 319);
+        run(plain, st_plain, in, want, 81, 319);
+        EXPECT_EQ(std::memcmp(out.data() + 81 * ch, want.data() + 81 * ch, 319 * ch * sizeof(TypeParam)), 0);
+    }
+
+    // A length of 0 set while a ramp runs jumps to the filter: `biquad` of it from the next frame,
+    // on the histories as they stand.
+    // @relation(CAT-RAMPED-BIQUAD-006, scope=function)
+    TYPED_TEST(ramped_biquad_formats, ALengthOfNoFramesEndsARunningRamp) {
+        const auto first                = butterworth_at<TypeParam, 4>(0.05);
+        const auto second               = butterworth_at<TypeParam, 4>(0.2);
+        using stage_t                   = catenae::ramped_butterworth<TypeParam, 1, 4>;
+        using plain_t                   = catenae::butterworth<TypeParam, 1, 4>;
+        const std::vector<TypeParam> in = noise<TypeParam>(300, 37);
+        std::vector<TypeParam>       out(in.size());
+        std::vector<TypeParam>       want(in.size());
+        stage_t                      stage(first, 480);
+        typename stage_t::state      st{};
+        catenae::stage_traits<stage_t>::reset(stage, st);
+        stage.set_design(stage.design().with_filter(second));
+        run(stage, st, in, out, 0, 100);
+        EXPECT_EQ(st.remaining, 380u);
+        const plain_t           plain(second);
+        typename plain_t::state st_plain = histories<TypeParam, 1, 2>(st);
+        stage.set_design(stage.design().with_ramp_frames(0));
+        run(stage, st, in, out, 100, 200);
+        run(plain, st_plain, in, want, 100, 200);
+        EXPECT_EQ(st.remaining, 0u);
+        EXPECT_TRUE(bits_equal(st.current, second.table()));
+        EXPECT_EQ(std::memcmp(out.data() + 100, want.data() + 100, 200 * sizeof(TypeParam)), 0);
+    }
+
     /// Every frame's rows of a ramp from `from` to `to`, read from the state frame by frame.
     template <typename S, std::size_t K>
     void rows_stay_stable(const catenae::biquad_design<S, K>& from, const catenae::biquad_design<S, K>& to,
@@ -517,11 +595,12 @@ namespace {
                              : std::ldexp(static_cast<double>(fraction | 0x800000u), exponent - 150);
     }
 
-    /// A full-scale square wave, a redesign, and the input ending `into` frames into the ramp:
-    /// after the stage's tail of zeros its output is within its residue.
+    /// A full-scale square wave, a redesign, and the input ending `into` frames into the ramp,
+    /// where the ramp's length is set to `then`: after the tail the stage then reports, of zeros,
+    /// its output is within its residue.
     template <typename S, std::size_t K>
     void flush_is_covered(const catenae::biquad_design<S, K>& from, const catenae::biquad_design<S, K>& to,
-                          std::uint32_t length, std::size_t into, const char* what) {
+                          std::uint32_t length, std::size_t into, const char* what, std::uint32_t then) {
         using stage_t = catenae::ramped_biquad<S, 1, K>;
         stage_t                 stage(from, length);
         typename stage_t::state st{};
@@ -534,6 +613,7 @@ namespace {
         run(stage, st, in, out, 0, 4096);
         stage.set_design(stage.design().with_filter(to));
         run(stage, st, in, out, 4096, into);
+        stage.set_design(stage.design().with_ramp_frames(then));
         const std::vector<S> zeros(stage.tail_frames(), S{0});
         std::vector<S>       tail(zeros.size());
         run(stage, st, zeros, tail, 0, zeros.size());
@@ -543,8 +623,15 @@ namespace {
         run(stage, st, silent, after, 0, 256);
         for (const S v : after) {
             ASSERT_LE(std::fabs(static_cast<double>(v)), bound_of(stage.flush_residue()))
-                << what << ", " << into << " frames in";
+                << what << ", " << into << " frames in, then a ramp of " << then;
         }
+    }
+
+    /// The same with the ramp's length left as it was.
+    template <typename S, std::size_t K>
+    void flush_is_covered(const catenae::biquad_design<S, K>& from, const catenae::biquad_design<S, K>& to,
+                          std::uint32_t length, std::size_t into, const char* what) {
+        flush_is_covered(from, to, length, into, what, length);
     }
 
     // @relation(CAT-RAMPED-BIQUAD-009, scope=function)
@@ -570,6 +657,24 @@ namespace {
             flush_is_covered(cookbook<TypeParam>(biquad_response::peaking, 0.05, 3.0, 9.0),
                              cookbook<TypeParam>(biquad_response::notch, 0.15, 8.0), 4800, at, "peaking to notch");
         }
+    }
+
+    // The tail is the configured length's, so a length set while a ramp runs is the one the
+    // flush is given: shorter than what is left, to nothing or to a few frames, and longer.
+    // @relation(CAT-RAMPED-BIQUAD-006, CAT-RAMPED-BIQUAD-009, scope=function)
+    TYPED_TEST(ramped_biquad_formats, AFlushAfterTheLengthIsChangedInsideARampIsCovered) {
+        const auto low  = butterworth_at<TypeParam, 4>(0.005);
+        const auto high = butterworth_at<TypeParam, 4>(0.25);
+#if defined(CATENAE_TEST_EMULATED)
+        const std::array<std::uint32_t, 3> lengths = {0u, 16u, 48'000u};
+#else
+        const std::array<std::uint32_t, 6> lengths = {0u, 1u, 16u, 47'900u, 48'000u, 96'000u};
+#endif
+        for (const std::uint32_t then : lengths) {
+            flush_is_covered(low, high, 48'000, 100, "up", then);
+            flush_is_covered(high, low, 48'000, 100, "down", then);
+        }
+        flush_is_covered(low, high, 480'000, 217, "a long ramp", 0);
     }
 
     // @relation(CAT-RAMPED-BIQUAD-010, scope=function)

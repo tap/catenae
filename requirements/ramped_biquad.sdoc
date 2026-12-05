@@ -88,8 +88,15 @@ TITLE: A new length
 KIND: Promise
 WHEN: A design is set with a new ramp length and the filter unchanged.
 THEN: >>>
-No ramp starts, and a running ramp keeps the count and the steps it started with; the new length
-is the next change of filter's.
+No ramp starts, and the new length is the next change of filter's. A running ramp with no more
+frames left than the new length keeps the count and the steps it started with. One with more
+left runs its rest over the new length, from the rows it has reached to the same filter's, and
+at a length of 0 jumps to them.
+<<<
+RATIONALE: >>>
+The length is how long a redesign may take, so a shorter one shortens the redesign that is
+running; and the tail is reported from the length the design holds, which no running ramp may
+outlast (CAT-RAMPED-BIQUAD-009).
 <<<
 
 [REQUIREMENT]
@@ -133,12 +140,13 @@ THEN: >>>
 The latency and the residue bound are the configured filter's, the new filter's from the moment
 it is set, and there is no exact latency. The exact and the practical tail are the filter's plus
 the ramp's length. After a full-scale input and the exact tail of zeros the output is within the
-residue bound, wherever in a ramp the zeros began.
+residue bound, wherever in a ramp the zeros began and whatever length was set while it ran.
 <<<
 RATIONALE: >>>
 The numbers are asked of the configuration, which cannot see whether a ramp is running, so the
-tail is long enough for one that has just begun: the ramp ends within its length, and the
-filter's own tail holds from any history it is left with.
+tail is long enough for one that has just begun: a running ramp ends within the length the
+design holds, a shorter length shortening it (CAT-RAMPED-BIQUAD-006), and the filter's own tail
+holds from any history it is left with.
 <<<
 
 [REQUIREMENT]

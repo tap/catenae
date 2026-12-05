@@ -1162,7 +1162,10 @@ with a float unit (1.3 % of the M33's block), 172 on the soft-float M4 and 33 pa
 Hexagon: what it takes to see that the design's ten coefficients are the state's. In a ramp a
 stereo frame costs 100.4 instructions on the M33 where it costs 68.5 at rest, the gain and the
 block's new design among them; the whole workload costs 1.43 to 1.60 times the one at rest on
-the Arm keys, and 2.0 times on Hexagon and x86-64.
+the Arm keys, and 2.0 times on Hexagon and x86-64. The counts are of `2e7e271`. The stage has
+since been given one more comparison a call, of the frames a ramp has left with the design's
+length: 3 instructions at rest and 2 in the ramp on x86-64 (`python3 scripts/icount.py --key
+host --build-dir build`, 5,922,166 and 11,843,667), within tolerance, the records kept.
 
 ### What a recursive design's make() costs
 

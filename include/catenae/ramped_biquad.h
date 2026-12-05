@@ -8,13 +8,14 @@
 /// now to the new filter's: each frame's rows are computed from the goal, not accumulated, so the
 /// R-th frame runs the new filter's rows exactly and the stage is `biquad` of it from there on;
 /// R = 0 jumps, as `biquad` does. A filter set while a ramp runs starts another from where the rows
-/// are, so a new filter each call moves the rows a fraction of the way each time. Every frame's
-/// rows lie on the straight line between two stable filters' and so, in exact arithmetic, are a
-/// stable filter's themselves; each is rounded, and between the battery's designs it stays one.
-/// They are not a design's: halfway between two low-passes is no low-pass, and its resonance can
-/// stand above either's. The ramp makes a redesign quiet; it does not make a filter that sweeps.
-/// It is in float and double: the fixed formats' designs are scaled each for itself, which a ramp
-/// between two of them does not yet answer.
+/// are, so a new filter each call moves the rows a fraction of the way each time; a length set
+/// shorter than what a running ramp has left gives its rest the new length, so no ramp outlasts the
+/// length the design holds. Every frame's rows lie on the straight line between two stable filters'
+/// and so, in exact arithmetic, are a stable filter's themselves; each is rounded, and between the
+/// battery's designs it stays one. They are not a design's: halfway between two low-passes is no
+/// low-pass, and its resonance can stand above either's. The ramp makes a redesign quiet; it does
+/// not make a filter that sweeps. It is in float and double: the fixed formats' designs are scaled
+/// each for itself, which a ramp between two of them does not yet answer.
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
@@ -31,8 +32,8 @@
 /// | Subnormals  | `biquad`'s: the host's flush-to-zero setting as the build states it, checked at audit            |
 /// | Formats     | float and double                                                                                 |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a ramp's rows by an ULP |
-/// | Cost        | at rest `biquad`'s and one comparison of the rows a call; a ramp's frame adds a multiply and a   |
-/// |             | subtraction a coefficient, whatever the channel count                                            |
+/// | Cost        | at rest `biquad`'s and a look at the rows and the count a call; a ramp's frame adds a multiply   |
+/// |             | and a subtraction a coefficient, whatever the channel count                                      |
 /// | Limits      | a transient that is smaller, not none; rows between two filters that are no design and can be    |
 /// |             | louder than either; stability while they move, not proven; a non-finite input, as `biquad`;      |
 /// |             | two filters' coefficients further apart than S's largest value, whose ramp is not finite         |
@@ -137,8 +138,9 @@ class ramped_biquad : public one_to_one {
         return m_design;
     }
 
-    /// A new design: its filter is ramped to from the next run(), over its ramp's length.
-    /// Between calls only; it cannot fail.
+    /// A new design: its filter is ramped to from the next run(), over its ramp's length, and a
+    /// running ramp with more frames left than that length runs its rest over it. Between calls
+    /// only; it cannot fail.
     constexpr void set_design(const design_type& design) noexcept {
         m_design = design;
     }
@@ -169,7 +171,10 @@ class ramped_biquad : public one_to_one {
             detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
         }
         const table_type& rows = m_design.filter.table();
-        if (!same_rows(st.goal, rows)) {
+        // A new filter starts a ramp from where the rows are. So does a length shorter than what
+        // a running ramp has left: its rest takes the new length, or jumps at 0, and no ramp is
+        // left more frames than the length the tail is reported from.
+        if (!same_rows(st.goal, rows) || st.remaining > m_design.ramp_frames) {
             st.goal = rows;
             if (m_design.ramp_frames == 0) {
                 st.current   = rows;
@@ -201,8 +206,9 @@ class ramped_biquad : public one_to_one {
         return m_design.filter.latency();
     }
 
-    /// The filter's exact tail and the ramp's length: a ramp that is running ends within its
-    /// length, and the filter's tail holds from any history.
+    /// The filter's exact tail and the ramp's length: a ramp that is running ends within the
+    /// length configured, run() shortening one that has more left, and the filter's tail holds
+    /// from any history.
     std::size_t tail_frames() const noexcept {
         return m_design.filter.tail_frames() + m_design.ramp_frames;
     }

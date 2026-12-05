@@ -789,6 +789,32 @@ Probe `bridge`: each cell is the recorded figure / its ceiling, in bytes (start-
 | `code.down` | 2,000 / 2,112 | 1,240 / 1,280 | 1,168 / 1,216 | 1,210 / 1,280 |  |
 | `code.reset` | 242 / 256 | 242 / 256 | 242 / 256 | 242 / 256 |  |
 | `code.up` | 2,000 / 2,112 | 1,240 / 1,280 | 1,168 / 1,216 | 1,210 / 1,280 |  |
+
+Probe `iir_thirdband`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 1,728 / 1,792 | 1,728 / 1,792 | 1,728 / 1,792 | 1,728 / 1,792 | 996 / 1,088 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 196 / 256 | 196 / 256 | 196 / 256 | 196 / 256 | 152 / 192 |
+| `image.text` | 9,560 / 9,856 | 8,600 / 8,896 | 8,388 / 8,640 | 8,400 / 8,704 | 8,468 / 8,768 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 712 / 768 | 712 / 768 | 712 / 768 | 712 / 768 | 712 / 768 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 108 / 128 | 108 / 128 | 108 / 128 | 108 / 128 | 110 / 128 |
+| `unit.text` | 952 / 1,024 | 884 / 960 | 884 / 960 | 896 / 960 | 1,292 / 1,344 |
+| `sizeof.state` | 196 / 256 | 196 / 256 | 196 / 256 | 196 / 256 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 244 / 256 | 192 / 200 | 192 / 200 | 192 / 200 |  |
+| `stack.process.static` | 248 / 256 | 192 / 200 | 192 / 200 | 192 / 200 |  |
+| `stack.reset.measured` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
+| `stack.reset.static` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
+| `code.process` | 2,214 / 2,304 | 1,078 / 1,152 | 1,006 / 1,088 | 1,016 / 1,088 |  |
+| `code.reset` | 206 / 256 | 206 / 256 | 206 / 256 | 206 / 256 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1046,6 +1072,7 @@ ctest --test-dir build-size -L link_gate
 | `ceilings.json`: the probe set `async`, every key but `host` | Bench run [46506627307](https://github.com/tap/catenae/actions/runs/46506627307) at `c033ac6`, 2026-11-30 (`workflow_dispatch` on `claude/catenae-c8-junction`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The converter's first figures. Every other figure in that run equal to its record, every count equal to the row above, and the link-stage gate passing on each Arm key, `link_gate.AsyncImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `fft`, every key but `host` | Bench run [45821938097](https://github.com/tap/catenae/actions/runs/45821938097) at `4989d0e`, 2026-11-26: its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. Plans made at run time to 2^20 (Q1) widened the kernel's 29 pending entries from 16 to 32 bits, so `forward` and `inverse` reach 56 B more stack on each Arm key (480 B static on the M33, M4F and M55, 568 B on the soft-float M4), and the code figures moved by under 70 B, inside their ceilings, recorded too; every other figure in that run equal to its record (C2's `c2` probe among them), and the link-stage gate's tests passing on each Arm key. The run before, [45771572341](https://github.com/tap/catenae/actions/runs/45771572341) at `e7bf0d2`, recorded the 16-bit list. Run [45834933446](https://github.com/tap/catenae/actions/runs/45834933446) at `a23f18f`, after the merge of `main`, measured every figure of every probe set equal to its record, `c2` among them: the two `scripts/ceilings.py` fixes leave C2's bounds where they were recorded |
 | `ceilings.json`: the probe sets `strip`, `c1`, `c2`, `fir` and `recursive`, every key but `host` | Bench run [47425828763](https://github.com/tap/catenae/actions/runs/47425828763) at `76703aa`, 2026-12-04 (`workflow_dispatch` on `claude/catenae-five`): its `ceilings-measured-<key>.json` artifacts, each figure of the five probe sets copied and its ceiling computed by `scripts/ceilings.py`'s rule. Re-recorded because a float `gain` or `mix` now tests whether the level or coefficient it applies is finite when a new one is set, and jumps to the new one if not: each of the five sets holds one, and their code grew (on the M33 the strip's `process` from 488 to 532 B, `c2`'s from 776 to 824 B; on the soft-float M4, whose compares are calls, the strip's from 1,566 to 1,776 B and its stack from 64 to 88 B). `c1`'s `reset` reaches 22 B more code and 16 B more stack on every Arm key (302 to 324 B, and 32 to 48 B on the M33 and M55), as GCC places its callees differently beside the larger `run`. Against `main`'s Bench run [47417577298](https://github.com/tap/catenae/actions/runs/47417577298) at `edd7346`, no figure of another probe set moved, and every count moved by under 0.05 % with every checksum the same, the records kept |
+| `baselines.json`: `iir_up3_f32`, `iir_up3_q15`, `iir_up3_q31`, `iir_down3_f32`, `iir_down3_q15` and `iir_down3_q31`, every key; `ceilings.json`: the probe set `iir_thirdband`, every key but `host` | Bench run [47521691455](https://github.com/tap/catenae/actions/runs/47521691455) at `740b7c8`, 2026-12-05 (the pull request of the recursive stages by 3, merged with `main` at `fdcbfb0`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The stage by 3's first counts and figures. Every other count, checksum and figure in that run equal to `main`'s own Bench run [47507975901](https://github.com/tap/catenae/actions/runs/47507975901) at `fdcbfb0`, so within the tolerance of its record as there, the records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.IirThirdbandImageHasNoSoftwareDouble` among its 21 tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1684,6 +1711,21 @@ fused (the soft-float M4, x86-64) and one where the code fuses (M4F, M33, Hexago
 | `hexagon` | 975,324 packets | 2,809,693 packets | 3,342,294 packets | 1,313,695 packets | 1,906,394 packets | 2,247,693 packets | 2,271,111 packets | 9,701,494 packets | 15,757,894 packets |
 | `host` | 5,844,276 | 8,409,159 | 9,884,256 | 3,954,174 | 4,921,142 | 6,363,186 | 10,058,162 | 11,981,798 | 32,176,180 |
 
+The recursive stage by 3 runs the same way (`iir_up3` and `iir_down3`, nonlinear in phase, at
+economy), from Bench run [47521691455](https://github.com/tap/catenae/actions/runs/47521691455);
+every key counted C++20 and C++23 equal to C++17. Q15 and Q31 print one checksum each on every
+key; float prints two, one on the soft-float M4 and x86-64 and one where the code fuses (M4F, M33,
+M55, Hexagon).
+
+| Key | `iir_up3_f32` | `iir_up3_q15` | `iir_up3_q31` | `iir_down3_f32` | `iir_down3_q15` | `iir_down3_q31` |
+|---|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 146,753,119 | 18,221,969 | 27,941,709 | 66,068,289 | 6,942,596 | 11,005,441 |
+| `m4f` | 5,983,279 | 17,648,979 | 28,197,720 | 3,607,647 | 6,749,602 | 11,154,781 |
+| `m33` | 5,791,281 | 18,094,982 | 28,325,727 | 4,036,349 | 7,022,945 | 11,176,121 |
+| `m55` | 5,664,295 | 18,161,997 | 28,518,727 | 3,782,352 | 6,880,962 | 12,308,840 |
+| `hexagon` | 3,138,695 packets | 4,879,893 packets | 5,414,694 packets | 1,353,153 packets | 2,372,759 packets | 2,883,372 packets |
+| `host` | 8,356,376 | 13,016,219 | 16,797,243 | 4,317,248 | 5,364,593 | 7,684,771 |
+
 | Key | `bridge_up_f32` | `bridge_up_q15` | `bridge_up_q31` | `bridge_down_f32` | `bridge_down_q15` | `bridge_down_q31` |
 |---|--:|--:|--:|--:|--:|--:|
 | `m4-softfp` | 514,214,107 | 35,605,266 | 61,994,229 | 644,423,304 | 42,401,577 | 76,340,272 |
@@ -1707,3 +1749,8 @@ FIR (`up2_f32`) and 15.1 as a recursion (`iir_up2_f32`); the half-band down 242.
 138.7; bridge 225.6 up and 299.4 down. Q15 costs 1.03 to 3.02 times float there, and Q31 1.33 to
 7.69 times, the most the guard band filter's, whose Q31 sections run on Q2.60 joints. On the
 soft-float M4, float costs 7.87 to 15.2 times Q15.
+
+The stage by 3 there: up, 15.1 instructions per sample written in float, 47.1 in Q15 and 73.8 in
+Q31 (`iir_up3_`); down, 31.5, 54.9 and 87.3 per sample read (`iir_down3_`, three read for each
+written), where the half-band down costs 27.0, 47.8 and 79.8 per sample read. On the
+soft-float M4 its float costs 8.05 times Q15 up and 9.52 times down.

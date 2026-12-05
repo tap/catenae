@@ -210,18 +210,20 @@ by 3 cancels a tone anywhere to the passband's edge to -55 dB where the half-ban
 3.2 dB above -A (findings B28 and B29). The guard band filter's card says it
 serves both stages, its orders holding a stage by 3's two aliases as a power sum in either form
 (CAT-GUARD-BAND-007), and `tests/test_iir_composition.cpp` runs 8 to 48 kHz all recursive.
-Its sixth part is written too, but for what a Bench run records: the harness and the pages. The
+Its sixth part is written too: the harness and the pages. The
 ratchet has six more scenarios (`iir_up3` and `iir_down3` at economy, stereo, in float, Q15 and
 Q31, `bench/icount/converters_main.cpp`), and the stage a probe of its own, `iir_thirdband`, with
 `link_gate.IirThirdbandImageHasNoSoftwareDouble`, so the `iir` probe's figures stay the
 half-band's. `examples/rate_within_a_family.h` gains its codec paths (`to_16k`, the stage down by
 3 and the guard band filter; `to_8k`, the cascade by 6 and the same filter; `fir_to_16k`, the FIR
 stage they stand in for), the C ABI's section for the page eleven rows, its notebook two sections
-and a row of floors, and the guide's page a section. Not yet done: the six scenarios' baselines,
-the probe's ceilings, their tables in `bench/README.md` and the page's counts, each copied from the
-Bench run that first measures them. Until they are recorded `bench.yml` fails on those scenarios
-and that probe ("NO BASELINE", "NO CEILING") and on nothing else. No CI leg has yet run CT's
-batteries: they have passed on a Linux host, the M55 and the soft-float M4 alone.
+and a row of floors, and the guide's page a section. The six scenarios' baselines, the probe's
+ceilings, their tables in `bench/README.md` and the page's counts are Bench run 47521691455's,
+copied from its artifacts. CI ran CT's batteries first on its pull request, where AppleClang 21 asked one test
+for a single named return and the sanitizer job took a longer limit
+(`.github/workflows/ci.yml`); the generator's coefficients for the nonlinear third-bands are
+compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole
+header on x86-64 Linux alone.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

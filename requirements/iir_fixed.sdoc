@@ -50,5 +50,5 @@ THEN: It wraps modulo the word, defined on every compiler; the output alone satu
 RATIONALE: >>>
 Sums run in unsigned arithmetic and a word is read back as two's complement, so the wrap is the
 same on every compiler; the design's scaling keeps a full-scale sine's joints within 4 full
-scales.
+scales in the steady state.
 <<<

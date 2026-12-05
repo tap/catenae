@@ -120,11 +120,14 @@ a joint's LSB.
 UID: CAT-BIQUAD-009
 TITLE: A sine stays inside
 KIND: Promise
-WHEN: A full-scale sine at the peak of a section of +12 dB, in q15 or q31.
+WHEN: >>>
+A full-scale sine at the peak of a section of +12 dB, in q15 or q31, in the steady state.
+<<<
 THEN: Every joint stays below 4 full scales.
 RATIONALE: >>>
 ``make()`` scales the sections so that each inner joint peaks at 1 and refuses a design whose peak
-gain reaches 4, the joints' two guard bits, so no full-scale sine takes a joint past 4.
+gain reaches 4, the joints' two guard bits, so no full-scale sine in the steady state takes a
+joint past 4. Switched on from rest, a sine can overshoot that state (CAT-BIQUAD-017).
 <<<
 
 [REQUIREMENT]
@@ -241,4 +244,24 @@ The cycle in the joints is about 1 / (1 - a2) of their LSBs, and one output LSB 
 so only a pole this close to the circle shows it at the output. It depends on the start: 9 of
 1,596 full-scale squares leave it. The q31 cycle of CAT-BIQUAD-014 stays far below its output's
 LSB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-017
+TITLE: A sine switched on
+KIND: Limit
+WHEN: >>>
+A q15 or q31 peaking section of +12 dB and Q 0.2 at 0.05 of the rate, which ``make()`` accepts
+with a gain shift of 0, takes a full-scale sine at its peak, switched on from rest at a phase of
+16 degrees.
+<<<
+THEN: >>>
+The onset asks the last joint for 4.167 full scales, past the steady state's 3.979. q15's joint
+wraps and does not come back: its output has the wrong sign on 400 of the last 4,000 of 20,000
+frames. q31's joint holds it.
+<<<
+RATIONALE: >>>
+A sine switched on carries the transient of the section's poles on top of its steady state. At a
+low Q near the designer's limit of +12.04 dB, the sum passes the 4 full scales of q15's word by
+about 5 %, and the wrapped joint is fed back as it is. q31's word is 8 full scales.
 <<<

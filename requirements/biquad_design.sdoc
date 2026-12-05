@@ -106,7 +106,8 @@ It refuses, with ``status::out_of_range``, a peak gain of 4 or more (+12.04 dB) 
 outside Q2.30 for every gain shift, and otherwise chooses the least shift, 0 to 3, that fits.
 <<<
 RATIONALE: >>>
-A peak gain of 4 would take the last joint past its two guard bits on a full-scale sine. Only the
+A peak gain of 4 would take the last joint past its two guard bits on a full-scale sine in the
+steady state; a sine's onset can pass them below it (CAT-BIQUAD-017). Only the
 last numerator's excess is factored out, as 2^k on the output: a high shelf's b1 passes -2 from
 about +2 dB at 0.03 of the rate.
 <<<

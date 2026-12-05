@@ -13,8 +13,8 @@
 /// summed modulo 2^96. Each ladder rounds once, at the section's output. The output is the last
 /// joint times 2^k, the design's gain shift k of 0 to 3, leaving its Q2.x once, rounded half up
 /// and saturated to storage: the only saturation. Inside, a joint past its word wraps and is fed
-/// back so; the design's scaling keeps a full-scale sine's within 4 full scales
-/// (`biquad_design.h`). The arithmetic is DspTap's `iir_kernels.h` (`iir_traits<int16_t>`,
+/// back so; the design's scaling keeps a full-scale sine's within 4 full scales in the steady
+/// state (`biquad_design.h`). The arithmetic is DspTap's `iir_kernels.h` (`iir_traits<int16_t>`,
 /// `iir_traits<int32_t>`, `wide_accumulator`, `biquad_cascade`) at b26a7db (NOTICE.md), bit for
 /// bit, its negated denominator written in the subtraction, with one difference: DspTap's Q31
 /// output overflows adding 2^28 to a joint within that of the int64 maximum, and this one

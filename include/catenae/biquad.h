@@ -12,11 +12,12 @@
 /// to the state as it stands: under a live signal the change is a small transient, which this
 /// stage does not smooth. A recursion delays each frequency its own way, so the latency is not
 /// exact. In fixed point a joint past its word, 4 full scales in q15 and 8 in q31, wraps:
-/// `make()` scales the sections so that no full-scale sine takes one past 4, but a square wave
-/// or an input matched to a resonance can. It assumes that `in` and `out` are one buffer or do
-/// not overlap and, in float and double, that the host's flush-to-zero setting is the one the
-/// build states, `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks where a
-/// control bit governs S; with it off, the state decays to a residue of a few subnormals.
+/// `make()` scales the sections so that no full-scale sine in the steady state takes one past 4,
+/// but a sine's onset at a low Q near +12 dB, a square wave or an input matched to a resonance
+/// can. It assumes that `in` and `out` are one buffer or do not overlap and, in float and double,
+/// that the host's flush-to-zero setting is the one the build states, `CATENAE_FLUSH_TO_ZERO`, on
+/// by default, which the audit level checks where a control bit governs S; with it off, the state
+/// decays to a residue of a few subnormals.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -31,8 +32,8 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves floating formats' last bits  |
 /// | Limits      | not finite; cycles under flush-to-zero, some past the residue; q15 joints wrap; q31 and q15 cycles |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-016}, are in
-/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-016}.
+/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-017}, are in
+/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-017}.
 //
 // Copyright 2026 Timothy Place
 

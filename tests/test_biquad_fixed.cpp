@@ -698,6 +698,67 @@ namespace {
         EXPECT_EQ(q31.first, 0u);
     }
 
+    /// What a full-scale sine at 0.05 of the rate, switched on from rest at a phase of 16 degrees,
+    /// does to a +12 dB peak of Q 0.2 there: the largest the exact last joint is in the first 100
+    /// frames and in the last 4,000 of 20,000, in full scales, and how many of those last frames
+    /// the output has the sign opposite the exact design's where that is past half a full scale.
+    struct onset {
+        double      first;
+        double      steady;
+        std::size_t opposite;
+    };
+
+    template <typename S>
+    onset sine_switched_on() {
+        using raw                                    = catenae::storage_t<S>;
+        const auto                               d   = cookbook<S>(biquad_response::peaking, 0.05, 0.2, 12.0);
+        const raw                                top = std::numeric_limits<raw>::max();
+        const catenae::biquad<S, 1, 1>           stage(d);
+        typename catenae::biquad<S, 1, 1>::state st{};
+        catenae::no_workspace                    ws;
+        model<1>                                 exact(d);
+        onset                                    o{0.0, 0.0, 0};
+        const std::size_t                        n     = 20000;
+        const double                             phase = 16.0 * 3.141592653589793 / 180.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            const auto x = static_cast<raw>(std::lround(
+                static_cast<double>(top) * std::sin(2.0 * 3.141592653589793 * 0.05 * static_cast<double>(i) + phase)));
+            raw        y = 0;
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
+            const double want =
+                static_cast<double>(exact.step(static_cast<long double>(x) / static_cast<long double>(full_scale<S>())))
+                / std::ldexp(1.0, d.gain_shift());
+            if (i < 100) {
+                o.first = std::max(o.first, std::fabs(want));
+            }
+            if (i >= n - 4000) {
+                o.steady = std::max(o.steady, std::fabs(want));
+                if (std::fabs(want) > 0.5 && (want < 0.0) != (y < 0)) {
+                    ++o.opposite;
+                }
+            }
+        }
+        return o;
+    }
+
+    // A sine is inside in the steady state (CAT-BIQUAD-009), but switched on from rest it overshoots
+    // that state: at a low Q near the designer's +12.04 dB the onset asks q15's last joint for more
+    // than its 4 full scales, and q15 does not come back from the wrap. q31's joint holds it.
+    // @relation(CAT-BIQUAD-017, scope=function)
+    TEST(biquad_fixed, ASineSwitchedOnAtALowQWrapsQ15) {
+        const onset q15 = sine_switched_on<catenae::q15>();
+        const onset q31 = sine_switched_on<catenae::q31>();
+        std::printf(
+            "a full-scale sine switched on at a +12 dB peak of Q 0.2: the last joint asked for %.4f full scales "
+            "at the onset, %.4f in the steady state; %u of the last 4000 frames of the wrong sign in q15, "
+            "%u in q31\n",
+            q15.first, q15.steady, static_cast<unsigned>(q15.opposite), static_cast<unsigned>(q31.opposite));
+        EXPECT_GT(q15.first, 4.0);
+        EXPECT_LT(q15.steady, 4.0);
+        EXPECT_GE(q15.opposite, 300u); // 400 on the host: input rounding moves it a little
+        EXPECT_EQ(q31.opposite, 0u);
+    }
+
     // ---- The design ----
 
     /// |the cascade of rows 0 to i| at f, the rows in Q2.30 and the last scaled by 2^k when i is

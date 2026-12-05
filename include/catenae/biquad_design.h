@@ -274,7 +274,8 @@ namespace detail {
     }
 
     /// The peak gain at which a fixed-point design is refused: the joints' two guard bits,
-    /// so a full-scale sine never takes the last joint past them.
+    /// so a full-scale sine in the steady state never takes the last joint past them; its
+    /// onset can, at a low Q near the limit (CAT-BIQUAD-017).
     inline constexpr double k_fixed_gain_limit = 4.0;
 
     /// A design's exact tail: S's for a floating format; for a fixed-point one, from the

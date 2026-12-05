@@ -44,7 +44,7 @@ and @ref mailbox_contract.
 | **shortfall** | How far a stage's output trails the input times its ratio, at most `max_shortfall`. |
 | **lead** | How far it runs ahead, at most `max_lead`. |
 | **tail** | The frames of silent input after which a stage's own output is silence within its residue. |
-| **residue** | The level left after the tail: 0 for a finite impulse response, a stated bound for a recursion. |
+| **residue** | The largest magnitude an output sample of a stage can take, on any channel and in every frame after its tail, whatever input within full scale came before: linear, full scale being 1, under the build's flush-to-zero setting, and `flush_residue()` reports it. It is 0 where that output is exactly silent, as for every finite impulse response and every fixed-point recursion; otherwise it bounds what rounding keeps alive, subnormals that decay or a limit cycle that never does. It is one stage's, at its own output: a chain reports the largest of its stages' and carries none through a later gain. |
 
 ## A chain, and what stands beside one
 

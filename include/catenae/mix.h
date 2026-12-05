@@ -17,15 +17,17 @@
 /// |            | and products floored to 45 fraction bits, each rounded once, half up, and    |
 /// |            | saturated                                                                    |
 /// | Ramp       | as `gain`'s, per coefficient: frame k of R applies goal - step x (R - k), step |
-/// |            | = (goal - start) / R, so frame R applies the goal exactly; R = 0 jumps; in   |
-/// |            | fixed point the step in 64 bits, truncated toward zero                       |
+/// |            | = (goal - start) / R, so frame R applies the goal exactly; R = 0 jumps, and  |
+/// |            | so does a coefficient from one that is not finite; in fixed point the step in |
+/// |            | 64 bits, truncated toward zero                                               |
 /// | State      | the matrix applied now, the one it ramps to, the steps and the frames left;  |
 /// |            | at rest, the configured matrix with no ramp running (`reset`, not zero)      |
 /// | Workspace  | none                                                                         |
 /// | Latency    | exactly 0                                                                    |
 /// | Tail       | 0 frames                                                                     |
 /// | Formats    | float, double, q15 (Q1.14 coefficients), q31 and Q4.27 (Q1.30 coefficients)  |
-/// | Limits     | a non-finite coefficient poisons its output until a finite one is ramped to  |
+/// | Limits     | a coefficient that is not finite poisons its output until a finite one is set |
+/// |            | or the mix is reset                                                          |
 /// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add can |
 /// |            | move a sum by an ULP                                                         |
 /// | Rationale  | D24, D36, D47, D54, PLAN.md 2 (two signals meet only as channels of one port) |
@@ -48,11 +50,18 @@
 /// @req{CAT-MIX-005} `design()` is the matrix and the ramp's length as configured, and a mix
 /// made from a design is the mix made from that matrix and length; a design of a matrix held
 /// by view holds a view too.
+///
+/// @req{CAT-MIX-006} In float and double, a coefficient set between calls while the one applied
+/// is not finite (a NaN or an infinity, or part way through a ramp to one) is applied from the
+/// next frame, whatever the ramp's length, as a ramp of 0 frames would apply it; the matrix's
+/// other coefficients ramp as before.
 //
 // Copyright 2026 Timothy Place
 
 #ifndef CATENAE_MIX_H
 #define CATENAE_MIX_H
+
+#include <limits>
 
 #include "catenae/detail/with.h"
 #include "catenae/stage.h"
@@ -205,7 +214,16 @@ class mix : public one_to_one_immediate {
             }
             else {
                 for (std::size_t k = 0; k < Out * In; ++k) {
-                    st.step[k] = ramp_step(st.goal[k], st.current[k], m_design.ramp_frames);
+                    // A ramp starts from the coefficient applied now, and from one that is not
+                    // finite every frame of it would not be either: the new one is applied at
+                    // once instead, its step 0 holding it while the others ramp.
+                    if (finite_coefficient(st.current[k])) {
+                        st.step[k] = ramp_step(st.goal[k], st.current[k], m_design.ramp_frames);
+                    }
+                    else {
+                        st.current[k] = st.goal[k];
+                        st.step[k]    = step_type{};
+                    }
                 }
                 st.remaining = m_design.ramp_frames;
             }
@@ -226,6 +244,18 @@ class mix : public one_to_one_immediate {
     }
 
   private:
+    /// Whether a coefficient is finite: false for a NaN or an infinity; a fixed-point one always
+    /// is.
+    static constexpr bool finite_coefficient(coefficient_type c) noexcept {
+        if constexpr (k_is_fixed) {
+            return true;
+        }
+        else {
+            return c <= std::numeric_limits<coefficient_type>::max()
+                   && c >= -std::numeric_limits<coefficient_type>::max();
+        }
+    }
+
     /// A coefficient's ramp step from `start` to `goal` over `frames`: in fixed point in
     /// 64 bits, truncated toward zero.
     static constexpr step_type ramp_step(coefficient_type goal, coefficient_type start, std::uint32_t frames) noexcept {

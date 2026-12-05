@@ -248,10 +248,11 @@ new filter over the length its design holds (`ramped_biquad_design`, a `biquad_d
 `biquad` of the new filter. It is in `float` and `double`: a fixed-point redesign is still a step,
 in `biquad` (PLAN.md section 13). Its header was written in the moved form and its requirements
 are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
-pinned there (CAT-RAMPED-BIQUAD-011 to 013): a swell under a constant input that falls more slowly
-than the click, rows between two filters that are no design and can be louder than either, and
-stability while they move, which is not proven. Not yet done: its ratchet rows, which CI measures
-and records.
+pinned there (CAT-RAMPED-BIQUAD-011 to 015): a swell under a constant input that falls more slowly
+than the click, rows between two filters that are no design and can be louder than either,
+stability while they move, which is not proven, and coefficients further apart than the format's
+largest value, whose ramp is not finite. Its ratchet rows are `ramped_biquad_rest`, whose output
+is `recursive`'s, and `ramped_biquad_ramp`, a new filter before every block.
 
 ## How to work here
 

@@ -10,7 +10,8 @@ A stage's header opens with its card: one `@file` and `@brief` line; a paragraph
 words what the stage does, the method it uses (cited where it is published) and what it
 assumes of its caller; a table of fixed fields; and a line that links its requirements, in
 `requirements/<stage>.sdoc`, with `@reqref{CAT-<AREA>-<nnn>}`. The fields are these, in this
-order, each a line or two:
+order, each a row on one line within the column limit, since Doxygen renders a line that
+continues a cell as a row of its own, with an empty label:
 
 | Field | What it says |
 |---|---|

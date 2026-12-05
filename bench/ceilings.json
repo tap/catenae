@@ -158,8 +158,8 @@
         "recorded": 36
       },
       "unit.text": {
-        "ceiling": 3392,
-        "recorded": 3284
+        "ceiling": 3456,
+        "recorded": 3316
       }
     },
     "c2": {
@@ -193,7 +193,7 @@
       },
       "image.text": {
         "ceiling": 9664,
-        "recorded": 9348
+        "recorded": 9380
       },
       "startup.functions": {
         "ceiling": 0,
@@ -213,7 +213,7 @@
       },
       "unit.text": {
         "ceiling": 1856,
-        "recorded": 1752
+        "recorded": 1788
       }
     },
     "denoise": {
@@ -678,8 +678,8 @@
         "recorded": 296
       },
       "image.text": {
-        "ceiling": 8640,
-        "recorded": 8372
+        "ceiling": 8704,
+        "recorded": 8404
       },
       "startup.functions": {
         "ceiling": 0,
@@ -698,8 +698,8 @@
         "recorded": 260
       },
       "unit.text": {
-        "ceiling": 1280,
-        "recorded": 1236
+        "ceiling": 1344,
+        "recorded": 1252
       }
     },
     "iir": {
@@ -1003,7 +1003,7 @@
       },
       "image.text": {
         "ceiling": 8704,
-        "recorded": 8404
+        "recorded": 8436
       },
       "startup.functions": {
         "ceiling": 0,
@@ -1023,7 +1023,7 @@
       },
       "unit.text": {
         "ceiling": 1344,
-        "recorded": 1264
+        "recorded": 1280
       }
     },
     "recursive_fixed": {
@@ -1110,8 +1110,8 @@
         "recorded": 48
       },
       "image.text": {
-        "ceiling": 8512,
-        "recorded": 8244
+        "ceiling": 8576,
+        "recorded": 8276
       },
       "startup.functions": {
         "ceiling": 0,
@@ -1130,8 +1130,8 @@
         "recorded": 12
       },
       "unit.text": {
-        "ceiling": 1152,
-        "recorded": 1108
+        "ceiling": 1216,
+        "recorded": 1124
       }
     },
     "strip_object": {
@@ -1430,12 +1430,12 @@
     },
     "c1": {
       "code.process": {
-        "ceiling": 1472,
-        "recorded": 1400
+        "ceiling": 1536,
+        "recorded": 1452
       },
       "code.reset": {
-        "ceiling": 320,
-        "recorded": 302
+        "ceiling": 384,
+        "recorded": 324
       },
       "core.bss": {
         "ceiling": 0,
@@ -1466,8 +1466,8 @@
         "recorded": 124
       },
       "image.text": {
-        "ceiling": 9152,
-        "recorded": 8884
+        "ceiling": 9216,
+        "recorded": 8912
       },
       "sizeof.state": {
         "ceiling": 768,
@@ -1486,12 +1486,12 @@
         "recorded": 40
       },
       "stack.reset.measured": {
-        "ceiling": 40,
-        "recorded": 32
+        "ceiling": 56,
+        "recorded": 48
       },
       "stack.reset.static": {
-        "ceiling": 40,
-        "recorded": 32
+        "ceiling": 56,
+        "recorded": 48
       },
       "startup.functions": {
         "ceiling": 0,
@@ -1514,14 +1514,14 @@
         "recorded": 36
       },
       "unit.text": {
-        "ceiling": 1600,
-        "recorded": 1526
+        "ceiling": 1664,
+        "recorded": 1556
       }
     },
     "c2": {
       "code.process": {
-        "ceiling": 832,
-        "recorded": 776
+        "ceiling": 896,
+        "recorded": 824
       },
       "code.reset": {
         "ceiling": 320,
@@ -1556,8 +1556,8 @@
         "recorded": 128
       },
       "image.text": {
-        "ceiling": 8448,
-        "recorded": 8192
+        "ceiling": 8512,
+        "recorded": 8240
       },
       "sizeof.state": {
         "ceiling": 128,
@@ -1604,8 +1604,8 @@
         "recorded": 40
       },
       "unit.text": {
-        "ceiling": 768,
-        "recorded": 722
+        "ceiling": 832,
+        "recorded": 770
       }
     },
     "denoise": {
@@ -2562,8 +2562,8 @@
     },
     "fir": {
       "code.process": {
-        "ceiling": 640,
-        "recorded": 596
+        "ceiling": 704,
+        "recorded": 640
       },
       "code.reset": {
         "ceiling": 256,
@@ -2598,8 +2598,8 @@
         "recorded": 348
       },
       "image.text": {
-        "ceiling": 8256,
-        "recorded": 7992
+        "ceiling": 8320,
+        "recorded": 8036
       },
       "sizeof.state": {
         "ceiling": 1088,
@@ -2647,7 +2647,7 @@
       },
       "unit.text": {
         "ceiling": 704,
-        "recorded": 634
+        "recorded": 678
       }
     },
     "iir": {
@@ -3118,8 +3118,8 @@
     },
     "recursive": {
       "code.process": {
-        "ceiling": 704,
-        "recorded": 674
+        "ceiling": 768,
+        "recorded": 718
       },
       "code.reset": {
         "ceiling": 256,
@@ -3154,8 +3154,8 @@
         "recorded": 156
       },
       "image.text": {
-        "ceiling": 8320,
-        "recorded": 8060
+        "ceiling": 8384,
+        "recorded": 8104
       },
       "sizeof.state": {
         "ceiling": 64,
@@ -3203,7 +3203,7 @@
       },
       "unit.text": {
         "ceiling": 768,
-        "recorded": 700
+        "recorded": 744
       }
     },
     "recursive_fixed": {
@@ -3334,8 +3334,8 @@
     },
     "strip": {
       "code.process": {
-        "ceiling": 512,
-        "recorded": 488
+        "ceiling": 576,
+        "recorded": 532
       },
       "code.reset": {
         "ceiling": 256,
@@ -3370,8 +3370,8 @@
         "recorded": 100
       },
       "image.text": {
-        "ceiling": 8128,
-        "recorded": 7880
+        "ceiling": 8192,
+        "recorded": 7924
       },
       "sizeof.state": {
         "ceiling": 320,
@@ -3418,8 +3418,8 @@
         "recorded": 12
       },
       "unit.text": {
-        "ceiling": 576,
-        "recorded": 522
+        "ceiling": 640,
+        "recorded": 566
       }
     },
     "strip_object": {
@@ -3750,12 +3750,12 @@
     },
     "c1": {
       "code.process": {
-        "ceiling": 3264,
-        "recorded": 3168
+        "ceiling": 3328,
+        "recorded": 3216
       },
       "code.reset": {
-        "ceiling": 320,
-        "recorded": 302
+        "ceiling": 384,
+        "recorded": 324
       },
       "core.bss": {
         "ceiling": 0,
@@ -3806,12 +3806,12 @@
         "recorded": 96
       },
       "stack.reset.measured": {
-        "ceiling": 32,
-        "recorded": 28
+        "ceiling": 48,
+        "recorded": 44
       },
       "stack.reset.static": {
-        "ceiling": 32,
-        "recorded": 28
+        "ceiling": 48,
+        "recorded": 44
       },
       "startup.functions": {
         "ceiling": 0,
@@ -3835,13 +3835,13 @@
       },
       "unit.text": {
         "ceiling": 1664,
-        "recorded": 1570
+        "recorded": 1596
       }
     },
     "c2": {
       "code.process": {
-        "ceiling": 2304,
-        "recorded": 2206
+        "ceiling": 2368,
+        "recorded": 2258
       },
       "code.reset": {
         "ceiling": 320,
@@ -3924,8 +3924,8 @@
         "recorded": 40
       },
       "unit.text": {
-        "ceiling": 768,
-        "recorded": 738
+        "ceiling": 832,
+        "recorded": 790
       }
     },
     "denoise": {
@@ -4882,8 +4882,8 @@
     },
     "fir": {
       "code.process": {
-        "ceiling": 2176,
-        "recorded": 2076
+        "ceiling": 2368,
+        "recorded": 2294
       },
       "code.reset": {
         "ceiling": 256,
@@ -4918,8 +4918,8 @@
         "recorded": 348
       },
       "image.text": {
-        "ceiling": 9664,
-        "recorded": 9368
+        "ceiling": 9984,
+        "recorded": 9688
       },
       "sizeof.state": {
         "ceiling": 1088,
@@ -4966,8 +4966,8 @@
         "recorded": 260
       },
       "unit.text": {
-        "ceiling": 768,
-        "recorded": 700
+        "ceiling": 832,
+        "recorded": 748
       }
     },
     "iir": {
@@ -5438,8 +5438,8 @@
     },
     "recursive": {
       "code.process": {
-        "ceiling": 2240,
-        "recorded": 2118
+        "ceiling": 2432,
+        "recorded": 2328
       },
       "code.reset": {
         "ceiling": 256,
@@ -5474,8 +5474,8 @@
         "recorded": 156
       },
       "image.text": {
-        "ceiling": 9728,
-        "recorded": 9432
+        "ceiling": 9984,
+        "recorded": 9688
       },
       "sizeof.state": {
         "ceiling": 64,
@@ -5522,8 +5522,8 @@
         "recorded": 68
       },
       "unit.text": {
-        "ceiling": 768,
-        "recorded": 730
+        "ceiling": 832,
+        "recorded": 770
       }
     },
     "recursive_fixed": {
@@ -5654,8 +5654,8 @@
     },
     "strip": {
       "code.process": {
-        "ceiling": 1664,
-        "recorded": 1566
+        "ceiling": 1856,
+        "recorded": 1776
       },
       "code.reset": {
         "ceiling": 256,
@@ -5690,8 +5690,8 @@
         "recorded": 100
       },
       "image.text": {
-        "ceiling": 9536,
-        "recorded": 9240
+        "ceiling": 9792,
+        "recorded": 9496
       },
       "sizeof.state": {
         "ceiling": 320,
@@ -5706,8 +5706,8 @@
         "recorded": 64
       },
       "stack.process.static": {
-        "ceiling": 72,
-        "recorded": 64
+        "ceiling": 96,
+        "recorded": 88
       },
       "stack.reset.measured": {
         "ceiling": 32,
@@ -5738,8 +5738,8 @@
         "recorded": 12
       },
       "unit.text": {
-        "ceiling": 576,
-        "recorded": 538
+        "ceiling": 640,
+        "recorded": 578
       }
     },
     "strip_object": {
@@ -6070,12 +6070,12 @@
     },
     "c1": {
       "code.process": {
-        "ceiling": 1472,
-        "recorded": 1400
+        "ceiling": 1536,
+        "recorded": 1452
       },
       "code.reset": {
-        "ceiling": 320,
-        "recorded": 302
+        "ceiling": 384,
+        "recorded": 324
       },
       "core.bss": {
         "ceiling": 0,
@@ -6106,8 +6106,8 @@
         "recorded": 124
       },
       "image.text": {
-        "ceiling": 9280,
-        "recorded": 8984
+        "ceiling": 9344,
+        "recorded": 9048
       },
       "sizeof.state": {
         "ceiling": 768,
@@ -6126,12 +6126,12 @@
         "recorded": 40
       },
       "stack.reset.measured": {
-        "ceiling": 32,
-        "recorded": 28
+        "ceiling": 48,
+        "recorded": 44
       },
       "stack.reset.static": {
-        "ceiling": 32,
-        "recorded": 28
+        "ceiling": 48,
+        "recorded": 44
       },
       "startup.functions": {
         "ceiling": 0,
@@ -6154,14 +6154,14 @@
         "recorded": 36
       },
       "unit.text": {
-        "ceiling": 1600,
-        "recorded": 1526
+        "ceiling": 1664,
+        "recorded": 1556
       }
     },
     "c2": {
       "code.process": {
-        "ceiling": 832,
-        "recorded": 780
+        "ceiling": 896,
+        "recorded": 828
       },
       "code.reset": {
         "ceiling": 320,
@@ -6244,8 +6244,8 @@
         "recorded": 40
       },
       "unit.text": {
-        "ceiling": 768,
-        "recorded": 726
+        "ceiling": 832,
+        "recorded": 774
       }
     },
     "denoise": {
@@ -7202,8 +7202,8 @@
     },
     "fir": {
       "code.process": {
-        "ceiling": 640,
-        "recorded": 592
+        "ceiling": 704,
+        "recorded": 636
       },
       "code.reset": {
         "ceiling": 256,
@@ -7238,8 +7238,8 @@
         "recorded": 348
       },
       "image.text": {
-        "ceiling": 8384,
-        "recorded": 8088
+        "ceiling": 8448,
+        "recorded": 8152
       },
       "sizeof.state": {
         "ceiling": 1088,
@@ -7287,7 +7287,7 @@
       },
       "unit.text": {
         "ceiling": 704,
-        "recorded": 630
+        "recorded": 674
       }
     },
     "iir": {
@@ -7758,8 +7758,8 @@
     },
     "recursive": {
       "code.process": {
-        "ceiling": 704,
-        "recorded": 674
+        "ceiling": 768,
+        "recorded": 718
       },
       "code.reset": {
         "ceiling": 256,
@@ -7843,7 +7843,7 @@
       },
       "unit.text": {
         "ceiling": 768,
-        "recorded": 700
+        "recorded": 744
       }
     },
     "recursive_fixed": {
@@ -7974,8 +7974,8 @@
     },
     "strip": {
       "code.process": {
-        "ceiling": 512,
-        "recorded": 488
+        "ceiling": 576,
+        "recorded": 532
       },
       "code.reset": {
         "ceiling": 256,
@@ -8058,8 +8058,8 @@
         "recorded": 12
       },
       "unit.text": {
-        "ceiling": 576,
-        "recorded": 522
+        "ceiling": 640,
+        "recorded": 566
       }
     },
     "strip_object": {
@@ -8390,12 +8390,12 @@
     },
     "c1": {
       "code.process": {
-        "ceiling": 1600,
-        "recorded": 1552
+        "ceiling": 1664,
+        "recorded": 1604
       },
       "code.reset": {
-        "ceiling": 320,
-        "recorded": 302
+        "ceiling": 384,
+        "recorded": 324
       },
       "core.bss": {
         "ceiling": 0,
@@ -8426,8 +8426,8 @@
         "recorded": 124
       },
       "image.text": {
-        "ceiling": 9344,
-        "recorded": 9044
+        "ceiling": 9408,
+        "recorded": 9072
       },
       "sizeof.state": {
         "ceiling": 768,
@@ -8446,12 +8446,12 @@
         "recorded": 40
       },
       "stack.reset.measured": {
-        "ceiling": 40,
-        "recorded": 32
+        "ceiling": 56,
+        "recorded": 48
       },
       "stack.reset.static": {
-        "ceiling": 40,
-        "recorded": 32
+        "ceiling": 56,
+        "recorded": 48
       },
       "startup.functions": {
         "ceiling": 0,
@@ -8475,13 +8475,13 @@
       },
       "unit.text": {
         "ceiling": 1792,
-        "recorded": 1680
+        "recorded": 1710
       }
     },
     "c2": {
       "code.process": {
-        "ceiling": 832,
-        "recorded": 794
+        "ceiling": 896,
+        "recorded": 834
       },
       "code.reset": {
         "ceiling": 320,
@@ -8517,7 +8517,7 @@
       },
       "image.text": {
         "ceiling": 8512,
-        "recorded": 8220
+        "recorded": 8260
       },
       "sizeof.state": {
         "ceiling": 128,
@@ -8564,8 +8564,8 @@
         "recorded": 40
       },
       "unit.text": {
-        "ceiling": 768,
-        "recorded": 738
+        "ceiling": 832,
+        "recorded": 778
       }
     },
     "denoise": {
@@ -9522,8 +9522,8 @@
     },
     "fir": {
       "code.process": {
-        "ceiling": 640,
-        "recorded": 612
+        "ceiling": 704,
+        "recorded": 656
       },
       "code.reset": {
         "ceiling": 256,
@@ -9558,8 +9558,8 @@
         "recorded": 348
       },
       "image.text": {
-        "ceiling": 8256,
-        "recorded": 8012
+        "ceiling": 8320,
+        "recorded": 8056
       },
       "sizeof.state": {
         "ceiling": 1088,
@@ -9606,8 +9606,8 @@
         "recorded": 260
       },
       "unit.text": {
-        "ceiling": 704,
-        "recorded": 652
+        "ceiling": 768,
+        "recorded": 696
       }
     },
     "iir": {
@@ -10079,7 +10079,7 @@
     "recursive": {
       "code.process": {
         "ceiling": 768,
-        "recorded": 694
+        "recorded": 738
       },
       "code.reset": {
         "ceiling": 256,
@@ -10115,7 +10115,7 @@
       },
       "image.text": {
         "ceiling": 8384,
-        "recorded": 8084
+        "recorded": 8128
       },
       "sizeof.state": {
         "ceiling": 64,
@@ -10162,8 +10162,8 @@
         "recorded": 68
       },
       "unit.text": {
-        "ceiling": 768,
-        "recorded": 722
+        "ceiling": 832,
+        "recorded": 766
       }
     },
     "recursive_fixed": {
@@ -10294,8 +10294,8 @@
     },
     "strip": {
       "code.process": {
-        "ceiling": 576,
-        "recorded": 552
+        "ceiling": 640,
+        "recorded": 600
       },
       "code.reset": {
         "ceiling": 256,
@@ -10330,8 +10330,8 @@
         "recorded": 100
       },
       "image.text": {
-        "ceiling": 8192,
-        "recorded": 7948
+        "ceiling": 8256,
+        "recorded": 7996
       },
       "sizeof.state": {
         "ceiling": 320,
@@ -10378,8 +10378,8 @@
         "recorded": 12
       },
       "unit.text": {
-        "ceiling": 640,
-        "recorded": 588
+        "ceiling": 704,
+        "recorded": 636
       }
     },
     "strip_object": {

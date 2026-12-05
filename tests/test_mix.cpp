@@ -4,9 +4,11 @@
 // Copyright 2026 Timothy Place
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -113,6 +115,54 @@ namespace {
             at += n;
         }
         EXPECT_EQ(std::memcmp(whole.data(), pieces.data(), whole.size() * sizeof(float)), 0);
+    }
+
+    /// A 2 x 2 mix in `S`, ramping over 8 frames, its first coefficient set to `bad` and run
+    /// `runs` calls of 4 frames, part way through the ramp to it (1) or past its end (3), and then
+    /// a finite matrix set: the coefficient that was not finite is applied from the next frame,
+    /// the one that changes from a finite value ramps, and a later change ramps from the new one.
+    template <typename S>
+    void a_finite_coefficient_after_one_that_is_not_finite(S bad, int runs) {
+        using m_t = catenae::mix<S, 2, 2>;
+        const std::vector<S>    in(2 * 4, S{1}); // input (1, 1): output o is its row's sum
+        std::vector<S>          out(in.size());
+        typename m_t::workspace ws{};
+        const auto              run = [&](const m_t& m, typename m_t::state& st) {
+            static_cast<void>(m.run(st, ws, catenae::span<const S>(in), catenae::span<S>(out)));
+        };
+        m_t                 m{{S{1}, S{0}, S{0}, S{1}}, 8};
+        typename m_t::state st{};
+        m.reset(st);
+        m.set_design(m.design().with_matrix({bad, S{0}, S{0}, S{1}}));
+        for (int r = 0; r < runs; ++r) {
+            run(m, st);
+        }
+        EXPECT_FALSE(std::isfinite(out[0])) << bad << " after " << runs;
+        m.set_design(m.design().with_matrix({S{0.25}, S{0}, S{0}, S{0.5}}));
+        run(m, st);
+        const S down = (S{0.5} - S{1}) / S{8}; // the second row's step
+        for (std::size_t f = 0; f < 4; ++f) {
+            EXPECT_EQ(out[2 * f], S{0.25}) << bad << " after " << runs << ", frame " << f;
+            EXPECT_EQ(out[2 * f + 1], S{0.5} - down * static_cast<S>(7 - f)) << bad << " after " << runs;
+        }
+        run(m, st);
+        EXPECT_EQ(out[0], S{0.25});
+        EXPECT_EQ(out[7], S{0.5});
+        m.set_design(m.design().with_matrix({S{0.5}, S{0}, S{0}, S{0.5}}));
+        run(m, st);
+        EXPECT_EQ(out[0], S{0.5} - (S{0.5} - S{0.25}) / S{8} * S{7}) << bad << " after " << runs;
+    }
+
+    // A finite coefficient set while the one applied is not finite is applied from the next
+    // frame, whatever the ramp's length: after a NaN and after an infinity, part way through the
+    // ramp to it and past its end, in float and in double. Verifies CAT-MIX-006.
+    TEST(mix, AFiniteCoefficientAfterOneThatIsNotFiniteIsAppliedAtOnce) {
+        for (const int runs : {1, 3}) {
+            a_finite_coefficient_after_one_that_is_not_finite(std::numeric_limits<float>::quiet_NaN(), runs);
+            a_finite_coefficient_after_one_that_is_not_finite(std::numeric_limits<float>::infinity(), runs);
+            a_finite_coefficient_after_one_that_is_not_finite(std::numeric_limits<double>::quiet_NaN(), runs);
+            a_finite_coefficient_after_one_that_is_not_finite(std::numeric_limits<double>::infinity(), runs);
+        }
     }
 
     // Verifies CAT-MIX-005.

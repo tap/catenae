@@ -214,10 +214,9 @@ namespace {
     }
 
     // A level that is not finite, a NaN or an infinity, leaves no output finite from the change
-    // on, and a ramp back to a finite level starts from it, so none is after the ramp either; a
-    // finite level set with no ramp ends it, and so does a reset.
+    // on, nor through a ramp to it, until a finite level is set or the gain is reset.
     // @relation(CAT-GAIN-007, scope=function)
-    TYPED_TEST(gain_formats, ALevelThatIsNotFiniteLastsUntilAJumpOrAReset) {
+    TYPED_TEST(gain_formats, ALevelThatIsNotFiniteLastsUntilAFiniteOneOrAReset) {
         using g_t    = catenae::gain<TypeParam, 1>;
         using limits = std::numeric_limits<TypeParam>;
         typename g_t::workspace      ws{};
@@ -231,26 +230,23 @@ namespace {
         };
         const std::array<TypeParam, 2> bad = {limits::quiet_NaN(), limits::infinity()};
         for (const TypeParam level : bad) {
+            // Set at once, and over a ramp of 8 frames from a finite level: every frame of the
+            // ramp, and every frame after it, is not finite.
+            for (const std::uint32_t ramp : {0u, 8u}) {
+                g_t                 g{TypeParam{1}, ramp};
+                typename g_t::state st{};
+                g.reset(st);
+                g.set_design(g.design().with_level(level));
+                run(g, st);
+                EXPECT_TRUE(none_finite()) << level << " over " << ramp;
+                run(g, st);
+                EXPECT_TRUE(none_finite()) << level << " over " << ramp;
+            }
+            // A reset ends it at the configured level, finite again.
             g_t                 g{TypeParam{1}, 8};
             typename g_t::state st{};
             g.reset(st);
             g.set_design(g.design().with_level(level));
-            run(g, st);
-            EXPECT_TRUE(none_finite()) << level;
-            // A ramp to a finite level: its 8 frames and the 8 after it, then 16 more.
-            g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
-            run(g, st);
-            EXPECT_TRUE(none_finite()) << level;
-            run(g, st);
-            EXPECT_TRUE(none_finite()) << level;
-            // A finite level with no ramp is applied from the first frame.
-            g.set_design(g.design().with_level(static_cast<TypeParam>(0.25)).with_ramp_frames(0));
-            run(g, st);
-            for (const TypeParam v : out) {
-                EXPECT_EQ(v, static_cast<TypeParam>(0.25)) << level;
-            }
-            // So is the configured level after a reset.
-            g.set_design(g.design().with_level(level).with_ramp_frames(8));
             run(g, st);
             EXPECT_TRUE(none_finite()) << level;
             g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
@@ -258,6 +254,47 @@ namespace {
             run(g, st);
             for (const TypeParam v : out) {
                 EXPECT_EQ(v, static_cast<TypeParam>(0.5)) << level;
+            }
+        }
+    }
+
+    // A finite level set while the level applied is not finite is applied from the next frame,
+    // whatever the ramp's length: after a NaN, after an infinity, and part way through a ramp to
+    // either, where the level applied is no longer finite.
+    // @relation(CAT-GAIN-009, scope=function)
+    TYPED_TEST(gain_formats, AFiniteLevelAfterOneThatIsNotFiniteIsAppliedAtOnce) {
+        using g_t    = catenae::gain<TypeParam, 1>;
+        using limits = std::numeric_limits<TypeParam>;
+        typename g_t::workspace      ws{};
+        const std::vector<TypeParam> in = ones<TypeParam>(4);
+        std::vector<TypeParam>       out(4);
+        const auto                   run = [&](const g_t& g, typename g_t::state& st) {
+            static_cast<void>(g.run(st, ws, catenae::span<const TypeParam>(in), catenae::span<TypeParam>(out)));
+        };
+        const std::array<TypeParam, 2> bad = {limits::quiet_NaN(), limits::infinity()};
+        for (const TypeParam level : bad) {
+            // A ramp of 8 frames, interrupted after 4 (part way) or reached (after 3 runs).
+            for (const int runs : {1, 3}) {
+                g_t                 g{TypeParam{1}, 8};
+                typename g_t::state st{};
+                g.reset(st);
+                g.set_design(g.design().with_level(level));
+                for (int r = 0; r < runs; ++r) {
+                    run(g, st);
+                }
+                g.set_design(g.design().with_level(static_cast<TypeParam>(0.25)));
+                run(g, st);
+                for (const TypeParam v : out) {
+                    EXPECT_EQ(v, static_cast<TypeParam>(0.25)) << level << " after " << runs;
+                }
+                // Then it holds, and a ramp from it is a ramp again.
+                run(g, st);
+                for (const TypeParam v : out) {
+                    EXPECT_EQ(v, static_cast<TypeParam>(0.25)) << level << " after " << runs;
+                }
+                g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
+                run(g, st);
+                EXPECT_EQ(out[0], static_cast<TypeParam>(0.25 + 0.25 / 8)) << level << " after " << runs;
             }
         }
     }

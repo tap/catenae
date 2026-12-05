@@ -162,14 +162,14 @@ namespace {
     TYPED_TEST(rational_non_finite, BurstClearsAfterOneWindowInterpolator) {
         using chain = catenae::rational_chain<TypeParam, 2, catenae::economy, catenae::ratio_t<3, 1>>;
         const chain c{};
-        burst_clears(c, burst_frames, reach(burst_frames, c.template stage<0>().tail_frames(), 3, 1), "up 3");
+        burst_clears(c, burst_frames, reach(burst_frames, catenae::stage<0>(c).tail_frames(), 3, 1), "up 3");
     }
 
     // Verifies CAT-RESAMPLE-008.
     TYPED_TEST(rational_non_finite, BurstClearsAfterOneWindowDecimator) {
         using chain = catenae::rational_chain<TypeParam, 2, catenae::economy, catenae::ratio_t<1, 2>>;
         const chain c{};
-        burst_clears(c, burst_frames, reach(burst_frames, c.template stage<0>().tail_frames(), 1, 2), "down 2");
+        burst_clears(c, burst_frames, reach(burst_frames, catenae::stage<0>(c).tail_frames(), 1, 2), "down 2");
     }
 
     // The span widens stage by stage, each stage's reach applied to the last one's.
@@ -179,8 +179,8 @@ namespace {
         using chain = catenae::up2_up4<TypeParam, 2>; // 8/1: up 2, up 4
         const chain c{};
         std::size_t span = burst_frames;
-        span             = reach(span, c.template stage<0>().tail_frames(), 2, 1);
-        span             = reach(span, c.template stage<1>().tail_frames(), 4, 1);
+        span             = reach(span, catenae::stage<0>(c).tail_frames(), 2, 1);
+        span             = reach(span, catenae::stage<1>(c).tail_frames(), 4, 1);
         burst_clears(c, burst_frames, span, "up 2 then up 4");
     }
 

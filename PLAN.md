@@ -261,6 +261,16 @@ for every divisor of the group.
   spacing. `catenae/stage.h` also brings `namespace.h`, `sample_traits.h` and
   `table_view.h`, so a stage's header names none of them, and `detail/convert.h` is gone,
   `k_never` being `chain.h`'s.
+- **A stage of a chain without `template`** (the maintainer's choice, 2026-12-04). A member
+  template called on an object whose type depends on a template parameter is written with
+  the keyword, `m_chain.template stage<Name>().set_design(design)`, in any class of the
+  caller's that takes its chain as a parameter. Two functions of the namespace are written
+  without it there, as `std::get` is: `stage<I>(chain)` and `stage<T>(chain)` give the stage
+  the members give, and `apply_design<I>(chain, design)` and `apply_design<T>(chain, design)`
+  are its `set_design(design)` (CAT-CHAIN-020). The members stay, and are the shorter form
+  where the chain's type is known; `set_design` is still the only setter a stage has. Only
+  the functions themselves spell the keyword in the library, the bench, the C ABI or the
+  tests, besides `span`'s `first<N>()` and `subspan<N>()` in `fft_fir_design.h`.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no
@@ -991,8 +1001,8 @@ class gain {
 };
 ```
 
-`gain`'s requirements, the ramp's formula, its chunking and its fixed point among them, are
-CAT-GAIN-001 to CAT-GAIN-008 (`requirements/gain.sdoc`).
+`gain`'s requirements, the ramp's formula, its chunking, its fixed point and the jump from a
+level that is not finite among them, are CAT-GAIN-001 to CAT-GAIN-009 (`requirements/gain.sdoc`).
 
 This listing and the next are excerpts. A whole stage also declares `is_in_place`,
 `has_exact_latency` with `exact_latency`, `latency()` and its tails (section 3.2), which the
@@ -1379,10 +1389,11 @@ are in `assets/icon/`.
    pin or a generated table. Everywhere else links to it.
 2. **A contract is a card, not an essay.** Every stage's header opens with what it does in a
    paragraph of words, its method cited there and what it assumes of its caller said there,
-   then the same fixed fields as a table, then where its requirements are. The contract's own
-   members are documented once, on the stage contract's page, and excluded by name from the
-   undocumented-member check. `include/catenae/gain.h` and `requirements/gain.sdoc` are the
-   pattern:
+   then the same fixed fields as a table, then where its requirements are. Each row of the
+   table stands on one line, within the column limit: Doxygen renders a line that continues a
+   cell as a row of its own, with an empty label. The contract's own members are documented
+   once, on the stage contract's page, and excluded by name from the undocumented-member
+   check. `include/catenae/gain.h` and `requirements/gain.sdoc` are the pattern:
 
    ```cpp
    /// @file gain.h
@@ -1399,7 +1410,7 @@ are in `assets/icon/`.
    /// | ...         |                                                                                                    |
    /// | Limits      | a level that is not finite                                                                         |
    ///
-   /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
+   /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-009}, are in
    /// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.
    ```
 

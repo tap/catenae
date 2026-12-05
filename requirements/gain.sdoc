@@ -94,7 +94,20 @@ TITLE: A level that is not finite
 KIND: Limit
 WHEN: A floating gain is given a level that is not finite, a NaN or an infinity.
 THEN: >>>
-Its output is not finite from the change on. A ramp to a finite level starts from the level it
-has, so it is not finite either, nor is the output after it: a ``reset``, or a finite level set
-with no ramp (R = 0), ends it.
+Its output is not finite from the change on, through any ramp to it, until a finite level is set
+or the gain is reset.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GAIN-009
+TITLE: After a level that is not finite
+KIND: Promise
+WHEN: A finite level is set while the level applied is not finite, after a NaN or an infinity or a ramp to one.
+THEN: >>>
+It is applied from the next frame on, whatever the ramp's length, as with R = 0.
+<<<
+RATIONALE: >>>
+A ramp starts from the level applied now, and a ramp from a level that is not finite is not
+finite at any frame, so the output would stay poisoned until a reset. Jumping instead makes a
+finite level end it; the step it puts into the signal is no worse than what came before it.
 <<<

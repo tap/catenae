@@ -1001,8 +1001,8 @@ class gain {
 };
 ```
 
-`gain`'s requirements, the ramp's formula, its chunking and its fixed point among them, are
-CAT-GAIN-001 to CAT-GAIN-008 (`requirements/gain.sdoc`).
+`gain`'s requirements, the ramp's formula, its chunking, its fixed point and the jump from a
+level that is not finite among them, are CAT-GAIN-001 to CAT-GAIN-009 (`requirements/gain.sdoc`).
 
 This listing and the next are excerpts. A whole stage also declares `is_in_place`,
 `has_exact_latency` with `exact_latency`, `latency()` and its tails (section 3.2), which the
@@ -1390,10 +1390,11 @@ are in `assets/icon/`.
    pin or a generated table. Everywhere else links to it.
 2. **A contract is a card, not an essay.** Every stage's header opens with what it does in a
    paragraph of words, its method cited there and what it assumes of its caller said there,
-   then the same fixed fields as a table, then where its requirements are. The contract's own
-   members are documented once, on the stage contract's page, and excluded by name from the
-   undocumented-member check. `include/catenae/gain.h` and `requirements/gain.sdoc` are the
-   pattern:
+   then the same fixed fields as a table, then where its requirements are. Each row of the
+   table stands on one line, within the column limit: Doxygen renders a line that continues a
+   cell as a row of its own, with an empty label. The contract's own members are documented
+   once, on the stage contract's page, and excluded by name from the undocumented-member
+   check. `include/catenae/gain.h` and `requirements/gain.sdoc` are the pattern:
 
    ```cpp
    /// @file gain.h
@@ -1410,7 +1411,7 @@ are in `assets/icon/`.
    /// | ...         |                                                                                                    |
    /// | Limits      | a level that is not finite                                                                         |
    ///
-   /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
+   /// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-009}, are in
    /// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.
    ```
 

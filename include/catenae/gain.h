@@ -3,7 +3,8 @@
 ///
 /// A `gain_design<S>` holds a level and a ramp of R frames. A design set between calls starts a
 /// linear ramp from the level applied now to the new one, each frame's level computed from the
-/// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps.
+/// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps,
+/// and so does a change from a level that is not finite, from which no ramp would be.
 /// In fixed point the level is Q4.27 whatever the sample's format, the ramp's step is truncated
 /// toward zero in 64 bits, and each sample is its 64-bit product rounded once, half up, and
 /// saturated. A steady level is applied in runs of 16 samples, which the compiler may vectorise:
@@ -27,13 +28,15 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a ramp's levels by an ULP |
 /// | Limits      | a level that is not finite                                                                         |
 ///
-/// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-008}, are in
+/// Its requirements, @reqref{CAT-GAIN-001} to @reqref{CAT-GAIN-009}, are in
 /// `requirements/gain.sdoc`, its limit @reqref{CAT-GAIN-007}.
 //
 // Copyright 2026 Timothy Place
 
 #ifndef CATENAE_GAIN_H
 #define CATENAE_GAIN_H
+
+#include <limits>
 
 #include "catenae/compiler.h"
 #include "catenae/detail/bits.h"
@@ -149,7 +152,9 @@ class gain : public one_to_one_immediate {
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
         if (!detail::same_bits(st.goal, m_design.level)) {
             st.goal = m_design.level;
-            if (m_design.ramp_frames == 0) {
+            // A ramp starts from the level applied now, and from one that is not finite every
+            // frame of it would not be either: the new level is applied at once instead.
+            if (m_design.ramp_frames == 0 || !finite_level(st.current)) {
                 st.current   = m_design.level;
                 st.remaining = 0;
             }
@@ -191,6 +196,16 @@ class gain : public one_to_one_immediate {
     }
 
   private:
+    /// Whether a level is finite: false for a NaN or an infinity; a fixed-point one always is.
+    static constexpr bool finite_level(level_type level) noexcept {
+        if constexpr (k_is_fixed) {
+            return true;
+        }
+        else {
+            return level <= std::numeric_limits<level_type>::max() && level >= -std::numeric_limits<level_type>::max();
+        }
+    }
+
     /// A ramp's step from `start` to `goal` over `frames`: in fixed point in 64 bits,
     /// truncated toward zero.
     static constexpr step_type ramp_step(level_type goal, level_type start, std::uint32_t frames) noexcept {

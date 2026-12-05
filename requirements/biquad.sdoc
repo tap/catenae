@@ -167,7 +167,8 @@ A float stage runs past its exact tail of zero frames from a driven state, under
 <<<
 THEN: >>>
 Some designs do not fall silent: they hold a zero-input cycle of a few times float's smallest
-normal, within their residue.
+normal, within their residue at the designs the battery tries. Butterworths that ``make()``
+accepts at cutoffs further out hold one above it (CAT-BIQUAD-015).
 <<<
 
 [REQUIREMENT]
@@ -199,4 +200,45 @@ output is silent.
 <<<
 RATIONALE: >>>
 The cycle is far below the output's LSB, so the output's one rounding gives zero.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-015
+TITLE: A cycle above the residue
+KIND: Limit
+WHEN: >>>
+A float Butterworth that ``make()`` accepts, of order 16 at 0.001 of the rate, of order 4 at
+0.0003 or of order 8 at 0.4999, runs past its exact tail of zero frames under flush-to-zero, from
+4,096 frames of a full-scale square of period 64.
+<<<
+THEN: >>>
+It holds a zero-input cycle above its residue of 256 times float's smallest normal: 1.85, 1.54
+and 7.55 times it in the 4,096 frames after the tail, and within 16 times it. Under gradual
+underflow the same designs decay within it.
+<<<
+RATIONALE: >>>
+Under flush-to-zero a product that would be subnormal is zero, so near its rest a section no longer
+runs its own recursion; how far from rest it stops depends on its poles. The residue holds at the
+cutoffs the battery's other tests try, from 0.005 to 0.45; these lie further out, where the poles
+are closer to the unit circle. The cycle stands: 60,000 frames on it is still there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-016
+TITLE: A cycle at q15's output
+KIND: Limit
+WHEN: >>>
+A q15 peaking section that ``make()`` accepts, of +6 dB and Q 500 at 0.005 of the rate, runs its
+exact tail of 1,113,089 zero frames from 3,000 frames of a square of period 252 at plus and minus
+32,767.
+<<<
+THEN: >>>
+Its output holds a zero-input cycle of 1 and 2 LSB after the tail, 16,566 of the next 20,000
+samples not zero, where its residue is 0.
+<<<
+RATIONALE: >>>
+The cycle in the joints is about 1 / (1 - a2) of their LSBs, and one output LSB is 2^14 of them,
+so only a pole this close to the circle shows it at the output. It depends on the start: 9 of
+1,596 full-scale squares leave it. The q31 cycle of CAT-BIQUAD-014 stays far below its output's
+LSB.
 <<<

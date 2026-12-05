@@ -358,4 +358,35 @@ namespace {
         }
     }
 
+    // Three Butterworths that make() accepts, at cutoffs further out than the battery's other
+    // designs, hold a cycle above their residue after their tail under flush-to-zero, from a
+    // full-scale square of period 64; under gradual underflow they decay within it. The emulated
+    // legs try the two whose tails are shortest, about 300,000 frames each.
+    // @relation(CAT-BIQUAD-015, scope=function)
+    TEST(biquad, SomeFloatButterworthsCycleAboveTheirResidue) {
+        constexpr bool     flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
+        std::vector<float> times;
+        const auto         measure = [&](const auto& design) {
+            const float residue = design.flush_residue() / std::numeric_limits<float>::min(); // 256
+            times.push_back(left_after_the_tail(design, 64) / residue);
+        };
+        measure(butterworth_at<float, 16>(0.001));
+        measure(butterworth_at<float, 4>(0.0003));
+#if !defined(CATENAE_TEST_EMULATED)
+        measure(butterworth_at<float, 8>(0.4999));
+#endif
+        for (std::size_t k = 0; k < times.size(); ++k) {
+            if constexpr (flushed) {
+                EXPECT_GT(times[k], 1.0f) << "design " << k;
+                EXPECT_LE(times[k], 16.0f) << "design " << k;
+            }
+            else {
+                EXPECT_LE(times[k], 1.0f) << "design " << k;
+            }
+            std::printf("after the tail under %s: design %u leaves %.2f times its residue\n",
+                        flushed ? "flush-to-zero" : "gradual underflow", static_cast<unsigned>(k),
+                        static_cast<double>(times[k]));
+        }
+    }
+
 } // namespace

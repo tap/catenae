@@ -29,10 +29,10 @@
 /// | Tail        | the design's exact and practical tails, and its residue: S's bound floating, 0 fixed               |
 /// | Formats     | float, double, q15, q31 and Q4.27, which is q31's integers                                         |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves floating formats' last bits  |
-/// | Limits      | a value that is not finite; a cycle under flush-to-zero; a joint past q15's word; a cycle in q31   |
+/// | Limits      | not finite; cycles under flush-to-zero, some past the residue; q15 joints wrap; q31 and q15 cycles |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-014}, are in
-/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-014}.
+/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-016}, are in
+/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-016}.
 //
 // Copyright 2026 Timothy Place
 

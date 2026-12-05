@@ -290,8 +290,9 @@ namespace detail {
     }
 
     /// A design's residue after its exact tail: S's bound when it floats, none in fixed
-    /// point, whose magnitude truncation drains every joint to zero there (the battery pins
-    /// it at its designs).
+    /// point, whose magnitude truncation drains the joints to zero there at the battery's
+    /// designs; a section whose pole is very close to the circle can hold a cycle of an LSB or
+    /// two at q15's output (CAT-BIQUAD-016).
     template <typename S>
     constexpr float design_residue() noexcept {
         if constexpr (format_traits<S>::is_fixed_point) {

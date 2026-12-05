@@ -210,17 +210,24 @@ UID: CAT-STAGE-019
 TITLE: Silence within the residue
 KIND: Promise
 WHEN: >>>
-A stage has had any input within full scale, then ``tail_frames()`` frames of zeros, under the
-build's flush-to-zero setting, and its input stays zero.
+A stage whose output responds to its input, at a design its battery tries, has had any input
+within full scale, then ``tail_frames()`` frames of zeros, under the build's flush-to-zero
+setting, and its input stays zero.
 <<<
 THEN: >>>
-Every later output sample, on every channel, is at most ``flush_residue()`` in magnitude, full
-scale being 1, and exactly 0 where ``flush_residue()`` is 0.
+Every later output sample, on every channel, is at most its residue in magnitude, full scale
+being 1, and exactly 0 where ``flush_residue()`` is 0. ``flush_residue()`` states the residue or,
+where it is below what a float holds, that there is one.
 <<<
 RATIONALE: >>>
-A finite impulse response, and a recursion in fixed point, are exactly silent once the input has
-left their memory. A recursion in floating point keeps what rounding leaves, subnormals that decay
-or a limit cycle that never does, and the residue bounds it, so a caller can tell what is left of
-a stream from a signal. The tests drive each stage at or near full scale, run its tail, and read
-the frames after it.
+A finite impulse response is exactly silent once the input has left its memory, and so are the
+recursions in fixed point the battery tries. A recursion in floating point keeps what rounding
+leaves, subnormals that decay or a limit cycle that never does, and the residue bounds it, so a
+caller can tell what is left of a stream from a signal. A double stage's bound is below what a
+float holds, so ``flush_residue()`` gives float's smallest positive value and the stage's card
+states the bound. A stage whose output is not a response to its input, as ``dither``, ``emit``,
+``inject`` or a ``map`` whose function does not take 0 to 0, writes on whatever its input. Where
+a design that ``make()`` accepts leaves more than the residue, its stage's requirements state it
+as a limit (CAT-BIQUAD-015, CAT-BIQUAD-016). The tests drive each stage at or near full scale,
+run its tail, and read the frames after it.
 <<<

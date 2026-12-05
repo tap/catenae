@@ -552,6 +552,38 @@ namespace {
         EXPECT_LE(peak, 256);
     }
 
+    // A q15 peak of +6 dB and Q 500 at 0.005, its pole so close to the circle that the cycle in its
+    // joints, about 1 / (1 - a2) of their LSBs, reaches the output's: from 3,000 frames of a square
+    // of period 252 at plus and minus 32,767 it holds 1 and 2 LSB after its exact tail of
+    // 1,113,089 frames, where its residue is 0.
+    // @relation(CAT-BIQUAD-016, scope=function)
+    TEST(biquad_fixed, ASectionCloseToTheCircleCyclesAtQ15sOutput) {
+        const auto                              d = cookbook<catenae::q15>(biquad_response::peaking, 0.005, 500.0, 6.0);
+        const catenae::biquad<catenae::q15, 1>  stage(d);
+        catenae::biquad<catenae::q15, 1>::state st{};
+        catenae::no_workspace                   ws;
+        EXPECT_EQ(stage.flush_residue(), 0.0f);
+        ASSERT_EQ(stage.tail_frames(), 1113089u);
+        std::vector<std::int16_t> in(3000);
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            in[n] = static_cast<std::int16_t>((n % 252) < 126 ? 32767 : -32767);
+        }
+        std::vector<std::int16_t> out(in.size());
+        static_cast<void>(stage.run(st, ws, catenae::span<const std::int16_t>(in), catenae::span<std::int16_t>(out)));
+        const std::vector<std::int16_t> zeros(stage.tail_frames() + 20000, 0);
+        std::vector<std::int16_t>       tail(zeros.size());
+        static_cast<void>(
+            stage.run(st, ws, catenae::span<const std::int16_t>(zeros), catenae::span<std::int16_t>(tail)));
+        std::size_t moving = 0;
+        int         peak   = 0;
+        for (std::size_t n = stage.tail_frames(); n < tail.size(); ++n) {
+            moving += tail[n] != 0 ? 1u : 0u;
+            peak = std::max(peak, tail[n] < 0 ? -tail[n] : static_cast<int>(tail[n]));
+        }
+        EXPECT_EQ(moving, 16566u); // the cycle, pinned: a change that drains it is a change to the kernel
+        EXPECT_EQ(peak, 2);
+    }
+
     /// Whether S's stage keeps every joint below 4 full scales for a full-scale sine at the peak of
     /// a +12 dB section, and what it does with the input that drives a resonance's output to its
     /// impulse response's L1 norm, 4.17 full scales: q15's word, 4, wraps; q31's, 8, holds it.

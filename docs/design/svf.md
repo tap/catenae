@@ -3,7 +3,7 @@
 # The state-variable filter: its design
 
 This is the design of `svf<S, Ch, Sections>`, the stage of milestone CS, in the detail it is to be
-written from. `PLAN.md` says what is decided (D56, *proposed*) and what CS's four pull requests
+written from. `PLAN.md` says what is decided (D56) and what CS's four pull requests
 are; this document says how: every formula, every type, every file, every test, and what is still
 the maintainer's to choose (section 15). Where the two disagree, `PLAN.md` is right and this
 document is wrong.
@@ -18,7 +18,7 @@ is not library code, and is quoted with the section of the model that prints it:
 
 Contents: 1 scope and sources; 2 the filter; 3 the responses; 4 the public surface; 5 the
 designer; 6 latency; 7 tails; 8 the ramp; 9 floating point; 10 fixed point; 11 the requirements;
-12 the battery; 13 the model; 14 the four pull requests, file by file; 15 what is open; 16 what
+12 the battery; 13 the model; 14 the four pull requests, file by file; 15 what was open; 16 what
 would stop the work.
 
 
@@ -149,8 +149,8 @@ and a shelf is one section only.
 The eight the cookbook has are the cookbook's coefficients through section 2.1's five, to 4.4e-16
 (the first five), 8.9e-16 (the bell) and 1.1e-14 (the shelves) at the model's frequencies, Qs and
 gains (`responses`). `peak` and `morph` have no cookbook counterpart and are held to their
-transfer functions alone. The names are Simper's; section 15 (O1) asks whether the three that
-differ from `biquad_response`'s should be the library's instead.
+transfer functions alone. The names are Simper's, the maintainer's choice (O1); the table's last
+column, which the card carries, says which of `biquad_response`'s each is.
 
 ### 3.2 Two or four sections
 
@@ -214,7 +214,7 @@ The spec is a template because **the designer works in the stage's type**: a `fl
 holds `float`, so a `float` design is made without one operation in `double`, the conversion of
 its arguments included (on a core with no double-precision unit `__aeabi_d2f` is software double,
 and the link gate would see it). This is the one place the surface differs from `biquad_spec`,
-whose members are `double`. A fixed-point format's spec holds `float` (section 10.6, and O4).
+whose members are `double`. A fixed-point format's spec holds `float` (section 10.6).
 
 The default spec, `svf_spec<S>{}`, is all zeros and is not a design: `make()` refuses a frequency
 of 0. A spec is written by name, as every spec is:
@@ -412,8 +412,7 @@ the same points (all of them for an all-pass, a bell and a shelf), the gain bein
 `((n0 - n2 x^2)^2 + n1^2 x^2) / ((1 - x^2)^2 + k^2 x^2)` a section. It is a definition over
 those points, as `biquad_design`'s is over its 1,025, and not a bound over the continuum: against
 200,001 points over eight decades the all-pass's is at most 1.84 % under and never over
-(`latency`). The card states the definition and the battery pins that margin. D56 as first drafted
-called this a closed form; its wording is corrected in this change (O5).
+(`latency`). The card states the definition and the battery pins that margin.
 
 
 ## 7. Tails
@@ -695,8 +694,8 @@ rounding, so the numerator's zero is where the denominator's `k` puts it. The la
 are the float design's, the fixed tail counted to the state's last bit as
 `fixed_exact_tail_frames` counts a joint's.
 
-The alternative is an integer designer (a table for `tan`), which costs a table and buys the last
-eight bits of `g`'s precision in q31; O4 asks. Neither uses `double`.
+The alternative, an integer designer with a table for `tan`, would buy the last eight bits of
+`g`'s precision in q31 at the cost of the table; the maintainer chose `float` (O4).
 
 ### 10.7 The ramp's words
 
@@ -930,19 +929,24 @@ kernel of 2.1 is already the form it needs: `g` a frame, `a1` and `a2` derived a
 ramp frame's work, so this design leaves room for it and promises nothing of it.
 
 
-## 15. What is open
+## 15. What was open, and what still is
 
-For the maintainer. Each has what this document assumes until he says otherwise.
+**Decided by the maintainer, 2026-12-05**, and now D56's words:
+
+| | Question | Decided |
+|---|---|---|
+| O1 | The responses' names: Simper's, or `biquad_response`'s where the response is the same. | Simper's (`bandpass`, `bell`, `peak`), ten responses; the card's table says which cookbook response each is. |
+| O3 | A bell or a shelf at two or four sections. | `make()` returns `unsupported`. |
+| O4 | The type a fixed-point design is made in. | `float` (10.6). |
+| O5 | D56's "closed forms". | Reworded: the nominal latency a closed form, the deviation at 67 fixed frequencies, the tails a recurrence. |
+| O6 | `svf_spec<S>` a template in the designer's type, where `biquad_spec` is one type in `double`. | A template (4.1). |
+| O7 | Whether the design holds `a1` and `a2` beside the five. | It holds seven; `from_table()` takes five and derives two (4.2). |
+
+**Still open**, each with what this document assumes until he says otherwise:
 
 | | Question | Assumed here |
 |---|---|---|
-| O1 | The responses' names. Simper's (`bandpass`, `bell`, `peak`) or `biquad_response`'s where the response is the same (`bandpass_skirt`, `peaking`), leaving `peak` for the one that is only Simper's, beside `peaking`. And whether a band-pass of 0 dB peak (`m1 = k`), which `biquad` has, is an eleventh. | Simper's names, ten responses, the table of 3.1 saying which cookbook response each is. The other choice is a rename and no change of design. |
 | O2 | `q` and `resonance` in one spec, each read at the section counts it applies to. | As written (4.1, 3.2). The alternative is that two and four sections read `q` as the last section's Q and there is no `resonance`. |
-| O3 | A bell or a shelf at two or four sections. | `make()` returns `unsupported`. It cannot be a compile-time refusal while the response is a run-time value. |
-| O4 | The type a fixed-point design is made in. | `float` (10.6). D56 says "the stage's type", which for an integer stage needs this reading or an integer designer with a `tan` table. |
-| O5 | D56's "closed forms". The nominal latency is one; the deviation is a rational function at 67 fixed points; the tails are a recurrence of at most 64 passes. None searches, which was the point. | D56's sentence is reworded in this change to say that, still *proposed*. |
-| O6 | `svf_spec<S>` a template in the designer's type (4.1), where `biquad_spec` is one type in `double`. | A template: it is what "links no software double" costs. |
-| O7 | The design holds `a1` and `a2` beside the five (4.2). D56 says the design holds "`g`, `k` and three output mixes". | It holds seven; the two are derived and `from_table()` takes five. |
 | O8 | The model when CS is done: kept as a sketch or removed. | Kept until pull request 2 has used it, then his choice. |
 | O9 | The control input (`PLAN.md` section 13), which pull request 4 waits on. | Nothing; the first three do not depend on it. |
 

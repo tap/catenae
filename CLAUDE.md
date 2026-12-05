@@ -145,8 +145,10 @@ contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with Tap
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
-**CS**, the state-variable filter, is planned and not begun (D56, *proposed*: the maintainer agreed
-its shape on 2026-12-05 and has yet to accept its wording). `svf<S, Ch, Sections>` is to be the
+**CS**, the state-variable filter, is planned and not begun (D56, accepted 2026-12-05 with five
+choices of its design document: Simper's names for the responses, a spec in the designer's type,
+a fixed-point design made in `float`, `a1` and `a2` held in the design, a bell or shelf refused at
+two or four sections). `svf<S, Ch, Sections>` is to be the
 filter whose design moves: its design holds each section's `g`, `k` and mixes, made by a designer
 that works in the stage's own type (a `float` design links no software double, and its latency and
 tails are closed forms, not `biquad_design`'s searches), and a design set between calls is ramped

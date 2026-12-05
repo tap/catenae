@@ -177,8 +177,8 @@ namespace {
 
     /// A 2 x 2 mix in `S` from the identity, its first coefficient set to `bad` at once (`ramp` 0)
     /// or over `ramp` frames: output 0 is not finite from the change on, while output 1, whose row
-    /// is finite, is 1 throughout; the same matrix set again starts nothing, and a reset at a
-    /// finite configured matrix ends it.
+    /// is finite, is 1 throughout; the same matrix set again starts nothing, and a reset, which
+    /// restores the configured matrix, does not end it.
     template <typename S>
     void a_coefficient_that_is_not_finite_lasts(S bad, std::uint32_t ramp) {
         using m_t = catenae::mix<S, 2, 2>;
@@ -211,22 +211,21 @@ namespace {
         m.set_design(m.design().with_ramp_frames(0));
         run(m, st);
         EXPECT_TRUE(none_finite()) << bad << " over " << ramp << ": the same matrix again";
-        // A reset ends it at the configured matrix, finite again.
-        const auto half = static_cast<S>(0.5);
-        m.set_design(m.design().with_matrix({half, S{0}, S{0}, S{1}}));
+        // A reset does not end it: it restores the configured matrix, which holds `bad`.
         m.reset(st);
         run(m, st);
+        EXPECT_TRUE(none_finite()) << bad << " over " << ramp << ": after a reset";
         for (std::size_t f = 0; f < 16; ++f) {
-            EXPECT_EQ(out[2 * f], half) << bad << " over " << ramp << ": after a reset, frame " << f;
+            EXPECT_EQ(out[2 * f + 1], S{1}) << "the other output after a reset, frame " << f;
         }
     }
 
     // A coefficient that is not finite, a NaN or an infinity, leaves the output whose row holds it
     // not finite from the change on, through any ramp to it, until a finite coefficient is set in
-    // its place or the mix is reset; the same matrix set again starts nothing, and the output
+    // its place; a reset restores it. The same matrix set again starts nothing, and the output
     // whose row is finite is untouched. In float and in double.
     // @relation(CAT-MIX-007, scope=function)
-    TEST(mix, ACoefficientThatIsNotFiniteLastsUntilAFiniteOneOrAReset) {
+    TEST(mix, ACoefficientThatIsNotFiniteLastsUntilAFiniteOne) {
         for (const std::uint32_t ramp : {0u, 8u}) {
             a_coefficient_that_is_not_finite_lasts(std::numeric_limits<float>::quiet_NaN(), ramp);
             a_coefficient_that_is_not_finite_lasts(std::numeric_limits<float>::infinity(), ramp);

@@ -1399,7 +1399,8 @@ are in `assets/icon/`.
    ///
    /// A `gain_design<S>` holds a level and a ramp of R frames. A design set between calls starts a
    /// linear ramp from the level applied now to the new one, each frame's level computed from the
-   /// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps.
+   /// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps,
+   /// and so does a change from a level that is not finite, from which no ramp would be.
    /// ...
    ///
    /// | Contract    |                                                                                                    |

@@ -114,5 +114,6 @@ over a ramp.
 <<<
 THEN: >>>
 The output whose row holds it is not finite from the change on, through any ramp to it, until a
-finite coefficient is set in its place or the mix is reset.
+finite coefficient is set in its place. A reset does not end it: it restores the configured
+matrix, which holds the coefficient that is not finite.
 <<<

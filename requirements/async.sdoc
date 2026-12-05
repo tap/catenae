@@ -20,8 +20,10 @@ KIND: Promise
 WHEN: Pushes of 32 frames, two clocks a fixed deviation apart, pulls in a fixed pattern.
 THEN: >>>
 With pulls of 24, 25, 26 or 48, of 26 and 25 or of 43 and 42 in turn, at +/-200 ppm, it locks
-(track or quiet) within 5 s, never underruns, and its estimate over whole beats is within 1 ppm;
-with pulls of 31, or at +/-1,000 ppm, it never underruns and its estimate is within 5 ppm.
+(track or quiet) within 5 s, never underruns, and its estimate over whole beats is within 1 ppm.
+With pulls of 32 at +/-1,000 ppm it locks within 5 s, never underruns, and its estimate over whole
+beats is within 5 ppm; with pulls of 31 it never underruns and its estimate over whole beats is
+within 5 ppm. Within a beat the estimate it reports moves further.
 <<<
 RATIONALE: >>>
 Pushes and pulls of different sizes make the backlog a pull sees a sawtooth of up to a push,
@@ -126,8 +128,8 @@ UID: CAT-ASYNC-008
 TITLE: It may stay in acquisition
 KIND: Limit
 WHEN: >>>
-Pulls and pushes repeat only every few thousand frames (31 beside 32), the clocks are 500 ppm or
-more apart with block pushes, or it is behind a block larger than its request.
+Pulls and pushes repeat only every few thousand frames (31 beside 32), or it is behind a block
+larger than its request.
 <<<
 THEN: It may stay in acquisition, served.
 RATIONALE: >>>

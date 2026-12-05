@@ -159,19 +159,22 @@ namespace {
         }
     }
 
-    // The limits on the card, pinned: where pulls and pushes repeat only every few thousand
-    // frames (31 beside 32: 992 frames), and at 1,000 ppm with block pushes, it stays in
-    // acquisition; the backlog is served and the estimate is right on average.
+    // The card's limit, pinned: where pulls and pushes repeat only every few thousand frames (31
+    // beside 32: 992 frames), it stays in acquisition; the backlog is served and the estimate is
+    // right on average. And at 1,000 ppm with block pushes, 32 beside 32, it locks within 5 s and
+    // stays locked, its estimate over whole beats within 5 ppm.
     // @relation(CAT-ASYNC-001, CAT-ASYNC-008, scope=function)
-    TEST(async, ASlowBeatOrAFarClockKeepsItAcquiringButServed) {
+    TEST(async, ASlowBeatKeepsItAcquiringAndAFarClockLocks) {
         const sim::outcome slow = run<31, 32>({31}, 200.0);
         EXPECT_EQ(slow.end.phase, async_phase::acquire);
         EXPECT_EQ(slow.end.underruns + slow.end.overruns + slow.end.resyncs, 0u);
         EXPECT_NEAR(slow.mean_ppm, 200.0, 5.0);
         for (const double ppm : {1000.0, -1000.0}) {
             const sim::outcome far = run<32, 32>({32}, ppm);
-            EXPECT_EQ(far.end.underruns + far.end.overruns + far.end.resyncs, 0u) << ppm;
-            EXPECT_NEAR(far.mean_ppm, ppm, 5.0) << ppm;
+            EXPECT_TRUE(sim::locks(far, ppm, 5.0, 5.0, 32.0 + 8.0)) << ppm;
+            std::printf(
+                "[ measured ] 32 beside 32 at %+.0f ppm: locked at %.2f s, estimate %+.2f ppm over whole beats\n", ppm,
+                far.locked_at, far.mean_ppm);
         }
     }
 

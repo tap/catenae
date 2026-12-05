@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <vector>
@@ -21,9 +22,91 @@
 #include "catenae/gain.h"
 #include "catenae/interleave.h"
 #include "catenae/map.h"
+#include "catenae/one_to_one.h"
+#include "catenae/parallel.h"
 #include "catenae_fixtures/stages.h"
 #include "catenae_test/check_trap.h"
+#include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
+
+/// Stages that state a residue and do nothing else, a copy of their input: one whose residue is
+/// its type's, N of float's smallest positive value, and one whose residue is its object's.
+/// Named, not anonymous: `is_stage` is specialised for them.
+namespace chain_residue {
+
+    /// What both share: mono, a copy, with no latency and no tail.
+    class copy : public catenae::one_to_one_immediate {
+      public:
+        using input_port  = catenae::port<float, 1>;
+        using output_port = catenae::port<float, 1>;
+
+        static constexpr bool is_in_place   = true;
+        static constexpr bool rests_at_zero = true;
+
+        struct state {};
+
+        using workspace = catenae::no_workspace;
+
+        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
+            std::copy(in.begin(), in.end(), out.begin());
+            return in.size();
+        }
+    };
+
+    /// N of float's smallest positive value, as a double stage's residue is stated: a constant,
+    /// so that no thread computes it, where one that flushes to zero would make it zero.
+    template <int N>
+    inline constexpr float k_smallest = static_cast<float>(N) * std::numeric_limits<float>::denorm_min();
+
+    /// A residue that is the type's: a static member, read in a constant expression.
+    template <int N>
+    class of_type : public copy {
+      public:
+        static constexpr float flush_residue() noexcept {
+            return k_smallest<N>;
+        }
+    };
+
+    /// A residue that is the object's, as a biquad's is its design's.
+    class of_object : public copy {
+      public:
+        constexpr of_object() noexcept = default;
+
+        explicit constexpr of_object(float residue) noexcept
+        : m_residue(residue) {}
+
+        float flush_residue() const noexcept {
+            return m_residue;
+        }
+
+      private:
+        float m_residue = 0.0f;
+    };
+
+    /// A residue that is the type's, but not a constant expression: read as an object's is.
+    class of_a_call : public copy {
+      public:
+        static float flush_residue() noexcept {
+            return k_smallest<5>;
+        }
+    };
+
+} // namespace chain_residue
+
+
+namespace catenae {
+
+    template <int N>
+    struct is_stage<chain_residue::of_type<N>> : std::true_type {};
+
+    template <>
+    struct is_stage<chain_residue::of_object> : std::true_type {};
+
+    template <>
+    struct is_stage<chain_residue::of_a_call> : std::true_type {};
+
+} // namespace catenae
+
 
 namespace {
 
@@ -411,6 +494,91 @@ namespace {
             for (std::size_t i = 0; i < made; ++i) {
                 ASSERT_EQ(std::memcmp(&after[i], &zeros[0], sizeof(float)), 0) << length << " " << i;
             }
+        }
+    }
+
+    /// A float's bits, read back through a volatile: what a residue is compared by where the
+    /// thread flushes to zero. The floating-point unit reads a subnormal there as zero, and a
+    /// compiler that knows the integer is a float's bits may compare the floats in its place.
+    std::uint32_t bits_of(float x) noexcept {
+        std::uint32_t bits = 0;
+        std::memcpy(&bits, &x, sizeof bits);
+        volatile std::uint32_t held = bits;
+        return held;
+    }
+
+    /// The float of these bits, n of float's smallest positive value for a small n: made with no
+    /// arithmetic, and from a value the compiler cannot have read, so that what compares it does
+    /// so when the test runs.
+    float of_bits(std::uint32_t n) noexcept {
+        volatile std::uint32_t held = n;
+        const std::uint32_t    bits = held;
+        float                  x    = 0.0f;
+        std::memcpy(&x, &bits, sizeof x);
+        return x;
+    }
+
+    // Verifies CAT-CHAIN-018: the largest of the stages' residues, each a subnormal as a double
+    // stage's is stated, with the thread's flush-to-zero bits set and clear.
+    TEST(chain, TheResidueIsTheStagesLargestWhateverTheFlushToZero) {
+        using chain_residue::of_a_call;
+        using chain_residue::of_object;
+        using chain_residue::of_type;
+        for (const bool flushed : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            // Every residue its type's: no comparison is left to the run.
+            constexpr auto typed = of_type<1>{} | of_type<3>{} | of_type<2>{};
+            EXPECT_EQ(bits_of(typed.flush_residue()), 3u) << flushed;
+            // Every residue its object's, the largest first, in the middle and last.
+            for (std::uint32_t at = 0; at < 3; ++at) {
+                const auto held = of_object{of_bits(at == 0 ? 4u : 0u)} | of_object{of_bits(at == 1 ? 4u : 1u)}
+                                  | of_object{of_bits(at == 2 ? 4u : 0u)};
+                EXPECT_EQ(bits_of(held.flush_residue()), 4u) << flushed << " " << at;
+            }
+            // One alone, against no residue: the comparison a compiler most readily makes a
+            // floating-point one.
+            const auto alone = catenae::chain(of_object{of_bits(1u)});
+            EXPECT_EQ(bits_of(alone.flush_residue()), 1u) << flushed;
+            // Both kinds, either the larger, and a static member that is no constant expression.
+            const auto type_larger = of_object{of_bits(2u)} | of_type<3>{} | of_object{};
+            EXPECT_EQ(bits_of(type_larger.flush_residue()), 3u) << flushed;
+            const auto object_larger = of_type<3>{} | of_object{of_bits(7u)} | of_type<1>{};
+            EXPECT_EQ(bits_of(object_larger.flush_residue()), 7u) << flushed;
+            const auto called = of_type<3>{} | of_a_call{} | of_object{};
+            EXPECT_EQ(bits_of(called.flush_residue()), 5u) << flushed;
+            // A normal residue (a float recursion's) is larger than any subnormal one, and no
+            // residue is none.
+            const float normal_residue = 3e-36f;
+            const auto  normal = of_type<3>{} | of_object{of_bits(bits_of(normal_residue))} | of_object{of_bits(9u)};
+            EXPECT_EQ(bits_of(normal.flush_residue()), bits_of(normal_residue)) << flushed;
+            const auto none = of_object{} | of_type<0>{} | of_object{of_bits(0u)};
+            EXPECT_EQ(bits_of(none.flush_residue()), 0u) << flushed;
+            // A chain in a chain reads the inner one's answer as an object's.
+            const auto nested = catenae::chain(of_object{}) | typed | of_object{of_bits(2u)};
+            EXPECT_EQ(bits_of(nested.flush_residue()), 3u) << flushed;
+        }
+    }
+
+    // Verifies CAT-PARALLEL-004: the larger arm's residue, either arm, by the same reading.
+    TEST(chain, AParallelsResidueIsTheLargerArmsWhateverTheFlushToZero) {
+        using chain_residue::of_object;
+        using chain_residue::of_type;
+        using pair = catenae::parallel<of_object, of_type<3>>;
+        using both = catenae::parallel<of_object, of_object>;
+        for (const bool flushed : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            const pair                              first{of_object{of_bits(6u)}, of_type<3>{}};
+            EXPECT_EQ(bits_of(first.flush_residue()), 6u) << flushed;
+            const pair second{of_object{of_bits(1u)}, of_type<3>{}};
+            EXPECT_EQ(bits_of(second.flush_residue()), 3u) << flushed;
+            const pair none{of_object{of_bits(0u)}, of_type<3>{}};
+            EXPECT_EQ(bits_of(none.flush_residue()), 3u) << flushed;
+            // Both arms' residues their objects', one of them none.
+            const both objects{of_object{of_bits(2u)}, of_object{of_bits(0u)}};
+            EXPECT_EQ(bits_of(objects.flush_residue()), 2u) << flushed;
+            // And a chain that holds one.
+            const auto held = catenae::chain(second) | catenae::gain<float, 2>{0.5f, 0};
+            EXPECT_EQ(bits_of(held.flush_residue()), 3u) << flushed;
         }
     }
 

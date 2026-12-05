@@ -1,7 +1,9 @@
 # catenae reference {#mainpage}
 
 What each public header promises, read from the headers themselves. Each contract point is a
-requirement with an identifier, and every identifier is collected on the
+requirement with an identifier. A stage whose requirements are in `requirements/` (`handoff`,
+`gain`) links each to its entry on the [requirements' own pages](../requirements/index.html),
+with the tests that pin it and their results; every other identifier is collected on the
 [requirements page](req.html), where the test that pins it can be found by name.
 
 The contracts a type of yours meets, their members documented once:

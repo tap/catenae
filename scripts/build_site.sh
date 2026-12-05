@@ -1,16 +1,40 @@
 #!/usr/bin/env bash
 # Copyright 2026 Timothy Place
 #
-# Builds the published site (D46): the guide (mdBook) at its root and the reference (Doxygen)
-# under api/, into build-docs/site, with every warning an error and every internal link
-# checked. CI's docs job runs this and publishes build-docs/site from main.
+# Builds the published site (D46): the guide (mdBook) at its root, the reference (Doxygen)
+# under api/ and the requirements (StrictDoc) under requirements/, into build-docs/site, with
+# every warning an error and every internal link checked. CI's docs job runs this and publishes
+# build-docs/site from main.
 #
-#   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it) and doxygen on PATH
+#   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
+#                                # (tools/strictdoc/requirements.txt) on PATH
+#
+# With CATENAE_TESTS naming the battery's image (build/tests/catenae_tests), the tests that cite
+# a requirement of requirements/*.sdoc run first, and each requirement's page lists their results.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 rm -rf build-docs
 mkdir -p build-docs
+
+# The requirements, first: the reference links to them through the tag file StrictDoc writes.
+# The report is an input of its own, outside requirements/, which StrictDoc reads apart from the
+# repository's .gitignore (requirements/strictdoc_config.py).
+inputs=(requirements)
+if [[ -n "${CATENAE_TESTS:-}" ]]; then
+    mkdir -p build-docs/reports
+    "$CATENAE_TESTS" --gtest_filter="$(python3 scripts/check_requirements.py --gtest-filter)" \
+        --gtest_output=xml:build-docs/reports/catenae_tests.gtest.junit.xml >/dev/null
+    inputs+=(build-docs/reports)
+fi
+strictdoc export --config requirements/strictdoc_config.py --formats html,doxygen \
+    --output-dir build-docs/strictdoc "${inputs[@]}" 2>&1 | tee build-docs/strictdoc.log
+if grep -qiE '\b(warning|error)\b' build-docs/strictdoc.log; then
+    echo "::error::StrictDoc reported a warning or an error"
+    exit 1
+fi
+# StrictDoc's tag file names each page under html/; the site puts that folder at requirements/.
+sed 's|<filename>html/|<filename>|' build-docs/strictdoc/doxygen/strictdoc.tag >build-docs/requirements.tag
 
 # The reference. Doxygen's own WARN_AS_ERROR fails the run on any warning.
 doxygen docs/Doxyfile
@@ -23,9 +47,11 @@ if grep -qiE '\b(warn|warning|error)\b' build-docs/mdbook.log; then
     exit 1
 fi
 
-# One site: the guide at the root, the reference at /api/.
+# One site: the guide at the root, the reference at /api/, the requirements at /requirements/.
 mkdir -p build-docs/site
 cp -r build-docs/guide/. build-docs/site/
 cp -r build-docs/html/. build-docs/site/api/ 2>/dev/null || { mkdir -p build-docs/site/api && cp -r build-docs/html/. build-docs/site/api/; }
+mkdir -p build-docs/site/requirements
+cp -r build-docs/strictdoc/html/. build-docs/site/requirements/
 python3 scripts/check_links.py build-docs/site
 echo "site: build-docs/site ($(find build-docs/site -name '*.html' | wc -l) pages)"

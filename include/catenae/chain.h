@@ -31,6 +31,7 @@
 
 #include "catenae/check.h"
 #include "catenae/detail/arrival.h"
+#include "catenae/detail/residue.h"
 #include "catenae/detail/views.h"
 #include "catenae/fwd.h"
 #include "catenae/junction_traits.h"
@@ -540,11 +541,11 @@ class chain_body {
     }
 
     /// The largest of the stages' own residues, each at its own output: a chain does not
-    /// carry one through later stages' gains (PLAN.md section 4).
+    /// carry one through later stages' gains (PLAN.md section 4). The residues that are their
+    /// stages' types' are compared in a constant expression and the rest by their bits, so the
+    /// answer is the same whatever the thread's flush-to-zero bits (CAT-CHAIN-018).
     float flush_residue() const noexcept {
-        float largest = 0.0f;
-        residue_from<0>(largest);
-        return largest;
+        return residue_from<0>(k_largest_typed_residue);
     }
 
     /// The trusted form: the work a block at a time, no check. What an enclosing chain calls.
@@ -838,12 +839,21 @@ class chain_body {
         }
     }
 
+    /// The largest residue among the stages whose residue is their type's, 0 where none is.
+    static constexpr float k_largest_typed_residue = detail::largest_typed_residue<Stages...>();
+
+    /// The largest so far and the residues of stage I and after that are their objects'.
     template <std::size_t I>
-    void residue_from(float& largest) const noexcept {
-        const float own = stage<I>().flush_residue();
-        largest         = own > largest ? own : largest;
+    float residue_from(float largest) const noexcept {
+        float held = largest;
+        if constexpr (!detail::residue_is_typed<stage_t<I>>::value) {
+            held = detail::larger_residue(stage<I>().flush_residue(), largest);
+        }
         if constexpr (I + 1 < k_count) {
-            residue_from<I + 1>(largest);
+            return residue_from<I + 1>(held);
+        }
+        else {
+            return held;
         }
     }
 

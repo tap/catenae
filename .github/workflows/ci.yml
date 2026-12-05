@@ -33,11 +33,12 @@ env:
   WAF_SHA256: e235eeac6d34f039834e355a738298416a92a17defd1b6e1eae48488ba4a6864
 
 jobs:
-  # Hosted GCC, Clang, MSVC and Apple at C++17, 20 and 23 (D2: the same files at each), every
-  # warning an error. Each leg builds and runs the battery with CMake and again with waf, and
-  # both compile each public header alone (a consumer's view). `std` is the standards a job
-  # builds, one after another: one each for Linux and Windows, all three in one macOS job,
-  # since hosted macOS runners are scarce and a job queued for one too long is cancelled.
+  # Hosted GCC, Clang and MSVC at C++17, 20 and 23 (D2: the same files at each) and Apple at
+  # C++17, every warning an error. Each leg builds and runs the battery with CMake and again
+  # with waf, and both compile each public header alone (a consumer's view). `std` is the
+  # standards a job builds, one after another: one each. macOS built all three in one job until
+  # 2026-12-04, when that job passed two hours: hosted macOS runners are scarce, and C++20 and
+  # 23 are built by three other compilers, Clang among them (the maintainer's choice).
   hosted:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
@@ -45,8 +46,11 @@ jobs:
     # 60 (runs 46425466078 and 46465157970); bridge's two images (C7's fourth part, the coverage
     # matrix's 360 chains in five formats) add some five CPU-minutes to each of a job's builds,
     # four on Windows and twelve on macOS. With them MSVC at C++20 took 71 minutes (run
-    # 46502404703) and macOS 68 (run 46538849170), so the job has half as much again.
-    timeout-minutes: 120
+    # 46502404703) and macOS 68 (run 46538849170). With the converters' quality images macOS
+    # took 116 minutes and MSVC at C++23 105 (run 47267253268), and macOS then ran out of 120 in
+    # its waf builds (run 47317860605): macOS now builds one standard, and for MSVC the job has
+    # half as much again.
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -62,8 +66,7 @@ jobs:
             os: ubuntu-24.04
             cxx: clang++-18
           - compiler: apple
-            std: "17 20 23"
-            label: "17, 20 and 23"
+            std: "17"
             name: macOS AppleClang
             os: macos-latest
             cxx: clang++
@@ -188,8 +191,10 @@ jobs:
     runs-on: ubuntu-24.04-arm
     # Four trees (two levels, natively and under TSan) of every image: 22 minutes at C7's second
     # part, and the arm runners' speed varies by up to four times on one test. With bridge's two
-    # images (C7's fourth part) it took up to 36 (run 46530555519).
-    timeout-minutes: 60
+    # images (C7's fourth part) it took up to 36 (run 46530555519). With the converters' quality
+    # images it took 56 (run 47267253268) and then ran out of 60 twice, 39 minutes into the
+    # TSan trees (runs 47317860605 and 47336517302), and the job has half as much again.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -233,8 +238,9 @@ jobs:
     # Every image at two levels, each run under emulation: 17 minutes on the M33 at C7's second
     # part, and C7's recursive stages add an image that runs about two minutes there a level.
     # With bridge's two images (C7's fourth part) the M33 took 22 to 39 minutes at one commit
-    # on different runners (runs 46530555519 and 46538849170).
-    timeout-minutes: 60
+    # on different runners (runs 46530555519 and 46538849170). With the converters' quality
+    # images the M4 with soft float took 46 (run 47267253268), and the job has half as much again.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -301,7 +307,9 @@ jobs:
   cortex-m-cmsis:
     name: ${{ matrix.name }} with CMSIS-DSP (QEMU)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # With the converters' quality images the M33 took 33 minutes (run 47267253268), and the job
+    # has half as much again.
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -466,8 +474,9 @@ jobs:
     runs-on: ubuntu-24.04
     # With bridge's two images (C7's fourth part) the battery's two builds took 13.5 and 19.3
     # minutes on two runners at the same commit (runs 46502404703 and 46530555519), the second
-    # out of 20.
-    timeout-minutes: 40
+    # out of 20. With the converters' quality images the job took 29 (run 47267253268), and it
+    # has half as much again.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -563,7 +572,9 @@ jobs:
   coverage:
     name: Coverage (Clang 18, Release)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # With the converters' quality images the job took 17 minutes (run 47267253268), and on a
+    # slower runner the build alone took 16 and it ran out of 20 (run 47358415482): it has 30.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 

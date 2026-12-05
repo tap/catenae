@@ -64,6 +64,12 @@ function(catenae_add_gtest_executable target)
     # compiled core is built so, and the header templates are tested so; a consumer's own
     # flags are its own, and each card says what they can move.
     target_link_libraries(${target} PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
+    # MSVC's object format holds 65,279 sections unless told otherwise (C1128), and a typed
+    # battery over many chain types passes that: test_iir_composition.cpp did, once it read each
+    # double chain's residue as well as each float one's.
+    if(MSVC)
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")
+    endif()
     # Under an emulator (the QEMU legs, Hexagon) an exhaustive sweep that takes a second natively
     # takes minutes: a test may stride through it there, and says so where it does.
     if(CMAKE_CROSSCOMPILING)

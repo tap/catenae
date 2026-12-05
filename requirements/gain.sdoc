@@ -1,0 +1,100 @@
+[DOCUMENT]
+TITLE: gain
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``gain`` (``include/catenae/gain.h``) promises: a level that ramps when it changes, so a
+change does not click.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GAIN-001
+TITLE: A steady level
+KIND: Promise
+WHEN: From reset, with no ramp running, in place or not.
+THEN: Every frame is multiplied by the configured level, every channel alike.
+
+[REQUIREMENT]
+UID: CAT-GAIN-002
+TITLE: A new level
+KIND: Promise
+WHEN: A level is set between calls (``set_design()``) with a ramp of R frames.
+THEN: >>>
+The k-th frame of the ramp (k from 1) applies goal - step x (R - k), with step = (goal - start) /
+R, so the R-th applies the goal exactly and the levels move monotonically; R = 0 jumps to the
+goal.
+<<<
+RATIONALE: >>>
+A level that jumps puts a step into the signal, which is heard as a click; a ramp spreads the
+change over R frames. Each frame's level is computed from the goal, not by adding the step to the
+last, so rounding does not carry from frame to frame and the ramp ends on the goal.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GAIN-003
+TITLE: Any chunking
+KIND: Promise
+WHEN: The input is cut into calls of any sizes, a ramp that spans calls included.
+THEN: The output is the same.
+
+[REQUIREMENT]
+UID: CAT-GAIN-004
+TITLE: The audit level
+KIND: Promise
+WHEN: The build checks at the audit level.
+THEN: >>>
+``run`` checks that ``out`` holds as many values as ``in`` (``check::index_out_of_range``) and
+that the two are one buffer or do not overlap (``check::buffers_overlap``).
+<<<
+RATIONALE: >>>
+Its loops index raw pointers, which the span's own check no longer sees, and tell the compiler
+that the two buffers are one or apart, so both are checked where the buffers enter.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GAIN-005
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27.
+THEN: >>>
+A sample times a Q4.27 level is x g / 2^27, rounded once, half up, and saturated; unity is the
+input bit for bit; and the ramp is the one above in integers, its step (goal - start) / R in 64
+bits truncated toward zero, so frame R is still the goal exactly.
+<<<
+RATIONALE: >>>
+One rounding of the exact 64-bit product keeps each sample within half an LSB of x g. A Q4.27
+level reaches just under 16, +24.08 dB, whatever the sample's format.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GAIN-006
+TITLE: The design
+KIND: Promise
+WHEN: ``design()`` is read.
+THEN: >>>
+It is the level and the ramp's length as configured, and a gain made from it is the gain made
+from that level and length.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GAIN-008
+TITLE: A new length
+KIND: Promise
+WHEN: A design is set with a new ramp length and the level unchanged.
+THEN: No ramp starts; the new length is the next change of level's.
+
+[REQUIREMENT]
+UID: CAT-GAIN-007
+TITLE: A level that is not finite
+KIND: Limit
+WHEN: A floating gain is given a level that is not finite, a NaN or an infinity.
+THEN: >>>
+Its output is not finite from the change on. A ramp to a finite level starts from the level it
+has, so it is not finite either, nor is the output after it: a ``reset``, or a finite level set
+with no ramp (R = 0), ends it.
+<<<

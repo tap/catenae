@@ -81,7 +81,9 @@ extern "C" void SysTick_Handler(void) { // the vector's name, which the startup 
 
 namespace {
 
-    // Verifies CAT-MAILBOX-002 and CAT-HANDOFF-005 with an interrupt for the other thread.
+    // Verifies CAT-MAILBOX-002 with an interrupt for the other thread, and the handoff's two
+    // threads the same way.
+    // @relation(CAT-HANDOFF-005, scope=function)
     TEST(interrupt, ATimerIsThePosterAndTheProducer) {
         std::uint32_t taken = 0;
         std::uint32_t last  = 0;

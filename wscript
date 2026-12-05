@@ -87,7 +87,9 @@ def configure(conf):
         env.CATENAE_WARNINGS = read_flags(conf, "msvc.txt")
         env.CATENAE_WERROR = ["/WX"]
         env.CATENAE_LIBRARY_ONLY = []
-        env.CATENAE_TEST_ONLY = []
+        # Not a warning: a typed battery over many chain types passes the 65,279 sections an
+        # object holds without it (C1128; tests/CMakeLists.txt says which file did).
+        env.CATENAE_TEST_ONLY = ["/bigobj"]
         env.append_value("CXXFLAGS", ["/std:c++latest" if std == "23" else "/std:c++" + std,
                                       "/EHs-c-", "/GR-", "/nologo", "/O2", "/MD", "/Zc:__cplusplus"])
         env.append_value("DEFINES", ["_HAS_EXCEPTIONS=0"])

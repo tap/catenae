@@ -663,16 +663,22 @@ namespace {
     // flush is given: shorter than what is left, to nothing or to a few frames, and longer.
     // @relation(CAT-RAMPED-BIQUAD-006, CAT-RAMPED-BIQUAD-009, scope=function)
     TYPED_TEST(ramped_biquad_formats, AFlushAfterTheLengthIsChangedInsideARampIsCovered) {
-        const auto low  = butterworth_at<TypeParam, 4>(0.005);
-        const auto high = butterworth_at<TypeParam, 4>(0.25);
 #if defined(CATENAE_TEST_EMULATED)
-        const std::array<std::uint32_t, 3> lengths = {0u, 16u, 48'000u};
+        // A board's heap holds the zeros and the tail: a filter whose tail is short, and ramps of
+        // a tenth of the length.
+        constexpr double                   lowest = 0.05;
+        constexpr std::uint32_t            length = 4'800;
+        const std::array<std::uint32_t, 3> then   = {0u, 16u, 4'800u};
 #else
-        const std::array<std::uint32_t, 6> lengths = {0u, 1u, 16u, 47'900u, 48'000u, 96'000u};
+        constexpr double                   lowest = 0.005;
+        constexpr std::uint32_t            length = 48'000;
+        const std::array<std::uint32_t, 6> then   = {0u, 1u, 16u, 47'900u, 48'000u, 96'000u};
 #endif
-        for (const std::uint32_t then : lengths) {
-            flush_is_covered(low, high, 48'000, 100, "up", then);
-            flush_is_covered(high, low, 48'000, 100, "down", then);
+        const auto low  = butterworth_at<TypeParam, 4>(lowest);
+        const auto high = butterworth_at<TypeParam, 4>(0.25);
+        for (const std::uint32_t frames : then) {
+            flush_is_covered(low, high, length, 100, "up", frames);
+            flush_is_covered(high, low, length, 100, "down", frames);
         }
         flush_is_covered(low, high, 480'000, 217, "a long ramp", 0);
     }

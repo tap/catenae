@@ -39,7 +39,8 @@
 /// | Rationale  | D56, D24, D29, D35, D37, D47, D54, PLAN.md 3.3                               |
 ///
 /// @req{CAT-IIR-THIRDBAND-001} Each machine is the formula its card writes, every channel alike,
-/// and the same bits for any chunking, in every format.
+/// and the same bits for any chunking, in every format; in Q15 and Q31 its error against the
+/// formula in double is the output's rounding, and the coefficients' as the format holds them.
 ///
 /// @req{CAT-IIR-THIRDBAND-002} The arrival numbers, the counts from any state and from rest, the
 /// latency, the tails and the residue are the card's; after its tail a driven state is all zero,
@@ -306,7 +307,7 @@ class iir_thirdband {
         return input_frames(design::flush_path[k_format]);
     }
 
-    /// Zero frames after which full scale has decayed by 120 dB.
+    /// Zero frames in which the largest pole radius decays by 120 dB: the card's practical tail.
     static constexpr std::size_t practical_tail_frames() noexcept {
         return input_frames(design::practical_path);
     }

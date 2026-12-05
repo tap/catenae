@@ -12,9 +12,9 @@
 /// |           | design<A, PassNum, PassDen, Order>`: the orders the guard band settings take     |
 /// | Nonlinear | Gazsi's closed form as DspTap rewrites it (iir_design.h at 4b30a02), computed by |
 /// |           | the generator over DspTap's libm-free math (both carried, tools/tablegen)        |
-/// | Three-path| no closed form: least squares on the stopband 1/3 +- f_pass, reweighted to equal |
-/// |           | ripple (Lawson), over the same math; the fewest coefficients that hold A + 1 dB  |
-/// |           | (D56, tools/tablegen/iir_thirdband_design.h)                                     |
+/// | Three-path| no closed form: least squares on the stopband 1/3 +- f_pass, reweighted toward   |
+/// |           | equal ripple in fixed counts (Lawson), over the same math; the fewest that hold  |
+/// |           | A + 1 dB (D56, tools/tablegen/iir_thirdband_design.h)                            |
 /// | Near by 3 | committed rows of catenae's own (D56): path 0 a delay, two allpass paths in      |
 /// |           | second-order sections, the fewest multiplies and then the least delay that hold  |
 /// |           | A + 1 dB (tools/reference/make_iir_thirdband_rows.py)                            |

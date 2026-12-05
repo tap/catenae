@@ -434,7 +434,8 @@ namespace {
 
     /// Every joint of one stage driven to its own worst case, in both signs: it reaches what its
     /// response's magnitudes sum to, it is the double stage's joint on the same drive, so it has
-    /// not wrapped, and no joint passes 8 full scales on the way.
+    /// not wrapped, and no joint passes 8 full scales on the way. From there zeros leave every
+    /// joint exactly zero within the stage's tail.
     template <typename S, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     void every_joint_holds_its_worst_case(double& largest) {
         using v = catenae::storage_t<S>;
@@ -473,7 +474,15 @@ namespace {
                         ASSERT_NEAR(got, wanted[j], 1e-5) << "joint " << j << " is the double stage's";
                         // The rail below full scale by an LSB, and the response cut at `frames`.
                         ASSERT_NEAR(std::fabs(got), level, 1e-3 * level) << "joint " << j << " at its worst case";
-                        largest = std::max(largest, std::fabs(got));
+                        largest                  = std::max(largest, std::fabs(got));
+                        const std::size_t tail   = stage::tail_frames();
+                        std::size_t       silent = 0;
+                        const v           zero{};
+                        while (!all_zero(joints) && silent <= tail) {
+                            static_cast<void>(c.process(&zero, 1, sink));
+                            ++silent;
+                        }
+                        ASSERT_LE(silent, tail) << "joint " << j << " is silent within the tail after its worst case";
                     }
                 }
             }
@@ -564,7 +573,7 @@ namespace {
     // The nonlinear stage's error against the double stage is the output's own rounding (uniform
     // rounding is -101.1 dB RMS re full scale in Q15 and -197.4 dB in Q31), the recursion and its
     // third guard bit adding nothing measurable.
-    // Verifies CAT-IIR-THIRDBAND-004.
+    // Verifies CAT-IIR-THIRDBAND-001.
     TYPED_TEST(iir_thirdband_saturation, TheFloorIsTheOutputsOwnRounding) {
         the_floor_is_the_outputs_rounding<TypeParam, iir_phase::nonlinear>();
     }
@@ -653,7 +662,7 @@ namespace {
     // exact: the sections and their third guard bit add nothing measurable. Over the design's own
     // coefficients Q31 shows their Q2.30 rounding at the longest design, transparent's at divisor
     // 1 (orders 19 and 18), about 13 dB above its rounding; Q15's rounding hides it.
-    // Verifies CAT-IIR-THIRDBAND-004.
+    // Verifies CAT-IIR-THIRDBAND-001.
     TYPED_TEST(iir_thirdband_saturation, ANearLinearFloorIsTheOutputsRoundingAndItsCoefficients) {
         using s                           = TypeParam;
         const bool              wide      = sizeof(catenae::storage_t<s>) == 4;
@@ -741,7 +750,8 @@ namespace {
 
     // The question D56 left to this stage: a second-order section in fixed point may hold a
     // zero-input limit cycle. At these designs and three guard bits none does, after any drive
-    // of the battery and after each joint's own worst one.
+    // of the battery here and, in EveryNearLinearJointHoldsItsWorstCaseBelowEightFullScales, after
+    // each joint's own worst one.
     // Verifies CAT-IIR-THIRDBAND-008.
     TYPED_TEST(iir_thirdband_saturation, NoNearLinearSectionCyclesAfterFullScaleDrive) {
         every_state_is_zero_within_its_tail<TypeParam, iir_phase::near_linear>();

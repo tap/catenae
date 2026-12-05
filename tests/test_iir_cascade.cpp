@@ -294,51 +294,67 @@ namespace {
         return m::tone_db(r, 0, f, 0.5);
     }
 
-    /// The worst of the passband's tones, through the cascades by 3, 6, 12 and 24.
+    /// The worst of the passband's tones, through the cascades by 3, 6, 12 and 24, and where in the
+    /// passband each is, as a fraction of its edge.
     struct round_trips {
         double by[4] = {-400.0, -400.0, -400.0, -400.0};
+        double at[4] = {0.0, 0.0, 0.0, 0.0};
 
         double worst() const {
             return std::max({by[0], by[1], by[2], by[3]});
         }
+
+        void take(std::size_t i, double db, double t) {
+            if (db > by[i]) {
+                by[i] = db;
+                at[i] = t;
+            }
+        }
     };
 
+    /// Over a grid of tones to the passband's edge, the edge among them: 200 on a host, where a
+    /// residual's nulls and crests are a few hundredths of the passband apart, and four under an
+    /// emulator.
     template <typename Profile>
     round_trips worst_round_trips() {
         round_trips worst;
 #if defined(CATENAE_TEST_EMULATED)
-        for (const double t : {0.99}) { // under an emulator, the edge alone
+        constexpr std::size_t tones = 4;
 #else
-        for (const double t : {0.05, 0.3, 0.6, 0.9, 0.99}) {
+        constexpr std::size_t tones = 200;
 #endif
+        for (std::size_t i = 1; i <= tones; ++i) {
+            const double t = static_cast<double>(i) / static_cast<double>(tones);
             const double f = t * m::passband_of<Profile>;
-            worst.by[0]    = std::max(worst.by[0], round_trip_residual_db<Profile, 3>(f / 3.0));
-            worst.by[1]    = std::max(worst.by[1], round_trip_residual_db<Profile, 6>(f / 6.0));
-            worst.by[2]    = std::max(worst.by[2], round_trip_residual_db<Profile, 12>(f / 12.0));
-            worst.by[3]    = std::max(worst.by[3], round_trip_residual_db<Profile, 24>(f / 24.0));
+            worst.take(0, round_trip_residual_db<Profile, 3>(f / 3.0), t);
+            worst.take(1, round_trip_residual_db<Profile, 6>(f / 6.0), t);
+            worst.take(2, round_trip_residual_db<Profile, 12>(f / 12.0), t);
+            worst.take(3, round_trip_residual_db<Profile, 24>(f / 24.0), t);
         }
-        std::printf("[ measured ] %s: the near-linear round trip leaves a removed tone %.1f, %.1f, %.1f and %.1f dB "
-                    "down at worst, by 3, 6, 12 and 24\n",
-                    m::profile_name<Profile>, worst.by[0], worst.by[1], worst.by[2], worst.by[3]);
+        std::printf("[ measured ] %s: the near-linear round trip leaves a removed tone %.2f, %.2f, %.2f and %.2f dB "
+                    "down at worst, by 3, 6, 12 and 24, at %.3f, %.3f, %.3f and %.3f of the passband's edge\n",
+                    m::profile_name<Profile>, worst.by[0], worst.by[1], worst.by[2], worst.by[3], worst.at[0],
+                    worst.at[1], worst.at[2], worst.at[3]);
         return worst;
     }
 
     // Through the near-linear cascades by 3, 6, 12 and 24, removing a tone of the usable band (up
-    // to p of the low rate) leaves it -58 dB down at the 70 dB profiles and -110 dB at transparent:
-    // what the designs' delay deviations leave, each the cheapest that holds A + 1 dB (D56). The
-    // half-bands' own cascades reach -60 and -100 (tests/test_iir_quality.cpp, measured at -64.5 and
-    // -114.8); with a stage by 3, super_economy by 12 and economy by 6 measure -58.3 and -59.0, and
-    // every other cell is below -60. One frame off, nothing cancels.
+    // to p of the low rate, the edge included) leaves it -55 dB down at the 70 dB profiles and
+    // -106 dB at transparent: what the designs' delay deviations leave, each the cheapest that holds
+    // A + 1 dB (D56). The worst are at the edge: -55.69 at super_economy by 12 and -106.67 at
+    // transparent by 24. Over the same grid the half-bands' own cascades measure -60.98 and -107.10,
+    // within the -60 and -100 that tests/test_iir_quality.cpp holds them to. One frame off, nothing
+    // cancels.
     // Verifies CAT-IIR-CASCADE-003.
     TEST(iir_cascade, ANearLinearRoundTripCancelsToItsDesignsDeviation) {
         const round_trips se = worst_round_trips<catenae::super_economy>();
         const round_trips ec = worst_round_trips<catenae::economy>();
         const round_trips ba = worst_round_trips<catenae::balanced>();
         const round_trips tr = worst_round_trips<catenae::transparent>();
-        EXPECT_LE(se.worst(), -58.0);
-        EXPECT_LE(ec.worst(), -58.0);
-        EXPECT_LE(ba.worst(), -58.0);
-        EXPECT_LE(tr.worst(), -110.0);
+        EXPECT_LE(se.worst(), -55.0);
+        EXPECT_LE(ec.worst(), -55.0);
+        EXPECT_LE(ba.worst(), -55.0);
+        EXPECT_LE(tr.worst(), -106.0);
         const double f = 0.5 * m::passband_of<catenae::economy> / 6.0;
         EXPECT_GE((round_trip_residual_db<catenae::economy, 6>(f, 1)), -40.0) << "T + 1 does not cancel";
     }

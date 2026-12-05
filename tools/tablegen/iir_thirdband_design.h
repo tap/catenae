@@ -17,9 +17,10 @@
 // of H at f, at f + 1/3 and at f - 1/3 sums to one, so a small stopband is a flat passband.
 //
 // Every count is fixed and nothing is seeded, and every operation is IEEE double arithmetic over
-// cx_math.h, round to nearest, so at contraction off the designs are the same bits on every host
-// (CAT-IIR-TABLES-002 pins them). A change to a count, to the start or to the order of an
-// operation here moves those bits, and so moves the pins.
+// cx_math.h, round to nearest, so at contraction off the designs are to be the same bits on every
+// host. They are compared on two: x86-64 Linux, where the header was written, and AArch64 Linux
+// (tools/tablegen/check_iir.cmake; CAT-IIR-TABLES-002 pins the table's). A change to a count, to
+// the start or to the order of an operation here moves those bits, and so moves the pins.
 
 #ifndef CATENAE_TOOLS_TABLEGEN_IIR_THIRDBAND_DESIGN_H
 #define CATENAE_TOOLS_TABLEGEN_IIR_THIRDBAND_DESIGN_H

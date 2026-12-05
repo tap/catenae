@@ -11,11 +11,12 @@
 //
 // The third-bands' pins are catenae's own (D56): no other library has these designs, so each was
 // recorded from this battery's output when the designer was written, and says since that the
-// generator, on whatever host, still finds the same bits. What the bits are worth is measured
-// beside them: the response of the coefficients as the table holds them, on the stopband. The
-// near-linear third-bands' pins say that the committed rows (tools/tablegen/iir_thirdband_rows.h,
-// which tools/reference/make_iir_thirdband_rows.py writes) reached the table as they were
-// recorded; their stopband, delay and pole radius are measured here from the sections as written.
+// committed table still holds those bits. That the generator still finds them is the build's check
+// (tools/tablegen/check_iir.cmake): of the whole header on x86-64 Linux, and on a Linux host of
+// another processor of the designer's own numbers. What the bits are worth is measured beside them: the response of the
+// coefficients as the table holds them, on the stopband. The near-linear third-bands' pins say that the committed rows
+// (tools/tablegen/iir_thirdband_rows.h, which tools/reference/make_iir_thirdband_rows.py writes) reached the table as
+// they were recorded; their stopband, delay and pole radius are measured here from the sections as written.
 
 #include <algorithm>
 #include <array>

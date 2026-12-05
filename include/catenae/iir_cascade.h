@@ -16,8 +16,8 @@
 /// | Phase      | one `iir_phase` for every stage                                              |
 /// | Latency    | the stages' summed, in frames of the output; near-linear, down by Factor and |
 /// |            | up again delays a whole count of frames of the higher rate, and a passband   |
-/// |            | tone less that delay cancels to -58 dB with a stage by 3, -110 dB at         |
-/// |            | transparent (the half-bands alone: -60 and -100)                             |
+/// |            | tone less that delay cancels to -55 dB with a stage by 3 (the half-bands     |
+/// |            | alone: -60) and to -106 dB at transparent, anywhere to the passband's edge   |
 /// | Residue    | a stage's own, carried through the stages after it: a flush leaves what the  |
 /// |            | stage at divisor 1 leaves (the floating near-linear one at transparent)      |
 /// | Guard band | `guard_band.h`'s filter at the cascade's lower rate, its `Kind` the phase's  |
@@ -26,7 +26,8 @@
 /// |            | could reach 7 dB above it, and the designs' reach 3.2 dB                     |
 /// | Formats    | float, double, q15, q31, Q4.27                                               |
 /// | Method     | the half-bands' cascades are SampleRateTap's rational/iir_chain.h at 4496888 |
-/// |            | (NOTICE.md); the order with a stage by 3 is the cheapest measured on the M4F |
+/// |            | (NOTICE.md); with a stage by 3 the order is the cheapest measured on the M4F |
+/// |            | in five of six, and up by 12 the same order by choice                        |
 /// | Rationale  | D56, D24, D29, D42, PLAN.md 3.3                                              |
 ///
 /// @req{CAT-IIR-CASCADE-001} A cascade compiles by 2, 4, 8, 16, 3, 6, 12 or 24 alone, a refusal
@@ -40,8 +41,8 @@
 ///
 /// @req{CAT-IIR-CASCADE-003} A cascade by 3, 6, 12 or 24 meets the stage contract in every
 /// format, its latency its stages' summed and its response's delay; the near-linear ones, down
-/// and up again, delay a whole count of frames and remove a passband tone to -58 dB at the 70 dB
-/// profiles and -110 dB at transparent.
+/// and up again, delay a whole count of frames and remove any tone to the passband's edge to -55 dB
+/// at the 70 dB profiles and -106 dB at transparent.
 ///
 /// @req{CAT-IIR-CASCADE-004} Through a cascade by 6, 12 or 24, either variant, each tone that
 /// folds onto a passband frequency, and each image of a passband tone, is A down; their power sum

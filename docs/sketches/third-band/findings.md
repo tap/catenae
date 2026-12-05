@@ -548,8 +548,21 @@ The half-bands' cascades by 2 to 16 measure -64.5, -70.0, -68.6 and -114.8 dB
 thresholds of -60 and -100 carried from SampleRateTap. Two cells miss -60: super_economy by 12,
 whose stage by 3 is the design at divisor 4, and economy by 6, at divisor 2. The rows are the
 cheapest that hold A + 1 dB (Q6, B22), and that rule sets no bar on the delay's deviation; one
-would be a change to the generator's rule and would move rows. The card and CAT-IIR-CASCADE-003
-state -58 and -110 dB.
+would be a change to the generator's rule and would move rows.
+
+Corrected on 2026-12-05 after the review of the pull request. Five tones miss the worst of the
+passband: over 200 tones to the edge, the edge among them, the same test measures
+
+| | by 3 | by 6 | by 12 | by 24 |
+|---|---|---|---|---|
+| super_economy | -61.03 | -61.70 | -55.69 | -60.73 |
+| economy | -61.22 | -58.64 | -69.33 | -64.81 |
+| balanced | -63.44 | -59.36 | -66.42 | -62.49 |
+| transparent | -110.66 | -110.81 | -109.15 | -106.67 |
+
+all but two at the edge itself, and the half-bands' own cascades -60.98 at the 70 dB profiles and
+-107.10 at transparent over the same grid. The card and CAT-IIR-CASCADE-003 state -55 and
+-106 dB, of any tone to the passband's edge.
 
 **B29. In the order chosen every fold is A down, and their power sum stands up to 3.11 dB above
 -A.** `iir_cascade.EachFoldIsADownAndTheirSumTheCards`, read from each cascade's own response at
@@ -559,4 +572,36 @@ profiles (balanced, nonlinear) and -121.21 dB at transparent (near-linear). The 
 sum is -66.89 dB (super_economy, near-linear, by 12), then -67.50 (economy, nonlinear, by 12),
 and -118.78 dB at transparent (near-linear, by 24). B17's -67.48 dB was the order 2322, which
 was not chosen. The card states the sum as a limit, within 3.2 dB of A.
+
+## After the review of the pull request
+
+**B30. On AArch64 the designer finds the same coefficients, and the header differs in its
+deviations alone.** The generator cross-compiled and run under QEMU (3 min 46 s):
+
+```sh
+aarch64-linux-gnu-g++ -std=c++17 -O2 -ffp-contract=off -fno-exceptions -fno-rtti -static \
+    -Iinclude -Ibuild/generated/include -Itools/tablegen tools/tablegen/iir_tables.cpp -o tablegen_iir
+qemu-aarch64 ./tablegen_iir iir_tables_aarch64.h && diff include/catenae/iir_tables.h iir_tables_aarch64.h
+```
+
+Sixteen lines differ, each a `deviation`, `deviation_down` or `deviation_up` in its last one to
+three hexadecimal digits: seven among the nonlinear third-bands, eight among the half-bands and
+one in the guard band filter's section. Those are the last bits of the C library's maths. Every
+coefficient, count, split, stopband, delay at DC and tail of the sixteen nonlinear third-bands is
+the same text, so D56's sentence holds for what the designer finds on the two processors
+measured. `tablegen.IirThirdbandDesignsAreTheDesignersOutput` makes that comparison on a Linux
+host that is not x86-64, which in CI is the arm64 leg; no other host has been measured.
+
+**B31. After the practical tail a resonant drive is at -114.8 dB, not -120.** The stage's
+practical tail is the frames in which its largest pole radius decays by 120 dB. Driven at the
+resonance of its own direction, a path frame of full scale and one of its negative in turn, the
+worst of the 64 frames after that count is -120.31, -117.70, -117.54 and -114.82 dB re full scale
+at the nonlinear super_economy, economy, balanced and transparent, and -124.68, -122.13, -121.78
+and -123.41 at the near-linear ones
+(`ctest --test-dir build -R iir_thirdband.AfterThePracticalTailAResonantDriveIsAtItsMeasuredLevel`).
+A section's response to a drive at its pole is the pole's decay times a gain above one, which the
+count does not carry. The half-band's practical tail is counted by the same rule. The stage
+contract words a practical tail as "the frames to -120 dB re full scale"
+(`docs/contracts/stage.md`): whether the count grows or the wording changes is the maintainer's.
+The test pins what is measured, -114 and -120 dB.
 

@@ -148,11 +148,11 @@ namespace {
         const double   normal  = static_cast<double>(std::numeric_limits<v>::min());
         int            cycling = 0;
         m::for_each_guard_setting([&](auto s) {
-            using setting        = decltype(s);
-            using chebyshev      = typename setting::template filter<v, guard_phase::nonlinear>;
-            const double residue = static_cast<double>(chebyshev::flush_residue());
-            double       worst   = 0.0;
-            int          holding = 0;
+            using setting            = decltype(s);
+            using chebyshev          = typename setting::template filter<v, guard_phase::nonlinear>;
+            constexpr double residue = static_cast<double>(chebyshev::flush_residue());
+            double           worst   = 0.0;
+            int              holding = 0;
             for (std::uint32_t start = 0; start < 20; start += k_start_stride) {
                 const double left = settled_state<chebyshev>(start, 2 * chebyshev::tail_frames());
                 worst             = std::max(worst, left);

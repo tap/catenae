@@ -196,7 +196,8 @@ Q15 at transparent (`docs/sketches/third-band/findings.md`, B25 to B27, with the
 path's index is a template argument in the stage, so its count of sections is a constant where
 it runs.
 Its fifth part is written too: the cascades. `iir_up_by` and `iir_down_by` are
-`catenae/iir_cascade.h`'s, moved out of `iir_halfband.h` with their types unchanged, and take 3,
+`catenae/iir_cascade.h`'s, moved out of `iir_halfband.h` with their types unchanged (a source
+that names them includes that header: `iir_halfband.h` no longer brings them), and take 3,
 6, 12 and 24 beside 2 to 16: one stage by 3 at the high-rate end, first going down and last going
 up, at the divisor Factor / 3, and the half-bands below it (CAT-IIR-CASCADE-001 to 004). Their
 battery is an image of its own, `catenae_tests_iir_cascade`: the chains they are, the stage
@@ -204,8 +205,9 @@ contract, the latency against the response's delay, the 48 cascades by 6, 12 and
 pins (`tests/support/iir_cascade_fingerprints.h`, the battery's "[ pin by3 ]" lines, checked by
 `tests/test_iir_chain_reference.h` as the half-bands' are), the near-linear round trip, and what
 folds onto a passband frequency. Two limits are the card's: a near-linear round trip with a stage
-by 3 cancels a passband tone to -58 dB where the half-bands alone reach -60, and the folds' power
-sum stands up to 3.2 dB above -A (findings B28 and B29). The guard band filter's card says it
+by 3 cancels a tone anywhere to the passband's edge to -55 dB where the half-bands alone hold -60
+(and to -106 dB at transparent), measured over 200 tones, and the folds' power sum stands up to
+3.2 dB above -A (findings B28 and B29). The guard band filter's card says it
 serves both stages, its orders holding a stage by 3's two aliases as a power sum in either form
 (CAT-GUARD-BAND-007), and `tests/test_iir_composition.cpp` runs 8 to 48 kHz all recursive.
 Its sixth part is written too, but for what a Bench run records: the harness and the pages. The

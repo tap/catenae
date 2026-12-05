@@ -273,7 +273,7 @@ namespace {
         }
         x.resize((300 + stage::tail_frames() + 64) * 2, v{0});
         const std::vector<v> y       = run_stage<stage>(x, x.size());
-        const double         residue = static_cast<double>(stage::flush_residue());
+        constexpr double     residue = static_cast<double>(stage::flush_residue());
         for (std::size_t i = (300 + stage::tail_frames()) * 2; i < y.size(); ++i) {
             ASSERT_LE(std::fabs(static_cast<double>(y[i])), residue) << "order " << stage::order << " at " << i;
         }

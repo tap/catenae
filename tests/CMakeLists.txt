@@ -460,12 +460,19 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # (catenae/detail/recursive_tail.h).
     add_executable(catenae_tablegen_iir "${PROJECT_SOURCE_DIR}/tools/tablegen/iir_tables.cpp")
     target_link_libraries(catenae_tablegen_iir PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
-    # Its delays and deviations are glibc's x86-64 libm's last bits, where the header was written; on
-    # another processor the generator runs but is not compared.
+    # Its delays and deviations are glibc's x86-64 libm's last bits, where the header was written, so
+    # the whole header is compared there. On another processor the comparison is of the nonlinear
+    # third-bands less their deviations: the designer's own numbers, which use no libm and are to be
+    # the same bits on every host (measured so on AArch64; docs/sketches/third-band/findings.md, B30).
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     add_test(NAME tablegen.IirTablesAreTheGeneratorsOutput
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_iir>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
+    else()
+    add_test(NAME tablegen.IirThirdbandDesignsAreTheDesignersOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_iir>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h" -DDESIGNER_ONLY=ON
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
     endif()
     # bridge's designs: SampleRateTap's prototype over DspTap's Kaiser designer, glibc's sine as

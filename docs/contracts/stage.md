@@ -54,10 +54,11 @@ output after the tail is silence exactly. A `double` stage's bound, a small mult
 smallest normal or subnormal value, is below anything a float holds, and is stated as float's
 smallest positive value, a subnormal: that says a residue is stated, and is not the bound, which
 the stage's card or its designer's states. On a thread that flushes to zero (AOU-008) the
-floating-point unit reads a subnormal as zero, in any comparison a caller writes there:
-`stage.flush_residue() > 0.0f` is false. Whether a residue is stated is read from its bits, as
-what holds stages reads it (CAT-CHAIN-018), or in a constant expression where the member is
-static; the library has no call that asks.
+floating-point unit reads a subnormal as zero, so a comparison a caller writes with that value is
+not to be relied on there: `stage.flush_residue() > 0.0f` is false where the unit makes it and
+true where the compiler made it first, which is the compiler's choice. Whether a residue is
+stated is read from its bits, as what holds stages reads it (CAT-CHAIN-018), or in a constant
+expression where the member is static; the library has no call that asks.
 
 **A base for a frame-by-frame stage.** Most stages write one frame for each frame they read,
 in the call that reads it, and would each declare the same numbers. `one_to_one`

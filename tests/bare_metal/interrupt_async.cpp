@@ -70,8 +70,9 @@ extern "C" void SysTick_Handler(void) { // the vector's name, which the startup 
 
 namespace {
 
-    // Verifies CAT-ASYNC-005 with an interrupt for the producer: no frame torn, and between the
+    // The two threads with an interrupt for the producer: no frame torn, and between the
     // converter's own starts and resyncs the ramp rises by about a frame a frame.
+    // @relation(CAT-ASYNC-005, scope=function)
     TEST(interrupt_async, ATimerIsTheProducer) {
         std::array<float, 24 * 2> out{};
         float                     last   = 0.0f;

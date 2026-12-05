@@ -1,0 +1,226 @@
+[DOCUMENT]
+TITLE: stage
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the stage contract (``docs/contracts/stage.md``, read by ``stage_traits`` in
+``include/catenae/stage_traits.h``) promises: the members a stage declares are read and checked
+when its type is, the generic tests hold a stage to the numbers it declares, and a stage whose
+parameters change reaches them through one design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-001
+TITLE: The members read and checked
+KIND: Promise
+WHEN: ``stage_traits<T>`` is instantiated for a stage ``T``.
+THEN: >>>
+It reads each member of the stage contract's table, and a member that is missing or of the wrong
+type fails to compile with one ``static_assert`` whose message names it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-002
+TITLE: Plain storage
+KIND: Promise
+WHEN: A stage declares its ``state`` and its ``workspace``.
+THEN: >>>
+Both are plain storage; one with a constructor or a default member initialiser fails to compile.
+<<<
+RATIONALE: >>>
+Plain storage has no constructor to run, so a static state or workspace is in ``.bss`` with no
+start-up code. All zero is "not yet reset": a state is reset before its first use, and a
+workspace is never reset.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-003
+TITLE: One way to rest
+KIND: Promise
+WHEN: >>>
+A stage declares how its state comes to rest, ``reset(state&) const noexcept`` or
+``rests_at_zero = true``, and ``stage_traits<T>::reset`` is called over any storage.
+<<<
+THEN: >>>
+It declares exactly one: neither, both, or ``rests_at_zero = false`` fails to compile.
+``stage_traits<T>::reset`` zeroes the state of one that rests at zero and calls the other's
+``reset``, whatever the storage held.
+<<<
+RATIONALE: >>>
+A stage whose rest is all zero is zeroed in place; one whose rest depends on its configuration
+writes ``reset``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-004
+TITLE: Frame-synchronous, derived
+KIND: Promise
+WHEN: ``stage_traits<T>`` reads ``is_frame_synchronous`` of a stage or of a chain.
+THEN: >>>
+It is ``input_group == 1``; a stage that declares it fails to compile, unless it is a chain,
+which derives its own from its composed group.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-005
+TITLE: In place
+KIND: Promise
+WHEN: A stage declares ``is_in_place`` true.
+THEN: >>>
+It is in place only with one port type, ``input_group`` 1 and ``max_outputs_for(n) == n``, read
+at fourteen values of n from 0 to 4096; any other in-place stage fails to compile.
+<<<
+RATIONALE: >>>
+``max_outputs_for`` cannot be read at every n: it is read at the sizes a block is likely to be.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-006
+TITLE: The ratio, the group and the quantum
+KIND: Promise
+WHEN: A stage declares ``rate_ratio``, ``input_group`` and ``output_quantum``.
+THEN: >>>
+``rate_ratio`` is reduced and neither term is 0, and ``input_group`` and ``output_quantum`` are
+at least 1; any other value fails to compile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-007
+TITLE: The configuration's size
+KIND: Promise
+WHEN: ``stage_traits<T>`` reads a stage's configuration.
+THEN: >>>
+It is trivially copyable and, unless ``is_chain<T>`` says it is a chain, at most
+``max_configuration_bytes`` (512) bytes: 512 compiles, 516 does not.
+<<<
+RATIONALE: >>>
+A configuration is a small constant; a larger table is held by view. A chain holds its stages'
+configurations and nothing else, so it is exempt.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-008
+TITLE: Opting in
+KIND: Promise
+WHEN: A type is read as a stage.
+THEN: >>>
+It opts in through ``is_stage<T>``, false unless its author specialises it;
+``stage_traits<T>::opted_in`` reads it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-009
+TITLE: The counts
+KIND: Promise
+WHEN: A stage's ``run`` is called, from every state a call reaches.
+THEN: >>>
+The counts are true of it: ``outputs_for(n)`` is what a call of n frames writes,
+``frames_needed(k)`` is the smallest such n, and no call writes more than
+``max_outputs_for(n)``; and the frames written since reset, after n frames in, are
+``outputs_from_rest(n)``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-010
+TITLE: The arrival numbers
+KIND: Promise
+WHEN: A stage's ``run`` is counted from reset.
+THEN: >>>
+The smallest n that keeps pace is ``input_group``; the output never trails or leads by more than
+``max_shortfall`` and ``max_lead`` and, fed frame by frame, reaches each of them; every call's
+count is a multiple of ``output_quantum``; and the law holds for every divisor q of the group:
+fed in whole multiples of q, the stage trails or leads by at most its ``max_shortfall`` or
+``max_lead`` scaled by (group - gcd(q, group)) / (group - 1), and by nothing when q is a whole
+number of groups.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-011
+TITLE: A reset over any bytes
+KIND: Promise
+WHEN: A state is reset over any bytes (0xA5, 0x5A, 0xFF), and another over zero.
+THEN: The two give bit-identical output.
+
+[REQUIREMENT]
+UID: CAT-STAGE-012
+TITLE: Any chunking
+KIND: Promise
+WHEN: One input is divided into calls of any sizes, 0 included.
+THEN: The output is bit-identical.
+
+[REQUIREMENT]
+UID: CAT-STAGE-013
+TITLE: The output from rest
+KIND: Promise
+WHEN: A stage's ``input_group`` is above 1, or is 1.
+THEN: >>>
+A stage whose ``input_group`` is above 1 declares
+``static constexpr std::size_t outputs_from_rest(std::size_t)``, and one that does not fails
+with that message. ``stage_traits<T>::outputs_from_rest(n)`` is the stage's own, or n L/M for a
+stage whose ``input_group`` is 1; a chain's is its stages' composed, exactly.
+<<<
+RATIONALE: >>>
+Above a group of 1, ``max_shortfall`` and ``max_lead`` only bound what the first n frames
+write, and ``fed_by`` sizes its one pull from the exact count.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-014
+TITLE: One design to change
+KIND: Promise
+WHEN: A stage or a generator has parameters that can change.
+THEN: >>>
+It names a ``design_type``, is constructible from one, returns it from ``design()`` and takes it
+in ``set_design()``, both ``noexcept``.
+<<<
+RATIONALE: So one piece of generic code changes a parameter of any of them.
+
+[REQUIREMENT]
+UID: CAT-STAGE-015
+TITLE: A member by name
+KIND: Promise
+WHEN: A spec, or a design that is an aggregate of numbers, is written.
+THEN: >>>
+It has a ``constexpr`` ``with_<member>()`` for each member that returns a copy with that member
+replaced, every other member as it was and the object it was called on unchanged.
+<<<
+RATIONALE: >>>
+A spec is then written by name and stays a constant; it is still an aggregate, so a table of
+them is still written by position.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-017
+TITLE: Made by its designer
+KIND: Promise
+WHEN: A stage, a generator or an analyzer has a design a designer makes.
+THEN: >>>
+It has a static ``make()`` that takes the designer's arguments and returns
+``expected<T, status>``: the one constructed from the designer's design, bit for bit in what it
+writes, or the designer's status when the designer refuses.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-019
+TITLE: Silence within the residue
+KIND: Promise
+WHEN: >>>
+A stage has had any input within full scale, then ``tail_frames()`` frames of zeros, under the
+build's flush-to-zero setting, and its input stays zero.
+<<<
+THEN: >>>
+Every later output sample, on every channel, is at most ``flush_residue()`` in magnitude, full
+scale being 1, and exactly 0 where ``flush_residue()`` is 0.
+<<<
+RATIONALE: >>>
+A finite impulse response, and a recursion in fixed point, are exactly silent once the input has
+left their memory. A recursion in floating point keeps what rounding leaves, subnormals that decay
+or a limit cycle that never does, and the residue bounds it, so a caller can tell what is left of
+a stream from a signal. The tests drive each stage at or near full scale, run its tail, and read
+the frames after it.
+<<<

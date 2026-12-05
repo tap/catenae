@@ -1,29 +1,28 @@
 /// @file sanitize.h
-/// @brief `sanitize`: every sample a later stage can trust, for a caller who cannot vouch for
-/// its input (PLAN.md 3.4: content is not a precondition).
+/// @brief `sanitize`: every sample a later stage can trust, for a caller who cannot vouch for its input.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out, S float or double                                  |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                             |
-/// | Configured | by nothing: the format and the channel count are its type                    |
-/// | Replaces   | NaN, +infinity, -infinity and every subnormal with +0                        |
-/// | Keeps      | every finite normal value and both zeros, bit for bit                        |
-/// | Method     | the sample's exponent field, read through its bits (DEV-006): the same result |
-/// |            | whatever the host's flush-to-zero and denormals-are-zero settings            |
-/// | State      | none (`rests_at_zero`)                                                       |
-/// | Workspace  | none                                                                         |
-/// | Latency    | exactly 0                                                                    |
-/// | Tail       | 0 frames                                                                     |
-/// | Formats    | float and double: a fixed-point value is always a valid sample               |
-/// | Rationale  | D12, PLAN.md 3.4                                                             |
+/// `sanitize<S, Ch>` replaces every NaN, infinity and subnormal with +0 and passes every other
+/// value unchanged. A sample's content is no stage's precondition, any bytes being a valid sample,
+/// so a caller who cannot vouch for its input puts a `sanitize` first. It reads each sample's
+/// exponent field through its bits, so its result is the same whatever the host's flush-to-zero and
+/// denormals-are-zero settings.
 ///
-/// @req{CAT-SANITIZE-001} NaN (quiet or signalling, any payload, either sign), both infinities
-/// and every subnormal become +0; every finite normal value and both zeros pass unchanged, bit
-/// for bit, in float and in double.
+/// | Contract   |                                                                |
+/// |------------|----------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out, S float or double                    |
+/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)               |
+/// | Configured | by nothing: the format and the channel count are its type      |
+/// | Replaces   | NaN, +infinity, -infinity and every subnormal with +0          |
+/// | Keeps      | every finite normal value and both zeros, bit for bit          |
+/// | State      | none (`rests_at_zero`)                                         |
+/// | Workspace  | none                                                           |
+/// | Latency    | exactly 0                                                      |
+/// | Tail       | 0 frames                                                       |
+/// | Formats    | float and double: a fixed-point value is always a valid sample |
+/// | Limits     | none                                                           |
 ///
-/// @req{CAT-SANITIZE-002} The result does not depend on the host's floating-point settings,
-/// and `sanitize` twice is `sanitize` once; it takes only float and double.
+/// Its requirements, @reqref{CAT-SANITIZE-001} and @reqref{CAT-SANITIZE-002}, are in
+/// `requirements/sanitize.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

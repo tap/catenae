@@ -1,0 +1,73 @@
+[DOCUMENT]
+TITLE: wire
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the wire formats (``include/catenae/wire.h``) promise: the formats ``unpack`` reads and
+``pack`` writes, each moved by a compiled loop, in either byte order on a host of either.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WIRE-001
+TITLE: A round trip
+KIND: Promise
+WHEN: A value of a wire format is unpacked and packed back, in either byte order.
+THEN: >>>
+It unpacks to the native value with the same bits at the top and zeros below them, and packs back
+to the bytes it came from: each 16-bit and 24-bit value, and 32-bit values at every bit position.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WIRE-002
+TITLE: Byte order
+KIND: Promise
+WHEN: A sample is packed or unpacked, on a host of either byte order.
+THEN: >>>
+Its bytes are in the format's order whatever the host's: the value 0x123456 is the bytes 56 34 12
+packed little-endian and 12 34 56 big-endian.
+<<<
+RATIONALE: A sample is assembled from its bytes, never read as a word.
+
+[REQUIREMENT]
+UID: CAT-WIRE-003
+TITLE: The unused byte
+KIND: Promise
+WHEN: A word of 24 bits in 32 is read or written.
+THEN: >>>
+Its unused byte is ignored when it is read, and written as the sign's extension at the most
+significant end of an LSB-justified word and as zero at the least significant end of an
+MSB-justified one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WIRE-004
+TITLE: Narrowing to 24 bits
+KIND: Promise
+WHEN: A ``q31`` value is packed into a 24-bit format.
+THEN: >>>
+It is rounded once, half up, and saturated: k x 2^8 + 2^7 gives k + 1, k x 2^8 + 2^7 - 1 gives
+k, and ``q31``'s maximum gives 24 bits' maximum.
+<<<
+RATIONALE: >>>
+Half up is 2^7 added and the floor taken, as ``convert`` narrows, so the two agree. Every other
+direction is exact.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WIRE-005
+TITLE: Only the wire formats
+KIND: Promise
+WHEN: >>>
+A wire format of another width or packing is named, or ``unpack`` or ``pack`` is given a type
+that is not a wire format.
+<<<
+THEN: >>>
+A wire format is 16-bit, 24-bit packed, 24 bits in 32 justified either way, or 32-bit, in either
+byte order; any other, such as 16 bits in a 32-bit word, does not compile, and ``unpack`` and
+``pack`` take nothing that is not a wire format.
+<<<

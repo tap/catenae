@@ -73,7 +73,7 @@ namespace {
 
     using rms_tap = catenae::tap<2, catenae::rms_meter<float, 2, 32, 128>>;
 
-    // Verifies CAT-TAP-001.
+    // @relation(CAT-TAP-001, scope=function)
     TEST(tap, ItsOutputIsItsInput) {
         static_assert(std::is_same<rms_tap::input_port, catenae::port<float, 2>>::value
                           && std::is_same<rms_tap::output_port, catenae::port<float, 2>>::value,
@@ -104,7 +104,7 @@ namespace {
         EXPECT_EQ(t.tail_frames(), 0u);
     }
 
-    // Verifies CAT-TAP-002.
+    // @relation(CAT-TAP-002, scope=function)
     TEST(tap, ItsResultsAreItsAnalyzers) {
         // In a chain, after a gain: the meter's results are those of the gained signal, read
         // from the chain's state by stage_state<1>.
@@ -156,7 +156,7 @@ namespace {
         EXPECT_EQ(c.results_ready(st), 2u);
     }
 
-    // Verifies CAT-TAP-001.
+    // @relation(CAT-TAP-001, scope=function)
     TEST(tap, ItPassesAFixedPointPortThrough) {
         using t = catenae::tap<2, catenae::peak_meter<catenae::q31, 2, 16>>;
         const t q{};
@@ -166,7 +166,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(fixture{}));
     }
 
-    // Verifies CAT-TAP-004.
+    // @relation(CAT-TAP-004, scope=function)
     TEST(tap, ItsChannelCountIsDeducedFromItsAnalyzer) {
         constexpr auto stereo = catenae::tap{catenae::peak_meter<float, 2, 16>{}};
         static_assert(std::is_same<std::remove_const_t<decltype(stereo)>,

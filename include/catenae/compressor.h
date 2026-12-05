@@ -1,58 +1,43 @@
 /// @file compressor.h
-/// @brief `compressor`: a feed-forward compressor with a soft knee, its channels linked by
-/// their largest level, from a design (PLAN.md 2: dynamics without a side chain).
+/// @brief `compressor`: a feed-forward compressor with a soft knee, its channels linked by their largest level.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                     |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                             |
-/// | Configured | a `compressor_design<S>` by value (36 bytes in float); `set_design()` between |
-/// |            | calls                                                                        |
-/// | State      | the detector's two values, y1 and y, nepers of reduction; rests at zero (no  |
-/// |            | reduction)                                                                   |
-/// | Workspace  | none                                                                         |
-/// | Level      | per frame, the log of the largest magnitude of its channels, at least 2^-32  |
-/// |            | (-192.7 dB): one level, so every channel takes the same gain                 |
-/// | Gain       | the reduction r(x) of the gain computer (`compressor_design`'s card), then   |
-/// |            | the smooth decoupled peak detector: y1 = max(r, aR y1 + (1 - aR) r),         |
-/// |            | y = aA y + (1 - aA) y1, each value below 2^-64 nepers taken as 0; the frame  |
-/// |            | times exp(M - y) (Giannoulis, Massberg and Reiss, JAES 60(6), 2012)          |
-/// | Arithmetic | in S, with the runtime's `log` and `exp` for S; the stage's own float sums   |
-/// |            | stay in float, and where the FPU has single precision only (M4F, M33)        |
-/// |            | newlib's `logf` and `expf` do too; where it has double (the M55) they take   |
-/// |            | the double path in hardware; no image links a software double                |
-/// | Latency    | exactly 0: the gain acts on the frame its level is taken from                |
-/// | Tail       | 0 frames: silence in is silence out                                          |
-/// | Limits     | a NaN sample is passed through and not read as a level; an infinite one holds |
-/// |            | the gain at 0 until the stage is reset (PLAN.md 3.4: `sanitize` first)       |
-/// | Fixed point| q15, q31 and Q4.27 run the same equations in integers: the level is log2 of  |
-/// |            | the largest magnitude in bits as Q8.24 against full scale (silence -32 bits), |
-/// |            | each one-pole y += (2^31 - alpha)(x - y) / 2^31 floored, toward less         |
-/// |            | reduction; the gain 2^(M - y) is exp2's Q4.27 (`detail/log_domain.h`), each  |
-/// |            | sample one rounding of its product, saturated; no FPU and no libm. Below the |
-/// |            | knee with no make-up the output is the input, bit for bit                    |
-/// | Formats    | float, double, q15, q31 and Q4.27                                            |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, where a fused multiply-add moves the detector's last bits             |
-/// | Rationale  | D12, D24, D37, D47, D49, PLAN.md 2                                           |
+/// A `compressor_design<S>` holds the gain computer and the smooth decoupled peak detector of
+/// Giannoulis, Massberg and Reiss ("Digital Dynamic Range Compressor Design: A Tutorial and
+/// Analysis", JAES 60(6), 2012), in nepers. Each frame's level x is the log of the largest
+/// magnitude of its channels, at least 2^-32 (-192.7 dB), so every channel takes the same gain;
+/// there is no side chain, the level being the input's own. The gain computer takes x to a
+/// reduction r: 0 below the knee, (1 - 1/R) (x - T) above it and the paper's quadratic across it.
+/// The detector smooths r, y1 = max(r, aR y1 + (1 - aR) r), then y = aA y + (1 - aA) y1, each value
+/// below 2^-64 nepers taken as 0, and the frame is multiplied by exp(M - y), M the make-up gain.
+/// Floating, it works in S with the runtime's `log` and `exp` for S: the stage's own float sums
+/// stay in float, and so do newlib's `logf` and `expf` where the FPU has single precision only (the
+/// M4F, the M33); where it has double (the M55) they take the double path in hardware, and no image
+/// links a software double.
 ///
-/// @req{CAT-COMPRESSOR-001} From reset each frame is multiplied by exp(M - y), y the detector's
-/// value after the frame's reduction, by the card's equations in order; every channel takes the
-/// same gain, in place or not, and the output is the same bits for any chunking.
+/// In q15, q31 and Q4.27 the same equations run in integers, with no FPU and no libm: the level is
+/// log2 of the largest magnitude in bits as Q8.24 against full scale (silence -32 bits), each
+/// one-pole is y += (2^31 - alpha)(x - y) / 2^31 floored, toward less reduction, and the gain
+/// 2^(M - y) is the integer log domain's Q4.27 (`detail/log_domain.h`), each sample one rounding of
+/// its product, saturated. Below the knee with no make-up the output is the input, bit for bit. It
+/// assumes a finite input: a caller who cannot vouch for its input puts `sanitize` before it.
 ///
-/// @req{CAT-COMPRESSOR-002} Settled on a steady level, its output level is the gain computer's
-/// static curve: unity below the knee, the ratio above it, the paper's quadratic across it, and
-/// the make-up gain added.
+/// | Contract    |                                                                                                |
+/// |-------------|------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                       |
+/// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
+/// | Configured  | a `compressor_design<S>` by value (36 bytes in float); `set_design()` between calls            |
+/// | Level       | the log of a frame's largest magnitude, at least 2^-32: one gain for every channel             |
+/// | State       | the detector's y1 and y, nepers of reduction; rests at zero, no reduction                      |
+/// | Workspace   | none                                                                                           |
+/// | Latency     | exactly 0: the gain acts on the frame its level is taken from                                  |
+/// | Tail        | 0 frames: silence in is silence out; residue 0                                                 |
+/// | Formats     | float, double, q15, q31 and Q4.27                                                              |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
+/// | Limits      | a NaN sample, an infinite sample                                                               |
 ///
-/// @req{CAT-COMPRESSOR-003} Its exact latency is 0 and its tail 0; silence after any input
-/// brings its state to rest, exactly 0, in finite time.
-///
-/// @req{CAT-COMPRESSOR-004} A design set between calls applies from the next call to the state
-/// as it stands.
-///
-/// @req{CAT-COMPRESSOR-005} The float stage follows the double one within the bound its battery
-/// states; in q15, q31 and Q4.27 the stage runs the card's integer equations, and follows the
-/// double stage within the bounds its battery states.
+/// Its requirements, @reqref{CAT-COMPRESSOR-001} to @reqref{CAT-COMPRESSOR-007}, are in
+/// `requirements/compressor.sdoc`, its limits @reqref{CAT-COMPRESSOR-006} and
+/// @reqref{CAT-COMPRESSOR-007}.
 //
 // Copyright 2026 Timothy Place
 

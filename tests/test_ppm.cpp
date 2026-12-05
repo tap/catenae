@@ -68,7 +68,7 @@ namespace {
         return 20.0 * std::log10(top);
     }
 
-    // Verifies CAT-PPM-DESIGN-001.
+    // @relation(CAT-PPM-DESIGN-001, scope=function)
     TYPED_TEST(ppm, EbuDesignReadsItsIntegrationAndReturn) {
         using sample = TypeParam;
         for (const double rate : {44100.0, 48000.0, 96000.0}) {
@@ -89,7 +89,7 @@ namespace {
         EXPECT_EQ(ebu.return_ms, 2800.0);
     }
 
-    // Verifies CAT-PPM-002.
+    // @relation(CAT-PPM-002, CAT-PPM-004, CAT-PPM-005, scope=function)
     TYPED_TEST(ppm, EbuBurstTableAsMeasured) {
         using sample        = TypeParam;
         const double rate   = 48000.0;
@@ -135,7 +135,7 @@ namespace {
         EXPECT_NEAR(later - at_stop, -24.0, rounding_db<sample>());
     }
 
-    // Verifies CAT-PPM-001.
+    // @relation(CAT-PPM-001, scope=function)
     TYPED_TEST(ppm, EachFrameFollowsTheDetector) {
         using sample                  = TypeParam;
         constexpr std::size_t ch      = 2;
@@ -171,7 +171,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-PPM-002.
+    // @relation(CAT-PPM-002, CAT-PPM-006, scope=function)
     TYPED_TEST(ppm, SilenceHoldsNoSubnormalAndNaNHolds) {
         using sample      = TypeParam;
         const auto design = *catenae::ppm_design<sample>::make(catenae::ebu_ppm(48000.0));
@@ -200,7 +200,7 @@ namespace {
         EXPECT_NEAR(static_cast<double>(catenae::ppm_meter<sample, 1, 8>::dbfs(sample{0.5})), -6.0206, 1e-4);
     }
 
-    // Verifies CAT-PPM-DESIGN-002.
+    // @relation(CAT-PPM-DESIGN-002, scope=function)
     TYPED_TEST(ppm, MakeRejectsWhatItsCardNames) {
         using d          = catenae::ppm_design<TypeParam>;
         const double nan = std::numeric_limits<double>::quiet_NaN();
@@ -229,7 +229,7 @@ namespace {
         EXPECT_TRUE(d::make({22050.0, 10.0, 24.0, 2800.0}).has_value());
     }
 
-    // Verifies CAT-PPM-DESIGN-001.
+    // @relation(CAT-PPM-DESIGN-001, scope=function)
     TEST(ppm_design, ExampleTableIsTheEbuDesign) {
         // examples/meters.h holds make(ebu_ppm(48000.0))'s numbers as printed on the hosted Linux
         // leg; another libm may round the double design to the next float.
@@ -240,7 +240,7 @@ namespace {
         EXPECT_LE(std::fabs(made.numbers().release - table.release), ulp(table.release));
     }
 
-    // Verifies CAT-PPM-DESIGN-003.
+    // @relation(CAT-PPM-DESIGN-003, scope=function)
     TYPED_TEST(ppm, FromTableChecksItsNumbers) {
         using d          = catenae::ppm_design<TypeParam>;
         const auto made  = *d::make(catenae::ebu_ppm(48000.0));
@@ -322,7 +322,7 @@ namespace {
         return a > y ? y + attack * (a - y) / 2147483648 : y * release / 2147483648;
     }
 
-    // Verifies CAT-PPM-003.
+    // @relation(CAT-PPM-003, scope=function)
     TYPED_TEST(ppm_fixed, EachFrameFollowsTheFixedDetector) {
         using format                       = TypeParam;
         using raw                          = catenae::storage_t<format>;
@@ -349,7 +349,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-PPM-003.
+    // @relation(CAT-PPM-003, CAT-PPM-004, CAT-PPM-005, CAT-PPM-008, scope=function)
     TYPED_TEST(ppm_fixed, EbuBurstTableReadsAsFloatDoes) {
         // The float detector's numbers (CAT-PPM-002), within 0.05 dB in every fixed format.
         using format        = TypeParam;
@@ -385,7 +385,7 @@ namespace {
         EXPECT_GT(fall, -24.0 - slack);
     }
 
-    // Verifies CAT-PPM-003.
+    // @relation(CAT-PPM-003, CAT-PPM-007, scope=function)
     TYPED_TEST(ppm_fixed, BelowItsStepTheLevelFallsAnLsbAFrame) {
         // At 48 kHz the release takes less than one LSB a frame below 1 / (1 - release) = 48,641
         // LSB of the level (-92.9 dBFS in q15 and q31, whose levels are Q0.31; -68.8 in Q4.27,
@@ -414,7 +414,7 @@ namespace {
         EXPECT_NEAR(below, want, 0.05);
     }
 
-    // Verifies CAT-PPM-DESIGN-004.
+    // @relation(CAT-PPM-DESIGN-004, scope=function)
     TYPED_TEST(ppm_fixed, MakeRoundsItsNumbersToQ0_31) {
         using d = catenae::ppm_design<TypeParam>;
         for (const double rate : {44100.0, 48000.0, 96000.0}) {
@@ -431,7 +431,7 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(d::from_table({1000, 0})));
     }
 
-    // Verifies CAT-PPM-DESIGN-004.
+    // @relation(CAT-PPM-DESIGN-004, scope=function)
     TEST(ppm_design, ExampleQ31TableIsWhatMakeGives) {
         const auto made = *catenae::ppm_design<catenae::q31>::make(catenae::ebu_ppm(48000.0));
         EXPECT_LE(std::abs(static_cast<long long>(example::ebu_ppm_48k_q31.numbers().attack) - made.numbers().attack),

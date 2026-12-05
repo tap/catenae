@@ -1,0 +1,41 @@
+[DOCUMENT]
+TITLE: impulse_train
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``impulse_train`` (``include/catenae/impulse_train.h``) promises: one sample of a set
+amplitude every ``period`` frames and silence between, on every channel.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IMPULSE-001
+TITLE: An impulse every period
+KIND: Promise
+WHEN: From reset, a period of 1 or more, in calls of any sizes.
+THEN: >>>
+The amplitude is at frames 0, period, 2 period and so on, on every channel, and every other sample
+is 0; a period of 1 is the amplitude at every frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IMPULSE-002
+TITLE: A period of 0
+KIND: Promise
+WHEN: The period is 0, however long it runs.
+THEN: It writes the amplitude at frame 0 and 0 at every frame after it.
+
+[REQUIREMENT]
+UID: CAT-IMPULSE-003
+TITLE: The design
+KIND: Promise
+WHEN: ``design()`` is read, or a design is set between calls.
+THEN: >>>
+``design()`` is the period and the amplitude as configured. A design set between calls takes
+effect at the next impulse: it arrives when the old period put it, at the new amplitude, and the
+new period is counted from it.
+<<<

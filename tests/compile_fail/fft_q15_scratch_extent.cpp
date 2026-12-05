@@ -1,8 +1,8 @@
 // Copyright 2026 Timothy Place
 //
 // A q15 plan of 512 given scratch of 257 entries of static extent, against 256.
-// Verifies CAT-FFT-010.
 // Requires: CATENAE_FFT_Q15=own
+// @relation(CAT-FFT-010, scope=line)
 // Expect: catenae: a q15 FFT's scratch of length N holds N/2 entries
 
 #include <array>

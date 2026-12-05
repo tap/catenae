@@ -268,7 +268,7 @@ namespace {
         return q > 32767 ? 32767 : (q < -32768 ? -32768 : q);
     }
 
-    // Verifies CAT-IIR-FIXED-001.
+    // @relation(CAT-IIR-FIXED-001, scope=function)
     TEST(iir_fixed, EachLadderSectionIsTheExactSumTruncated) {
         catenae_test::signal r(3);
         const auto           p32    = [&r](unsigned mode) { return pick32(r, mode); };
@@ -305,7 +305,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-FIXED-002.
+    // @relation(CAT-IIR-FIXED-002, scope=function)
     TYPED_TEST(fixed_formats, TheBlockKernelIsTheFrameKernelFrameAfterFrame) {
         using raw                        = catenae::storage_t<TypeParam>;
         using joint                      = typename cd::iir_ladder<raw>::joint;
@@ -374,7 +374,7 @@ namespace {
         EXPECT_EQ(ladder::output(inside, 0), std::numeric_limits<Storage>::max());
     }
 
-    // Verifies CAT-IIR-FIXED-003.
+    // @relation(CAT-IIR-FIXED-003, scope=function)
     TEST(iir_fixed, AJointPastItsWordWrapsAndTheOutputAloneSaturates) {
         // Q15's int32 joints wrap past 4 full scales: 1.95^3 = 7.4. Q31's int64 joints hold 8, a
         // biquad having no difference node for the spare bit: 1.95^4 = 14.5.
@@ -384,7 +384,7 @@ namespace {
 
     // ---- The stage ----
 
-    // Verifies CAT-BIQUAD-006.
+    // @relation(CAT-BIQUAD-006, scope=function)
     TYPED_TEST(fixed_formats, TheStageRunsTheKernelInAnyChunkingAndInPlace) {
         using raw                                      = catenae::storage_t<TypeParam>;
         constexpr std::size_t                   ch     = 2;
@@ -418,7 +418,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
     }
 
-    // Verifies CAT-BIQUAD-006.
+    // @relation(CAT-BIQUAD-006, scope=function)
     TEST(biquad_fixed, Q4_27RunsQ31sIntegers) {
         const auto d31 = butterworth_at<catenae::q31, 8>(0.02);
         const auto d27 = butterworth_at<catenae::q4_27, 8>(0.02);
@@ -437,7 +437,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(ya, yb));
     }
 
-    // Verifies CAT-BIQUAD-007.
+    // @relation(CAT-BIQUAD-007, scope=function)
     TEST(biquad_fixed, Q31FollowsItsModelAtItsOutputsRounding) {
         // The output's rounding alone is 2^-31 / sqrt(12): -196.9 dBFS rms. Measured -197.4 at every
         // order and cutoff from 1e-4 to 0.49 at an eighth of full scale.
@@ -451,7 +451,7 @@ namespace {
                   -190.0);
     }
 
-    // Verifies CAT-BIQUAD-007.
+    // @relation(CAT-BIQUAD-007, scope=function)
     TEST(biquad_fixed, Q15sFloorByOrderAndCutoffIsTheCards) {
         // Measured at half scale, 200,000 frames: at 0.01, -101.1 (order 2) to -100.7 (16); at 2e-3,
         // -100.1 to -83.2; at 1e-3, q15's minimum, -93.8 to -71.6. Pinned with half a dB to spare.
@@ -494,7 +494,7 @@ namespace {
         return {y == 0, joints};
     }
 
-    // Verifies CAT-BIQUAD-008.
+    // @relation(CAT-BIQUAD-008, CAT-STAGE-019, scope=function)
     TYPED_TEST(fixed_formats, AfterItsExactTailTheOutputIsZero) {
         const double low = catenae::min_frequency<TypeParam>;
         for (const double f : {low, 0.01, 0.1, 0.45}) {
@@ -514,7 +514,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-008.
+    // @relation(CAT-BIQUAD-008, CAT-BIQUAD-014, scope=function)
     TEST(biquad_fixed, TheOneLimitCycleIsSilent) {
         // A +11 dB peak of Q 40 at 0.03 in q31, from one of the battery's noise starts, holds a
         // zero-input limit cycle in its joints: at most 201 LSB of a Q2.60 joint, 61 bits below the
@@ -615,7 +615,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-009.
+    // @relation(CAT-BIQUAD-009, CAT-BIQUAD-013, scope=function)
     TEST(biquad_fixed, AFullScaleSineStaysInsideAndTheWorstInputWraps) {
         sine_inside_worst_input_wraps<catenae::q15>();
         sine_inside_worst_input_wraps<catenae::q31>();
@@ -652,7 +652,8 @@ namespace {
     // The audit of 2026-12-01, finding 6: the scaling keeps a sine inside, and a square wave's
     // fundamental is 4 / pi of its level. At a resonance of Q 3.9 the last joint is asked for 4.96
     // full scales, past q15's 4 and within q31's 8, and q15's output is of the wrong sign for a
-    // fifth of the frames. The card states it; this pins it. Verifies CAT-BIQUAD-010.
+    // fifth of the frames. The card states it; this pins it.
+    // @relation(CAT-BIQUAD-010, scope=function)
     TEST(biquad_fixed, AFullScaleSquareWaveAtAResonanceWrapsQ15) {
         const auto q15 = square_at_the_resonance<catenae::q15>();
         const auto q31 = square_at_the_resonance<catenae::q31>();
@@ -709,7 +710,7 @@ namespace {
         return best;
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-006.
+    // @relation(CAT-BIQUAD-DESIGN-006, scope=function)
     TYPED_TEST(fixed_formats, EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns) {
         // The rounded design's peaks are the scaling's within its coefficients' rounding: the
         // card's response bound at the minimum frequency, 0.05 dB, and 1e-6 above 0.005.
@@ -735,7 +736,7 @@ namespace {
         check(cookbook<TypeParam>(biquad_response::bandpass_skirt, 0.1, 3.0), 3.0, 1e-6, "skirt of Q 3");
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-006.
+    // @relation(CAT-BIQUAD-DESIGN-006, scope=function)
     TYPED_TEST(fixed_formats, TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound) {
         // At the minimum frequency the worst passband departure, measured: 0.0060 dB at order 2 and
         // 0.0448 at order 16 at 1e-4 (q31, Q4.27); under 0.00001 and 0.00039 at 1e-3 (q15).
@@ -794,7 +795,8 @@ namespace {
 
     // The audit of 2026-12-01, finding 2: three roundings left a high-pass's numerator summing to
     // an LSB of Q2.30, so 0.9 of full scale of DC came out of a 20 Hz high-pass in q31 77 dB down
-    // and stayed. Verifies CAT-BIQUAD-DESIGN-010.
+    // and stayed.
+    // @relation(CAT-BIQUAD-DESIGN-010, scope=function)
     TYPED_TEST(fixed_formats, ANumeratorsZeroAtDcOrNyquistIsExact) {
         const double low = catenae::min_frequency<TypeParam>;
         for (const double f :
@@ -827,7 +829,7 @@ namespace {
         EXPECT_FALSE(numerators_sum_to_zero(notch, false) || numerators_sum_to_zero(notch, true));
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-007.
+    // @relation(CAT-BIQUAD-DESIGN-007, scope=function)
     TYPED_TEST(fixed_formats, MakeRefusesAGainOf4AndChoosesTheLeastShift) {
         using design = catenae::biquad_design<TypeParam>;
         EXPECT_TRUE(design::make({biquad_response::peaking, 0.05, 1.0, 12.0}).has_value());
@@ -897,7 +899,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-008.
+    // @relation(CAT-BIQUAD-DESIGN-008, scope=function)
     TEST(biquad_fixed, ThePeakSearchFindsTheDenseSearchsPeak) {
         std::array<double, 8> peaks{};
         const auto            check = [&peaks](const auto& exact, const char* what) {
@@ -927,7 +929,7 @@ namespace {
         check(one, "Q 200");
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-009.
+    // @relation(CAT-BIQUAD-DESIGN-009, scope=function)
     TYPED_TEST(fixed_formats, FromTableTakesAShiftOf0To3) {
         using design                               = catenae::biquad_design<TypeParam, 1>;
         constexpr std::int32_t                one  = 1073741824;
@@ -941,7 +943,7 @@ namespace {
                                  {{{0.25f, 0.5f, 0.25f, -0.5f, 0.25f}}}, {1.0f, 0.5f, 100, 50, 0.0f}, 1)));
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-009.
+    // @relation(CAT-BIQUAD-DESIGN-009, scope=function)
     TEST(biquad_fixed, TheExampleTablesAreWhatMakeGives) {
         // Within an LSB a coefficient where another libm rounds the double design otherwise; the
         // numbers and the shift exactly.
@@ -962,7 +964,7 @@ namespace {
         check(example::lowpass_at_0_1_q15, butterworth_at<catenae::q15, 4>(0.1));
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-007.
+    // @relation(CAT-BIQUAD-DESIGN-007, scope=function)
     TEST(biquad_fixed, TheFixedPointExampleTablesAreWhatMakeGives) {
         // examples/fixed_point.h: the 20 Hz high-pass at 48 kHz, its float row within a float ulp
         // and its q31 row within an LSB where another libm rounds the double design otherwise.

@@ -1,0 +1,111 @@
+[DOCUMENT]
+TITLE: ppm_meter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``ppm_meter`` (``include/catenae/ppm_meter.h``) promises: a peak programme meter, each
+channel's quasi-peak reading at every hop, with the ballistics of its design. y is a channel's
+level, and ``ebu_ppm`` the EBU's Type IIb design (``include/catenae/ppm_design.h``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-PPM-001
+TITLE: The detector
+KIND: Promise
+WHEN: From reset, frame by frame.
+THEN: >>>
+Each channel's y follows the detector bit for bit: in float and double y += attack (\|x\| - y)
+where \|x\| > y, else y x release, a y below S's smallest normal value set to 0; in q15, q31 and
+Q4.27 the fixed detector of CAT-PPM-003. After every ``Hop`` frames the result is each
+channel's y.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PPM-002
+TITLE: The EBU's bursts and fall
+KIND: Promise
+WHEN: >>>
+``ebu_ppm`` at 48 kHz: isolated 5 kHz bursts at full scale from phase 0, of 100, 10 and 5 ms; a
+steady tone removed; and a level that falls below S's smallest normal value.
+<<<
+THEN: >>>
+Each burst reads within the tolerance of EBU Tech 3205-E's burst table (its Table 2) below the
+steady reading: 0 +- 0.5, -2 +- 0.5 and -4 +- 0.75 dB. The reading of the tone removed falls
+24 dB in 2.8 s. A y below S's smallest normal value is 0, so silence holds no subnormal.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PPM-003
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27, from reset, frame by frame.
+THEN: >>>
+Each channel's y follows the fixed detector bit for bit: y += floor(attack (\|x\| - y) / 2^31)
+where \|x\| > y, else y = floor(y release / 2^31), \|x\| saturated; the numbers are Q0.31, y is
+Q0.31 for q15 (widened) and q31 and in Q4.27's own integers for Q4.27. With ``ebu_ppm`` at
+48 kHz the bursts read the float detector's numbers within 0.05 dB.
+<<<
+RATIONALE: >>>
+Each step is a floor of a value that is not negative, so the release takes at least an LSB a
+frame and a level always drains to 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PPM-004
+TITLE: Short bursts read low
+KIND: Limit
+WHEN: >>>
+``ebu_ppm`` at 48 kHz, in any format: isolated 5 kHz bursts at full scale from phase 0, of 1.5
+and 0.5 ms.
+<<<
+THEN: >>>
+They read below EBU Tech 3205-E's burst table (its Table 2): the 1.5 ms burst -11.1 dB below
+the steady reading, where the table has -9 +- 1, and the 0.5 ms burst -19.3, where it has
+-17 +- 2, each within 0.05 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PPM-005
+TITLE: A steady sine's ripple
+KIND: Limit
+WHEN: ``ebu_ppm`` at 48 kHz, in any format: a steady 1 kHz sine.
+THEN: It reads 0.21 dB below its peak, within 0.01 dB: the detector's ripple between its peaks.
+
+[REQUIREMENT]
+UID: CAT-PPM-006
+TITLE: A NaN
+KIND: Limit
+WHEN: A sample of a floating meter is a NaN.
+THEN: Its channel's y is a NaN from that frame on, until reset.
+
+[REQUIREMENT]
+UID: CAT-PPM-007
+TITLE: The release's last LSB
+KIND: Limit
+WHEN: >>>
+The format is q15, q31 or Q4.27, and y is below 1 / (1 - release) LSB: 48,641 with ``ebu_ppm``
+at 48 kHz, -92.9 dBFS in q15 and q31 and -68.8 in Q4.27.
+<<<
+THEN: >>>
+The release is under an LSB a frame, and y falls exactly one LSB a frame, to 0 after as many
+frames as it held LSB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PPM-008
+TITLE: A fall a little fast
+KIND: Limit
+WHEN: The format is q15, q31 or Q4.27, with ``ebu_ppm`` at 48 kHz: a steady tone removed.
+THEN: >>>
+Each frame's floor makes the fall a little fast: 24 dB in 2.8 s reads 0.0014 dB more in q15 and
+q31, and 0.024 in Q4.27.
+<<<
+RATIONALE: >>>
+Each floor takes up to an LSB more than the exact release; Q4.27's levels are 16 times smaller
+integers than Q0.31's, so its floors weigh more.
+<<<

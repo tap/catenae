@@ -1,31 +1,28 @@
 /// @file narrow.h
-/// @brief `narrow`, `round_sat` and `clamp_sat`: the three deliberate conversions to an integer
-/// type, each at a place a reviewer can find (PLAN.md section 7.3).
+/// @brief `narrow`, `round_sat` and `clamp_sat`: the three deliberate conversions to an integer type.
 ///
-/// | Contract    |                                                                              |
-/// |-------------|------------------------------------------------------------------------------|
-/// | For         | a stage's author in fixed point, and any conversion between fixed-width      |
-/// |             | integers and `int`, `long` or `size_t`                                       |
-/// | `narrow`    | `narrow<To>(v)`: an integer as another integer type, the value unchanged. It |
-/// |             | is the identity when the two types are one, so no cast is useless where, say, |
-/// |             | `std::int32_t` is `int`                                                      |
-/// | `round_sat` | `round_sat<I>(x)`: a `double` rounded half away from zero and saturated at   |
-/// |             | `I`'s limits: how a coefficient or a level becomes a fixed-point word        |
-/// | `clamp_sat` | `clamp_sat<I>(a)`: a 64-bit accumulator saturated at `I`'s limits: the last  |
-/// |             | step of a sum of products, after its one rounding                            |
-/// | Checked     | `narrow` checks at the audit level that `To` holds the value                 |
-/// |             | (`check::invariant`); at the boundary level a value `To` cannot hold wraps   |
-/// |             | as a `static_cast` does. The other two cannot fail                           |
-/// | Limits      | `round_sat` of a NaN is not defined; `I` is a signed integer type. A sample  |
-/// |             | format's own rounding is `sample_traits<S>::finalize`, round half up         |
-/// | Rationale   | D31, PLAN.md 7.3; public by the maintainer's choice, 2026-12-03              |
+/// Every conversion to an integer type that could change a value is one of three functions, so a
+/// reviewer can find each. `narrow<To>(v)` is an integer as another integer type, its value
+/// unchanged: the identity when the two types are one, so no cast is useless where, say,
+/// `std::int32_t` is `int`. It checks at the audit level that `To` holds the value; at the boundary
+/// level a value `To` cannot hold wraps as a `static_cast` does. `round_sat<I>(x)` is a `double`
+/// rounded half away from zero and saturated at `I`'s limits: how a coefficient or a level becomes
+/// a fixed-point word. `clamp_sat<I>(a)` is a 64-bit accumulator saturated at `I`'s limits: the
+/// last step of a sum of products, after its one rounding. Neither of those two can fail. A sample
+/// format's own rounding is not theirs: it is `sample_traits<S>::finalize`, round half up.
 ///
-/// @req{CAT-CONVERT-001} `narrow<To>(v)` is `v` as a `To` for every `v` that `To` holds, in a
-/// constant expression too; at the audit level a `v` that `To` cannot hold is a check.
+/// | Contract    |                                                                                            |
+/// |-------------|--------------------------------------------------------------------------------------------|
+/// | For         | fixed point, and any conversion between fixed-width integers and `int`, `long` or `size_t` |
+/// | `narrow`    | `narrow<To>(v)`: an integer as another integer type, its value unchanged                   |
+/// | `round_sat` | `round_sat<I>(x)`: a `double` rounded half away from zero and saturated at `I`'s limits    |
+/// | `clamp_sat` | `clamp_sat<I>(a)`: a 64-bit accumulator saturated at `I`'s limits                          |
+/// | Types       | `To` and `From` integer types; `I` a signed integer type                                   |
+/// | Checked     | `narrow`, at the audit level (`check::invariant`); the other two cannot fail               |
+/// | Limits      | `round_sat` of a NaN                                                                       |
 ///
-/// @req{CAT-NARROW-001} `round_sat<I>(x)` is `x` rounded half away from zero, `I`'s least or
-/// greatest value where that is outside `I`; `clamp_sat<I>(a)` is `a`, or the nearer of `I`'s
-/// limits; both in a constant expression, and both reached as `catenae::`.
+/// Its requirements, @reqref{CAT-CONVERT-001}, @reqref{CAT-NARROW-001} and @reqref{CAT-NARROW-002},
+/// are in `requirements/narrow.sdoc`, its limit @reqref{CAT-NARROW-002}.
 //
 // Copyright 2026 Timothy Place
 

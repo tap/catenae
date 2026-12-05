@@ -1,0 +1,58 @@
+[DOCUMENT]
+TITLE: peak_meter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``peak_meter`` (``include/catenae/peak_meter.h``) promises: each channel's largest sample
+magnitude over a window of whole hops, a result every hop.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PEAK-METER-001
+TITLE: The window's largest magnitude
+KIND: Promise
+WHEN: ``Hop`` frames have passed since reset or since the last result, in any format.
+THEN: >>>
+Each channel's result is the largest magnitude among that channel's last ``Window`` frames,
+frames before reset counting as zero, bit for bit, and ``results_ready`` has counted one result.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PEAK-METER-002
+TITLE: A fixed-point magnitude
+KIND: Promise
+WHEN: A fixed-point format's most negative value is in the window.
+THEN: Its magnitude saturates: it reads as the most positive value.
+
+[REQUIREMENT]
+UID: CAT-PEAK-METER-003
+TITLE: The reading
+KIND: Promise
+WHEN: ``dbfs`` is read of a peak.
+THEN: >>>
+It is 20 log10 of the peak over full scale: 1 for float and double, 2^F raw for
+``fixed<S, F>``, so Q4.27 reads above 0 dBFS in its headroom, and silence reads minus infinity.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PEAK-METER-004
+TITLE: Whole hops
+KIND: Promise
+WHEN: A meter's window is not a whole number of its hops.
+THEN: It does not compile.
+
+[REQUIREMENT]
+UID: CAT-PEAK-METER-005
+TITLE: A NaN in the window
+KIND: Limit
+WHEN: A sample in a channel's window is a NaN.
+THEN: The NaN is that channel's result until the window has passed it.
+RATIONALE: >>>
+A meter shows a NaN in its window rather than reading past it: the largest of two magnitudes is
+taken with a NaN winning and then staying.
+<<<

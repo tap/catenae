@@ -1,0 +1,54 @@
+[DOCUMENT]
+TITLE: iir_fixed
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the fixed-point biquad kernel (``include/catenae/detail/iir_fixed.h``) promises: a cascade of
+sections in direct form I, in integer arithmetic every compiler defines alike, one frame at a time
+or over a block, the two the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-FIXED-001
+TITLE: A section in integers
+KIND: Promise
+WHEN: >>>
+A section of either ladder runs, for joints and coefficients across their ranges, the extremes
+included.
+<<<
+THEN: >>>
+It is its difference equation in integer arithmetic rounded once toward zero: exact whenever the
+sum fits the ladder's accumulator, 64 bits in Q15 and 96 in Q31, and past it read modulo the
+accumulator before the rounding; the output is the last joint times 2^k rounded half up and
+saturated.
+<<<
+RATIONALE: >>>
+Magnitude truncation in every section drains a joint toward zero, and one rounding half up at
+the output leaves it once (Jackson 1969, 1970).
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-FIXED-002
+TITLE: A block is its frames
+KIND: Promise
+WHEN: Per channel, for any split of the frames and any channel count.
+THEN: >>>
+The block kernel is the frame kernel frame after frame: output and state the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-FIXED-003
+TITLE: A joint past its word
+KIND: Promise
+WHEN: A joint passes its word, 4 full scales in Q15 and 8 in Q31.
+THEN: It wraps modulo the word, defined on every compiler; the output alone saturates.
+RATIONALE: >>>
+Sums run in unsigned arithmetic and a word is read back as two's complement, so the wrap is the
+same on every compiler; the design's scaling keeps a full-scale sine's joints within 4 full
+scales.
+<<<

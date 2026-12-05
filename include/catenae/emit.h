@@ -1,33 +1,26 @@
 /// @file emit.h
-/// @brief `emit<Ch, Generator>`: a generator in a chain, one generated frame for each frame that
-/// arrives (D55, PLAN.md 6.4).
+/// @brief `emit<Ch, Generator>`: a generator in a chain, one generated frame for each frame that arrives.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | the generator's output port, in and out: interleaved audio or a spectrum,   |
-/// |            | with `Ch` channels                                                           |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)          |
-/// | Input      | counted, never read: the frames that arrive are the generator's clock, and  |
-/// |            | their values are discarded. A chain headed by an `emit` and in place is run |
-/// |            | over the buffer it fills, `process(memory, buffer, buffer)`                  |
-/// | Configured | the generator, a trivially copyable constant; `generator()` reaches it      |
-/// | State      | the generator's, reached in a chain by `stage_state<I>(state)`; `reset` is   |
-/// |            | the generator's, or zero where the generator rests at zero                  |
-/// | Workspace  | none                                                                         |
-/// | Latency    | exactly 0                                                                    |
-/// | Tail       | 0 frames: its output is not a response to its input, so a flush adds none   |
-/// | Formats    | the generator's                                                              |
-/// | Rationale  | D55, D49                                                                     |
+/// An `emit` puts a generator in a chain. The frames that arrive are counted and never read: they
+/// are the generator's clock, and for each one it writes one generated frame, their values
+/// discarded. A chain headed by an `emit` and in place is run over the buffer it fills,
+/// `process(memory, buffer, buffer)`. Its state is the generator's, reached in a chain by
+/// `stage_state<I>(state)`, and its output is not a response to its input, so a flush adds none.
 ///
-/// @req{CAT-EMIT-001} An emit's output is its generator's, frame for frame, whatever the input
-/// holds, in place or not, for any chunking; it is 1:1 with no latency and no tail.
+/// | Contract   |                                                                                         |
+/// |------------|-----------------------------------------------------------------------------------------|
+/// | Ports      | the generator's output port, in and out, `Ch` channels: interleaved audio or a spectrum |
+/// | Ratio      | 1:1, in place, input group 1                                                            |
+/// | Input      | counted, never read: the frames that arrive are the generator's clock                   |
+/// | Configured | the generator, a trivially copyable constant; `generator()` reaches it                  |
+/// | State      | the generator's; `reset` is the generator's, or zero where the generator rests at zero  |
+/// | Workspace  | none                                                                                    |
+/// | Latency    | exactly 0                                                                               |
+/// | Tail       | 0 frames: its output is not a response to its input                                     |
+/// | Formats    | the generator's                                                                         |
 ///
-/// @req{CAT-EMIT-002} `emit{generator}` deduces `Ch` from the generator's port; an emit whose
-/// channel count is not its generator's port's, or over a type that is not a generator, does
-/// not compile.
-///
-/// @req{CAT-EMIT-003} An emit's state is its generator's and its reset brings it to the
-/// generator's rest: reset again, it writes the same frames again.
+/// Its requirements, @reqref{CAT-EMIT-001} to @reqref{CAT-EMIT-003}, are in
+/// `requirements/emit.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

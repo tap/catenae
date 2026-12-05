@@ -1,76 +1,41 @@
 /// @file biquad_design.h
-/// @brief Recursive designs: a biquad section from the Audio EQ Cookbook, an even-order
-/// Butterworth low-pass as a cascade of them, and a checked table (D37, PLAN.md 3.3, 9.2).
+/// @brief Recursive designs: a cookbook biquad, an even-order Butterworth, and a checked table.
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | A design    | `biquad_design<S, Sections>`: each section's b0, b1, b2, a1, a2 in the kernel's |
-/// |             | type, and the numbers its stage reports; made only by `make()` or `from_table()` |
-/// | Cookbook    | `biquad_design<S>::make(biquad_spec)`: low-pass, high-pass, band-pass of skirt |
-/// |             | gain Q and of 0 dB peak, notch, all-pass, peaking, low and high shelf, at f0 and |
-/// |             | Q, the last three with a gain in dB (Bristow-Johnson, "Cookbook formulae for   |
-/// |             | audio EQ biquad filter coefficients"; the shelves in its Q form)               |
-/// | Butterworth | `butterworth_design<S, Order>::make(cutoff)`: even orders 2 to 16, -3 dB at the |
-/// |             | cutoff, bilinear with pre-warping, poles in increasing radius (Oppenheim and  |
-/// |             | Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap, NOTICE.md)  |
-/// | Frequencies | cycles per sample, `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4  |
-/// |             | in float (its gain holds from 1e-3), q31 and Q4.27, 1e-3 in q15 (reasons beside it) |
-/// | Rejects     | `status::invalid_argument`: a NaN or infinite argument, a Q not above 0;      |
-/// |             | `status::out_of_range`: a frequency outside the bounds, coefficients that in S |
-/// |             | are not finite or put a pole on or outside the unit circle, and in fixed point |
-/// |             | what the class's card names                                                   |
-/// | Latency     | `{nominal, deviation}` in frames, of the double design: the group delay at DC |
-/// |             | (Nyquist for the high-pass, f0 for the band-passes), and its largest departure |
-/// |             | over the points of 1,025 from 0 to 1/2 within 3 dB of the largest gain (all of |
-/// |             | them for peaking, shelving and all-pass); a Butterworth's over 1,025 points  |
-/// |             | from 0 to its cutoff, DspTap's definition                                     |
-/// | Table       | `from_table(rows, numbers)` checks, exactly in S, each row's poles inside the unit circle |
-/// |             | and its coefficients finite: a failing table does not initialise a constant, and one met |
-/// |             | at run time reaches `check::table_rejected`; in fixed point a gain shift k of 0 to 3 too |
-/// | Formats     | float, double, q15, q31 and Q4.27; fixed point, tails, residue and cost: the class's card |
-/// | Rationale   | D24, D37, D47, D54, PLAN.md 3.3                                               |
+/// A design is what a `biquad` runs: each section's b0, b1, b2, a1 and a2 in the kernel's type,
+/// and the numbers its stage reports, its latency, tails and residue. `biquad_design<S>::make()`
+/// makes a section from the Audio EQ Cookbook (Bristow-Johnson, "Cookbook formulae for audio EQ
+/// biquad filter coefficients"; the shelves in its Q form): a low-pass, a high-pass, a band-pass
+/// of skirt gain Q or of 0 dB peak, a notch, an all-pass, a peaking section, and a low or a high
+/// shelf, at f0 and Q, the last three with a gain in dB. `butterworth_design<S, Order>::make()`
+/// makes an even-order Butterworth low-pass, 2 to 16, -3 dB at its cutoff, by the bilinear
+/// transform with pre-warping, as a cascade of sections in increasing pole radius (Oppenheim and
+/// Schafer, "Discrete-Time Signal Processing", 3rd ed., 7.2; DspTap, NOTICE.md). `from_table()`
+/// takes rows and numbers, checking exactly in S each row's poles inside the unit circle and its
+/// coefficients finite. Frequencies are in cycles per sample, from `min_frequency<S>` to 1/2 less
+/// it: 1e-5 in double, 1e-4 in float (whose gain holds from 1e-3), q31 and Q4.27, and 1e-3 in
+/// q15, the reasons beside it. The latency is the double design's `{nominal, deviation}` in
+/// frames: the group delay at DC (Nyquist for the high-pass, f0 for the band-passes), and its
+/// largest departure over the points of 1,025 from 0 to 1/2 within 3 dB of the largest gain (all
+/// of them for peaking, shelving and all-pass); a Butterworth's over 1,025 points from 0 to its
+/// cutoff, DspTap's definition. Fixed point, the tails, the residue and what `make()` costs are
+/// the class's card's.
 ///
-/// @req{CAT-BIQUAD-DESIGN-001} Each of the cookbook's nine is its formula: at the battery's
-/// f0, Q and gains its coefficients are the printed formula's within rounding, its gain at f0
-/// the response's (Q, 0 dB, zero, the gain, half of it for a shelf; unity everywhere for the
-/// all-pass), and its nominal latency its group delay at the reference frequency.
+/// | Contract    |                                                                                                 |
+/// |-------------|-------------------------------------------------------------------------------------------------|
+/// | Design      | `biquad_design<S, Sections>`: rows b0, b1, b2, a1, a2 and its numbers, made only as below       |
+/// | Cookbook    | `biquad_design<S>::make(biquad_spec)`: the nine responses at f0 and Q, three with a gain in dB  |
+/// | Butterworth | `butterworth_design<S, Order>::make(cutoff)`: even orders 2 to 16, -3 dB at the cutoff          |
+/// | Frequencies | `min_frequency<S>` to 1/2 less it: 1e-5 in double, 1e-4 in float, q31 and Q4.27, 1e-3 in q15    |
+/// | Rejects     | `status::invalid_argument`: a bad argument; `status::out_of_range`: a bad frequency or design   |
+/// | Latency     | the double design's `{nominal, deviation}`: the group delay at its reference, and its departure |
+/// | Table       | `from_table(rows, numbers)`, checked exactly in S; in fixed point a gain shift of 0 to 3 too    |
+/// | Formats     | float, double, q15, q31 and Q4.27                                                               |
+/// | Limits      | a float design's gain below 1e-3 of the rate; a tail short of the last frame its bound fails    |
 ///
-/// @req{CAT-BIQUAD-DESIGN-002} A Butterworth of order N is -3.0103 dB at its cutoff, unity at
-/// DC and zero at Nyquist; its sections are the cookbook low-pass at the Butterworth Qs within
-/// rounding, in increasing pole radius.
-///
-/// @req{CAT-BIQUAD-DESIGN-003} `make()` rejects what its card names with the status it names,
-/// and accepts the bounds at every order.
-///
-/// @req{CAT-BIQUAD-DESIGN-004} Each tail lies between the first frame its bound holds and the
-/// last frame it fails, counted by multiplying the kernel's own transition in frame by frame,
-/// plus one per section; the plan's figures (14,736 and 149,085 frames) are reproduced.
-///
-/// @req{CAT-BIQUAD-DESIGN-005} `from_table` accepts a stable table bit for bit and refuses a
-/// pole on or outside the unit circle or a coefficient that is not finite: in a constant it does
-/// not compile (`compile_fail/biquad_table_unstable.cpp`), at run time `check::table_rejected`.
-///
-/// @req{CAT-BIQUAD-DESIGN-006} In fixed point every inner joint of a design `make()` gives peaks
-/// at 1 and the last at the design's peak, within the rows' rounding, and the rounded design is the
-/// double one within the class card's bound at the lowest frequency.
-///
-/// @req{CAT-BIQUAD-DESIGN-007} In fixed point `make()` refuses a peak gain of 4 or more and
-/// coefficients outside Q2.30 for every gain shift, choosing the least shift that fits.
-///
-/// @req{CAT-BIQUAD-DESIGN-008} The peak search finds each partial cascade's peak within 1e-8 of a
-/// dense search, a resonance narrower than its uniform scan included; scaled, each peaks at 1.
-///
-/// @req{CAT-BIQUAD-DESIGN-009} `from_table` takes a gain shift of 0 to 3 in fixed point and none
-/// in floating point, any other refused as `check::table_rejected`; the examples' tables are make()'s.
-///
-/// @req{CAT-BIQUAD-DESIGN-010} In fixed point a numerator's zero at z = 1 or z = -1 is exact in the
-/// rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers: a high-pass's or a band-pass's output
-/// from a constant input, and a low-pass's from one that alternates, decays to 0 in q15, q31 and Q4.27.
-///
-/// @req{CAT-BIQUAD-DESIGN-011} A float design's settled gain is the double design's within the bound
-/// `min_frequency` states for its frequency, 0.1 dB from 1e-3 of the rate; below 1e-3 it is not, more
-/// than 1 dB off somewhere between 1e-4 and 2e-4, where the double design is within 1e-6 dB.
-
+/// Its requirements, @reqref{CAT-BIQUAD-DESIGN-001} to @reqref{CAT-BIQUAD-DESIGN-012}, are in
+/// `requirements/biquad_design.sdoc`, its limits @reqref{CAT-BIQUAD-DESIGN-011} and
+/// @reqref{CAT-BIQUAD-DESIGN-012}.
+//
 // Copyright 2026 Timothy Place
 
 #ifndef CATENAE_BIQUAD_DESIGN_H
@@ -349,42 +314,51 @@ class k_weighting_design; // catenae/loudness_design.h
 /// `Sections` biquad sections in S's kernel type, with the numbers its stage
 /// reports. A class, not an aggregate: only `make()` and `from_table()` produce one.
 ///
-/// | Numbers, and fixed point |                                                       |
-/// |-------------|--------------------------------------------------------------------|
-/// | Rows        | in fixed point Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half away |
-/// |             | from zero; the stability check holds in them. A numerator's zero at |
-/// |             | z = 1 or z = -1 is kept exact, b2 taking what b0 leaves of the      |
-/// |             | rounded b1, within an LSB of its own rounding: a high-pass passes   |
-/// |             | no DC, a low-pass nothing at Nyquist                                |
-/// | Scaling     | `make()` scales the sections by the L-infinity rule (Jackson 1970), |
-/// |             | each inner joint's peak gain 1 and the last carrying the design's   |
-/// |             | own, G: the cascade is the double design's (DspTap's               |
-/// |             | `apply_section_gains`). Peaks: 257 uniform points over [0, 1/2] and |
-/// |             | 65 over 8 bandwidths, 1 - r, either side of each complex pole pair's |
-/// |             | angle, a scan within 0.98 of the peak refined by golden section     |
-/// | Gain shift  | k, 0 to 3: the last numerator times 2^-k for the least k that puts  |
-/// |             | it in Q2.30, the stage's output times 2^k. K-weighting's is 1; a    |
-/// |             | high shelf's b1 passes -2 from about +2 dB at 0.03 of the rate      |
-/// | Refuses     | `status::out_of_range` where G is 4 or more, the joints' guard bits |
-/// |             | (a +12.04 dB peak), or a coefficient is outside Q2.30 for every k   |
-/// | Lowest      | 1e-4 in q31 and Q4.27: Q2.30's numerator keeps the response within  |
-/// |             | 0.0060 dB (order 2) to 0.0448 (16) of the double design there, 1.7 dB |
-/// |             | at 3e-5. 1e-3 in q15: its joints' noise (`biquad.h`) keeps 12 bits   |
-/// | Tails       | of the rounded coefficients, plus a frame a section: exact, where     |
-/// |             | DspTap's binary search over A^(2^j) finds ln(the largest state) +   |
-/// |             | ln of A^n's infinity norm below ln(the smallest), S's largest and smallest normal |
-/// |             | floating and 4 full scales and a joint's LSB (2^-29, 2^-60) fixed;   |
-/// |             | practical, below ln 1e-6 (120 dB) from full scale                    |
-/// | Limits      | that norm rises and falls within the slowest pole's period: the      |
-/// |             | search's n lies between the first frame the bound holds and the last |
-/// |             | it fails (18 frames short at order 8, 0.01, float)                   |
-/// | Residue     | 256 times S's smallest normal after the exact tail floating (DspTap's |
-/// |             | bound); 0 fixed, the output zero after it (`biquad.h`'s one cycle)   |
-/// | Cost        | `make()` runs on the caller's stack, outside the audio path. Cortex-M33, |
-/// |             | worst call (Bench run 45837885047; order 4's stack 46089381559): a   |
-/// |             | cookbook section 28.2 M, 1,380 B; order 2, 4, 8, 16: 9.8, 16.8, 33.0, |
-/// |             | 74.8 M, 1,300, 2,168, 6,120, 22,008 B; in q31 (Bench run 46172876014) |
-/// |             | 30.8 M, 1,908 B; 12.4, 22.5, 50.4, 146.0 M, order 16's 22,592 B      |
+/// In fixed point its rows are Q2.30 in int32, the same for q15, q31 and Q4.27, rounded half
+/// away from zero, and the stability check holds in them. A numerator's zero at z = 1 or z = -1
+/// is kept exact, b2 taking what b0 leaves of the rounded b1, within an LSB of its own rounding:
+/// a high-pass passes no DC, a low-pass nothing at Nyquist. `make()` scales the sections by the
+/// L-infinity rule (Jackson 1970), each inner joint's peak gain 1 and the last carrying the
+/// design's own, G: the cascade is the double design's (DspTap's `apply_section_gains`). The
+/// peaks are found over 257 uniform points over [0, 1/2] and 65 over 8 bandwidths, 1 - r, either
+/// side of each complex pole pair's angle, a scan within 0.98 of the peak refined by golden
+/// section. The gain shift k, 0 to 3, multiplies the last numerator by 2^-k for the least k that
+/// puts it in Q2.30, and the stage's output by 2^k: K-weighting's is 1, and a high shelf's b1
+/// passes -2 from about +2 dB at 0.03 of the rate. `make()` refuses G of 4 or more, the joints'
+/// guard bits (a +12.04 dB peak), and a coefficient outside Q2.30 for every k. The lowest
+/// frequency is 1e-4 in q31 and Q4.27, where Q2.30's numerator keeps the response within
+/// 0.0060 dB (order 2) to 0.0448 (16) of the double design, 1.7 dB at 3e-5; and 1e-3 in q15,
+/// whose joints' noise (`biquad.h`) keeps 12 bits there.
+///
+/// The tails are of the rounded coefficients, plus a frame a section. The exact tail is where
+/// DspTap's binary search over A^(2^j) finds ln(the largest state) + ln of A^n's infinity norm
+/// below ln(the smallest): S's largest and smallest normal floating, and 4 full scales and a
+/// joint's LSB (2^-29, 2^-60) fixed. The practical tail is below ln 1e-6 (120 dB) from full
+/// scale. That norm rises and falls within the slowest pole's period, so the search's n lies
+/// between the first frame the bound holds and the last it fails: 18 frames short of the last at
+/// order 8, 0.01, float. The residue is DspTap's bound floating; fixed point has none, its output
+/// zero after the exact tail (`biquad.h` pins its one q31 cycle, whose output is silent).
+///
+/// `make()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
+/// (Bench run 45837885047; order 4's stack 46089381559) is, for a cookbook section, 28.2 M
+/// instructions and 1,380 B of stack; for orders 2, 4, 8 and 16, 9.8, 16.8, 33.0 and 74.8 M and
+/// 1,300, 2,168, 6,120 and 22,008 B; in q31 (Bench run 46172876014), 30.8 M and 1,908 B, and
+/// 12.4, 22.5, 50.4 and 146.0 M, order 16's 22,592 B.
+///
+/// | Contract   |                                                                                                  |
+/// |------------|--------------------------------------------------------------------------------------------------|
+/// | Rows       | fixed: Q2.30 in int32, rounded half away from zero; a numerator's zero at z = 1 or -1 kept exact |
+/// | Scaling    | fixed: the L-infinity rule, each inner joint peaking at 1 and the last at the design's own, G    |
+/// | Gain shift | fixed: the least k of 0 to 3 that puts the last numerator in Q2.30, the output times 2^k         |
+/// | Refuses    | fixed: G of 4 or more (+12.04 dB), or a coefficient outside Q2.30 for every k                    |
+/// | Lowest     | fixed: 1e-4 in q31 and Q4.27, 1e-3 in q15                                                        |
+/// | Tails      | exact, from S's largest to smallest normal, or 4 full scales to a joint's LSB; practical, 120 dB |
+/// | Residue    | 256 times S's smallest normal after the exact tail floating; 0 fixed, the output zero after it   |
+/// | Limits     | a tail short of the last frame its bound fails                                                   |
+///
+/// Its requirements on fixed point and on the tails, CAT-BIQUAD-DESIGN-004 and
+/// CAT-BIQUAD-DESIGN-006 to CAT-BIQUAD-DESIGN-010, and its limit, CAT-BIQUAD-DESIGN-012, are in
+/// `requirements/biquad_design.sdoc`, which the file's card links.
 template <typename S, std::size_t Sections = 1>
 class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixed_point> {
     static_assert(Sections >= 1 && Sections <= 8, "catenae: a biquad design has 1 to 8 sections");
@@ -477,7 +451,7 @@ class biquad_design : public detail::biquad_gain_shift<format_traits<S>::is_fixe
         if constexpr (k_fixed) {
             // Scaled by the L-infinity rule, the last numerator's excess factored out as 2^k;
             // refused where the cascade's own peak reaches the joints' two guard bits or a
-            // coefficient leaves Q2.30 whatever k is (PLAN.md 3.3).
+            // coefficient leaves Q2.30 whatever k is.
             std::array<detail::biquad_row<double>, Sections> scaled = exact;
             const double gain = detail::linf_scale(span<detail::biquad_row<double>>(scaled));
             shift             = detail::to_q2_30(span<const detail::biquad_row<double>>(scaled), span<row_type>(rows));

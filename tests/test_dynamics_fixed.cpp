@@ -145,7 +145,7 @@ namespace {
 
     // ---- The designs ----
 
-    // Verifies CAT-DYNAMICS-DESIGN-004.
+    // @relation(CAT-DYNAMICS-DESIGN-004, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheNumbersAreTheDoubleDesignsInTheCardsFormats) {
         const auto c = catenae::compressor_design<TypeParam>::make({-20.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
         ASSERT_TRUE(c.has_value());
@@ -182,7 +182,7 @@ namespace {
         EXPECT_EQ(gate->numbers().below, catenae::detail::k_dynamics_gate);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-004, CAT-DYNAMICS-DESIGN-002.
+    // @relation(CAT-DYNAMICS-DESIGN-004, CAT-DYNAMICS-DESIGN-002, scope=function)
     TYPED_TEST(dynamics_fixed_formats, MakeRefusesAMakeUpQ4_27CannotApplyAndACeilingBelowAnLsb) {
         using compressor = catenae::compressor_design<TypeParam>;
         EXPECT_TRUE(compressor::make({-20.0, 4.0, 0.0, 0.0, 0.0, 24.08}).has_value());
@@ -198,7 +198,7 @@ namespace {
         EXPECT_EQ(compressor::make({-201.0, 4.0, 0.0, 0.0, 0.0, 0.0}).error(), catenae::status::out_of_range);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_fixed_formats, FromTableAcceptsItsOwnNumbersAndRefusesTheOutOfRange) {
         const auto made = catenae::compressor_design<TypeParam>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
         ASSERT_TRUE(made.has_value());
@@ -227,7 +227,7 @@ namespace {
         return (a > b ? a - b : b - a) <= tolerance;
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003, CAT-DYNAMICS-DESIGN-004.
+    // @relation(CAT-DYNAMICS-DESIGN-003, CAT-DYNAMICS-DESIGN-004, scope=function)
     TEST(dynamics_fixed, TheQ31TablesAreWhatMakeGives) {
         // Exactly but for the one-poles and the ceiling, which another libm's exp may move by an LSB.
         const auto g = catenae::expander_design<catenae::q31>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0});
@@ -253,7 +253,7 @@ namespace {
 
     // ---- The compressor ----
 
-    // Verifies CAT-COMPRESSOR-005, CAT-COMPRESSOR-001.
+    // @relation(CAT-COMPRESSOR-005, CAT-COMPRESSOR-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheCompressorFollowsTheDoubleOne) {
         const std::vector<double> x = bursts(k_frames, 2400, 3, 0.95);
         for (const catenae::compressor_spec& spec : {catenae::compressor_spec{-20.0, 4.0, 6.0, 240.0, 4800.0, 6.0},
@@ -270,7 +270,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-COMPRESSOR-001.
+    // @relation(CAT-COMPRESSOR-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, BelowItsKneeWithNoMakeUpTheCompressorIsItsInput) {
         const auto design = catenae::compressor_design<TypeParam>::make({-6.0, 4.0, 6.0, 48.0, 480.0, 0.0});
         ASSERT_TRUE(design.has_value());
@@ -285,7 +285,7 @@ namespace {
         EXPECT_EQ(st.reduced, 0);
     }
 
-    // Verifies CAT-COMPRESSOR-003.
+    // @relation(CAT-COMPRESSOR-003, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheCompressorComesToRestExactly) {
         const auto design = catenae::compressor_design<TypeParam>::make({-30.0, 8.0, 6.0, 48.0, 480.0, 0.0});
         ASSERT_TRUE(design.has_value());
@@ -302,7 +302,7 @@ namespace {
 
     // ---- The expander ----
 
-    // Verifies CAT-EXPANDER-005, CAT-EXPANDER-001, CAT-EXPANDER-002.
+    // @relation(CAT-EXPANDER-005, CAT-EXPANDER-001, CAT-EXPANDER-002, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheExpanderAndTheGateFollowTheDoubleOnes) {
         const std::vector<double> x = bursts(k_frames, 2400, 7, 0.5);
         for (const catenae::expander_spec& spec : {catenae::expander_spec{-45.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0},
@@ -319,7 +319,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-EXPANDER-003, CAT-EXPANDER-001.
+    // @relation(CAT-EXPANDER-003, CAT-EXPANDER-001, CAT-EXPANDER-007, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheExpanderStartsClosedAndOpenIsItsInput) {
         const auto design = catenae::expander_design<TypeParam>::make({-40.0, 4.0, 0.0, 30.0, 10.0, 100, 2400.0});
         ASSERT_TRUE(design.has_value());
@@ -355,7 +355,7 @@ namespace {
 
     // ---- The limiter ----
 
-    // Verifies CAT-LIMITER-005, CAT-LIMITER-001.
+    // @relation(CAT-LIMITER-005, CAT-LIMITER-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheLimiterFollowsTheDoubleOne) {
         const std::vector<double> x = bursts(k_frames, 2400, 11, 0.98);
         for (const catenae::limiter_spec& spec :
@@ -372,7 +372,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-LIMITER-005, CAT-LIMITER-002.
+    // @relation(CAT-LIMITER-005, CAT-LIMITER-002, scope=function)
     TYPED_TEST(dynamics_fixed_formats, NoFixedSampleExceedsTheCeiling) {
         const auto design = catenae::limiter_design<TypeParam>::make({-3.0, 480.0});
         ASSERT_TRUE(design.has_value());
@@ -395,7 +395,7 @@ namespace {
         EXPECT_GT(peak, ceiling - ceiling / 64); // it reaches the ceiling, not well under it
     }
 
-    // Verifies CAT-LIMITER-003.
+    // @relation(CAT-LIMITER-003, scope=function)
     TYPED_TEST(dynamics_fixed_formats, BelowItsThresholdTheFixedLimiterIsADelay) {
         const auto design = catenae::limiter_design<TypeParam>::make({-1.0, 480.0});
         ASSERT_TRUE(design.has_value());
@@ -415,7 +415,7 @@ namespace {
 
     // ---- All three ----
 
-    // Verifies CAT-COMPRESSOR-001, CAT-EXPANDER-001, CAT-LIMITER-001.
+    // @relation(CAT-COMPRESSOR-001, CAT-EXPANDER-001, CAT-LIMITER-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheyPassTheGenericHarness) {
         const catenae::compressor<TypeParam, 2> c{
             *catenae::compressor_design<TypeParam>::make({-20.0, 4.0, 6.0, 4.0, 40.0, 3.0})};

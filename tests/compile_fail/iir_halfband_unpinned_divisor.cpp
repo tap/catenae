@@ -2,7 +2,7 @@
 //
 // A recursive half-band at a design divisor the generated designs do not cover (1, 2, 4 and 8):
 // the stage does not exist.
-// Verifies CAT-IIR-HALFBAND-003.
+// @relation(CAT-IIR-HALFBAND-003, scope=line)
 // Expect: a recursive half-band's design divisor is 1, 2, 4 or 8
 
 #include "catenae/iir_halfband.h"

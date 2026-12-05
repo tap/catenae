@@ -110,7 +110,7 @@ namespace {
     // SampleRateTap's PassbandSineEconomyHitsTheImagingFloor, PassbandSineIsTransparentTransparent,
     // Q15SineQualityEconomyDown, Q15SineQualityTransparentDown and Q31SineQualityTransparentDown; the
     // thresholds in double, Q4.27 and Q31 at economy are float's, which SampleRateTap did not measure.
-    // Verifies CAT-BRIDGE-009.
+    // @relation(CAT-BRIDGE-009, scope=function)
     TYPED_TEST(bridge_quality_formats, APassbandToneGoingDownKeepsItsProfilesSnr) {
         const an::sine_fit at_economy = fit_of_a_tone<TypeParam, bd::down, catenae::economy>(997.0);
         EXPECT_NEAR(at_economy.amplitude, 0.5, 1e-4);
@@ -124,7 +124,7 @@ namespace {
     // 78.2 and 76.0 dB. SampleRateTap measured Q31 at economy alone going up: the other formats are
     // held to its threshold there, transparent to the threshold it has going down, and Q15 to its
     // thresholds going down, its floor being the format's in either direction.
-    // Verifies CAT-BRIDGE-009.
+    // @relation(CAT-BRIDGE-009, scope=function)
     TYPED_TEST(bridge_quality_formats, APassbandToneGoingUpKeepsItsProfilesSnr) {
         const an::sine_fit at_economy = fit_of_a_tone<TypeParam, bd::up, catenae::economy>(997.0);
         EXPECT_GT(an::snr_db(at_economy), threshold<TypeParam>(80.0, 72.0));
@@ -173,7 +173,7 @@ namespace {
     // (-96.0 here, as SampleRateTap measured). The band's bound is the profile's, so it is asked
     // here of double and of the other profiles too, over a quarter of the frames: at balanced the
     // image is -85.1 dBFS, at transparent -140.9 against -127.
-    // Verifies CAT-BRIDGE-009.
+    // @relation(CAT-BRIDGE-009, scope=function)
     TEST(bridge_quality, AStopbandTonesProductsAreBoundedByTheSpec) {
         const std::vector<float> y = products_of_a_stopband_tone<float, catenae::economy>(tone_frames);
         EXPECT_LT(probe_dbfs(y, 21100.0), -6.0 - 71.0 + 3.0);
@@ -195,8 +195,7 @@ namespace {
     // channel's frequency could not show that there is no crosstalk: the rectangular window's
     // leakage of the channel's own tone floors such a probe near -87 dB. SampleRateTap's
     // TwoChannelsAreIndependent.
-    // Verifies CAT-BRIDGE-001.
-    // Verifies CAT-BRIDGE-009.
+    // @relation(CAT-BRIDGE-001, CAT-BRIDGE-009, scope=function)
     TEST(bridge_quality, EachChannelCarriesItsOwnTone) {
         using stereo                 = catenae::bridge_to_44k1<float, 2, catenae::transparent>;
         using mono                   = catenae::bridge_to_44k1<float, 1, catenae::transparent>;
@@ -256,8 +255,7 @@ namespace {
     // which holds the same values four bits lower. The difference from float is float's own
     // rounding, its sums being float's (D36): 1.5e-7 at most. From double it is the fixed format's,
     // 3.1e-9 in Q31 and 7.9e-9 in Q4.27, held to the same 1e-6.
-    // Verifies CAT-BRIDGE-001.
-    // Verifies CAT-BRIDGE-010.
+    // @relation(CAT-BRIDGE-001, CAT-BRIDGE-010, scope=function)
     TEST(bridge_quality, Q31FollowsFloat) {
         EXPECT_LT((worst_from<catenae::q31, float, bd::down, catenae::economy>("float")), 1e-6);
         EXPECT_LT((worst_from<catenae::q31, float, bd::up, catenae::transparent>("float")), 1e-6);

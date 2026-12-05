@@ -1,0 +1,240 @@
+[DOCUMENT]
+TITLE: chain
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What a chain (``include/catenae/chain.h``, ``docs/contracts/chain.md``) promises: stages
+composed by type with ``a | b | c``, each joint proven when the type is formed, and the chain
+itself a stage, whose numbers are composed from its stages' and whose entry checks the buffers
+a caller gives it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-001
+TITLE: Flattening and joints
+KIND: Promise
+WHEN: Configurations are composed with ``|``, and ``chain(s)`` is written.
+THEN: >>>
+``|`` flattens: chains on either side contribute their stages, a ``blocked_chain`` is one stage,
+and ``chain(s)`` of a chain is that chain. Each member is a stage (opted in by ``is_stage``) and
+never a junction, and each joint is formed when the chain's type is, failing with the message
+for the way its two ports differ.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-002
+TITLE: The composed arrival numbers
+KIND: Promise
+WHEN: >>>
+A chain's ``rate_ratio``, ``input_group``, ``max_shortfall``, ``max_lead`` and
+``output_quantum`` are read.
+<<<
+THEN: >>>
+``rate_ratio`` is the reduced product of the stages'; ``input_group`` is the smallest n for which
+the frames reaching every stage are whole groups of it (down by 2 then up by 2 is 2, up then down
+is 1); ``max_shortfall``, ``max_lead`` and ``output_quantum`` compose by the quantum carried
+along the chain (191 for a 96-frame block before a 128-frame one, 959 for 480 before 512, 10 for
+7 before 5), with a nested chain composed through.
+<<<
+RATIONALE: >>>
+The quantum reaching each stage is 1 at the input, q L/M after a stage fed whole groups, and its
+``output_quantum`` after any other. Each stage's shortfall and lead at the quantum that reaches
+it, by the stage contract's law, are carried to the output rate and summed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-003
+TITLE: The generic tests
+KIND: Promise
+WHEN: A chain is run by the generic tests a stage runs.
+THEN: >>>
+It passes them: reset over any bytes, the counts, the arrival numbers by counting, and
+bit-identity under any chunking.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-004
+TITLE: The boundary check
+KIND: Promise
+WHEN: ``process`` is called, or the trusted ``run``.
+THEN: >>>
+``process`` checks, in every build, that the input is whole frames
+(``check::input_not_whole_frames``) and that the output holds ``outputs_for(n)`` frames
+(``check::output_too_small``); at the audit level, that the state was reset
+(``check::state_not_reset``). The trusted ``run`` checks nothing.
+<<<
+RATIONALE: >>>
+The check stands where a caller's buffers enter. ``run`` is what an enclosing chain calls, inside
+the check its own entry has made.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-005
+TITLE: In place
+KIND: Promise
+WHEN: A chain holds a run of in-place stages.
+THEN: >>>
+The run shares one buffer: an in-place stage after the first writes into the buffer its input is
+in, and a trailing run writes into the caller's output; a chain of in-place stages is in place,
+and holds no buffer at all.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-006
+TITLE: The flush
+KIND: Promise
+WHEN: A chain is flushed (``flush``), in one call or in several.
+THEN: >>>
+It writes what zero-padding the input by the chain's tail would, bit for bit, in calls that each
+fill as much of their output as one more burst would not overflow; ``flush_remaining`` counts
+down to 0; a ``process`` after a partial flush carries on as after that many zero frames, and
+``reset`` clears a flush's progress.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-007
+TITLE: A stage by position
+KIND: Promise
+WHEN: ``stage<I>()`` or ``stage_state<I>(state)`` is called.
+THEN: >>>
+``stage<I>()`` reaches stage I's configuration (a setter on it acts from the next call) and
+``stage_state<I>(state)`` its part of the state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-008
+TITLE: The latency
+KIND: Promise
+WHEN: A chain's ``latency()``, ``has_exact_latency`` and ``exact_latency`` are read.
+THEN: >>>
+``latency()`` is each stage's nominal and deviation carried to the output rate and summed;
+``has_exact_latency`` holds when every stage's does, and ``exact_latency`` is then the sum of
+each stage's carried the same way (3 frames, then a 1:2 stage of 1/2, then 5 frames: 23/2).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-009
+TITLE: The tail
+KIND: Promise
+WHEN: A chain's ``tail_frames()`` is read.
+THEN: >>>
+It is composed backward: each stage's own tail plus the most input it needs, from any state, for
+the frames the stages after it need; after that many zero frames the output of a chain of stages
+with no residue is silence.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-010
+TITLE: A chain in blocks
+KIND: Promise
+WHEN: A ``blocked_chain`` runs.
+THEN: >>>
+It works in blocks of its own length, sizes its buffers from it, and writes what the same chain
+in its default block writes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-011
+TITLE: Its memory in .bss
+KIND: Promise
+WHEN: A chain's memory is declared ``CATENAE_CONSTINIT static memory_of<Chain> m{};``.
+THEN: >>>
+A chain's state and workspace are plain storage, so the memory is in ``.bss`` with no start-up
+code.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-012
+TITLE: A planar port
+KIND: Promise
+WHEN: A chain carries a planar port.
+THEN: >>>
+The port is carried as one span per channel, at the caller's edges and between stages, a planar
+buffer holding its channels end to end.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-013
+TITLE: The composition against counting
+KIND: Promise
+WHEN: >>>
+Every chain of up to three of the count model's stages is formed: decimators writing on a
+group's first frame and on its last, interpolators, L/M stages, block stages.
+<<<
+THEN: >>>
+The composed ``max_shortfall`` and ``max_lead`` are never below the worst trail and lead counted
+frame by frame, ``input_group`` is a group by its definition, and the two block-stage pairs are
+exact.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-014
+TITLE: A default chain
+KIND: Promise
+WHEN: Every stage of a chain has a default configuration, or one has none.
+THEN: >>>
+A chain whose every stage has a default configuration has one, the chain of those, and it is
+``constexpr`` when theirs are; a chain with a stage that has none has none.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-015
+TITLE: A fixed block
+KIND: Promise
+WHEN: >>>
+A fixed block (a ``std::array``, a built-in array or a span of static extent, checked by the
+compiler) is processed through a chain.
+<<<
+THEN: >>>
+Through a frame-synchronous chain it returns nothing: it writes exactly N L/M frames by the
+types, whatever came before. Through a chain that is not frame-synchronous a fixed block returns
+its count, ``[[nodiscard]]``, as the dynamic entry always does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-016
+TITLE: A stage by type
+KIND: Promise
+WHEN: ``stage<T>()`` or ``stage_state<T>(state)`` is called.
+THEN: >>>
+They reach the one stage of type ``T`` and its part of a state, the ones ``stage<I>()`` and
+``stage_state<I>(state)`` reach at its position; in a chain with no stage of type ``T``, or with
+more than one, they do not compile, each with its message.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-017
+TITLE: Read through decltype
+KIND: Promise
+WHEN: >>>
+A chain's type is read through ``decltype``, the const type of a ``constexpr`` chain, or a stage
+is held by what holds one.
+<<<
+THEN: >>>
+``is_stage``, ``is_chain``, ``holds_view``, ``stage_traits``, ``state_of``, ``workspace_of`` and
+``memory_of`` give for ``decltype(strip)`` what they give for the chain's type, so none needs
+``std::remove_cv_t``. What holds a stage holds its own type: a chain, a ``parallel`` or a
+``steady`` written with a const stage's type does not compile, with one message.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-018
+TITLE: The largest residue
+KIND: Promise
+WHEN: A chain's ``flush_residue()`` is read, whatever the thread's flush-to-zero bits.
+THEN: >>>
+It is the largest of the stages' own. A residue that is its stage's type's (a static
+``constexpr`` member) is compared in a constant expression and any other by its bits, read back
+through a volatile so that the compiler compares integers; ``parallel`` compares its arms' the
+same way.
+<<<
+RATIONALE: >>>
+Under flush-to-zero bits the floating-point unit reads a subnormal residue (a double stage's,
+stated as float's smallest positive value) as zero, so a comparison made there would report no
+residue where one is stated.
+<<<

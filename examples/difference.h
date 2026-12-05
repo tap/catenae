@@ -2,10 +2,6 @@
 /// @brief A stage written outside the library (guide: Writing a stage): the first difference.
 //
 // Copyright 2026 Timothy Place
-//
-// y[n] = x[n] - x[n - 1], per channel: the two-tap FIR with coefficients 1 and -1, whose
-// antisymmetric impulse response gives it linear phase and a constant group delay of half a
-// frame (Oppenheim and Schafer, Discrete-Time Signal Processing, 3rd ed., sec. 5.7.3).
 
 #ifndef CATENAE_EXAMPLES_DIFFERENCE_H
 #define CATENAE_EXAMPLES_DIFFERENCE_H
@@ -16,6 +12,11 @@ namespace example {
 
     // ANCHOR: card
     /// The first difference, y[n] = x[n] - x[n - 1], as a 1:1 stage.
+    ///
+    /// Each channel is the two-tap FIR with coefficients 1 and -1, whose antisymmetric impulse
+    /// response gives it linear phase and a constant group delay of half a frame (Oppenheim and
+    /// Schafer, Discrete-Time Signal Processing, 3rd ed., sec. 5.7.3). It asks nothing of its
+    /// caller beyond the stage contract.
     ///
     /// | Contract   |                                                                         |
     /// |------------|-------------------------------------------------------------------------|
@@ -28,8 +29,6 @@ namespace example {
     /// | Tail       | 1 frame; no residue                                                     |
     /// | Formats    | `float`                                                                 |
     /// | Limits     | out peaks at twice in (gain 2 at Nyquist); a NaN or inf spoils 2 frames |
-    /// | Method     | a two-tap FIR (Oppenheim and Schafer, sec. 5.7.3)                       |
-    /// | Rationale  | D10, D34, D35, D49                                                      |
     // ANCHOR_END: card
     // ANCHOR: stage
     template <std::size_t Ch>

@@ -1,0 +1,122 @@
+[DOCUMENT]
+TITLE: loudness_meter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``loudness_meter`` (``include/catenae/loudness_meter.h``) promises: programme loudness after
+ITU-R BS.1770-4 and EBU Tech 3341, its momentary, short-term and gated integrated powers at
+every hop. A step is 100 ms, ``HopsPerStep`` hops; a block is the last 4 steps' 400 ms, taken at
+each step's end from the fourth; G is a channel's weight.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-001
+TITLE: The momentary and short-term powers
+KIND: Promise
+WHEN: Any input, in calls of any sizes.
+THEN: >>>
+Each hop's momentary and short-term powers are mean squares of the K-weighted signal, bit for
+bit: each channel's squares summed per hop from 0, weighed by its G and summed over the
+channels; then the last 4 steps' hops (momentary) or the last 30 steps' (short-term) summed
+oldest first from 0, hops before reset counting as 0, over the window's frames. In float and
+double those squares are of a ``biquad<S, Ch, 2>`` stage's output of the same design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-002
+TITLE: EBU Tech 3341's tests
+KIND: Promise
+WHEN: >>>
+At 48 kHz, EBU Tech 3341's tests 1 to 6, 9 and 12, and 10, 11, 13 and 14 at a hop of 20 ms; and
+tests 1 and 2 at 44.1 and 96 kHz.
+<<<
+THEN: Each reads within its 0.1 LU.
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-003
+TITLE: The integrated power
+KIND: Promise
+WHEN: The integrated power is read.
+THEN: >>>
+It is the gated mean over a histogram of the meter's blocks since reset: a block of loudness
+l = -0.691 + 10 log10 of its power counts if l is above -70 LUFS, in one of 1,000 bins of
+0.1 LU, bin b the blocks nearest -70 + b / 10 LUFS; the integrated power is the mean of the
+bins above the absolute-gated mean's loudness less 10 LU. It is 0 until a block counts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-004
+TITLE: What make() rejects
+KIND: Promise
+WHEN: >>>
+``make()`` is given a rate whose 100 ms, rounded to a frame, is not ``Hop x HopsPerStep``
+frames, or a weight that is negative or not finite; or ``from_table`` such a weight.
+<<<
+THEN: >>>
+``make()`` returns ``status::out_of_range`` for the rate and ``status::invalid_argument`` for the
+weight, and the K-weighting's own statuses for a rate it cannot make (``status::invalid_argument``
+for 0); ``from_table`` refuses the weight: in a constant it does not compile, and at run time it
+reaches ``check::table_rejected``. With a hop of 960 frames and 5 to a step, 48,000 and 47,995 Hz
+are taken (4,799.5 rounds to 4,800), and 44,100 and 48,010 are not; weights of 0 are taken.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-005
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27.
+THEN: >>>
+EBU Tech 3341's tests 1 to 6 read within their 0.1 LU, and each hop's momentary power follows
+the float meter's on the same samples within 0.001 LU.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-006
+TITLE: A block at its bin's centre
+KIND: Limit
+WHEN: The integrated power is read.
+THEN: >>>
+Each block is read at its bin's centre: a steady block reads its bin's centre, the integrated
+power is within 0.05 LU of BS.1770-4's exact gated mean, and a block near the relative gate is
+judged by its bin. The bin is chosen through the compiled log10, so a block a rounding from a
+bin's edge may fall either side on another target.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-007
+TITLE: Above the top bin
+KIND: Limit
+WHEN: A block is above +29.95 LUFS.
+THEN: It counts in the top bin, as +29.9 LUFS.
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-008
+TITLE: A bin's largest count
+KIND: Limit
+WHEN: A bin holds 2^32 - 1 blocks, 13 years of steps.
+THEN: It counts no more: a block more leaves it at 2^32 - 1.
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-009
+TITLE: A NaN
+KIND: Limit
+WHEN: A sample of a floating meter is a NaN.
+THEN: >>>
+It holds its channel's filter until reset: the momentary and short-term powers read NaN, and no
+block of it counts.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOUDNESS-010
+TITLE: Subnormals
+KIND: Limit
+WHEN: A floating meter's input falls silent and its K-weighting's state decays.
+THEN: >>>
+It decays as a ``biquad<S, Ch, 2>`` stage's of the same design does, subnormals and all, under
+the host's flush-to-zero setting: the powers after the silence are those of that stage's output.
+<<<

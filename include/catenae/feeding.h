@@ -1,26 +1,25 @@
 /// @file feeding.h
-/// @brief `feeding`: a chain that writes into a junction, on the junction's producer thread
-/// (D19, PLAN.md 6.1).
+/// @brief `feeding`: a chain that writes into a junction, on the junction's producer thread.
 ///
-/// | Contract   |                                                                                |
-/// |------------|--------------------------------------------------------------------------------|
-/// | Joins      | a chain's output port to a junction's sink port: the same type (a joint)      |
-/// | Memory     | `feeding_state<Chain>`, the chain's state; `feeding_workspace<Chain>`, its     |
-/// |            | workspace and one block in transit                                             |
-/// | Pushes     | one a block of the chain's: up to `max_outputs_for(block)` frames each, which  |
-/// |            | the junction's `largest_push` holds (compile time)                             |
-/// | Checks     | as `process`: whole frames in, and the chain reset at the audit level          |
-/// | Returns    | the frames the junction kept; fewer than the chain wrote is an overrun         |
-/// | Rationale  | D19, D27, D52                                                                  |
+/// `feeding(junction, junction_state, chain, st, ws, in)` runs a chain over the caller's input a
+/// block at a time, on the junction's producer thread, and pushes what each block wrote, so the
+/// junction holds what the chain alone would write, in order. A push is one block's output, at
+/// most `max_outputs_for(block)` frames, and the types prove that the junction's largest push
+/// holds it, so no size of input makes it push more. It checks what `process` checks where the
+/// caller's buffers enter, and returns the frames the junction kept: fewer than the chain wrote
+/// is an overrun. It assumes that one thread pushes, the junction's producer.
 ///
-/// @req{CAT-FEEDING-001} `feeding` runs the chain over its input a block at a time and pushes
-/// what each block wrote, so the junction holds what the chain alone would write, in order; it
-/// returns the frames the junction kept. A chain whose output port is not the junction's sink
-/// port does not compile.
+/// | Contract  |                                                                                          |
+/// |-----------|------------------------------------------------------------------------------------------|
+/// | Joins     | a chain's output port to a junction's sink port: the same type (a joint)                 |
+/// | State     | `feeding_state<Chain>`: the chain's state                                                |
+/// | Workspace | `feeding_workspace<Chain>`: the chain's workspace and one block in transit               |
+/// | Pushes    | one a block: up to `max_outputs_for(block)` frames, within the junction's `largest_push` |
+/// | Checks    | as `process`: whole frames in, and the chain reset at the audit level                    |
+/// | Returns   | the frames the junction kept; fewer than the chain wrote is an overrun                   |
 ///
-/// @req{CAT-FEEDING-002} A chain whose largest push, `max_outputs_for(block)` frames, is above the
-/// junction's `largest_push` does not compile: no size of the caller's input makes `feeding`
-/// push more than the junction takes.
+/// Its requirements, @reqref{CAT-FEEDING-001} and @reqref{CAT-FEEDING-002}, are in
+/// `requirements/feeding.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

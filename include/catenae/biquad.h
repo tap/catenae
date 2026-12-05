@@ -1,74 +1,38 @@
 /// @file biquad.h
-/// @brief `biquad`: a cascade of biquad sections, run a block at a time, from a design that
-/// cannot fail to apply (PLAN.md 9.2); `butterworth` is the cascade of an even order.
+/// @brief `biquad`: a cascade of biquad sections, run from a design that cannot fail to apply.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out; 1:1, in place, input group 1 (frame-synchronous)   |
-/// | Configured | a `biquad_design<S, Sections>`, held by value (an order-16 Butterworth in    |
-/// |            | double is 320 bytes of coefficients); `set_design()` between calls           |
-/// | State      | per channel z1 then z2 of each section, 2 x Sections values of S; in fixed   |
-/// |            | point the joints, 2 (Sections + 1) int32 (q15) or int64; rests at zero       |
-/// | Arithmetic | floating, `detail/biquad_kernel.h`: transposed direct form II in S; fixed    |
-/// |            | point, `detail/iir_fixed.h`: direct form I on Q2.29 (q15) or Q2.60 joints,   |
-/// |            | Q2.30 coefficients, the output times 2^k rounded once. A block at a time     |
-/// | Redesign   | a new design applies from the next call to the state as it is: a step under  |
-/// |            | a live history, a small transient; smoothing it is not this stage's (9.2)    |
-/// | Latency    | not exact: the design's `{nominal, deviation}` (`biquad_design.h`), so a     |
-/// |            | `parallel` arm with it is aligned by its caller (D43)                        |
-/// | Tail       | the design's exact and practical tails and its residue bound                 |
-/// | Subnormals | float and double: the host's, `CATENAE_FLUSH_TO_ZERO` on (the default) and   |
-/// |            | checked at audit where a control bit governs S (AOU-008); with it off the    |
-/// |            | state decays to a residue of a few subnormals. Fixed point has none          |
-/// | Floors     | against a double model of the design's own Q2.30 rows: q31 and Q4.27 at the  |
-/// |            | output's rounding (-197.4 dBFS rms); q15 at 0.01 -101.1, and at order 2 and  |
-/// |            | 16 -100.1 and -83.2 at 2e-3, -93.8 and -71.6 at 1e-3, its lowest frequency   |
-/// | Limits     | a non-finite input poisons the state until reset (PLAN.md 3.4); under        |
-/// |            | flush-to-zero some float designs cycle a few times S's smallest normal after |
-/// |            | their tail (DspTap's limit). In fixed point a joint past its word, 4 full    |
-/// |            | scales in q15 and 8 in q31, wraps: no full-scale sine takes a design make()  |
-/// |            | gives past 4, but a square wave at a resonance does, its fundamental 4 / pi  |
-/// |            | of its level (q15, a low-pass of Q 3.9 at 0.05 of the rate: 4.96 asked for,  |
-/// |            | 725 of 4,000 output frames of the wrong sign; q31 holds it), and so does an  |
-/// |            | input matched to a resonance's impulse response (q15, +11 dB of Q 40: 4.17). |
-/// |            | One q31 design of the battery's 1,128 holds a zero-input cycle of 201 LSB of |
-/// |            | a Q2.60 joint, its output silent                                             |
-/// | Formats    | float, double, q15, q31 and Q4.27, which is q31's integers (D29, D47)        |
-/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add     |
-/// |            | moves a floating format's last bits within the float-double bound            |
-/// | Rationale  | D24, D37, D43, D47, D49, PLAN.md 3.3, 9.2                                    |
+/// A `biquad` runs each channel through a cascade of `Sections` biquad sections, a block at a
+/// time, from a `biquad_design` (`biquad_design.h`: the Audio EQ Cookbook's nine responses, an
+/// even-order Butterworth, or a checked table), held by value: an order-16 Butterworth in double
+/// is 320 bytes of coefficients. `butterworth` is the cascade of an even order. A floating format
+/// runs transposed direct form II in S (`detail/biquad_kernel.h`); a fixed one runs direct form I
+/// (`detail/iir_fixed.h`) on joints of Q2.29 in q15 and Q2.60 in q31 and Q4.27, whose integers
+/// are q31's, with Q2.30 coefficients, each section truncated toward zero and the output, the
+/// last joint times 2^k, rounded once (Jackson 1969, 1970). A design set between calls applies
+/// to the state as it stands: under a live signal the change is a small transient, which this
+/// stage does not smooth. A recursion delays each frequency its own way, so the latency is not
+/// exact. In fixed point a joint past its word, 4 full scales in q15 and 8 in q31, wraps:
+/// `make()` scales the sections so that no full-scale sine takes one past 4, but a square wave
+/// or an input matched to a resonance can. It assumes that `in` and `out` are one buffer or do
+/// not overlap and, in float and double, that the host's flush-to-zero setting is the one the
+/// build states, `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks where a
+/// control bit governs S; with it off, the state decays to a residue of a few subnormals.
 ///
-/// @req{CAT-BIQUAD-001} From reset each channel's output is its input through the design's
-/// sections in order, by the kernel's difference equation; every channel alike, in place or
-/// not, and the same bits for any chunking.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                           |
+/// | Ratio       | 1:1, in place, input group 1                                                                       |
+/// | Configured  | a `biquad_design<S, Sections>`, held by value; `set_design()` between calls                        |
+/// | State       | per channel 2 Sections values of S, or 2 (Sections + 1) int32 (q15) or int64 joints; rests at zero |
+/// | Workspace   | none                                                                                               |
+/// | Latency     | not exact: the design's `{nominal, deviation}`; a `parallel` arm with it is aligned by its caller  |
+/// | Tail        | the design's exact and practical tails, and its residue: S's bound floating, 0 fixed               |
+/// | Formats     | float, double, q15, q31 and Q4.27, which is q31's integers                                         |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves floating formats' last bits  |
+/// | Limits      | a value that is not finite; a cycle under flush-to-zero; a joint past q15's word; a cycle in q31   |
 ///
-/// @req{CAT-BIQUAD-002} A design set between calls applies from the next call to the state as
-/// it stands; the output is the same as a stage of the new design run from that state.
-///
-/// @req{CAT-BIQUAD-003} The stage reports its design's latency, tails and residue, and has no
-/// exact latency.
-///
-/// @req{CAT-BIQUAD-004} At the audit level a floating `run` checks the calling thread's
-/// flush-to-zero setting is the build's (`check::flush_to_zero`), where a bit governs S.
-///
-/// @req{CAT-BIQUAD-005} The float stage follows the double one within the bound its battery
-/// states, and a float Butterworth's output after its exact tail from full scale is within its
-/// residue bound under the battery's flush-to-zero setting.
-///
-/// @req{CAT-BIQUAD-006} In q15, q31 and Q4.27 the output is the fixed kernel's frame after frame,
-/// in any chunking and in place; Q4.27's integers are q31's.
-///
-/// @req{CAT-BIQUAD-007} The fixed stage follows a double model of its own rows within the
-/// card's floors.
-///
-/// @req{CAT-BIQUAD-008} After its exact tail of zero frames from full-scale starts a fixed stage's
-/// output is zero, and its joints are, but for the card's one cycle, which the battery pins.
-///
-/// @req{CAT-BIQUAD-009} A full-scale sine at a +12 dB peak keeps every joint below 4 full scales;
-/// the input matched to a +11 dB peak of Q 40 wraps q15's last joint and not q31's.
-///
-/// @req{CAT-BIQUAD-010} A full-scale square wave at a low-pass's resonance of Q 3.9 wraps q15's
-/// last joint, its output of the wrong sign for over a tenth of the frames, and not q31's.
+/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-014}, are in
+/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-014}.
 //
 // Copyright 2026 Timothy Place
 

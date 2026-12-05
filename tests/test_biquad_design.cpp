@@ -205,7 +205,7 @@ namespace {
         EXPECT_GE(made->latency().deviation, 0.0f);
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-001.
+    // @relation(CAT-BIQUAD-DESIGN-001, scope=function)
     TYPED_TEST(biquad_design_formats, EachCookbookResponseIsItsFormula) {
 #if defined(CATENAE_TEST_EMULATED)
         // Each make() scans 1,025 points in software double there: one point of the grid below.
@@ -248,7 +248,7 @@ namespace {
         return dev;
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-001.
+    // @relation(CAT-BIQUAD-DESIGN-001, scope=function)
     TEST(biquad_design, TheDeviationIsReadOverThePassband) {
         // A low-pass's is over the band within 3 dB of its largest gain: at Q = 1/sqrt(2) the
         // band ends at f0, and its group delay peaks inside it, near 0.07.
@@ -305,7 +305,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-002.
+    // @relation(CAT-BIQUAD-DESIGN-002, scope=function)
     TYPED_TEST(biquad_design_formats, AButterworthIsMinusThreeDecibelsAtItsCutoff) {
         for (const double fc : {0.01, 0.1, 0.25, 0.45}) {
             butterworth_is_its_definition<TypeParam, 2>(fc);
@@ -342,7 +342,7 @@ namespace {
         EXPECT_EQ(error_of(b::make(std::numeric_limits<double>::infinity())), catenae::status::invalid_argument);
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-003.
+    // @relation(CAT-BIQUAD-DESIGN-003, scope=function)
     TYPED_TEST(biquad_design_formats, MakeRejectsWhatItsCardNames) {
         using d                 = catenae::biquad_design<TypeParam>;
         constexpr double nan    = std::numeric_limits<double>::quiet_NaN();
@@ -482,7 +482,7 @@ namespace {
         EXPECT_EQ(d.flush_residue(), catenae::detail::residue_bound<S>()) << what;
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-004.
+    // @relation(CAT-BIQUAD-DESIGN-004, scope=function)
     TYPED_TEST(biquad_design_formats, TheTailsAreTheDecayTheyState) {
         tails_are_their_decay(*catenae::butterworth_design<TypeParam, 2>::make(0.1), "order 2 at 0.1");
         tails_are_their_decay(*catenae::biquad_design<TypeParam>::make({biquad_response::allpass, 0.3, 0.7, 0.0}),
@@ -498,7 +498,7 @@ namespace {
 #endif
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-004.
+    // @relation(CAT-BIQUAD-DESIGN-004, scope=function)
     TEST(biquad_design, TheTailsArePlansFigures) {
         // PLAN.md 4: an order-8 Butterworth's exact tail is 14,736 frames at 0.01 of the rate and
         // 149,085 at 0.001 (DspTap's float window, carried bit for bit).
@@ -506,7 +506,25 @@ namespace {
         EXPECT_EQ((catenae::butterworth_design<float, 8>::make(0.001)->tail_frames()), 149085u);
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-005.
+#if !defined(CATENAE_TEST_EMULATED)
+    // Under an emulator this takes minutes of software double: the hosted legs run it. The search
+    // is binary, over the transition's powers of two, and ||A^n|| rises and falls within the
+    // slowest pole's period: an order-8 float Butterworth at 0.01 meets its bound first at its
+    // tail, misses it again later, and holds it for good only 18 frames on.
+    // @relation(CAT-BIQUAD-DESIGN-012, scope=function)
+    TEST(biquad_design, ATailCanFallShortOfTheLastFrameItsBoundFails) {
+        const auto d = catenae::butterworth_design<float, 8>::make(0.01);
+        ASSERT_TRUE(d.has_value());
+        const std::vector<double> a      = kernel_transition<float, 4>(d->table());
+        const double              top    = std::log(static_cast<double>(std::numeric_limits<float>::max()));
+        const double              bottom = std::log(static_cast<double>(std::numeric_limits<float>::min()));
+        const crossings           exact  = frames_until<8>(a, top, bottom, 2 * d->tail_frames() + 64);
+        EXPECT_EQ(d->tail_frames(), exact.first + 4);
+        EXPECT_EQ(exact.after_last + 4 - d->tail_frames(), 18u);
+    }
+#endif
+
+    // @relation(CAT-BIQUAD-DESIGN-005, scope=function)
     TYPED_TEST(biquad_design_formats, FromTableAcceptsAStableTableBitForBit) {
         using d2             = catenae::biquad_design<TypeParam, 2>;
         using table          = typename d2::table_type;
@@ -521,7 +539,7 @@ namespace {
         EXPECT_EQ(made.flush_residue(), 3e-36f);
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-005.
+    // @relation(CAT-BIQUAD-DESIGN-005, scope=function)
     TYPED_TEST(biquad_design_formats, FromTableRefusesAPoleOnOrOutsideTheCircle) {
         using d1            = catenae::biquad_design<TypeParam, 1>;
         using table         = typename d1::table_type;
@@ -599,7 +617,8 @@ namespace {
     // design down to 1e-4 of the rate, stable, whose gain at and below its frequency is the double
     // design's only from about 1e-3 up, and below that is off by decibels that depend on the
     // signal's level. `min_frequency`'s comment states each band's worst and this pins it; it prints what it
-    // measures. Verifies CAT-BIQUAD-DESIGN-011.
+    // measures.
+    // @relation(CAT-BIQUAD-DESIGN-011, scope=function)
     TEST(biquad_design, AFloatDesignsLowFrequencyGainIsAsStated) {
         struct band {
             double from;
@@ -636,7 +655,7 @@ namespace {
         EXPECT_LT(worst_settled_error_db<double>(bands[first].from), 1e-6);
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-006.
+    // @relation(CAT-BIQUAD-DESIGN-006, scope=function)
     TEST(biquad_design, InQ31TheTableIsQ2Point30) {
         using d1                   = catenae::biquad_design<catenae::q31, 1>;
         using table                = d1::table_type;

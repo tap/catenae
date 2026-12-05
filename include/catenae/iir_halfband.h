@@ -1,73 +1,39 @@
 /// @file iir_halfband.h
-/// @brief `iir_up2` and `iir_down2`: a recursive two-path half-band by 2 at a
-/// profile's numbers, nonlinear or near-linear in phase; `iir_up_by` and
-/// `iir_down_by` cascade them by 4, 8 or 16, each stage designed at its own rate.
+/// @brief `iir_up2` and `iir_down2`: a recursive two-path half-band by 2, and its cascades by 4, 8 or 16.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out; up 2/1, down 1/2                                   |
-/// | Structure  | H(z) = 1/2 [A0(z^2) + z^-1 A1(z^2)] (Valenzuela and Constantinides 1983).    |
-/// |            | `iir_phase::nonlinear`: A0, A1 first-order allpass cascades, the elliptic    |
-/// |            | half-band; `near_linear`: A0 = z^-2K, A1 an allpass of order N (Renfors and  |
-/// |            | Saramaki 1987), the passband delayed 2K high-rate samples within a deviation |
-/// | Machines   | down: y[k] = 1/2 [A0(x[2k]) + A1(x[2k - 1])], x[< 0] = 0, output k as input  |
-/// |            | 2k arrives, the odd input in a latch; near-linear A0's input x[2(k - K)]     |
-/// |            | from a ring of K. up: y[2n] = A0(x[n]), y[2n + 1] = A1(x[n]) (the gain of 2  |
-/// |            | included); near-linear y[2n] = x[n - K]                                      |
-/// | Designs    | `iir_tables.h`, keyed by the profile and a design divisor of 1, 2, 4 or 8;   |
-/// |            | another does not compile. Coefficients per format at compile time            |
-/// | Arithmetic | `detail/iir_allpass.h`: in S floating; Q15 on Q2.29 states, Q31 on Q2.60     |
-/// | State      | per channel the joints, the decimator's latch and the near-linear ring, the  |
-/// |            | ring's position and the decimator's phase; rests at zero                     |
-/// | Arrival    | input group M, no shortfall, a lead of (M - 1) / M, output quantum L when M  |
-/// |            | = 1 else 1; n frames from rest write ceil(n L / M)                           |
-/// | Latency    | not exact: nonlinear, the group delay at DC and its largest stray over the   |
-/// |            | passband; near-linear, K down or 2K up and the design's deviation            |
-/// | Tail       | the window to an exactly zero state under flush-to-zero                      |
-/// |            | (floating: the format's largest value to its smallest normal through the     |
-/// |            | largest pole radius, a frame a section; fixed: the decay from the headroom), |
-/// |            | with the ring and the latch; practical: 120 dB through that radius           |
-/// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, a     |
-/// |            | zero-input cycle under flush-to-zero within 8 times S's smallest normal;     |
-/// |            | without flush-to-zero, 16 of S's smallest subnormals                         |
-/// | Cascades   | `iir_down_by<S, Ch, Factor, ...>`: the `chain<>` of down2s at the            |
-/// |            | divisors Factor / 2 to 1; up_by: up2s at 1 to Factor / 2; Factor 2 to 16     |
-/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
-/// | Method     | SampleRateTap's rational/iir_stage.h and iir_chain.h at 4496888, over DspTap's|
-/// |            | designs and kernels at 4b30a02 (NOTICE.md), as stages with plain state       |
-/// | Rationale  | D24, D29, D35, D37, D47, D54, PLAN.md 3.3, 12                                |
+/// A recursive half-band is H(z) = 1/2 [A0(z^2) + z^-1 A1(z^2)], two allpass paths (Valenzuela and
+/// Constantinides 1983), at a profile's numbers and a design divisor. `iir_phase::nonlinear` makes A0 and A1
+/// cascades of first-order allpass sections, the elliptic half-band: the fewest multiplies, its delay rising
+/// to the band edge. `iir_phase::near_linear` makes A0 = z^-2K and A1 an allpass of order N (Renfors and
+/// Saramaki 1987), so the passband is delayed by 2K high-rate samples within a deviation. Down, output k is
+/// written as input 2k arrives, the odd input held in a latch and the near-linear A0's input read from a ring
+/// of K; up, each input writes two outputs, the gain of 2 included. The designs are `iir_tables.h`'s, keyed by
+/// the profile and the divisor, their coefficients built per format at compile time; the sections run in S
+/// when it is floating, and on Q2.29 states in Q15 and Q2.60 in Q31 (`detail/iir_allpass.h`). The machines,
+/// the windows and the cascades' divisors are SampleRateTap's rational/iir_stage.h and iir_chain.h at 4496888,
+/// over DspTap's designs and kernels at 4b30a02 (NOTICE.md), as stages with plain state. It assumes that `in`
+/// and `out` do not overlap, and that the host's flush-to-zero setting is the one the build states.
 ///
-/// @req{CAT-IIR-HALFBAND-001} Each machine is the formula its card writes, every channel alike,
-/// and the same bits for any chunking, in every format.
+/// `iir_down_by<S, Ch, Factor, Profile, Phase>` is the `chain<>` of `iir_down2`s at the divisors Factor / 2
+/// down to 1, and `iir_up_by` the `chain<>` of `iir_up2`s at 1 up to Factor / 2: each stage designed at its own
+/// rate, Factor 2, 4, 8 or 16.
 ///
-/// @req{CAT-IIR-HALFBAND-002} The arrival numbers, the counts from every state and from rest,
-/// the latency, the tails and the residue are the card's; after the tail from a driven state
-/// the state is all zero, but within the residue where the card states one.
+/// | Contract   |                                                                                                     |
+/// |------------|-----------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                                                            |
+/// | Ratio      | 2/1 or 1/2, not in place; input group M, no shortfall, a lead of (M - 1) / M                        |
+/// | Output     | a quantum of L when M = 1, else 1; n frames from rest write ceil(n L / M)                           |
+/// | Configured | by its type: the design of `Profile` at a divisor of 1, 2, 4 or 8, in `Phase`                       |
+/// | State      | per channel the joints, latch and ring; the ring's position, the decimator's phase; rests at zero   |
+/// | Workspace  | none                                                                                                |
+/// | Latency    | not exact: the group delay at DC (nonlinear) or K down and 2K up (near-linear), with a deviation    |
+/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, 120 dB of decay                 |
+/// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, and without flush-to-zero    |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                                 |
+/// | Limits     | a NaN or an infinity in a floating recursion, which stays until reset                               |
 ///
-/// @req{CAT-IIR-HALFBAND-003} Only a profile and a design divisor of 1, 2, 4 or 8 compile, and a
-/// cascade only by 2, 4, 8 or 16; each refusal names its reason.
-///
-/// @req{CAT-IIR-HALFBAND-004} At every profile and divisor, both variants and both directions
-/// reproduce their pins through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's
-/// words, float within its measured floor of double; and their latency and tail are the pinned
-/// numbers.
-///
-/// @req{CAT-IIR-HALFBAND-005} Every cascade, both variants and directions, at every profile,
-/// reproduces its pin through a run and a flush a stage at a time: double, Q15 and Q31 bit for
-/// bit, Q4.27 Q31's words, float within its floor of double; its own flush, zero padding, gives the
-/// same frames but within the residue of a stage that cycles.
-///
-/// @req{CAT-IIR-HALFBAND-006} Every stage of the battery is scipy's direct form of its transfer
-/// function, float and double within their measured floors, and its latency and deviation hold
-/// scipy's group delay at DC and at the passband edge.
-///
-/// @req{CAT-IIR-HALFBAND-007} Each stage at divisor d holds its profile's A, in double with 1 dB
-/// to spare, from 1/2 - p / (2 d) of its higher rate, so a tone's alias or image is A down.
-///
-/// @req{CAT-IIR-HALFBAND-008} In Q15 and Q31 a full-scale drive keeps every joint below 4 full
-/// scales; an output past full scale is the rail, and full-scale DC settles within 1 LSB.
-///
-/// @req{CAT-IIR-HALFBAND-009} A NaN or infinity in a floating stage's recursion stays until reset.
+/// Its requirements, @reqref{CAT-IIR-HALFBAND-001} to @reqref{CAT-IIR-HALFBAND-009}, are in
+/// `requirements/iir_halfband.sdoc`, its limit @reqref{CAT-IIR-HALFBAND-009}.
 //
 // Copyright 2026 Timothy Place
 
@@ -83,7 +49,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// The phase variant of a recursive half-band (SampleRateTap's I2).
+/// The phase variant of a recursive half-band.
 enum class iir_phase : std::uint8_t {
     nonlinear,   ///< elliptic two-path: the fewest multiplies, the delay rising to the band edge
     near_linear, ///< one path a pure delay: the passband delayed by it, within a deviation
@@ -321,7 +287,7 @@ class iir_halfband {
         return input_frames(design::practical_path);
     }
 
-    /// After the tail: none in fixed point; in floating point the card's bound.
+    /// After the tail: none in fixed point; in floating point the residue the card states.
     static constexpr float flush_residue() noexcept {
         if constexpr (k_fixed) {
             return 0.0f;

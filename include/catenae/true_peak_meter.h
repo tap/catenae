@@ -1,61 +1,47 @@
 /// @file true_peak_meter.h
-/// @brief `true_peak_meter`: each channel's largest magnitude of its signal interpolated four
-/// times, over a window of whole hops, a result every hop (C5, ITU-R BS.1770-4 Annex 2).
+/// @brief `true_peak_meter`: each channel's largest magnitude interpolated four times, after BS.1770-4 Annex 2.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, true_peak_meter<S, ...>>` |
-/// | Method     | BS.1770-4 Annex 2: 4x over-sampling by its order-48, 4-phase FIR, then the   |
-/// |            | absolute value. The four rows of the Annex's table, each dotted with the     |
-/// |            | channel's last 12 frames oldest first, are the four interpolated points of   |
-/// |            | each frame; the same filter at every rate, 4x of it (the Annex's 48 kHz      |
-/// |            | filter, its ratio preferred at any rate). No 12.04 dB attenuation: the sums  |
-/// |            | have the headroom                                                            |
-/// | Results    | every `Hop` frames, each channel's largest interpolated magnitude over the   |
-/// |            | last `Window` frames, `Window` a whole number of hops; frames before reset   |
-/// |            | are silence                                                                  |
-/// | Result     | `std::array<peak, Ch>`: in S for a floating format, in units of 2^-13 raw    |
-/// |            | for a fixed-point one, an `int32_t` for 16-bit storage and an `int64_t` for  |
-/// |            | 32-bit storage                                                               |
-/// | Reading    | `dbtp(peak)`: 20 log10 of the peak over full scale (1, or 2^F raw), off the  |
-/// |            | audio path; above 0 dB TP where the waveform is; silence reads minus infinity |
-/// | Arithmetic | the taps are the Annex's, multiples of 2^-13: exact in float and double,     |
-/// |            | which sum each point in S, its products in tap order; exact in integers for  |
-/// |            | a fixed-point format, whose sums have no rounding point and cannot overflow  |
-/// |            | (the largest, 2.023 x full scale, is below 2^30 from Q15, 2^46 from 32 bits) |
-/// | State      | each channel's last 12 frames, twice over; each hop's peaks, the hop so far, |
-/// |            | the latest result; at rest all zero (`rests_at_zero`)                        |
-/// | Formats    | float, double, q15, q31, Q4.27 (D47)                                         |
-/// | Delay      | the filter's 23.5 points at 4x: frame n's points are the waveform at n -     |
-/// |            | 5.875, -5.625, -5.375 and -5.125 frames, so a peak's result can come a hop   |
-/// |            | after the frame that holds it                                                |
-/// | Limits     | the Annex's filter as published: its points fall an eighth of a frame off    |
-/// |            | the samples, so a peak on a sample reads below it; its phases' DC gains are  |
-/// |            | +0.014 and -0.238 dB; at 48 kHz EBU Tech 3341's signals 15 to 19 read -6.22, |
-/// |            | -5.98, -6.31, -6.03 and +3.03 dB TP, and 20 to 23, as the battery makes them |
-/// |            | (401 taps at 4x, Kaiser beta 10), -0.03, +0.03, -0.14 and -0.18: each within |
-/// |            | +0.2/-0.4 of the table's -6.0, +3.0 and 0.0; a test pins them. A NaN in the  |
-/// |            | last 12 frames is its channel's result until the window has passed it        |
-/// | Cost       | per frame and channel 48 multiply-adds, four magnitudes and comparisons; per |
-/// |            | hop the window's `Window / Hop` hops compared per channel                    |
-/// | Contraction| floating sums pinned at contraction off; a header template, it compiles      |
-/// |            | under the caller's flags, and a fused multiply-add there can move a point by |
-/// |            | an ULP. The fixed-point sums are exact under any flags                       |
-/// | Rationale  | D11, D12, D24, D47, D49                                                      |
+/// A true-peak meter interpolates each channel four times by ITU-R BS.1770-4 Annex 2's order-48,
+/// four-phase FIR and takes the absolute value: the four rows of the Annex's table, each dotted
+/// with the channel's last 12 frames oldest first, are the four interpolated points of each frame.
+/// It gives each channel's largest point over the last `Window` frames, a whole number of its
+/// `Hop`-frame hops, every hop; frames before reset count as silence. The same filter serves every
+/// rate, 4x of it: the Annex's 48 kHz filter, its ratio preferred at any rate. It applies no
+/// 12.04 dB attenuation: the sums have the headroom. The taps are the Annex's, multiples of 2^-13,
+/// exact in float and double, which sum each point in S, its products in tap order; a fixed-point
+/// format sums in integers, exactly under any compiler flags, with no rounding point and no
+/// overflow: the largest sum, 2.023 x full scale, is below 2^30 from Q15 and 2^46 from 32 bits. A
+/// fixed-point format's result is in units of 2^-13 raw, an `int32_t` for 16-bit storage and an
+/// `int64_t` for 32-bit storage. Its reading, `dbtp(peak)`, is 20 log10 of the peak over full
+/// scale, off the audio path; it reads above 0 dB TP where the waveform is, and silence reads minus
+/// infinity.
 ///
-/// @req{CAT-TRUE-PEAK-001} After every `Hop` frames from reset, each channel's result is the
-/// largest magnitude among the four interpolated points of each of its last `Window` frames,
-/// the card's sums, frames before reset counting as zero, bit for bit in every format.
+/// The filter delays by 23.5 points at 4x: frame n's points are the waveform at n - 5.875, -5.625,
+/// -5.375 and -5.125 frames, so a peak's result can come a hop after the frame that holds it. It is
+/// the Annex's filter as published, and its limits are that filter's: its points fall an eighth of
+/// a frame off the samples, so a peak on a sample reads below it, and its phases pass a steady
+/// level at +0.014 and -0.238 dB, so EBU Tech 3341's true-peak signals read away from its table's
+/// values, within the Tech's tolerance. A NaN among a channel's last 12 frames is its result until
+/// the window has passed it. It is an analyzer: `tap<Ch, true_peak_meter<S, ...>>` puts it in a
+/// chain.
 ///
-/// @req{CAT-TRUE-PEAK-002} At 48 kHz EBU Tech 3341's true-peak signals 15 to 23 read the
-/// card's numbers within 0.01 dB, each within the Tech's tolerance; a fixed-point format reads
-/// what float reads of the same values within its quantization; a fixed-point sum's extremes do
-/// not overflow; a NaN is its channel's result while it is in the window.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in, none out                                                                         |
+/// | Configured  | by its template arguments: `Hop` and `Window`, a whole number of hops                              |
+/// | Results     | every `Hop` frames, each channel's largest interpolated magnitude over the last `Window` frames    |
+/// | Result      | `std::array<peak, Ch>`: in S when floating, in units of 2^-13 raw when fixed                       |
+/// | Reading     | `dbtp(peak)`: 20 log10 of the peak over full scale, off the audio path                             |
+/// | State       | a channel's last 12 frames twice over, each hop's peaks, the hop so far, the latest; rests at zero |
+/// | Formats     | float, double, q15, q31, Q4.27                                                                     |
+/// | Delay       | 23.5 points at 4x: frame n's points at n - 5.875, -5.625, -5.375 and -5.125 frames                 |
+/// | Cost        | a frame and channel: 48 multiply-adds, 4 magnitudes, 4 comparisons; a hop: `Window / Hop` compared |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a float point by an ULP   |
+/// | Limits      | the Annex's filter: a peak on a sample, its phases' DC gains, EBU Tech 3341's signals; a NaN       |
 ///
-/// @req{CAT-TRUE-PEAK-003} `dbtp` is 20 log10 of the peak over full scale, 2^13 in the result's
-/// units for a fixed-point format times 2^F.
-///
-/// @req{CAT-TRUE-PEAK-004} A window that is not a whole number of hops does not compile.
+/// Its requirements, @reqref{CAT-TRUE-PEAK-001} to @reqref{CAT-TRUE-PEAK-008}, are in
+/// `requirements/true_peak_meter.sdoc`, its limits @reqref{CAT-TRUE-PEAK-005} to
+/// @reqref{CAT-TRUE-PEAK-008}.
 //
 // Copyright 2026 Timothy Place
 

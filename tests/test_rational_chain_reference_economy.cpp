@@ -13,7 +13,7 @@ namespace {
 
     // float's floors against double, a fraction of the block's peak, measured on x86-64 (GCC 13,
     // the battery's contraction off) and pinned at twice.
-    // Verifies CAT-RATIONAL-CHAIN-003.
+    // @relation(CAT-RATIONAL-CHAIN-003, scope=function)
     TEST(rational_chain_reference, EconomyReproducesItsPins) {
         using catenae::economy;
         namespace r = catenae_test::rational_chain_reference;

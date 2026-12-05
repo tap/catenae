@@ -94,7 +94,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-KERNEL-001.
+    // @relation(CAT-BIQUAD-KERNEL-001, scope=function)
     TYPED_TEST(biquad_kernel_formats, TheBlockIsTheFrameKernelFrameAfterFrame) {
         block_is_frame_by_frame<TypeParam, 1, 1>();
         block_is_frame_by_frame<TypeParam, 1, 2>();
@@ -123,7 +123,7 @@ namespace {
         return y;
     }
 
-    // Verifies CAT-BIQUAD-KERNEL-002.
+    // @relation(CAT-BIQUAD-KERNEL-002, scope=function)
     TYPED_TEST(biquad_kernel_formats, TheCascadeIsItsSectionsDifferenceEquations) {
         constexpr std::size_t  K      = 3;
         constexpr std::size_t  frames = 400;

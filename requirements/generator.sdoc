@@ -1,0 +1,50 @@
+[DOCUMENT]
+TITLE: generator
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the generator contract (``docs/contracts/generator.md``, read by ``generator_traits`` in
+``include/catenae/generator_traits.h``) promises: the members a generator declares, which writes
+a signal and reads nothing, are read and checked when its type is, and it writes exactly the
+frames it is asked for.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GENERATOR-001
+TITLE: The members read and checked
+KIND: Promise
+WHEN: ``generator_traits<T>`` is instantiated for a generator ``T``.
+THEN: >>>
+It reads each member of the generator contract's table, and a member that is missing or of the
+wrong type fails to compile with one ``static_assert`` whose message names it; a generator that
+declares an input port fails too.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GENERATOR-002
+TITLE: Plain storage, a small configuration
+KIND: Promise
+WHEN: A generator declares its state, how it rests and its configuration.
+THEN: >>>
+Its state is plain storage with exactly one way to rest, as a stage's, and its configuration is
+trivially copyable and at most 512 bytes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-GENERATOR-003
+TITLE: The frames asked for
+KIND: Promise
+WHEN: ``generate`` is called, in calls of any sizes, an empty call among them.
+THEN: >>>
+It fills its output with exactly the frames it is given room for, and the frames are the same
+whatever the sizes of the calls that ask for them.
+<<<
+RATIONALE: >>>
+A generator has no input, so nothing arrives for it to trail: it has no ratio, no latency and no
+tail, and writes any number of frames, every call.
+<<<

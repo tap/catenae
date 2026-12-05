@@ -1,0 +1,75 @@
+[DOCUMENT]
+TITLE: compiler
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the compiler extensions (``include/catenae/compiler.h``) promise: constant initialisation
+required of a static, atomic operations on plain 32-bit words, and a reading of the thread's
+flush-to-zero setting, each spelled in one place.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPILER-001
+TITLE: Constant initialisation
+KIND: Promise
+WHEN: A static is declared ``CATENAE_CONSTINIT``, at C++17, 20 or 23.
+THEN: >>>
+One that would need start-up code does not compile on GCC and Clang; on MSVC the macro is empty
+and those two carry the check. Plain storage is written with ``{}``:
+``CATENAE_CONSTINIT static T s{};`` is zero, in ``.bss``, on every compiler.
+<<<
+RATIONALE: >>>
+GCC accepts a plain aggregate with no initializer as constant-initialised, but Clang (its
+attribute, and C++20's ``constinit`` alike) rejects it, its members being uninitialised;
+value-initialisation is a constant on both, and still costs no start-up code.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPILER-002
+TITLE: The atomic operations on a word
+KIND: Promise
+WHEN: The atomic operations act on a word, on any target CI runs.
+THEN: >>>
+The word is a plain ``std::uint32_t``, so a state that holds it is a plain aggregate with no
+start-up code; each operation is lock-free (asserted), with the memory order its name states.
+<<<
+RATIONALE: >>>
+The words a junction's two sides share are plain words read and written through atomic
+operations, not ``std::atomic`` members, so a static state has no start-up code at any standard.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPILER-003
+TITLE: The atomic operations on a float
+KIND: Promise
+WHEN: The loads and stores act on a ``float``.
+THEN: >>>
+They act on it as one lock-free 32-bit word, with the order each name states, so a number one
+side measures (a junction's report) is shared as a ``float`` with no copy of its bits in the
+caller.
+<<<
+
+[REQUIREMENT]
+UID: CAT-COMPILER-004
+TITLE: The flush-to-zero setting
+KIND: Promise
+WHEN: >>>
+``detail::subnormals_flushed<S>()`` is called on a thread, or ``detail::k_subnormal_control<S>``
+is read, on any target.
+<<<
+THEN: >>>
+``subnormals_flushed<S>()`` is whether the calling thread flushes S's subnormal results to zero,
+read from the control register (MXCSR's FTZ and DAZ on x86-64, FPCR.FZ on AArch64, FPSCR.FZ on
+32-bit Arm) where one governs S's arithmetic, and ``k_subnormal_control<S>`` is false where none
+does (software float, Hexagon). Nothing in catenae writes the register; the host sets it.
+<<<
+RATIONALE: >>>
+The library assumes the host's setting is the one the build states (``CATENAE_FLUSH_TO_ZERO``)
+and checks it at the audit level by this reading; the setting is the host's, so the library only
+reads it.
+<<<

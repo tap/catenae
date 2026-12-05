@@ -1,0 +1,124 @@
+[DOCUMENT]
+TITLE: async_resampler
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the asynchronous converter's fractional resampler
+(``include/catenae/detail/async_resampler.h``) promises: a read position that creeps by a rate
+deviation over a polyphase bank, as a plain state and kernels over it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-001
+TITLE: Its pins
+KIND: Promise
+WHEN: Mono and stereo, at a deviation of +5e-3 and -5e-3, over every ROM bank.
+THEN: >>>
+In q15 and q31 the output is its pin bit for bit; in float it is within twice its measured error
+of its pinned values; and a forward and a backward slip each happen within the run.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-002
+TITLE: Any split and any chunk
+KIND: Promise
+WHEN: >>>
+The output frames split into calls in any way (1, 64, 256, and 64, 37, 1, 100) and popped in any
+chunk (1, 16, 64), in every format.
+<<<
+THEN: The output and the phase it reaches are the same, bit for bit.
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-003
+TITLE: At rest, and a constant
+KIND: Promise
+WHEN: At a deviation of 0; and a constant input at any deviation.
+THEN: >>>
+At 0 the phase stays at 0: each output frame is row 0 against the newest ``Taps`` input frames,
+the frames advancing one for one, exactly. A constant input comes out within the ripple of the
+row sums, measured at half scale through every phase of the fast and balanced banks: float
+1.9e-6 and 1.2e-7, double 1.8e-6 and 1.2e-9, q15 4.9e-4 and 5.5e-4 (16 and 18 LSBs: Q15 blend
+fractions), q31 1.8e-6 and 1.4e-8 of full scale (``ctest -R AConstantComesOut -V``, x86-64,
+GCC 13, contraction off).
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-004
+TITLE: A tone's floor
+KIND: Promise
+WHEN: Through the converter at +200 ppm, a sine at half scale.
+THEN: >>>
+It keeps its bank's floor: balanced over 114, 106 and 100 dB at 6, 12 and 19.5 kHz of 48 kHz
+(96 at 19.5 kHz in q31 and Q4.27), transparent over 103 dB at 19.5 kHz, and q15 over 73 dB at
+each.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-005
+TITLE: A slip leaves no step
+KIND: Promise
+WHEN: A 1 kHz sine of amplitude A through +500 ppm, in float and double.
+THEN: Its second difference is under 1.5 A w^2, a clean sine's being A w^2.
+RATIONALE: >>>
+A step that wraps past 1 takes two input frames and one that wraps below 0 takes none, so a
+slip is exact, never a rounding.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-006
+TITLE: Fixed point saturates
+KIND: Promise
+WHEN: >>>
+In q15, q31 and Q4.27: a 1 kHz sine at 0.99 of the rail through +500 ppm, noise at the rails, a
+constant at a rail.
+<<<
+THEN: >>>
+A fixed format saturates and never wraps: the sine keeps its second difference under
+1.5 A w^2 and 4 LSBs; the noise comes out the double model's output clamped, within 1.8e-3 of
+the rail in q15 and 6.6e-8 in the others; the constant stays within 2.4e-3 and 5.8e-8 of it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-007
+TITLE: A non-finite input
+KIND: Limit
+WHEN: A burst of NaN and infinities in one channel, in float or double.
+THEN: >>>
+It makes non-finite only the outputs whose window holds it, a span of at most the burst,
+``Taps`` and 1 frames; the other channel and the converter's report are those of a twin given no
+burst, bit for bit.
+<<<
+RATIONALE: >>>
+The servo reads counts and the read position, never a frame, and the resampler is a FIR over the
+newest taps, its sums begun again each output frame: nothing a frame reaches is recursive. The
+fixed formats have no such value.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-008
+TITLE: Every channel its own
+KIND: Promise
+WHEN: >>>
+Each of 12 channels in float and of 16 in q15 carries its own tone; a channel is silent beside a
+tone.
+<<<
+THEN: >>>
+Each comes out with its own tone, over 100 and 72 dB, and under -100 and -72 dB of any other
+channel's; beside a tone a silent channel stays exactly zero.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-RESAMPLER-009
+TITLE: The group delay
+KIND: Promise
+WHEN: At every phase, a sine through balanced and through transparent.
+THEN: >>>
+It comes out the sine delayed by the bank's group delay: through balanced its error is under
+-95 dB of it to 10 kHz and -65 dB at 19 kHz of 48 kHz, through transparent under -104 dB at
+997 Hz and -80 dB at 19 kHz.
+<<<

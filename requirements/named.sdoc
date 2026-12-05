@@ -1,0 +1,45 @@
+[DOCUMENT]
+TITLE: named
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``named`` (``include/catenae/named.h``) promises: a stage with a name a chain finds it by,
+the name a type and the stage unchanged.
+<<<
+
+[REQUIREMENT]
+UID: CAT-NAMED-001
+TITLE: Its stage, unchanged
+KIND: Promise
+WHEN: A stage is named, ``named<Name, Stage>``.
+THEN: >>>
+It meets the stage contract as ``Stage`` does: ``Stage``'s ports, numbers, state and workspace,
+its size and its bits; it is trivially copyable, and ``is_chain`` and ``holds_view`` say of it
+what they say of ``Stage``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-NAMED-002
+TITLE: Reached by its name
+KIND: Promise
+WHEN: ``stage<Name>()`` or ``stage_state<Name>(state)`` is called on a chain.
+THEN: >>>
+They reach the one stage of the chain named ``Name`` and its part of a state, the ones its
+position reaches, so two stages of one type are each reached by a name; a name two stages share
+does not compile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-NAMED-003
+TITLE: A name given to a stage
+KIND: Promise
+WHEN: ``name<Name>(stage)`` is called, or ``named<Name, T>`` is written.
+THEN: >>>
+``name<Name>(stage)`` is ``named<Name, Stage>`` made from ``stage``, its type deduced;
+``named<Name, T>`` of a ``T`` that is not a stage does not compile.
+<<<

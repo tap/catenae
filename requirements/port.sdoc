@@ -1,0 +1,47 @@
+[DOCUMENT]
+TITLE: port
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the ports (``include/catenae/port.h``) promise: the types a stage reads and writes, each
+kind its own, and the joint that proves two meet.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PORT-001
+TITLE: A frame
+KIND: Promise
+WHEN: An audio port, a spectrum or a wire port is formed.
+THEN: >>>
+Its value type is its format's storage; a frame is ``Ch`` values of an audio port, ``Ch * Bins``
+of a spectrum and ``Ch * bytes_per_sample`` bytes of a wire port.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PORT-002
+TITLE: The views
+KIND: Promise
+WHEN: A stage reads or writes a port, through its ``input_view`` or ``output_view``.
+THEN: >>>
+An interleaved audio port is viewed as one span, a planar one as an array of ``Ch`` spans, a
+spectrum as one span of complex values and a wire port as one span of bytes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PORT-003
+TITLE: The joint
+KIND: Promise
+WHEN: One stage's output port meets the next stage's input port at a joint.
+THEN: >>>
+They join only when they are the same type; each way they can differ (kind, sample format,
+channel count, layout, bins) fails with its own fixed message.
+<<<
+RATIONALE: >>>
+A joint is proven when a chain's type is formed, so it costs nothing when the chain runs; a
+message for each way two ports can differ names what to change.
+<<<

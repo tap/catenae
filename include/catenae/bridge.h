@@ -1,75 +1,41 @@
 /// @file bridge.h
-/// @brief `bridge`: the synchronous 44.1 <-> 48 kHz stage, L/M 160/147 or 147/160, its filter a
-/// profile's generated design (`bridge_tables.h`), SampleRateTap's bridge as a stage.
+/// @brief `bridge`: the synchronous 44.1 <-> 48 kHz stage, its filter a profile's generated design.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                     |
-/// | Ratio      | `ratio_t<160, 147>` (44.1 to 48 kHz) or `ratio_t<147, 160>` (48 to 44.1 kHz), |
-/// |            | nothing else; the ratio is the type, never a rate (D12): the same type runs  |
-/// |            | 88.2 to 96 kHz and 176.4 to 192 kHz                                          |
-/// | Profile    | `super_economy`, `economy` (the default), `balanced`, `transparent`: the     |
-/// |            | design `bridge_design<L, M, T, A>` of the profile's T and A                  |
-/// |            | (`catenae/detail/bridge_pins.h`), a type, so the configuration is empty (D54) |
-/// | Machine    | the L-phase machine: output n dots phase (n M) mod L against the T newest    |
-/// |            | inputs, y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k L], x[< 0] = 0  |
-/// | Rows       | the design's stored half, ceil(L / 2) rows of T taps, tap-reversed, built at |
-/// |            | compile time; phase p >= ceil(L / 2) is row L - 1 - p read backward; Q15 and |
-/// |            | Q31 by DspTap's row-sum-preserving quantization of each stored row, so every |
-/// |            | phase sums to the format's unity exactly; float the rows rounded once        |
-/// | Sum        | double and fixed point: the traits' mac chain over the window, oldest sample |
-/// |            | first, one rounding (as pinned, bit for bit); float: four partial sums,       |
-/// |            | s_m over the taps t = m mod 4, then (s0 + s1) + (s2 + s3) (D36)              |
-/// | State      | a history line a channel of T + `Slack` frames (64, SampleRateTap's, unless  |
-/// |            | named; 0 too: a line slides back every Slack + 1 appends), where they end,   |
-/// |            | the schedule position and the pending gap                                    |
-/// | Reset      | each line a row of silence, the pre-advance pending (PLAN.md 12)             |
-/// | Arrival    | input group M, no shortfall, a lead of (M - 1) / M, output quantum 1; n      |
-/// |            | frames from rest write ceil(n L / M)                                         |
-/// | Latency    | exactly (L T - 1) / (2 M) output frames, a constant of the type (D39)        |
-/// | Tail       | T frames (a flush feeds T zeros); no residue                                 |
-/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
-/// | Method     | SampleRateTap's bridge at 4496888 (NOTICE.md): its design, its symmetry-     |
-/// |            | halved phase table, its schedule and walk, as a stage with a plain state     |
-/// | Rationale  | D12, D35, D36, D37, D39, D54, PLAN.md 3.3, 12                                |
+/// A `bridge<S, Ch, Ratio, Profile, Slack>` converts 44.1 kHz to 48 kHz (L/M = 160/147) or 48 kHz
+/// to 44.1 kHz (147/160) as an L-phase machine: output n dots phase (n M) mod L of its design
+/// against the T newest inputs. The ratio is the type, never a rate, so the same type runs 88.2 to
+/// 96 kHz and 176.4 to 192 kHz. The design is the profile's `bridge_design<L, M, T, A>`
+/// (`bridge_tables.h`, its T and A in `catenae/detail/bridge_pins.h`), a type, so the configuration
+/// is empty. Only its low half is stored, ceil(L / 2) rows of T taps, each tap-reversed and built
+/// at compile time; a phase of the upper half reads its partner's row backward. Q15 and Q31
+/// quantize each stored row by DspTap's row-sum-preserving quantization, so every phase sums to the
+/// format's unity exactly; float rounds each tap once. Double and the fixed formats sum an output
+/// as the traits' mac chain over the window, oldest sample first, with one rounding; float sums
+/// four partial sums, s_m over the taps t = m mod 4, then (s0 + s1) + (s2 + s3).
 ///
-/// @req{CAT-BRIDGE-001} The machine is the formula its card writes: in double bit for bit against
-/// the reference summed in the card's order over the full table, in each direction, every channel
-/// alike; float within its stated floor of double; and the same bits for any chunking.
+/// A group writes when its first frame arrives, so n frames from rest write ceil(n L / M). Each
+/// channel's history line holds `Slack` frames past a row (64 unless named; 0 too) and slides back
+/// every Slack + 1 appends. It is SampleRateTap's bridge at 4496888 (`NOTICE.md`): its design, its
+/// symmetry-halved phase table, its schedule and walk, as a stage with a plain state. It assumes
+/// that `in` and `out` do not overlap.
 ///
-/// @req{CAT-BRIDGE-002} The rows are the design's stored half, each upper phase its partner's row
-/// reversed; in Q15 and Q31 every phase sums to the format's unity exactly, and full-scale DC comes
-/// out at full scale.
+/// | Contract   |                                                                                                   |
+/// |------------|---------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                                                          |
+/// | Ratio      | 160/147 or 147/160, not in place, input group M, no shortfall, a lead of (M - 1) / M              |
+/// | Configured | by `Profile`, a type: `super_economy`, `economy` (the default), `balanced` or `transparent`       |
+/// | Machine    | y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k L], x[< 0] = 0                               |
+/// | Sum        | double and fixed: one mac chain, one rounding; float: four partial sums, (s0 + s1) + (s2 + s3)    |
+/// | State      | T + `Slack` frames of history a channel, where they end, the schedule's position, the pending gap |
+/// | Rest       | each line a row of silence and one pre-advance pending, by `reset`, not zero                      |
+/// | Workspace  | none                                                                                              |
+/// | Latency    | exactly (L T - 1) / (2 M) output frames, a constant of the type                                   |
+/// | Tail       | T frames (a flush feeds T zeros); residue 0                                                       |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                               |
+/// | Limits     | a non-finite input reaches the outputs whose window holds it, on its own channel                  |
 ///
-/// @req{CAT-BRIDGE-003} The arrival numbers, the counts from every state and from rest, the exact
-/// latency (L T - 1) / (2 M) and the tail are the card's, and an impulse's response is centred on
-/// the latency.
-///
-/// @req{CAT-BRIDGE-004} Only the two ratios and the four profiles compile; each refusal names its reason.
-///
-/// @req{CAT-BRIDGE-005} In each direction at every profile the stage reproduces its pin: double,
-/// Q15 and Q31 bit for bit through the run and its flush, Q4.27 Q31's words, float within its
-/// measured floor of double; and any slack gives the same bits as the default 64.
-///
-/// @req{CAT-BRIDGE-006} In each direction at every profile the stage is scipy's upfirdn over the
-/// design written from the published math, in float and double within their measured floors.
-///
-/// @req{CAT-BRIDGE-007} At economy, in each direction, the stage agrees on every phase of its
-/// superblock with the asynchronous converter's resampler at the pinned rate M / L over the same
-/// prototype: within 3e-5 going down and 8e-5 going up.
-///
-/// @req{CAT-BRIDGE-008} Each design in double is within 0.01 dB of unity from DC to its passband
-/// edge, and A + 1 dB down from the output's Nyquist frequency to four times the input rate.
-///
-/// @req{CAT-BRIDGE-009} A 997 Hz tone at half scale keeps an SNR above 85 dB going down and 80 dB
-/// going up at economy and 115 dB at transparent (in Q15, either way, 72 dB at economy and 68 at
-/// transparent); a tone in the stopband leaves every product in the audio band A + 1 dB below it.
-///
-/// @req{CAT-BRIDGE-010} A fixed format's output is the double stage's clamped to the word, within
-/// its rows' quantization and one LSB: past full scale the rail, never a wrap; a tie rounds up.
-///
-/// @req{CAT-BRIDGE-011} A burst of n non-finite frames reaches at most ceil((n + T) L / M) + 1
-/// outputs, of its own channel; every other output is bit for bit what finite frames would give.
+/// Its requirements, @reqref{CAT-BRIDGE-001} to @reqref{CAT-BRIDGE-011}, are in
+/// `requirements/bridge.sdoc`, its limit @reqref{CAT-BRIDGE-011}.
 //
 // Copyright 2026 Timothy Place
 
@@ -262,7 +228,7 @@ class bridge {
     static constexpr ratio       rate_ratio  = Ratio::value; ///< L/M
     static constexpr std::size_t input_group = k_down;       ///< M frames write exactly L
 
-    /// Never behind: a group writes when its first frame arrives (PLAN.md 12).
+    /// Never behind: a group writes when its first frame arrives.
     static constexpr ratio max_shortfall{0, 1};
 
     /// Up to (M - 1)/M ahead: one frame in from rest writes one out.

@@ -1,0 +1,86 @@
+[DOCUMENT]
+TITLE: mailbox
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``mailbox`` (``include/catenae/mailbox.h``) promises: one value from one thread to one
+other, the newest winning and nobody waiting.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MAILBOX-001
+TITLE: The newest wins
+KIND: Promise
+WHEN: One thread posts and another takes.
+THEN: >>>
+A take after a post calls its function once, with the newest value posted; a take with nothing
+new returns false and calls nothing. A value never taken is replaced by the next post. Neither
+side waits, and a mailbox starts empty.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MAILBOX-002
+TITLE: Memory orders
+KIND: Promise
+WHEN: A post and a take run on two threads at once.
+THEN: >>>
+A post writes its own slot and then exchanges it into the middle with acquire and release, so a
+take that exchanges it out (acquire and release) sees the whole value; a take first loads the
+middle word with acquire to see whether anything is new. Each side touches only its own slot, so
+a value is never read while it is written; two threads put two million 64-byte values through
+it, none torn, none out of order.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MAILBOX-003
+TITLE: A value's lifetime
+KIND: Promise
+WHEN: A value is posted and taken.
+THEN: >>>
+The post begins its lifetime with placement new in the poster's slot, never by assignment, and
+the take reads it through ``std::launder`` (DEV-013); ``scripts/check_slots.py`` refuses an
+assignment into a slot.
+<<<
+RATIONALE: >>>
+Assignment could not begin the lifetime of a ``T`` with no trivial default constructor, which a
+design is, and no sanitizer sees the difference, so a script reads the headers for it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MAILBOX-004
+TITLE: A value that holds a view
+KIND: Promise
+WHEN: >>>
+``T`` holds a view: ``holds_view<T>`` is true, as for a ``table_view``, and for a chain,
+``steady<>`` or ``parallel<>`` with a stage that holds one.
+<<<
+THEN: A mailbox of it does not compile.
+RATIONALE: >>>
+A posted value owns what it refers to. A table design is held by view, so it is replaced through
+an acknowledgement instead: the control thread posts the new table's identity, the audio thread
+posts back the generation it now runs through a second mailbox, and the control thread reuses a
+table's storage only after seeing a later generation acknowledged.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MAILBOX-005
+TITLE: A value that refers to storage
+KIND: Limit
+WHEN: >>>
+``T`` refers to storage it does not own, through a pointer, and does not say so:
+``holds_view<T>`` is false.
+<<<
+THEN: >>>
+A mailbox of it compiles and carries the reference, not the storage: a write to that storage
+after the post is what the take reads, and between two threads it is a race the compiler cannot
+see.
+<<<
+RATIONALE: >>>
+Whether a value owns what it refers to is not in its type unless the type says so through
+``holds_view``, so a mailbox assumes that a posted value owns everything it refers to.
+<<<

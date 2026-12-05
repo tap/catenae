@@ -1,28 +1,27 @@
 /// @file unpack.h
-/// @brief `unpack`: samples off the wire, in their format's byte order and packing, into the
-/// native format a chain carries (D8, D29).
+/// @brief `unpack`: samples off the wire, in their format's byte order and packing, into a chain's native format.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `wire_port<Format, Ch>` in, `port<Format::native, Ch>` out: 16-bit to `q15`, |
-/// |            | 24- and 32-bit to `q31`, 24 bits at its top                                  |
-/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ   |
-/// | Configured | by nothing: the format and the channel count are its type                    |
-/// | State      | none (`rests_at_zero`)                                                       |
-/// | Workspace  | none                                                                         |
-/// | Latency    | exactly 0                                                                    |
-/// | Tail       | 0 frames                                                                     |
-/// | Formats    | `wire.h`'s ten; every value exact, a 24-in-32 word's unused byte ignored     |
-/// | Method     | the format's compiled loop over every sample (`src/wire.cpp`, PLAN.md 7.1)    |
-/// | Rationale  | D8, D29, D47, PLAN.md 12 (written new)                                       |
+/// `unpack<Format, Ch>` reads samples in one of `wire.h`'s formats, named by their width, packing
+/// and byte order, and writes each as its native format: a 16-bit sample as `q15`, a 24- or 32-bit
+/// one as `q31`, 24 bits at its top. Byte order and packing exist only at a chain's edges: a wire
+/// port is the input of an `unpack` and of nothing else, so a chain that begins with one takes the
+/// bytes the caller passes and carries native samples inside. Each format's loop over every sample
+/// is compiled once, in `src/wire.cpp`.
 ///
-/// @req{CAT-UNPACK-001} `unpack<Format, Ch>` writes, for every sample of every frame, the value
-/// `wire.h` gives its bytes (CAT-WIRE-001 to 003), frame for frame, and passes the generic
-/// tests a stage does.
+/// | Contract   |                                                                                                  |
+/// |------------|--------------------------------------------------------------------------------------------------|
+/// | Ports      | `wire_port<Format, Ch>` in, `port<Format::native, Ch>` out: 16 bits to `q15`, 24 and 32 to `q31` |
+/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ                       |
+/// | Configured | by nothing: the format and the channel count are its type                                        |
+/// | State      | none (`rests_at_zero`)                                                                           |
+/// | Workspace  | none                                                                                             |
+/// | Latency    | exactly 0                                                                                        |
+/// | Tail       | 0 frames                                                                                         |
+/// | Formats    | `wire.h`'s ten; every value exact, a 24-in-32 word's unused byte ignored                         |
+/// | Limits     | none                                                                                             |
 ///
-/// @req{CAT-UNPACK-002} A wire port is an `unpack`'s input and nothing else's: a chain whose
-/// first stage reads one begins with the bytes the caller passes, checked as whole frames of
-/// `Ch * bytes_per_sample` bytes.
+/// Its requirements, @reqref{CAT-UNPACK-001} and @reqref{CAT-UNPACK-002}, are in
+/// `requirements/unpack.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

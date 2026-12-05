@@ -61,7 +61,7 @@ namespace {
                  halfband_fingerprint<catenae::nonlinear_halfband_design<A, N, D, 8>>()}};
     }
 
-    // Verifies CAT-IIR-TABLES-001.
+    // @relation(CAT-IIR-TABLES-001, scope=function)
     TEST(iir_tables, NonlinearHalfBandsReproduceTheirPins) {
         // DspTap's k_halfband rows: the four profiles at the divisors 1, 2, 4 and 8.
         constexpr std::uint64_t pins[4][4] = {
@@ -79,7 +79,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-TABLES-001.
+    // @relation(CAT-IIR-TABLES-001, scope=function)
     TEST(iir_tables, GuardBandChebyshevReproducesItsPins) {
         // DspTap's k_cheby2 rows at the orders the guard band settings take.
         EXPECT_EQ((cheby2_fingerprint<catenae::guard_band_cheby2_design<70, 1, 3, 5>>()), 0x4c3ebe62135d4918ULL);

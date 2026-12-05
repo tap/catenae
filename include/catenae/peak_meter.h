@@ -1,36 +1,30 @@
 /// @file peak_meter.h
-/// @brief `peak_meter`: each channel's largest sample magnitude over a window of whole hops, a
-/// result every hop (C5, D11).
+/// @brief `peak_meter`: each channel's largest sample magnitude over a window of whole hops.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, peak_meter<S, ...>>`     |
-/// | Results    | every `Hop` frames, each channel's largest \|x\| over the last `Window`      |
-/// |            | frames, `Window` a whole number of hops; frames before reset count as silence |
-/// | Result     | `std::array<storage, Ch>`, in the format's own units                         |
-/// | Reading    | `dbfs(peak)`: 20 log10 of the peak over full scale, off the audio path (a    |
-/// |            | compiled log10); full scale is 1, or 2^F for a fixed-point format, so Q4.27  |
-/// |            | reads above 0 dBFS in its headroom; silence reads minus infinity             |
-/// | State      | each hop's peak per channel, the hop so far, the latest result; at rest all  |
-/// |            | zero (`rests_at_zero`)                                                       |
-/// | Formats    | float, double, q15, q31, Q4.27 (D47): a fixed-point magnitude saturates, so  |
-/// |            | the most negative value reads as the most positive                           |
-/// | Limits     | a NaN in the window is its channel's result until the window has passed it   |
-/// | Cost       | per frame and channel a magnitude and a comparison; per hop the window's     |
-/// |            | `Window / Hop` hops compared per channel                                     |
-/// | Rationale  | D11, D24, D47, D49                                                           |
+/// A peak meter takes each channel's largest magnitude over the last `Window` frames, a whole
+/// number of its `Hop`-frame hops, and gives a result every hop. It keeps each hop's largest per
+/// channel and, at each hop's end, takes the largest of the window's hops, oldest first, a NaN
+/// winning and then staying, so a NaN shows wherever in the window it is. Frames before reset count
+/// as silence. A fixed-point magnitude saturates, so the most negative value reads as the most
+/// positive. Its reading, `dbfs(peak)`, is 20 log10 of the peak over full scale, off the audio path
+/// through a compiled log10: full scale is 1, or 2^F raw for a fixed-point format, so Q4.27 reads
+/// above 0 dBFS in its headroom, and silence reads minus infinity. It is an analyzer:
+/// `tap<Ch, peak_meter<S, ...>>` puts it in a chain.
 ///
-/// @req{CAT-PEAK-METER-001} After every `Hop` frames from reset, each channel's result is the
-/// largest magnitude among that channel's last `Window` frames, frames before reset counting as
-/// zero, bit for bit in every format, and `results_ready` has counted one result.
+/// | Contract   |                                                                                                    |
+/// |------------|----------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in, none out                                                                         |
+/// | Configured | by its template arguments: `Hop` and `Window`, a whole number of hops                              |
+/// | Results    | every `Hop` frames, each channel's largest \|x\| over the last `Window` frames                     |
+/// | Result     | `std::array<storage, Ch>`, in the format's own units                                               |
+/// | Reading    | `dbfs(peak)`: 20 log10 of the peak over full scale, off the audio path                             |
+/// | State      | each hop's peak per channel, the hop so far, the latest result; at rest all zero (`rests_at_zero`) |
+/// | Formats    | float, double, q15, q31, Q4.27                                                                     |
+/// | Cost       | per frame and channel a magnitude and a comparison; per hop `Window / Hop` hops compared a channel |
+/// | Limits     | a NaN in the window                                                                                |
 ///
-/// @req{CAT-PEAK-METER-002} A fixed-point magnitude saturates: the most negative value reads as
-/// the most positive; a NaN in the window is the channel's result.
-///
-/// @req{CAT-PEAK-METER-003} `dbfs` is 20 log10 of the peak over full scale: 1 for float and
-/// double, 2^F raw for `fixed<S, F>`.
-///
-/// @req{CAT-PEAK-METER-004} A window that is not a whole number of hops does not compile.
+/// Its requirements, @reqref{CAT-PEAK-METER-001} to @reqref{CAT-PEAK-METER-005}, are in
+/// `requirements/peak_meter.sdoc`, its limit @reqref{CAT-PEAK-METER-005}.
 //
 // Copyright 2026 Timothy Place
 

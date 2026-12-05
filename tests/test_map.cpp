@@ -28,7 +28,7 @@ namespace {
         }
     };
 
-    // Verifies CAT-MAP-001.
+    // @relation(CAT-MAP-001, scope=function)
     TEST(map, AppliesItsFunctionToEveryValue) {
         constexpr catenae::map<float, 2, times> m{times{0.5f}};
         using m_t = catenae::map<float, 2, times>;

@@ -54,7 +54,7 @@ namespace {
         return r;
     }
 
-    // Verifies CAT-K-WEIGHTING-001.
+    // @relation(CAT-K-WEIGHTING-001, scope=function)
     TYPED_TEST(loudness, KWeightingIsTheTablesCarriedToTheRate) {
         using sample    = TypeParam;
         using k         = catenae::k_weighting_design<sample>;
@@ -110,8 +110,9 @@ namespace {
         EXPECT_NEAR(at48->latency().nominal, -1.307f, 0.001f);
     }
 
-    // Verifies CAT-K-WEIGHTING-001: the example's ROM table is make()'s, its rows bit for bit, its
-    // latency within a float ulp and its tails within a frame where another libm rounds otherwise.
+    // The example's ROM table is make()'s, its rows bit for bit, its latency within a float ulp and
+    // its tails within a frame where another libm rounds otherwise.
+    // @relation(CAT-K-WEIGHTING-001, scope=function)
     TEST(k_weighting, ExampleTableIsTheStandards) {
         const auto made = catenae::k_weighting_design<float>::make(48000.0);
         ASSERT_TRUE(made.has_value());
@@ -126,7 +127,7 @@ namespace {
         EXPECT_EQ(rom.flush_residue(), made->flush_residue());
     }
 
-    // Verifies CAT-K-WEIGHTING-002.
+    // @relation(CAT-K-WEIGHTING-002, scope=function)
     TYPED_TEST(loudness, KWeightingRejectsWhatItsCardNames) {
         using sample = TypeParam;
         using k      = catenae::k_weighting_design<sample>;
@@ -268,7 +269,7 @@ namespace {
         return static_cast<double>(catenae::loudness_meter<R, 1, 1, 1>::lufs(power));
     }
 
-    // Verifies CAT-LOUDNESS-001.
+    // @relation(CAT-LOUDNESS-001, scope=function)
     TYPED_TEST(loudness, PowersAreTheKWeightedSums) {
         using sample               = TypeParam;
         constexpr std::size_t ch   = 3;
@@ -337,7 +338,8 @@ namespace {
         return r;
     }
 
-    // Verifies CAT-LOUDNESS-002: Tech 3341's Table 1, tests 1 to 6.
+    // Tech 3341's Table 1, tests 1 to 6.
+    // @relation(CAT-LOUDNESS-002, CAT-LOUDNESS-006, scope=function)
     TYPED_TEST(loudness, Tech3341SteadyAndGatedTones) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
@@ -371,7 +373,8 @@ namespace {
         EXPECT_NEAR(read(*five_m, 48000.0, {piece<5>{20.0, {-28, -28, -24, -30, -30}}}).integrated, -23.0, 0.1);
     }
 
-    // Verifies CAT-LOUDNESS-002: tests 9 and 12, the windows' readings constant once full.
+    // Tests 9 and 12, the windows' readings constant once full.
+    // @relation(CAT-LOUDNESS-002, scope=function)
     TYPED_TEST(loudness, Tech3341WindowsHoldTheirMean) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
@@ -401,7 +404,8 @@ namespace {
         });
     }
 
-    // Verifies CAT-LOUDNESS-002: tests 10, 11, 13 and 14, the windows' largest readings.
+    // Tests 10, 11, 13 and 14, the windows' largest readings.
+    // @relation(CAT-LOUDNESS-002, scope=function)
     TYPED_TEST(loudness, Tech3341LargestReadingsAtTwentyMilliseconds) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
@@ -452,7 +456,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-LOUDNESS-002: tests 1 and 2 at 44.1 and 96 kHz.
+    // Tests 1 and 2 at 44.1 and 96 kHz.
+    // @relation(CAT-LOUDNESS-002, scope=function)
     TYPED_TEST(loudness, Tech3341AtOtherRates) {
         using sample = TypeParam;
         using at441  = catenae::loudness_meter<sample, 2, 882, 5>;
@@ -472,7 +477,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-LOUDNESS-003.
+    // @relation(CAT-LOUDNESS-003, CAT-LOUDNESS-006, CAT-LOUDNESS-007, scope=function)
     TYPED_TEST(loudness, IntegratedIsTheHistogramsGatedMean) {
         using sample = TypeParam;
         using mono   = catenae::loudness_meter<sample, 1, 960, 5>;
@@ -540,7 +545,7 @@ namespace {
         EXPECT_NEAR(std::pow(10.0, 0.01), 1.023292992280754, 1e-15);
     }
 
-    // Verifies CAT-LOUDNESS-004.
+    // @relation(CAT-LOUDNESS-004, CAT-LOUDNESS-009, scope=function)
     TYPED_TEST(loudness, MakeChecksTheStepAndWeights) {
         using sample = TypeParam;
         using stereo = catenae::loudness_meter<sample, 2, 960, 5>;
@@ -572,6 +577,86 @@ namespace {
         EXPECT_EQ(meter.result(*st).integrated, sample(0));
     }
 
+    // A bin's count stops at 2^32 - 1, 13 years of 100 ms steps: a block more leaves it there.
+    // @relation(CAT-LOUDNESS-008, scope=function)
+    TYPED_TEST(loudness, ABinStopsAtItsLargestCount) {
+        using sample = TypeParam;
+        using mono   = catenae::loudness_meter<sample, 1, 960, 5>;
+        const auto m = mono::make(48000.0);
+        ASSERT_TRUE(m.has_value());
+        const auto ignore = [](std::size_t, const typename mono::result_type&) {};
+        // From rest, a second at -20 dBFS: a block at each step's end from the fourth, 7 of them.
+        auto st = rested<mono>();
+        stream(*m, *st, 48000.0, {all_at<1>(1.0, -20.0)}, ignore);
+        std::uint64_t counted = 0;
+        for (const std::uint32_t n : st->blocks) {
+            counted += n;
+        }
+        EXPECT_EQ(counted, 7u);
+        // From rest with every bin at its largest count, the same second: every bin still there.
+        constexpr std::uint32_t largest = std::numeric_limits<std::uint32_t>::max();
+        st                              = rested<mono>();
+        st->blocks.fill(largest);
+        stream(*m, *st, 48000.0, {all_at<1>(1.0, -20.0)}, ignore);
+        for (std::size_t b = 0; b < mono::bins; ++b) {
+            EXPECT_EQ(st->blocks[b], largest) << "bin " << b;
+        }
+    }
+
+    // After a burst, silence: the meter's K-weighting decays as a biquad<S, 1, 2> stage's of the
+    // same design does, into subnormals or flushed to zero as the host's setting has it, and below
+    // S's smallest normal value within the hops run (40 hops of 960 frames in float, 180 in
+    // double). Each hop's powers are those of the stage's output, summed as the meter sums them,
+    // bit for bit.
+    // @relation(CAT-LOUDNESS-010, scope=function)
+    TYPED_TEST(loudness, SilenceDecaysAsABiquadStagesDoes) {
+        using sample               = TypeParam;
+        constexpr std::size_t hop  = 960;
+        constexpr std::size_t hops = std::is_same<sample, float>::value ? 40 : 180;
+        using mono                 = catenae::loudness_meter<sample, 1, hop, 5>;
+        using stage                = catenae::biquad<sample, 1, 2>;
+        const auto design          = catenae::k_weighting_design<sample>::make(48000.0);
+        ASSERT_TRUE(design.has_value());
+        const mono              meter = mono::from_table(*design, {sample(1)});
+        stage                   filter{*design};
+        typename stage::state   fs{};
+        catenae::no_workspace   ws{};
+        auto                    st = rested<mono>();
+        std::array<sample, 150> ring{}; // each hop's weighted sum, the oldest at `slot`
+        std::size_t             slot = 0;
+        std::vector<sample>     x(hop);
+        std::vector<sample>     y(hop);
+        for (std::size_t h = 0; h < hops; ++h) {
+            for (std::size_t f = 0; f < hop; ++f) {
+                x[f] = h > 0 ? sample(0) : (f % 2 == 0 ? sample(1) : sample(-1));
+            }
+            filter.run(fs, ws, catenae::span<const sample>(x), catenae::span<sample>(y));
+            sample e = 0;
+            for (const sample v : y) {
+                e += v * v;
+            }
+            sample q = 0;
+            q += sample(1) * e;
+            ring[slot]       = q;
+            slot             = slot + 1 == ring.size() ? 0 : slot + 1;
+            sample momentary = 0; // the last 20 hops (400 ms), oldest first
+            for (std::size_t k = ring.size() - 20; k < ring.size(); ++k) {
+                momentary += ring[(slot + k) % ring.size()];
+            }
+            sample short_term = 0; // the last 150 (3 s)
+            for (std::size_t k = 0; k < ring.size(); ++k) {
+                short_term += ring[(slot + k) % ring.size()];
+            }
+            meter.analyze(*st, catenae::span<const sample>(x));
+            EXPECT_TRUE(
+                analyzer_test::same_bits(meter.result(*st).momentary, momentary / static_cast<sample>(hop * 20)))
+                << "hop " << h;
+            EXPECT_TRUE(
+                analyzer_test::same_bits(meter.result(*st).short_term, short_term / static_cast<sample>(hop * 150)))
+                << "hop " << h;
+        }
+    }
+
     // ---- The fixed-point profiles ----
 
     template <typename T>
@@ -595,7 +680,7 @@ namespace {
         return rows;
     }
 
-    // Verifies CAT-K-WEIGHTING-002.
+    // @relation(CAT-K-WEIGHTING-002, scope=function)
     TYPED_TEST(loudness_fixed, KWeightingTakesAGainShiftOf1) {
         // The shelf's b1 is -2.69 at 48 kHz, past Q2.30: scaled by the L-infinity rule it fits, and
         // the high-pass, which carries the shelf's +4 dB, fits with k = 1. Its response is the double
@@ -631,7 +716,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-LOUDNESS-005: Tech 3341's Table 1, tests 1 to 6, in fixed point.
+    // Tech 3341's Table 1, tests 1 to 6, in fixed point.
+    // @relation(CAT-LOUDNESS-005, scope=function)
     TYPED_TEST(loudness_fixed, Tech3341SteadyAndGatedTones) {
         using stereo = catenae::loudness_meter<TypeParam, 2, 960, 5>;
         const auto m = stereo::make(48000.0);
@@ -661,7 +747,7 @@ namespace {
         EXPECT_NEAR(read(*five_m, 48000.0, {piece<5>{20.0, {-28, -28, -24, -30, -30}}}).integrated, -23.0, 0.1);
     }
 
-    // Verifies CAT-LOUDNESS-005.
+    // @relation(CAT-LOUDNESS-005, scope=function)
     TYPED_TEST(loudness_fixed, PowersFollowTheFloatMeters) {
         // Each hop's momentary power against the float meter's, fed the same samples (the fixed
         // format's integers over its full scale), in LU: the fixed meter's own arithmetic, its
@@ -699,7 +785,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-K-WEIGHTING-002.
+    // @relation(CAT-K-WEIGHTING-002, scope=function)
     TEST(k_weighting, ExampleQ31TableIsWhatMakeGives) {
         const auto& table = example::k_weighting_48k_q31;
         const auto  made  = *catenae::k_weighting_design<catenae::q31>::make(48000.0);

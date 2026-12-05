@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A junction as an operand of |: feeding and fed_by join a chain to one (D19).
-// Verifies CAT-CHAIN-001.
+// @relation(CAT-CHAIN-001, scope=line)
 // Expect: catenae: a junction is never inside a chain
 
 #define CF_OPT_IN

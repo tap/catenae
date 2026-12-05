@@ -1,0 +1,45 @@
+[DOCUMENT]
+TITLE: one_to_one
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``one_to_one`` and ``one_to_one_immediate`` (``include/catenae/one_to_one.h``) promise: what
+a frame-by-frame stage declares about how its output arrives, written once and inherited by
+name.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-016
+TITLE: A base for a frame-by-frame stage
+KIND: Promise
+WHEN: A stage derives from ``one_to_one`` or ``one_to_one_immediate``.
+THEN: >>>
+It meets the stage contract with the members the base declares, read by ``stage_traits`` as its
+own; a member the stage declares itself is the one read; and the base adds no byte to it.
+<<<
+RATIONALE: >>>
+A stage names the base, so its numbers are declared, not inferred: one that names neither
+declares each member itself.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-018
+TITLE: A wrapper of such a stage
+KIND: Limit
+WHEN: >>>
+A stage whose first member is itself a stage that derives from ``one_to_one`` or
+``one_to_one_immediate`` (a wrapper) derives from one of them too.
+<<<
+THEN: >>>
+The base costs the wrapper's configuration the member's alignment in bytes, so such a wrapper
+declares the members itself.
+<<<
+RATIONALE: >>>
+Two bases of one type cannot share an address, so the member, whose own base is at its start,
+cannot stand at the start of the wrapper, where the wrapper's base is.
+<<<

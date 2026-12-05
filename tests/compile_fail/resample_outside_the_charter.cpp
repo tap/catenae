@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A resample by 5: L and M are each 2^a 3^b, and 5 is neither.
-// Verifies CAT-RESAMPLE-004.
+// @relation(CAT-RESAMPLE-004, scope=line)
 // Expect: L and M are each of the form 2\^a 3\^b
 
 #include "catenae/resample.h"

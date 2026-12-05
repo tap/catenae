@@ -1,0 +1,86 @@
+[DOCUMENT]
+TITLE: fed_by
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``fed_by`` (``include/catenae/fed_by.h``) promises: a chain that reads from a junction and
+delivers exactly the frames asked for, in at most one pull a request. ``MaxRequest`` is the
+largest request, a template argument of its workspace.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FED-BY-001
+TITLE: Exactly the frames asked for
+KIND: Promise
+WHEN: A request is made, on the junction's consumer thread.
+THEN: >>>
+``fed_by`` fills its output with exactly the frames asked for, which are what the chain writes
+from the junction's frames, in order, and holds what one pull's last block writes beyond the
+request for the next request.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FED-BY-002
+TITLE: One pull a request
+KIND: Promise
+WHEN: A request is made.
+THEN: >>>
+It makes at most one pull on the junction, and none when the holdover covers it: behind a
+128-frame block stage, 64-frame requests pull 128, nothing, 128, nothing; behind a chain up by 4,
+102-frame requests pull 26, 25, 26, 25; a request of 700 frames up by 4 pulls 175 in one pull.
+<<<
+RATIONALE: >>>
+A junction may clock a servo or a fill policy from its pulls, so a request is one pull or none.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FED-BY-003
+TITLE: The largest pull
+KIND: Promise
+WHEN: ``fed_by_workspace<Chain, MaxRequest>`` is formed, and requests are made through it.
+THEN: >>>
+``largest_pull`` is the most input frames a request of ``MaxRequest`` needs from any state
+``fed_by`` reaches. The chain has taken the fewest frames whose output from rest
+(``outputs_from_rest``) reaches what was delivered, so the pull is T(D + MaxRequest) - T(D) at
+the frames delivered so far, D, and it repeats with the chain's output per input group above
+D = 0: enumerated over that one period at compile time (at 64-frame requests, 128 behind a
+128-frame block and 256 behind two decimators by 2 that write on a pair's first frame, where the
+bound from any state is 191 and 259). Where the count from rest is not periodic in the input
+group, it is that bound: the request plus ``max_shortfall`` and ``max_lead``, at the input rate.
+A junction whose ``serves(largest_pull, 1)`` is false does not compile; a request above
+``MaxRequest``, or not whole frames, is a boundary failure; the input frames a pull got as
+silence are added to ``starved``.
+<<<
+RATIONALE: >>>
+One pull's staging and the junction's target are sized from it, so it is the most a request can
+need from the states the pull side reaches, which can be less than the bound from any state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FED-BY-004
+TITLE: The end of the stream
+KIND: Promise
+WHEN: ``flush(chain, st, ws, out)`` is called after the requests, and ``flushed(chain, st)`` read.
+THEN: >>>
+The flush ends the stream on the pull side and pulls nothing: first what the holdover keeps, then
+the chain's resumable flush, in calls whose output holds a burst
+(``check::flush_output_too_small``, every build). ``flushed(chain, st)`` is true once both are
+out; the requests and the flush together are what the chain writes over the frames the junction
+gave, zero-padded by its tail, in calls of any size.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FED-BY-005
+TITLE: A planar output port
+KIND: Limit
+WHEN: The chain's output port is planar.
+THEN: Its state, ``fed_by_state<Chain>``, does not compile: ``fed_by`` writes an interleaved port.
+RATIONALE: >>>
+Its holdover and its requests are frames of an interleaved port; a planar one arrives with a
+junction that has one.
+<<<

@@ -19,7 +19,7 @@ namespace {
         return a.up == b.up && a.down == b.down;
     }
 
-    // Verifies CAT-RATIO-001.
+    // @relation(CAT-RATIO-001, scope=function)
     TEST(ratio, EqualAsFractions) {
         static_assert(ratio{1, 2} == ratio{2, 4} && ratio{0, 1} == ratio{0, 7}, "equal fractions are equal");
         static_assert(ratio{1, 2} != ratio{2, 3}, "and unequal ones are not");
@@ -32,7 +32,7 @@ namespace {
         EXPECT_TRUE(catenae::is_reduced(catenae::reduce(ratio{4294967295u, 3u})));
     }
 
-    // Verifies CAT-RATIO-002.
+    // @relation(CAT-RATIO-002, scope=function)
     TEST(ratio, ArithmeticIsExact) {
         static_assert(same_terms(ratio{1, 2} + ratio{1, 3}, ratio{5, 6}), "a sum, reduced");
         static_assert(same_terms(ratio{3, 4} - ratio{1, 4}, ratio{1, 2}), "a difference, reduced");
@@ -48,7 +48,7 @@ namespace {
         EXPECT_EQ((ratio{147, 160} * ratio{160, 147}).up, 1u);
     }
 
-    // Verifies CAT-RATIO-003.
+    // @relation(CAT-RATIO-003, scope=function)
     TEST(ratio, NegativeDifferenceIsAnAuditCheck) {
         if constexpr (catenae::detail::k_audit_level) {
             CATENAE_EXPECT_CHECK(catenae::check::invariant, static_cast<void>(ratio{1, 3} - ratio{1, 2}));
@@ -62,7 +62,7 @@ namespace {
         static constexpr ratio rate = R::value;
     };
 
-    // Verifies CAT-RATIO-004.
+    // @relation(CAT-RATIO-004, scope=function)
     TEST(ratio, ARatioIsATypeForATemplateArgument) {
         using three_over_two = catenae::ratio_t<3, 2>;
         static_assert(same_terms(three_over_two::value, ratio{3, 2}), "the value");

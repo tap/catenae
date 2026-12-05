@@ -178,7 +178,7 @@ namespace {
 
     constexpr std::array<measured, 4 * row_count> k_measured = measure_all(std::make_index_sequence<row_count>{});
 
-    // Verifies CAT-RATIONAL-CHAIN-002.
+    // @relation(CAT-RATIONAL-CHAIN-002, scope=function)
     TEST(rational_matrix, EveryRowWithinAFamilyReproducesItsPins) {
         static_assert(row_count == 92, "the matrix's rows within a family");
         std::array<bool, named_count> used{};
@@ -212,7 +212,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RATIONAL-CHAIN-001.
+    // @relation(CAT-RATIONAL-CHAIN-001, scope=function)
     TEST(rational_matrix, EachStageIsDesignedAtItsOwnRate) {
         // 3/4 then 1/2: the rates 1, 3/4, 3/8; the first stage's lower rate is 2 times the lowest.
         constexpr auto a = catenae::detail::rational_chain_rates<ratio_t<3, 4>, ratio_t<1, 2>>::divisors();

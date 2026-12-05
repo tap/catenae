@@ -42,8 +42,9 @@ namespace {
         return ::testing::AssertionSuccess();
     }
 
-    // Verifies CAT-SANITIZE-001: in float, every exponent with a spread of mantissas and both
-    // signs; the special classes at every mantissa bit.
+    // In float, every exponent with a spread of mantissas and both signs; the special classes at every
+    // mantissa bit.
+    // @relation(CAT-SANITIZE-001, scope=function)
     TEST(sanitize, FloatKeepsNormalsAndZerosAndZeroesTheRest) {
         for (std::uint32_t sign : {0u, 0x80000000u}) {
             for (std::uint32_t exponent = 0; exponent <= 0xFFu; ++exponent) {
@@ -69,7 +70,8 @@ namespace {
                   -std::numeric_limits<float>::max());
     }
 
-    // Verifies CAT-SANITIZE-001, in double.
+    // In double.
+    // @relation(CAT-SANITIZE-001, scope=function)
     TEST(sanitize, DoubleKeepsNormalsAndZerosAndZeroesTheRest) {
         for (std::uint64_t sign : {std::uint64_t{0}, std::uint64_t{1} << 63}) {
             for (std::uint64_t exponent = 0; exponent <= 0x7FFu; ++exponent) {
@@ -86,7 +88,8 @@ namespace {
         EXPECT_EQ((catenae::sanitize<double, 1>::value(std::numeric_limits<double>::infinity())), 0.0);
     }
 
-    // Verifies CAT-SANITIZE-002: twice is once; in place and apart alike; the generic tests.
+    // Twice is once; in place and apart alike; the generic tests.
+    // @relation(CAT-SANITIZE-002, scope=function)
     TEST(sanitize, TwiceIsOnceAndItPassesTheGenericTests) {
         using s_t = catenae::sanitize<float, 2>;
         std::vector<float> in;

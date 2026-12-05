@@ -1045,6 +1045,7 @@ ctest --test-dir build-size -L link_gate
 | `ceilings.json`: the probe set `async`, every key but `host` | Bench run [46506627307](https://github.com/tap/catenae/actions/runs/46506627307) at `c033ac6`, 2026-11-30 (`workflow_dispatch` on `claude/catenae-c8-junction`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The converter's first figures. Every other figure in that run equal to its record, every count equal to the row above, and the link-stage gate passing on each Arm key, `link_gate.AsyncImageHasNoSoftwareDouble` among its tests |
 | `ceilings.json`: the probe set `fft`, every key but `host` | Bench run [45821938097](https://github.com/tap/catenae/actions/runs/45821938097) at `4989d0e`, 2026-11-26: its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. Plans made at run time to 2^20 (Q1) widened the kernel's 29 pending entries from 16 to 32 bits, so `forward` and `inverse` reach 56 B more stack on each Arm key (480 B static on the M33, M4F and M55, 568 B on the soft-float M4), and the code figures moved by under 70 B, inside their ceilings, recorded too; every other figure in that run equal to its record (C2's `c2` probe among them), and the link-stage gate's tests passing on each Arm key. The run before, [45771572341](https://github.com/tap/catenae/actions/runs/45771572341) at `e7bf0d2`, recorded the 16-bit list. Run [45834933446](https://github.com/tap/catenae/actions/runs/45834933446) at `a23f18f`, after the merge of `main`, measured every figure of every probe set equal to its record, `c2` among them: the two `scripts/ceilings.py` fixes leave C2's bounds where they were recorded |
 | `ceilings.json`: the probe sets `strip`, `c1`, `c2`, `fir` and `recursive`, every key but `host` | Bench run [47425828763](https://github.com/tap/catenae/actions/runs/47425828763) at `76703aa`, 2026-12-04 (`workflow_dispatch` on `claude/catenae-five`): its `ceilings-measured-<key>.json` artifacts, each figure of the five probe sets copied and its ceiling computed by `scripts/ceilings.py`'s rule. Re-recorded because a float `gain` or `mix` now tests whether the level or coefficient it applies is finite when a new one is set, and jumps to the new one if not: each of the five sets holds one, and their code grew (on the M33 the strip's `process` from 488 to 532 B, `c2`'s from 776 to 824 B; on the soft-float M4, whose compares are calls, the strip's from 1,566 to 1,776 B and its stack from 64 to 88 B). `c1`'s `reset` reaches 22 B more code and 16 B more stack on every Arm key (302 to 324 B, and 32 to 48 B on the M33 and M55), as GCC places its callees differently beside the larger `run`. Against `main`'s Bench run [47417577298](https://github.com/tap/catenae/actions/runs/47417577298) at `edd7346`, no figure of another probe set moved, and every count moved by under 0.05 % with every checksum the same, the records kept |
+| `baselines.json`: `ramped_biquad_rest` and `ramped_biquad_ramp`, every key | Bench run [47484262634](https://github.com/tap/catenae/actions/runs/47484262634) at `2e7e271`, 2026-12-05 (the run of pull request 43): the counts its six jobs printed, copied unchanged. The ramped biquad's first counts; at rest it prints `recursive`'s checksum on every key. Every other count in that run within the tolerance of its record, `recursive` equal on every key, the records kept, and C++20 and C++23 counted equal to C++17 on every key; the toolchains' versions those of the first run. The run before it, [47471800983](https://github.com/tap/catenae/actions/runs/47471800983) at `ee39788`, counted `ramped_biquad_rest` at 2,620,100 packets on `hexagon`, 1.91 times `recursive`, and within 3.1 % of it on the other five keys: the stage compared its design's rows with the state's through `memcmp`, and that toolchain's C library compares a byte at a time. It now compares them a coefficient at a time (`2e7e271`), and the count there is 1,403,100 |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1130,6 +1131,42 @@ equal to C++17.
 | `m55` | 3,698,128 |
 | `hexagon` | 1,369,906 packets |
 | `host` | 5,887,167 (inside `catenae_host_counted()`) |
+
+### The ramped biquad
+
+`ramped_biquad_rest` and `ramped_biquad_ramp` run the `recursive` workload's path with
+`ramped_butterworth<float, 2, 4>` where its `butterworth` is (`bench/icount/recursive_main.cpp`):
+the same table at 0.1, a ramp of 64 frames, the gain, and 1000 blocks of 64 stereo frames. At
+rest the filter is never changed, and the checksum is `recursive`'s on every key (hosted,
+`bench.ramped_biquad_at_rest_is_recursive` runs the two and compares what they print). The ramp
+gives the stage a new filter before every block, the Butterworth at 0.05 and the one at 0.1 in
+turn, both constant tables, so every frame is a ramp's and a ramp starts with every block. Its
+checksum is `6c443d17b6ab5ae3` where the compiler fuses no multiply-add (the soft-float M4,
+x86-64), `8c7ee9712b6866b5` on the M4F, the M33 and Hexagon, and `8847443c85563801` on the M55:
+there the compiler makes eight of a frame's ten coefficients four at a time on Helium, the
+multiply and the subtraction apart, where the other three fuse each (`arm-none-eabi-objdump -d`
+of the workload built as the job builds it shows `vmul.f32` and `vsub.f32` on `q` registers and
+3 `vfms.f32` in the M55's counted region, 11 `vfms.f32` in the M33's). Every key counted C++20
+and C++23 equal to C++17.
+
+| Key | `recursive` | `ramped_biquad_rest` | `ramped_biquad_ramp` |
+|---|--:|--:|--:|
+| `m4-softfp` | 121,018,351 | 121,190,453 | 180,516,662 |
+| `m4f` | 4,198,120 | 4,255,229 | 6,102,261 |
+| `m33` | 4,325,126 | 4,382,230 | 6,425,264 |
+| `m55` | 3,698,128 | 3,754,233 | 5,993,257 |
+| `hexagon` | 1,369,906 packets | 1,403,100 packets | 2,842,112 packets |
+| `host` | 5,887,167 | 5,919,166 | 11,841,667 |
+
+At rest a call costs 32 instructions more than `biquad`'s on x86-64, 56 or 57 on the three keys
+with a float unit (1.3 % of the M33's block), 172 on the soft-float M4 and 33 packets on
+Hexagon: what it takes to see that the design's ten coefficients are the state's. In a ramp a
+stereo frame costs 100.4 instructions on the M33 where it costs 68.5 at rest, the gain and the
+block's new design among them; the whole workload costs 1.43 to 1.60 times the one at rest on
+the Arm keys, and 2.0 times on Hexagon and x86-64. The counts are of `2e7e271`. The stage has
+since been given one more comparison a call, of the frames a ramp has left with the design's
+length: 3 instructions at rest and 2 in the ramp on x86-64 (`python3 scripts/icount.py --key
+host --build-dir build`, 5,922,166 and 11,843,667), within tolerance, the records kept.
 
 ### What a recursive design's make() costs
 

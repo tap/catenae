@@ -95,6 +95,23 @@ foreach(_kind IN ITEMS recursive_q15:1 recursive_q31:2)
     catenae_add_icount(${_kname} icount/recursive_main.cpp DEFINITIONS CATENAE_RECURSIVE_KIND=${_kid})
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
+# The same float path with ramped_butterworth where butterworth is: at rest, where its output is
+# `recursive`'s, and with a new filter before every block, so that every frame is a ramp's.
+foreach(_kind IN ITEMS ramped_biquad_rest:3 ramped_biquad_ramp:4)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/recursive_main.cpp DEFINITIONS CATENAE_RECURSIVE_KIND=${_kid})
+    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+endforeach()
+if(NOT _catenae_bare_metal)
+    # At rest it is `biquad`, bit for bit: the two print one checksum.
+    add_test(NAME bench.ramped_biquad_at_rest_is_recursive
+             COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_recursive>
+                     -DSECOND=$<TARGET_FILE:catenae_icount_ramped_biquad_rest>
+                     "-DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}" -P ${CMAKE_CURRENT_SOURCE_DIR}/icount/agree.cmake)
+    set_tests_properties(bench.ramped_biquad_at_rest_is_recursive PROPERTIES LABELS bench)
+endif()
 # What one recursive make() costs, the worst single call (QEMU keys only): its card's numbers.
 catenae_add_icount(callmax_design_cookbook icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SECTIONS=0)
 foreach(_order IN ITEMS 2 4 8 16)

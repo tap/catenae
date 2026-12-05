@@ -248,6 +248,22 @@ the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
 chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
 code, a test, the bench or an example in that position calls the function. The members stay
 for a chain whose type is known.
+And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row accepted the same
+day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
+`ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
+new filter over the length its design holds (`ramped_biquad_design`, a `biquad_design` and
+`ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
+`biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
+that length, so the tail the design reports covers any ramp that is running (the maintainer's
+choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). It is in `float` and `double`: a fixed-point
+redesign is still a step, in `biquad` (PLAN.md section 13). Its header was written in the moved
+form and its requirements
+are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
+pinned there (CAT-RAMPED-BIQUAD-011 to 015): a swell under a constant input that falls more slowly
+than the click, rows between two filters that are no design and can be louder than either,
+stability while they move, which is not proven, and coefficients further apart than the format's
+largest value, whose ramp is not finite. Its ratchet rows are `ramped_biquad_rest`, whose output
+is `recursive`'s, and `ramped_biquad_ramp`, a new filter before every block.
 
 ## How to work here
 

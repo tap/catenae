@@ -34,6 +34,7 @@
 #include "catenae/pink_noise.h"
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"
+#include "catenae/ramped_biquad.h"
 #include "catenae/ratio.h"
 #include "catenae/tap.h"
 #include "catenae/tone.h"
@@ -104,6 +105,7 @@ namespace {
                       "the generators");
         // The stages whose design a designer makes.
         static_assert(all_have_the_surface<catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>,
+                                           catenae::ramped_biquad<float, 2>, catenae::ramped_biquad<double, 1, 4>,
                                            catenae::compressor<float, 2>, catenae::expander<float, 2>,
                                            catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
                                            catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>>,
@@ -239,6 +241,14 @@ namespace {
         static_assert(same(static_cast<double>(swap.matrix[1]), 1.0) && same(static_cast<double>(swap.matrix[3]), 0.0)
                           && swap.ramp_frames == 8,
                       "mix_design");
+        // A design that holds a designed filter has no default: it is written from one, and its
+        // setters replace the filter or the length.
+        constexpr auto section = catenae::biquad_design<float>::from_table({{{0.25f, 0.5f, 0.25f, -0.5f, 0.25f}}},
+                                                                           {1.0f, 0.5f, 100, 50, 0.0f});
+        constexpr catenae::ramped_biquad_design<float> band{section, 480};
+        static_assert(band.with_ramp_frames(96).ramp_frames == 96 && band.ramp_frames == 480
+                          && band.with_filter(section).ramp_frames == 480,
+                      "ramped_biquad_design");
         // What is not named is the type's default: a tone of amplitude 1 at phase 0.
         static_assert(same(static_cast<double>(catenae::tone_design<float>{}.amplitude), 1.0), "tone_design's rest");
         EXPECT_TRUE(same(c.ratio, 4.0)); // the constants above are checked when this compiles

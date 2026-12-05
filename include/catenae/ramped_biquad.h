@@ -47,7 +47,6 @@
 #define CATENAE_RAMPED_BIQUAD_H
 
 #include "catenae/biquad.h"
-#include "catenae/detail/bits.h"
 #include "catenae/detail/with.h"
 #include "catenae/stage.h"
 
@@ -170,7 +169,7 @@ class ramped_biquad : public one_to_one {
             detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
         }
         const table_type& rows = m_design.filter.table();
-        if (!detail::same_bits(st.goal, rows)) {
+        if (!same_rows(st.goal, rows)) {
             st.goal = rows;
             if (m_design.ramp_frames == 0) {
                 st.current   = rows;
@@ -219,6 +218,25 @@ class ramped_biquad : public one_to_one {
     }
 
   private:
+    /// Whether two tables hold the same rows, bit for bit: every coefficient read into an integer
+    /// (DEV-006) and the differences gathered. Not one comparison of the tables' bytes, which is
+    /// a call into the C library, and on a target whose library compares a byte at a time that
+    /// call costs as much as the frames of a call at rest.
+    static bool same_rows(const table_type& a, const table_type& b) noexcept {
+        using bits_type = std::conditional_t<sizeof(value_type) == sizeof(std::uint32_t), std::uint32_t, std::uint64_t>;
+        bits_type differing = 0;
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                bits_type x = 0;
+                bits_type y = 0;
+                std::memcpy(&x, &a[s][j], sizeof x);
+                std::memcpy(&y, &b[s][j], sizeof y);
+                differing |= x ^ y;
+            }
+        }
+        return differing == 0;
+    }
+
     /// `n` frames of a ramp that has at least `n` left: each frame's rows from the goal, the
     /// goal less as many steps as there are frames left, then every channel through them by the
     /// per-frame kernel. The rows of the last frame are left in the state, where another ramp

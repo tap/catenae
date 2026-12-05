@@ -449,6 +449,40 @@ namespace {
         EXPECT_TRUE(same_bits(held, fresh)) << "until the state is reset";
     }
 
+    // An infinity meets no product 0 x infinity: at an attack or a release of 0, and at an infinite
+    // ratio, the gain holds at 0 as it does at any other times, the infinite sample a NaN and every
+    // later one 0; where both times are 0 the gain is 0 for that frame alone, and at a ratio of 1 it
+    // stays 1, the infinity out as itself.
+    // @relation(CAT-COMPRESSOR-007, scope=function)
+    TYPED_TEST(dynamics_formats, AnInfinityAtATimeOf0OrARatioOf1IsNoNaNAfterIt) {
+        struct design {
+            double ratio;
+            double attack;
+            double release;
+            bool   held;
+        };
+        for (const design d :
+             {design{4.0, 5.0, 400.0, true}, design{4.0, 0.0, 400.0, true}, design{4.0, 5.0, 0.0, true},
+              design{k_inf, 0.0, 400.0, true}, design{4.0, 0.0, 0.0, false}, design{1.0, 5.0, 400.0, false}}) {
+            const catenae::compressor<TypeParam, 2> stage(
+                compressor_of<TypeParam>(-24.0, d.ratio, 0.0, d.attack, d.release, 0.0));
+            std::vector<TypeParam> in(2 * 2000, TypeParam(0.25));
+            in[2 * 5]                         = std::numeric_limits<TypeParam>::infinity();
+            const std::vector<TypeParam> out  = run_once(stage, in);
+            const std::vector<TypeParam> none = run_once(stage, std::vector<TypeParam>(2 * 2000, TypeParam(0.25)));
+            if (!(d.ratio > 1.0)) {
+                EXPECT_EQ(out[2 * 5], std::numeric_limits<TypeParam>::infinity());
+            }
+            else {
+                EXPECT_TRUE(std::isnan(out[2 * 5])) << d.attack << ", " << d.release << ": infinity times 0";
+            }
+            for (std::size_t i = 2 * 6; i < out.size(); ++i) {
+                ASSERT_FALSE(std::isnan(out[i])) << d.ratio << ", " << d.attack << ", " << d.release << " at " << i;
+                EXPECT_EQ(out[i], d.held ? TypeParam(0) : none[i]) << d.ratio << ", " << d.attack << " at " << i;
+            }
+        }
+    }
+
     // ---- The expander. ----
 
     // @relation(CAT-EXPANDER-001, scope=function)

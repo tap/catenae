@@ -10,7 +10,9 @@
 /// release time constants and a make-up gain M (dB), for the gain computer and smooth decoupled
 /// peak detector of Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor Design: A
 /// Tutorial and Analysis", JAES 60(6), 2012. A limiter's is a threshold T (dB), the ceiling no
-/// sample exceeds, and a release; its look-ahead is its stage's type. An expander's is a threshold
+/// sample exceeds, and a release; its look-ahead is its stage's type. A compressor's knee begins,
+/// and a limiter's threshold lies, at -192 dB or above, so that silence, whose level is 2^-32
+/// (-192.66 dB), is never reduced. An expander's is a threshold
 /// T, a ratio R from 1 to infinity (infinity: a gate), a knee W, a range (the most it cuts, dB,
 /// above 0), an attack, a hold (whole frames) and a release, for the downward expander and gate of
 /// Reiss and McPherson, "Audio Effects: Theory, Implementation and Application", CRC Press, 2014,
@@ -267,6 +269,15 @@ namespace detail {
     /// A gate's slope: R - 1 at its largest.
     inline constexpr std::int32_t k_dynamics_gate = 2147483647;
 
+    /// -192 dB in bits, Q8.24: the lowest a compressor's knee or a limiter's threshold reaches,
+    /// above silence's level of -32 bits (-192.66 dB) by more than rounding moves either.
+    inline constexpr std::int32_t k_dynamics_fixed_lowest = -535033970;
+
+    /// -192 dB in nepers: the lowest a compressor's knee or a limiter's threshold reaches, above
+    /// the level of silence, 2^-32 (-192.66 dB), by more than rounding moves either.
+    template <typename T>
+    inline constexpr T k_dynamics_lowest = T(-22.104816892742838566572717964969896);
+
     // The compiled designers (src/dynamics_design.cpp): design-time arithmetic in double, and
     // the checks of a spec its requirements name. `make()` rounds to S and checks what rounding
     // can break.
@@ -314,13 +325,14 @@ namespace detail {
     constexpr bool valid_numbers(const compressor_numbers<T>& n) noexcept {
         return dynamics_finite(n.threshold) && dynamics_finite(n.half_knee) && n.half_knee >= T{0} && n.above >= T{0}
                && n.above <= T{1} && dynamics_finite(n.knee_scale) && n.knee_scale >= T{0} && dynamics_finite(n.makeup)
-               && one_pole(n.attack, n.attack_complement) && one_pole(n.release, n.release_complement);
+               && n.threshold - n.half_knee >= k_dynamics_lowest<T> && one_pole(n.attack, n.attack_complement)
+               && one_pole(n.release, n.release_complement);
     }
 
     template <typename T>
     constexpr bool valid_numbers(const limiter_numbers<T>& n) noexcept {
-        return dynamics_finite(n.threshold) && dynamics_finite(n.ceiling) && n.ceiling > T{0}
-               && one_pole(n.release, n.release_complement);
+        return dynamics_finite(n.threshold) && n.threshold >= k_dynamics_lowest<T> && dynamics_finite(n.ceiling)
+               && n.ceiling > T{0} && one_pole(n.release, n.release_complement);
     }
 
     template <typename T>
@@ -350,13 +362,15 @@ namespace detail {
     }
 
     constexpr bool valid_fixed(const compressor_numbers<std::int32_t>& n, std::int32_t) noexcept {
-        return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift) && n.above >= 0
-               && n.above <= k_log_one * 64 && n.makeup >= -k_dynamics_fixed_bound && n.makeup < k_dynamics_fixed_makeup
-               && fixed_pole(n.attack) && fixed_pole(n.release);
+        return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift)
+               && n.threshold - n.half_knee >= k_dynamics_fixed_lowest && n.above >= 0 && n.above <= k_log_one * 64
+               && n.makeup >= -k_dynamics_fixed_bound && n.makeup < k_dynamics_fixed_makeup && fixed_pole(n.attack)
+               && fixed_pole(n.release);
     }
 
     constexpr bool valid_fixed(const limiter_numbers<std::int32_t>& n, std::int32_t largest) noexcept {
-        return fixed_level(n.threshold) && n.ceiling >= 1 && n.ceiling <= largest && fixed_pole(n.release);
+        return fixed_level(n.threshold) && n.threshold >= k_dynamics_fixed_lowest && n.ceiling >= 1
+               && n.ceiling <= largest && fixed_pole(n.release);
     }
 
     constexpr bool valid_fixed(const expander_numbers<std::int32_t>& n, std::int32_t) noexcept {

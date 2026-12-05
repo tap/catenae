@@ -38,9 +38,16 @@ THEN: >>>
 It returns ``status::invalid_argument`` for a NaN, an infinite threshold, gain, knee, range or
 time, a ratio below 1, a negative knee or time, or a range not above 0; and
 ``status::out_of_range`` for a threshold, make-up gain, knee or range beyond 200 dB in magnitude,
-a time constant whose coefficient rounds to 1 in S, and, in fixed point, a make-up gain of 4 bits
+a compressor's knee whose foot, T - W/2, is below -192 dB, or a limiter's threshold below it, a
+time constant whose coefficient rounds to 1 in S, and, in fixed point, a make-up gain of 4 bits
 (+24.08 dB) or more, which Q4.27 cannot apply, or a limiter's ceiling below the sample's LSB. It
-accepts the bounds: 200 dB in magnitude, a ratio of 1 or of infinity, a knee or a time of 0.
+accepts the bounds: 200 dB in magnitude, a knee's foot or a limiter's threshold at -192 dB
+within rounding to S, a ratio of 1 or of infinity, a knee or a time of 0.
+<<<
+RATIONALE: >>>
+A frame's level is at least 2^-32, -192.66 dB, so a knee whose foot is below it would reduce
+silence, and a compressor would never come to rest. The bound is two thirds of a dB above that
+floor, more than rounding to S moves a level, the threshold or the knee.
 <<<
 
 [REQUIREMENT]
@@ -50,8 +57,9 @@ KIND: Promise
 WHEN: A design is made from its numbers by ``from_table()``.
 THEN: >>>
 It accepts a design's own numbers bit for bit, and refuses numbers out of their ranges or not
-finite in S, a one-pole's coefficient of 1 among them: in a constant it does not compile, and at
-run time it reaches ``check::table_rejected``.
+finite in S, a one-pole's coefficient of 1 among them, and a compressor's knee whose foot, or a
+limiter's threshold, is below -192 dB (-22.1048 nepers, or -535,033,970 in bits as Q8.24): in a
+constant it does not compile, and at run time it reaches ``check::table_rejected``.
 <<<
 RATIONALE: >>>
 The check runs while a constant is evaluated, and the handler it would call is not ``constexpr``,

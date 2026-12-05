@@ -6,9 +6,10 @@
 /// Analysis", JAES 60(6), 2012), in nepers. Each frame's level x is the log of the largest
 /// magnitude of its channels, at least 2^-32 (-192.7 dB), so every channel takes the same gain;
 /// there is no side chain, the level being the input's own. The gain computer takes x to a
-/// reduction r: 0 below the knee, (1 - 1/R) (x - T) above it and the paper's quadratic across it.
-/// The detector smooths r, y1 = max(r, aR y1 + (1 - aR) r), then y = aA y + (1 - aA) y1, each value
-/// below 2^-64 nepers taken as 0, and the frame is multiplied by exp(M - y), M the make-up gain.
+/// reduction r: 0 below the knee, which begins at -192 dB or above, so that silence is no
+/// reduction, (1 - 1/R) (x - T) above it and the paper's quadratic across it. The detector smooths
+/// r, y1 = max(r, aR y1 + (1 - aR) r), then y = aA y + (1 - aA) y1, each value below 2^-64 nepers
+/// taken as 0, and the frame is multiplied by exp(M - y), M the make-up gain.
 /// Floating, it works in S with the runtime's `log` and `exp` for S: the stage's own float sums
 /// stay in float, and so do newlib's `logf` and `expf` where the FPU has single precision only (the
 /// M4F, the M33); where it has double (the M55) they take the double path in hardware, and no image

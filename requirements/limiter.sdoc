@@ -58,6 +58,10 @@ THEN: >>>
 The output is the input delayed by ``Lookahead`` frames, bit for bit. Whatever the input, its
 exact latency and its tail are ``Lookahead`` frames.
 <<<
+RATIONALE: >>>
+A frame's level is at least 2^-32 (-192.66 dB), and a threshold is at least -192 dB
+(CAT-DYNAMICS-DESIGN-002), so a frame below the threshold, silence among them, is never reduced.
+<<<
 
 [REQUIREMENT]
 UID: CAT-LIMITER-004

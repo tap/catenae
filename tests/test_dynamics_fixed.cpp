@@ -220,6 +220,17 @@ namespace {
         e.range = 0;
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(catenae::expander_design<TypeParam>::from_table(e)));
+        // A knee whose foot is below -192 dB in bits, and one at it.
+        bad           = made->numbers();
+        bad.threshold = catenae::detail::k_dynamics_fixed_lowest + bad.half_knee - 1;
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(catenae::compressor_design<TypeParam>::from_table(bad)));
+        bad.threshold = catenae::detail::k_dynamics_fixed_lowest + bad.half_knee;
+        static_cast<void>(catenae::compressor_design<TypeParam>::from_table(bad));
+        l           = catenae::limiter_design<TypeParam>::make({-1.0, 2400.0})->numbers();
+        l.threshold = catenae::detail::k_dynamics_fixed_lowest - 1;
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(catenae::limiter_design<TypeParam>::from_table(l)));
     }
 
     /// |a - b| at most `tolerance`.

@@ -165,15 +165,22 @@ namespace {
         // A time constant whose coefficient rounds to 1 in S.
         const double too_long = std::is_same<TypeParam, float>::value ? 1e9 : 1e17;
         EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 0.0, too_long, 1.0, 0.0))), range);
+        // A knee that reaches below -192 dB, where silence's level of -192.66 dB would be reduced.
+        EXPECT_EQ(status_of(cd::make(comp(-192.01, 2.0, 0.0, 1.0, 1.0, 0.0))), range);
+        EXPECT_EQ(status_of(cd::make(comp(-100.0, 2.0, 184.02, 1.0, 1.0, 0.0))), range);
         // The bounds are accepted.
-        EXPECT_EQ(status_of(cd::make(comp(-200.0, 1.0, 200.0, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::make(comp(-191.99, 1.0, 0.0, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::make(comp(-100.0, 1.0, 183.98, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::make(comp(100.0, 1.0, 200.0, 0.0, 0.0, 200.0))), 0);
         EXPECT_EQ(status_of(cd::make(comp(200.0, k_inf, 0.0, 1e6, 1e6, -200.0))), 0);
         // The limiter's.
         EXPECT_EQ(status_of(ld::make({k_nan, 1.0})), invalid);
         EXPECT_EQ(status_of(ld::make({-1.0, -1.0})), invalid);
         EXPECT_EQ(status_of(ld::make({-1.0, k_nan})), invalid);
         EXPECT_EQ(status_of(ld::make({200.5, 1.0})), range);
-        EXPECT_EQ(status_of(ld::make({-200.0, 0.0})), 0);
+        EXPECT_EQ(status_of(ld::make({-192.01, 1.0})), range);
+        EXPECT_EQ(status_of(ld::make({-191.99, 0.0})), 0);
+        EXPECT_EQ(status_of(ld::make({200.0, 0.0})), 0);
         // The expander's.
         EXPECT_EQ(status_of(ed::make(expd(-50.0, 0.9, 0.0, 40.0, 1.0, 0, 1.0))), invalid);
         EXPECT_EQ(status_of(ed::make(expd(-50.0, 2.0, 0.0, 0.0, 1.0, 0, 1.0))), invalid);
@@ -225,9 +232,18 @@ namespace {
         n.above     = TypeParam{0.5};
         n.half_knee = -TypeParam{1};
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(cd::from_table(n)));
+        // A knee whose foot is below -192 dB, -22.1048 nepers.
+        n.half_knee = TypeParam{10.5};
+        n.threshold = static_cast<TypeParam>(-11.7);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(cd::from_table(n)));
+        n.threshold = TypeParam{-11.5};
+        static_cast<void>(cd::from_table(n));
         using ld  = catenae::limiter_design<TypeParam>;
         auto l    = ld::make({-1.0, 64.0})->numbers();
         l.ceiling = TypeParam{0};
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ld::from_table(l)));
+        l.ceiling   = TypeParam{1};
+        l.threshold = static_cast<TypeParam>(-22.2);
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ld::from_table(l)));
         using ed = catenae::expander_design<TypeParam>;
         auto e   = ed::make(expd(-45.0, 2.0, 0.0, 70.0, 2.0, 100, 900.0))->numbers();

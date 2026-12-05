@@ -14,6 +14,7 @@ removed in the pull request that completes them.
 | Accepted by the maintainer (2026-12-05) | The shape: one gain for all channels, the level a mean square, the powers of the channels added, a gain that holds below a gate. `Weighting` as a stage type. The charter's "dynamics without a side chain" read as allowing a filter inside the detector. Mean square only, no peak detector. The name `agc`. And O1 as proposed: ITU-T G.169's clauses cited for what the stage does, the mechanism the stage's own. |
 | Open, his to decide | Whether the compressor paper's equations, now read, are cited for the mean and the smoothing (section 12, O2). |
 | Open, found while designing | A hold time before the gain rises (O3). Where the gain rests (O4). The detector's format in q15 (O5). |
+| Audited | 2026-12-05, at `59049b4`: `docs/audits/2026-12-05-agc-design.md`, 38 findings, 12 of them major. This document is as it was audited and is not yet changed for them: its sections 2, 4, 8 to 11 and O1 are not to be built from until the maintainer has decided what follows. |
 | Built | Nothing. |
 
 ## 2. What it is, and what it is not

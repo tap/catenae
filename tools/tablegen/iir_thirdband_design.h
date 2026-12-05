@@ -328,7 +328,7 @@ namespace catenae_tablegen {
         namespace td = thirdband_detail;
         nonlinear_thirdband_design d{};
         if (count < k_min_thirdband_coefficients || count > k_max_thirdband_coefficients) {
-            return d;
+            return {};
         }
         d.count  = count;
         d.f_pass = s.f_pass;

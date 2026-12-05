@@ -122,15 +122,17 @@ namespace {
             for (std::size_t n = delay; n < x.size(); ++n) {
                 y[n] = x[n - delay];
             }
-            if (p == 0) {
-                return y;
+            if (p != 0) {
+                const std::size_t at = p == 1 ? 0 : Design::order[0];
+                const std::size_t n2 = Design::order[p - 1] / 2;
+                for (std::size_t i = 0; i < n2; ++i) {
+                    y = second_order(y, Design::sections[at + 2 * i], Design::sections[at + 2 * i + 1]);
+                }
+                if (Design::order[p - 1] % 2 != 0) {
+                    y = first_order(y, Design::sections[at + 2 * n2]);
+                }
             }
-            const std::size_t at = p == 1 ? 0 : Design::order[0];
-            const std::size_t n2 = Design::order[p - 1] / 2;
-            for (std::size_t i = 0; i < n2; ++i) {
-                y = second_order(y, Design::sections[at + 2 * i], Design::sections[at + 2 * i + 1]);
-            }
-            return Design::order[p - 1] % 2 != 0 ? first_order(y, Design::sections[at + 2 * n2]) : y;
+            return y;
         }
     }
 

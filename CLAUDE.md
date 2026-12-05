@@ -147,11 +147,14 @@ kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 t
 C ABI section and notebook, which CI measures and records.
 **CS**, the state-variable filter, is planned and not begun (D56, *proposed*: the maintainer agreed
 its shape on 2026-12-05 and has yet to accept its wording). `svf<S, Ch, Sections>` is to be the
-filter whose design moves: its design holds coefficients a compiled designer makes, and a design set
-between calls is ramped to, coefficient by coefficient, with no maths library on the audio path. It
-is written from the literature, not ported from the trial, whose `svf` goes when it lands. Its row
-in `PLAN.md` lists its four pull requests (the stage in `float` and `double`; the harness and the
-pages; fixed point; a signal-rate cutoff, which waits on the control input of section 13).
+filter whose design moves: its design holds each section's `g`, `k` and mixes, made by a designer
+that works in the stage's own type (a `float` design links no software double, and its latency and
+tails are closed forms, not `biquad_design`'s searches), and a design set between calls is ramped
+to, `g`, `k` and the mixes moving linearly, with no maths library on the audio path. It is written
+from the literature, not ported from the trial, whose `svf` goes when it lands. Its row in `PLAN.md`
+lists its four pull requests: the stage in `float` and `double`; fixed point (q15, q31 and Q4.27,
+part of this work by the maintainer's word); the harness and the pages; and a signal-rate cutoff,
+which waits on the control input of section 13.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

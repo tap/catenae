@@ -67,7 +67,7 @@ namespace {
             const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
             // A bit governs v's arithmetic only where k_subnormal_control<v> says so: not double's
             // on a single-precision FPU.
-            if (catenae::detail::k_audit_level && catenae::detail::k_subnormal_control<v>) {
+            if constexpr (catenae::detail::k_audit_level && catenae::detail::k_subnormal_control<v>) {
                 CATENAE_EXPECT_CHECK(catenae::check::flush_to_zero, run_once<Stage>());
             }
             else {
@@ -90,7 +90,7 @@ namespace {
     /// `x` through one channel of a stage from the state as it stands; what it writes.
     template <typename Stage>
     std::vector<typename Stage::input_port::value_type>
-    run(const Stage& stage, typename Stage::state& st, const std::vector<typename Stage::input_port::value_type>& x) {
+    feed(const Stage& stage, typename Stage::state& st, const std::vector<typename Stage::input_port::value_type>& x) {
         using v = typename Stage::input_port::value_type;
         typename Stage::workspace ws{};
         std::vector<v>            y(Stage::outputs_for(st, x.size()));
@@ -132,15 +132,15 @@ namespace {
         const Stage           stage{};
         const auto            st = std::make_unique<typename Stage::state>();
         catenae::stage_traits<Stage>::reset(stage, *st);
-        static_cast<void>(run(stage, *st, std::vector<v>(401, v{1})));
+        static_cast<void>(feed(stage, *st, std::vector<v>(401, v{1})));
         for (std::size_t at = 0; at < Stage::tail_frames(); at += block) {
-            static_cast<void>(run(stage, *st, std::vector<v>(std::min(block, Stage::tail_frames() - at), v{0})));
+            static_cast<void>(feed(stage, *st, std::vector<v>(std::min(block, Stage::tail_frames() - at), v{0})));
         }
         residue r;
         for (const v j : st->joints) {
             r.joints = std::max(r.joints, in_subnormals(j));
         }
-        for (const v e : run(stage, *st, std::vector<v>(96, v{0}))) {
+        for (const v e : feed(stage, *st, std::vector<v>(96, v{0}))) {
             r.output = std::max(r.output, in_subnormals(e));
         }
         for (const v j : st->joints) {

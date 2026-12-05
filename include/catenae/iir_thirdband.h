@@ -16,9 +16,9 @@
 /// | Stopband   | A, in double with 1 dB to spare, on 1/3 +- p / (3 d) of the higher rate: a   |
 /// |            | passband tone's two aliases, or its two images                               |
 /// | Limits     | the magnitude is 2/3 at 1/6 of the higher rate and 1/3 at its Nyquist, at    |
-/// |            | every design: what lies between the passband and 1/6, and above the          |
+/// |            | every design: what lies between the passband and the stopband, and above the |
 /// |            | stopband, is not held to A; it folds onto, or images from, the lower rate's  |
-/// |            | band above p / d of its Nyquist                                              |
+/// |            | band above p / d of that rate                                                |
 /// | Arithmetic | `detail/iir_allpass.h`, in S: float and double. q15, q31 and q4_27 declare   |
 /// |            | the contract, and a run in them does not compile yet (D47; CT's third part)  |
 /// | State      | per channel the joints and the decimator's two latches, and the decimator's  |

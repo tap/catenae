@@ -14,6 +14,8 @@
 
 #include <array>
 #include <cstddef>
+#include <tuple>
+#include <type_traits>
 #include <utility>
 
 #include "catenae/namespace.h"
@@ -28,6 +30,40 @@ namespace detail {
     template <typename Port>
     inline constexpr bool k_is_planar =
         port_facts<Port>::k_kind == signal_kind::audio && port_facts<Port>::k_arrangement == layout::planar;
+
+    /// The `std::array` a caller's channels are, or derive from.
+    template <typename X, std::size_t N>
+    constexpr std::array<X, N>& channels_of(std::array<X, N>& channels) noexcept {
+        return channels;
+    }
+
+    template <typename X, std::size_t N>
+    constexpr const std::array<X, N>& channels_of(const std::array<X, N>& channels) noexcept {
+        return channels;
+    }
+
+    /// What a caller's channels are: whether `T` is a `std::array` or derives from one, how
+    /// many it holds, and one of them as it is reached through a `T` (const where `T` is).
+    template <typename T, typename = void>
+    struct channel_facts {
+        static constexpr bool        k_is_channels = false;
+        static constexpr std::size_t k_count       = 0;
+        using channel                              = void;
+    };
+
+    template <typename T>
+    struct channel_facts<T, std::void_t<decltype(channels_of(std::declval<T&>()))>> {
+        using array_type                           = std::remove_reference_t<decltype(channels_of(std::declval<T&>()))>;
+        static constexpr bool        k_is_channels = true;
+        static constexpr std::size_t k_count       = std::tuple_size<std::remove_const_t<array_type>>::value;
+        using channel                              = decltype(std::declval<array_type&>()[0]);
+    };
+
+    /// A caller's output channels as the entry reaches them: its own type where the argument
+    /// is an lvalue, const where it is a temporary, whose channels are then views.
+    template <typename Out>
+    using out_channels_t =
+        std::conditional_t<std::is_lvalue_reference<Out>::value, std::remove_reference_t<Out>, const Out>;
 
     /// A port viewed as one span of values.
     template <typename Port, bool = k_is_planar<Port>>
@@ -142,8 +178,8 @@ namespace detail {
         }
 
         /// A caller's Ch channels, each a container a span views, as the input view.
-        template <typename Channels>
-        static constexpr in_view in_of_channels(const Channels& channels) noexcept {
+        template <typename X>
+        static constexpr in_view in_of_channels(const std::array<X, k_channels>& channels) noexcept {
             in_view part{};
             for (std::size_t c = 0; c < k_channels; ++c) {
                 part[c] = span<const value_type>(channels[c]);

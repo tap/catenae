@@ -382,12 +382,27 @@ class chain_body {
     using output_port = typename stage_traits<stage_t<k_count - 1>>::output_port;
 
   private:
-    using in_views                             = detail::views<input_port>;
-    using out_views                            = detail::views<output_port>;
-    using in_value                             = typename input_port::value_type;
-    using out_value                            = typename output_port::value_type;
-    using in_view_t                            = typename input_port::input_view;
-    using out_view_t                           = typename output_port::output_view;
+    using in_views   = detail::views<input_port>;
+    using out_views  = detail::views<output_port>;
+    using in_value   = typename input_port::value_type;
+    using out_value  = typename output_port::value_type;
+    using in_view_t  = typename input_port::input_view;
+    using out_view_t = typename output_port::output_view;
+
+    /// Whether the planar entries over a caller's containers take these arguments: both ports
+    /// planar, both arguments channels, and the entry over spans unable to take them.
+    template <typename InArg, typename OutArg>
+    static constexpr bool k_takes_channels =
+        detail::k_is_planar<input_port> && detail::k_is_planar<output_port>
+        && detail::channel_facts<std::remove_reference_t<InArg>>::k_is_channels
+        && detail::channel_facts<std::remove_reference_t<OutArg>>::k_is_channels
+        && !(std::is_convertible<InArg, in_view_t>::value && std::is_convertible<OutArg, out_view_t>::value);
+
+    /// The same for a flush, which has an output alone.
+    template <typename OutArg>
+    static constexpr bool k_flushes_into_channels =
+        detail::k_is_planar<output_port> && detail::channel_facts<std::remove_reference_t<OutArg>>::k_is_channels
+        && !std::is_convertible<OutArg, out_view_t>::value;
     static constexpr std::size_t  k_leaf_count = plan::k_leaves.size();
     static constexpr detail::pace k_pace       = detail::composed_pace(plan::k_leaves.data(), k_leaf_count, 1);
 
@@ -575,24 +590,29 @@ class chain_body {
     }
 
     /// The caller's entry for planar audio in its own containers: Ch channels in a
-    /// `std::array`, or a class derived from one, each channel a container a span views. Its
-    /// views are made and then checked as the entry above checks them (CAT-CHAIN-019).
-    template <typename In, typename Out, typename P = input_port,
-              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
-    [[nodiscard]] std::size_t process(state& st, workspace& ws, const std::array<In, P::channels>& in,
-                                      std::array<Out, output_port::channels>& out) const noexcept {
-        static_assert(std::is_constructible<span<const in_value>, const In&>::value
-                          && std::is_constructible<span<out_value>, Out&>::value,
-                      "catenae: a planar entry's channels are each a container a span of the port's values views");
-        return process(st, ws, in_views::in_of_channels(in), out_views::out_of_channels(out));
+    /// `std::array`, or a class derived from one, each channel a container a span views. It
+    /// is chosen only where the entry above cannot take the arguments; its views are made
+    /// and then checked as that entry checks them (CAT-CHAIN-019). An output that is const
+    /// or a temporary holds views, since nothing can be written through a const container.
+    template <typename In, typename Out, std::enable_if_t<k_takes_channels<const In&, Out&&>, int> = 0>
+    [[nodiscard]] std::size_t process(state& st, workspace& ws, const In& in, Out&& out) const noexcept {
+        using out_channels = detail::out_channels_t<Out>;
+        static_assert(detail::channel_facts<const In>::k_count == input_port::channels
+                          && detail::channel_facts<out_channels>::k_count == output_port::channels,
+                      "catenae: a planar entry takes one container for each of the port's channels");
+        static_assert(
+            std::is_constructible<span<const in_value>, typename detail::channel_facts<const In>::channel>::value
+                && std::is_constructible<span<out_value>, typename detail::channel_facts<out_channels>::channel>::value,
+            "catenae: a planar entry's channels are each a container a span of the port's values views");
+        out_channels& channels = out;
+        return process(st, ws, in_views::in_of_channels(detail::channels_of(in)),
+                       out_views::out_of_channels(detail::channels_of(channels)));
     }
 
     /// The same, over one instance's memory.
-    template <typename In, typename Out, typename P = input_port,
-              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
-    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const std::array<In, P::channels>& in,
-                                      std::array<Out, output_port::channels>& out) const noexcept {
-        return process(m.state, m.workspace, in, out);
+    template <typename In, typename Out, std::enable_if_t<k_takes_channels<const In&, Out&&>, int> = 0>
+    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const In& in, Out&& out) const noexcept {
+        return process(m.state, m.workspace, in, std::forward<Out>(out));
     }
 
     /// The caller's entry for fixed blocks: every size checked by the compiler. Through a
@@ -694,6 +714,27 @@ class chain_body {
         static_assert(M >= max_outputs_for(1) * output_port::values_per_frame,
                       "catenae: a flush's output holds at least one burst, max_outputs_for(1) frames");
         return drain(st, ws, out_view_t(out), which);
+    }
+
+    /// The end of the stream into a planar chain's channels in the caller's own containers,
+    /// as process takes them (CAT-CHAIN-019).
+    template <typename Out, std::enable_if_t<k_flushes_into_channels<Out&&>, int> = 0>
+    [[nodiscard]] std::size_t flush(state& st, workspace& ws, Out&& out, tail which = tail::practical) const noexcept {
+        using out_channels = detail::out_channels_t<Out>;
+        static_assert(detail::channel_facts<out_channels>::k_count == output_port::channels,
+                      "catenae: a planar entry takes one container for each of the port's channels");
+        static_assert(
+            std::is_constructible<span<out_value>, typename detail::channel_facts<out_channels>::channel>::value,
+            "catenae: a planar entry's channels are each a container a span of the port's values views");
+        out_channels& channels = out;
+        return flush(st, ws, out_views::out_of_channels(detail::channels_of(channels)), which);
+    }
+
+    /// The same, over one instance's memory.
+    template <typename Out, std::enable_if_t<k_flushes_into_channels<Out&&>, int> = 0>
+    [[nodiscard]] std::size_t flush(memory<state, workspace>& m, Out&& out,
+                                    tail which = tail::practical) const noexcept {
+        return flush(m.state, m.workspace, std::forward<Out>(out), which);
     }
 
     /// Zero frames still to feed before the flush is finished.

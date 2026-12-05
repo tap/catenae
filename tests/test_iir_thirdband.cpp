@@ -30,9 +30,11 @@ namespace {
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(iir_thirdband_formats, formats, );
 
-    template <typename S, std::size_t Ch, std::uint32_t Up, typename Profile, std::uint32_t Divisor>
-    using thirdband =
-        catenae::iir_thirdband<S, Ch, catenae::ratio_t<Up, Up == 3 ? 1 : 3>, Profile, Divisor, iir_phase::nonlinear>;
+    template <typename S, std::size_t Ch, std::uint32_t Up, typename Profile, std::uint32_t Divisor,
+              iir_phase Phase = iir_phase::nonlinear>
+    using thirdband = catenae::iir_thirdband<S, Ch, catenae::ratio_t<Up, Up == 3 ? 1 : 3>, Profile, Divisor, Phase>;
+
+    constexpr iir_phase k_near = iir_phase::near_linear;
 
     /// x through the stage from rest in calls of `chunk` frames.
     template <typename Stage, typename V>
@@ -82,27 +84,64 @@ namespace {
         return y;
     }
 
-    /// Path p of a design over a path signal: its sections, which the table holds path after path.
-    template <typename Design>
+    /// A second-order section over a whole path signal: y = c2 (x - y2) + c1 (x1 - y1) + x2.
+    std::vector<double> second_order(const std::vector<double>& x, double c1, double c2) {
+        std::vector<double> y(x.size());
+        double              x1 = 0.0;
+        double              x2 = 0.0;
+        double              y1 = 0.0;
+        double              y2 = 0.0;
+        for (std::size_t n = 0; n < x.size(); ++n) {
+            y[n] = c2 * (x[n] - y2) + c1 * (x1 - y1) + x2;
+            x2   = x1;
+            x1   = x[n];
+            y2   = y1;
+            y1   = y[n];
+        }
+        return y;
+    }
+
+    /// Path p of a design in variant Phase over a path signal. Nonlinear: its first-order sections,
+    /// which the table holds path after path. Near-linear: path 0 the delay of K path frames; path
+    /// 1 or 2 its pad of pure delay, its second-order sections and then its first-order one.
+    template <typename Design, iir_phase Phase>
     std::vector<double> path(std::vector<double> x, std::size_t p) {
-        std::size_t at = 0;
-        for (std::size_t k = 0; k < p; ++k) {
-            at += Design::split[k];
+        if constexpr (Phase == iir_phase::nonlinear) {
+            std::size_t at = 0;
+            for (std::size_t k = 0; k < p; ++k) {
+                at += Design::split[k];
+            }
+            for (std::size_t i = 0; i < Design::split[p]; ++i) {
+                x = first_order(x, Design::coefficients[at + i]);
+            }
+            return x;
         }
-        for (std::size_t i = 0; i < Design::split[p]; ++i) {
-            x = first_order(x, Design::coefficients[at + i]);
+        else {
+            const std::size_t   delay = p == 0 ? Design::delay : Design::pad[p - 1];
+            std::vector<double> y(x.size(), 0.0);
+            for (std::size_t n = delay; n < x.size(); ++n) {
+                y[n] = x[n - delay];
+            }
+            if (p == 0) {
+                return y;
+            }
+            const std::size_t at = p == 1 ? 0 : Design::order[0];
+            const std::size_t n2 = Design::order[p - 1] / 2;
+            for (std::size_t i = 0; i < n2; ++i) {
+                y = second_order(y, Design::sections[at + 2 * i], Design::sections[at + 2 * i + 1]);
+            }
+            return Design::order[p - 1] % 2 != 0 ? first_order(y, Design::sections[at + 2 * n2]) : y;
         }
-        return x;
     }
 
     /// One channel through the card's formula: down, y[k] = (A0(x[3k]) + A1(x[3k - 1]) + A2(x[3k -
     /// 2])) times double's 1/3; up, y[3n + k] = A_k(x[n]).
-    template <typename Design, bool Up>
+    template <typename Design, iir_phase Phase, bool Up>
     std::vector<double> by_formula(const std::vector<double>& x) {
         if constexpr (Up) {
             std::vector<double> y(3 * x.size());
             for (std::size_t k = 0; k < 3; ++k) {
-                const std::vector<double> a = path<Design>(x, k);
+                const std::vector<double> a = path<Design, Phase>(x, k);
                 for (std::size_t n = 0; n < x.size(); ++n) {
                     y[3 * n + k] = a[n];
                 }
@@ -117,7 +156,7 @@ namespace {
                 for (std::size_t i = 0; i < outs; ++i) {
                     in[i] = 3 * i >= k ? x[3 * i - k] : 0.0;
                 }
-                a[k] = path<Design>(in, k);
+                a[k] = path<Design, Phase>(in, k);
             }
             std::vector<double> y(outs);
             for (std::size_t i = 0; i < outs; ++i) {
@@ -127,9 +166,9 @@ namespace {
         }
     }
 
-    template <std::uint32_t Up, typename Profile, std::uint32_t Divisor>
+    template <std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase = iir_phase::nonlinear>
     void machine_is_the_formula() {
-        using stage                      = thirdband<double, 2, Up, Profile, Divisor>;
+        using stage                      = thirdband<double, 2, Up, Profile, Divisor, Phase>;
         constexpr std::size_t     frames = 301;
         const std::vector<double> x      = noise<double>(frames * 2, 7u + Divisor);
         std::vector<double>       want(stage::outputs_from_rest(frames) * 2);
@@ -138,7 +177,7 @@ namespace {
             for (std::size_t n = 0; n < frames; ++n) {
                 mono[n] = x[2 * n + c];
             }
-            const std::vector<double> y = by_formula<typename stage::design, Up == 3>(mono);
+            const std::vector<double> y = by_formula<typename stage::design, Phase, Up == 3>(mono);
             ASSERT_EQ(y.size() * 2, want.size());
             for (std::size_t n = 0; n < y.size(); ++n) {
                 want[2 * n + c] = y[n];
@@ -161,21 +200,32 @@ namespace {
         // Two coefficients: path 2 has no section and is the delay of two alone.
         machine_is_the_formula<3, catenae::super_economy, 8>();
         machine_is_the_formula<1, catenae::balanced, 8>();
+        // Near-linear: an odd order behind a pad (super_economy's 5 and 4, the second a frame
+        // late), even orders and no pad, one first-order section a path, and the longest.
+        machine_is_the_formula<3, catenae::super_economy, 1, k_near>();
+        machine_is_the_formula<1, catenae::super_economy, 1, k_near>();
+        machine_is_the_formula<3, catenae::economy, 1, k_near>();
+        machine_is_the_formula<1, catenae::economy, 2, k_near>();
+        machine_is_the_formula<3, catenae::balanced, 8, k_near>();
+        machine_is_the_formula<1, catenae::balanced, 2, k_near>();
+        machine_is_the_formula<3, catenae::transparent, 1, k_near>();
+        machine_is_the_formula<1, catenae::transparent, 1, k_near>();
     }
 
     /// Each channel of a two-channel run is a one-channel run over that channel's frames.
-    template <typename S, std::uint32_t Up, typename Profile, std::uint32_t Divisor>
+    template <typename S, std::uint32_t Up, typename Profile, std::uint32_t Divisor,
+              iir_phase Phase = iir_phase::nonlinear>
     void channels_are_alike() {
         using v                      = catenae::storage_t<S>;
         constexpr std::size_t frames = 257;
         const std::vector<v>  x      = noise<S>(frames * 2, 31u + Up);
-        const std::vector<v>  both   = run_stage<thirdband<S, 2, Up, Profile, Divisor>>(x, 13);
+        const std::vector<v>  both   = run_stage<thirdband<S, 2, Up, Profile, Divisor, Phase>>(x, 13);
         for (std::size_t c = 0; c < 2; ++c) {
             std::vector<v> mono(frames);
             for (std::size_t n = 0; n < frames; ++n) {
                 mono[n] = x[2 * n + c];
             }
-            const std::vector<v> one = run_stage<thirdband<S, 1, Up, Profile, Divisor>>(mono, frames);
+            const std::vector<v> one = run_stage<thirdband<S, 1, Up, Profile, Divisor, Phase>>(mono, frames);
             for (std::size_t n = 0; n < one.size(); ++n) {
                 ASSERT_EQ(std::memcmp(&both[2 * n + c], &one[n], sizeof(v)), 0) << "channel " << c << " frame " << n;
             }
@@ -188,6 +238,10 @@ namespace {
         channels_are_alike<TypeParam, 1, catenae::balanced, 2>();
         channels_are_alike<TypeParam, 3, catenae::transparent, 1>();
         channels_are_alike<TypeParam, 1, catenae::economy, 8>();
+        channels_are_alike<TypeParam, 3, catenae::super_economy, 1, k_near>();
+        channels_are_alike<TypeParam, 1, catenae::balanced, 1, k_near>();
+        channels_are_alike<TypeParam, 3, catenae::transparent, 1, k_near>();
+        channels_are_alike<TypeParam, 1, catenae::economy, 8, k_near>();
     }
 
     // ---- The stage contract ------------------------------------------------------------------
@@ -209,6 +263,11 @@ namespace {
         the_generic_tests_pass<thirdband<TypeParam, 1, 3, catenae::transparent, 4>>();
         the_generic_tests_pass<thirdband<TypeParam, 2, 1, catenae::transparent, 1>>();
         the_generic_tests_pass<thirdband<TypeParam, 1, 1, catenae::super_economy, 8>>();
+        the_generic_tests_pass<thirdband<TypeParam, 2, 3, catenae::super_economy, 1, k_near>>();
+        the_generic_tests_pass<thirdband<TypeParam, 2, 1, catenae::balanced, 1, k_near>>();
+        the_generic_tests_pass<thirdband<TypeParam, 1, 3, catenae::transparent, 1, k_near>>();
+        the_generic_tests_pass<thirdband<TypeParam, 2, 1, catenae::transparent, 2, k_near>>();
+        the_generic_tests_pass<thirdband<TypeParam, 1, 1, catenae::economy, 8, k_near>>();
         // In a chain: down by 3 and up again, and beside it the stage as a chain's only one.
         the_generic_tests_pass<catenae::chain<catenae::iir_down3<TypeParam, 2>, catenae::iir_up3<TypeParam, 2>>>();
         using up   = catenae::stage_traits<catenae::iir_up3<TypeParam, 2>>;
@@ -224,6 +283,12 @@ namespace {
                           && catenae::iir_up3<TypeParam, 2, catenae::transparent>::multiplies() == 14
                           && catenae::iir_down3<TypeParam, 2, catenae::economy, 8>::multiplies() == 2,
                       "the designs' sizes at divisor 1: 6, 7, 8 and 14; 2 at economy's divisor 8");
+        static_assert(thirdband<TypeParam, 2, 3, catenae::super_economy, 1, k_near>::multiplies() == 9
+                          && thirdband<TypeParam, 2, 3, catenae::economy, 1, k_near>::multiplies() == 12
+                          && thirdband<TypeParam, 2, 3, catenae::balanced, 1, k_near>::multiplies() == 15
+                          && thirdband<TypeParam, 2, 3, catenae::transparent, 1, k_near>::multiplies() == 37
+                          && thirdband<TypeParam, 2, 1, catenae::economy, 8, k_near>::multiplies() == 2,
+                      "near-linear at divisor 1: 9, 12, 15 and 37; 2 at economy's divisor 8");
     }
 
     // Verifies CAT-IIR-THIRDBAND-002.
@@ -286,6 +351,48 @@ namespace {
             << "the same stray, in a decimator's output frames";
     }
 
+    /// Near-linear: K frames down and 3K up, the design's deviation in high-rate frames, a third of
+    /// it decimating; the impulse response's centroid, the delay at DC, is within it.
+    template <typename Profile, std::uint32_t Divisor>
+    void latency_is_path_zeros_delay() {
+        using up              = thirdband<double, 1, 3, Profile, Divisor, k_near>;
+        using down            = thirdband<double, 1, 1, Profile, Divisor, k_near>;
+        const std::size_t   n = up::practical_tail_frames() * 4 + 64;
+        std::vector<double> x(n, 0.0);
+        x[0]                          = 1.0;
+        const std::vector<double> h   = run_stage<up>(x, n);
+        double                    sum = 0.0;
+        double                    mom = 0.0;
+        for (std::size_t i = 0; i < h.size(); ++i) {
+            sum += h[i];
+            mom += static_cast<double>(i) * h[i];
+        }
+        const catenae::stage_latency l = up{}.latency();
+        const catenae::stage_latency d = down{}.latency();
+        EXPECT_NEAR(sum, 3.0, 1e-9) << "the interpolator's gain of 3 at DC";
+        EXPECT_EQ(l.nominal, static_cast<float>(3 * up::design::delay));
+        EXPECT_EQ(d.nominal, static_cast<float>(up::design::delay));
+        EXPECT_EQ(l.deviation, static_cast<float>(up::design::delay_deviation));
+        EXPECT_EQ(d.deviation, static_cast<float>(up::design::delay_deviation / 3.0));
+        EXPECT_LE(std::fabs(mom / sum - static_cast<double>(l.nominal)), static_cast<double>(l.deviation) + 1e-9)
+            << "divisor " << Divisor;
+        for (std::size_t i = 0; i < 3 * up::design::delay; i += 3) {
+            ASSERT_EQ(h[i], 0.0) << "path 0 is silent for K frames, at " << i;
+        }
+        EXPECT_EQ(h[3 * up::design::delay], 1.0) << "and then writes the impulse";
+    }
+
+    // Verifies CAT-IIR-THIRDBAND-002.
+    TEST(iir_thirdband, ANearLinearLatencyIsPathZerosDelay) {
+        latency_is_path_zeros_delay<catenae::super_economy, 1>();
+        latency_is_path_zeros_delay<catenae::economy, 1>();
+        latency_is_path_zeros_delay<catenae::balanced, 1>();
+        latency_is_path_zeros_delay<catenae::transparent, 1>();
+        latency_is_path_zeros_delay<catenae::transparent, 2>();
+        latency_is_path_zeros_delay<catenae::economy, 4>();
+        latency_is_path_zeros_delay<catenae::balanced, 8>();
+    }
+
     // Verifies CAT-IIR-THIRDBAND-002.
     TEST(iir_thirdband, TheLatencyIsTheDelayAtDc) {
         latency_is_the_dc_delay<catenae::super_economy, 1>();
@@ -299,11 +406,11 @@ namespace {
 
     // ---- The tails ---------------------------------------------------------------------------
 
-    /// Driven at full scale, then its tail of zeros: every joint and the latches are zero, and the
-    /// next outputs silence; within the residue where the build does not flush to zero.
-    template <typename S, std::uint32_t Up, typename Profile, std::uint32_t Divisor>
+    /// Driven at full scale, then its tail of zeros: every joint, the latches and the rings are
+    /// zero, and the next outputs silence; within the residue where the card states one.
+    template <typename S, std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     void silent_after_the_tail() {
-        using stage = thirdband<S, 2, Up, Profile, Divisor>;
+        using stage = thirdband<S, 2, Up, Profile, Divisor, Phase>;
         using v     = catenae::storage_t<S>;
         const stage           s{};
         const auto            st = std::make_unique<typename stage::state>();
@@ -338,6 +445,9 @@ namespace {
                 ASSERT_EQ(l, v{0}) << "d" << Divisor;
             }
         }
+        for (const v r : st->ring) {
+            ASSERT_EQ(r, v{0}) << "d" << Divisor;
+        }
         const std::vector<v> zeros(64 * 2, v{0});
         std::vector<v>       after(stage::outputs_for(*st, 64) * 2);
         static_cast<void>(s.run(*st, ws, catenae::span<const v>(zeros.data(), zeros.size()),
@@ -347,36 +457,46 @@ namespace {
         }
     }
 
-    template <typename S, typename Profile>
+    template <typename S, typename Profile, iir_phase Phase>
     void profile_is_silent_after_its_tails() {
-        silent_after_the_tail<S, 3, Profile, 1>();
-        silent_after_the_tail<S, 1, Profile, 1>();
-        silent_after_the_tail<S, 3, Profile, 2>();
-        silent_after_the_tail<S, 1, Profile, 4>();
-        silent_after_the_tail<S, 3, Profile, 8>();
-        silent_after_the_tail<S, 1, Profile, 8>();
+        silent_after_the_tail<S, 3, Profile, 1, Phase>();
+        silent_after_the_tail<S, 1, Profile, 1, Phase>();
+        silent_after_the_tail<S, 3, Profile, 2, Phase>();
+        silent_after_the_tail<S, 1, Profile, 4, Phase>();
+        silent_after_the_tail<S, 3, Profile, 8, Phase>();
+        silent_after_the_tail<S, 1, Profile, 8, Phase>();
     }
 
     // Verifies CAT-IIR-THIRDBAND-002.
     TYPED_TEST(iir_thirdband_formats, AfterItsTailTheStateIsZero) {
-        using stage = catenae::iir_up3<TypeParam, 1, catenae::transparent>;
+        using stage  = catenae::iir_up3<TypeParam, 1, catenae::transparent>;
+        using near   = thirdband<TypeParam, 1, 3, catenae::transparent, 2, k_near>;
+        using cycles = thirdband<TypeParam, 1, 3, catenae::transparent, 1, k_near>;
         if constexpr (catenae::format_traits<TypeParam>::is_fixed_point) {
-            static_assert(stage::flush_residue() <= 0.0f, "no residue in fixed point");
+            static_assert(stage::flush_residue() <= 0.0f && near::flush_residue() <= 0.0f
+                              && cycles::flush_residue() <= 0.0f,
+                          "no residue in fixed point");
         }
         else {
             constexpr bool flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<TypeParam>;
-            static_assert((stage::flush_residue() > 0.0f) == !flushed, "a residue only where nothing flushes to zero");
+            static_assert((stage::flush_residue() > 0.0f) == !flushed && (near::flush_residue() > 0.0f) == !flushed,
+                          "a residue only where nothing flushes to zero");
+            static_assert(cycles::flush_residue() > 0.0f, "but near-linear at transparent and divisor 1: its cycle");
         }
-        profile_is_silent_after_its_tails<TypeParam, catenae::super_economy>();
-        profile_is_silent_after_its_tails<TypeParam, catenae::economy>();
-        profile_is_silent_after_its_tails<TypeParam, catenae::balanced>();
-        profile_is_silent_after_its_tails<TypeParam, catenae::transparent>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::super_economy, iir_phase::nonlinear>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::economy, iir_phase::nonlinear>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::balanced, iir_phase::nonlinear>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::transparent, iir_phase::nonlinear>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::super_economy, k_near>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::economy, k_near>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::balanced, k_near>();
+        profile_is_silent_after_its_tails<TypeParam, catenae::transparent, k_near>();
     }
 
     /// In double, full scale decays by 120 dB within the practical tail.
-    template <std::uint32_t Up, typename Profile, std::uint32_t Divisor>
+    template <std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     void practical_tail_reaches_120_db() {
-        using stage = thirdband<double, 1, Up, Profile, Divisor>;
+        using stage = thirdband<double, 1, Up, Profile, Divisor, Phase>;
         std::vector<double> x(200);
         for (std::size_t n = 0; n < x.size(); ++n) {
             x[n] = (n / 3) % 2 == 0 ? 1.0 : -1.0;
@@ -389,21 +509,25 @@ namespace {
         }
     }
 
-    template <typename Profile>
+    template <typename Profile, iir_phase Phase>
     void profile_reaches_120_db() {
-        practical_tail_reaches_120_db<3, Profile, 1>();
-        practical_tail_reaches_120_db<1, Profile, 1>();
-        practical_tail_reaches_120_db<3, Profile, 2>();
-        practical_tail_reaches_120_db<1, Profile, 4>();
-        practical_tail_reaches_120_db<3, Profile, 8>();
+        practical_tail_reaches_120_db<3, Profile, 1, Phase>();
+        practical_tail_reaches_120_db<1, Profile, 1, Phase>();
+        practical_tail_reaches_120_db<3, Profile, 2, Phase>();
+        practical_tail_reaches_120_db<1, Profile, 4, Phase>();
+        practical_tail_reaches_120_db<3, Profile, 8, Phase>();
     }
 
     // Verifies CAT-IIR-THIRDBAND-002.
     TEST(iir_thirdband, ThePracticalTailReaches120Db) {
-        profile_reaches_120_db<catenae::super_economy>();
-        profile_reaches_120_db<catenae::economy>();
-        profile_reaches_120_db<catenae::balanced>();
-        profile_reaches_120_db<catenae::transparent>();
+        profile_reaches_120_db<catenae::super_economy, iir_phase::nonlinear>();
+        profile_reaches_120_db<catenae::economy, iir_phase::nonlinear>();
+        profile_reaches_120_db<catenae::balanced, iir_phase::nonlinear>();
+        profile_reaches_120_db<catenae::transparent, iir_phase::nonlinear>();
+        profile_reaches_120_db<catenae::super_economy, k_near>();
+        profile_reaches_120_db<catenae::economy, k_near>();
+        profile_reaches_120_db<catenae::balanced, k_near>();
+        profile_reaches_120_db<catenae::transparent, k_near>();
     }
 
 } // namespace

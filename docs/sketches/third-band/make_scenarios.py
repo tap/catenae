@@ -6,7 +6,7 @@
 Each scenario is one stage or chain, stereo, 32 frames of its lower rate a call. A scenario's
 name says what it is: `go_` the stage by 3 alone at divisor 1 beside the FIR and behind the guard
 band filter; `cas_` a cascade by 6, 12 or 24 in one order, its factors listed from the high-rate
-end. A half-band at a divisor the library has no design for (3, 6, 12) is run by a library design
+end; `lib_` the library's own `iir_down3` and `iir_up3` at divisor 1 in a variant (CT's fourth part). A half-band at a divisor the library has no design for (3, 6, 12) is run by a library design
 with the same number of coefficients, since a count does not depend on a coefficient's value:
 Gazsi's form takes 2, 1, 1 at the 70 dB profiles and 3, 3, 2 at transparent (gazsi_counts.cpp).
 """
@@ -68,6 +68,22 @@ def main():
                     frames = LOWER_FRAMES * factor if direction == "down" else LOWER_FRAMES
                     name = f"cas_{direction}{factor}_{''.join(map(str, order))}_{profile}_{fmt}"
                     rows.append((name, cascade(direction, s, profile, order), frames))
+    # CT's fourth part: the library's own stage by 3 in both variants, where Q6 left the
+    # near-linear one's instructions to its pull request. After every row above, whose numbers
+    # they do not move.
+    for profile, (fmt, s) in itertools.product(PROFILES, FORMATS.items()):
+        for direction in ("down", "up"):
+            frames = LOWER_FRAMES * 3 if direction == "down" else LOWER_FRAMES
+            for phase in ("nonlinear", "near_linear"):
+                kind = f"catenae::iir_{direction}3<{s}, 2, catenae::{profile}, 1, catenae::iir_phase::{phase}>"
+                rows.append((f"lib_{phase}_{direction}3_{profile}_{fmt}", kind, frames))
+    # And what Q6 calls its sibling: the library's near-linear half-band beside the FIR by 2.
+    for profile, (fmt, s) in itertools.product(PROFILES, FORMATS.items()):
+        for direction in ("down", "up"):
+            frames = LOWER_FRAMES * 2 if direction == "down" else LOWER_FRAMES
+            near = f"catenae::iir_{direction}2<{s}, 2, catenae::{profile}, 1, catenae::iir_phase::near_linear>"
+            rows.append((f"lib_near_linear_{direction}2_{profile}_{fmt}", near, frames))
+            rows.append((f"lib_fir_{direction}2_{profile}_{fmt}", f"catenae::{direction}2<{s}, 2, catenae::{profile}>", frames))
     lines = ["// Copyright 2026 Timothy Place", "//", "// Throwaway: written by make_scenarios.py.", ""]
     for i, (name, kind, frames) in enumerate(rows):
         lines += [f"#{'if' if i == 0 else 'elif'} TB_SCENARIO == {i} // {name}", f"using stage_t = {kind};",

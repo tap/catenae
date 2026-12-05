@@ -455,3 +455,73 @@ Each with what the measurements suggest; none is settled here.
 - The skeleton's tails and residue, which are placeholders; B7 and B12 give the numbers they
   would hold.
 - Cycle counts of the two ways to divide by 3 (B14).
+
+## After the exploration: what Q6 left to the near-linear pull request
+
+Added on 2026-12-05 with CT's fourth part, at the commit that brings it. These are measurements
+of the library's own stage (`include/catenae/iir_thirdband.h`), not of the skeleton, and the
+battery repeats all but the first on every leg.
+
+**B25. Instructions: the near-linear stage by 3 stands to its FIR as the near-linear half-band
+stands to its own, and in Q15 at transparent both cost more than their FIR.** [m4f], with
+`python3 make_scenarios.py` adding the `lib_` scenarios, their targets alone built, then
+`python3 count_m4f.py $S/m4f PLUGIN.so counts_library_m4f.json` and
+`python3 analyse_library_counts.py`. Each cell is instructions a stereo frame of the lower rate
+and its share of the FIR's in the same row:
+
+| Format | Profile | | FIR by 3 | Skeleton | Nonlinear | Near-linear | FIR by 2 | Near-linear half-band |
+|---|---|---|---|---|---|---|---|---|
+| f32 | super_economy | down | 691.3 | 96.8 | 101.5: 0.147 | 163.7: 0.237 | 406.7 | 98.3: 0.242 |
+| f32 | super_economy | up | 565.2 | 63.8 | 64.3: 0.114 | 124.4: 0.220 | 350.0 | 63.2: 0.181 |
+| f32 | economy | down | 736.3 | 112.0 | 110.5: 0.150 | 189.8: 0.258 | 430.7 | 117.6: 0.273 |
+| f32 | economy | up | 667.9 | 72.9 | 73.5: 0.110 | 150.6: 0.225 | 408.8 | 82.5: 0.202 |
+| f32 | balanced | down | 801.3 | 124.1 | 144.9: 0.181 | 235.5: 0.294 | 463.4 | 125.6: 0.271 |
+| f32 | balanced | up | 732.2 | 85.1 | 85.7: 0.117 | 201.0: 0.275 | 441.1 | 90.5: 0.205 |
+| f32 | transparent | down | 1279.0 | 190.7 | 194.5: 0.152 | 500.7: 0.391 | 703.1 | 284.0: 0.404 |
+| f32 | transparent | up | 1209.8 | 156.2 | 156.5: 0.129 | 459.4: 0.380 | 680.6 | 232.1: 0.341 |
+| q15 | super_economy | down | 677.6 | 251.8 | 255.6: 0.377 | 511.7: 0.755 | 400.3 | 266.3: 0.665 |
+| q15 | super_economy | up | 709.6 | 234.8 | 250.7: 0.353 | 436.6: 0.615 | 433.4 | 224.7: 0.519 |
+| q15 | economy | down | 759.9 | 277.8 | 273.8: 0.360 | 567.8: 0.747 | 428.8 | 354.3: 0.826 |
+| q15 | economy | up | 765.9 | 260.2 | 273.8: 0.358 | 530.9: 0.693 | 456.7 | 310.1: 0.679 |
+| q15 | balanced | down | 841.5 | 304.2 | 301.2: 0.358 | 675.9: 0.803 | 470.0 | 399.6: 0.850 |
+| q15 | balanced | up | 849.0 | 291.3 | 298.8: 0.352 | 637.9: 0.751 | 498.8 | 356.3: 0.714 |
+| q15 | transparent | down | 1224.0 | 462.1 | 471.7: 0.385 | 1402.7: 1.146 | 664.6 | 731.9: 1.101 |
+| q15 | transparent | up | 1198.8 | 439.9 | 453.9: 0.379 | 1352.5: 1.128 | 659.5 | 715.9: 1.085 |
+
+In `float` the near-linear stage by 3 runs in 0.22 to 0.39 of the FIR's instructions (the
+half-band: 0.18 to 0.40). In Q15 it runs in 0.62 to 0.80 at the 70 dB profiles and 1.13 to 1.15
+at transparent (the half-band: 0.52 to 0.85, and 1.09 to 1.10): a second-order section is two
+32 by 32 multiplies into 64 bits against the FIR's 16-bit taps, and transparent's design has 37
+of them a decimated frame. No bar was set for it (Q6); by Q13's two thirds, which it is not held
+to, it passes in `float` everywhere and fails in Q15 everywhere but super_economy interpolating.
+
+The same counts found a fault in the stage as its second part wrote it: the nonlinear
+interpolator named its path by a loop variable, so its sections were not unrolled, and it ran
+298 to 443 instructions a frame in `float` where the skeleton runs 64 to 156. The path is a
+template argument now; the nonlinear column is the stage after that, within 7 % of the skeleton
+but for balanced decimating in `float` (145 against 124), and no pin moved.
+
+**B26. Fixed point: no second-order section cycles, and no joint reaches 4 full scales.**
+`ctest --test-dir build -R catenae_tests_iir_thirdband`, its "[ measured ]" lines of
+`iir_thirdband_saturation`. After every drive of the battery each joint is exactly zero inside
+the stage's tail in Q15, Q31 and Q4.27, at the sixteen designs in both directions (least slack
+36 frames in Q15, 66 in Q31). Each joint driven to its own worst case reaches 2.668, 2.870,
+2.969 and 3.544 full scales (super_economy to transparent), below the nonlinear stage's 4.341.
+In Q31 the stage is the card's formula in double over its coefficients as Q2.30 holds them to
+-199 dB RMS re full scale; against the design's own coefficients transparent at divisor 1 shows
+their rounding, -186.5 dB, the one design that does.
+
+In floating point under flush-to-zero the stage at transparent and divisor 1 is left in a
+zero-input cycle of about 3.4 of the format's smallest normals in `float`, as the near-linear
+half-band is at the same key; the card states it within 8. Without flush-to-zero every design
+is left with 1 to 8 of the smallest subnormals.
+
+**B27. The guard band filter's orders hold behind it.** The same command, the line of
+`iir_thirdband_quality.TheGuardBandFiltersOrdersHoldBehindTheStageBy3`. By the rule Q8 chose,
+the power sum of the two folds at or below -A/2, behind the near-linear stage at the near-linear
+orders (7, 7, 7 and 11): -38.85, -37.27, -37.95 and -64.25 dB, margins of 3.85, 2.27, 2.95 and
+4.25 dB. Behind the nonlinear stage at the nonlinear orders (5, 7, 7 and 7): -37.58, -44.86,
+-47.37 and -68.15 dB. By the reading Q8 set aside, the two as amplitudes that meet in phase,
+which the same line prints, the near-linear stage would miss at economy and at balanced by 0.74
+and 0.06 dB (-34.26 and -34.94), as the nonlinear one misses at super_economy by 0.43 (B16).
+

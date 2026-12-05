@@ -176,7 +176,25 @@ decimator's mean of three exact, round half up and saturating (`output_mean3`, a
 `tests/test_iir_thirdband_saturation.cpp` (the mean against the definition's own inequality, DC,
 each joint driven to its own worst case, which reaches 4.341 full scales at transparent and so
 needs the third bit, the output's rail, the floor against the double stage, the tail) and the pins'
-Q15 and Q31 columns. `iir_phase::near_linear` does not compile until the part that writes it.
+Q15 and Q31 columns.
+Its fourth part is written too: near-linear. Its sixteen designs are committed rows
+(`tools/tablegen/iir_thirdband_rows.h`), written by `tools/reference/make_iir_thirdband_rows.py`
+in the notebooks' pinned environment (about six minutes, and CI's `--check` beside the scipy
+references'): at each key the fewest multiplies, then the shortest delay, that hold A + 1 dB, a
+phase fit and then Lawson's reweighted least squares, the chosen structure designed again over
+mpmath's cosines and exact sums so the rows are the same text on any host. `iir_tables.cpp`
+carries them into `near_linear_thirdband_design` with their windows (CAT-IIR-TABLES-003). The
+stage's path 0 is a delay of K path frames, a ring, and paths 1 and 2 second-order sections
+behind a ring where the design pads one; its latency is K frames down and 3K up within the
+design's deviation; its residue is the half-band's, a zero-input cycle at transparent and
+divisor 1 under flush-to-zero. The battery runs again in that phase, with its own pins (the
+"[ pin near ]" lines) and scipy cases, and measures what D56 left to this part: no second-order
+section cycles at three guard bits and no joint reaches 4 full scales; the guard band filter's
+orders hold the power sum of the two folds at -A/2 behind either variant; and on the M4F the
+near-linear stage stands to the FIR as the near-linear half-band does to its own, above it in
+Q15 at transparent (`docs/sketches/third-band/findings.md`, B25 to B27, with the commands). A
+path's index is a template argument in the stage, so its count of sections is a constant where
+it runs.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -352,6 +370,7 @@ python3 scripts/notebooks.py execute NAME                    # after a change a 
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
 python3 tools/reference/make_iir_vectors.py --check         # the recursive stages' scipy reference
 python3 tools/reference/make_bridge_vectors.py --check      # bridge's scipy reference
+python3 tools/reference/make_iir_thirdband_rows.py --check  # the near-linear third-bands' rows (six minutes)
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with

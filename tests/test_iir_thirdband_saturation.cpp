@@ -56,21 +56,26 @@ namespace {
     template <typename V>
     constexpr double k_joint_unit = sizeof(V) == 2 ? 268435456.0 : 576460752303423488.0;
 
-    /// One direction of a third-band, in S and in double beside it.
-    template <typename S, std::uint32_t Up, typename Profile, std::uint32_t Divisor>
+    using catenae::iir_phase;
+
+    template <iir_phase Phase>
+    constexpr const char* k_phase = Phase == iir_phase::nonlinear ? "nonlinear" : "near-linear";
+
+    /// One direction of a third-band in a variant, in S and in double beside it.
+    template <typename S, std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     struct shape {
-        using ratio  = catenae::ratio_t<Up, Up == 3 ? 1 : 3>;
-        using stage  = catenae::iir_thirdband<S, 1, ratio, Profile, Divisor, catenae::iir_phase::nonlinear>;
-        using oracle = catenae::iir_thirdband<double, 1, ratio, Profile, Divisor, catenae::iir_phase::nonlinear>;
+        using ratio                         = catenae::ratio_t<Up, Up == 3 ? 1 : 3>;
+        using stage                         = catenae::iir_thirdband<S, 1, ratio, Profile, Divisor, Phase>;
+        using oracle                        = catenae::iir_thirdband<double, 1, ratio, Profile, Divisor, Phase>;
         static constexpr bool        is_up  = Up == 3;
         static constexpr std::size_t period = Up == 3 ? 1 : 3; ///< input frames a path frame
     };
 
     /// fn(shape) for both directions.
-    template <typename S, typename Profile, std::uint32_t Divisor, typename Fn>
+    template <typename S, typename Profile, std::uint32_t Divisor, iir_phase Phase, typename Fn>
     void for_each_shape(Fn&& fn) {
-        fn(shape<S, 1, Profile, Divisor>{});
-        fn(shape<S, 3, Profile, Divisor>{});
+        fn(shape<S, 1, Profile, Divisor, Phase>{});
+        fn(shape<S, 3, Profile, Divisor, Phase>{});
     }
 
     /// The headroom drives: the half-band's square waves and clipped sines.
@@ -265,10 +270,10 @@ namespace {
     /// sections pass DC at gain 1, the mean of three is exact, and the truncations leave at most
     /// 1 LSB. A step is settled when the stage's tail has passed, the time a joint's full range
     /// takes to decay: the 96 input frames after it are judged.
-    template <typename S, typename Profile, std::uint32_t Divisor>
+    template <typename S, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     void dc_settles_at_its_level(long long& worst) {
         using v = catenae::storage_t<S>;
-        for_each_shape<S, Profile, Divisor>([&worst](auto sh) {
+        for_each_shape<S, Profile, Divisor, Phase>([&worst](auto sh) {
             using stage_t                 = typename decltype(sh)::stage;
             using chain_t                 = catenae::chain<stage_t>;
             constexpr std::size_t judged  = 96;
@@ -287,17 +292,27 @@ namespace {
         });
     }
 
+    template <typename S, iir_phase Phase>
+    void dc_settles_at_every_profile() {
+        long long worst = 0;
+        dc_settles_at_its_level<S, catenae::super_economy, 1, Phase>(worst);
+        dc_settles_at_its_level<S, catenae::economy, 1, Phase>(worst);
+        dc_settles_at_its_level<S, catenae::balanced, 1, Phase>(worst);
+        dc_settles_at_its_level<S, catenae::transparent, 1, Phase>(worst);
+        dc_settles_at_its_level<S, catenae::economy, 4, Phase>(worst);
+        dc_settles_at_its_level<S, catenae::transparent, 8, Phase>(worst);
+        std::printf("[ measured ] %s %s: DC at either rail and at a small level settles within %d LSB of itself\n",
+                    k_phase<Phase>, k_format<S>, static_cast<int>(worst));
+    }
+
     // Verifies CAT-IIR-THIRDBAND-008.
     TYPED_TEST(iir_thirdband_saturation, FullScaleDcSettlesWithinOneLsb) {
-        long long worst = 0;
-        dc_settles_at_its_level<TypeParam, catenae::super_economy, 1>(worst);
-        dc_settles_at_its_level<TypeParam, catenae::economy, 1>(worst);
-        dc_settles_at_its_level<TypeParam, catenae::balanced, 1>(worst);
-        dc_settles_at_its_level<TypeParam, catenae::transparent, 1>(worst);
-        dc_settles_at_its_level<TypeParam, catenae::economy, 4>(worst);
-        dc_settles_at_its_level<TypeParam, catenae::transparent, 8>(worst);
-        std::printf("[ measured ] %s: DC at either rail and at a small level settles within %d LSB of itself\n",
-                    k_format<TypeParam>, static_cast<int>(worst));
+        dc_settles_at_every_profile<TypeParam, iir_phase::nonlinear>();
+    }
+
+    // Verifies CAT-IIR-THIRDBAND-008.
+    TYPED_TEST(iir_thirdband_saturation, NearLinearFullScaleDcSettlesWithinOneLsb) {
+        dc_settles_at_every_profile<TypeParam, iir_phase::near_linear>();
     }
 
     // ---- The headroom --------------------------------------------------------------------------
@@ -310,10 +325,10 @@ namespace {
     /// Every joint stays inside its three guard bits (below 8 full scales) and every output within
     /// 2 LSB (Q15) or 1e-8 (Q31) of the double stage clamped to the format, so nothing wrapped; past
     /// full scale the output is the rail, its sign the reference's.
-    template <typename S, typename Profile>
+    template <typename S, typename Profile, iir_phase Phase>
     void drive_never_wraps(headroom& seen) {
         using v = catenae::storage_t<S>;
-        for_each_shape<S, Profile, 1>([&seen](auto sh) {
+        for_each_shape<S, Profile, 1, Phase>([&seen](auto sh) {
             using chain_t  = catenae::chain<typename decltype(sh)::stage>;
             using oracle_t = catenae::chain<typename decltype(sh)::oracle>;
             for (const std::vector<v>& x : drives<v>()) {
@@ -349,18 +364,28 @@ namespace {
         });
     }
 
+    template <typename S, iir_phase Phase>
+    void drives_never_wrap() {
+        headroom seen;
+        drive_never_wraps<S, catenae::super_economy, Phase>(seen);
+        drive_never_wraps<S, catenae::economy, Phase>(seen);
+        drive_never_wraps<S, catenae::balanced, Phase>(seen);
+        drive_never_wraps<S, catenae::transparent, Phase>(seen);
+        const unsigned clipped = m::printable(seen.clipped);
+        std::printf("[ measured ] %s %s: the largest joint under full-scale drive is %.3f of full scale (limit 8); "
+                    "%u outputs past full scale, every one at the rail\n",
+                    k_phase<Phase>, k_format<S>, seen.largest, clipped);
+        EXPECT_GT(seen.clipped, 0u) << "the drives reach the output's saturation";
+    }
+
     // Verifies CAT-IIR-THIRDBAND-008.
     TYPED_TEST(iir_thirdband_saturation, FullScaleDriveNeverWrapsInside) {
-        headroom seen;
-        drive_never_wraps<TypeParam, catenae::super_economy>(seen);
-        drive_never_wraps<TypeParam, catenae::economy>(seen);
-        drive_never_wraps<TypeParam, catenae::balanced>(seen);
-        drive_never_wraps<TypeParam, catenae::transparent>(seen);
-        const unsigned clipped = m::printable(seen.clipped);
-        std::printf("[ measured ] %s: the largest joint under full-scale drive is %.3f of full scale (limit 8); %u "
-                    "outputs past full scale, every one at the rail\n",
-                    k_format<TypeParam>, seen.largest, clipped);
-        EXPECT_GT(seen.clipped, 0u) << "the drives reach the output's saturation";
+        drives_never_wrap<TypeParam, iir_phase::nonlinear>();
+    }
+
+    // Verifies CAT-IIR-THIRDBAND-008.
+    TYPED_TEST(iir_thirdband_saturation, NearLinearFullScaleDriveNeverWrapsInside) {
+        drives_never_wrap<TypeParam, iir_phase::near_linear>();
     }
 
     // ---- Each joint's worst case ---------------------------------------------------------------
@@ -410,10 +435,10 @@ namespace {
     /// Every joint of one stage driven to its own worst case, in both signs: it reaches what its
     /// response's magnitudes sum to, it is the double stage's joint on the same drive, so it has
     /// not wrapped, and no joint passes 8 full scales on the way.
-    template <typename S, typename Profile, std::uint32_t Divisor>
+    template <typename S, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     void every_joint_holds_its_worst_case(double& largest) {
         using v = catenae::storage_t<S>;
-        for_each_shape<S, Profile, Divisor>([&largest](auto sh) {
+        for_each_shape<S, Profile, Divisor, Phase>([&largest](auto sh) {
             using shape_t  = decltype(sh);
             using stage    = typename shape_t::stage;
             using oracle   = typename shape_t::oracle;
@@ -455,30 +480,44 @@ namespace {
         });
     }
 
-    template <typename S, typename Profile>
+    template <typename S, typename Profile, iir_phase Phase>
     double profile_holds_its_worst_cases() {
         double largest = 0.0;
-        every_joint_holds_its_worst_case<S, Profile, 1>(largest);
+        every_joint_holds_its_worst_case<S, Profile, 1, Phase>(largest);
         if (k_every_design) {
-            every_joint_holds_its_worst_case<S, Profile, 2>(largest);
-            every_joint_holds_its_worst_case<S, Profile, 4>(largest);
-            every_joint_holds_its_worst_case<S, Profile, 8>(largest);
+            every_joint_holds_its_worst_case<S, Profile, 2, Phase>(largest);
+            every_joint_holds_its_worst_case<S, Profile, 4, Phase>(largest);
+            every_joint_holds_its_worst_case<S, Profile, 8, Phase>(largest);
         }
         return largest;
+    }
+
+    /// The largest joint of each profile at its own worst case, printed; transparent's is returned.
+    template <typename S, iir_phase Phase>
+    double every_profile_holds_its_worst_cases() {
+        const double se = profile_holds_its_worst_cases<S, catenae::super_economy, Phase>();
+        const double ec = profile_holds_its_worst_cases<S, catenae::economy, Phase>();
+        const double ba = profile_holds_its_worst_cases<S, catenae::balanced, Phase>();
+        const double tr = profile_holds_its_worst_cases<S, catenae::transparent, Phase>();
+        std::printf("[ measured ] %s %s: the largest joint at its own worst case is %.3f (super_economy), %.3f "
+                    "(economy), %.3f (balanced) and %.3f (transparent) of full scale (limit 8)\n",
+                    k_phase<Phase>, k_format<S>, se, ec, ba, tr);
+        return tr;
     }
 
     // The headroom judged by each joint's own worst input, not by a drive chosen beforehand: the
     // largest any joint can be made is the sum of its response's magnitudes.
     // Verifies CAT-IIR-THIRDBAND-008.
     TYPED_TEST(iir_thirdband_saturation, EveryJointHoldsItsWorstCaseBelowEightFullScales) {
-        const double se = profile_holds_its_worst_cases<TypeParam, catenae::super_economy>();
-        const double ec = profile_holds_its_worst_cases<TypeParam, catenae::economy>();
-        const double ba = profile_holds_its_worst_cases<TypeParam, catenae::balanced>();
-        const double tr = profile_holds_its_worst_cases<TypeParam, catenae::transparent>();
-        std::printf("[ measured ] %s: the largest joint at its own worst case is %.3f (super_economy), %.3f "
-                    "(economy), %.3f (balanced) and %.3f (transparent) of full scale (limit 8)\n",
-                    k_format<TypeParam>, se, ec, ba, tr);
+        const double tr = every_profile_holds_its_worst_cases<TypeParam, iir_phase::nonlinear>();
         EXPECT_GT(tr, 4.0) << "transparent's worst joint passes two guard bits: the third is needed";
+    }
+
+    // A near-linear path's joints are its second-order sections' inputs and outputs, one and two
+    // path frames ago.
+    // Verifies CAT-IIR-THIRDBAND-008.
+    TYPED_TEST(iir_thirdband_saturation, EveryNearLinearJointHoldsItsWorstCaseBelowEightFullScales) {
+        static_cast<void>(every_profile_holds_its_worst_cases<TypeParam, iir_phase::near_linear>());
     }
 
     // ---- The floor ---------------------------------------------------------------------------
@@ -506,34 +545,149 @@ namespace {
         return 10.0 * std::log10(e2 / static_cast<double>(y.size()));
     }
 
-    template <typename S, typename Profile>
+    template <typename S, typename Profile, iir_phase Phase>
     double profile_floor_db() {
-        return std::max({floor_db<shape<S, 1, Profile, 1>>(), floor_db<shape<S, 3, Profile, 1>>(),
-                         floor_db<shape<S, 1, Profile, 4>>(), floor_db<shape<S, 3, Profile, 8>>()});
+        return std::max({floor_db<shape<S, 1, Profile, 1, Phase>>(), floor_db<shape<S, 3, Profile, 1, Phase>>(),
+                         floor_db<shape<S, 1, Profile, 4, Phase>>(), floor_db<shape<S, 3, Profile, 8, Phase>>()});
     }
 
-    // The error against the double stage is the output's own rounding (uniform rounding is -101.1
-    // dB RMS re full scale in Q15 and -197.4 dB in Q31), the recursion and its third guard bit
-    // adding nothing measurable.
+    template <typename S, iir_phase Phase>
+    void the_floor_is_the_outputs_rounding() {
+        const double worst = std::max(
+            {profile_floor_db<S, catenae::super_economy, Phase>(), profile_floor_db<S, catenae::economy, Phase>(),
+             profile_floor_db<S, catenae::balanced, Phase>(), profile_floor_db<S, catenae::transparent, Phase>()});
+        std::printf("[ measured ] %s %s floor against the double stage: %.1f dB RMS at worst\n", k_phase<Phase>,
+                    k_format<S>, worst);
+        EXPECT_LE(worst, sizeof(catenae::storage_t<S>) == 2 ? -96.0 : -192.0);
+    }
+
+    // The nonlinear stage's error against the double stage is the output's own rounding (uniform
+    // rounding is -101.1 dB RMS re full scale in Q15 and -197.4 dB in Q31), the recursion and its
+    // third guard bit adding nothing measurable.
     // Verifies CAT-IIR-THIRDBAND-004.
     TYPED_TEST(iir_thirdband_saturation, TheFloorIsTheOutputsOwnRounding) {
-        const double worst = std::max(
-            {profile_floor_db<TypeParam, catenae::super_economy>(), profile_floor_db<TypeParam, catenae::economy>(),
-             profile_floor_db<TypeParam, catenae::balanced>(), profile_floor_db<TypeParam, catenae::transparent>()});
-        std::printf("[ measured ] %s floor against the double stage: %.1f dB RMS at worst\n", k_format<TypeParam>,
-                    worst);
-        EXPECT_LE(worst, sizeof(catenae::storage_t<TypeParam>) == 2 ? -96.0 : -192.0);
+        the_floor_is_the_outputs_rounding<TypeParam, iir_phase::nonlinear>();
+    }
+
+    /// A coefficient as the fixed formats hold it: rounded to `bits` fraction bits.
+    double held(double c, int bits) {
+        return std::nearbyint(std::ldexp(c, bits)) / std::ldexp(1.0, bits);
+    }
+
+    /// Path p of a near-linear design over a path signal, in double: the pad, the second-order
+    /// sections y = c2 (x - y2) + c1 (x1 - y1) + x2 and the first-order one y = x1 + a (x - y1),
+    /// their coefficients the design's, or as the fixed formats hold them (Q2.30 and Q0.31).
+    template <typename Design>
+    std::vector<double> near_linear_path(const std::vector<double>& x, std::size_t p, bool as_held) {
+        const std::size_t   delay = p == 0 ? Design::delay : Design::pad[p - 1];
+        std::vector<double> y(x.size(), 0.0);
+        for (std::size_t n = delay; n < x.size(); ++n) {
+            y[n] = x[n - delay];
+        }
+        if (p == 0) {
+            return y;
+        }
+        const std::size_t at = p == 1 ? 0 : Design::order[0];
+        const std::size_t n2 = Design::order[p - 1] / 2;
+        for (std::size_t i = 0; i <= n2; ++i) {
+            const bool second = i < n2;
+            if (!second && Design::order[p - 1] % 2 == 0) {
+                break;
+            }
+            const double c1 = Design::sections[at + 2 * i];
+            const double c2 = second ? Design::sections[at + 2 * i + 1] : 0.0;
+            const double h1 = as_held ? held(c1, second ? 30 : 31) : c1;
+            const double h2 = as_held ? held(c2, 30) : c2;
+            double       x1 = 0.0;
+            double       x2 = 0.0;
+            double       y1 = 0.0;
+            double       y2 = 0.0;
+            for (double& v : y) {
+                const double in  = v;
+                const double out = second ? h2 * (in - y2) + h1 * (x1 - y1) + x2 : x1 + h1 * (in - y1);
+                x2               = x1;
+                x1               = in;
+                y2               = y1;
+                y1               = out;
+                v                = out;
+            }
+        }
+        return y;
+    }
+
+    /// The near-linear interpolator's error on a -1 dBFS sine, in dB RMS re full scale, against
+    /// the card's formula in double over the design's coefficients, and over them as held.
+    struct near_linear_floor {
+        double design;
+        double held;
+    };
+
+    template <typename S, typename Profile, std::uint32_t Divisor>
+    near_linear_floor near_linear_floor_db() {
+        using stage              = catenae::iir_up3<S, 1, Profile, Divisor, iir_phase::near_linear>;
+        using v                  = catenae::storage_t<S>;
+        const double         amp = std::pow(10.0, -1.0 / 20.0);
+        const std::vector<v> xq  = m::sine<v>(k_drive_frames * 5, 0.0123, amp);
+        std::vector<double>  xd(xq.size());
+        for (std::size_t i = 0; i < xq.size(); ++i) {
+            xd[i] = m::to_unit(xq[i]);
+        }
+        m::instance<catenae::chain<stage>> q;
+        const std::vector<v>               y    = q.run(xq);
+        double                             e[2] = {0.0, 0.0};
+        for (std::size_t r = 0; r < 2; ++r) {
+            for (std::size_t k = 0; k < 3; ++k) {
+                const std::vector<double> a = near_linear_path<typename stage::design>(xd, k, r == 1);
+                for (std::size_t n = 0; n < xd.size(); ++n) {
+                    const double d = m::to_unit(y[3 * n + k]) - a[n];
+                    e[r] += d * d;
+                }
+            }
+        }
+        const auto count = static_cast<double>(y.size());
+        return {10.0 * std::log10(e[0] / count), 10.0 * std::log10(e[1] / count)};
+    }
+
+    // The near-linear stage against the card's formula in double. Over the coefficients as the
+    // format holds them the error is the output's own rounding at every design, path 0's frames
+    // exact: the sections and their third guard bit add nothing measurable. Over the design's own
+    // coefficients Q31 shows their Q2.30 rounding at the longest design, transparent's at divisor
+    // 1 (orders 19 and 18), about 13 dB above its rounding; Q15's rounding hides it.
+    // Verifies CAT-IIR-THIRDBAND-004.
+    TYPED_TEST(iir_thirdband_saturation, ANearLinearFloorIsTheOutputsRoundingAndItsCoefficients) {
+        using s                           = TypeParam;
+        const bool              wide      = sizeof(catenae::storage_t<s>) == 4;
+        const near_linear_floor floors[6] = {
+            near_linear_floor_db<s, catenae::super_economy, 1>(), near_linear_floor_db<s, catenae::economy, 1>(),
+            near_linear_floor_db<s, catenae::balanced, 1>(),      near_linear_floor_db<s, catenae::transparent, 1>(),
+            near_linear_floor_db<s, catenae::transparent, 2>(),   near_linear_floor_db<s, catenae::economy, 8>(),
+        };
+        for (const near_linear_floor& f : floors) {
+            EXPECT_LE(f.held, wide ? -196.0 : -100.0);
+            EXPECT_LE(f.design, wide ? -184.0 : -100.0);
+        }
+        EXPECT_LE(floors[4].design, wide ? -196.0 : -100.0) << "transparent at divisor 2: the output's rounding";
+        if (wide) {
+            EXPECT_GT(floors[3].design, floors[3].held + 6.0) << "transparent at divisor 1 shows its coefficients";
+        }
+        std::printf("[ measured ] near-linear %s up, against the formula in double over the design's coefficients "
+                    "and over them as held: %.1f and %.1f (super_economy), %.1f and %.1f (economy), %.1f and %.1f "
+                    "(balanced), %.1f and %.1f dB RMS (transparent) at divisor 1; %.1f and %.1f at transparent's "
+                    "divisor 2\n",
+                    k_format<s>, floors[0].design, floors[0].held, floors[1].design, floors[1].held, floors[2].design,
+                    floors[2].held, floors[3].design, floors[3].held, floors[4].design, floors[4].held);
     }
 
     // ---- Silence afterwards --------------------------------------------------------------------
 
     /// After a full-scale drive, zeros leave every joint exactly zero within the stage's tail (no
-    /// zero-input limit cycle: floor truncation in the first-order sections), and after the whole
-    /// tail the latches as well.
-    template <typename S, typename Profile, std::uint32_t Divisor>
+    /// zero-input limit cycle: floor truncation in the first-order sections, and in the near-linear
+    /// stage's second-order ones at these designs), and after the whole tail the latches and the
+    /// rings as well.
+    template <typename S, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     void zero_within_the_tail(std::size_t& margin) {
         using v = catenae::storage_t<S>;
-        for_each_shape<S, Profile, Divisor>([&margin](auto sh) {
+        for_each_shape<S, Profile, Divisor, Phase>([&margin](auto sh) {
             using stage   = typename decltype(sh)::stage;
             using chain_t = catenae::chain<stage>;
             for (const std::vector<v>& x : drives<v>()) {
@@ -555,28 +709,42 @@ namespace {
                 if (!decltype(sh)::is_up) {
                     ASSERT_TRUE(all_zero(st.latch)) << "divisor " << Divisor;
                 }
+                ASSERT_TRUE(all_zero(st.ring)) << "divisor " << Divisor;
             }
         });
     }
 
-    template <typename S, typename Profile>
+    template <typename S, typename Profile, iir_phase Phase>
     void profile_is_zero_within_its_tails(std::size_t& margin) {
-        zero_within_the_tail<S, Profile, 1>(margin);
-        zero_within_the_tail<S, Profile, 2>(margin);
-        zero_within_the_tail<S, Profile, 4>(margin);
-        zero_within_the_tail<S, Profile, 8>(margin);
+        zero_within_the_tail<S, Profile, 1, Phase>(margin);
+        zero_within_the_tail<S, Profile, 2, Phase>(margin);
+        zero_within_the_tail<S, Profile, 4, Phase>(margin);
+        zero_within_the_tail<S, Profile, 8, Phase>(margin);
+    }
+
+    template <typename S, iir_phase Phase>
+    void every_state_is_zero_within_its_tail() {
+        std::size_t margin = std::numeric_limits<std::size_t>::max();
+        profile_is_zero_within_its_tails<S, catenae::super_economy, Phase>(margin);
+        profile_is_zero_within_its_tails<S, catenae::economy, Phase>(margin);
+        profile_is_zero_within_its_tails<S, catenae::balanced, Phase>(margin);
+        profile_is_zero_within_its_tails<S, catenae::transparent, Phase>(margin);
+        const unsigned slack = m::printable(margin);
+        std::printf("[ measured ] %s %s: every joint reaches exactly zero inside its tail (least slack %u frames)\n",
+                    k_phase<Phase>, k_format<S>, slack);
     }
 
     // Verifies CAT-IIR-THIRDBAND-002.
     TYPED_TEST(iir_thirdband_saturation, AfterFullScaleDriveTheStateIsZeroWithinTheTail) {
-        std::size_t margin = std::numeric_limits<std::size_t>::max();
-        profile_is_zero_within_its_tails<TypeParam, catenae::super_economy>(margin);
-        profile_is_zero_within_its_tails<TypeParam, catenae::economy>(margin);
-        profile_is_zero_within_its_tails<TypeParam, catenae::balanced>(margin);
-        profile_is_zero_within_its_tails<TypeParam, catenae::transparent>(margin);
-        const unsigned slack = m::printable(margin);
-        std::printf("[ measured ] %s: every joint reaches exactly zero inside its tail (least slack %u frames)\n",
-                    k_format<TypeParam>, slack);
+        every_state_is_zero_within_its_tail<TypeParam, iir_phase::nonlinear>();
+    }
+
+    // The question D56 left to this stage: a second-order section in fixed point may hold a
+    // zero-input limit cycle. At these designs and three guard bits none does, after any drive
+    // of the battery and after each joint's own worst one.
+    // Verifies CAT-IIR-THIRDBAND-008.
+    TYPED_TEST(iir_thirdband_saturation, NoNearLinearSectionCyclesAfterFullScaleDrive) {
+        every_state_is_zero_within_its_tail<TypeParam, iir_phase::near_linear>();
     }
 
 } // namespace

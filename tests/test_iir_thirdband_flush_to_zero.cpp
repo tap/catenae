@@ -83,6 +83,8 @@ namespace {
         checks_the_setting<catenae::iir_up3<double, 1>>();
         checks_the_setting<catenae::iir_down3<double, 1, catenae::transparent, 1>>();
         checks_the_setting<catenae::iir_up3<float, 1, catenae::economy, 2>>();
+        checks_the_setting<catenae::iir_down3<float, 1, catenae::economy, 1, catenae::iir_phase::near_linear>>();
+        checks_the_setting<catenae::iir_up3<double, 1, catenae::transparent, 1, catenae::iir_phase::near_linear>>();
         // No bit governs a fixed format's arithmetic: its run reads no setting.
         checks_the_setting<catenae::iir_down3<catenae::q15, 1>>();
         checks_the_setting<catenae::iir_up3<catenae::q31, 1>>();
@@ -226,9 +228,73 @@ namespace {
         profile_residue_is_the_cards<S, catenae::transparent>();
     }
 
+    /// One near-linear design in both directions under the thread's setting as it stands. Where it
+    /// flushes S's subnormals to zero, nothing; but at transparent and divisor 1 a zero-input cycle
+    /// within 8 of S's smallest normals, each 2^(digits - 1) subnormals. Else within the card's 16
+    /// subnormals. Returns the largest left, in subnormals.
+    template <typename S, typename Profile, std::uint32_t Divisor>
+    double near_linear_residue_is_the_cards() {
+        using up_stage      = catenae::iir_up3<S, 1, Profile, Divisor, catenae::iir_phase::near_linear>;
+        using down_stage    = catenae::iir_down3<S, 1, Profile, Divisor, catenae::iir_phase::near_linear>;
+        const residue up    = after_the_tail<up_stage>();
+        const residue down  = after_the_tail<down_stage>();
+        const double  left  = std::max({up.joints, up.output, down.joints, down.output});
+        const bool    cycle = Profile::attenuation_db == 120 && Divisor == 1;
+        if (catenae::detail::subnormals_flushed<S>()) {
+            EXPECT_LE(left, cycle ? 8.0 * std::ldexp(1.0, std::numeric_limits<S>::digits - 1) : 0.0)
+                << m::profile_name<Profile> << " d" << Divisor;
+        }
+        else {
+            EXPECT_LE(left, 16.0) << m::profile_name<Profile> << " d" << Divisor;
+        }
+        return left;
+    }
+
+    template <typename S, typename Profile>
+    void near_linear_profile_residue_is_the_cards() {
+        const double d1     = near_linear_residue_is_the_cards<S, Profile, 1>();
+        const double d2     = near_linear_residue_is_the_cards<S, Profile, 2>();
+        const double d4     = near_linear_residue_is_the_cards<S, Profile, 4>();
+        const double d8     = near_linear_residue_is_the_cards<S, Profile, 8>();
+        const double normal = std::ldexp(1.0, std::numeric_limits<S>::digits - 1);
+        std::printf("[ measured ] near-linear %s %s, flush-to-zero %s, at divisors 1, 2, 4 and 8: after the tail a "
+                    "joint or an output holds %.0f, %.0f, %.0f and %.0f of the smallest subnormal (at divisor 1, "
+                    "%.2f of the smallest normal)\n",
+                    sizeof(S) == sizeof(float) ? "float" : "double", m::profile_name<Profile>,
+                    catenae::detail::subnormals_flushed<S>() ? "on" : "off", d1, d2, d4, d8, d1 / normal);
+    }
+
+    template <typename S>
+    void every_near_linear_residue_is_the_cards() {
+        near_linear_profile_residue_is_the_cards<S, catenae::super_economy>();
+        near_linear_profile_residue_is_the_cards<S, catenae::economy>();
+        near_linear_profile_residue_is_the_cards<S, catenae::balanced>();
+        near_linear_profile_residue_is_the_cards<S, catenae::transparent>();
+    }
+
     // The card's residue, in the format's own units, where test_iir_thirdband.cpp holds the state
     // to the float `flush_residue()` states: under the build's setting, and where a bit governs the
     // format and the level does not audit it, under the other one too, so each tree measures both.
+    // Verifies CAT-IIR-THIRDBAND-002.
+    TYPED_TEST(iir_thirdband_residue, AfterANearLinearTailNoneOrItsCycleOrSixteenSubnormals) {
+        using near   = catenae::iir_up3<TypeParam, 1, catenae::transparent, 2, catenae::iir_phase::near_linear>;
+        using cycles = catenae::iir_up3<TypeParam, 1, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+        constexpr bool   flushed   = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<TypeParam>;
+        constexpr double subnormal = static_cast<double>(std::numeric_limits<TypeParam>::denorm_min());
+        constexpr double normal    = static_cast<double>(std::numeric_limits<TypeParam>::min());
+        constexpr float  stated    = catenae::detail::iir_residue(flushed ? 0.0 : 16.0, subnormal);
+        constexpr float  cycle     = flushed ? catenae::detail::iir_residue(8.0, normal) : stated;
+        static_assert(near::flush_residue() <= stated && near::flush_residue() >= stated,
+                      "the stage states the card's residue: none, or 16 of S's smallest subnormals as a float");
+        static_assert(cycles::flush_residue() <= cycle && cycles::flush_residue() >= cycle,
+                      "and at transparent and divisor 1, under flush-to-zero, 8 of S's smallest normals");
+        every_near_linear_residue_is_the_cards<TypeParam>();
+        if constexpr (catenae::detail::k_subnormal_control<TypeParam> && !catenae::detail::k_audit_level) {
+            const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
+            every_near_linear_residue_is_the_cards<TypeParam>();
+        }
+    }
+
     // Verifies CAT-IIR-THIRDBAND-002.
     TYPED_TEST(iir_thirdband_residue, AfterItsTailNoneOrSixteenSubnormalsAtMost) {
         using stage                = catenae::iir_up3<TypeParam, 1, catenae::transparent>;

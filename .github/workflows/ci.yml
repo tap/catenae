@@ -552,6 +552,10 @@ jobs:
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_vectors.py --check'
       - name: bridge's scipy reference is its generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_bridge_vectors.py --check'
+      # The near-linear third-bands' rows (D56): designed again in the same environment, some
+      # minutes of it, and compared with what tools/tablegen/iir_thirdband_rows.h holds.
+      - name: The near-linear third-bands' rows are their generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_thirdband_rows.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

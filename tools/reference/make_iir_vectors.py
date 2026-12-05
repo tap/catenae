@@ -26,13 +26,14 @@ cheby2_mp, sections_mag_mp):
 
 The third-bands' header is catenae's own, by the same method:
 
-  - each third-band by 3, nonlinear, down and up, at the same sixteen keys, as ONE direct-form
-    b(z) / a(z) of H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)], its three paths' allpass
-    sections multiplied out at 60 digits, through scipy.signal.lfilter at the higher rate around
-    down-sampling (y[k] = (H x)[3k]) or zero-stuffing (y = 3 H (x stuffed)). The designs have no
-    closed form: their coefficients are catenae's own rows, read from iir_tables.h, where the
-    table generator writes them, with each path's count and the passband edge, which is checked
-    to be the key's.
+  - each third-band by 3, nonlinear and near-linear, down and up, at the same sixteen keys, as ONE
+    direct-form b(z) / a(z) of H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)], its three paths'
+    allpass sections multiplied out at 60 digits (near-linear, A0 the delay z^-3K and each other
+    path's pure delays ahead of its sections), through scipy.signal.lfilter at the higher rate
+    around down-sampling (y[k] = (H x)[3k]) or zero-stuffing (y = 3 H (x stuffed)). The designs
+    have no closed form: their coefficients are catenae's own rows, read from iir_tables.h, where
+    the table generator writes them, with each path's count and the passband edge, which is
+    checked to be the key's.
 
 Each case carries scipy's group delay at DC and at the passband edge, in the stage's output
 frames. The input is SampleRateTap's: integers in Q15 at 0.9 of full scale, k / 32768 in float
@@ -270,6 +271,27 @@ def thirdband_transfer(row):
     return three_path(paths)
 
 
+def near_linear_thirdband_transfer(row):
+    """A near-linear third-band's direct form from its row: path 0 the delay w^-K, and paths 1 and
+    2 each its sections behind its pad, the sections path 1's and then path 2's."""
+    delay, orders, pads = row["delay"], row["order"], row["pad"]
+    secs = [mpmath.mpf(v) for v in row["sections"]]
+    assert len(orders) == len(pads) == 2 and sum(orders) == row["count"] == len(secs), (orders, pads, len(secs))
+    paths, i = [([mpmath.mpf(0)] * delay + [mpmath.mpf(1)], [mpmath.mpf(1)])], 0
+    for order, pad in zip(orders, pads):
+        sections, left = [], order
+        while left > 0:
+            if left >= 2:
+                sections.append(allpass2(secs[i], secs[i + 1]))
+                i, left = i + 2, left - 2
+            else:
+                sections.append(allpass1(secs[i]))
+                i, left = i + 1, left - 1
+        num, den = cascade(sections)
+        paths.append(([mpmath.mpf(0)] * pad + num, den))
+    return three_path(paths)
+
+
 def run_paths(ba, x, down, by):
     """The direct form at the higher rate around down-sampling by `by`, or zero-stuffing."""
     b = np.array([float(v) for v in ba[0]])
@@ -458,6 +480,7 @@ def render_thirdband():
     k_iir = xorshift_q15(N_DOWN, 0x1D2C3B4A)
     x = np.array(k_iir, dtype=np.float64) / 32768.0
     rows = generated("nonlinear_thirdband_design", "Divisor")
+    near = generated("near_linear_thirdband_design", "Divisor")
     out = [
         "/// @file iir_thirdband_vectors.h",
         "/// @brief The recursive third-bands by scipy (tests/test_iir_thirdband_scipy.cpp,",
@@ -481,7 +504,7 @@ def render_thirdband():
         "",
         "        /// A third-band's case: its stage, scipy's output and its group delay.",
         "        struct thirdband_case {",
-        "            int           phase;    ///< 0 nonlinear",
+        "            int           phase;    ///< 0 nonlinear, 1 near-linear",
         "            int           down;     ///< 1 down by 3, 0 up",
         "            std::size_t   profile;  ///< 0 super_economy to 3 transparent",
         "            std::uint32_t divisor;  ///< the design divisor",
@@ -507,6 +530,19 @@ def render_thirdband():
                 out.append("")
                 out += doubles(tag, y, f"{'Down' if down else 'Up'} by 3, nonlinear, {name}, divisor {d}.")
                 cases.append(f"{{0, {down}, {pi}, {d}, {tag}, {len(y)}, {gd[0]:.16e}, {gd[1]:.16e}}}")
+    for pi, (name, stop_db, pn, pd) in enumerate(PROFILES):
+        for d in DIVISORS:
+            row = near[(stop_db, pn, pd, d)]
+            f_pass = pn / (3.0 * pd * d)
+            assert abs(row["f_pass"] - f_pass) < 1e-15, f"{name} d{d}: {row['f_pass']}, the key's {f_pass}"
+            ba = near_linear_thirdband_transfer(row)
+            for down in (1, 0):
+                y = run_paths(ba, x if down else x[:N_UP3], down, 3)
+                tag = f"near_linear_{'down' if down else 'up'}_{name}_d{d}"
+                gd = path_delays(ba, f_pass, down, 3)
+                out.append("")
+                out += doubles(tag, y, f"{'Down' if down else 'Up'} by 3, near-linear, {name}, divisor {d}.")
+                cases.append(f"{{1, {down}, {pi}, {d}, {tag}, {len(y)}, {gd[0]:.16e}, {gd[1]:.16e}}}")
     out += ["", f"        /// The {len(cases)} third-band cases.",
             f"        constexpr thirdband_case thirdbands[{len(cases)}] = {{"]
     out += [f"            {c}," for c in cases]

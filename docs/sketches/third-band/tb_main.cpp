@@ -18,6 +18,7 @@
 #include "catenae/compiler.h"
 #include "catenae/guard_band.h"
 #include "catenae/iir_halfband.h"
+#include "catenae/iir_thirdband.h"
 #include "catenae/resample.h"
 #include "catenae/stage_traits.h"
 #include "thirdband_skeleton.h"

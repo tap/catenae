@@ -578,6 +578,198 @@ constexpr std::size_t k_frames = 32;
 #elif TB_SCENARIO == 191 // cas_up24_2223_transparent_q15
 using stage_t = catenae::chain<sketch::up3<catenae::q15, 2, catenae::transparent, 1>, catenae::iir_up2<catenae::q15, 2, catenae::transparent, 4>, catenae::iir_up2<catenae::q15, 2, catenae::transparent, 4>, catenae::iir_up2<catenae::q15, 2, catenae::transparent, 8>>;
 constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 192 // lib_nonlinear_down3_super_economy_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::super_economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 193 // lib_near_linear_down3_super_economy_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 194 // lib_nonlinear_up3_super_economy_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::super_economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 195 // lib_near_linear_up3_super_economy_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 196 // lib_nonlinear_down3_super_economy_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::super_economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 197 // lib_near_linear_down3_super_economy_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 198 // lib_nonlinear_up3_super_economy_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::super_economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 199 // lib_near_linear_up3_super_economy_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 200 // lib_nonlinear_down3_economy_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 201 // lib_near_linear_down3_economy_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 202 // lib_nonlinear_up3_economy_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 203 // lib_near_linear_up3_economy_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 204 // lib_nonlinear_down3_economy_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 205 // lib_near_linear_down3_economy_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 206 // lib_nonlinear_up3_economy_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::economy, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 207 // lib_near_linear_up3_economy_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 208 // lib_nonlinear_down3_balanced_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::balanced, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 209 // lib_near_linear_down3_balanced_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 210 // lib_nonlinear_up3_balanced_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::balanced, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 211 // lib_near_linear_up3_balanced_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 212 // lib_nonlinear_down3_balanced_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::balanced, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 213 // lib_near_linear_down3_balanced_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 214 // lib_nonlinear_up3_balanced_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::balanced, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 215 // lib_near_linear_up3_balanced_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 216 // lib_nonlinear_down3_transparent_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::transparent, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 217 // lib_near_linear_down3_transparent_f32
+using stage_t = catenae::iir_down3<float, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 218 // lib_nonlinear_up3_transparent_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::transparent, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 219 // lib_near_linear_up3_transparent_f32
+using stage_t = catenae::iir_up3<float, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 220 // lib_nonlinear_down3_transparent_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::transparent, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 221 // lib_near_linear_down3_transparent_q15
+using stage_t = catenae::iir_down3<catenae::q15, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 96;
+#elif TB_SCENARIO == 222 // lib_nonlinear_up3_transparent_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::transparent, 1, catenae::iir_phase::nonlinear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 223 // lib_near_linear_up3_transparent_q15
+using stage_t = catenae::iir_up3<catenae::q15, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 224 // lib_near_linear_down2_super_economy_f32
+using stage_t = catenae::iir_down2<float, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 225 // lib_fir_down2_super_economy_f32
+using stage_t = catenae::down2<float, 2, catenae::super_economy>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 226 // lib_near_linear_up2_super_economy_f32
+using stage_t = catenae::iir_up2<float, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 227 // lib_fir_up2_super_economy_f32
+using stage_t = catenae::up2<float, 2, catenae::super_economy>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 228 // lib_near_linear_down2_super_economy_q15
+using stage_t = catenae::iir_down2<catenae::q15, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 229 // lib_fir_down2_super_economy_q15
+using stage_t = catenae::down2<catenae::q15, 2, catenae::super_economy>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 230 // lib_near_linear_up2_super_economy_q15
+using stage_t = catenae::iir_up2<catenae::q15, 2, catenae::super_economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 231 // lib_fir_up2_super_economy_q15
+using stage_t = catenae::up2<catenae::q15, 2, catenae::super_economy>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 232 // lib_near_linear_down2_economy_f32
+using stage_t = catenae::iir_down2<float, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 233 // lib_fir_down2_economy_f32
+using stage_t = catenae::down2<float, 2, catenae::economy>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 234 // lib_near_linear_up2_economy_f32
+using stage_t = catenae::iir_up2<float, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 235 // lib_fir_up2_economy_f32
+using stage_t = catenae::up2<float, 2, catenae::economy>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 236 // lib_near_linear_down2_economy_q15
+using stage_t = catenae::iir_down2<catenae::q15, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 237 // lib_fir_down2_economy_q15
+using stage_t = catenae::down2<catenae::q15, 2, catenae::economy>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 238 // lib_near_linear_up2_economy_q15
+using stage_t = catenae::iir_up2<catenae::q15, 2, catenae::economy, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 239 // lib_fir_up2_economy_q15
+using stage_t = catenae::up2<catenae::q15, 2, catenae::economy>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 240 // lib_near_linear_down2_balanced_f32
+using stage_t = catenae::iir_down2<float, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 241 // lib_fir_down2_balanced_f32
+using stage_t = catenae::down2<float, 2, catenae::balanced>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 242 // lib_near_linear_up2_balanced_f32
+using stage_t = catenae::iir_up2<float, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 243 // lib_fir_up2_balanced_f32
+using stage_t = catenae::up2<float, 2, catenae::balanced>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 244 // lib_near_linear_down2_balanced_q15
+using stage_t = catenae::iir_down2<catenae::q15, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 245 // lib_fir_down2_balanced_q15
+using stage_t = catenae::down2<catenae::q15, 2, catenae::balanced>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 246 // lib_near_linear_up2_balanced_q15
+using stage_t = catenae::iir_up2<catenae::q15, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 247 // lib_fir_up2_balanced_q15
+using stage_t = catenae::up2<catenae::q15, 2, catenae::balanced>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 248 // lib_near_linear_down2_transparent_f32
+using stage_t = catenae::iir_down2<float, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 249 // lib_fir_down2_transparent_f32
+using stage_t = catenae::down2<float, 2, catenae::transparent>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 250 // lib_near_linear_up2_transparent_f32
+using stage_t = catenae::iir_up2<float, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 251 // lib_fir_up2_transparent_f32
+using stage_t = catenae::up2<float, 2, catenae::transparent>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 252 // lib_near_linear_down2_transparent_q15
+using stage_t = catenae::iir_down2<catenae::q15, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 253 // lib_fir_down2_transparent_q15
+using stage_t = catenae::down2<catenae::q15, 2, catenae::transparent>;
+constexpr std::size_t k_frames = 64;
+#elif TB_SCENARIO == 254 // lib_near_linear_up2_transparent_q15
+using stage_t = catenae::iir_up2<catenae::q15, 2, catenae::transparent, 1, catenae::iir_phase::near_linear>;
+constexpr std::size_t k_frames = 32;
+#elif TB_SCENARIO == 255 // lib_fir_up2_transparent_q15
+using stage_t = catenae::up2<catenae::q15, 2, catenae::transparent>;
+constexpr std::size_t k_frames = 32;
 #else
 #error "TB_SCENARIO"
 #endif

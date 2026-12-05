@@ -6,8 +6,8 @@
 /// |-----------|----------------------------------------------------------------------------------|
 /// | Half-bands| `nonlinear_halfband_design` and `near_linear_halfband_design<A, PassNum, PassDen,|
 /// |           | Divisor>`: the four profiles at the design divisors 1, 2, 4 and 8                |
-/// | By 3      | `nonlinear_thirdband_design<A, PassNum, PassDen, Divisor>`: three paths, at the  |
-/// |           | same sixteen keys                                                                |
+/// | By 3      | `nonlinear_thirdband_design` and `near_linear_thirdband_design<A, PassNum,       |
+/// |           | PassDen, Divisor>`: three paths, at the same sixteen keys                        |
 /// | Guard band| `guard_band_cheby2_design`, `guard_band_fir_design` and `guard_band_fir_q15_     |
 /// |           | design<A, PassNum, PassDen, Order>`: the orders the guard band settings take     |
 /// | Nonlinear | Gazsi's closed form as DspTap rewrites it (iir_design.h at 4b30a02), computed by |
@@ -15,6 +15,9 @@
 /// | Three-path| no closed form: least squares on the stopband 1/3 +- f_pass, reweighted to equal |
 /// |           | ripple (Lawson), over the same math; the fewest coefficients that hold A + 1 dB  |
 /// |           | (D56, tools/tablegen/iir_thirdband_design.h)                                     |
+/// | Near by 3 | committed rows of catenae's own (D56): path 0 a delay, two allpass paths in      |
+/// |           | second-order sections, the fewest multiplies and then the least delay that hold  |
+/// |           | A + 1 dB (tools/reference/make_iir_thirdband_rows.py)                            |
 /// | Chebyshev | the bilinear prototype, each section at unity DC gain, ordered by pole radius,   |
 /// |           | DspTap's committed L-infinity gains (all 1) applied                              |
 /// | Carried   | the near-linear half-bands and the FIRs: DspTap's committed rows (NOTICE.md)     |
@@ -30,6 +33,11 @@
 /// same fingerprint, and each holds its profile's attenuation and 1 dB on its stopband: the
 /// battery measures the response of the coefficients as written, and finds the value the table
 /// states.
+///
+/// @req{CAT-IIR-TABLES-003} The near-linear third-bands reproduce their pins bit for bit, by the
+/// same fingerprint, and each holds its profile's attenuation and 1 dB on its stopband: the
+/// battery measures the response of the sections as written, and finds the stopband and the
+/// delay's deviation the table states.
 //
 // Copyright 2026 Timothy Place
 //
@@ -76,6 +84,15 @@ struct near_linear_halfband_design {
 /// A profile's nonlinear three-path third-band at a design divisor: a generated table, or no such type.
 template <unsigned AttenuationDb, unsigned PassNum, unsigned PassDen, unsigned Divisor>
 struct nonlinear_thirdband_design {
+    static_assert(detail::k_no_iir_table<AttenuationDb, PassNum, PassDen, Divisor>,
+                  "catenae: no generated recursive design at this key: the designs are "
+                  "the four profiles' (tools/tablegen/iir_tables.cpp)");
+};
+
+
+/// A profile's near-linear three-path third-band at a design divisor: a generated table, or no such type.
+template <unsigned AttenuationDb, unsigned PassNum, unsigned PassDen, unsigned Divisor>
+struct near_linear_thirdband_design {
     static_assert(detail::k_no_iir_table<AttenuationDb, PassNum, PassDen, Divisor>,
                   "catenae: no generated recursive design at this key: the designs are "
                   "the four profiles' (tools/tablegen/iir_tables.cpp)");
@@ -1935,6 +1952,771 @@ struct nonlinear_thirdband_design<120, 5, 12, 8> {
 
     /// Path frames from full scale to 120 dB below.
     static constexpr std::size_t practical_path = 45;
+};
+
+
+// ---- The near-linear three-path third-bands: catenae's committed designs ----
+
+/// super_economy at design divisor 1: allpass orders 5 and 4, a delay of 5 path frames.
+template <>
+struct near_linear_thirdband_design<70, 1, 3, 1> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 5;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{5, 4}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 1}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 9;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.c71c71c71c71cp-4;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.23e150552485fp+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.7ec205e9c5729p-5;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.944a831052cc8p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 9> sections = {{
+        -0x1.7959d37b72d3ep-2, // c[0]
+        0x1.8383e0bda2da5p-5,  // c[1]
+        0x1.645255ab21f21p-4,  // c[2]
+        0x1.1f3151e3304fbp-4,  // c[3]
+        0x1.311623de15015p-1,  // c[4]
+        0x1.081dad69bd19cp-6,  // c[5]
+        0x1.2ef9322d648b1p-5,  // c[6]
+        0x1.40a8dedededb8p-1,  // c[7]
+        -0x1.0826dd511aep-3,   // c[8]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{749, 6008, 216, 424}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 62;
+};
+
+
+/// super_economy at design divisor 2: allpass orders 2 and 2, a delay of 2 path frames.
+template <>
+struct near_linear_thirdband_design<70, 1, 3, 2> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 2;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{2, 2}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 4;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.c71c71c71c71cp-5;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.36cfa74fd7443p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.1ac89b5f41b0ap-6;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.46f2be31d09dbp-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 4> sections = {{
+        0x1.0bd34d0fa88a5p-2,  // c[0]
+        -0x1.d636597243794p-6, // c[1]
+        0x1.2b4fc2af63eacp-1,  // c[2]
+        -0x1.1a5e071178c84p-5, // c[3]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{394, 3163, 100, 196}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 32;
+};
+
+
+/// super_economy at design divisor 4: allpass orders 2 and 1, a delay of 2 path frames.
+template <>
+struct near_linear_thirdband_design<70, 1, 3, 4> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 2;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{2, 1}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 1}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 3;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.c71c71c71c71cp-6;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.1ec27ed30e546p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.8709323f7f476p-6;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.02f6cdc91a0ebp-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 3> sections = {{
+        0x1.ddde611af3175p-3,  // c[0]
+        -0x1.d5111c0b01979p-7, // c[1]
+        0x1.02f6cdc91a0ebp-1,  // c[2]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{260, 2082, 68, 132}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 22;
+};
+
+
+/// super_economy at design divisor 8: allpass orders 1 and 1, a delay of 1 path frames.
+template <>
+struct near_linear_thirdband_design<70, 1, 3, 8> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 1;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{1, 1}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 2;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.c71c71c71c71cp-7;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.5dbdee48d66c9p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.1aa75ca9cf4b7p-7;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.00bbd49f30cefp-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 2> sections = {{
+        0x1.9bf32e1fa42f4p-3, // c[0]
+        0x1.00bbd49f30cefp-1, // c[1]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{257, 2056, 68, 130}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 22;
+};
+
+
+/// economy at design divisor 1: allpass orders 6 and 6, a delay of 6 path frames.
+template <>
+struct near_linear_thirdband_design<70, 3, 8, 1> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 6;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{6, 6}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 12;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1p-3;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.1f41e75aea124p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.0bf4d4eae7f2ap-4;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.b11a47274c464p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 12> sections = {{
+        -0x1.56bb70ffaf644p-2, // c[0]
+        0x1.89d27994cde1fp-4,  // c[1]
+        0x1.2bf42455a5d6p-2,   // c[2]
+        0x1.fde68daf77324p-4,  // c[3]
+        0x1.740cc3c6dddd3p-2,  // c[4]
+        -0x1.999aff781d323p-3, // c[5]
+        -0x1.0b3070e03b49ep-2, // c[6]
+        0x1.1af24d38815c3p-4,  // c[7]
+        0x1.4976500f096f9p-2,  // c[8]
+        0x1.8db1fcba843eep-4,  // c[9]
+        0x1.2fccfb9e3b864p-1,  // c[10]
+        -0x1.b58205199500bp-3, // c[11]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{1056, 8478, 338, 662}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 86;
+};
+
+
+/// economy at design divisor 2: allpass orders 2 and 2, a delay of 2 path frames.
+template <>
+struct near_linear_thirdband_design<70, 3, 8, 2> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 2;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{2, 2}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 4;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1p-4;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.2132e189e4cddp+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.d3840cf07c12ep-6;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.49f383fd254e5p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 4> sections = {{
+        0x1.0f001360c352ap-2,  // c[0]
+        -0x1.f525e35fd8d75p-6, // c[1]
+        0x1.2d1d95bb8bb68p-1,  // c[2]
+        -0x1.2952e90b99a55p-5, // c[3]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{402, 3229, 102, 200}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 33;
+};
+
+
+/// economy at design divisor 4: allpass orders 2 and 2, a delay of 2 path frames.
+template <>
+struct near_linear_thirdband_design<70, 3, 8, 4> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 2;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{2, 2}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 4;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1p-5;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.9d9d37cde3ef8p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.a395ccd8b8bbap-10;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.3f8a0e0500239p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 4> sections = {{
+        0x1.03b71f66c384p-2,   // c[0]
+        -0x1.9077345429ff3p-6, // c[1]
+        0x1.26b155218ef87p-1,  // c[2]
+        -0x1.f0374936afb45p-6, // c[3]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{375, 3010, 96, 188}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 31;
+};
+
+
+/// economy at design divisor 8: allpass orders 1 and 1, a delay of 1 path frames.
+template <>
+struct near_linear_thirdband_design<70, 3, 8, 8> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 1;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{1, 1}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 2;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1p-6;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.516ce5eac6cb7p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.6662be3e6d90bp-7;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.00edf27564537p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 2> sections = {{
+        0x1.9c93de6647388p-3, // c[0]
+        0x1.00edf27564537p-1, // c[1]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{257, 2058, 68, 130}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 22;
+};
+
+
+/// balanced at design divisor 1: allpass orders 8 and 7, a delay of 8 path frames.
+template <>
+struct near_linear_thirdband_design<70, 19, 48, 1> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 8;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{8, 7}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 1}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 15;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.0e38e38e38e39p-3;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.2dbfac43d57f3p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.0c03b7ebac483p-4;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.bca97928bea89p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 15> sections = {{
+        -0x1.11b145e4f4c55p-1, // c[0]
+        0x1.0c1bbdc4760b7p-3,  // c[1]
+        -0x1.dada9c2d80ac8p-5, // c[2]
+        0x1.2df34f65ea835p-3,  // c[3]
+        0x1.1955eb3ceb996p-1,  // c[4]
+        0x1.81937dcef0e1ap-3,  // c[5]
+        0x1.7992e45962872p-2,  // c[6]
+        -0x1.051e7bd485658p-2, // c[7]
+        -0x1.1c08c967ac35ap-1, // c[8]
+        0x1.8647d0b8bdbfep-4,  // c[9]
+        -0x1.15d28a00dd238p-3, // c[10]
+        0x1.ab36095071a93p-4,  // c[11]
+        0x1.eb3a486f74a12p-2,  // c[12]
+        0x1.1dfaf301a6ebdp-3,  // c[13]
+        0x1.bca97928bea89p-1,  // c[14]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{1253, 10062, 438, 860}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 102;
+};
+
+
+/// balanced at design divisor 2: allpass orders 3 and 2, a delay of 3 path frames.
+template <>
+struct near_linear_thirdband_design<70, 19, 48, 2> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 3;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{3, 2}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 1}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 5;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.0e38e38e38e39p-4;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.27442877c23a2p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.79469b7afba58p-6;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.4b9554ab56a61p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 5> sections = {{
+        -0x1.0d65355c7ecc9p-3, // c[0]
+        0x1.634250b284edp-7,   // c[1]
+        0x1.a4447282e47ccp-2,  // c[2]
+        0x1.2e149c0cc5054p-1,  // c[3]
+        -0x1.31b52313b10b8p-5, // c[4]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{408, 3267, 104, 202}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 34;
+};
+
+
+/// balanced at design divisor 4: allpass orders 2 and 2, a delay of 2 path frames.
+template <>
+struct near_linear_thirdband_design<70, 19, 48, 4> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 2;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{2, 2}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 4;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.0e38e38e38e39p-5;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.94131d1a8247cp+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.05751e9965207p-9;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.3feb850f6e4ebp-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 4> sections = {{
+        0x1.04242d87da7b3p-2,  // c[0]
+        -0x1.93d4d162c203ep-6, // c[1]
+        0x1.26ef8a8ff13b1p-1,  // c[2]
+        -0x1.f38f9703a8f28p-6, // c[3]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{376, 3017, 96, 188}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 31;
+};
+
+
+/// balanced at design divisor 8: allpass orders 1 and 1, a delay of 1 path frames.
+template <>
+struct near_linear_thirdband_design<70, 19, 48, 8> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 1;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{1, 1}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 2;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.0e38e38e38e39p-6;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.4bc4a6600e81cp+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.8fb57771958f7p-7;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.010941925d4dfp-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 2> sections = {{
+        0x1.9ceb75f8c781p-3,  // c[0]
+        0x1.010941925d4dfp-1, // c[1]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{257, 2059, 68, 130}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 22;
+};
+
+
+/// transparent at design divisor 1: allpass orders 19 and 18, a delay of 19 path frames.
+template <>
+struct near_linear_thirdband_design<120, 5, 12, 1> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 19;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{19, 18}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 1}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 37;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.1c71c71c71c72p-3;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.e791f4d42bbb8p+6;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.1f370439496ffp-10;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.d90d03c9ac5b2p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 37> sections = {{
+        -0x1.f12a6519e6eb1p-1, // c[0]
+        0x1.ef3832f473886p-3,  // c[1]
+        -0x1.c0a15b442827cp-1, // c[2]
+        0x1.f2c0a2d80eb4fp-3,  // c[3]
+        -0x1.6312e0935c43ap-1, // c[4]
+        0x1.f94a83a880ebp-3,   // c[5]
+        -0x1.c0ebe98e5486p-2,  // c[6]
+        0x1.0143a701f4288p-2,  // c[7]
+        -0x1.14312414e39dfp-3, // c[8]
+        0x1.079a13ad93ca2p-2,  // c[9]
+        0x1.82f4ea4464f7cp-3,  // c[10]
+        0x1.10f6809aca22p-2,   // c[11]
+        0x1.03e79ce03da66p-1,  // c[12]
+        0x1.2071798c42c91p-2,  // c[13]
+        0x1.9def26b5793d6p-1,  // c[14]
+        0x1.3d949fbbafa81p-2,  // c[15]
+        0x1.1c5eae4f2bc77p+0,  // c[16]
+        0x1.7f8decd201c2ap-2,  // c[17]
+        0x1.a84d8f3a6c74ap-1,  // c[18]
+        -0x1.bdcf7777020d5p-1, // c[19]
+        0x1.b691dc67ffc5fp-3,  // c[20]
+        -0x1.6e664bcb2d496p-1, // c[21]
+        0x1.b995d587c33a3p-3,  // c[22]
+        -0x1.e89070eb06798p-2, // c[23]
+        0x1.bf4e48e9ced48p-3,  // c[24]
+        -0x1.74371dd20456bp-3, // c[25]
+        0x1.c91a2d3a55bdap-3,  // c[26]
+        0x1.1ee7d169a00b6p-3,  // c[27]
+        0x1.d9ce6be7704cdp-3,  // c[28]
+        0x1.d81ca68e49923p-2,  // c[29]
+        0x1.f797ee257fae1p-3,  // c[30]
+        0x1.88b39b6a9d19fp-1,  // c[31]
+        0x1.18e28de830f42p-2,  // c[32]
+        0x1.14400a2344eb4p+0,  // c[33]
+        0x1.5d6d233672ab5p-2,  // c[34]
+        0x1.d8bf4135fb6cfp-2,  // c[35]
+        -0x1.b558648fc5b24p-2, // c[36]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{2236, 17935, 1064, 2100}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 185;
+};
+
+
+/// transparent at design divisor 2: allpass orders 5 and 5, a delay of 5 path frames.
+template <>
+struct near_linear_thirdband_design<120, 5, 12, 2> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 5;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{5, 5}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 10;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.1c71c71c71c72p-4;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.02f9a5703ef2dp+7;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.30a2586fade9cp-13;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.87b10cc4ba381p-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 10> sections = {{
+        -0x1.04929a601ff23p-2, // c[0]
+        0x1.66f09b63bf48dp-6,  // c[1]
+        0x1.f3be85a3401e6p-6,  // c[2]
+        0x1.27d74d710fbb4p-5,  // c[3]
+        0x1.0d7d82c6db308p-1,  // c[4]
+        -0x1.a48cec24203ecp-3, // c[5]
+        0x1.ede8dea0c8317p-7,  // c[6]
+        0x1.2f7ce08ed3569p-4,  // c[7]
+        0x1.b9c6efbc8a114p-6,  // c[8]
+        0x1.87b10cc4ba381p-1,  // c[9]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{661, 5298, 216, 420}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 55;
+};
+
+
+/// transparent at design divisor 4: allpass orders 3 and 3, a delay of 3 path frames.
+template <>
+struct near_linear_thirdband_design<120, 5, 12, 4> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 3;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{3, 3}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 6;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.1c71c71c71c72p-5;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.09211a0dc169p+7;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.88b352422c9cp-14;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.5e0db7cb9c6dcp-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 6> sections = {{
+        -0x1.082cffbab8ba1p-3, // c[0]
+        0x1.64e1a764526f9p-7,  // c[1]
+        0x1.9eaee08d3f75fp-2,  // c[2]
+        -0x1.4837ca1c28b78p-4, // c[3]
+        0x1.a22df64ac5ce6p-8,  // c[4]
+        0x1.5e0db7cb9c6dcp-1,  // c[5]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{466, 3732, 138, 270}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 39;
+};
+
+
+/// transparent at design divisor 8: allpass orders 2 and 2, a delay of 2 path frames.
+template <>
+struct near_linear_thirdband_design<120, 5, 12, 8> {
+    /// K, path 0's delay in path frames.
+    static constexpr std::size_t delay = 2;
+
+    /// N1 and N2, the orders of path 1's allpass and of path 2's.
+    static constexpr std::array<std::size_t, 2> order = {{2, 2}};
+
+    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.
+    static constexpr std::array<std::size_t, 2> pad = {{0, 0}};
+
+    /// N1 + N2: multiplies per decimated output.
+    static constexpr std::size_t count = 4;
+
+    /// The passband edge over the higher rate.
+    static constexpr double f_pass = 0x1.1c71c71c71c72p-6;
+
+    /// Attained on 16385 points of the stopband 1/3 +- f_pass.
+    static constexpr double stopband_db = -0x1.024d5f435943cp+7;
+
+    /// The delay's largest stray from 3 K over the passband, in high-rate frames.
+    static constexpr double delay_deviation = 0x1.38708bd75a6cp-13;
+
+    /// The largest, in path frames.
+    static constexpr double pole_radius = 0x1.3d424c15288ffp-1;
+
+    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,
+    /// then c1 of the first-order one.
+    static constexpr std::array<double, 4> sections = {{
+        0x1.0124cb73b55ffp-2,  // c[0]
+        -0x1.7cc82319dab03p-6, // c[1]
+        0x1.25398db2ab22ep-1,  // c[2]
+        -0x1.dc90d259fc01dp-6, // c[3]
+    }};
+
+    /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
+    static constexpr std::array<std::size_t, 4> flush_path = {{369, 2965, 94, 184}};
+
+    /// Path frames from full scale to 120 dB below, the delays aside.
+    static constexpr std::size_t practical_path = 30;
 };
 
 

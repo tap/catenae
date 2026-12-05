@@ -1,5 +1,5 @@
 /// @file test_iir_tables.cpp
-/// @brief The generated recursive designs against their pins (CAT-IIR-TABLES-001, 002).
+/// @brief The generated recursive designs against their pins (CAT-IIR-TABLES-001 to 003).
 //
 // Copyright 2026 Timothy Place
 //
@@ -12,7 +12,10 @@
 // The third-bands' pins are catenae's own (D56): no other library has these designs, so each was
 // recorded from this battery's output when the designer was written, and says since that the
 // generator, on whatever host, still finds the same bits. What the bits are worth is measured
-// beside them: the response of the coefficients as the table holds them, on the stopband.
+// beside them: the response of the coefficients as the table holds them, on the stopband. The
+// near-linear third-bands' pins say that the committed rows (tools/tablegen/iir_thirdband_rows.h,
+// which tools/reference/make_iir_thirdband_rows.py writes) reached the table as they were
+// recorded; their stopband, delay and pole radius are measured here from the sections as written.
 
 #include <algorithm>
 #include <array>
@@ -195,6 +198,182 @@ namespace {
         expect_thirdbands<70, 3, 8>("economy");
         expect_thirdbands<70, 19, 48>("balanced");
         expect_thirdbands<120, 5, 12>("transparent");
+    }
+
+    // ---- The near-linear third-bands ----------------------------------------------------------
+
+    /// A near-linear third-band's table as values.
+    struct near_linear_table {
+        std::size_t                delay;
+        std::array<std::size_t, 2> order;
+        std::array<std::size_t, 2> pad;
+        const double*              sections;
+        std::size_t                count;
+        double                     f_pass;
+        double                     stopband_db;
+        double                     delay_deviation;
+        double                     pole_radius;
+    };
+
+    template <typename Design>
+    near_linear_table near_linear_table_of() {
+        return {Design::delay,           Design::order,           Design::pad,
+                Design::sections.data(), Design::count,           Design::f_pass,
+                Design::stopband_db,     Design::delay_deviation, Design::pole_radius};
+    }
+
+    /// The fold of a near-linear design: K, the orders and the pads as doubles, then its sections.
+    std::uint64_t near_linear_fingerprint(const near_linear_table& t) {
+        fnv f;
+        f.add(static_cast<double>(t.delay));
+        for (std::size_t i = 0; i < 2; ++i) {
+            f.add(static_cast<double>(t.order[i]));
+            f.add(static_cast<double>(t.pad[i]));
+        }
+        for (std::size_t i = 0; i < t.count; ++i) {
+            f.add(t.sections[i]);
+        }
+        return f.h;
+    }
+
+    /// H at f of the higher rate from the sections as written: 1/3 [w^-K + z^-1 w^-q1 A1(w) + z^-2
+    /// w^-q2 A2(w)], w = z^3, A_i its second-order sections (c2 + c1 w^-1 + w^-2) / (1 + c1 w^-1 +
+    /// c2 w^-2) and then its first-order one (c1 + w^-1) / (1 + c1 w^-1).
+    std::complex<double> near_linear_response(const near_linear_table& t, double f) {
+        const double               pi = 3.141592653589793238462643383279502884;
+        const std::complex<double> wi = std::polar(1.0, -6.0 * pi * f);
+        std::complex<double>       h  = std::polar(1.0, -6.0 * pi * f * static_cast<double>(t.delay));
+        std::size_t                at = 0;
+        for (std::size_t p = 0; p < 2; ++p) {
+            std::complex<double> path = std::polar(1.0, -2.0 * pi * f * static_cast<double>(p + 1 + 3 * t.pad[p]));
+            for (std::size_t left = t.order[p]; left > 0;) {
+                if (left >= 2) {
+                    const double c1 = t.sections[at];
+                    const double c2 = t.sections[at + 1];
+                    path *= (c2 + c1 * wi + wi * wi) / (1.0 + c1 * wi + c2 * wi * wi);
+                    at += 2;
+                    left -= 2;
+                }
+                else {
+                    path *= (t.sections[at] + wi) / (1.0 + t.sections[at] * wi);
+                    at += 1;
+                    left -= 1;
+                }
+            }
+            h += path;
+        }
+        return h / 3.0;
+    }
+
+    /// The largest pole radius of the sections, in path frames, and whether each is stable.
+    double near_linear_pole_radius(const near_linear_table& t) {
+        double      radius = 0.0;
+        std::size_t at     = 0;
+        for (std::size_t p = 0; p < 2; ++p) {
+            for (std::size_t left = t.order[p]; left > 0;) {
+                if (left >= 2) {
+                    const double c1   = t.sections[at];
+                    const double c2   = t.sections[at + 1];
+                    const double disc = c1 * c1 - 4.0 * c2;
+                    EXPECT_LT(std::fabs(c2), 1.0) << "section at " << at;
+                    EXPECT_LT(std::fabs(c1), 1.0 + c2) << "section at " << at;
+                    radius = std::max(radius, disc < 0.0 ? std::sqrt(c2) : 0.5 * (std::fabs(c1) + std::sqrt(disc)));
+                    at += 2;
+                    left -= 2;
+                }
+                else {
+                    EXPECT_LT(std::fabs(t.sections[at]), 1.0) << "section at " << at;
+                    radius = std::max(radius, std::fabs(t.sections[at]));
+                    at += 1;
+                    left -= 1;
+                }
+            }
+        }
+        return radius;
+    }
+
+    /// What a near-linear third-band's table says of itself, and what its sections measure.
+    void expect_near_linear_thirdband(const near_linear_table& t, double attenuation_db, unsigned divisor) {
+        SCOPED_TRACE(testing::Message() << "divisor " << divisor);
+        const double pi = 3.141592653589793238462643383279502884;
+        EXPECT_EQ(t.order[0] + t.order[1], t.count);
+        EXPECT_GE(t.delay, 1u);
+        for (std::size_t p = 0; p < 2; ++p) {
+            // A path is its allpass alone, or is padded to path 0's delay.
+            EXPECT_GE(t.order[p], 1u);
+            EXPECT_TRUE(t.pad[p] == 0 || t.pad[p] + t.order[p] == t.delay) << "path " << p + 1;
+        }
+        // Stable, and the largest radius the table's.
+        EXPECT_NEAR(near_linear_pole_radius(t), t.pole_radius, 1e-12);
+        EXPECT_LT(t.pole_radius, 0.9995);
+        // The stopband, on the table's own number and on the battery's measurement.
+        EXPECT_LE(t.stopband_db, -(attenuation_db + 1.0));
+        double peak = 0.0;
+        for (std::size_t j = 0; j < 2001; ++j) {
+            const double f = 1.0 / 3.0 - t.f_pass + 2.0 * t.f_pass * static_cast<double>(j) / 2000.0;
+            peak           = std::max(peak, std::abs(near_linear_response(t, f)));
+        }
+        const double measured = 20.0 * std::log10(peak);
+        EXPECT_LE(measured, -(attenuation_db + 1.0));
+        EXPECT_NEAR(measured, t.stopband_db, 0.01);
+        // The card's two limits: the paths' signs at z^3 = -1 are those that give them.
+        EXPECT_NEAR(std::abs(near_linear_response(t, 1.0 / 6.0)), 2.0 / 3.0, 1e-12);
+        EXPECT_NEAR(std::abs(near_linear_response(t, 0.5)), 1.0 / 3.0, 1e-12);
+        // The delay over the passband, by the phase's central difference: within the table's
+        // deviation of 3 K high-rate frames, and somewhere a part in a hundred from it at most.
+        const double step = 1e-6;
+        double       far  = 0.0;
+        for (std::size_t j = 0; j <= 256; ++j) {
+            const double               f     = std::max(step, t.f_pass * static_cast<double>(j) / 256.0);
+            const std::complex<double> ratio = near_linear_response(t, f + step) / near_linear_response(t, f - step);
+            const double               delay = -std::arg(ratio) / (4.0 * pi * step);
+            far                              = std::max(far, std::fabs(delay - 3.0 * static_cast<double>(t.delay)));
+        }
+        EXPECT_LE(far, t.delay_deviation * (1.0 + 1e-6) + 1e-7);
+        EXPECT_GE(far, t.delay_deviation * 0.99 - 1e-7);
+    }
+
+    template <unsigned A, unsigned N, unsigned D>
+    std::array<near_linear_table, 4> near_linear_thirdbands() {
+        return {{near_linear_table_of<catenae::near_linear_thirdband_design<A, N, D, 1>>(),
+                 near_linear_table_of<catenae::near_linear_thirdband_design<A, N, D, 2>>(),
+                 near_linear_table_of<catenae::near_linear_thirdband_design<A, N, D, 4>>(),
+                 near_linear_table_of<catenae::near_linear_thirdband_design<A, N, D, 8>>()}};
+    }
+
+    // Verifies CAT-IIR-TABLES-003.
+    TEST(iir_tables, NearLinearThirdBandsReproduceTheirPins) {
+        // catenae's own: the four profiles at the divisors 1, 2, 4 and 8.
+        constexpr std::uint64_t pins[4][4] = {
+            {0x6df9295a59717b35ULL, 0x951109fe342f0906ULL, 0xf2d688d0d968a694ULL, 0x96232b35f22a0c8aULL},
+            {0x933098f57f85b89eULL, 0xd1af7429a7dbb6a1ULL, 0xfc73022c85677e90ULL, 0x5c93c83ac9832456ULL},
+            {0x470cc5fb18adf1e8ULL, 0x704ad5e5ca2e7b43ULL, 0x9b3d0c997f7fab4bULL, 0x9ac35b96ad0ca168ULL},
+            {0x949167dcf67cca52ULL, 0x5a36b2670f72c18eULL, 0xe6fcd8451dbe3801ULL, 0xf1ab30ea84e9617aULL},
+        };
+        const std::array<near_linear_table, 4> got[4] = {
+            near_linear_thirdbands<70, 1, 3>(), near_linear_thirdbands<70, 3, 8>(),
+            near_linear_thirdbands<70, 19, 48>(), near_linear_thirdbands<120, 5, 12>()};
+        for (std::size_t p = 0; p < 4; ++p) {
+            for (std::size_t d = 0; d < 4; ++d) {
+                const std::uint64_t h = near_linear_fingerprint(got[p][d]);
+                EXPECT_EQ(h, pins[p][d]) << "profile " << p << ", divisor " << (1U << d) << std::hex << " 0x" << h;
+            }
+        }
+    }
+
+    // Verifies CAT-IIR-TABLES-003.
+    TEST(iir_tables, NearLinearThirdBandsHoldTheirAttenuationAndDelay) {
+        const char* const                      names[4] = {"super_economy", "economy", "balanced", "transparent"};
+        const double                           attenuation_db[4] = {70.0, 70.0, 70.0, 120.0};
+        const std::array<near_linear_table, 4> tables[4]         = {
+            near_linear_thirdbands<70, 1, 3>(), near_linear_thirdbands<70, 3, 8>(),
+            near_linear_thirdbands<70, 19, 48>(), near_linear_thirdbands<120, 5, 12>()};
+        for (std::size_t p = 0; p < 4; ++p) {
+            SCOPED_TRACE(names[p]);
+            for (std::size_t d = 0; d < 4; ++d) {
+                expect_near_linear_thirdband(tables[p][d], attenuation_db[p], 1U << d);
+            }
+        }
     }
 
     // Verifies CAT-IIR-TABLES-001.

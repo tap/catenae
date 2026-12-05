@@ -106,6 +106,8 @@ namespace {
     static_assert(contract<catenae::iir_up3<catenae::q31, 2>>(), "a recursive third-band up in q31");
     static_assert(contract<catenae::iir_down3<catenae::q4_27, 2, catenae::transparent, 8>>(),
                   "a recursive third-band down in Q4.27, relaxed");
+    static_assert(contract<catenae::iir_up3<catenae::q31, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>>(),
+                  "a near-linear recursive third-band up in q31");
     static_assert(contract<catenae::guard_band<catenae::q31, 2, catenae::half_band_kind::nonlinear>>(),
                   "the Chebyshev II guard band filter in q31");
     static_assert(contract<catenae::guard_band<catenae::q31, 2, catenae::half_band_kind::fir, catenae::transparent,

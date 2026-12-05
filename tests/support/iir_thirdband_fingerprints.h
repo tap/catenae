@@ -8,10 +8,10 @@
 // with the build's flush-to-zero on, the gradual one with -DCATENAE_FLUSH_TO_ZERO=off; Q15 and
 // Q31 with its fixed-point arithmetic, the same either way), and a row moves only in a change
 // that means to move the numbers. A hosted battery prints every row as it runs (its "[ pin ]"
-// lines), in this form. Each row is the nonlinear stage at a profile relaxed to a design divisor,
-// run from rest over the battery's reference input in one call and then over its tail of zeros:
-// FNV-1a-64 of what both wrote in double, Q15 and Q31, one sample word per step, and its latency
-// and tails as the stage states them.
+// lines, a near-linear stage's "[ pin near ]"), in this form. Each row is the stage in a variant
+// at a profile relaxed to a design divisor, run from rest over the battery's reference input in
+// one call and then over its tail of zeros: FNV-1a-64 of what both wrote in double, Q15 and Q31,
+// one sample word per step, and its latency and tails as the stage states them.
 
 #ifndef CATENAE_TESTS_SUPPORT_IIR_THIRDBAND_FINGERPRINTS_H
 #define CATENAE_TESTS_SUPPORT_IIR_THIRDBAND_FINGERPRINTS_H
@@ -43,7 +43,7 @@ namespace catenae_test {
             std::uint64_t q31;         ///< of its Q31 output
         };
 
-        /// Each profile, each divisor, up then down.
+        /// The nonlinear stage: each profile, each divisor, up then down.
         constexpr row rows[32] = {
             {3, 1, 0, 1, 720, 29622, 1202, 9634, 165, 327, 0x1.f86412p+1, 0x1.33e2f6p+1, 0x2698ffa8d80f6c29u,
              0x3850af0e3340a71fu, 0xe971fe5bed7185a5u, 0xd37f8292db2782c6u},
@@ -109,6 +109,74 @@ namespace catenae_test {
              0x89234662eb0a6368u, 0x09c835437e9cb55cu, 0x79b589f40f5d231au},
             {1, 3, 3, 8, 80, 4241, 1563, 12483, 228, 438, 0x1.11273ap+0, 0x1.2a88ep-7, 0x96eca22a7d5c139du,
              0x133cd56904c810f3u, 0x5e699f58cab2748eu, 0xe78be1f24e5c66e3u},
+        };
+
+        /// The near-linear stage, in the same order.
+        constexpr row near_linear_rows[32] = {
+            {3, 1, 0, 1, 720, 18759, 754, 6013, 221, 429, 0x1.ep+3, 0x1.7ec206p-5, 0xed44e0172439d301u,
+             0x1a50743ccfe66e26u, 0x879a16ebbdeaf7afu, 0x4d9aabf12c134c34u},
+            {1, 3, 0, 1, 80, 6094, 2265, 18042, 666, 1290, 0x1.4p+2, 0x1.fe5808p-7, 0x823f5ebcfc74851fu,
+             0xf249d4f3e4b31a79u, 0x6dd317e3acd54a91u, 0x99e2c4e6c988d803u},
+            {3, 1, 0, 2, 720, 10215, 396, 3165, 102, 198, 0x1.8p+2, 0x1.1ac89cp-6, 0x127cf969231f3150u,
+             0x296e4f918ffe55f7u, 0x4f51afd8e9bcad1au, 0xa5609968456b4521u},
+            {1, 3, 0, 2, 80, 3246, 1191, 9498, 309, 597, 0x1p+1, 0x1.790b7ap-8, 0x16671bd2c4e7ab67u,
+             0xb29f735568124934u, 0x74f107b36d6c9780u, 0x9e3b8eb66dd8c1fdu},
+            {3, 1, 0, 4, 720, 6972, 262, 2084, 70, 134, 0x1.8p+2, 0x1.870932p-6, 0xd6a448834b00b604u,
+             0x3afaffb49970896au, 0x79e58d90b6f5f519u, 0xbac507436dcada11u},
+            {1, 3, 0, 4, 80, 2165, 789, 6255, 213, 405, 0x1p+1, 0x1.04b0ccp-7, 0xc7c38e8f28f2a8b4u, 0x244dfd62ad514fe2u,
+             0x103fc1450ecc72f7u, 0x3cf5569613ce5284u},
+            {3, 1, 0, 8, 720, 6891, 258, 2057, 69, 131, 0x1.8p+1, 0x1.1aa75cp-7, 0x5e1858fee8e27c2bu,
+             0xf229984fae4ea11fu, 0x156c5fbac7c12cf0u, 0xda7231bea7890811u},
+            {1, 3, 0, 8, 80, 2138, 777, 6174, 210, 396, 0x1p+0, 0x1.78df26p-9, 0x6548d592c42cdf8fu, 0xc7d76f00e3e452fau,
+             0x60593621ea99a5abu, 0x2a767aee90a6224eu},
+            {3, 1, 1, 1, 720, 26172, 1062, 8484, 344, 668, 0x1.2p+4, 0x1.0bf4d4p-4, 0x741ffde448c659d4u,
+             0x4879b15b6cffe8e6u, 0x0d55738126bc65c0u, 0xf424fcb43cdeadd9u},
+            {1, 3, 1, 1, 80, 8565, 3189, 25455, 1035, 2007, 0x1.8p+2, 0x1.654672p-6, 0xfa712e0e5837abdfu,
+             0x170b4d45c24c4b44u, 0x116a4ed3af76cad6u, 0x8efe352b7557d5a1u},
+            {3, 1, 1, 2, 720, 10413, 404, 3231, 104, 202, 0x1.8p+2, 0x1.d3840cp-6, 0xd01a142b392fde6au,
+             0x803803c8cee24f7au, 0x0f79a7ad9b916b82u, 0xf573ba40fcf99a61u},
+            {1, 3, 1, 2, 80, 3312, 1215, 9696, 315, 609, 0x1p+1, 0x1.37ad5ep-7, 0xf0b76f51c470cc5du,
+             0xff264fde985de15du, 0x36c5f1a133636f9bu, 0x410d26927cfa8089u},
+            {3, 1, 1, 4, 720, 9756, 377, 3012, 98, 190, 0x1.8p+2, 0x1.a395ccp-10, 0x67c77c909708f2b1u,
+             0xd14dfc63c0f5bd7cu, 0x0dd45d6e0fbcf6e2u, 0x69a004989ec99b23u},
+            {1, 3, 1, 4, 80, 3093, 1134, 9039, 297, 573, 0x1p+1, 0x1.17b934p-11, 0xa34e67d9be01733au,
+             0xbc511b54e2c31263u, 0xf1c7fb5ab62a1b2au, 0x34a93952a3308ff3u},
+            {3, 1, 1, 8, 720, 6897, 258, 2059, 69, 131, 0x1.8p+1, 0x1.6662bep-7, 0x2888c68dc75c7cdfu,
+             0x5c3930542db03e65u, 0x65d051501082976cu, 0xe063562057471013u},
+            {1, 3, 1, 8, 80, 2140, 777, 6180, 210, 396, 0x1p+0, 0x1.ddd8fep-9, 0xce1a7d4567d38d8fu, 0xac056483d590650cu,
+             0x26ec2c2309580166u, 0xc463c55b09c516f8u},
+            {3, 1, 2, 1, 720, 30930, 1261, 10070, 446, 868, 0x1.8p+4, 0x1.0c03b8p-4, 0x9ff86d7ab4c481dau,
+             0x179bde55ab577f8au, 0x429d1df9e98dab82u, 0x2d24e35e4bceae57u},
+            {1, 3, 2, 1, 80, 10151, 3786, 30213, 1341, 2607, 0x1p+3, 0x1.655a4ap-6, 0xf7cbbff481aff615u,
+             0x620199915230b80eu, 0xb644d89850cc06c9u, 0x1d26a87037ec66f4u},
+            {3, 1, 2, 2, 720, 10530, 411, 3270, 107, 205, 0x1.2p+3, 0x1.79469cp-6, 0x2fb3945a0c7a3cc6u,
+             0x875d4388208ab38cu, 0xf5923c25a3056c48u, 0xb8a9fd039012eb14u},
+            {1, 3, 2, 2, 80, 3351, 1236, 9813, 324, 618, 0x1.8p+1, 0x1.f708dp-8, 0x52ccd60e546ee13au,
+             0x5a31e4e3ed2b3ef5u, 0x71294af7056eb2acu, 0x92919d7022f5084cu},
+            {3, 1, 2, 4, 720, 9777, 378, 3019, 98, 190, 0x1.8p+2, 0x1.05751ep-9, 0xf8c81611ae153eadu,
+             0xaa9ef1b5d2e5a0b5u, 0x2e73729ab135a2c0u, 0x6b583a18596171adu},
+            {1, 3, 2, 4, 80, 3100, 1137, 9060, 297, 573, 0x1p+1, 0x1.5c9c28p-11, 0x167319254bcba6a6u,
+             0x85412b2493cd8399u, 0xaf9f2d5a2b7367b8u, 0x35f5a44b287ac4fbu},
+            {3, 1, 2, 8, 720, 6900, 258, 2060, 69, 131, 0x1.8p+1, 0x1.8fb578p-7, 0xa8731ab2577cf6a0u,
+             0xf104ae969c2e9ecfu, 0x46eca08044890d3du, 0xe3d67604e07fa044u},
+            {1, 3, 2, 8, 80, 2141, 777, 6183, 210, 396, 0x1p+0, 0x1.0a78fap-8, 0x23d771498d3dd87bu, 0x29496fccc099e23cu,
+             0xa0d9cedc16bf9ebfu, 0x7bf24c10cfd58ab9u},
+            {3, 1, 3, 1, 720, 54582, 2255, 17954, 1083, 2119, 0x1.c8p+5, 0x1.1f3704p-10, 0x6fcf78f25bf33482u,
+             0x553cca277bd5bf87u, 0x87b85089738dceb6u, 0xb019242f7cb0b44fu},
+            {1, 3, 3, 1, 80, 18035, 6768, 53865, 3252, 6360, 0x1.3p+4, 0x1.7ef406p-12, 0x73994ef1dff005bcu,
+             0x8cfc65984258fe78u, 0x2de4fdb6ce04c5a6u, 0x8d47af6878686cf4u},
+            {3, 1, 3, 2, 720, 16629, 666, 5303, 221, 425, 0x1.ep+3, 0x1.30a258p-13, 0xb009d23118277c74u,
+             0x61b44d615b96edcdu, 0x1cd98411cc349316u, 0x42fe27b11649afc3u},
+            {1, 3, 3, 2, 80, 5384, 2001, 15912, 666, 1278, 0x1.4p+2, 0x1.962dccp-15, 0x4b67bc801a2de18cu,
+             0x064fe8bff5a8f89cu, 0x374e44a43b93f627u, 0x1d5da41a6317d4c4u},
+            {3, 1, 3, 4, 720, 11925, 469, 3735, 141, 273, 0x1.2p+3, 0x1.88b352p-14, 0x7453c5de8e177146u,
+             0x4170630b11d2cd48u, 0xc8b220b3b0728a64u, 0xc14b2e9635f8743fu},
+            {1, 3, 3, 4, 80, 3816, 1410, 11208, 426, 822, 0x1.8p+1, 0x1.05cce2p-15, 0x05a75e75e69e6367u,
+             0xca27df7cd00e31cfu, 0x085b3d4a9e170c51u, 0x6778c0752390664cu},
+            {3, 1, 3, 8, 720, 9621, 371, 2967, 96, 186, 0x1.8p+2, 0x1.38708cp-13, 0xf4ffaec4c7184154u,
+             0x14c7c141f061d87eu, 0xd7e10075fa950023u, 0x86d99432b23d9bc1u},
+            {1, 3, 3, 8, 80, 3048, 1116, 8904, 291, 561, 0x1p+1, 0x1.a0961p-15, 0xe68b2b9d69758f9eu,
+             0xbf80fa8919fb3199u, 0x19be13a2b0587c12u, 0xfa011bff8d8e13fdu},
         };
 
     } // namespace iir_thirdband_fingerprints

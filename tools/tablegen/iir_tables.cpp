@@ -4,9 +4,10 @@
 // The nonlinear half-bands and the guard band's Chebyshev II are computed here by DspTap's closed
 // forms (iir_design.h, over cx_math.h, both carried), which DspTap evaluates at compile time and
 // C++17 cannot; the near-linear half-bands and the guard band FIRs are DspTap's committed rows,
-// carried (iir_carried.h). The nonlinear third-bands are catenae's own (D56), found by the
-// designer of iir_thirdband_design.h over the same math. Every value is written in hexadecimal,
-// so every bit is.
+// carried (iir_carried.h). The third-bands are catenae's own (D56): the nonlinear ones found by the
+// designer of iir_thirdband_design.h over the same math, the near-linear ones committed rows
+// (iir_thirdband_rows.h, which tools/reference/make_iir_thirdband_rows.py writes). Every value is
+// written in hexadecimal, so every bit is.
 //
 //   catenae_tablegen_iir include/catenae/iir_tables.h
 
@@ -14,12 +15,14 @@
 #include <cstdio>
 #include <limits>
 #include <string>
+#include <vector>
 
 #include "cx_math.h"
 #include "iir_carried.h"
 #include "iir_design.h"
 #include "iir_numbers.h"
 #include "iir_thirdband_design.h"
+#include "iir_thirdband_rows.h"
 
 namespace {
 
@@ -232,6 +235,74 @@ namespace {
         return true;
     }
 
+    /// The near-linear third-bands: the committed rows, with the windows their sections take. A
+    /// path's window is the near-linear half-band's, and the stage adds path 0's delay, which is
+    /// no less than a pad; a decay starts from the state word's full range, so the third guard bit
+    /// changes no count.
+    void near_linear_thirdband(std::FILE* f) {
+        std::fprintf(f, "// ---- The near-linear three-path third-bands: catenae's committed designs ----\n\n");
+        for (const tg::near_linear_thirdband_row& r : tg::near_linear_thirdband_rows) {
+            const char* name = "";
+            double      pass = 0.0;
+            for (const spec& s : k_specs) {
+                if (s.stop_db == r.stop_db && s.pass_num == r.pass_num && s.pass_den == r.pass_den) {
+                    name = s.profile;
+                    pass = static_cast<double>(s.pass_num) / static_cast<double>(s.pass_den);
+                }
+            }
+            const auto n1 = static_cast<std::size_t>(r.order[0]);
+            const auto n2 = static_cast<std::size_t>(r.order[1]);
+            std::fprintf(f,
+                         "/// %s at design divisor %d: allpass orders %d and %d, a delay of %d path frames.\n"
+                         "template <>\n"
+                         "struct near_linear_thirdband_design<%d, %d, %d, %d> {\n"
+                         "    /// K, path 0's delay in path frames.\n"
+                         "    static constexpr std::size_t delay = %d;\n"
+                         "\n    /// N1 and N2, the orders of path 1's allpass and of path 2's.\n"
+                         "    static constexpr std::array<std::size_t, 2> order = {{%d, %d}};\n"
+                         "\n    /// The pure delays ahead of path 1's allpass and of path 2's, in path frames.\n"
+                         "    static constexpr std::array<std::size_t, 2> pad = {{%d, %d}};\n"
+                         "\n    /// N1 + N2: multiplies per decimated output.\n"
+                         "    static constexpr std::size_t count = %zu;\n"
+                         "\n    /// The passband edge over the higher rate.\n"
+                         "    static constexpr double f_pass = %s;\n"
+                         "\n    /// Attained on 16385 points of the stopband 1/3 +- f_pass.\n"
+                         "    static constexpr double stopband_db = %s;\n"
+                         "\n    /// The delay's largest stray from 3 K over the passband, in high-rate frames.\n"
+                         "    static constexpr double delay_deviation = %s;\n"
+                         "\n    /// The largest, in path frames.\n"
+                         "    static constexpr double pole_radius = %s;\n"
+                         "\n    /// Path 1's then path 2's: (c1, c2) per second-order section by pole radius,\n"
+                         "    /// then c1 of the first-order one.\n"
+                         "    static constexpr std::array<double, %zu> sections = {{\n",
+                         name, r.divisor, r.order[0], r.order[1], r.delay, r.stop_db, r.pass_num, r.pass_den, r.divisor,
+                         r.delay, r.order[0], r.order[1], r.pad[0], r.pad[1], n1 + n2,
+                         hex(pass / static_cast<double>(r.divisor) / 3.0).c_str(), hex(r.stopband_db).c_str(),
+                         hex(r.delay_deviation).c_str(), hex(r.pole_radius).c_str(), n1 + n2);
+            std::vector<double> joined(r.sections[0], r.sections[0] + n1);
+            joined.insert(joined.end(), r.sections[1], r.sections[1] + n2);
+            values(f, joined.data(), joined.size(), "c");
+            std::fprintf(f, "    }};\n");
+            const std::size_t s1       = n1 / 2 + n1 % 2;
+            const std::size_t s2       = n2 / 2 + n2 % 2;
+            const std::size_t sections = s1 > s2 ? s1 : s2;
+            const auto        fixed    = [&r](int bits) {
+                const std::size_t d1 = tg::fixed_near_linear_decay(r.sections[0], r.order[0], bits);
+                const std::size_t d2 = tg::fixed_near_linear_decay(r.sections[1], r.order[1], bits);
+                return 2 * (d1 > d2 ? d1 : d2);
+            };
+            const std::size_t flush[4] = {tg::floating_flush_frames<float>(r.pole_radius, sections),
+                                          tg::floating_flush_frames<double>(r.pole_radius, sections),
+                                          fixed(tg::k_state_frac_bits[tg::q15]), fixed(tg::k_state_frac_bits[tg::q31])};
+            per_format(f, "Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.",
+                       "flush_path", flush);
+            std::fprintf(f,
+                         "\n    /// Path frames from full scale to 120 dB below, the delays aside.\n"
+                         "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
+                         tg::radius_practical_frames(r.pole_radius, sections));
+        }
+    }
+
     void cheby2(std::FILE* f) {
         std::fprintf(f, "// ---- The guard band filter's odd-order Chebyshev II ----\n\n");
         const double ones[tg::k_max_cheby2_sections] = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0};
@@ -351,8 +422,8 @@ int main(int argc, char** argv) {
 /// |-----------|----------------------------------------------------------------------------------|
 /// | Half-bands| `nonlinear_halfband_design` and `near_linear_halfband_design<A, PassNum, PassDen,|
 /// |           | Divisor>`: the four profiles at the design divisors 1, 2, 4 and 8                |
-/// | By 3      | `nonlinear_thirdband_design<A, PassNum, PassDen, Divisor>`: three paths, at the  |
-/// |           | same sixteen keys                                                                |
+/// | By 3      | `nonlinear_thirdband_design` and `near_linear_thirdband_design<A, PassNum,       |
+/// |           | PassDen, Divisor>`: three paths, at the same sixteen keys                        |
 /// | Guard band| `guard_band_cheby2_design`, `guard_band_fir_design` and `guard_band_fir_q15_     |
 /// |           | design<A, PassNum, PassDen, Order>`: the orders the guard band settings take     |
 /// | Nonlinear | Gazsi's closed form as DspTap rewrites it (iir_design.h at 4b30a02), computed by |
@@ -360,6 +431,9 @@ int main(int argc, char** argv) {
 /// | Three-path| no closed form: least squares on the stopband 1/3 +- f_pass, reweighted to equal |
 /// |           | ripple (Lawson), over the same math; the fewest coefficients that hold A + 1 dB  |
 /// |           | (D56, tools/tablegen/iir_thirdband_design.h)                                     |
+/// | Near by 3 | committed rows of catenae's own (D56): path 0 a delay, two allpass paths in      |
+/// |           | second-order sections, the fewest multiplies and then the least delay that hold  |
+/// |           | A + 1 dB (tools/reference/make_iir_thirdband_rows.py)                            |
 /// | Chebyshev | the bilinear prototype, each section at unity DC gain, ordered by pole radius,   |
 /// |           | DspTap's committed L-infinity gains (all 1) applied                              |
 /// | Carried   | the near-linear half-bands and the FIRs: DspTap's committed rows (NOTICE.md)     |
@@ -375,6 +449,11 @@ int main(int argc, char** argv) {
 /// same fingerprint, and each holds its profile's attenuation and 1 dB on its stopband: the
 /// battery measures the response of the coefficients as written, and finds the value the table
 /// states.
+///
+/// @req{CAT-IIR-TABLES-003} The near-linear third-bands reproduce their pins bit for bit, by the
+/// same fingerprint, and each holds its profile's attenuation and 1 dB on its stopband: the
+/// battery measures the response of the sections as written, and finds the stopband and the
+/// delay's deviation the table states.
 //
 // Copyright 2026 Timothy Place
 //
@@ -406,12 +485,15 @@ namespace detail {
             "A profile's near-linear two-path half-band at a design divisor");
     primary(f, "nonlinear_thirdband_design", "Divisor",
             "A profile's nonlinear three-path third-band at a design divisor");
+    primary(f, "near_linear_thirdband_design", "Divisor",
+            "A profile's near-linear three-path third-band at a design divisor");
     primary(f, "guard_band_cheby2_design", "Order", "The guard band filter's Chebyshev II at a profile's numbers");
     primary(f, "guard_band_fir_design", "Order", "The guard band filter's type II FIR at a profile's numbers");
     primary(f, "guard_band_fir_q15_design", "Order", "The guard band filter's type II FIR designed for Q15");
     nonlinear(f);
     near_linear(f);
     const bool designed = thirdband(f);
+    near_linear_thirdband(f);
     cheby2(f);
     fir(f, catenae_tablegen::carried_fir_rows,
         sizeof catenae_tablegen::carried_fir_rows / sizeof catenae_tablegen::carried_fir_rows[0],

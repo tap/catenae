@@ -1,13 +1,14 @@
 /// @file test_iir_thirdband_reference.cpp
-/// @brief The recursive stage by 3 against its pins (CAT-IIR-THIRDBAND-004): both directions at
-/// every profile and design divisor, run from rest over the fingerprints' input and then its tail
-/// of zeros.
+/// @brief The recursive stage by 3 against its pins (CAT-IIR-THIRDBAND-004): both variants and
+/// both directions at every profile and design divisor, run from rest over the fingerprints' input
+/// and then its tail of zeros.
 //
 // Copyright 2026 Timothy Place
 //
-// Each stage prints its row as the pins' file writes one (the "[ pin ]" lines), with the double
-// fingerprint this build computes: the flushed one where the build flushes double's subnormals,
-// else the gradual one. A pin that means to move is copied from there.
+// Each stage prints its row as the pins' file writes one (the "[ pin ]" lines, a near-linear
+// stage's "[ pin near ]"), with the double fingerprint this build computes: the flushed one where
+// the build flushes double's subnormals, else the gradual one. A pin that means to move is copied
+// from there.
 
 #include <algorithm>
 #include <cstddef>
@@ -29,6 +30,7 @@ namespace {
 
     namespace fp = catenae_test::iir_thirdband_fingerprints;
     namespace rr = catenae_test::rational_reference;
+    using catenae::iir_phase;
 
     /// Whether this build flushes double's subnormals (the host's flush-to-zero, where a control bit
     /// governs double): the double pins recorded under it, else those with it off, IEEE's gradual
@@ -40,9 +42,9 @@ namespace {
         return static_cast<unsigned>(n);
     }
 
-    /// The pin of a stage.
-    const fp::row* find(std::uint32_t up, std::size_t profile, std::size_t divisor) {
-        for (const fp::row& r : fp::rows) {
+    /// The pin of a stage in a variant.
+    const fp::row* find(iir_phase phase, std::uint32_t up, std::size_t profile, std::size_t divisor) {
+        for (const fp::row& r : phase == iir_phase::nonlinear ? fp::rows : fp::near_linear_rows) {
             if (r.up == up && r.profile == profile && r.divisor == divisor) {
                 return &r;
             }
@@ -104,22 +106,22 @@ namespace {
         return r;
     }
 
-    /// The nonlinear stage in S.
-    template <typename S, typename Ratio, typename Profile, std::uint32_t Divisor>
-    using stage_in = catenae::iir_thirdband<S, rr::channels, Ratio, Profile, Divisor, catenae::iir_phase::nonlinear>;
+    /// The stage in S.
+    template <typename S, typename Ratio, typename Profile, std::uint32_t Divisor, iir_phase Phase>
+    using stage_in = catenae::iir_thirdband<S, rr::channels, Ratio, Profile, Divisor, Phase>;
 
     /// One stage's checks: double, Q15 and Q31 are the pinned bits through the run and the tail,
     /// Q4.27 Q31's words, float within `float_bound` of the run's peak from double; the tails in
     /// every format and the latency are the pinned numbers.
-    template <typename Profile, std::uint32_t Divisor, std::uint32_t Up>
+    template <typename Profile, std::uint32_t Divisor, std::uint32_t Up, iir_phase Phase>
     void check(std::size_t profile, double float_bound, double& worst) {
         constexpr std::uint32_t down   = Up == 3 ? 1 : 3;
         using ratio                    = catenae::ratio_t<Up, down>;
-        using d_stage                  = stage_in<double, ratio, Profile, Divisor>;
-        using f_stage                  = stage_in<float, ratio, Profile, Divisor>;
-        using a_stage                  = stage_in<catenae::q15, ratio, Profile, Divisor>;
-        using b_stage                  = stage_in<catenae::q31, ratio, Profile, Divisor>;
-        using c_stage                  = stage_in<catenae::q4_27, ratio, Profile, Divisor>;
+        using d_stage                  = stage_in<double, ratio, Profile, Divisor, Phase>;
+        using f_stage                  = stage_in<float, ratio, Profile, Divisor, Phase>;
+        using a_stage                  = stage_in<catenae::q15, ratio, Profile, Divisor, Phase>;
+        using b_stage                  = stage_in<catenae::q31, ratio, Profile, Divisor, Phase>;
+        using c_stage                  = stage_in<catenae::q4_27, ratio, Profile, Divisor, Phase>;
         const catenae::stage_latency l = d_stage{}.latency();
         const flushed_run<double>    d = flushed<d_stage>();
         const std::uint64_t          h = d.fingerprint;
@@ -128,16 +130,17 @@ namespace {
 #if !defined(CATENAE_TEST_EMULATED)
         // A hosted leg alone prints the row: newlib's printf on the bare-metal legs parses no %a
         // (nor %zu, nor PRIx64, so a fingerprint is two halves in plain unsigned everywhere).
-        std::printf("[ pin ] {%u, %u, %u, %u, %u, %u, %u, %u, %u, %u, %a, %a, %s = 0x%08x%08xu, q15 = 0x%08x%08xu, "
+        std::printf("[ %s ] {%u, %u, %u, %u, %u, %u, %u, %u, %u, %u, %a, %a, %s = 0x%08x%08xu, q15 = 0x%08x%08xu, "
                     "q31 = 0x%08x%08xu},\n",
-                    printable(Up), printable(down), printable(profile), printable(Divisor), printable(d.processed),
-                    printable(d.frames), printable(f_stage::tail_frames()), printable(d_stage::tail_frames()),
+                    Phase == iir_phase::nonlinear ? "pin" : "pin near", printable(Up), printable(down),
+                    printable(profile), printable(Divisor), printable(d.processed), printable(d.frames),
+                    printable(f_stage::tail_frames()), printable(d_stage::tail_frames()),
                     printable(a_stage::tail_frames()), printable(b_stage::tail_frames()),
                     static_cast<double>(l.nominal), static_cast<double>(l.deviation),
                     k_double_flushes ? "f64" : "f64_gradual", printable(h >> 32), printable(h & 0xffffffffu),
                     printable(a >> 32), printable(a & 0xffffffffu), printable(b >> 32), printable(b & 0xffffffffu));
 #endif
-        const fp::row* pin = find(Up, profile, Divisor);
+        const fp::row* pin = find(Phase, Up, profile, Divisor);
         ASSERT_NE(pin, nullptr) << Up << " d" << Divisor;
         EXPECT_EQ(f_stage::tail_frames(), pin->window_f32) << Up << " d" << Divisor;
         EXPECT_EQ(d_stage::tail_frames(), pin->window_f64) << Up << " d" << Divisor;
@@ -158,34 +161,45 @@ namespace {
         const double e = rr::error_of_peak(f.run, d.run.data(), n);
         EXPECT_LE(e, float_bound) << Up << " d" << Divisor << " in float";
         worst = e > worst ? e : worst;
-        std::printf("[ floor ] up %u down %u at profile %u, divisor %u: float within %.3g of the peak from double\n",
-                    printable(Up), printable(down), printable(profile), printable(Divisor), e);
+        std::printf("[ floor ] %s up %u down %u at profile %u, divisor %u: float within %.3g of the peak from "
+                    "double\n",
+                    Phase == iir_phase::nonlinear ? "nonlinear" : "near-linear", printable(Up), printable(down),
+                    printable(profile), printable(Divisor), e);
     }
 
     /// A profile's eight stages: up and down at the divisors 1, 2, 4 and 8.
-    template <typename Profile>
+    template <typename Profile, iir_phase Phase>
     void check_profile(std::size_t profile, double float_bound) {
         double worst = 0.0;
-        check<Profile, 1, 3>(profile, float_bound, worst);
-        check<Profile, 1, 1>(profile, float_bound, worst);
-        check<Profile, 2, 3>(profile, float_bound, worst);
-        check<Profile, 2, 1>(profile, float_bound, worst);
-        check<Profile, 4, 3>(profile, float_bound, worst);
-        check<Profile, 4, 1>(profile, float_bound, worst);
-        check<Profile, 8, 3>(profile, float_bound, worst);
-        check<Profile, 8, 1>(profile, float_bound, worst);
-        std::printf("[ floor ] profile %u: float's largest %.3g\n", printable(profile), worst);
+        check<Profile, 1, 3, Phase>(profile, float_bound, worst);
+        check<Profile, 1, 1, Phase>(profile, float_bound, worst);
+        check<Profile, 2, 3, Phase>(profile, float_bound, worst);
+        check<Profile, 2, 1, Phase>(profile, float_bound, worst);
+        check<Profile, 4, 3, Phase>(profile, float_bound, worst);
+        check<Profile, 4, 1, Phase>(profile, float_bound, worst);
+        check<Profile, 8, 3, Phase>(profile, float_bound, worst);
+        check<Profile, 8, 1, Phase>(profile, float_bound, worst);
+        std::printf("[ floor ] %s, profile %u: float's largest %.3g\n",
+                    Phase == iir_phase::nonlinear ? "nonlinear" : "near-linear", printable(profile), worst);
     }
 
-    // Float's bounds are twice each profile's largest measured floor over its eight stages, the
-    // run's frames as a fraction of their peak (the [ floor ] lines print them).
+    // Float's bounds are twice each profile's largest measured floor over its eight stages in a
+    // variant, the run's frames as a fraction of their peak (the [ floor ] lines print them).
 
     // Verifies CAT-IIR-THIRDBAND-004.
     TEST(iir_thirdband_reference, StagesReproduceTheirPins) {
-        check_profile<catenae::super_economy>(0, 3.22e-7);
-        check_profile<catenae::economy>(1, 3.54e-7);
-        check_profile<catenae::balanced>(2, 4.62e-7);
-        check_profile<catenae::transparent>(3, 4.46e-7);
+        check_profile<catenae::super_economy, iir_phase::nonlinear>(0, 3.22e-7);
+        check_profile<catenae::economy, iir_phase::nonlinear>(1, 3.54e-7);
+        check_profile<catenae::balanced, iir_phase::nonlinear>(2, 4.62e-7);
+        check_profile<catenae::transparent, iir_phase::nonlinear>(3, 4.46e-7);
+    }
+
+    // Verifies CAT-IIR-THIRDBAND-004.
+    TEST(iir_thirdband_reference, NearLinearStagesReproduceTheirPins) {
+        check_profile<catenae::super_economy, iir_phase::near_linear>(0, 2.5e-7);
+        check_profile<catenae::economy, iir_phase::near_linear>(1, 2.56e-7);
+        check_profile<catenae::balanced, iir_phase::near_linear>(2, 3.66e-7);
+        check_profile<catenae::transparent, iir_phase::near_linear>(3, 6.76e-7);
     }
 
 } // namespace

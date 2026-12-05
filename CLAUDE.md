@@ -145,6 +145,13 @@ contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with Tap
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
+**CS**, the state-variable filter, is planned and not begun (D56, *proposed*: the maintainer agreed
+its shape on 2026-12-05 and has yet to accept its wording). `svf<S, Ch, Sections>` is to be the
+filter whose design moves: its design holds coefficients a compiled designer makes, and a design set
+between calls is ramped to, coefficient by coefficient, with no maths library on the audio path. It
+is written from the literature, not ported from the trial, whose `svf` goes when it lands. Its row
+in `PLAN.md` lists its four pull requests (the stage in `float` and `double`; the harness and the
+pages; fixed point; a signal-rate cutoff, which waits on the control input of section 13).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

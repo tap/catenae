@@ -20,10 +20,28 @@
 #   host       x86-64                             callgrind    GCC 13, glibc's dispatch pinned
 name: Bench
 
+# A change to prose alone measures nothing: when every file a push or a pull request changes is
+# one of those listed, the workflow is skipped, as ci.yml is (which says why each is listed).
+# bench/README.md is not listed, though nothing here reads it (style.yml checks its table): it
+# is the harness's record, and a change to the records is one this workflow runs on.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - PLAN.md
+      - CLAUDE.md
+      - NOTICE.md
+      - STYLE.md
+      - docs/**
+      - guide/src/**/*.md
   pull_request:
+    paths-ignore:
+      - PLAN.md
+      - CLAUDE.md
+      - NOTICE.md
+      - STYLE.md
+      - docs/**
+      - guide/src/**/*.md
   workflow_dispatch:
 
 permissions:

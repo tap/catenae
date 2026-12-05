@@ -753,6 +753,152 @@ namespace {
                              static_cast<void>(strip.process(*by_channels, in, out)));
     }
 
+    /// A host's view of one channel, of its own type: a pointer and a count.
+    template <typename T>
+    struct host_view {
+        T*          first;
+        std::size_t count;
+
+        T* data() const noexcept {
+            return first;
+        }
+
+        std::size_t size() const noexcept {
+            return count;
+        }
+    };
+
+
+    /// A host's stream: its views in a class derived from `std::array`.
+    template <typename T>
+    struct host_stream : std::array<host_view<T>, 2> {};
+
+
+    // Verifies CAT-CHAIN-019.
+    TEST(chain, APlanarChainTakesAConstOrTemporaryOutputOfViews) {
+        constexpr auto strip =
+            catenae::interleave<float, 2>{} | catenae::gain<float, 2>{0.5f, 0} | catenae::deinterleave<float, 2>{};
+        auto                              m    = std::make_unique<catenae::memory_of<decltype(strip)>>();
+        const std::vector<float>          ramp = ramp_input(2 * 150);
+        std::array<std::vector<float>, 2> in{};
+        std::array<std::vector<float>, 2> expected{};
+        std::array<std::vector<float>, 2> written{};
+        for (std::size_t c = 0; c < 2; ++c) {
+            in[c].assign(ramp.begin() + static_cast<std::ptrdiff_t>(c * 150),
+                         ramp.begin() + static_cast<std::ptrdiff_t>((c + 1) * 150));
+            expected[c].resize(150);
+            written[c].resize(150);
+        }
+        strip.reset(m->state);
+        EXPECT_EQ(strip.process(*m, {in[0], in[1]}, {expected[0], expected[1]}), 150u);
+        // What each call below wrote is what the entry over spans wrote, and is cleared for the next.
+        const auto as_expected = [&written, &expected]() {
+            bool same = true;
+            for (std::size_t c = 0; c < 2; ++c) {
+                same = same && std::memcmp(written[c].data(), expected[c].data(), 150 * sizeof(float)) == 0;
+                std::fill(written[c].begin(), written[c].end(), 0.0f);
+            }
+            return same;
+        };
+        // A const stream of the host's own views, as a host hands its output to a callback.
+        host_stream<float> views{};
+        views[0]                              = {written[0].data(), 150};
+        views[1]                              = {written[1].data(), 150};
+        const host_stream<float>& const_views = views;
+        strip.reset(m->state);
+        EXPECT_EQ(strip.process(*m, in, const_views), 150u);
+        EXPECT_TRUE(as_expected());
+        strip.reset(m->state);
+        EXPECT_EQ(strip.process(m->state, m->workspace, in, const_views), 150u);
+        EXPECT_TRUE(as_expected());
+        // A const array of the library's own spans, the input still the caller's containers.
+        const std::array<catenae::span<float>, 2> spans{written[0], written[1]};
+        strip.reset(m->state);
+        EXPECT_EQ(strip.process(*m, in, spans), 150u);
+        EXPECT_TRUE(as_expected());
+        // And a temporary.
+        strip.reset(m->state);
+        EXPECT_EQ(strip.process(*m, in, std::array<catenae::span<float>, 2>{written[0], written[1]}), 150u);
+        EXPECT_TRUE(as_expected());
+        strip.reset(m->state);
+        EXPECT_EQ(strip.process(*m, in, host_stream<float>(views)), 150u);
+        EXPECT_TRUE(as_expected());
+        // The checks are the boundary's still.
+        views[1].count = 10;
+        CATENAE_EXPECT_CHECK(catenae::check::output_too_small, static_cast<void>(strip.process(*m, in, const_views)));
+    }
+
+    // Verifies CAT-CHAIN-019.
+    TEST(chain, AChainFlushesIntoTheCallersOwnChannels) {
+        // Planar at its output alone: a flush has no input.
+        constexpr auto strip                       = catenae::delay<float, 2, 32>{} | catenae::deinterleave<float, 2>{};
+        using strip_t                              = decltype(strip);
+        auto                              by_spans = std::make_unique<catenae::memory_of<strip_t>>();
+        auto                              by_channels = std::make_unique<catenae::memory_of<strip_t>>();
+        auto                              by_views    = std::make_unique<catenae::memory_of<strip_t>>();
+        const std::vector<float>          in          = ramp_input(2 * 150);
+        host_channels                     out{};
+        std::array<std::vector<float>, 2> expected{};
+        std::array<std::vector<float>, 2> viewed{};
+        for (std::size_t c = 0; c < 2; ++c) {
+            out[c].resize(150);
+            expected[c].resize(150);
+            viewed[c].resize(150);
+        }
+        for (auto* m : {by_spans.get(), by_channels.get(), by_views.get()}) {
+            strip.reset(m->state);
+            EXPECT_EQ(strip.process(*m, in, {expected[0], expected[1]}), 150u);
+        }
+        const std::size_t tail = strip.flush(*by_spans, {expected[0], expected[1]});
+        EXPECT_EQ(tail, 32u);
+        EXPECT_EQ(strip.flush(*by_channels, out), tail);
+        EXPECT_EQ(strip.flush_remaining(by_channels->state), 0u);
+        // A const stream of views, by the state and the workspace and with the tail named.
+        host_stream<float> views{};
+        views[0]                              = {viewed[0].data(), 150};
+        views[1]                              = {viewed[1].data(), 150};
+        const host_stream<float>& const_views = views;
+        EXPECT_EQ(strip.flush(by_views->state, by_views->workspace, const_views, catenae::tail::exact), tail);
+        for (std::size_t c = 0; c < 2; ++c) {
+            EXPECT_EQ(std::memcmp(out[c].data(), expected[c].data(), tail * sizeof(float)), 0) << "channel " << c;
+            EXPECT_EQ(std::memcmp(viewed[c].data(), expected[c].data(), tail * sizeof(float)), 0) << "channel " << c;
+        }
+        // The check is the boundary's: a channel with no room for one burst.
+        out[1].resize(0);
+        CATENAE_EXPECT_CHECK(catenae::check::flush_output_too_small, static_cast<void>(strip.flush(*by_channels, out)));
+    }
+
+
+    /// A host's buffer with a conversion of its own to the chain's view: its valid frames alone.
+    struct valid_frames : std::array<std::vector<float>, 2> {
+        std::size_t valid = 0;
+
+        operator std::array<catenae::span<const float>, 2>() const noexcept {
+            return {catenae::span<const float>((*this)[0].data(), valid),
+                    catenae::span<const float>((*this)[1].data(), valid)};
+        }
+    };
+
+
+    // Verifies CAT-CHAIN-019.
+    TEST(chain, TheEntryOverSpansIsChosenWhereverItTakesTheArguments) {
+        constexpr auto strip =
+            catenae::interleave<float, 2>{} | catenae::gain<float, 2>{0.5f, 0} | catenae::deinterleave<float, 2>{};
+        auto m = std::make_unique<catenae::memory_of<decltype(strip)>>();
+        strip.reset(m->state);
+        // The host's own conversion is used, as it was before the chain took containers: 4 frames,
+        // not the 8 and 6 its vectors hold, which are not whole frames.
+        valid_frames in{};
+        in[0].assign(8, 1.0f);
+        in[1].assign(6, 1.0f);
+        in.valid = 4;
+        std::array<std::vector<float>, 2>   written{std::vector<float>(8), std::vector<float>(8)};
+        std::array<catenae::span<float>, 2> out{written[0], written[1]};
+        EXPECT_EQ(strip.process(*m, in, out), 4u);
+        EXPECT_EQ(written[1][3], 0.5f);
+        EXPECT_EQ(written[1][4], 0.0f);
+    }
+
     // Verifies CAT-CHAIN-015.
     TEST(chain, AFixedBlockThroughAFrameSynchronousChainReturnsNothing) {
         // Frame-synchronous, up by 2: 8 frames in are 16 out, by the types, whatever came before.

@@ -248,6 +248,13 @@ the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
 chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
 code, a test, the bench or an example in that position calls the function. The members stay
 for a chain whose type is known.
+And one for a host whose buffers are planar, the maintainer's choices of 2026-12-04 and the day
+after (PLAN.md 3.3, "A planar chain's channels in the caller's own containers"). A chain whose
+input and output ports are planar takes its channels in the caller's own containers, `Ch` of
+them in a `std::array` or a class derived from one, each a container a span views, and `flush`
+takes a planar output's the same way (CAT-CHAIN-019, `chain.h` and `detail/views.h`). The entry
+takes part only where the entry over spans cannot take the arguments, and an output that is
+const or a temporary holds views.
 And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row accepted the same
 day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
 `ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
@@ -406,6 +413,13 @@ and the header checks each time; the measurements are of the shipping level, `bo
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
+A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
+2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
+`CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and
+`docs.yml` still run, and check and build the ones they read (the guide's pages,
+`docs/contracts/`, `docs/assumptions.md`, `docs/deviations.md`); no workflow reads the rest.
+`README.md` and the guide's figures are not in the list: a build compiles the first and a CTest
+check reads the second. `bench/README.md` is not either, by choice: it is the harness's record.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the

@@ -432,19 +432,58 @@ namespace {
         return sum;
     }
 
-    /// Every joint of one stage driven to its own worst case, in both signs: it reaches what its
+    /// One joint of one stage on `x`, its own worst drive in one sign: it reaches `level`, what its
     /// response's magnitudes sum to, it is the double stage's joint on the same drive, so it has
     /// not wrapped, and no joint passes 8 full scales on the way. From there zeros leave every
     /// joint exactly zero within the stage's tail.
+    //
+    // Out of line. Inlined into its caller, Hexagon's clang 19.1.5 at -O3 kept the frame count of
+    // `process`, 1, in a register it had since overwritten, and the stage wrote past `sink` (CI run
+    // 47545252804; the same source passes with that back end's optimizations off).
+    template <typename Shape>
+    CATENAE_NOINLINE void
+    joint_holds_its_worst_case(const std::vector<typename Shape::stage::input_port::value_type>& x, std::size_t j,
+                               double level, double& largest) {
+        using v        = typename Shape::stage::input_port::value_type;
+        using stage    = typename Shape::stage;
+        using chain_t  = catenae::chain<stage>;
+        using oracle_t = catenae::chain<typename Shape::oracle>;
+        m::instance<chain_t>  c;
+        m::instance<oracle_t> ref;
+        v                     sink[3]  = {};
+        double                dsink[3] = {};
+        double                peak     = 0.0;
+        for (std::size_t n = 0; n < x.size(); ++n) {
+            const double xd = m::to_unit(x[n]);
+            static_cast<void>(c.process(&x[n], 1, sink));
+            static_cast<void>(ref.process(&xd, 1, dsink));
+            peak = std::max(peak, m::peak_of(chain_t::template stage_state<0>(c.state()).joints));
+        }
+        const auto&  joints = chain_t::template stage_state<0>(c.state()).joints;
+        const auto&  wanted = oracle_t::template stage_state<0>(ref.state()).joints;
+        const double got    = static_cast<double>(joints[j]) / k_joint_unit<v>;
+        ASSERT_LT(peak / k_joint_unit<v>, 8.0) << "three guard bits, joint " << j;
+        ASSERT_NEAR(got, wanted[j], 1e-5) << "joint " << j << " is the double stage's";
+        // The rail below full scale by an LSB, and the response cut at the drive's length.
+        ASSERT_NEAR(std::fabs(got), level, 1e-3 * level) << "joint " << j << " at its worst case";
+        largest                  = std::max(largest, std::fabs(got));
+        const std::size_t tail   = stage::tail_frames();
+        std::size_t       silent = 0;
+        const v           zero{};
+        while (!all_zero(joints) && silent <= tail) {
+            static_cast<void>(c.process(&zero, 1, sink));
+            ++silent;
+        }
+        ASSERT_LE(silent, tail) << "joint " << j << " is silent within the tail after its worst case";
+    }
+
+    /// Every joint of one stage driven to its own worst case, in both signs.
     template <typename S, typename Profile, std::uint32_t Divisor, iir_phase Phase>
     void every_joint_holds_its_worst_case(double& largest) {
         using v = catenae::storage_t<S>;
         for_each_shape<S, Profile, Divisor, Phase>([&largest](auto sh) {
-            using shape_t  = decltype(sh);
-            using stage    = typename shape_t::stage;
-            using oracle   = typename shape_t::oracle;
-            using chain_t  = catenae::chain<stage>;
-            using oracle_t = catenae::chain<oracle>;
+            using shape_t = decltype(sh);
+            using oracle  = typename shape_t::oracle;
             // Long enough that what a response still holds is far below the comparison.
             const std::size_t frames = oracle::practical_tail_frames() + 3 * shape_t::period;
             for (std::size_t at = 0; at < shape_t::period; ++at) {
@@ -455,34 +494,11 @@ namespace {
                         continue; // a joint of another path: this frame never reaches it
                     }
                     for (const double sign : {1.0, -1.0}) {
-                        const std::vector<v>  x = worst_drive<v>(r, j, at, shape_t::period, sign);
-                        m::instance<chain_t>  c;
-                        m::instance<oracle_t> ref;
-                        v                     sink[3]  = {};
-                        double                dsink[3] = {};
-                        double                peak     = 0.0;
-                        for (std::size_t n = 0; n < frames; ++n) {
-                            const double xd = m::to_unit(x[n]);
-                            static_cast<void>(c.process(&x[n], 1, sink));
-                            static_cast<void>(ref.process(&xd, 1, dsink));
-                            peak = std::max(peak, m::peak_of(chain_t::template stage_state<0>(c.state()).joints));
+                        joint_holds_its_worst_case<shape_t>(worst_drive<v>(r, j, at, shape_t::period, sign), j, level,
+                                                            largest);
+                        if (::testing::Test::HasFatalFailure()) {
+                            return;
                         }
-                        const auto&  joints = chain_t::template stage_state<0>(c.state()).joints;
-                        const auto&  wanted = oracle_t::template stage_state<0>(ref.state()).joints;
-                        const double got    = static_cast<double>(joints[j]) / k_joint_unit<v>;
-                        ASSERT_LT(peak / k_joint_unit<v>, 8.0) << "three guard bits, joint " << j;
-                        ASSERT_NEAR(got, wanted[j], 1e-5) << "joint " << j << " is the double stage's";
-                        // The rail below full scale by an LSB, and the response cut at `frames`.
-                        ASSERT_NEAR(std::fabs(got), level, 1e-3 * level) << "joint " << j << " at its worst case";
-                        largest                  = std::max(largest, std::fabs(got));
-                        const std::size_t tail   = stage::tail_frames();
-                        std::size_t       silent = 0;
-                        const v           zero{};
-                        while (!all_zero(joints) && silent <= tail) {
-                            static_cast<void>(c.process(&zero, 1, sink));
-                            ++silent;
-                        }
-                        ASSERT_LE(silent, tail) << "joint " << j << " is silent within the tail after its worst case";
                     }
                 }
             }

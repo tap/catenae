@@ -605,3 +605,43 @@ contract words a practical tail as "the frames to -120 dB re full scale"
 (`docs/contracts/stage.md`): whether the count grows or the wording changes is the maintainer's.
 The test pins what is measured, -114 and -120 dB.
 
+
+**B32. Hexagon's clang 19.1.5 miscompiled one test at -O3, and the test's body is now out of
+line.** On the pull request's Hexagon leg (CI run 47545252804) one test of 1268 failed, with a
+segmentation fault: the near-linear worst-case joints in Q15. At `b32cc1a`:
+
+```sh
+cmake -S . -B build-hexagon -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/hexagon-linux-musl.cmake
+cmake --build build-hexagon --target catenae_tests_iir_thirdband
+qemu-hexagon build-hexagon/tests/catenae_tests_iir_thirdband \
+    --gtest_filter='iir_thirdband_saturation/0.EveryNearLinearJointHoldsItsWorstCaseBelowEightFullScales'
+```
+
+The fault is a store of an output sample at the top of the stack, in the chain's `run` for the
+stage up by 3 at balanced. Its caller, the test's lambda with everything inlined, passes an input
+span whose size is 0xbfe00000 where the source passes 1 frame: the register that held the 1 (r17,
+set once outside the loops) is given the high word of -0.5 for the drive's rounding, and the call
+reads it without a reload (`llvm-objdump -d --mcpu=hexagonv68`: `r17 = ##-0x40200000`, then
+`r5:4 = combine(r17,r16)` before the call). The stage then runs on, writing past a
+buffer of three samples until a store leaves the stack. Nothing in the source is undefined that the other legs can see: the test
+passes under ASan and UBSan and on every other compiler and target.
+
+`tests/test_iir_thirdband_saturation.cpp` compiled again by the build's own command with one
+option added, and the image linked again:
+
+| Added | The six worst-case tests |
+|---|---|
+| nothing (`-O3`) | Q15 near-linear faults |
+| `-O2` | Q15 passes, Q31 near-linear aborts |
+| `-mllvm -hexagon-noopt` | pass |
+| `-mllvm -disable-hsdr`, `-mllvm -rdf-opt=0` or `-mllvm -hexagon-bit=0`, each alone | pass |
+| `-mllvm -hexagon-opt-spill=0`, `-hexagon-copy-hoist=0` or `-hexagon-tfr-cleanup=0`, each alone | Q15 near-linear faults |
+| `-mllvm -verify-machineinstrs` | no report, and the same fault |
+
+So it is that back end's, and no one pass's. The test's innermost body, one joint on one drive, is
+now a function of its own held out of line (`joint_holds_its_worst_case`), and all thirty tests of
+the file pass at `-O3` and at `-O2`; with it the image's 81 tests pass at boundary and the
+battery's 1268 at audit, which the leg had not reached (the leg's two commands in
+`.github/workflows/ci.yml`, with `qemu-hexagon` 8.2.2). The library's code is not changed, and no library code has
+been seen miscompiled: the stage did what its caller's span told it. Whether the pinned toolchain
+moves is the maintainer's.

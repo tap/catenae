@@ -270,6 +270,19 @@ for every divisor of the group.
   where the chain's type is known; `set_design` is still the only setter a stage has. Only
   the functions themselves spell the keyword in the library, the bench, the C ABI or the
   tests, besides `span`'s `first<N>()` and `subspan<N>()` in `fft_fir_design.h`.
+- **A planar chain's channels in the caller's own containers** (the maintainer's choices,
+  2026-12-04 and 2026-12-05). A host whose buffers are planar holds each channel in a
+  container of its own and the channels in an array of its own type, and built
+  `std::array<span<const T>, Ch>` a channel at a time before every call. A chain whose input
+  and output ports are planar takes `Ch` channels in a `std::array`, or a class derived from
+  one, each a container a span views, and `flush` takes a planar output's the same way
+  (CAT-CHAIN-019). The entry makes the spans and calls the entry over spans, so the boundary
+  checks and the count are that entry's, and it takes part only where that entry cannot take
+  the arguments, so no call that compiled before is moved by it. An output that is const or a
+  temporary holds views, as a host's stream handed to its callback by const reference does;
+  a const container, a channel no span views and a count that is not the port's each do not
+  compile, with a message. In `process` a chain planar at one port alone still takes that
+  port's channels as spans.
 - **A design is for one sample format.** `make()` validates for that format (a cutoff stable
   in `double` can lose a pole in `float`), stores coefficients in the kernel's type, and
   stores the latency and the tails. A stage built from a ROM design links no `double` and no

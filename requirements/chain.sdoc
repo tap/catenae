@@ -252,7 +252,12 @@ span of the port's values views.
 <<<
 THEN: >>>
 It writes what the entry over spans writes, bit for bit, with the same boundary checks, and
-returns the same count; a channel no span views does not compile, with its message.
+returns the same count; ``flush`` takes a planar output's channels the same way. The entry over
+spans is chosen wherever it takes the arguments, a host's own conversion to its views included, so
+a call that compiled without this entry is not moved by it. An output that is const or a temporary
+holds views, nothing being written through a const container. A channel no span views does not
+compile, with its message, and neither does a count of channels that is not the port's, with its
+own.
 <<<
 
 [REQUIREMENT]

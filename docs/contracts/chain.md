@@ -14,7 +14,7 @@ of each.
 | `a \| b` | Always flattens, whichever side a chain is on: `(a \| b) \| (c \| d)` is `chain<A, B, C, D>`. A stage of another namespace joins through `chain(a) \| b`, or with `using catenae::operator\|`. |
 | `chain(s)`, `with_block<N>(c)` | A chain of one; a chain in blocks of N frames (64 by default). A `blocked_chain` is one stage to `\|`, never flattened, and keeps its block. |
 | `C{}` | When every stage has a default configuration, the chain of them, `constexpr` when theirs are; otherwise a chain has no default. |
-| `process(state, workspace, in, out)` | The caller's entry: the input is whole frames and the output holds `outputs_for(n)` (boundary checks, every build), then the work a block at a time. Fixed blocks (`std::array`, a built-in array, a span of static extent) are checked by the compiler instead: whole frames, whole input groups, room for `max_outputs_for`. |
+| `process(state, workspace, in, out)` | The caller's entry: the input is whole frames and the output holds `outputs_for(n)` (boundary checks, every build), then the work a block at a time. Fixed blocks (`std::array`, a built-in array, a span of static extent) are checked by the compiler instead: whole frames, whole input groups, room for `max_outputs_for`. A planar chain also takes its channels in the caller's own containers: `Ch` of them in a `std::array`, or a class derived from one, each a container a span views. |
 | `run(state, workspace, in, out)` | The same work with no check: what an enclosing chain calls. |
 | `reset(state)` | Each stage resets its own part and the state is ready (audit: `check::state_not_reset`). |
 | `flush(state, workspace, out[, tail::exact])` | The end of the stream, resumable: zeros until `out` cannot take another burst or the tail is fed. Finished when `flush_remaining(state)` is 0. |
@@ -105,4 +105,10 @@ stage's, stated as float's smallest positive value) as zero. A residue that is i
 (a static `constexpr` member) is compared in a constant expression and any other by its bits,
 read back through a volatile so that the compiler compares integers; `parallel` compares its
 arms' the same way.
+
+@req{CAT-CHAIN-019} A chain whose input and output ports are planar takes its channels in the
+caller's own containers: `Ch` of them in a `std::array`, or a class derived from one, each a
+container a span of the port's values views. It writes what the entry over spans writes, bit
+for bit, with the same boundary checks, and returns the same count; a channel no span views
+does not compile, with its message.
 

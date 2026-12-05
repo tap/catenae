@@ -8,8 +8,10 @@
 /// order and the window's hops oldest first, in the format's own type; a fixed-point format sums in
 /// 64 bits, Q15's products exactly and a 32-bit format's each rounded half up by s = floor(log2
 /// Window) bits. It keeps `MaxLag` past frames per channel, each written twice, so a lag reads one
-/// span. `normalized(r, c, k)` reads r[c][k] / r[c][0], in [-1, 1], and 0 for a silent channel, off
-/// the audio path. It is an analyzer: `tap<Ch, autocorrelation<S, ...>>` puts it in a chain.
+/// span. `normalized(r, c, k)` reads r[c][k] / r[c][0], and 0 for a silent channel, off the audio
+/// path: 1 at lag 0, and at lag k within about [-1, 1] while the level is steady, but unbounded
+/// across a change of level, since r[c][k] reaches k frames before the window whose energy is
+/// r[c][0]. It is an analyzer: `tap<Ch, autocorrelation<S, ...>>` puts it in a chain.
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
@@ -17,7 +19,7 @@
 /// | Configured  | by its template arguments: `MaxLag` above 0, `Hop` and `Window`, a whole number of hops          |
 /// | Results     | every `Hop` frames, per channel and lag k from 0 to `MaxLag`, r[k] over the last `Window` frames |
 /// | Result      | `std::array<std::array<sum, MaxLag + 1>, Ch>`, raw sums: r[c][0] is the channel's energy         |
-/// | Reading     | `normalized(r, c, k)`: r[c][k] / r[c][0], in [-1, 1]; 0 for a silent channel                     |
+/// | Reading     | `normalized(r, c, k)`: r[c][k] / r[c][0], 1 at lag 0, about +-1 at a steady level; 0 if silent   |
 /// | State       | `MaxLag` past frames per channel, each hop's sums, the hop so far, the latest; rests at zero     |
 /// | Formats     | float, double, q15, q31, Q4.27                                                                   |
 /// | Cost        | per frame and channel `MaxLag + 1` products; per hop `Window / Hop` adds a lag and channel       |

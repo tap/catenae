@@ -10,8 +10,10 @@
 /// format's own type; a fixed-point format sums in 64 bits, Q15's products exactly and a 32-bit
 /// format's each rounded half up by s = floor(log2 Window) bits. It keeps `MaxLag` past frames of
 /// each channel, each written twice, so a lag reads one span. `normalized(r, k)` reads r[k] /
-/// sqrt(energy_a energy_b), in [-1, 1] for the lags' windows as for one (Pearson's coefficient at
-/// lag 0), and 0 where an energy is 0, off the audio path. It is an analyzer:
+/// sqrt(energy_a energy_b), and 0 where an energy is 0, off the audio path: in [-1, 1] at lag 0,
+/// Pearson's coefficient, and at another lag within about [-1, 1] while the levels are steady, but
+/// unbounded across a change of level, since a lag's products reach past the window whose energies
+/// divide them. It is an analyzer:
 /// `tap<Ch, cross_correlation<S, ...>>` puts it in a chain.
 ///
 /// | Contract    |                                                                                                   |
@@ -20,7 +22,7 @@
 /// | Configured  | its template arguments: `A` and `B` below `Ch`, apart; `MaxLag` above 0; `Window` of whole `Hop`s |
 /// | Results     | every `Hop` frames, r[k] for k from -`MaxLag` to `MaxLag` and both energies, over `Window` frames |
 /// | Result      | `cross_sums<sum, MaxLag>`: `lags[MaxLag + k]` is r[k], and `energy_a`, `energy_b`: raw sums       |
-/// | Reading     | `normalized(r, k)`: r[k] / sqrt(energy_a energy_b), in [-1, 1]; 0 where an energy is 0            |
+/// | Reading     | `normalized(r, k)`: r[k] / sqrt(energy_a energy_b), in [-1, 1] at lag 0; 0 where an energy is 0   |
 /// | State       | `MaxLag` past frames of each channel, each hop's sums, the hop so far, the latest; rests at zero  |
 /// | Formats     | float, double, q15, q31, Q4.27                                                                    |
 /// | Cost        | per frame 2 `MaxLag` + 3 products; per hop `Window / Hop` adds a sum                              |

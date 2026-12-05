@@ -52,11 +52,13 @@ WHEN: ``stft | istft`` runs over any input, under every window, in float and in 
 THEN: >>>
 It reproduces its input N - Hop frames later within the floor its battery states, and its tails
 are exact with no residue. On the own engines that floor is 6e-7 of full scale in float and
-1.2e-15 in double, over noise within [-1, 1].
+1.2e-15 in double, over noise within [-1, 1], at the battery's geometries: N = 16 by a hop of 8,
+and N = 512 by hops of 256, 128 and 64.
 <<<
 RATIONALE: >>>
 The tails are exact because zeros in transform to zeros: after them, every segment still to be
-written holds only zeros.
+written holds only zeros. The floors are measured at those geometries; a longer segment sums more
+rounding into each frame, and its floor is its own.
 <<<
 
 [REQUIREMENT]

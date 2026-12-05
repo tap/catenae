@@ -32,8 +32,10 @@ UID: CAT-NARROW-001
 TITLE: Rounding and saturating
 KIND: Promise
 WHEN: >>>
-``round_sat<I>(x)`` is called with a ``double`` that is not a NaN, or ``clamp_sat<I>(a)`` with a
-64-bit accumulator, ``I`` a signed integer type, at run time or in a constant expression.
+``round_sat<I>(x)`` is called with a ``double`` that is not a NaN, other than
++-0.49999999999999994 and the odd integers of magnitude between 2^52 and 2^53, where x +- 0.5
+itself rounds; or ``clamp_sat<I>(a)`` with a 64-bit accumulator. ``I`` is a signed integer type,
+at run time or in a constant expression.
 <<<
 THEN: >>>
 ``round_sat<I>(x)`` is ``x`` rounded half away from zero, or ``I``'s least or greatest value

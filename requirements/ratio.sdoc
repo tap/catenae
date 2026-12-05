@@ -26,7 +26,10 @@ with gcd(up, down) = 1, and ``is_reduced`` says whether a ratio is in it.
 UID: CAT-RATIO-002
 TITLE: Exact arithmetic
 KIND: Promise
-WHEN: Ratios are summed, subtracted, multiplied or compared.
+WHEN: >>>
+Ratios are compared; or summed, subtracted or multiplied where the reduced result's terms fit 32
+bits and, for a sum, its two cross products add to less than 2^64.
+<<<
 THEN: >>>
 The result is exact and ``constexpr``, computed in 64-bit intermediates and reduced back to 32
 bits.

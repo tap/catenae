@@ -154,7 +154,8 @@ KIND: Limit
 WHEN: The linear form runs in Q15 at transparent, at order 7 (behind ``nonlinear``) or 11.
 THEN: >>>
 It runs the double rows' Q1.14 taps, which reach -70.9 dB at order 7 and -69.2 dB at order 11
-from the stop edge, short of the tier's 120 dB: a limit of the format.
+from the stop edge, short of the tier's 120 dB, and are flat to 0.0125 and 0.0148 dB peak to peak,
+past the 0.01 dB of CAT-GUARD-BAND-006: a limit of the format.
 <<<
 RATIONALE: >>>
 No Q15 row was designed for the 120 dB tier, so Q15 quantises the double design's taps, and 14

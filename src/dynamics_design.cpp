@@ -1,6 +1,6 @@
 /// @file dynamics_design.cpp
 /// @brief The dynamics designers: a spec in dB and frames to the numbers a stage runs, in
-/// double (PLAN.md 7.1: design-time arithmetic, compiled once).
+/// double (design-time arithmetic, compiled once).
 //
 // Copyright 2026 Timothy Place
 //

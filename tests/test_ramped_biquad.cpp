@@ -393,7 +393,7 @@ namespace {
 #else
         const std::array<std::uint32_t, 5> lengths = {1, 7, 480, 4800, 48000};
 #endif
-        const std::array<catenae::biquad_design<TypeParam>, 10> sections = {
+        const std::array<catenae::biquad_design<TypeParam>, 12> sections = {
             cookbook<TypeParam>(biquad_response::lowpass, low, 0.7),
             cookbook<TypeParam>(biquad_response::lowpass, 2.0 * low, 12.0),
             cookbook<TypeParam>(biquad_response::highpass, low, 0.5),
@@ -403,7 +403,9 @@ namespace {
             cookbook<TypeParam>(biquad_response::notch, 0.25, 40.0),
             cookbook<TypeParam>(biquad_response::allpass, 0.01, 0.3),
             cookbook<TypeParam>(biquad_response::low_shelf, 0.002, 0.7, -12.0),
-            cookbook<TypeParam>(biquad_response::bandpass_skirt, 0.1, 25.0)};
+            cookbook<TypeParam>(biquad_response::bandpass_skirt, 0.1, 25.0),
+            cookbook<TypeParam>(biquad_response::bandpass_peak, 0.3, 5.0),
+            cookbook<TypeParam>(biquad_response::high_shelf, 0.4, 0.7, 12.0)};
         for (const std::uint32_t length : lengths) {
             for (std::size_t a = 0; a < sections.size(); ++a) {
                 for (std::size_t b = 0; b < sections.size(); ++b) {
@@ -504,50 +506,70 @@ namespace {
         EXPECT_EQ(strip.latency().nominal, next.latency().nominal);
     }
 
+    /// A residue bound as a double, from its bits: a double stage's is float's smallest positive
+    /// value, which a thread that flushes to zero reads as 0 when it converts it.
+    double bound_of(float residue) {
+        std::uint32_t bits = 0;
+        std::memcpy(&bits, &residue, sizeof bits);
+        const int           exponent = static_cast<int>((bits >> 23) & 0xffu);
+        const std::uint32_t fraction = bits & 0x7fffffu;
+        return exponent == 0 ? std::ldexp(static_cast<double>(fraction), -149)
+                             : std::ldexp(static_cast<double>(fraction | 0x800000u), exponent - 150);
+    }
+
     /// A full-scale square wave, a redesign, and the input ending `into` frames into the ramp:
     /// after the stage's tail of zeros its output is within its residue.
-    template <std::size_t K>
-    void flush_is_covered(const catenae::biquad_design<float, K>& from, const catenae::biquad_design<float, K>& to,
+    template <typename S, std::size_t K>
+    void flush_is_covered(const catenae::biquad_design<S, K>& from, const catenae::biquad_design<S, K>& to,
                           std::uint32_t length, std::size_t into, const char* what) {
-        using stage_t = catenae::ramped_biquad<float, 1, K>;
+        using stage_t = catenae::ramped_biquad<S, 1, K>;
         stage_t                 stage(from, length);
         typename stage_t::state st{};
         catenae::stage_traits<stage_t>::reset(stage, st);
-        std::vector<float> in(4096 + into);
+        std::vector<S> in(4096 + into);
         for (std::size_t n = 0; n < in.size(); ++n) {
-            in[n] = (n / 32) % 2 == 0 ? 1.0f : -1.0f;
+            in[n] = (n / 32) % 2 == 0 ? S{1} : S{-1};
         }
-        std::vector<float> out(in.size());
+        std::vector<S> out(in.size());
         run(stage, st, in, out, 0, 4096);
         stage.set_design(stage.design().with_filter(to));
         run(stage, st, in, out, 4096, into);
-        const std::vector<float> zeros(stage.tail_frames(), 0.0f);
-        std::vector<float>       tail(zeros.size());
+        const std::vector<S> zeros(stage.tail_frames(), S{0});
+        std::vector<S>       tail(zeros.size());
         run(stage, st, zeros, tail, 0, zeros.size());
-        EXPECT_EQ(st.remaining, 0u) << what;
-        const std::vector<float> silent(256, 0.0f);
-        std::vector<float>       after(256);
+        EXPECT_EQ(st.remaining, 0u) << what << ", " << into << " frames in";
+        const std::vector<S> silent(256, S{0});
+        std::vector<S>       after(256);
         run(stage, st, silent, after, 0, 256);
-        for (const float v : after) {
-            ASSERT_LE(std::fabs(v), stage.flush_residue()) << what;
+        for (const S v : after) {
+            ASSERT_LE(std::fabs(static_cast<double>(v)), bound_of(stage.flush_residue()))
+                << what << ", " << into << " frames in";
         }
     }
 
     // @relation(CAT-RAMPED-BIQUAD-009, scope=function)
-    TEST(ramped_biquad, AFlushThatBeginsInsideARampIsCovered) {
+    TYPED_TEST(ramped_biquad_formats, AFlushThatBeginsInsideARampIsCovered) {
 #if defined(CATENAE_TEST_EMULATED)
         const std::array<double, 2> cutoffs = {0.05, 0.45};
 #else
         const std::array<double, 4> cutoffs = {0.005, 0.05, 0.25, 0.45};
 #endif
+        // The zeros begin as the ramp does, one frame in, part of the way, on its last frame
+        // and after it.
+        const std::array<std::size_t, 6> into = {0, 1, 100, 240, 479, 480};
+        std::size_t                      next = 0;
         for (const double from : cutoffs) {
             for (const double to : cutoffs) {
-                flush_is_covered(butterworth_at<float, 4>(from), butterworth_at<float, 4>(to), 480, 0, "order 4");
-                flush_is_covered(butterworth_at<float, 8>(from), butterworth_at<float, 8>(to), 480, 100, "order 8");
+                flush_is_covered(butterworth_at<TypeParam, 4>(from), butterworth_at<TypeParam, 4>(to), 480,
+                                 into[next++ % into.size()], "order 4");
+                flush_is_covered(butterworth_at<TypeParam, 8>(from), butterworth_at<TypeParam, 8>(to), 480,
+                                 into[next++ % into.size()], "order 8");
             }
         }
-        flush_is_covered(cookbook<float>(biquad_response::peaking, 0.05, 3.0, 9.0),
-                         cookbook<float>(biquad_response::notch, 0.15, 8.0), 4800, 1, "peaking to notch");
+        for (const std::size_t at : {std::size_t{1}, std::size_t{2400}, std::size_t{4799}}) {
+            flush_is_covered(cookbook<TypeParam>(biquad_response::peaking, 0.05, 3.0, 9.0),
+                             cookbook<TypeParam>(biquad_response::notch, 0.15, 8.0), 4800, at, "peaking to notch");
+        }
     }
 
     // @relation(CAT-RAMPED-BIQUAD-010, scope=function)
@@ -686,6 +708,7 @@ namespace {
     struct largest {
         double before;
         double after;
+        bool   finite; ///< every output a number
     };
 
     template <typename S, std::size_t K>
@@ -702,17 +725,18 @@ namespace {
         run(stage, st, in, out, 0, before);
         stage.set_design(stage.design().with_filter(to));
         run(stage, st, in, out, before, after);
-        largest worst{0.0, 0.0};
+        largest worst{0.0, 0.0, true};
         for (std::size_t n = 0; n < out.size(); ++n) {
             double& side = n < before ? worst.before : worst.after;
             side         = std::max(side, std::fabs(static_cast<double>(out[n])));
+            worst.finite = worst.finite && std::isfinite(out[n]); // a NaN would not move the maximum
         }
         return worst;
     }
 
     // Unlike filters, each pair both ways: what the rows between them do to full-scale noise, beside
-    // what the filters do themselves and what a jump does. The numbers the requirement quotes are
-    // this test's own, printed here.
+    // what the filters do themselves and what a jump does, a pair's noise the same at every length.
+    // The numbers the requirement quotes are this test's own, printed here.
     // @relation(CAT-RAMPED-BIQUAD-013, scope=function)
     TYPED_TEST(ramped_biquad_formats, OverTheBatterysPairsTheOutputStaysBounded) {
 #if defined(CATENAE_TEST_EMULATED)
@@ -729,22 +753,22 @@ namespace {
             cookbook<TypeParam>(biquad_response::notch, 0.25, 10.0),
             cookbook<TypeParam>(biquad_response::high_shelf, 0.1, 0.7, 9.0),
             cookbook<TypeParam>(biquad_response::bandpass_peak, 0.45, 20.0)};
-        double        own             = 0.0; // the filters' own, before any change
-        double        jumped          = 0.0; // after a jump
-        double        ramped          = 0.0; // through a ramp and after it
-        double        ramped_sections = 0.0; // the same, the single sections alone
-        std::uint32_t seed            = 100;
+        double own             = 0.0; // the filters' own, before any change
+        double jumped_sections = 0.0; // after a jump between single sections
+        double ramped_sections = 0.0; // through a ramp between them and after it
+        double jumped_cascade  = 0.0; // after the Butterworth's jump
+        double ramped_cascade  = 0.0; // through the Butterworth's ramp and after it
+        bool   finite          = true;
         for (const std::uint32_t length : lengths) {
-            double& changed = length == 0 ? jumped : ramped;
+            std::uint32_t seed = 100; // a pair's noise is the same at every length
             for (std::size_t a = 0; a < sections.size(); ++a) {
                 for (std::size_t b = 0; b < sections.size(); ++b) {
                     if (a != b) {
                         const largest found = largest_output(sections[a], sections[b], length, ++seed);
+                        double&       after = length == 0 ? jumped_sections : ramped_sections;
                         own                 = std::max(own, found.before);
-                        changed             = std::max(changed, found.after);
-                        if (length != 0) {
-                            ramped_sections = std::max(ramped_sections, found.after);
-                        }
+                        after               = std::max(after, found.after);
+                        finite              = finite && found.finite;
                     }
                 }
             }
@@ -752,15 +776,39 @@ namespace {
                 largest_output(butterworth_at<TypeParam, 8>(0.01), butterworth_at<TypeParam, 8>(0.4), length, ++seed);
             const largest down =
                 largest_output(butterworth_at<TypeParam, 8>(0.4), butterworth_at<TypeParam, 8>(0.01), length, ++seed);
-            own     = std::max(own, std::max(up.before, down.before));
-            changed = std::max(changed, std::max(up.after, down.after));
+            double& after = length == 0 ? jumped_cascade : ramped_cascade;
+            own           = std::max(own, std::max(up.before, down.before));
+            after         = std::max(after, std::max(up.after, down.after));
+            finite        = finite && up.finite && down.finite;
         }
-        std::printf("full-scale noise: the filters' own largest output %.2f, after a jump %.2f, through a ramp %.2f "
-                    "(%.2f between single sections)\n",
-                    own, jumped, ramped, ramped_sections);
+        std::printf("full-scale noise: the filters' own largest output %.2f; between single sections %.2f after a "
+                    "jump and %.2f through a ramp; the Butterworth %.2f after its jump and %.2f through its ramp\n",
+                    own, jumped_sections, ramped_sections, jumped_cascade, ramped_cascade);
+        EXPECT_TRUE(finite);
         EXPECT_LT(own, 8.0);
-        EXPECT_LT(ramped, 256.0);
-        EXPECT_GT(ramped, own); // the rows between two filters can be louder than either
+        EXPECT_LT(std::max(ramped_sections, ramped_cascade), 256.0);
+        EXPECT_GT(ramped_sections, own);           // the rows between two filters can be louder than either
+        EXPECT_GT(ramped_cascade, jumped_cascade); // and a ramp louder than the jump it replaces, on the same noise
+    }
+
+    // @relation(CAT-RAMPED-BIQUAD-015, scope=function)
+    TYPED_TEST(ramped_biquad_formats, CoefficientsFurtherApartThanTheFormatsLargestValueDoNotRamp) {
+        using stage_t        = catenae::ramped_biquad<TypeParam, 1>;
+        const TypeParam huge = std::is_same<TypeParam, float>::value ? TypeParam(3e38) : TypeParam(1.5e308);
+        const auto      from =
+            catenae::biquad_design<TypeParam>::from_table({{{huge, 0, 0, 0, 0}}}, {0.0f, 0.0f, 1, 1, 0.0f});
+        const auto to =
+            catenae::biquad_design<TypeParam>::from_table({{{-huge, 0, 0, 0, 0}}}, {0.0f, 0.0f, 1, 1, 0.0f});
+        stage_t                 stage(from, 2);
+        typename stage_t::state st{};
+        catenae::stage_traits<stage_t>::reset(stage, st);
+        stage.set_design(stage.design().with_filter(to));
+        const std::vector<TypeParam> in(2, TypeParam{0});
+        std::vector<TypeParam>       out(2, TypeParam{1});
+        run(stage, st, in, out, 0, 2);
+        EXPECT_FALSE(std::isfinite(out[0]));
+        EXPECT_FALSE(std::isfinite(out[1])); // where the new filter's rows should give 0
+        EXPECT_FALSE(std::isfinite(st.z[0]));
     }
 
 } // namespace

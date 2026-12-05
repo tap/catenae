@@ -9,11 +9,12 @@
 /// R-th frame runs the new filter's rows exactly and the stage is `biquad` of it from there on;
 /// R = 0 jumps, as `biquad` does. A filter set while a ramp runs starts another from where the rows
 /// are, so a new filter each call moves the rows a fraction of the way each time. Every frame's
-/// rows lie on the straight line between two stable filters' and so are a stable filter's
-/// themselves, but they are not a design's: halfway between two low-passes is no low-pass, and
-/// its resonance can stand above either's. The ramp makes a redesign quiet; it does not make a
-/// filter that sweeps. It is in float and double: the fixed formats' designs are scaled each for
-/// itself, which a ramp between two of them does not yet answer.
+/// rows lie on the straight line between two stable filters' and so, in exact arithmetic, are a
+/// stable filter's themselves; each is rounded, and between the battery's designs it stays one.
+/// They are not a design's: halfway between two low-passes is no low-pass, and its resonance can
+/// stand above either's. The ramp makes a redesign quiet; it does not make a filter that sweeps.
+/// It is in float and double: the fixed formats' designs are scaled each for itself, which a ramp
+/// between two of them does not yet answer.
 ///
 /// | Contract    |                                                                                                  |
 /// |-------------|--------------------------------------------------------------------------------------------------|
@@ -33,11 +34,12 @@
 /// | Cost        | at rest `biquad`'s and one comparison of the rows a call; a ramp's frame adds a multiply and a   |
 /// |             | subtraction a coefficient, whatever the channel count                                            |
 /// | Limits      | a transient that is smaller, not none; rows between two filters that are no design and can be    |
-/// |             | louder than either; stability while they move, not proven; a non-finite input, as `biquad`       |
+/// |             | louder than either; stability while they move, not proven; a non-finite input, as `biquad`;      |
+/// |             | two filters' coefficients further apart than S's largest value, whose ramp is not finite         |
 ///
-/// Its requirements, @reqref{CAT-RAMPED-BIQUAD-001} to @reqref{CAT-RAMPED-BIQUAD-014}, are in
+/// Its requirements, @reqref{CAT-RAMPED-BIQUAD-001} to @reqref{CAT-RAMPED-BIQUAD-015}, are in
 /// `requirements/ramped_biquad.sdoc`, its limits @reqref{CAT-RAMPED-BIQUAD-011} to
-/// @reqref{CAT-RAMPED-BIQUAD-014}.
+/// @reqref{CAT-RAMPED-BIQUAD-015}.
 //
 // Copyright 2026 Timothy Place
 

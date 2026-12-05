@@ -39,8 +39,9 @@ the next frame is the new filter's on the histories as they stand, as ``biquad``
 RATIONALE: >>>
 Rows that jump put a step into the recursion, which is heard as a click; a ramp spreads the
 change over R frames. Each frame's rows are computed from the goal, not by adding the step to
-the last, because a float coefficient near 2 moves in steps of 2.4e-7: an added step smaller
-than half of that would be rounded away every frame, and the ramp would not move until its end.
+the last, because a float coefficient between 1 and 2, where a low filter's a1 lies, moves in
+steps of 1.2e-7: an added step smaller than half of that would be rounded away every frame, and
+the ramp would not move until its end.
 One count serves every coefficient, so the rows keep to the straight line between the two
 filters.
 <<<
@@ -195,12 +196,13 @@ KIND: Limit
 WHEN: >>>
 Full-scale noise runs through ramps of 1 to 4,800 frames between unlike filters, each pair both
 ways: eight cookbook sections, of six responses, from 0.002 to 0.45 of the rate and of Q up to 20,
-and a Butterworth of order 8 between 0.01 and 0.4.
+and a Butterworth of order 8 between 0.01 and 0.4. A pair's noise is the same through its jump
+and through each of its ramps.
 <<<
 THEN: >>>
-The output stays finite and below 256 full scales. The largest seen is 114, through the
-Butterworth's ramp, and 26 between single sections, where the filters' own is 4.8 and a jump's
-is 21.
+The output stays finite and below 256 full scales, where the filters' own largest is 4.3. Through
+the Butterworth's ramp the largest seen is 84, and after its jump 4.8; between single sections,
+23 through a ramp and 21 after a jump.
 <<<
 RATIONALE: >>>
 That every frame's rows are a stable filter's does not make the output bounded while they move
@@ -221,4 +223,19 @@ A fixed-point design's sections are scaled for that design, and its output is sh
 that is the design's own: two designs' rows are then not two points of one space, and the rows
 between them do not inherit either's headroom at the joints. Until that is answered a fixed-point
 redesign jumps, in ``biquad``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RAMPED-BIQUAD-015
+TITLE: Coefficients further apart than the format's largest value
+KIND: Limit
+WHEN: >>>
+A ramp of 2 frames runs over silence between two tables whose b0 are 3e38 and -3e38 in float, or
+1.5e308 and -1.5e308 in double.
+<<<
+THEN: The output and the histories are not finite, where the second frame's rows should be the new filter's.
+RATIONALE: >>>
+The step is the difference of two coefficients over the ramp's length, and a difference past the
+format's largest value is infinite: the rows computed from it are not numbers. Only tables reach
+it, with coefficients near the largest value S holds; a designer's rows are a few units at most.
 <<<

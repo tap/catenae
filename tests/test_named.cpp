@@ -109,7 +109,7 @@ namespace {
         EXPECT_FLOAT_EQ(strip.stage<2>().design().level, 1.0f);
         EXPECT_FLOAT_EQ(strip.stage<0>().design().level, 0.5f);
 
-        // The same through the functions of the namespace (CAT-CHAIN-019).
+        // The same through the functions of the namespace (CAT-CHAIN-020).
         EXPECT_EQ(&catenae::stage<trim_name>(strip), &strip.stage<0>());
         catenae::apply_design<trim_name>(strip, catenae::stage<trim_name>(strip).design().with_level(0.125f));
         EXPECT_FLOAT_EQ(strip.stage<0>().design().level, 0.125f);

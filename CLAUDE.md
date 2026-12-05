@@ -244,7 +244,7 @@ And one that takes a keyword away, the maintainer's choice the same day (PLAN.md
 of a chain without `template`"). `catenae::stage<I>(chain)` and `catenae::stage<T>(chain)` give
 the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
 `catenae::apply_design<I>(chain, design)` and `catenae::apply_design<T>(chain, design)` are its
-`set_design(design)` (CAT-CHAIN-019, `chain.h`). They are functions of the namespace, so where a
+`set_design(design)` (CAT-CHAIN-020, `chain.h`). They are functions of the namespace, so where a
 chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
 code, a test, the bench or an example in that position calls the function. The members stay
 for a chain whose type is known.
@@ -378,7 +378,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
 | macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
-| Linux arm64, native and under TSan | the runner's GCC | 17 | CMake | both |
+| Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both |
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
 | Hexagon, under qemu-hexagon | CodeLinaro clang 19 | 17 | CMake, Release | both |

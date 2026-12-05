@@ -266,7 +266,7 @@ for every divisor of the group.
   caller's that takes its chain as a parameter. Two functions of the namespace are written
   without it there, as `std::get` is: `stage<I>(chain)` and `stage<T>(chain)` give the stage
   the members give, and `apply_design<I>(chain, design)` and `apply_design<T>(chain, design)`
-  are its `set_design(design)` (CAT-CHAIN-019). The members stay, and are the shorter form
+  are its `set_design(design)` (CAT-CHAIN-020). The members stay, and are the shorter form
   where the chain's type is known; `set_design` is still the only setter a stage has. Only
   the functions themselves spell the keyword in the library, the bench, the C ABI or the
   tests, besides `span`'s `first<N>()` and `subspan<N>()` in `fft_fir_design.h`.

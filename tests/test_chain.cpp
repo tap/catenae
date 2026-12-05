@@ -450,7 +450,7 @@ namespace {
         Chain m_chain;
     };
 
-    // Verifies CAT-CHAIN-019.
+    // Verifies CAT-CHAIN-020.
     TEST(chain, StagesAndDesignsThroughFunctionsOfTheNamespace) {
         using gain_t  = catenae::gain<float, 2>;
         using delay_t = catenae::delay<float, 2, 2>;
@@ -712,6 +712,45 @@ namespace {
         std::array<catenae::span<float>, 3> uneven{planes[0], planes[1], catenae::span<float>(planes[2].data(), 10)};
         CATENAE_EXPECT_CHECK(catenae::check::output_too_small,
                              static_cast<void>(to_plane.process(*m, catenae::span<const float>(in), uneven)));
+    }
+
+
+    /// A host's buffer: its channels in a class derived from `std::array`, each a container.
+    struct host_channels : std::array<std::vector<float>, 2> {};
+
+
+    // Verifies CAT-CHAIN-019.
+    TEST(chain, APlanarChainTakesTheCallersOwnChannels) {
+        constexpr auto strip =
+            catenae::interleave<float, 2>{} | catenae::gain<float, 2>{0.5f, 0} | catenae::deinterleave<float, 2>{};
+        using strip_t    = decltype(strip);
+        auto by_spans    = std::make_unique<catenae::memory_of<strip_t>>();
+        auto by_channels = std::make_unique<catenae::memory_of<strip_t>>();
+        strip.reset(by_spans->state);
+        strip.reset(by_channels->state);
+        const std::vector<float>          ramp = ramp_input(2 * 150);
+        host_channels                     in{};
+        host_channels                     out{};
+        std::array<std::vector<float>, 2> expected{};
+        for (std::size_t c = 0; c < 2; ++c) {
+            in[c].assign(ramp.begin() + static_cast<std::ptrdiff_t>(c * 150),
+                         ramp.begin() + static_cast<std::ptrdiff_t>((c + 1) * 150));
+            out[c].resize(150);
+            expected[c].resize(150);
+        }
+        const std::array<catenae::span<const float>, 2> in_spans{in[0], in[1]};
+        const std::array<catenae::span<float>, 2>       out_spans{expected[0], expected[1]};
+        EXPECT_EQ(strip.process(*by_spans, in_spans, out_spans), 150u);
+        EXPECT_EQ(strip.process(*by_channels, in, out), 150u);
+        for (std::size_t c = 0; c < 2; ++c) {
+            EXPECT_EQ(std::memcmp(out[c].data(), expected[c].data(), 150 * sizeof(float)), 0) << "channel " << c;
+        }
+        out[1].resize(10);
+        CATENAE_EXPECT_CHECK(catenae::check::output_too_small, static_cast<void>(strip.process(*by_channels, in, out)));
+        out[1].resize(150);
+        in[1].resize(10);
+        CATENAE_EXPECT_CHECK(catenae::check::input_not_whole_frames,
+                             static_cast<void>(strip.process(*by_channels, in, out)));
     }
 
     // Verifies CAT-CHAIN-015.

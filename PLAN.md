@@ -73,6 +73,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D11 | Read-only analysis is a sibling `analyzer` concept; `tap<Ch, Analyzer>` puts one in a chain and passes the audio through. |
 | D43 | `parallel<ChainA, ChainB>` runs two chains on two groups of one port's channels with their latencies aligned. Both arms are frame-synchronous, their ratios match, and each has an exact latency that is a whole number of frames and a constant of its type (all asserted), so the aligning delay is sized by the types. An arm with a designed recursive filter has no such latency, and that pair is written `parallel<A, B, align::by_caller>`: the same two arms with only frame-synchrony and equal ratios asserted, no delay inserted and no exact latency reported, in which the caller places a `delay` in an arm by hand. A form that re-aligns at run time is deferred. A stage with two audio inputs stays out of the charter. |
 | D55 | **Generators.** *Proposed 2026-12-02, on the audit of 2026-12-01 (finding 39) and the maintainer's word that a concept be made; its shape is his to accept.* A *generator* is a sibling concept of a stage and an analyzer, for what writes a signal and reads nothing: a configuration and a plain state (D34, D49) with an output port, `generate(state&, out) const noexcept` that fills exactly the frames it is given room for, and no input port, ratio, latency or tail, since nothing arrives for it to trail. It opts in through `is_generator<T>` and is read through `generator_traits<T>`. Two stages put one in a chain, both 1:1 and in place: `emit<Ch, Generator>` writes one generated frame for each frame that arrives, the input its clock and never read, so a chain it heads is run over the buffer it fills; `inject<Ch, Generator>` adds the generator's frames to the audio passing through. The chain's contract does not change. The library's own generators are test signals: `tone`, `noise`, `pink_noise` at a set RMS and crest factor, and `impulse_train`, in `float` and `double` first (D47: a fixed-point generator is new design). A voice that is triggered, or an oscillator whose pitch is a signal, has an input and is a stage. |
+| D56 | **Level control.** *Proposed 2026-12-05, on the maintainer's question whether the library should have an automatic gain control and his choice that its weighting be a stage type; the rest of its shape is his to accept.* `agc<S, Ch, Weighting>` is a stage, 1:1 and in place, with no latency and no tail, that moves one gain for all its channels so that the level it measures settles at a target. The level is the mean square of a copy of the input that `Weighting` has filtered, and the audio itself never passes through it. `Weighting` is any frame-synchronous 1:1 stage over `port<S, Ch>`: none by default, a high-pass `biquad` for a microphone, the two K-weighting sections for a programme. What is a number (the target, the two limits of the gain, the times, the level below which the gain holds, each channel's weight and the level's reference) is the design's; what is a filter is the type's. It is a leveler: it does not detect speech and it does not measure a programme's integrated loudness. It has one audio input, so it is dynamics without a side chain as section 2 means it; a gain keyed by a second signal is not decided here (section 3.5). |
 
 ### Numbers
 
@@ -378,6 +379,93 @@ for every divisor of the group.
   by level. C0b has a link test of each case, including the one that links, on an embedded
   leg at `-Os` with `--gc-sections`. `catenae/fwd.h` is how a consumer forward-declares a
   catenae type.
+
+### 3.5 Level control: `agc` (D56)
+
+| Contract | |
+|---|---|
+| Ports | `port<S, Ch>` in and out |
+| Ratio | 1:1, in place, frame-synchronous |
+| Configured | an `agc_design<S, Ch>` from `make(agc_spec)`, and the `Weighting` stage by value, as `oversample` holds its stage |
+| State | the level's mean square, the gain, and `Weighting`'s state; all zero is unity gain and no level, so it rests at zero |
+| Workspace | the detector's copy, `Block` frames, as `inject`'s; none when there is no weighting |
+| Latency, tail | exactly 0, and 0 frames: the gain acts on the frame its level includes, and silence in is silence out |
+
+Per frame, with w the weighted copy and G each channel's weight:
+
+```text
+p = sum over channels of G[c] * w[c]^2        the frame's power
+m = a * m + (1 - a) * p                       its mean, a from integration_frames
+L = 10 log10(m) + reference_db                the level
+d = clamp(target_db - L, min_gain_db, max_gain_db)
+g = g                          when L < gate_db: the gain holds
+g = g + (1 - aA) * (d - g)     when d < g: the gain falls, aA from attack_frames
+g = g + (1 - aR) * (d - g)     otherwise: it rises, aR from release_frames
+out[c] = in[c] * 10^(g / 20)
+```
+
+The level goes on being measured while the gain holds; that is how the hold ends. Settled on
+a steady signal above the gate, the output's level by the same measure is the target, or the
+input's moved by a limit of the gain where the target is out of reach. The output is the
+same bits for any chunking, as every stage's is.
+
+**The weighting is a type.** `Weighting` is run over the detector's copy and nowhere else, so
+its latency delays the level and not the audio, and a recursive filter, whose latency is not
+exact, is as good there as any. Three uses:
+
+```cpp
+agc<float, 1>                         // the level as it arrives
+agc<float, 1, biquad<float, 1>>       // a microphone: a high-pass, so rumble does not set the gain
+agc<float, 2, biquad<float, 2, 2>>    // a programme: K-weighting, k_weighting_design<float>::make(rate)
+```
+
+With the K-weighting sections, each channel's weight BS.1770-4's (1, or 1.41 for a surround)
+and a reference of -0.691 dB, the level is in LKFS and the target is a loudness. The weights
+and the reference are numbers of the design and not arguments of the type, as the loudness
+meter's are.
+
+**What is published, and what is not (D12).** A gain computed and smoothed in the log domain
+is the compressor's, from Giannoulis, Massberg and Reiss (JAES 60(6), 2012), and the gain
+computer is that paper's line at ratio infinity, continued below the threshold and stopped
+at the two limits. The paper compares RMS detection with peak, and smoothing by one
+coefficient for each direction with the decoupled form the compressor uses; its equations
+for the two this stage would take were not read again for this proposal, and the equations
+above are checked against them before a card cites it. K-weighting and the channel weights
+are ITU-R BS.1770-4's, already in the library.
+The hold below a level and the limits of the gain are what every such device has, and no
+published method for them was read: ITU-T G.169 ("Automatic level control devices", 2011)
+is the recommendation on such devices in a telephone network, and by its summary it sets
+what one must not do and how to test it, not a method; its text was not read. So the plan
+cites none, the stage takes the numbers, and its card says so, as `pink_noise` does for its
+crest factor, unless the maintainer names a source.
+
+**Limits, stated on its card and pinned.**
+
+- The gate is a test of level. Noise above it is raised to the target as speech is. A
+  detector of speech is a method of its own, and none is proposed.
+- It is not a loudness normalizer. BS.1770's integrated loudness is gated and is of a whole
+  programme; this moves the gain within one, and so narrows its dynamics. Its level is a
+  one-pole mean, not the rectangular 400 ms or 3 s of EBU Tech 3341, so it is not that
+  document's momentary or short-term loudness either.
+- It does not look ahead, so an onset passes at the old gain until the attack has acted. A
+  `limiter` follows it where the output must not pass a ceiling.
+- All its channels take one gain, and their powers add, as BS.1770's do: two equal channels
+  read 3.01 dB above one. The compressor links by the largest magnitude instead.
+
+**Formats.** `float` and `double` first. In q15, q31 and Q4.27 the squares sum in 64 bits
+as `rms_meter`'s, the level is log2's Q8.24 and the gain exp2's Q4.27
+(`detail/log_domain.h`), so the gain there is under 16, +24.08 dB; the smoothing of the
+gain in integers is new design, and comes in a second pull request.
+
+**Not decided.** A gain keyed by a second signal (ducking, a de-esser's split) needs two
+signals in one stage. Section 2 lets them meet as channels of one wider port, and such a
+stage could be written so; nothing here needs it, and D56 does not ask for it.
+
+**Asked of the maintainer:** the shape above; whether the hold and the limits stand as the
+stage's own numbers or wait for a source; whether the level is the mean square (proposed) or
+may also be the compressor's peak; and the name. It would be built after CG and before the
+freeze, in two pull requests: `float` and `double` with the battery, an example of each of
+the three uses and the guide's page (D53); then fixed point.
 
 ## 4. The chain
 
@@ -1607,6 +1695,6 @@ delay whose length is set at run time (D43); a two-step pull (D52); ARMv6-M (sec
 a filter's redesign (section 9.2); a MISRA checker and a safety case (section 8); a fader's
 taper as a ramp law for `gain`, linear in the fader's position rather than in amplitude, Jamoma's
 MIDI gain ((p / 100)^4.817, 100 at 0 dB and 127 at +10 dB) the model (C6); fixed-point generators, a
-swept sine, and a pull entry for a chain that changes the rate after an `emit` (D55); a float
+swept sine, and a pull entry for a chain that changes the rate after an `emit` (D55); a gain keyed by a second signal (D56, section 3.5); a float
 biquad form that holds its gain below 1e-3 of the rate (the audit of 2026-12-01, finding 3: the
 card of `biquad_design.h` states the direct form's error there and a test pins it).

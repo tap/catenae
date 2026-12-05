@@ -180,12 +180,12 @@ class oversample : public detail::oversample_plan<Factor, Stage>::body {
 
     /// The stage it runs.
     constexpr const Stage& inner() const noexcept {
-        return this->template stage<k_inner_index>();
+        return catenae::stage<k_inner_index>(*this);
     }
 
     /// The stage it runs, to change a parameter between calls.
     constexpr Stage& inner() noexcept {
-        return this->template stage<k_inner_index>();
+        return catenae::stage<k_inner_index>(*this);
     }
 };
 

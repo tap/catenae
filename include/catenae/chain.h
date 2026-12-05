@@ -27,7 +27,7 @@
 /// | Residue  | the largest of the stages' own, compared without the floating-point unit                        |
 /// | Flush    | resumable; zero-pads the input by the composed tail                                             |
 ///
-/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-018}, are in
+/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-020}, are in
 /// `requirements/chain.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -588,6 +588,27 @@ class chain_body {
         return process(m.state, m.workspace, in, out);
     }
 
+    /// The caller's entry for planar audio in its own containers: Ch channels in a
+    /// `std::array`, or a class derived from one, each channel a container a span views. Its
+    /// views are made and then checked as the entry above checks them (CAT-CHAIN-019).
+    template <typename In, typename Out, typename P = input_port,
+              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
+    [[nodiscard]] std::size_t process(state& st, workspace& ws, const std::array<In, P::channels>& in,
+                                      std::array<Out, output_port::channels>& out) const noexcept {
+        static_assert(std::is_constructible<span<const in_value>, const In&>::value
+                          && std::is_constructible<span<out_value>, Out&>::value,
+                      "catenae: a planar entry's channels are each a container a span of the port's values views");
+        return process(st, ws, in_views::in_of_channels(in), out_views::out_of_channels(out));
+    }
+
+    /// The same, over one instance's memory.
+    template <typename In, typename Out, typename P = input_port,
+              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
+    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const std::array<In, P::channels>& in,
+                                      std::array<Out, output_port::channels>& out) const noexcept {
+        return process(m.state, m.workspace, in, out);
+    }
+
     /// The caller's entry for fixed blocks: every size checked by the compiler. Through a
     /// chain that is not frame-synchronous it returns the frames written, which depend on
     /// where the calls before it left the state.
@@ -919,6 +940,39 @@ struct holds_view<blocked_chain<Block, Stages...>> : std::integral_constant<bool
 };
 
 
+/// Stage `I` of a chain, the one `c.stage<I>()` reaches, const from a const chain. A function
+/// of the namespace takes no `template` before its name where the chain's type depends on a
+/// template parameter: `stage<0>(m_chain)`, as `std::get<0>` reads a tuple (CAT-CHAIN-020).
+template <std::size_t I, typename Chain>
+constexpr auto& stage(Chain& c) noexcept {
+    return c.template stage<I>();
+}
+
+
+/// The one stage of type `T` or named `T`, the one `c.stage<T>()` reaches, const from a const
+/// chain: `stage<fader>(m_chain)` (CAT-CHAIN-020).
+template <typename T, typename Chain>
+constexpr auto& stage(Chain& c) noexcept {
+    return c.template stage<T>();
+}
+
+
+/// Gives stage `I` of a chain a design, between calls: `stage<I>(c).set_design(design)`, as
+/// `apply_design<0>(m_chain, design)` (CAT-CHAIN-020).
+template <std::size_t I, typename Chain, typename Design>
+constexpr void apply_design(Chain& c, const Design& design) noexcept {
+    stage<I>(c).set_design(design);
+}
+
+
+/// Gives the one stage of type `T` or named `T` a design, between calls:
+/// `apply_design<fader>(m_chain, design)` (CAT-CHAIN-020).
+template <typename T, typename Chain, typename Design>
+constexpr void apply_design(Chain& c, const Design& design) noexcept {
+    stage<T>(c).set_design(design);
+}
+
+
 namespace detail {
 
     template <typename T>
@@ -934,7 +988,7 @@ namespace detail {
     template <typename... As, typename... Bs, std::size_t... I, std::size_t... J>
     constexpr chain<As..., Bs...> joined(const chain<As...>& a, const chain<Bs...>& b, std::index_sequence<I...>,
                                          std::index_sequence<J...>) noexcept {
-        return chain<As..., Bs...>(a.template stage<I>()..., b.template stage<J>()...);
+        return chain<As..., Bs...>(stage<I>(a)..., stage<J>(b)...);
     }
 
 } // namespace detail
@@ -983,7 +1037,7 @@ namespace detail {
     template <std::size_t Block, std::size_t Old, typename... Ss, std::size_t... I>
     constexpr blocked_chain<Block, Ss...> reblock_from(const chain_body<Old, Ss...>& c,
                                                        std::index_sequence<I...>) noexcept {
-        return blocked_chain<Block, Ss...>(c.template stage<I>()...);
+        return blocked_chain<Block, Ss...>(stage<I>(c)...);
     }
 
 } // namespace detail

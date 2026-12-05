@@ -238,3 +238,37 @@ Under flush-to-zero bits the floating-point unit reads a subnormal residue (a do
 stated as float's smallest positive value) as zero, so a comparison made there would report no
 residue where one is stated.
 <<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-019
+TITLE: The caller's own channels
+KIND: Promise
+WHEN: >>>
+A chain whose input and output ports are planar is given its channels in the caller's own
+containers: ``Ch`` of them in a ``std::array``, or a class derived from one, each a container a
+span of the port's values views.
+<<<
+THEN: >>>
+It writes what the entry over spans writes, bit for bit, with the same boundary checks, and
+returns the same count; a channel no span views does not compile, with its message.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHAIN-020
+TITLE: A stage from a function of the namespace
+KIND: Promise
+WHEN: >>>
+``stage<I>(chain)``, ``stage<T>(chain)``, ``apply_design<I>(chain, design)`` or
+``apply_design<T>(chain, design)`` is called.
+<<<
+THEN: >>>
+``stage<I>(chain)`` and ``stage<T>(chain)`` give the stage ``chain.stage<I>()`` and
+``chain.stage<T>()`` give, the same object, const from a const chain and in a constant
+expression from a constant one; ``apply_design<I>(chain, design)`` and
+``apply_design<T>(chain, design)`` are that stage's ``set_design(design)``. A ``T`` that no stage
+answers to, or that two do, does not compile, with the member's message.
+<<<
+RATIONALE: >>>
+Where a chain's type depends on a template parameter the member is written
+``m_chain.template stage<T>()``; the function is written without ``template``.
+<<<

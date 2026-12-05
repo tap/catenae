@@ -140,6 +140,26 @@ namespace detail {
             }
             return part;
         }
+
+        /// A caller's Ch channels, each a container a span views, as the input view.
+        template <typename Channels>
+        static constexpr in_view in_of_channels(const Channels& channels) noexcept {
+            in_view part{};
+            for (std::size_t c = 0; c < k_channels; ++c) {
+                part[c] = span<const value_type>(channels[c]);
+            }
+            return part;
+        }
+
+        /// A caller's Ch channels, each a container a span views, as the output view.
+        template <typename Channels>
+        static constexpr out_view out_of_channels(Channels& channels) noexcept {
+            out_view part{};
+            for (std::size_t c = 0; c < k_channels; ++c) {
+                part[c] = span<value_type>(channels[c]);
+            }
+            return part;
+        }
     };
 
 } // namespace detail

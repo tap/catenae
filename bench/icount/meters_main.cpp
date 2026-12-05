@@ -88,7 +88,7 @@ namespace {
     template <std::size_t I>
     std::uint64_t fold_new(std::uint64_t hash, std::array<std::uint32_t, 4>& seen) noexcept {
         if constexpr (I < k_stages) {
-            const auto& stage = k_path.template stage<I>();
+            const auto& stage = catenae::stage<I>(k_path);
             const auto& st    = path_t::template stage_state<I>(s_memory.state);
             if (stage.results_ready(st) != seen[I]) {
                 seen[I] = stage.results_ready(st);

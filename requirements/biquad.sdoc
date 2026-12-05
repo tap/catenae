@@ -93,23 +93,30 @@ KIND: Promise
 WHEN: A fixed stage is measured against a double model of its design's own Q2.30 rows.
 THEN: >>>
 It follows the model within its floors: in q31 and Q4.27 the output's rounding, -197.4 dBFS rms;
-in q15 -101.1 dBFS at 0.01 of the rate, and, at orders 2 and 16, -100.1 and -83.2 at 2e-3 and
--93.8 and -71.6 at 1e-3, q15's lowest frequency.
+in q15, at half scale and Butterworth orders 2 and 16, below -100.5 and -100 dBFS at 0.01 of the
+rate, below -99.5 and -82.5 at 2e-3, and below -93 and -71 at 1e-3, q15's lowest frequency.
 <<<
 RATIONALE: >>>
 Q31's joints, Q2.60, leave the output's rounding alone. Q15's, Q2.29, add a noise that poles near
 z = 1 amplify, so its floor rises as the frequency falls and the order grows; at 1e-3 every order
-keeps at least 12 bits.
+keeps at least 11 bits. Over the battery's 200,000 frames of noise the six measure -101.1 and
+-100.7, -100.1 and -83.8, and -93.6 and -71.2 dBFS (``biquad_fixed.Q15sFloorByOrderAndCutoffIsTheCards``
+prints them); the last moves by a few tenths of a dB with the noise.
 <<<
 
 [REQUIREMENT]
 UID: CAT-BIQUAD-008
 TITLE: Silence after the tail
 KIND: Promise
-WHEN: A fixed stage runs its exact tail of zero frames from full-scale starts.
+WHEN: >>>
+A fixed stage at a design its battery tries, a Butterworth of order 2 or 16 or a -6 dB peak of Q
+0.7071 or 10 from the format's lowest frequency to 0.45 of the rate, runs its exact tail of zero
+frames from half-scale noise or a full-scale square.
+<<<
 THEN: >>>
-Its output is zero, and so are its joints, but for the one cycle of CAT-BIQUAD-014, which the
-battery pins.
+Its output is zero, and so are its joints. A section whose pole is closer to the circle can hold
+a cycle in its joints after the tail (CAT-BIQUAD-014) and, in q15, at its output
+(CAT-BIQUAD-016).
 <<<
 RATIONALE: >>>
 Magnitude truncation in every section drains every joint to zero, and the exact tail is counted to
@@ -169,9 +176,10 @@ WHEN: >>>
 A float stage runs past its exact tail of zero frames from a driven state, under flush-to-zero.
 <<<
 THEN: >>>
-Some designs do not fall silent: they hold a zero-input cycle of a few times float's smallest
-normal, within their residue at the designs the battery tries. Butterworths that ``make()``
-accepts at cutoffs further out hold one above it (CAT-BIQUAD-015).
+Some designs do not fall silent: they hold a zero-input cycle of some tens of times float's
+smallest normal (51.5 for a Butterworth of order 16 at 0.45), within their residue at the designs
+the battery tries. Butterworths that ``make()`` accepts at cutoffs further out hold one above it
+(CAT-BIQUAD-015).
 <<<
 
 [REQUIREMENT]
@@ -191,18 +199,22 @@ scales and within q31's 8.
 
 [REQUIREMENT]
 UID: CAT-BIQUAD-014
-TITLE: A cycle in q31
+TITLE: A cycle in the joints
 KIND: Limit
 WHEN: >>>
-A q31 peaking section of +11 dB and Q 40 at 0.03 of the rate, one of the battery's 1,128 designs,
-runs its exact tail of zero frames from one of the battery's noise starts.
+A q15 or q31 section whose pole is close to the circle runs its exact tail of zero frames: the
+battery's case is a q31 peaking section of +11 dB and Q 40 at 0.03 of the rate, from 20,000
+frames of half-scale noise drawn from ``std::mt19937`` of seed 5.
 <<<
 THEN: >>>
-Its joints hold a zero-input cycle of up to 201 LSB of a Q2.60 joint after the tail, and its
-output is silent.
+Its joints can hold a zero-input cycle after the tail while its output is silent: in the
+battery's case, of up to 201 LSB of a Q2.60 joint. Other such sections that ``make()`` accepts
+hold one from some starts and not from others.
 <<<
 RATIONALE: >>>
-The cycle is far below the output's LSB, so the output's one rounding gives zero.
+Magnitude truncation drains a section whose poles are well inside the circle, but close to it a
+truncated step can stand still. In q31 the cycle is far below the output's LSB, so the output's
+one rounding gives zero; in q15 it can reach the output (CAT-BIQUAD-016).
 <<<
 
 [REQUIREMENT]

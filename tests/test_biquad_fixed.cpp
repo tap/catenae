@@ -453,15 +453,19 @@ namespace {
 
     // @relation(CAT-BIQUAD-007, scope=function)
     TEST(biquad_fixed, Q15sFloorByOrderAndCutoffIsTheCards) {
-        // Measured at half scale, 200,000 frames: at 0.01, -101.1 (order 2) to -100.7 (16); at 2e-3,
-        // -100.1 to -83.2; at 1e-3, q15's minimum, -93.8 to -71.6. Pinned with half a dB to spare.
-        const std::size_t n = k_frames;
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 2>(0.01), 0.5, n), -100.5);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 16>(0.01), 0.5, n), -100.0);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 2>(2e-3), 0.5, n), -99.5);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 16>(2e-3), 0.5, n), -82.5);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 2>(1e-3), 0.5, n), -93.0);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 16>(1e-3), 0.5, n), -71.0);
+        // At half scale over 200,000 frames (20,000 under an emulator), each floor against the
+        // bound the requirement states; the run prints what it measured.
+        const std::size_t n      = k_frames;
+        const auto        report = [](const char* what, double db, double bound) {
+            std::printf("[ measured ] q15 %s: %.2f dBFS, the bound %.1f\n", what, db, bound);
+            EXPECT_LT(db, bound) << what;
+        };
+        report("order 2 at 0.01", floor_db(butterworth_at<catenae::q15, 2>(0.01), 0.5, n), -100.5);
+        report("order 16 at 0.01", floor_db(butterworth_at<catenae::q15, 16>(0.01), 0.5, n), -100.0);
+        report("order 2 at 2e-3", floor_db(butterworth_at<catenae::q15, 2>(2e-3), 0.5, n), -99.5);
+        report("order 16 at 2e-3", floor_db(butterworth_at<catenae::q15, 16>(2e-3), 0.5, n), -82.5);
+        report("order 2 at 1e-3", floor_db(butterworth_at<catenae::q15, 2>(1e-3), 0.5, n), -93.0);
+        report("order 16 at 1e-3", floor_db(butterworth_at<catenae::q15, 16>(1e-3), 0.5, n), -71.0);
     }
 
     /// S's stage of `design` driven 5,000 frames by half-scale noise or a full-scale square, then
@@ -515,16 +519,16 @@ namespace {
     }
 
     // @relation(CAT-BIQUAD-008, CAT-BIQUAD-014, scope=function)
-    TEST(biquad_fixed, TheOneLimitCycleIsSilent) {
-        // A +11 dB peak of Q 40 at 0.03 in q31, from one of the battery's noise starts, holds a
-        // zero-input limit cycle in its joints: at most 201 LSB of a Q2.60 joint, 61 bits below the
-        // output's LSB, so its output is zero after the tail as every other design's.
+    TEST(biquad_fixed, ALimitCycleInTheJointsIsSilent) {
+        // A +11 dB peak of Q 40 at 0.03 in q31, from the start below, holds a zero-input limit cycle
+        // in its joints: at most 201 LSB of a Q2.60 joint, 61 bits below the output's LSB, so its
+        // output is zero after the tail.
         const auto                              d = cookbook<catenae::q31>(biquad_response::peaking, 0.03, 40.0, 11.0);
         const catenae::biquad<catenae::q31, 1>  stage(d);
         catenae::biquad<catenae::q31, 1>::state st{};
         catenae::no_workspace                   ws;
-        // The start: 20,000 frames of half-scale noise from the scratch search's std::mt19937 of
-        // seed 5, a generator the standard defines.
+        // The start: 20,000 frames of half-scale noise from std::mt19937 of seed 5, a generator the
+        // standard defines, found by a search over seeds that is not part of the battery.
         std::mt19937 rng(5);
         for (std::size_t i = 0; i < 20000; ++i) {
             const auto   x = static_cast<std::int32_t>(static_cast<double>(static_cast<std::int32_t>(rng()))

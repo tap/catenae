@@ -181,7 +181,8 @@ the slowest pole's period.
 <<<
 THEN: >>>
 The search's n lies between the first frame the bound holds and the last it fails, not at the
-last: an order-8 float Butterworth at 0.01 of the rate is 18 frames short.
+last: an order-8 float Butterworth's tail at 0.01 of the rate is 17 frames short of the last frame
+its bound fails, and the bound holds for good from 18 frames after it.
 <<<
 RATIONALE: >>>
 The search is binary, over the transition's powers of two: it finds a frame at which the bound

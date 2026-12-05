@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/chain.h"
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_thirdband.h"
 #include "catenae/profile.h"
 #include "test_iir_measure.h"
@@ -96,6 +97,10 @@ namespace {
         each_non_finite_value_poisons<catenae::chain<catenae::iir_down3<s, 1>, catenae::iir_up3<s, 1>>>(3);
         each_non_finite_value_poisons<catenae::chain<catenae::iir_up3<s, 1, catenae::transparent>,
                                                      catenae::iir_down3<s, 1, catenae::transparent>>>(3);
+        // And in the cascades: the stage by 3 first going down, the near-linear half-band's allpass
+        // path first going up.
+        each_non_finite_value_poisons<catenae::iir_down_by<s, 1, 6>>(3);
+        each_non_finite_value_poisons<catenae::iir_up_by<s, 1, 12, catenae::transparent, iir_phase::near_linear>>(3);
     }
 
     /// The honest limit of a design whose path 2 holds no section, the 70 dB profiles' at divisor

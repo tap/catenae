@@ -525,3 +525,38 @@ orders (7, 7, 7 and 11): -38.85, -37.27, -37.95 and -64.25 dB, margins of 3.85, 
 which the same line prints, the near-linear stage would miss at economy and at balanced by 0.74
 and 0.06 dB (-34.26 and -34.94), as the nonlinear one misses at super_economy by 0.43 (B16).
 
+## After the exploration: the cascades
+
+Added on 2026-12-05 with CT's fifth part. Both are of the library's own cascades
+(`include/catenae/iir_cascade.h`), printed by `ctest --test-dir build -R catenae_tests_iir_cascade`
+in its "[ measured ]" lines, and both are stated on the card as limits.
+
+**B28. A near-linear round trip with a stage by 3 cancels a passband tone to -58.3 dB at worst,
+where the half-bands' own cascades hold -60.** `iir_cascade.ANearLinearRoundTripCancelsToItsDesignsDeviation`:
+a tone down by the factor and up again, less the tone delayed by the two cascades' whole
+latency, in dB re the tone, the worst of five tones to 0.99 of the passband's edge:
+
+| | by 3 | by 6 | by 12 | by 24 |
+|---|---|---|---|---|
+| super_economy | -64.8 | -63.5 | -58.3 | -65.6 |
+| economy | -61.5 | -59.0 | -70.1 | -71.9 |
+| balanced | -64.1 | -63.3 | -70.4 | -69.4 |
+| transparent | -111.0 | -114.8 | -115.1 | -117.2 |
+
+The half-bands' cascades by 2 to 16 measure -64.5, -70.0, -68.6 and -114.8 dB
+(`ctest --test-dir build -R iir_quality.RoundTripCancelsToTheProfilesThreshold`) against
+thresholds of -60 and -100 carried from SampleRateTap. Two cells miss -60: super_economy by 12,
+whose stage by 3 is the design at divisor 4, and economy by 6, at divisor 2. The rows are the
+cheapest that hold A + 1 dB (Q6, B22), and that rule sets no bar on the delay's deviation; one
+would be a change to the generator's rule and would move rows. The card and CAT-IIR-CASCADE-003
+state -58 and -110 dB.
+
+**B29. In the order chosen every fold is A down, and their power sum stands up to 3.11 dB above
+-A.** `iir_cascade.EachFoldIsADownAndTheirSumTheCards`, read from each cascade's own response at
+16 passband frequencies to the edge: the Factor - 1 tones that fold onto one going down, or its
+images going up, which are the same numbers. The largest single fold is -71.31 dB at the 70 dB
+profiles (balanced, nonlinear) and -121.21 dB at transparent (near-linear). The largest power
+sum is -66.89 dB (super_economy, near-linear, by 12), then -67.50 (economy, nonlinear, by 12),
+and -118.78 dB at transparent (near-linear, by 24). B17's -67.48 dB was the order 2322, which
+was not chosen. The card states the sum as a limit, within 3.2 dB of A.
+

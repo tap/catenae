@@ -322,6 +322,20 @@ catenae_add_gtest_executable(catenae_tests_iir_thirdband
         test_iir_thirdband_scipy.cpp)
 target_include_directories(catenae_tests_iir_thirdband PRIVATE support fixtures)
 
+# CT: the recursive cascades with a stage by 3 (iir_cascade.h): the chains they are, the 48 by 6,
+# 12 and 24 against their pins in five formats, and what folds onto a passband. An image of its
+# own, as the stage's is, for the M55's code and ITCM.
+catenae_add_gtest_executable(catenae_tests_iir_cascade
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_iir_cascade.cpp
+        test_iir_cascade_reference_balanced.cpp
+        test_iir_cascade_reference_economy.cpp
+        test_iir_cascade_reference_super_economy.cpp
+        test_iir_cascade_reference_transparent.cpp)
+target_include_directories(catenae_tests_iir_cascade PRIVATE support fixtures)
+
 # bridge (C7's fourth part): the stage, its contracts and its references, and the coverage
 # matrix's chains through it. Two images of their own, as the references are: the 360 chains in
 # five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run

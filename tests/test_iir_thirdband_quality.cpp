@@ -462,13 +462,14 @@ namespace {
         double in_phase;
     };
 
-    /// The filter is the Chebyshev II at the order its card names behind a half-band of the
-    /// stage's variant (5, 7, 7 and 7 nonlinear; 7, 7, 7 and 11 near-linear).
-    template <typename Profile, iir_phase Phase>
+    /// The filter is in `Form` at the order its card names behind a half-band of the stage's variant
+    /// (5, 7, 7 and 7 nonlinear; 7, 7, 7 and 11 near-linear): the Chebyshev II, or the FIR of its
+    /// stop edge.
+    template <typename Profile, iir_phase Phase, catenae::guard_phase Form>
     guard_band_fold worst_guard_band_fold() {
         constexpr catenae::half_band_kind kind =
             Phase == iir_phase::nonlinear ? catenae::half_band_kind::nonlinear : catenae::half_band_kind::near_linear;
-        using filter                = catenae::guard_band<double, 1, kind, Profile, catenae::guard_phase::nonlinear>;
+        using filter                = catenae::guard_band<double, 1, kind, Profile, Form>;
         const std::vector<double> h = response<Profile, 1, Phase>();
         const std::vector<double> g =
             m::impulse_response<catenae::chain<filter>>(3 * filter::practical_tail_frames() + 64);
@@ -490,23 +491,28 @@ namespace {
 
     template <typename Profile>
     void guard_band_orders_hold() {
+        using form                   = catenae::guard_phase;
         const double          half_a = static_cast<double>(Profile::attenuation_db) / 2.0;
-        const guard_band_fold nl     = worst_guard_band_fold<Profile, iir_phase::nonlinear>();
-        const guard_band_fold nr     = worst_guard_band_fold<Profile, iir_phase::near_linear>();
+        const guard_band_fold nl     = worst_guard_band_fold<Profile, iir_phase::nonlinear, form::nonlinear>();
+        const guard_band_fold nr     = worst_guard_band_fold<Profile, iir_phase::near_linear, form::nonlinear>();
+        const guard_band_fold fl     = worst_guard_band_fold<Profile, iir_phase::nonlinear, form::linear>();
+        const guard_band_fold fr     = worst_guard_band_fold<Profile, iir_phase::near_linear, form::linear>();
         std::printf("[ measured ] %s behind the guard band filter, the worst fold from the guard band, each tone's, "
                     "the two as a power sum (the rule: %.0f) and as amplitudes in phase: nonlinear %.2f, %.2f and "
-                    "%.2f dB, near-linear %.2f, %.2f and %.2f dB\n",
+                    "%.2f dB, near-linear %.2f, %.2f and %.2f dB; behind its linear form, the power sum: %.2f and "
+                    "%.2f dB\n",
                     m::profile_name<Profile>, -half_a, nl.each, nl.together, nl.in_phase, nr.each, nr.together,
-                    nr.in_phase);
+                    nr.in_phase, fl.together, fr.together);
         EXPECT_LE(nl.together, -half_a) << m::profile_name<Profile> << ", nonlinear";
         EXPECT_LE(nr.together, -half_a) << m::profile_name<Profile> << ", near-linear";
+        EXPECT_LE(fl.together, -half_a) << m::profile_name<Profile> << ", nonlinear, the linear form";
+        EXPECT_LE(fr.together, -half_a) << m::profile_name<Profile> << ", near-linear, the linear form";
     }
 
     // D56 reuses the guard band filter with no new kind, the rule for a stage that folds two
     // frequencies the power sum of the two at or below -A/2. Its orders, chosen behind the
-    // half-bands, hold it behind the stage by 3 in either variant. (The filter's own card and
-    // battery take the stage by 3 with the cascades.)
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // half-bands, hold it behind the stage by 3 in either variant, in either form.
+    // Verifies CAT-IIR-THIRDBAND-006 and CAT-GUARD-BAND-007.
     TEST(iir_thirdband_quality, TheGuardBandFiltersOrdersHoldBehindTheStageBy3) {
         guard_band_orders_hold<catenae::super_economy>();
         guard_band_orders_hold<catenae::economy>();

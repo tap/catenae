@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/chain.h"
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
 #include "catenae/profile.h"
 #include "test_iir_measure.h"

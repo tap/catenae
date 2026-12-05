@@ -5,6 +5,7 @@
 //
 // Copyright 2026 Timothy Place
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -574,15 +575,21 @@ namespace {
         }
         std::vector<std::int16_t> out(in.size());
         static_cast<void>(stage.run(st, ws, catenae::span<const std::int16_t>(in), catenae::span<std::int16_t>(out)));
-        const std::vector<std::int16_t> zeros(stage.tail_frames() + 20000, 0);
+        // The tail runs through one block of zeros at a time: 1.1 million frames would not fit the
+        // emulated boards' heap whole.
+        const std::size_t               total = stage.tail_frames() + 20000;
+        const std::vector<std::int16_t> zeros(4096, 0);
         std::vector<std::int16_t>       tail(zeros.size());
-        static_cast<void>(
-            stage.run(st, ws, catenae::span<const std::int16_t>(zeros), catenae::span<std::int16_t>(tail)));
-        std::size_t moving = 0;
-        int         peak   = 0;
-        for (std::size_t n = stage.tail_frames(); n < tail.size(); ++n) {
-            moving += tail[n] != 0 ? 1u : 0u;
-            peak = std::max(peak, tail[n] < 0 ? -tail[n] : static_cast<int>(tail[n]));
+        std::size_t                     moving = 0;
+        int                             peak   = 0;
+        for (std::size_t done = 0; done < total; done += zeros.size()) {
+            const std::size_t count = std::min(zeros.size(), total - done);
+            static_cast<void>(stage.run(st, ws, catenae::span<const std::int16_t>(zeros.data(), count),
+                                        catenae::span<std::int16_t>(tail.data(), count)));
+            for (std::size_t n = done < stage.tail_frames() ? stage.tail_frames() - done : 0; n < count; ++n) {
+                moving += tail[n] != 0 ? 1u : 0u;
+                peak = std::max(peak, tail[n] < 0 ? -tail[n] : static_cast<int>(tail[n]));
+            }
         }
         EXPECT_EQ(moving, 16566u); // the cycle, pinned: a change that drains it is a change to the kernel
         EXPECT_EQ(peak, 2);

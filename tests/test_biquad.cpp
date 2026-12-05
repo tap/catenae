@@ -3,6 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -314,13 +315,20 @@ namespace {
         }
         std::vector<float> out(in.size());
         static_cast<void>(stage.run(st, ws, catenae::span<const float>(in), catenae::span<float>(out)));
-        const std::vector<float> zeros(stage.tail_frames() + 4096, 0.0f);
+        // The tail runs through one block of zeros at a time: a tail of 300,000 frames would not fit
+        // the emulated boards' heap whole.
+        const std::size_t        total = stage.tail_frames() + 4096;
+        const std::vector<float> zeros(4096, 0.0f);
         std::vector<float>       tail(zeros.size());
-        static_cast<void>(stage.run(st, ws, catenae::span<const float>(zeros), catenae::span<float>(tail)));
-        float left = 0.0f;
-        for (std::size_t n = stage.tail_frames(); n < tail.size(); ++n) {
-            const float v = std::fabs(tail[n]);
-            left          = v > left ? v : left;
+        float                    left = 0.0f;
+        for (std::size_t done = 0; done < total; done += zeros.size()) {
+            const std::size_t count = std::min(zeros.size(), total - done);
+            static_cast<void>(stage.run(st, ws, catenae::span<const float>(zeros.data(), count),
+                                        catenae::span<float>(tail.data(), count)));
+            for (std::size_t n = done < stage.tail_frames() ? stage.tail_frames() - done : 0; n < count; ++n) {
+                const float v = std::fabs(tail[n]);
+                left          = v > left ? v : left;
+            }
         }
         return left / std::numeric_limits<float>::min();
     }

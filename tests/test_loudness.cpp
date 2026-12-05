@@ -4,6 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -608,6 +609,29 @@ namespace {
         }
     }
 
+    /// The sum of the last `count` entries of a ring whose oldest is at `slot`, oldest first, as
+    /// the meter sums its hops.
+    template <typename S, std::size_t N>
+    S sum_of_last(const std::array<S, N>& ring, std::size_t slot, std::size_t count) {
+        S sum = 0;
+        for (std::size_t k = N - count; k < N; ++k) {
+            sum += ring[(slot + k) % N];
+        }
+        return sum;
+    }
+
+    /// Whether any of the values is subnormal.
+    template <typename S, std::size_t N>
+    bool any_subnormal(const std::array<S, N>& values) {
+        for (const S v : values) {
+            const S a = std::fabs(v);
+            if (a > S(0) && a < std::numeric_limits<S>::min()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // After a burst, silence: the meter's K-weighting decays as a biquad<S, 1, 2> stage's of the
     // same design does, its history the stage's bit for bit at every hop, under the build's
     // flush-to-zero setting and, where a bit governs S and no audit check reads it, under the
@@ -639,11 +663,14 @@ namespace {
             std::array<sample, 150> ring{}; // each hop's weighted sum, the oldest at `slot`
             std::size_t             slot      = 0;
             bool                    subnormal = false;
-            std::vector<sample>     x(hop);
+            std::vector<sample>     x(hop); // the burst, a full-scale square, then silence
             std::vector<sample>     y(hop);
+            for (std::size_t f = 0; f < hop; ++f) {
+                x[f] = f % 2 == 0 ? sample(1) : sample(-1);
+            }
             for (std::size_t h = 0; h < hops; ++h) {
-                for (std::size_t f = 0; f < hop; ++f) {
-                    x[f] = h > 0 ? sample(0) : (f % 2 == 0 ? sample(1) : sample(-1));
+                if (h == 1) {
+                    std::fill(x.begin(), x.end(), sample(0));
                 }
                 filter.run(fs, ws, catenae::span<const sample>(x), catenae::span<sample>(y));
                 sample e = 0;
@@ -652,23 +679,14 @@ namespace {
                 }
                 sample q = 0;
                 q += sample(1) * e;
-                ring[slot]       = q;
-                slot             = slot + 1 == ring.size() ? 0 : slot + 1;
-                sample momentary = 0; // the last 20 hops (400 ms), oldest first
-                for (std::size_t k = ring.size() - 20; k < ring.size(); ++k) {
-                    momentary += ring[(slot + k) % ring.size()];
-                }
-                sample short_term = 0; // the last 150 (3 s)
-                for (std::size_t k = 0; k < ring.size(); ++k) {
-                    short_term += ring[(slot + k) % ring.size()];
-                }
+                ring[slot]              = q;
+                slot                    = slot + 1 == ring.size() ? 0 : slot + 1;
+                const sample momentary  = sum_of_last(ring, slot, 20);  // the last 20 hops (400 ms)
+                const sample short_term = sum_of_last(ring, slot, 150); // the last 150 (3 s)
                 meter.analyze(*st, catenae::span<const sample>(x));
                 EXPECT_EQ(std::memcmp(st->filter[0].data(), fs.z.data(), sizeof(fs.z)), 0)
                     << "hop " << h << ", flushed " << flushed;
-                for (const sample v : fs.z) {
-                    const sample a = std::fabs(v);
-                    subnormal      = subnormal || (a > sample(0) && a < std::numeric_limits<sample>::min());
-                }
+                subnormal = subnormal || any_subnormal(fs.z);
                 EXPECT_TRUE(
                     analyzer_test::same_bits(meter.result(*st).momentary, momentary / static_cast<sample>(hop * 20)))
                     << "hop " << h << ", flushed " << flushed;

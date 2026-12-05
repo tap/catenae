@@ -5,12 +5,11 @@
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` in and out; 1:1, in place, input group 1 (frame-synchronous)   |
-/// | Purpose    | a half-band's transition band folds onto the guard band (p, 1/2) of the low  |
-/// |            | rate, its aliases strongest near Nyquist; this filter removes the band whole |
+/// | Purpose    | a half-band's or a stage by 3's transition band folds onto the guard band    |
+/// |            | (p, 1/2) of the low rate, strongest near Nyquist; this filter removes it     |
 /// | Order      | the Chebyshev II's, which sets both forms' stop edge: the lowest odd order   |
-/// |            | leaving every guard band alias at -A/2 behind the half-band `Kind` names:    |
-/// |            | super_economy 5 behind `nonlinear`, else 7; economy and balanced 7;          |
-/// |            | transparent 7 behind `nonlinear`, else 11 (SampleRateTap's table)            |
+/// |            | leaving every guard band alias at -A/2 behind the half-band `Kind` names: 7, |
+/// |            | but 5 at super_economy behind `nonlinear`, 11 at transparent behind another  |
 /// | Nonlinear  | `guard_phase::nonlinear`: the Chebyshev II, (n - 1) / 2 biquads and a first- |
 /// |            | order section (b2 = a2 = 0), each at unity DC gain, flat to the passband     |
 /// |            | within 0.01 dB and A down from its stop edge; run by the biquad kernels:     |
@@ -60,7 +59,8 @@
 /// peak; both are zero at Nyquist, exactly in a fixed format's output.
 ///
 /// @req{CAT-GUARD-BAND-007} Behind each half-band by 2, either form leaves a tone's alias A down in
-/// the passband and past its stop edge, and A/2 down between them.
+/// the passband and past its stop edge, and A/2 down between them; behind each stage by 3 at
+/// divisor 1, either form leaves the power sum of the guard band's two aliases A/2 down.
 ///
 /// @req{CAT-GUARD-BAND-008} In Q15 and Q31 a full-scale drive keeps the Chebyshev II's joints below
 /// 4 full scales, and an output of either form past full scale is the rail; DC passes the Chebyshev

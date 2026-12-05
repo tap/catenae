@@ -90,6 +90,34 @@ namespace {
         return written == 256 && iir < 2.0f && std::fabs(fir - 9.5f) < 1e-6f && std::fabs(settled - 0.5f) < 1e-3f;
     }
 
+    /// The codec paths' nominal delays against the FIR down by 3, in frames at 16 kHz and at 8 kHz,
+    /// their counts from rest and their gain at DC.
+    bool codec_paths_are_quicker() noexcept {
+        static catenae::memory_of<example::to_16k_t> wide{};
+        static catenae::memory_of<example::to_8k_t>  narrow{};
+        example::to_16k.reset(wide.state);
+        example::to_8k.reset(narrow.state);
+        std::array<float, 768 * 2> in{};
+        std::array<float, 256 * 2> out16{};
+        std::array<float, 128 * 2> out8{};
+        in.fill(0.5f);
+        const std::size_t to16  = example::to_16k.process(wide, in, out16);
+        const std::size_t to8   = example::to_8k.process(narrow, in, out8);
+        const float       dc16  = out16[2 * (to16 - 1)];
+        const float       dc8   = out8[2 * (to8 - 1)];
+        const float       iir16 = example::to_16k.latency().nominal;
+        const float       iir8  = example::to_8k.latency().nominal;
+        const float       fir   = example::fir_to_16k.latency().nominal;
+        std::printf("48 -> 16 kHz: the recursive path %.2f frames, the FIR down by 3 %.2f; 768 frames in, %zu out; "
+                    "DC %.6f\n",
+                    static_cast<double>(iir16), static_cast<double>(fir), to16, static_cast<double>(dc16));
+        std::printf("48 -> 8 kHz: the recursive cascade by 6 and its filter %.2f frames; 768 frames in, %zu out; DC "
+                    "%.6f\n",
+                    static_cast<double>(iir8), to8, static_cast<double>(dc8));
+        return to16 == 256 && to8 == 128 && iir16 < fir && std::fabs(dc16 - 0.5f) < 1e-3f
+               && std::fabs(dc8 - 0.5f) < 1e-3f;
+    }
+
 } // namespace
 
 
@@ -100,9 +128,10 @@ int main() {
     const bool clicked = click_lands_on_the_latency();
     const bool counted = counts_follow_the_ratio();
     const bool quicker = monitor_is_quicker();
+    const bool codec   = codec_paths_are_quicker();
     std::printf("the 48 -> 96 kHz state: %zu bytes; its workspace: %zu bytes\n", sizeof(catenae::state_of<to_96k_t>),
                 sizeof(catenae::workspace_of<to_96k_t>));
-    const bool ok = clicked && counted && quicker;
+    const bool ok = clicked && counted && quicker && codec;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

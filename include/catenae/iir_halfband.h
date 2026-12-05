@@ -1,7 +1,6 @@
 /// @file iir_halfband.h
 /// @brief `iir_up2` and `iir_down2`: a recursive two-path half-band by 2 at a
-/// profile's numbers, nonlinear or near-linear in phase; `iir_up_by` and
-/// `iir_down_by` cascade them by 4, 8 or 16, each stage designed at its own rate.
+/// profile's numbers, nonlinear or near-linear in phase.
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
@@ -30,8 +29,8 @@
 /// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, a     |
 /// |            | zero-input cycle under flush-to-zero within 8 times S's smallest normal;     |
 /// |            | without flush-to-zero, 16 of S's smallest subnormals                         |
-/// | Cascades   | `iir_down_by<S, Ch, Factor, ...>`: the `chain<>` of down2s at the            |
-/// |            | divisors Factor / 2 to 1; up_by: up2s at 1 to Factor / 2; Factor 2 to 16     |
+/// | Cascades   | `iir_cascade.h`: `iir_down_by` and `iir_up_by`, by 2 to 16 through these     |
+/// |            | stages alone, each at its own divisor, and by 3 to 24 with a stage by 3      |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
 /// | Method     | SampleRateTap's rational/iir_stage.h and iir_chain.h at 4496888, over DspTap's|
 /// |            | designs and kernels at 4b30a02 (NOTICE.md), as stages with plain state       |
@@ -44,18 +43,19 @@
 /// the latency, the tails and the residue are the card's; after the tail from a driven state
 /// the state is all zero, but within the residue where the card states one.
 ///
-/// @req{CAT-IIR-HALFBAND-003} Only a profile and a design divisor of 1, 2, 4 or 8 compile, and a
-/// cascade only by 2, 4, 8 or 16; each refusal names its reason.
+/// @req{CAT-IIR-HALFBAND-003} Only a profile and a design divisor of 1, 2, 4 or 8 compile; each
+/// refusal names its reason.
 ///
 /// @req{CAT-IIR-HALFBAND-004} At every profile and divisor, both variants and both directions
 /// reproduce their pins through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's
 /// words, float within its measured floor of double; and their latency and tail are the pinned
 /// numbers.
 ///
-/// @req{CAT-IIR-HALFBAND-005} Every cascade, both variants and directions, at every profile,
-/// reproduces its pin through a run and a flush a stage at a time: double, Q15 and Q31 bit for
-/// bit, Q4.27 Q31's words, float within its floor of double; its own flush, zero padding, gives the
-/// same frames but within the residue of a stage that cycles.
+/// @req{CAT-IIR-HALFBAND-005} Every cascade of these stages alone (`iir_cascade.h`, by 4, 8 and
+/// 16), both variants and directions, at every profile, reproduces its pin through a run and a
+/// flush a stage at a time: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its
+/// floor of double; its own flush, zero padding, gives the same frames but within the residue of
+/// a stage that cycles.
 ///
 /// @req{CAT-IIR-HALFBAND-006} Every stage of the battery is scipy's direct form of its transfer
 /// function, float and double within their measured floors, and its latency and deviation hold
@@ -76,18 +76,12 @@
 
 #include "catenae/compiler.h"
 #include "catenae/detail/iir_allpass.h"
+#include "catenae/iir_phase.h"
 #include "catenae/iir_tables.h"
 #include "catenae/profile.h"
 #include "catenae/stage.h"
 
 CATENAE_BEGIN_NAMESPACE
-
-
-/// The phase variant of a recursive half-band (SampleRateTap's I2).
-enum class iir_phase : std::uint8_t {
-    nonlinear,   ///< elliptic two-path: the fewest multiplies, the delay rising to the band edge
-    near_linear, ///< one path a pure delay: the passband delayed by it, within a deviation
-};
 
 
 namespace detail {
@@ -103,18 +97,6 @@ namespace detail {
             std::conditional_t<Phase == iir_phase::nonlinear, nonlinear_halfband_design<k_a, k_num, k_den, Divisor>,
                                near_linear_halfband_design<k_a, k_num, k_den, Divisor>>;
     };
-
-    /// Where a format's numbers sit in a design's arrays: float, double, Q15, Q31 (Q4.27's).
-    template <typename V>
-    inline constexpr std::size_t k_iir_format_index =
-        std::is_same<V, float>::value ? 0 : (std::is_same<V, double>::value ? 1 : (sizeof(V) == 2 ? 2 : 3));
-
-    /// The residue bound as a float: factor times a positive v, or float's smallest positive
-    /// value where that rounds to zero; 0 for a factor of 0.
-    constexpr float iir_residue(double factor, double v) noexcept {
-        const auto f = static_cast<float>(factor * v);
-        return !(factor > 0.0) ? 0.0f : (f > 0.0f ? f : std::numeric_limits<float>::denorm_min());
-    }
 
     /// A variant's coefficients in storage V, built at compile time from the design.
     template <typename V, typename Design, iir_phase Phase>
@@ -192,8 +174,8 @@ class iir_halfband {
                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
                   "catenae: a recursive half-band is float, double, q15, q31 or q4_27");
     static_assert((Ratio::up == 2 && Ratio::down == 1) || (Ratio::up == 1 && Ratio::down == 2),
-                  "catenae: a recursive half-band converts by 2 (ratio_t<2, 1> or ratio_t<1, 2>); by 3, and "
-                  "the four-path stage by 4, catenae does not have");
+                  "catenae: a recursive half-band converts by 2 (ratio_t<2, 1> or ratio_t<1, 2>); by 3 is "
+                  "iir_thirdband, and the four-path stage by 4 catenae does not have");
     static_assert(Divisor == 1 || Divisor == 2 || Divisor == 4 || Divisor == 8,
                   "catenae: a recursive half-band's design divisor is 1, 2, 4 or 8, the generated designs'");
     using value_type                            = storage_t<S>;
@@ -454,51 +436,6 @@ using iir_up2 = iir_halfband<S, Ch, ratio_t<2, 1>, Profile, Divisor, Phase>;
 template <typename S, std::size_t Ch, typename Profile = economy, std::uint32_t Divisor = 1,
           iir_phase Phase = iir_phase::nonlinear>
 using iir_down2 = iir_halfband<S, Ch, ratio_t<1, 2>, Profile, Divisor, Phase>;
-
-
-namespace detail {
-
-    /// log2 of a cascade's factor: 1 to 4 for 2 to 16, else 0.
-    constexpr std::size_t iir_cascade_stages(std::size_t factor) noexcept {
-        return factor == 2    ? std::size_t{1}
-               : factor == 4  ? std::size_t{2}
-               : factor == 8  ? std::size_t{3}
-               : factor == 16 ? std::size_t{4}
-                              : std::size_t{0};
-    }
-
-    template <typename S, std::size_t Ch, std::size_t Factor, typename Profile, iir_phase Phase, bool Up,
-              typename Index>
-    struct iir_cascade_of;
-
-    template <typename S, std::size_t Ch, std::size_t Factor, typename Profile, iir_phase Phase, bool Up,
-              std::size_t... I>
-    struct iir_cascade_of<S, Ch, Factor, Profile, Phase, Up, std::index_sequence<I...>> {
-        static_assert(sizeof...(I) != 0,
-                      "catenae: a recursive cascade is by 2, 4, 8 or 16, the divisors the designs cover");
-
-        /// Up from the low rate at the divisors 1 to Factor / 2; down to it from Factor / 2 to 1.
-        using type = std::conditional_t<
-            Up, chain<iir_up2<S, Ch, Profile, static_cast<std::uint32_t>(std::size_t{1} << I), Phase>...>,
-            chain<iir_down2<S, Ch, Profile, static_cast<std::uint32_t>((Factor / 2) >> I), Phase>...>>;
-    };
-
-} // namespace detail
-
-
-/// Down by `Factor` (2, 4, 8 or 16) through recursive half-bands, each designed at its
-/// own rate: a `chain<>`.
-template <typename S, std::size_t Ch, std::size_t Factor, typename Profile = economy,
-          iir_phase Phase = iir_phase::nonlinear>
-using iir_down_by = typename detail::iir_cascade_of<S, Ch, Factor, Profile, Phase, false,
-                                                    std::make_index_sequence<detail::iir_cascade_stages(Factor)>>::type;
-
-/// Up by `Factor` (2, 4, 8 or 16) through recursive half-bands, each designed at its
-/// own rate: a `chain<>`.
-template <typename S, std::size_t Ch, std::size_t Factor, typename Profile = economy,
-          iir_phase Phase = iir_phase::nonlinear>
-using iir_up_by = typename detail::iir_cascade_of<S, Ch, Factor, Profile, Phase, true,
-                                                  std::make_index_sequence<detail::iir_cascade_stages(Factor)>>::type;
 
 
 CATENAE_END_NAMESPACE

@@ -26,6 +26,7 @@
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
 #include "catenae/guard_band.h"
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
 #include "catenae/profile.h"
 #include "catenae/rational_chain.h"
@@ -293,6 +294,66 @@ namespace {
         const catenae::stage_latency                       gf = fir_filter{}.latency();
         EXPECT_NEAR(static_cast<double>(down.latency().nominal), 19.0 / 2.0 + static_cast<double>(gf.nominal), 1e-5);
         EXPECT_NEAR(static_cast<double>(down.latency().deviation), static_cast<double>(gf.deviation), 1e-6);
+    }
+
+    // ---- All recursive, 8 to 48 kHz ------------------------------------------------------------
+
+    /// 8 to 48 kHz and back with no FIR stage: the Chebyshev II at 8 kHz and iir_cascade.h's cascade
+    /// by 6, a half-band at the low rate and the stage by 3 at the high-rate end.
+    template <typename S, std::size_t Ch, typename Profile, iir_phase Phase>
+    struct all_recursive {
+        static constexpr half_band_kind kind =
+            Phase == iir_phase::nonlinear ? half_band_kind::nonlinear : half_band_kind::near_linear;
+        using filter = catenae::guard_band<S, Ch, kind, Profile, guard_phase::nonlinear>;
+        using up     = piped<filter, catenae::iir_up_by<S, Ch, 6, Profile, Phase>>;
+        using down   = piped<catenae::iir_down_by<S, Ch, 6, Profile, Phase>, filter>;
+    };
+
+    // Verifies CAT-IIR-CASCADE-003 and CAT-GUARD-BAND-001.
+    TYPED_TEST(iir_composition_formats, AnAllRecursiveChainChunksAlikeAndFallsSilent) {
+        using s      = TypeParam;
+        using stereo = all_recursive<s, 2, catenae::economy, iir_phase::nonlinear>;
+        using near   = all_recursive<s, 2, catenae::transparent, iir_phase::near_linear>;
+        static_assert(stereo::up::rate_ratio.up == 6 && stereo::up::rate_ratio.down == 1, "8 to 48 kHz");
+        static_assert(stereo::down::rate_ratio.up == 1 && stereo::down::rate_ratio.down == 6, "48 to 8 kHz");
+        chunking_is_bit_identical<typename stereo::up>(300);
+        chunking_is_bit_identical<typename stereo::down>(1800);
+        chunking_is_bit_identical<typename near::up>(300);
+        chunking_is_bit_identical<typename near::down>(1800);
+        using mono      = all_recursive<s, 1, catenae::economy, iir_phase::nonlinear>;
+        using near_mono = all_recursive<s, 1, catenae::transparent, iir_phase::near_linear>;
+        silent_after_the_tail<typename mono::up>(120);
+        silent_after_the_tail<typename mono::down>(900);
+        silent_after_the_tail<typename near_mono::up>(120);
+        silent_after_the_tail<typename near_mono::down>(900);
+    }
+
+    // The nominal latency composes over it as over the mixed chains: six times the filter's (it
+    // runs at 8 kHz) plus the cascade's, and the chain's impulse response is delayed by it at DC
+    // and within the deviation over the passband.
+    // Verifies CAT-IIR-CASCADE-003 and CAT-GUARD-BAND-002.
+    TEST(iir_composition, AnAllRecursiveChainsNominalLatencyComposes) {
+        using chains  = all_recursive<double, 1, catenae::economy, iir_phase::nonlinear>;
+        using cascade = catenae::iir_up_by<double, 1, 6>;
+        static_assert(!chains::up::has_exact_latency, "a recursion delays each frequency its own way");
+        const catenae::stage_latency g = chains::filter{}.latency();
+        const catenae::stage_latency u = cascade{}.latency();
+        const typename chains::up    chain_up{};
+        const catenae::stage_latency l         = chain_up.latency();
+        const auto                   nominal   = static_cast<double>(l.nominal);
+        const auto                   deviation = static_cast<double>(l.deviation);
+        EXPECT_NEAR(nominal, 6.0 * static_cast<double>(g.nominal) + static_cast<double>(u.nominal), 1e-4);
+        EXPECT_NEAR(deviation, 6.0 * static_cast<double>(g.deviation) + static_cast<double>(u.deviation), 1e-4);
+        const std::vector<double> h = m::impulse_response<typename chains::up>(4096);
+        EXPECT_NEAR(m::group_delay(h, 0.0), nominal, 1e-4);
+        for (const double t : {0.0, 0.3, 0.6, 0.9, 1.0}) {
+            const double delay = m::group_delay(h, t * (3.0 / 8.0) / 6.0);
+            EXPECT_GE(delay, nominal - 1e-4) << t;
+            EXPECT_LE(delay, nominal + deviation + 1e-4) << t;
+        }
+        std::printf("[ measured ] 8 to 48 kHz, all recursive at economy: %.2f frames at 48 kHz at DC and %.2f more at "
+                    "the passband edge\n",
+                    nominal, m::group_delay(h, (3.0 / 8.0) / 6.0) - nominal);
     }
 
     // ---- The offering table --------------------------------------------------------------------

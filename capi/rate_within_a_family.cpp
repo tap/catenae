@@ -1,8 +1,8 @@
 /// @file rate_within_a_family.cpp
 /// @brief The C ABI's section for notebooks/rate_within_a_family.ipynb: rational's half-band up
 /// and the recursive half-band up at the four profiles, their double and fixed-point profiles at
-/// economy, the 2/3 stage, the chain by 4, the guard band filter, and the monitor paths of
-/// examples/rate_within_a_family.h.
+/// economy, the 2/3 stage, the chain by 4, the guard band filter, the recursive stage by 3 the
+/// same way, and the monitor and codec paths of examples/rate_within_a_family.h.
 //
 // Copyright 2026 Timothy Place
 
@@ -13,6 +13,7 @@
 #include "catenae/chain.h"
 #include "catenae/guard_band.h"
 #include "catenae/iir_halfband.h"
+#include "catenae/iir_thirdband.h"
 #include "catenae/profile.h"
 #include "catenae/rational_chain.h"
 #include "catenae/resample.h"
@@ -34,6 +35,9 @@ namespace catenae_c_types {
 
         template <typename Profile>
         using iir_up2_at = catenae::iir_up2<float, 1, Profile>;
+
+        template <typename Profile>
+        using iir_up3_at = catenae::iir_up3<float, 1, Profile>;
 
     } // namespace family
 
@@ -103,6 +107,53 @@ namespace catenae_c_types {
 
         static type shipped() noexcept {
             return example::fir_monitor;
+        }
+    };
+
+    /// The recursive stage up by 3, nonlinear in phase, mono, at each profile.
+    struct iir_up3_super_economy : family::one<family::iir_up3_at<catenae::super_economy>> {};
+
+    struct iir_up3_economy : family::one<family::iir_up3_at<catenae::economy>> {};
+
+    struct iir_up3_balanced : family::one<family::iir_up3_at<catenae::balanced>> {};
+
+    struct iir_up3_transparent : family::one<family::iir_up3_at<catenae::transparent>> {};
+
+    /// Near-linear in phase, at economy.
+    struct iir_near_up3
+    : family::one<catenae::iir_up3<float, 1, catenae::economy, 1, catenae::iir_phase::near_linear>> {};
+
+    /// The nonlinear one at economy in double, Q15 and Q31.
+    struct iir_up3_f64 : family::one<catenae::iir_up3<double, 1>> {};
+
+    struct iir_up3_q15 : family::one<catenae::iir_up3<catenae::q15, 1>> {};
+
+    struct iir_up3_q31 : family::one<catenae::iir_up3<catenae::q31, 1>> {};
+
+    /// The example's codec paths: the recursive stage down by 3, and the cascade down by 6, each
+    /// with its guard band filter.
+    struct to_16k {
+        using type = example::to_16k_t;
+
+        static type shipped() noexcept {
+            return example::to_16k;
+        }
+    };
+
+    struct to_8k {
+        using type = example::to_8k_t;
+
+        static type shipped() noexcept {
+            return example::to_8k;
+        }
+    };
+
+    /// The FIR down by 3 the first stands in for.
+    struct fir_to_16k {
+        using type = example::fir_to_16k_t;
+
+        static type shipped() noexcept {
+            return example::fir_to_16k;
         }
     };
 

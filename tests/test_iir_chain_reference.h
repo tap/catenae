@@ -1,7 +1,8 @@
 /// @file test_iir_chain_reference.h
-/// @brief The recursive cascades against their pins (CAT-IIR-HALFBAND-005): down and up by
-/// 4, 8 and 16, both variants, run from rest over the fingerprints' 480 frames and then flushed;
-/// the checks every profile's battery makes (tests/test_iir_chain_reference_*.cpp).
+/// @brief The recursive cascades against their pins (CAT-IIR-HALFBAND-005, CAT-IIR-CASCADE-002):
+/// down and up by 4, 8 and 16 and by 6, 12 and 24, both variants, run from rest over the
+/// fingerprints' 480 frames and then flushed; the checks every profile's battery makes
+/// (tests/test_iir_chain_reference_*.cpp, tests/test_iir_cascade_reference_*.cpp).
 //
 // Copyright 2026 Timothy Place
 //
@@ -15,6 +16,10 @@
 // A double flush runs to double's smallest normal: up by 16 at transparent writes 228,058 frames.
 // So every run here is a stream, a block at a time, hashed and compared as it goes, which keeps a
 // bare-metal leg's heap to a few blocks.
+//
+// A cascade with a stage by 3 prints its row as the pins' file writes one (the "[ pin by3 ]"
+// lines), with the double fingerprint this build computes: the flushed one where the build
+// flushes double's subnormals, else the gradual one. A pin that means to move is copied from there.
 
 #ifndef CATENAE_TESTS_TEST_IIR_CHAIN_REFERENCE_H
 #define CATENAE_TESTS_TEST_IIR_CHAIN_REFERENCE_H
@@ -35,7 +40,9 @@
 
 #include <gtest/gtest.h>
 
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
+#include "iir_cascade_fingerprints.h"
 #include "iir_chain_fingerprints.h"
 #include "test_rational_chain_reference.h"
 
@@ -56,10 +63,20 @@ namespace catenae_test {
         /// The frames a stream takes from its input, or of zeros, at a time.
         constexpr std::size_t block = 64;
 
+        inline bool is(const fp::row& r, iir_phase phase, bool up, std::size_t factor, std::size_t profile) {
+            return r.phase == (phase == iir_phase::near_linear ? 1 : 0) && r.up == (up ? 1 : 0) && r.factor == factor
+                   && r.profile == profile;
+        }
+
+        /// A cascade's row: the half-bands' by 4, 8 and 16, or one with a stage by 3.
         inline const fp::row* find(iir_phase phase, bool up, std::size_t factor, std::size_t profile) {
             for (const fp::row& r : fp::rows) {
-                if (r.phase == (phase == iir_phase::near_linear ? 1 : 0) && r.up == (up ? 1 : 0) && r.factor == factor
-                    && r.profile == profile) {
+                if (is(r, phase, up, factor, profile)) {
+                    return &r;
+                }
+            }
+            for (const fp::row& r : catenae_test::iir_cascade_fingerprints::rows) {
+                if (is(r, phase, up, factor, profile)) {
                     return &r;
                 }
             }
@@ -162,25 +179,19 @@ namespace catenae_test {
             }
         };
 
-        /// A cascade's stages, as catenae's chain holds them, flushed a stage at a time.
-        template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile, typename Index>
+        /// A chain's stages, flushed a stage at a time.
+        template <typename V, typename Chain>
         struct stagewise_of;
 
-        template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile, std::size_t... I>
-        struct stagewise_of<S, Phase, Factor, Up, Profile, std::index_sequence<I...>> {
-            using type = stagewise<
-                catenae::storage_t<S>,
-                std::conditional_t<
-                    Up,
-                    catenae::iir_up2<S, rr::channels, Profile, static_cast<std::uint32_t>(std::size_t{1} << I), Phase>,
-                    catenae::iir_down2<S, rr::channels, Profile, static_cast<std::uint32_t>((Factor / 2) >> I),
-                                       Phase>>...>;
+        template <typename V, typename... St>
+        struct stagewise_of<V, catenae::chain<St...>> {
+            using type = stagewise<V, St...>;
         };
 
+        /// A cascade's stages, as catenae's chain holds them (tests/test_iir_cascade.cpp pins which they
+        /// are), flushed a stage at a time.
         template <typename S, iir_phase Phase, std::size_t Factor, bool Up, typename Profile>
-        using by_stage =
-            typename stagewise_of<S, Phase, Factor, Up, Profile,
-                                  std::make_index_sequence<catenae::detail::iir_cascade_stages(Factor)>>::type;
+        using by_stage = typename stagewise_of<catenae::storage_t<S>, cascade<S, Phase, Factor, Up, Profile>>::type;
 
         /// catenae's chain from rest over the input, then zeros: the zero-padded stream, `want` frames.
         template <typename Chain, typename V>
@@ -277,6 +288,12 @@ namespace catenae_test {
             }
         }
 
+        /// A value printf takes as %u or %x on every leg.
+        template <typename T>
+        unsigned printable(T x) {
+            return static_cast<unsigned>(x);
+        }
+
         /// One cascade's checks: flushed a stage at a time, double, Q15 and Q31 are the pinned run and flush
         /// bit for bit and Q4.27 Q31's words; catenae's own flush, the zero-padded stream, is those
         /// frames bit for bit, but within the stated residue where a stage cycles; float is within
@@ -284,45 +301,71 @@ namespace catenae_test {
         /// deviation, the stages' summed, bounds the pinned one.
         template <iir_phase Phase, std::size_t Factor, bool Up, typename Profile>
         void check(std::size_t profile, double float_bound, double& worst) {
-            const fp::row* pin = find(Phase, Up, Factor, profile);
-            ASSERT_NE(pin, nullptr);
+            using hashed             = std::pair<std::uint64_t, std::size_t>;
+            using q15_chain          = cascade<catenae::q15, Phase, Factor, Up, Profile>;
+            using d_chain            = cascade<double, Phase, Factor, Up, Profile>;
             const std::size_t factor = Factor; // a variable: a cast of the constant is useless where size_t is unsigned
             const char*       what   = Phase == iir_phase::near_linear ? "near-linear" : "nonlinear";
             const char*       way    = Up ? "up" : "down";
             const bool        cycles = Phase == iir_phase::near_linear && Profile::attenuation_db == 120;
+            hashed            a;
+            hashed            b;
+            hashed            c;
+            hashed            h;
             {
-                using q15_chain = cascade<catenae::q15, Phase, Factor, Up, Profile>;
                 by_stage<catenae::q15, Phase, Factor, Up, Profile> s;
-                const auto                                         h = hash_of<std::int16_t>(s);
+                a = hash_of<std::int16_t>(s);
+            }
+            {
+                by_stage<catenae::q31, Phase, Factor, Up, Profile> s;
+                b = hash_of<std::int32_t>(s);
+            }
+            {
+                by_stage<catenae::q4_27, Phase, Factor, Up, Profile> s;
+                c = hash_of<std::int32_t>(s);
+            }
+            {
+                by_stage<double, Phase, Factor, Up, Profile> s;
+                h = hash_of<double>(s);
+            }
+            const catenae::stage_latency l = d_chain{}.latency();
+#if !defined(CATENAE_TEST_EMULATED)
+            // A hosted leg alone prints the row: newlib's printf on the bare-metal legs parses no %a.
+            if (factor % 3 == 0) {
+                std::printf(
+                    "[ pin by3 ] {%d, %d, %u, %u, %u, %u, %u, %a, %a, %s = 0x%08x%08xu, q15 = 0x%08x%08xu, "
+                    "q31 = 0x%08x%08xu},\n",
+                    Phase == iir_phase::near_linear ? 1 : 0, Up ? 1 : 0, printable(factor), printable(profile),
+                    printable(h.second), printable(a.second), printable(b.second), static_cast<double>(l.nominal),
+                    static_cast<double>(l.deviation), k_double_flushes ? "f64" : "f64_gradual",
+                    printable(h.first >> 32), printable(h.first & 0xffffffffu), printable(a.first >> 32),
+                    printable(a.first & 0xffffffffu), printable(b.first >> 32), printable(b.first & 0xffffffffu));
+            }
+#endif
+            const fp::row* pin = find(Phase, Up, Factor, profile);
+            ASSERT_NE(pin, nullptr) << what << " " << way << " by " << Factor;
+            {
                 const std::vector<std::int16_t> q   = rc::padded<q15_chain, std::int16_t>(pin->frames_q15);
                 const std::vector<std::int16_t> own = rc::flushed<q15_chain, std::int16_t>();
                 const std::size_t               n   = std::min(own.size(), q.size());
-                EXPECT_EQ(h.second, pin->frames_q15) << what << " " << way << " by " << Factor;
-                EXPECT_EQ(h.first, pin->q15) << what << " " << way << " by " << Factor << " in Q15";
+                EXPECT_EQ(a.second, pin->frames_q15) << what << " " << way << " by " << Factor;
+                EXPECT_EQ(a.first, pin->q15) << what << " " << way << " by " << Factor << " in Q15";
                 EXPECT_EQ(rr::fingerprint(q), pin->q15)
                     << what << " " << way << " by " << Factor << ": Q15's padded stream";
                 EXPECT_EQ(std::memcmp(own.data(), q.data(), n * sizeof(std::int16_t)), 0)
                     << what << " " << way << " by " << Factor << "'s flush";
             }
             {
-                by_stage<catenae::q31, Phase, Factor, Up, Profile>                      s;
-                by_stage<catenae::q4_27, Phase, Factor, Up, Profile>                    t;
                 padded<cascade<catenae::q31, Phase, Factor, Up, Profile>, std::int32_t> p(pin->frames_q31);
-                EXPECT_EQ(hash_of<std::int32_t>(s).first, pin->q31)
-                    << what << " " << way << " by " << Factor << " in Q31";
-                EXPECT_EQ(hash_of<std::int32_t>(t).first, pin->q31)
-                    << what << " " << way << " by " << Factor << " in Q4.27";
+                EXPECT_EQ(b.second, pin->frames_q31) << what << " " << way << " by " << Factor;
+                EXPECT_EQ(b.first, pin->q31) << what << " " << way << " by " << Factor << " in Q31";
+                EXPECT_EQ(c.first, pin->q31) << what << " " << way << " by " << Factor << " in Q4.27";
                 EXPECT_EQ(hash_of<std::int32_t>(p).first, pin->q31)
                     << what << " " << way << " by " << Factor << ": Q31's padded stream";
             }
-            using d_chain = cascade<double, Phase, Factor, Up, Profile>;
-            {
-                by_stage<double, Phase, Factor, Up, Profile> s;
-                const auto                                   h = hash_of<double>(s);
-                EXPECT_EQ(h.second, pin->frames_f64) << what << " " << way << " by " << Factor;
-                EXPECT_EQ(h.first, k_double_flushes ? pin->f64 : pin->f64_gradual)
-                    << what << " " << way << " by " << Factor << " in double";
-            }
+            EXPECT_EQ(h.second, pin->frames_f64) << what << " " << way << " by " << Factor;
+            EXPECT_EQ(h.first, k_double_flushes ? pin->f64 : pin->f64_gradual)
+                << what << " " << way << " by " << Factor << " in double";
             if (cycles || !k_double_flushes) {
                 // A stage's residue after its window, a cycle under flush-to-zero or subnormals without
                 // it, runs on through the later stages under zero padding and not under a flush a stage at a time.
@@ -346,8 +389,7 @@ namespace catenae_test {
             const std::pair<double, double>                           fd = compare<float, double>(f, d);
             const double                                              e  = fd.first / fd.second;
             EXPECT_LE(e, float_bound) << what << " " << way << " by " << Factor << " in float";
-            worst                          = e > worst ? e : worst;
-            const catenae::stage_latency l = d_chain{}.latency();
+            worst = e > worst ? e : worst;
             EXPECT_NEAR(l.nominal, pin->nominal, 1e-6 * pin->nominal) << what << " " << way << " by " << Factor;
             EXPECT_GE(l.deviation, pin->deviation * (1.0 - 1e-6)) << what << " " << way << " by " << Factor;
             std::printf("[ floor ] %s %s by %u at profile %u: float within %.3g of the peak from double\n", what, way,
@@ -364,6 +406,20 @@ namespace catenae_test {
             check<Phase, 8, true, Profile>(profile, float_bound, worst);
             check<Phase, 16, true, Profile>(profile, float_bound, worst);
             std::printf("[ floor ] profile %u: float's largest %.3g\n", static_cast<unsigned>(profile), worst);
+        }
+
+        /// The cascades with a stage by 3 at a profile, in one variant.
+        template <iir_phase Phase, typename Profile>
+        void check_profile_by3(std::size_t profile, double float_bound) {
+            double worst = 0.0;
+            check<Phase, 6, false, Profile>(profile, float_bound, worst);
+            check<Phase, 12, false, Profile>(profile, float_bound, worst);
+            check<Phase, 24, false, Profile>(profile, float_bound, worst);
+            check<Phase, 6, true, Profile>(profile, float_bound, worst);
+            check<Phase, 12, true, Profile>(profile, float_bound, worst);
+            check<Phase, 24, true, Profile>(profile, float_bound, worst);
+            std::printf("[ floor ] profile %u, by 6, 12 and 24: float's largest %.3g\n", static_cast<unsigned>(profile),
+                        worst);
         }
 
     } // namespace iir_chain_reference

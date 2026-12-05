@@ -336,12 +336,13 @@ namespace {
 #else
         const std::array<std::size_t, 6> periods = {6, 10, 14, 22, 37, 64};
 #endif
-        constexpr bool flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
-        const auto     high    = butterworth_at<float, 16>(0.45);
-        const auto     notch   = cookbook<float>(biquad_response::notch, 0.15, 8.0);
-        const float    bound   = high.flush_residue() / std::numeric_limits<float>::min(); // 256
-        std::size_t    cycling = 0;
-        float          largest = 0.0f;
+        constexpr bool    flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<float>;
+        const auto        high    = butterworth_at<float, 16>(0.45);
+        const auto        notch   = cookbook<float>(biquad_response::notch, 0.15, 8.0);
+        const float       bound   = high.flush_residue() / std::numeric_limits<float>::min(); // 256
+        const std::size_t runs    = 2 * periods.size();
+        std::size_t       cycling = 0;
+        float             largest = 0.0f;
         for (const std::size_t period : periods) {
             for (const float left : {left_after_the_tail(high, period), left_after_the_tail(notch, period)}) {
                 EXPECT_LE(left, bound) << "period " << period;
@@ -351,7 +352,7 @@ namespace {
         }
         std::printf("after the tail under %s: %u of %u runs still moving, the largest %.2f smallest normals\n",
                     flushed ? "flush-to-zero" : "gradual underflow", static_cast<unsigned>(cycling),
-                    static_cast<unsigned>(2 * periods.size()), static_cast<double>(largest));
+                    static_cast<unsigned>(runs), static_cast<double>(largest));
         if constexpr (flushed) {
             EXPECT_GT(cycling, 0u);
         }

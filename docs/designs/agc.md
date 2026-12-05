@@ -11,8 +11,8 @@ removed in the pull request that completes them.
 
 | | |
 |---|---|
-| Accepted by the maintainer (2026-12-05) | The shape: one gain for all channels, the level a mean square, the powers of the channels added, a gain that holds below a gate. `Weighting` as a stage type. The charter's "dynamics without a side chain" read as allowing a filter inside the detector. Mean square only, no peak detector. The name `agc`. |
-| Open, his to decide | What the hold below a level and the limits of the gain are cited to (section 12, O1: ITU-T G.169 asks for both and gives a method for neither). Whether the compressor paper's equations, now read, are cited for the mean and the smoothing (O2). |
+| Accepted by the maintainer (2026-12-05) | The shape: one gain for all channels, the level a mean square, the powers of the channels added, a gain that holds below a gate. `Weighting` as a stage type. The charter's "dynamics without a side chain" read as allowing a filter inside the detector. Mean square only, no peak detector. The name `agc`. And O1 as proposed: ITU-T G.169's clauses cited for what the stage does, the mechanism the stage's own. |
+| Open, his to decide | Whether the compressor paper's equations, now read, are cited for the mean and the smoothing (section 12, O2). |
 | Open, found while designing | A hold time before the gain rises (O3). Where the gain rests (O4). The detector's format in q15 (O5). |
 | Built | Nothing. |
 
@@ -466,7 +466,7 @@ The choices:
   of G.169 clause 7.2 and that the stage's answer to clause 7.3 is to write nothing to the
   gain below it; that the maximum gain is clause 7.1.2's kind of limit with the caller's
   number; and that the minimum gain is the stage's own. The battery carries test A and the
-  rate of rise in the stage's own units (section 10). Proposed.
+  rate of rise in the stage's own units (section 10). **Accepted, 2026-12-05.**
 - **(b) Cite nothing**, and state all three as the stage's own numbers, as `pink_noise`
   does for its crest factor.
 - **(c) A rate in dB a second in place of the release's time constant**, since that is the

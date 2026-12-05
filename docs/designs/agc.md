@@ -12,7 +12,7 @@ removed in the pull request that completes them.
 | | |
 |---|---|
 | Accepted by the maintainer (2026-12-05) | The shape: one gain for all channels, the level a mean square, the powers of the channels added, a gain that holds below a gate. `Weighting` as a stage type. The charter's "dynamics without a side chain" read as allowing a filter inside the detector. Mean square only, no peak detector. The name `agc`. |
-| Open, his to decide | Whether the hold below a level and the limits of the gain stand as the stage's own numbers without a cited method (section 12, O1). Whether the compressor paper is cited for the detector and the smoothing before its text has been read against the equations here (O2). |
+| Open, his to decide | What the hold below a level and the limits of the gain are cited to (section 12, O1: ITU-T G.169 asks for both and gives a method for neither). Whether the compressor paper's equations, now read, are cited for the mean and the smoothing (O2). |
 | Open, found while designing | A hold time before the gain rises (O3). Where the gain rests (O4). The detector's format in q15 (O5). |
 | Built | Nothing. |
 
@@ -164,8 +164,10 @@ What each step fixes:
 - **1.** The channels' powers add, each weighed, as BS.1770-4 equation 2 adds them: two equal
   channels read 3.01 dB above one. A caller who wants the mean of the channels gives each a
   weight of 1 / Ch.
-- **2.** A one-pole mean of time constant `integration_frames`: `n.mean` is exp(-1 / tau) and
-  its complement -expm1(-1 / tau), made in double, as every time constant of the family is.
+- **2.** A one-pole mean of time constant `integration_frames`, the compressor paper's RMS
+  detector (its equation 10; section 12, O2): `n.mean` is exp(-1 / tau), the paper's alpha
+  with tau in frames, the time to 1 - 1/e of a step, and its complement -expm1(-1 / tau),
+  made in double, as every time constant of the family is.
   A frame whose power is a NaN or infinite is not read, and the mean holds. Below 2^-64
   (-192.7 dB, the family's floor squared, `k_dynamics_rest`) the mean is 0: after silence it
   reaches rest exactly, in finite time, whatever the host flushes.
@@ -173,8 +175,12 @@ What each step fixes:
   reference is taken off the target and the gate when the design is made, so the per-frame
   path does not carry it: `n.target` is (target_db - reference_db) in nepers, `n.gate` is
   10^((gate_db - reference_db) / 10). Below the gate nothing is written to `g`: the gain is
-  held bit for bit, and the mean goes on being measured, which is how the hold ends. `tau = 0`
-  makes a coefficient 0 and its complement 1, so that smoothing is instant.
+  held bit for bit, and the mean goes on being measured, which is how the hold ends. The
+  smoothing is the paper's smooth branching form (its equation 16) on the gain, in the log
+  domain and after the gain computer, where the paper puts its detector. `tau = 0` makes a
+  coefficient 0 and its complement 1, so that smoothing is instant. A step of the gain is
+  at most the complement times the distance between the limits, which bounds how fast it
+  rises: (max_gain_db - min_gain_db) / release_frames dB a frame, to first order.
 - **4.** One gain for every channel. At `g = 0` the gain is `exp(0)`, exactly 1, and the
   output is the input bit for bit.
 
@@ -354,6 +360,7 @@ with no `Method` or `Rationale` row and no decision named by number.
 | CAT-AGC-010 | Limit | Noise of steady power at or above the gate, and no other signal. | It is raised to the target as any signal is: the gate tests level and nothing else. |
 | CAT-AGC-011 | Limit | A frame holds a NaN or an infinity. | Its power is not read and the mean holds; each sample is still multiplied by the gain. With a weighting whose state a non-finite sample poisons, the level is not read again until reset. |
 | CAT-AGC-012 | Promise | `Weighting` is not a stage, its ports are not `port<S, Ch>`, it is not 1:1 and frame-synchronous, or `Block` is 0. | The type does not compile, each with its own message. |
+| CAT-AGC-013 | Promise | The gain rises. | Each frame's rise is at most the release's complement times (max_gain - min_gain): a caller bounds the rate in dB a second by the release it gives. |
 | CAT-AGC-DESIGN-001 | Promise | `make()` is given a spec and weights within the card's ranges. | The numbers are section 5's, within rounding to S, the reference taken off the target and the gate. |
 | CAT-AGC-DESIGN-002 | Promise | `make()` is given what section 5's table names. | It returns the status the table names, and accepts each bound. |
 | CAT-AGC-DESIGN-003 | Promise | `from_table()` is given numbers. | A design's own are accepted bit for bit; numbers out of range do not initialise a constant, and at run time reach `check::table_rejected`. |
@@ -376,6 +383,8 @@ test from section 4, as `reference_compressor` is, not a call into the stage.
 | A tone's bias: sines from 50 Hz at the example's times; the settled gain's departure from the line, the bound recorded | 002 |
 | The step: frames to within 1 dB of the settled gain, a 20 dB step up and down, recorded | 002 |
 | The gate: a level below it for a second after a settled passage, the gain's bits unchanged; then a level above it, and the gain moves on the first frame | 003 |
+| G.169's noise test, in this stage's units: after a settled passage, 10 s of white noise below the gate; the gain is where it was (the Recommendation asks for within 1 dB; here the same bits) | 003 |
+| The rate of rise: the largest step of the gain over a 40 dB fall in level, against the bound; and the release that keeps a 36 dB range under G.169's 10 dB a second | 013 |
 | The weighting is the detector's alone: a high-pass weighting and a tone below its cutoff, the gain held, the output the input times that gain; and the gain against a model fed by a separate `biquad` stage's output, bit for bit | 004 |
 | Silence: output zero at once; frames until the mean is exactly 0; the gain's bits unchanged after | 005 |
 | A design set between calls, the state as it stands; narrowed limits, held while gated, then inside | 006 |
@@ -430,43 +439,76 @@ for.
 
 ## 12. Open decisions
 
-**O1. The hold below a level, and the limits of the gain: cited, or the stage's own.**
-The library's rule is published methods, cited. For these two no method has been read.
+What was read for this section was read by a search run for it on 2026-12-05, from the
+copies section 13 links. The quotations are as that search reported them; each is checked
+against its document before a card or a requirement quotes it.
 
-| Read, and how far | What it gives |
+**O1. The hold below a level, and the limits of the gain.** The library's rule is published
+methods, cited. What the literature gives is a requirement for each and a method for
+neither.
+
+| Source, and how far it was read | What it gives |
 |---|---|
-| ITU-T G.169, "Automatic level control devices" (2011): its summary and contents page only | By its summary it sets constraints on such a device in a telephone network and the tests for them; it does not give a method. Its text was not read. |
-| ITU-R BS.1770-4, in the library | A level measured with silence left out, by a gate at -70 LKFS on 400 ms blocks, for the integrated measure. A precedent for a gate on a level, not this gate. |
-| Reiss and McPherson, "Audio Effects" (2014), ch. 6, cited by `expander` | A gate with a threshold and a hold, acting on the audio's gain. Not read for this. |
+| ITU-T G.169, "Automatic level control devices" (05/2011), pages 1 to 14 and 24 to 30 of 30 | It "does not define a standard algorithm". Clause 7.2: a design "may include a fixed or adaptive threshold level, below which a signal will not elicit a gain response". Clause 7.3: in pauses "there may be an undesirable tendency for the gain to adjust in response to the level of background noise", and a device "must incorporate measures to discriminate between the wanted signal and noise"; its test A puts in at least 10 s of white noise at -40 dBm0 and asks that the gain be "within 1 dB" of what it was. Clause 7.1.2: the maximum gain "should not exceed +15 dB" and the "gain should not increase at a rate of more than 10 dB/s". No minimum gain. |
+| Archibald, TI application reports SPRAAL1 and SPRAAJ4 (2008), in full | A level threshold that classes a sub-frame as noise, and a maximum gain, 20 dB nominal. In noise their gain goes back toward 0 dB or to a set attenuation; it does not hold. |
+| Moore, Trends in Amplification 12(2), 2008, pp. 103 to 112 | A slow AGC with a hold-off time in which the gain does not change when the level drops. A review; the papers it reports were not retrieved. |
+| Giannoulis, Massberg and Reiss, in full | Nothing on a gate, a maximum gain or an AGC. A hold is named once and not defined. |
+| ITU-R BS.1770 and EBU Tech 3341 | A gate on a level for the integrated measure only; momentary and short-term loudness are "not gated". A precedent, not this gate. |
 
-The choices: (a) the stage takes the gate and the limits as its own numbers, its card says
-no method is cited for them, and a test pins each, as `pink_noise`'s card does for its
-crest factor; (b) the first pull request waits until a source is read and named; (c) the
-gate and the limits are left out, which leaves a stage that raises a room's noise to the
-target in every pause and has no bound on its gain, and is not worth building. The design
-above is (a) and changes only in its citations under (b).
+So the hold below a threshold is what G.169's clause 7.2 names and its clause 7.3 asks
+for, and a gain that holds passes test A where one that returns to 0 dB, as the TI reports'
+does, passes it only by chance. The maximum gain is clause 7.1.2's, its +15 dB a telephone
+network's number and not this stage's. The minimum gain has no source.
 
-**O2. The compressor paper, for the detector and the smoothing.** Giannoulis, Massberg and
-Reiss (JAES 60(6), 2012) is cited by `compressor` for its gain computer and its smooth
-decoupled peak detector. Its abstract says it compares RMS with peak detection. Its text
-could not be fetched for this design, so two things here are from memory of it and not from
-a reading: that its RMS detector is the one-pole mean of the square that section 4's step 2
-is, and that it gives the smoothing with one coefficient a direction that step 3 is. Until
-someone with the paper reads sections 4 and 5 against it, the card cites the paper for the
-log-domain gain alone and states the mean and the smoothing as equations without a source.
-The equations do not change either way.
+The choices:
+
+- **(a) Cite the requirement, own the mechanism.** The card says the gate is the threshold
+  of G.169 clause 7.2 and that the stage's answer to clause 7.3 is to write nothing to the
+  gain below it; that the maximum gain is clause 7.1.2's kind of limit with the caller's
+  number; and that the minimum gain is the stage's own. The battery carries test A and the
+  rate of rise in the stage's own units (section 10). Proposed.
+- **(b) Cite nothing**, and state all three as the stage's own numbers, as `pink_noise`
+  does for its crest factor.
+- **(c) A rate in dB a second in place of the release's time constant**, since that is the
+  form G.169 states its limit in. It would make the rise linear in dB and leave the
+  compressor paper's smoothing for the fall only. Not proposed: the family's times are all
+  time constants, and requirement 013 gives the caller the bound.
+
+The equations of sections 4 and 5 are the same under (a) and (b).
+
+**O2. The compressor paper, for the mean and the smoothing.** Giannoulis, Massberg and
+Reiss (JAES 60(6), 2012) was read in full, from the copy on its last author's own pages.
+What section 4 takes from it:
+
+| Here | In the paper |
+|---|---|
+| Step 2, the mean square | Equation 10 (section 2.3.1), the RMS detector: y²[n] = α y²[n-1] + (1 - α) x²[n]. Its block mean, equation 9, it calls "generally unsuitable for real-time implementations" for its latency. |
+| A time constant | Equation 7, α = exp(-1 / (τ fs)), τ "the time it takes for this system to reach 1-1/e of its final value". |
+| Step 3, the smoothing | Equation 16 (section 2.3.4), smooth branching: one coefficient when the value rises, the other when it falls, each a one-pole toward the input. The paper prefers its smooth decoupled form, equation 17, which `compressor` uses, and names smooth branching as the alternative. |
+| Where the smoothing stands | Section 3.2: "the preferred position for the detector is within the log domain and after the gain computer". Step 3 smooths the gain asked for, in nepers. |
+| Feed-forward, at a slope of -1 | Section 3.1: a feedback design at an infinite ratio "would need infinite negative amplification"; feed-forward, "since the slope for a limiter approaches –1, implementing limiting is not a problem". |
+
+Smooth branching is taken, not the decoupled form, because the gain here moves both ways
+about a value that is not zero: the decoupled form's `max` assumes a reduction that rests
+at 0 and is only ever pushed one way. The paper's line stops at its threshold; continuing
+it below, and stopping it at two limits, is this design's and is O1's.
+
+What is left of this question is the maintainer's check of those five rows against the
+paper before the card gives equation numbers.
 
 **O3. A hold time before the gain rises.** `expander` waits `hold_frames` after its level
 falls before it begins to close. The mirror here would be a count of frames after the gain
 last fell during which it may not rise, so that it does not creep up between syllables.
-Not in this design: the gate holds the gain in a pause, a release of seconds moves it
-little between syllables, and each number the stage takes is one more to pin. It can be
-added as a member of the spec without changing what the others mean.
+Moore's review (O1's table) describes such a hold-off in a slow AGC for hearing aids; the
+papers it reports were not read. Not in this design: the gate holds the gain in a pause, a
+release of seconds moves it little between syllables, and each number the stage takes is
+one more to pin. It can be added as a member of the spec without changing what the others
+mean.
 
-**O4. Where the gain rests.** At unity, so all-zero numbers of state are at rest and the
-limits must straddle 0 dB. The alternative is a `rest_gain_db` in the spec, for a device
-that should start where it usually settles and not take a release time to get there.
-Not in this design.
+**O4. Where the gain rests.** At unity, so the limits must straddle 0 dB. G.169's clause
+7.1.2 bounds the gain a device starts with (at most +4 dB there), which unity meets. The
+alternative is a `rest_gain_db` in the spec, for a device that should start where it
+usually settles and not take a release time to get there. Not in this design.
 
 **O5. The detector in q15.** Section 8 runs the weighting in the audio's own format. The
 loudness meter does not: in q15 it runs K-weighting on q31's ladder, because a q15
@@ -478,11 +520,22 @@ in q15 and nothing in floating point.
 ## 13. Sources
 
 - Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor Design: A Tutorial and
-  Analysis", J. Audio Eng. Soc. 60(6), 2012, pp. 399 to 408. See O2.
+  Analysis", J. Audio Eng. Soc. 60(6), 2012, pp. 399 to 408. Read at
+  <https://joshreiss.github.io/documents/2012/GiannoulisMassbergReiss-dynamicrangecompression-JAES2012.pdf>.
+- ITU-T Recommendation G.169, "Automatic level control devices", 05/2011. Free at
+  <https://www.itu.int/rec/T-REC-G.169-201105-I/en>. Pages 15 to 23 were not read.
 - ITU-R BS.1770-4, "Algorithms to measure audio programme loudness and true-peak audio
-  level", 2015: K-weighting, the channel weights, the -0.691 dB of equation 2.
+  level", 2015: K-weighting, the channel weights, the -0.691 dB of equation 2. The search
+  read the gating clauses in BS.1770-5 (2023); the library's designs are from -4.
 - EBU Tech 3341, "Loudness metering: 'EBU mode' metering to supplement EBU R 128
   loudness normalisation": the momentary and short-term windows this stage's mean is not.
-- ITU-T G.169, "Automatic level control devices", 2011. See O1.
-- Reiss and McPherson, "Audio Effects: Theory, Implementation and Application", CRC Press,
-  2014, ch. 6. See O1.
+- Archibald, "Software Implementation of Automatic Gain Controller for Speech Signal", TI
+  SPRAAL1, 2008, <https://www.ti.com/lit/an/spraal1/spraal1.pdf>; and "Automatic Level
+  Controller for Speech Signals Using PID Controllers", TI SPRAAJ4, 2008,
+  <https://www.ti.com/lit/an/spraaj4/spraaj4.pdf>. Read; nothing is taken from them.
+- Moore, Trends in Amplification 12(2), 2008, pp. 103 to 112,
+  <https://pmc.ncbi.nlm.nih.gov/articles/PMC4111434>. Read through a summary; nothing is
+  taken from it.
+- Not retrieved: Reiss and McPherson, "Audio Effects" (2014), ch. 6; Zölzer, "Digital Audio
+  Signal Processing"; Lyons, "Understanding Digital Signal Processing", section 13.30;
+  Stone and others, J. Acoust. Soc. Am. 106, 1999, pp. 3603 to 3619, which Moore reports.

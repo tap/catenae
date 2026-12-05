@@ -16,7 +16,8 @@
 /// Against EBU Tech 3205-E's burst table (its Table 2) the detector meets the rows of 100, 10 and
 /// 5 ms and reads low for shorter bursts; a steady sine reads below its peak by the ripple between
 /// its peaks; and in fixed point, where the release is under an LSB, y falls an LSB a frame, and
-/// each frame's floor makes a fall a little fast. A NaN holds its channel's y until reset.
+/// each frame's floor makes a fall a little fast. A NaN holds its channel's y until reset, and an
+/// infinity holds it at plus infinity.
 ///
 /// | Contract    |                                                                                                |
 /// |-------------|------------------------------------------------------------------------------------------------|

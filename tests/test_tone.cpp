@@ -122,14 +122,37 @@ namespace {
         const catenae::tone<sample, 1> t{997.0 / 48000.0};
         EXPECT_NEAR(t.frequency(), 997.0 / 48000.0, 1.0 / 8589934592.0);
         EXPECT_EQ(t.frequency() * 4294967296.0, std::floor(t.frequency() * 4294967296.0));
-        // Not finite, or too large to have a fraction: silence, at phase 0.
-        for (const double bad :
-             {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), 1.0e9, -2.0e12}) {
+        // Not finite: silence, at phase 0.
+        for (const double bad : {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+                                 -std::numeric_limits<double>::infinity()}) {
             const catenae::tone<sample, 1> silent{bad, sample{0.5}};
             EXPECT_EQ(silent.frequency(), 0.0);
             for (const sample v : generator_test::run(silent, 16)) {
                 ASSERT_EQ(v, sample{0});
             }
+        }
+        // Just below 1e9 in magnitude, a count with a fraction is still taken modulo 1.
+        const catenae::tone<sample, 1> below{999999999.25, sample{0.5}};
+        EXPECT_EQ(below.frequency(), 0.25);
+        EXPECT_EQ(generator_test::run(below, 16), generator_test::run(catenae::tone<sample, 1>{0.25, sample{0.5}}, 16));
+    }
+
+    // A frequency or a phase of 1e9 or more in magnitude is 0, its fraction and all: a silent tone,
+    // or one that starts at phase 0.
+    // @relation(CAT-TONE-007, scope=function)
+    TYPED_TEST(tone, ACountOf1e9OrMoreIsTakenAs0) {
+        using sample = TypeParam;
+        for (const double big : {1.0e9, 1000000000.25, -1000000000.25, 123456789012.75, -2.0e12}) {
+            const catenae::tone<sample, 1> silent{big, sample{0.5}};
+            EXPECT_EQ(silent.frequency(), 0.0) << big;
+            for (const sample v : generator_test::run(silent, 16)) {
+                ASSERT_EQ(v, sample{0}) << big;
+            }
+            const catenae::tone<sample, 1> started{0.125, sample{0.5}, big};
+            EXPECT_EQ(started.design().phase, 0.0) << big;
+            EXPECT_EQ(generator_test::run(started, 16),
+                      generator_test::run(catenae::tone<sample, 1>{0.125, sample{0.5}, 0.0}, 16))
+                << big;
         }
     }
 

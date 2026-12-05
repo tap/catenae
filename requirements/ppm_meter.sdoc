@@ -78,10 +78,17 @@ THEN: It reads 0.21 dB below its peak, within 0.01 dB: the detector's ripple bet
 
 [REQUIREMENT]
 UID: CAT-PPM-006
-TITLE: A NaN
+TITLE: A NaN or an infinity
 KIND: Limit
-WHEN: A sample of a floating meter is a NaN.
-THEN: Its channel's y is a NaN from that frame on, until reset.
+WHEN: A sample of a floating meter is a NaN, or an infinity of either sign.
+THEN: >>>
+Its channel's y is a NaN from that frame on for a NaN, and plus infinity for an infinity, until
+reset.
+<<<
+RATIONALE: >>>
+The attack takes y to the magnitude, and the release multiplies y by a coefficient between 0 and
+1: an infinity times it is still infinite, so y never falls from it.
+<<<
 
 [REQUIREMENT]
 UID: CAT-PPM-007

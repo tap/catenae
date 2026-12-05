@@ -19,10 +19,10 @@
 /// | Bound      | no sample exceeds the amplitude in magnitude                                     |
 /// | Purity     | what is not the tone is at least 140 dB below it in `float`, 220 dB in `double`  |
 /// | Formats    | float and double; a fixed format is reached through `convert`                    |
-/// | Limits     | none                                                                             |
+/// | Limits     | a frequency or a phase of 1e9 or more in magnitude is taken as 0                 |
 ///
-/// Its requirements, @reqref{CAT-TONE-001} to @reqref{CAT-TONE-006}, are in
-/// `requirements/tone.sdoc`.
+/// Its requirements, @reqref{CAT-TONE-001} to @reqref{CAT-TONE-007}, are in
+/// `requirements/tone.sdoc`, its limit @reqref{CAT-TONE-007}.
 //
 // Copyright 2026 Timothy Place
 

@@ -47,7 +47,9 @@ THEN: No sample exceeds the amplitude in magnitude.
 UID: CAT-TONE-004
 TITLE: A frequency modulo 1
 KIND: Promise
-WHEN: A frequency is given: any, 0.75 among them, or one that is not finite.
+WHEN: >>>
+A frequency is given: any of magnitude below 1e9, 0.75 among them, or one that is not finite.
+<<<
 THEN: >>>
 It is taken modulo 1 and ``frequency()`` is the one realised: 0.75 gives the samples of -0.25's
 sine, and a frequency that is not finite gives silence at phase 0.
@@ -77,3 +79,17 @@ the amplitude from the next frame and leaves the running phase where it is; its 
 next reset starts.
 <<<
 RATIONALE: Leaving the running phase alone keeps the tone continuous through a change.
+
+[REQUIREMENT]
+UID: CAT-TONE-007
+TITLE: A count of 1e9 or more
+KIND: Limit
+WHEN: A frequency or a phase of 1e9 or more in magnitude is given.
+THEN: >>>
+It is taken as 0, not modulo 1: at such a frequency the tone is silent and ``frequency()`` is 0,
+and at such a phase it starts at phase 0.
+<<<
+RATIONALE: >>>
+No tone means such a count, and there a double holds a fraction of a cycle to no finer than
+2^-23, short of the 2^-32 the phase is realised to.
+<<<

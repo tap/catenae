@@ -9,6 +9,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <type_traits>
@@ -23,6 +24,7 @@
 #include "catenae/loudness_meter.h"
 #include "catenae/tap.h"
 #include "catenae_test/check_trap.h"
+#include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
 #include "loudness.h"
 
@@ -565,16 +567,19 @@ namespace {
         ASSERT_TRUE(design.has_value());
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(stereo::from_table(*design, {sample(1), sample(-0.5)})));
-        // A NaN holds the filter's state until reset: the windows read NaN, and no block of it
-        // is counted.
-        auto                st    = rested<stereo>();
-        const stereo        meter = *stereo::make(48000.0);
-        std::vector<sample> in(2 * 960 * 40, sample(0.1));
-        in[2 * 960 * 2] = std::numeric_limits<sample>::quiet_NaN();
-        meter.analyze(*st, catenae::span<const sample>(in));
-        EXPECT_TRUE(std::isnan(meter.result(*st).momentary));
-        EXPECT_TRUE(std::isnan(meter.result(*st).short_term));
-        EXPECT_EQ(meter.result(*st).integrated, sample(0));
+        // A NaN or an infinity of either sign holds the filter's state until reset: the windows
+        // read NaN, and no block of it is counted.
+        const stereo meter = *stereo::make(48000.0);
+        for (const sample bad : {std::numeric_limits<sample>::quiet_NaN(), std::numeric_limits<sample>::infinity(),
+                                 -std::numeric_limits<sample>::infinity()}) {
+            auto                st = rested<stereo>();
+            std::vector<sample> in(2 * 960 * 40, sample(0.1));
+            in[2 * 960 * 2] = bad;
+            meter.analyze(*st, catenae::span<const sample>(in));
+            EXPECT_TRUE(std::isnan(meter.result(*st).momentary)) << bad;
+            EXPECT_TRUE(std::isnan(meter.result(*st).short_term)) << bad;
+            EXPECT_EQ(meter.result(*st).integrated, sample(0)) << bad;
+        }
     }
 
     // A bin's count stops at 2^32 - 1, 13 years of 100 ms steps: a block more leaves it there.
@@ -604,10 +609,12 @@ namespace {
     }
 
     // After a burst, silence: the meter's K-weighting decays as a biquad<S, 1, 2> stage's of the
-    // same design does, into subnormals or flushed to zero as the host's setting has it, and below
-    // S's smallest normal value within the hops run (40 hops of 960 frames in float, 180 in
-    // double). Each hop's powers are those of the stage's output, summed as the meter sums them,
-    // bit for bit.
+    // same design does, its history the stage's bit for bit at every hop, under the build's
+    // flush-to-zero setting and, where a bit governs S and no audit check reads it, under the
+    // other. With the bits clear the history passes through subnormals within the hops run (40
+    // hops of 960 frames in float, 180 in double), so a meter that flushed its own would differ.
+    // Each hop's powers are those of the stage's output, summed as the meter sums them, bit for
+    // bit; they reach 0 long before the history does, a square of the output.
     // @relation(CAT-LOUDNESS-010, scope=function)
     TYPED_TEST(loudness, SilenceDecaysAsABiquadStagesDoes) {
         using sample               = TypeParam;
@@ -617,43 +624,61 @@ namespace {
         using stage                = catenae::biquad<sample, 1, 2>;
         const auto design          = catenae::k_weighting_design<sample>::make(48000.0);
         ASSERT_TRUE(design.has_value());
-        const mono              meter = mono::from_table(*design, {sample(1)});
-        stage                   filter{*design};
-        typename stage::state   fs{};
-        catenae::no_workspace   ws{};
-        auto                    st = rested<mono>();
-        std::array<sample, 150> ring{}; // each hop's weighted sum, the oldest at `slot`
-        std::size_t             slot = 0;
-        std::vector<sample>     x(hop);
-        std::vector<sample>     y(hop);
-        for (std::size_t h = 0; h < hops; ++h) {
-            for (std::size_t f = 0; f < hop; ++f) {
-                x[f] = h > 0 ? sample(0) : (f % 2 == 0 ? sample(1) : sample(-1));
+        const mono        meter = mono::from_table(*design, {sample(1)});
+        stage             filter{*design};
+        std::vector<bool> settings{CATENAE_FLUSH_TO_ZERO != 0};
+        if constexpr (catenae::detail::k_subnormal_control<sample> && !catenae::detail::k_audit_level) {
+            settings.push_back(CATENAE_FLUSH_TO_ZERO == 0);
+        }
+        for (const bool flushed : settings) {
+            const catenae_test::flush_to_zero_scope scope(flushed);
+            typename stage::state                   fs{};
+            catenae::no_workspace                   ws{};
+            auto                                    st = rested<mono>();
+            static_assert(sizeof(st->filter[0]) == sizeof(fs.z), "one channel's history, as the stage's");
+            std::array<sample, 150> ring{}; // each hop's weighted sum, the oldest at `slot`
+            std::size_t             slot      = 0;
+            bool                    subnormal = false;
+            std::vector<sample>     x(hop);
+            std::vector<sample>     y(hop);
+            for (std::size_t h = 0; h < hops; ++h) {
+                for (std::size_t f = 0; f < hop; ++f) {
+                    x[f] = h > 0 ? sample(0) : (f % 2 == 0 ? sample(1) : sample(-1));
+                }
+                filter.run(fs, ws, catenae::span<const sample>(x), catenae::span<sample>(y));
+                sample e = 0;
+                for (const sample v : y) {
+                    e += v * v;
+                }
+                sample q = 0;
+                q += sample(1) * e;
+                ring[slot]       = q;
+                slot             = slot + 1 == ring.size() ? 0 : slot + 1;
+                sample momentary = 0; // the last 20 hops (400 ms), oldest first
+                for (std::size_t k = ring.size() - 20; k < ring.size(); ++k) {
+                    momentary += ring[(slot + k) % ring.size()];
+                }
+                sample short_term = 0; // the last 150 (3 s)
+                for (std::size_t k = 0; k < ring.size(); ++k) {
+                    short_term += ring[(slot + k) % ring.size()];
+                }
+                meter.analyze(*st, catenae::span<const sample>(x));
+                EXPECT_EQ(std::memcmp(st->filter[0].data(), fs.z.data(), sizeof(fs.z)), 0)
+                    << "hop " << h << ", flushed " << flushed;
+                for (const sample v : fs.z) {
+                    const sample a = std::fabs(v);
+                    subnormal      = subnormal || (a > sample(0) && a < std::numeric_limits<sample>::min());
+                }
+                EXPECT_TRUE(
+                    analyzer_test::same_bits(meter.result(*st).momentary, momentary / static_cast<sample>(hop * 20)))
+                    << "hop " << h << ", flushed " << flushed;
+                EXPECT_TRUE(
+                    analyzer_test::same_bits(meter.result(*st).short_term, short_term / static_cast<sample>(hop * 150)))
+                    << "hop " << h << ", flushed " << flushed;
             }
-            filter.run(fs, ws, catenae::span<const sample>(x), catenae::span<sample>(y));
-            sample e = 0;
-            for (const sample v : y) {
-                e += v * v;
+            if constexpr (catenae::detail::k_subnormal_control<sample>) {
+                EXPECT_EQ(subnormal, !flushed);
             }
-            sample q = 0;
-            q += sample(1) * e;
-            ring[slot]       = q;
-            slot             = slot + 1 == ring.size() ? 0 : slot + 1;
-            sample momentary = 0; // the last 20 hops (400 ms), oldest first
-            for (std::size_t k = ring.size() - 20; k < ring.size(); ++k) {
-                momentary += ring[(slot + k) % ring.size()];
-            }
-            sample short_term = 0; // the last 150 (3 s)
-            for (std::size_t k = 0; k < ring.size(); ++k) {
-                short_term += ring[(slot + k) % ring.size()];
-            }
-            meter.analyze(*st, catenae::span<const sample>(x));
-            EXPECT_TRUE(
-                analyzer_test::same_bits(meter.result(*st).momentary, momentary / static_cast<sample>(hop * 20)))
-                << "hop " << h;
-            EXPECT_TRUE(
-                analyzer_test::same_bits(meter.result(*st).short_term, short_term / static_cast<sample>(hop * 150)))
-                << "hop " << h;
         }
     }
 

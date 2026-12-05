@@ -103,12 +103,16 @@ THEN: It counts no more: a block more leaves it at 2^32 - 1.
 
 [REQUIREMENT]
 UID: CAT-LOUDNESS-009
-TITLE: A NaN
+TITLE: A NaN or an infinity
 KIND: Limit
-WHEN: A sample of a floating meter is a NaN.
+WHEN: A sample of a floating meter is a NaN, or an infinity of either sign.
 THEN: >>>
 It holds its channel's filter until reset: the momentary and short-term powers read NaN, and no
 block of it counts.
+<<<
+RATIONALE: >>>
+An infinity enters the filter's history, and in the next frame's recursion it meets one of the
+other sign: a NaN from that frame, which the history then holds.
 <<<
 
 [REQUIREMENT]

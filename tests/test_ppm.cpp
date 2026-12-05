@@ -172,7 +172,7 @@ namespace {
     }
 
     // @relation(CAT-PPM-002, CAT-PPM-006, scope=function)
-    TYPED_TEST(ppm, SilenceHoldsNoSubnormalAndNaNHolds) {
+    TYPED_TEST(ppm, SilenceHoldsNoSubnormalAndANonFiniteSampleHolds) {
         using sample      = TypeParam;
         const auto design = *catenae::ppm_design<sample>::make(catenae::ebu_ppm(48000.0));
         // A tiny level, its attack and then its release, reaches exactly 0, never a subnormal.
@@ -195,6 +195,16 @@ namespace {
         ASSERT_EQ(p.size(), 8u);
         for (const auto& r : p) {
             EXPECT_TRUE(std::isnan(r[0]));
+        }
+        // An infinity of either sign holds it at plus infinity.
+        for (const sample bad : {std::numeric_limits<sample>::infinity(), -std::numeric_limits<sample>::infinity()}) {
+            std::vector<sample> held(64, sample{0.5});
+            held[3]      = bad;
+            const auto h = analyzer_test::results_of(catenae::ppm_meter<sample, 1, 8>{design}, held, 8, 1);
+            ASSERT_EQ(h.size(), 8u);
+            for (const auto& r : h) {
+                EXPECT_TRUE(std::isinf(r[0]) && r[0] > sample{0}) << bad;
+            }
         }
         EXPECT_TRUE(std::isinf(catenae::ppm_meter<sample, 1, 8>::dbfs(sample{0})));
         EXPECT_NEAR(static_cast<double>(catenae::ppm_meter<sample, 1, 8>::dbfs(sample{0.5})), -6.0206, 1e-4);

@@ -23,7 +23,8 @@
 /// for an LFE. Reset starts all three again; a meter not fed is paused. Its limits are the
 /// histogram's and the filter's: a block is read at its bin's centre, its bin chosen through the
 /// compiled log10; a block above the top bin counts in it; a bin's count stops at its largest; a
-/// NaN holds its channel's filter until reset; and its subnormals are a `biquad` stage's. It
+/// NaN or an infinity holds its channel's filter until reset; and its subnormals are a `biquad`
+/// stage's. It
 /// assumes that the host's flush-to-zero setting is the one the build states, and checks it at
 /// audit. It is an analyzer: `tap<Ch, loudness_meter<S, ...>>` puts it in a chain.
 ///

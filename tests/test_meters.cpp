@@ -231,14 +231,13 @@ namespace {
         EXPECT_EQ(got[3][0], 0.25f);
     }
 
-    // A NaN or an infinity of either sign makes its channel's energy a NaN or an infinity until the
-    // window has passed it, each hop's sum standing alone in the window's.
-    // @relation(CAT-RMS-METER-005, scope=function)
-    TEST(meters, NonFiniteIsTheEnergyUntilTheWindowPassesIt) {
-        using rms = catenae::rms_meter<float, 1, 4, 8>;
-        for (const float bad : {std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity(),
-                                -std::numeric_limits<float>::infinity()}) {
-            std::vector<float> in(24, 0.25f);
+    /// A NaN or an infinity of either sign, at frame 5, through an RMS meter in S.
+    template <typename S>
+    void non_finite_is_the_energy_until_the_window_passes_it() {
+        using rms = catenae::rms_meter<S, 1, 4, 8>;
+        for (const S bad : {std::numeric_limits<S>::quiet_NaN(), std::numeric_limits<S>::infinity(),
+                            -std::numeric_limits<S>::infinity()}) {
+            std::vector<S> in(24, S(0.25));
             in[5]          = bad;
             const auto got = analyzer_test::results_of(rms{}, in, 4, 1);
             ASSERT_EQ(got.size(), 6u);
@@ -247,8 +246,16 @@ namespace {
             EXPECT_EQ(std::isnan(got[1][0]), std::isnan(bad)) << bad; // a NaN for a NaN
             EXPECT_FALSE(std::isfinite(got[2][0])) << bad;            // still in the window of 8
             EXPECT_EQ(std::isnan(got[2][0]), std::isnan(bad)) << bad;
-            EXPECT_EQ(got[3][0], 0.5f) << bad; // passed: 8 frames of 1/16
+            EXPECT_EQ(static_cast<double>(got[3][0]), 0.5) << bad; // passed: 8 frames of 1/16
         }
+    }
+
+    // A NaN or an infinity of either sign makes its channel's energy a NaN or an infinity until the
+    // window has passed it, each hop's sum standing alone in the window's. In float and in double.
+    // @relation(CAT-RMS-METER-005, scope=function)
+    TEST(meters, NonFiniteIsTheEnergyUntilTheWindowPassesIt) {
+        non_finite_is_the_energy_until_the_window_passes_it<float>();
+        non_finite_is_the_energy_until_the_window_passes_it<double>();
     }
 
 } // namespace

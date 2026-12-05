@@ -591,10 +591,11 @@ namespace {
     }
 
     // A NaN is passed through and not read as a level: its frame's level is the right channel's,
-    // and every other sample is what it is without the NaN.
+    // and every other sample is what it is without the NaN. No hold: a hold would keep the gain
+    // through the frame whatever level the detector read there.
     // @relation(CAT-EXPANDER-006, scope=function)
     TEST(expander, ANaNPassesAndIsNotReadAsALevel) {
-        const catenae::expander<float, 2> stage(expander_of<float>(-40.0, 4.0, 0.0, 40.0, 5.0, 10, 400.0));
+        const catenae::expander<float, 2> stage(expander_of<float>(-40.0, 4.0, 0.0, 40.0, 5.0, 0, 400.0));
         std::vector<float>                in(2 * 10, 0.5f);
         in[2 * 3]                         = std::numeric_limits<float>::quiet_NaN();
         const std::vector<float> out      = run_once(stage, in);
@@ -609,29 +610,39 @@ namespace {
         }
     }
 
-    // At a ratio of infinity the static curve steps from 0 to the range at T + W/2: a level within
-    // rounding of the step settles on one side or the other, never between, and one clear of it on
-    // its own side.
-    // @relation(CAT-EXPANDER-008, scope=function)
-    TEST(expander, AGatesStepFallsOnEitherSideWithinRounding) {
+    /// A gate in S at T = -40 dB, range 30 dB, hard and with a knee of 10 dB: 16 of S's ulps either
+    /// side of the step's magnitude, each settles on one side; 0.01 dB clear of it, on its own.
+    template <typename S>
+    void a_gates_step_falls_on_either_side() {
+        const double tolerance = std::is_same<S, float>::value ? 1e-5 : 1e-9; // dB
         for (const double w : {0.0, 10.0}) {
-            const catenae::expander<double, 2> stage(expander_of<double>(-40.0, k_inf, w, 30.0, 1.0, 0, 1.0));
-            const auto                         settled_at = [&](double x) {
-                return settled_gain_db<decltype(stage), double>(stage, std::pow(10.0, x / 20.0));
+            const catenae::expander<S, 2> stage(expander_of<S>(-40.0, k_inf, w, 30.0, 1.0, 0, 1.0));
+            const auto                    settled_at = [&](S amp) {
+                return settled_gain_db<decltype(stage), S>(stage, static_cast<double>(amp));
             };
             const double step = -40.0 + w / 2.0;
-            double       x    = step;
+            S            amp  = static_cast<S>(std::pow(10.0, step / 20.0));
             for (int k = 0; k < 16; ++k) {
-                x = std::nextafter(x, -k_inf); // 16 ulps below the step
+                amp = std::nextafter(amp, S(0)); // 16 ulps below the step
             }
             for (int k = 0; k < 32; ++k) { // to 16 above it
-                const double g = settled_at(x);
-                EXPECT_TRUE(std::fabs(g) < 1e-9 || std::fabs(g + 30.0) < 1e-9) << "at " << x << " dB: " << g;
-                x = std::nextafter(x, k_inf);
+                const double g = settled_at(amp);
+                EXPECT_TRUE(std::fabs(g) < tolerance || std::fabs(g + 30.0) < tolerance)
+                    << "at " << amp << " (W " << w << "): " << g << " dB";
+                amp = std::nextafter(amp, S(1));
             }
-            EXPECT_NEAR(settled_at(step + 0.01), 0.0, 1e-9);
-            EXPECT_NEAR(settled_at(step - 0.01), -30.0, 1e-9);
+            EXPECT_NEAR(settled_at(static_cast<S>(std::pow(10.0, (step + 0.01) / 20.0))), 0.0, tolerance);
+            EXPECT_NEAR(settled_at(static_cast<S>(std::pow(10.0, (step - 0.01) / 20.0))), -30.0, tolerance);
         }
+    }
+
+    // At a ratio of infinity the static curve steps from 0 to the range at T + W/2: a level within
+    // rounding of the step settles on one side or the other, never between, and one clear of it on
+    // its own side. In float and in double; the fixed formats' are in test_dynamics_fixed.cpp.
+    // @relation(CAT-EXPANDER-008, scope=function)
+    TEST(expander, AGatesStepFallsOnEitherSideWithinRounding) {
+        a_gates_step_falls_on_either_side<float>();
+        a_gates_step_falls_on_either_side<double>();
     }
 
     // ---- The limiter. ----

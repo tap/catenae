@@ -166,6 +166,12 @@ Every stage with parameters is set this one way. The strip's gain has a design t
 than one number, is written by its members' names in the same way:
 `fir_lowpass{}.with_cutoff(0.1).with_attenuation_db(60.0)` is the next chapter's.
 
+In your own class template that takes its chain's type as a parameter, C++ wants the call
+written `m_strip.template stage<trim_name>()`. Two functions need no `template` there:
+`catenae::stage<trim_name>(m_strip)` is the same stage, and
+`catenae::apply_design<trim_name>(m_strip, design)` is its `set_design(design)`. Both take
+a position too.
+
 The example runs the strip, retunes it, and asks for a cutoff that does not exist:
 
 ```sh

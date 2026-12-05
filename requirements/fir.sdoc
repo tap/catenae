@@ -82,3 +82,18 @@ Content is not a precondition: any bytes are valid samples. The value leaves the
 Taps frames, as every sample does; a caller who cannot vouch for its input puts ``sanitize``
 before the stage.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FIR-007
+TITLE: A fixed output saturates
+KIND: Promise
+WHEN: A q15, q31 or Q4.27 stage's sum for a frame lies beyond the format's range.
+THEN: >>>
+That output is the rail on the sum's side, never a wrapped value; a sum within the range passes as
+its one rounding.
+<<<
+RATIONALE: >>>
+Taps whose magnitudes sum to more than 1 can carry the exact sum of full-scale samples past full
+scale. The kernel saturates after its one rounding (``detail/fir_kernel.h``), so such an output
+keeps its sign and is in error by no more than its overshoot.
+<<<

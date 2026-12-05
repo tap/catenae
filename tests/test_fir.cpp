@@ -369,7 +369,7 @@ namespace {
         EXPECT_EQ(y31, y27);
     }
 
-    // @relation(CAT-FIR-005, scope=function)
+    // @relation(CAT-FIR-007, scope=function)
     TEST(fir, AFixedOutputSaturates) {
         // Three taps of 1.0 (Q1.14 16384): sums of up to three full-scale samples, held at the
         // rails, never wrapped; 32767 + 32767 - 32768 is in range and passes.

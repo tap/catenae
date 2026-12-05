@@ -287,7 +287,8 @@ class iir_halfband {
         return input_frames(design::practical_path);
     }
 
-    /// After the tail: none in fixed point; in floating point the residue the card states.
+    /// After the tail: none in fixed point; in floating point the residue its requirements state
+    /// (CAT-IIR-HALFBAND-002).
     static constexpr float flush_residue() noexcept {
         if constexpr (k_fixed) {
             return 0.0f;

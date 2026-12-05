@@ -103,8 +103,8 @@ namespace detail {
 
     // The compiled designer (src/async_bank_design.cpp): design-time arithmetic in double.
 
-    /// The request if a bank of `taps` taps a branch can be made from `spec`; the card's
-    /// statuses otherwise.
+    /// The request if a bank of `taps` taps a branch can be made from `spec`; otherwise the
+    /// status its requirements name (CAT-ASYNC-BANK-003).
     expected<async_bank_request, status> async_bank_checked(const async_bank_spec& spec, std::size_t taps) noexcept;
 
     /// The prototype, `phases` x taps doubles, into `h`, through `work`. Precondition: a

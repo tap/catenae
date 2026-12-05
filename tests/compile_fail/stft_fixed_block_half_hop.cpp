@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // PLAN.md 9.5's second refusal: an STFT region of hop 128 given fixed blocks of 64.
-// @relation(CAT-STFT-004, CAT-CHAIN-004, scope=line)
+// @relation(CAT-CHAIN-015, scope=line)
 // Expect: a fixed block must be a whole number of the chain's input groups; wrap the chain in steady
 
 #include <array>

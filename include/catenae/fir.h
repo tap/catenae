@@ -30,7 +30,7 @@
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the last bits              |
 /// | Limits      | a value that is not finite                                                                       |
 ///
-/// Its requirements, @reqref{CAT-FIR-001} to @reqref{CAT-FIR-006}, are in `requirements/fir.sdoc`,
+/// Its requirements, @reqref{CAT-FIR-001} to @reqref{CAT-FIR-007}, are in `requirements/fir.sdoc`,
 /// its limit @reqref{CAT-FIR-006}.
 //
 // Copyright 2026 Timothy Place

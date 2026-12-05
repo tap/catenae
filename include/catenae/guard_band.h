@@ -320,7 +320,7 @@ class guard_band
         }
     }
 
-    /// After the tail: the residue the card states.
+    /// After the tail: the residue its requirements state (CAT-GUARD-BAND-002).
     static constexpr float flush_residue() noexcept {
         if constexpr (k_fixed || k_linear) {
             return 0.0f;

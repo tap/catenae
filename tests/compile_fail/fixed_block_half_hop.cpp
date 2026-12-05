@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A block stage of 128 frames given a fixed block of 64, half its hop.
-// @relation(CAT-CHAIN-004, scope=line)
+// @relation(CAT-CHAIN-015, scope=line)
 // Expect: a fixed block must be a whole number of the chain's input groups; wrap the chain in steady
 
 #include <array>

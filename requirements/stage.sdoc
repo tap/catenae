@@ -133,10 +133,15 @@ WHEN: A stage's ``run`` is counted from reset.
 THEN: >>>
 The smallest n that keeps pace is ``input_group``; the output never trails or leads by more than
 ``max_shortfall`` and ``max_lead`` and, fed frame by frame, reaches each of them; every call's
-count is a multiple of ``output_quantum``; and the law holds for every divisor q of the group:
-fed in whole multiples of q, the stage trails or leads by at most its ``max_shortfall`` or
-``max_lead`` scaled by (group - gcd(q, group)) / (group - 1), and by nothing when q is a whole
-number of groups.
+count is a multiple of ``output_quantum``; and, for a stage that is not a chain, the law holds
+for every divisor q of the group: fed in whole multiples of q, the stage trails or leads by at
+most its ``max_shortfall`` or ``max_lead`` scaled by (group - gcd(q, group)) / (group - 1), and by
+nothing when q is a whole number of groups. A chain's bound at q is its stages', composed at q.
+<<<
+RATIONALE: >>>
+A chain's numbers are its stages' composed, and its stages' own pace at q can trail by a fraction
+of a frame more than those numbers scaled by the law, so the generic tests hold a chain to its
+stages' composed pace instead.
 <<<
 
 [REQUIREMENT]
@@ -210,9 +215,9 @@ UID: CAT-STAGE-019
 TITLE: Silence within the residue
 KIND: Promise
 WHEN: >>>
-A stage whose output responds to its input, at a design its battery tries, has had any input
-within full scale, then ``tail_frames()`` frames of zeros, under the build's flush-to-zero
-setting, and its input stays zero.
+A stage that is not a chain and whose output responds to its input, at a design its battery
+tries, has had any input within full scale, then ``tail_frames()`` frames of zeros, under the
+build's flush-to-zero setting, and its input stays zero.
 <<<
 THEN: >>>
 Every later output sample, on every channel, is at most its residue in magnitude, full scale
@@ -228,6 +233,7 @@ float holds, so ``flush_residue()`` gives float's smallest positive value and th
 states the bound. A stage whose output is not a response to its input, as ``dither``, ``emit``,
 ``inject`` or a ``map`` whose function does not take 0 to 0, writes on whatever its input. Where
 a design that ``make()`` accepts leaves more than the residue, its stage's requirements state it
-as a limit (CAT-BIQUAD-015, CAT-BIQUAD-016). The tests drive each stage at or near full scale,
-run its tail, and read the frames after it.
+as a limit (CAT-BIQUAD-015, CAT-BIQUAD-016). A chain reports the largest of its stages' residues
+(CAT-CHAIN-018), each at its own stage's output, so a later stage's gain carries one past it. The
+tests drive each stage at or near full scale, run its tail, and read the frames after it.
 <<<

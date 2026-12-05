@@ -748,6 +748,7 @@ namespace {
     // A sine is inside in the steady state (CAT-BIQUAD-009), but switched on from rest it overshoots
     // that state: at a low Q near the designer's +12.04 dB the onset asks q15's last joint for more
     // than its 4 full scales, and q15 does not come back from the wrap. q31's joint holds it.
+    // @relation(CAT-BIQUAD-009, scope=function)
     // @relation(CAT-BIQUAD-017, scope=function)
     TEST(biquad_fixed, ASineSwitchedOnAtALowQWrapsQ15) {
         const onset q15 = sine_switched_on<catenae::q15>();

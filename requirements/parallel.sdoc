@@ -21,8 +21,9 @@ WHEN: Arm A runs on the first of a port's channels and arm B on the rest.
 THEN: >>>
 The input port carries A's input channels then B's and the output port A's output channels then
 B's; each arm reads and writes its own channels as it would alone, and an arm may change its
-channel count. The arms read one sample format and layout and write one; an arm that is not
-frame-synchronous, or two arms of different ratios, do not compile.
+channel count. The arms read one sample format and layout and write one; an arm whose input or
+output is not an audio port, an arm that is not frame-synchronous, or two arms of different
+ratios, do not compile.
 <<<
 RATIONALE: >>>
 It runs both arms a block at a time and writes their outputs side by side, frame for frame, so

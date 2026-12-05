@@ -46,7 +46,11 @@ linear form's tails are both N - 1 frames; the Chebyshev II's is the window to a
 state under flush-to-zero, and its practical tail 120 dB of decay by ``recursive_tail.h``'s
 search. A floating Chebyshev II of order 7 or more holds a zero-input cycle under flush-to-zero,
 within 16 times S's smallest normal; else the residue is none, and without flush-to-zero 32 of
-S's smallest subnormals.
+S's smallest subnormals. At the audit level, where a control bit governs a floating format's
+arithmetic, the Chebyshev II's ``run`` checks that the calling thread's flush-to-zero setting is
+the build's (``check::flush_to_zero``); the linear form, which holds no state that decays, does
+not. A filter at a type that is not one of the four profiles does not compile: its order is not
+named.
 <<<
 RATIONALE: >>>
 The order is the lowest odd one that leaves every guard band alias at -A/2 behind the half-band

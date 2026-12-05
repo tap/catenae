@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // Down by 2 then up by 2 (input group 2) given a fixed block of 63 frames.
-// @relation(CAT-CHAIN-004, scope=line)
+// @relation(CAT-CHAIN-015, scope=line)
 // Expect: a fixed block must be a whole number of the chain's input groups; wrap the chain in steady
 
 #include <array>

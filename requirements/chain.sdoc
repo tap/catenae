@@ -193,7 +193,9 @@ compiler) is processed through a chain.
 THEN: >>>
 Through a frame-synchronous chain it returns nothing: it writes exactly N L/M frames by the
 types, whatever came before. Through a chain that is not frame-synchronous a fixed block returns
-its count, ``[[nodiscard]]``, as the dynamic entry always does.
+its count, ``[[nodiscard]]``, as the dynamic entry always does. A fixed block that is not a whole
+number of the chain's input groups, or a fixed output block of another size than the chain writes
+for its input block, does not compile.
 <<<
 
 [REQUIREMENT]

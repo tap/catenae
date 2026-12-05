@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // PLAN.md 9.5's first refusal: an STFT's spectrum into a time-domain gain.
-// @relation(CAT-STFT-004, scope=line)
+// @relation(CAT-CHAIN-001, scope=line)
 // Expect: catenae: a spectrum cannot feed a time-domain port
 
 #include "catenae/gain.h"

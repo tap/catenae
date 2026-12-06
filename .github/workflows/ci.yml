@@ -472,11 +472,15 @@ jobs:
   # C8's two each level takes about 17 minutes (9 building, 8 testing; run 46418412240), so the
   # two no longer fit 30 and the job has 45, as the CMSIS-DSP legs do. With bridge's two images
   # (C7's fourth part) the job took 30 and 36 minutes, and on a slower runner at the same code
-  # the boundary level alone took 24 and the job ran out of 45 (run 46538849170): it has 75.
+  # the boundary level alone took 24 and the job ran out of 45 (run 46538849170): it had 75.
+  # With the recursive stages by 3 and their two images the job took 52 minutes (run
+  # 47571717897), and main without them took 68 on another runner (run 47594729276). On a slower
+  # runner the two together took 39 for the boundary level, 28 building and 12 testing, and ran
+  # out of 75 in the second level's build (run 47605933346): it has 120.
   hexagon:
     name: Hexagon (QEMU)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     env:
       HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/19.1.5/clang+llvm-19.1.5-cross-hexagon-unknown-linux-musl.tar.zst
       HEXAGON_TOOLCHAIN_SHA256: "55b41922318f6331590ab7baa7f5dbdd99c109327a9c44a52c5e9878fab148c1"
@@ -610,7 +614,7 @@ jobs:
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_vectors.py --check'
       - name: bridge's scipy reference is its generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_bridge_vectors.py --check'
-      # The near-linear third-bands' rows (D56): designed again in the same environment, some
+      # The near-linear third-bands' rows (D57): designed again in the same environment, some
       # minutes of it, and compared with what tools/tablegen/iir_thirdband_rows.h holds.
       - name: The near-linear third-bands' rows are their generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_thirdband_rows.py --check'

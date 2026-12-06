@@ -341,7 +341,7 @@ namespace {
     // Through the near-linear cascades by 3, 6, 12 and 24, removing a tone of the usable band (up
     // to p of the low rate, the edge included) leaves it -55 dB down at the 70 dB profiles and
     // -106 dB at transparent: what the designs' delay deviations leave, each the cheapest that holds
-    // A + 1 dB (D56). The worst are at the edge: -55.69 at super_economy by 12 and -106.67 at
+    // A + 1 dB (D57). The worst are at the edge: -55.69 at super_economy by 12 and -106.67 at
     // transparent by 24. Over the same grid the half-bands' own cascades measure -60.98 and -107.10,
     // within the -60 and -100 that tests/test_iir_quality.cpp holds them to. One frame off, nothing
     // cancels.

@@ -588,7 +588,7 @@ Sixteen lines differ, each a `deviation`, `deviation_down` or `deviation_up` in 
 three hexadecimal digits: seven among the nonlinear third-bands, eight among the half-bands and
 one in the guard band filter's section. Those are the last bits of the C library's maths. Every
 coefficient, count, split, stopband, delay at DC and tail of the sixteen nonlinear third-bands is
-the same text, so D56's sentence holds for what the designer finds on the two processors
+the same text, so D57's sentence holds for what the designer finds on the two processors
 measured. `tablegen.IirThirdbandDesignsAreTheDesignersOutput` makes that comparison on a Linux
 host that is not x86-64, which in CI is the arm64 leg; no other host has been measured.
 

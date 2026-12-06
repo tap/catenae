@@ -9,7 +9,7 @@
 // generator computes these designs on the host where DspTap evaluated them at compile time, so a
 // match says the two give the same bits.
 //
-// The third-bands' pins are catenae's own (D56): no other library has these designs, so each was
+// The third-bands' pins are catenae's own (D57): no other library has these designs, so each was
 // recorded from this battery's output when the designer was written, and says since that the
 // committed table still holds those bits. That the generator still finds them is the build's check
 // (tools/tablegen/check_iir.cmake): of the whole header on x86-64 Linux, and on a Linux host of

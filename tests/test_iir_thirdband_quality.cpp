@@ -454,7 +454,7 @@ namespace {
 
     /// What a stage by 3 at divisor 1 folds from the guard band through the guard band filter, in
     /// dB re the tone, at worst over f in [p, 1/2] of the lower rate: two tones fold onto f, at (1
-    /// - f) / 3 and (1 + f) / 3 of the higher rate, so each alone, the two as a power sum (D56's
+    /// - f) / 3 and (1 + f) / 3 of the higher rate, so each alone, the two as a power sum (D57's
     /// rule) and, beside it, the two as amplitudes that meet in phase.
     struct guard_band_fold {
         double each;
@@ -509,7 +509,7 @@ namespace {
         EXPECT_LE(fr.together, -half_a) << m::profile_name<Profile> << ", near-linear, the linear form";
     }
 
-    // D56 reuses the guard band filter with no new kind, the rule for a stage that folds two
+    // D57 reuses the guard band filter with no new kind, the rule for a stage that folds two
     // frequencies the power sum of the two at or below -A/2. Its orders, chosen behind the
     // half-bands, hold it behind the stage by 3 in either variant, in either form.
     // @relation(CAT-GUARD-BAND-007, scope=function)

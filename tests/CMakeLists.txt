@@ -153,6 +153,7 @@ catenae_add_gtest_executable(catenae_tests
         test_parallel.cpp
         test_planar_section.cpp
         test_port.cpp
+        test_ramped_biquad.cpp
         test_ratio.cpp
         test_resample.cpp
         test_sample_format.cpp
@@ -455,7 +456,7 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/log_domain_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_log_domain.cmake")
     # The recursive designs: DspTap's closed forms over its libm-free math (carried) and its
-    # committed rows, and the third-bands' designer over the same math (D56), which is most of
+    # committed rows, and the third-bands' designer over the same math (D57), which is most of
     # the generator's run; beside them the numbers glibc computes (the delays, the windows, the
     # tails), the Chebyshev II's practical tail by the library's own search
     # (catenae/detail/recursive_tail.h).

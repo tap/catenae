@@ -764,7 +764,7 @@ namespace {
         every_state_is_zero_within_its_tail<TypeParam, iir_phase::nonlinear>();
     }
 
-    // The question D56 left to this stage: a second-order section in fixed point may hold a
+    // The question D57 left to this stage: a second-order section in fixed point may hold a
     // zero-input limit cycle. At these designs and three guard bits none does, after any drive
     // of the battery here and, in EveryNearLinearJointHoldsItsWorstCaseBelowEightFullScales, after
     // each joint's own worst one.

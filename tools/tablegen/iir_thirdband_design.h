@@ -4,7 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// catenae's own (D56). The structure is Renfors and Saramaki's N-path recursive filter (Renfors and
+// catenae's own (D57). The structure is Renfors and Saramaki's N-path recursive filter (Renfors and
 // Saramaki, "Recursive Nth-band digital filters, part I: design and properties", IEEE Trans. CAS
 // 34(1), 1987) at N = 3,
 //   H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)],

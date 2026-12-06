@@ -2,7 +2,7 @@
 
 **Status: explored and decided, 2026-12-04. The exploration of section 4 is run and its go
 test passed (`findings.md`); the maintainer answered what it brought back
-(`findings_response.md`), and `PLAN.md` now records the work as D56 and the milestone CT.**
+(`findings_response.md`), and `PLAN.md` now records the work as D57 and the milestone CT.**
 Section 2 is what was known before the exploration; where it and `findings.md` differ,
 `findings.md` is right. Everything in this directory is throwaway evidence, as
 `docs/sketches/config-state/` is.
@@ -93,7 +93,7 @@ What is new code, though it has a model beside it:
 | Q9a | Guard bits | A third, for the whole stage: Q3.28 and Q3.59 joints at every design, kept in Q31 though Q2.60's word would hold the signal (findings B10). The section arithmetic gains the count as a parameter; the half-band's bits do not change |
 | Q10 | Formats | `float` and `double` with the stage; q15, q31 and Q4.27 in the next pull request, before the freeze (D47 as last applied) |
 | Q11 | The guide | A section of `rate_within_a_family`, with rows in its notebook and its C ABI section. The page is at 1251 of 1600 words |
-| Q12 | `PLAN.md` | Written after the exploration, the go test passed: D56 and CT's row, 2026-12-04 |
+| Q12 | `PLAN.md` | Written after the exploration, the go test passed: D57 and CT's row, 2026-12-04 |
 
 | Q13 | "Clearly", as a number | At every profile, at most two thirds of the FIR's ratchet instructions per frame of the lower rate in `float` and in Q15 on the M4F, in both directions, and at most half its latency, which is the stage's stated latency, its delay at DC, alone. Passed (findings B19, B20) |
 

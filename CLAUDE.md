@@ -146,7 +146,8 @@ kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 t
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
 
-**CT**, recursive stages by 3 (D56, the maintainer's choices of 2026-12-04), follows CG: a
+**CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
+ramped biquad's D56 reached main first), follows CG: a
 three-path stage beside the half-band, `iir_thirdband<S, Ch, Ratio, Profile, Divisor, Phase>`
 with `iir_up3` and `iir_down3`, in six pull requests that its row in `PLAN.md` lists. Its
 exploration (`docs/sketches/third-band/`: the plan, its audit, the findings B1 to B24 and the
@@ -188,7 +189,7 @@ stage's path 0 is a delay of K path frames, a ring, and paths 1 and 2 second-ord
 behind a ring where the design pads one; its latency is K frames down and 3K up within the
 design's deviation; its residue is the half-band's, a zero-input cycle at transparent and
 divisor 1 under flush-to-zero. The battery runs again in that phase, with its own pins (the
-"[ pin near ]" lines) and scipy cases, and measures what D56 left to this part: no second-order
+"[ pin near ]" lines) and scipy cases, and measures what D57 left to this part: no second-order
 section cycles at three guard bits and no joint reaches 4 full scales; the guard band filter's
 orders hold the power sum of the two folds at -A/2 behind either variant; and on the M4F the
 near-linear stage stands to the FIR as the near-linear half-band does to its own, above it in
@@ -220,7 +221,7 @@ stage they stand in for), the C ABI's section for the page eleven rows, its note
 and a row of floors, and the guide's page a section. The six scenarios' baselines, the probe's
 ceilings, their tables in `bench/README.md` and the page's counts are Bench run 47521691455's,
 copied from its artifacts. CI ran CT's batteries first on its pull request, where AppleClang 21 asked one test
-for a single named return, the sanitizer job took a longer limit
+for a single named return, the sanitizer and Hexagon jobs took longer limits
 (`.github/workflows/ci.yml`) and Hexagon's clang 19.1.5 miscompiled one test's caller at -O3, whose
 body is out of line since (findings B32); the generator's coefficients for the nonlinear third-bands are
 compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole
@@ -342,6 +343,22 @@ them in a `std::array` or a class derived from one, each a container a span view
 takes a planar output's the same way (CAT-CHAIN-019, `chain.h` and `detail/views.h`). The entry
 takes part only where the entry over spans cannot take the arguments, and an output that is
 const or a temporary holds views.
+And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row accepted the same
+day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
+`ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
+new filter over the length its design holds (`ramped_biquad_design`, a `biquad_design` and
+`ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
+`biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
+that length, so the tail the design reports covers any ramp that is running (the maintainer's
+choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). It is in `float` and `double`: a fixed-point
+redesign is still a step, in `biquad` (PLAN.md section 13). Its header was written in the moved
+form and its requirements
+are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
+pinned there (CAT-RAMPED-BIQUAD-011 to 015): a swell under a constant input that falls more slowly
+than the click, rows between two filters that are no design and can be louder than either,
+stability while they move, which is not proven, and coefficients further apart than the format's
+largest value, whose ramp is not finite. Its ratchet rows are `ramped_biquad_rest`, whose output
+is `recursive`'s, and `ramped_biquad_ramp`, a new filter before every block.
 
 ## How to work here
 

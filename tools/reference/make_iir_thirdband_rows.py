@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
 """Writes tools/tablegen/iir_thirdband_rows.h: the sixteen near-linear recursive third-bands, the
-committed rows the table generator carries into iir_tables.h (PLAN.md section 10, CT; D56).
+committed rows the table generator carries into iir_tables.h (PLAN.md section 10, CT; D57).
 
 The structure is the near-linear half-band's (Renfors and Saramaki 1987) for three paths:
 

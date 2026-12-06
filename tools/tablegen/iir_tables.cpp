@@ -4,7 +4,7 @@
 // The nonlinear half-bands and the guard band's Chebyshev II are computed here by DspTap's closed
 // forms (iir_design.h, over cx_math.h, both carried), which DspTap evaluates at compile time and
 // C++17 cannot; the near-linear half-bands and the guard band FIRs are DspTap's committed rows,
-// carried (iir_carried.h). The third-bands are catenae's own (D56): the nonlinear ones found by the
+// carried (iir_carried.h). The third-bands are catenae's own (D57): the nonlinear ones found by the
 // designer of iir_thirdband_design.h over the same math, the near-linear ones committed rows
 // (iir_thirdband_rows.h, which tools/reference/make_iir_thirdband_rows.py writes). Every value is
 // written in hexadecimal, so every bit is.

@@ -9,7 +9,7 @@
 /// (`detail/iir_fixed.h`) on joints of Q2.29 in q15 and Q2.60 in q31 and Q4.27, whose integers
 /// are q31's, with Q2.30 coefficients, each section truncated toward zero and the output, the
 /// last joint times 2^k, rounded once (Jackson 1969, 1970). A design set between calls applies
-/// to the state as it stands: under a live signal the change is a small transient, which this
+/// to the state as it stands: under a live signal the change is a transient, which this
 /// stage does not smooth; `ramped_biquad` ramps to it, in float and double. A recursion delays
 /// each frequency its own way, so the latency is not exact. In fixed point a joint past its word,
 /// 4 full scales in q15 and 8 in q31, wraps: `make()` scales the sections so that no full-scale

@@ -34,7 +34,7 @@ new design run from that state.
 <<<
 RATIONALE: >>>
 Setting a design cannot fail, and it keeps the history: under a live signal the change is a step,
-a small transient, and smoothing it is not this stage's.
+a transient, and smoothing it is not this stage's but ``ramped_biquad``'s.
 <<<
 
 [REQUIREMENT]

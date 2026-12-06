@@ -1,7 +1,8 @@
 /// @file designers_probe.cpp
 /// @brief What the designers' make() costs in stack (PLAN.md 3.3: on each design's card): one
 /// cookbook section, the Butterworth at each section count, three FIR designs, the three dynamics
-/// designs, an FFT FIR's spectrum, the EBU's peak programme meter and the K-weighting.
+/// designs, an FFT FIR's spectrum, the EBU's peak programme meter, the K-weighting and the
+/// state-variable filter's four sections in float and in double.
 //
 // Copyright 2026 Timothy Place
 //
@@ -14,6 +15,8 @@
 // runs the double transform of 512 over the 255 ROM taps of examples/fft_fir_tables.h, in the
 // caller's workspace. The peak programme meter's simulates its integration's burst in double;
 // the K-weighting's makes its two sections again and searches their tails, as a cascade's does.
+// The state-variable filter's works in the design's own type (src/svf_design.cpp) and searches
+// nothing; its float image without double is svf_float_designer_probe.cpp.
 // This image links the designers' software double and libm; the recursive and FIR probes are
 // the ones the link-stage gate reads.
 
@@ -27,6 +30,7 @@
 #include "catenae/fir_design.h"
 #include "catenae/loudness_design.h"
 #include "catenae/ppm_design.h"
+#include "catenae/svf_design.h"
 #include "fft_fir_tables.h"
 
 #if CATENAE_PROBE_STACK
@@ -52,6 +56,8 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE bool probe_fft_fir_255() noexcept;
     CATENAE_PROBE_NOINLINE bool probe_ppm() noexcept;
     CATENAE_PROBE_NOINLINE bool probe_k_weighting() noexcept;
+    CATENAE_PROBE_NOINLINE bool probe_svf() noexcept;
+    CATENAE_PROBE_NOINLINE bool probe_svf_double() noexcept;
 
     namespace {
 
@@ -124,6 +130,25 @@ namespace catenae_probe {
         return catenae::k_weighting_design<float>::make(48000.0).has_value();
     }
 
+    /// Four sections, a low-pass at 0.05 with a resonance of 0.9.
+    template <typename S>
+    bool svf_four() noexcept {
+        using real = typename catenae::svf_spec<S>::real;
+        return catenae::svf_design<S, 4>::make(catenae::svf_spec<S>{}
+                                                   .with_response(catenae::svf_response::lowpass)
+                                                   .with_frequency(static_cast<real>(0.05))
+                                                   .with_resonance(static_cast<real>(0.9)))
+            .has_value();
+    }
+
+    CATENAE_PROBE_NOINLINE bool probe_svf() noexcept {
+        return svf_four<float>();
+    }
+
+    CATENAE_PROBE_NOINLINE bool probe_svf_double() noexcept {
+        return svf_four<double>();
+    }
+
 } // namespace catenae_probe
 
 
@@ -159,6 +184,10 @@ int main() {
     std::printf("CATENAE_STACK ppm %lu\n", static_cast<unsigned long>(ppm));
     const std::size_t kw = catenae_probe::high_water([&made] { made = catenae_probe::probe_k_weighting() && made; });
     std::printf("CATENAE_STACK k_weighting %lu\n", static_cast<unsigned long>(kw));
+    const std::size_t sf = catenae_probe::high_water([&made] { made = catenae_probe::probe_svf() && made; });
+    const std::size_t sd = catenae_probe::high_water([&made] { made = catenae_probe::probe_svf_double() && made; });
+    std::printf("CATENAE_STACK svf %lu\n", static_cast<unsigned long>(sf));
+    std::printf("CATENAE_STACK svf_double %lu\n", static_cast<unsigned long>(sd));
     const bool ok = made && b16 < catenae_probe::paint_bytes && f255 < catenae_probe::paint_bytes;
     std::printf("CATENAE_PROBE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
@@ -168,7 +197,8 @@ int main() {
         && catenae_probe::probe_butterworth_8() && catenae_probe::probe_butterworth_16()
         && catenae_probe::probe_fir_63() && catenae_probe::probe_fir_q15_255() && catenae_probe::probe_fir_1023()
         && catenae_probe::probe_compressor() && catenae_probe::probe_limiter() && catenae_probe::probe_expander()
-        && catenae_probe::probe_fft_fir_255() && catenae_probe::probe_ppm() && catenae_probe::probe_k_weighting();
+        && catenae_probe::probe_fft_fir_255() && catenae_probe::probe_ppm() && catenae_probe::probe_k_weighting()
+        && catenae_probe::probe_svf() && catenae_probe::probe_svf_double();
     return made ? 0 : 1;
 #endif
 }

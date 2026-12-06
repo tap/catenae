@@ -44,7 +44,7 @@ CATENAE_BEGIN_NAMESPACE
 enum class status : std::uint8_t { // [[nodiscard]], on its first declaration (catenae/fwd.h)
     invalid_argument = 1,          ///< an argument no design can be made from
     out_of_range     = 2,          ///< an argument outside the range the design supports
-    unsupported      = 3,          ///< a combination the build or the format does not provide
+    unsupported      = 3,          ///< a combination the build, the format or the stage does not provide
     size_mismatch    = 4,          ///< storage of the wrong size or alignment (the C ABI)
 };
 

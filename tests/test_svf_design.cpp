@@ -1230,7 +1230,7 @@ namespace {
                                             {sample(0.5), sample(0.5), sample(1.0), sample(-0.5), sample(-1.0)}}};
         const catenae::svf_numbers n    = {1.0f, 0.5f, 100, 20, 1e-30f};
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(design_t::from_table(good, n, 16777216)));
-        const auto with = [&](std::size_t section, std::size_t word, sample value) {
+        const auto with = [&](std::size_t section, std::size_t word, sample value) -> table {
             table t          = good;
             t[section][word] = value;
             return t;

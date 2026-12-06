@@ -404,8 +404,8 @@ namespace detail {
         const std::int64_t v2 = s2.rounded(26, -most, most);
         if constexpr (k_audit_level) {
             // v1 = rnd(s1, 30) is within the word when its sum is within 2^93.
-            check_audit(s1.high + shift_right(s1.low, 32) < (std::int64_t{1} << 61)
-                            && s1.high + shift_right(s1.low, 32) >= -(std::int64_t{1} << 61),
+            constexpr std::int64_t bound = 2305843009213693952; // 2^61
+            check_audit(s1.high + shift_right(s1.low, 32) < bound && s1.high + shift_right(s1.low, 32) >= -bound,
                         check::invariant);
         }
         ic[0] = svf_twice_less(v1, ic[0]);

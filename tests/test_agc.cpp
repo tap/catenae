@@ -65,6 +65,7 @@ namespace {
             .with_release_frames(1920.0);
     }
 
+#ifndef CATENAE_TEST_EMULATED // its tests are the hosted legs'
     /// The microphone's: integration 9600 frames, gate 480, attack 12000, release 150000.
     constexpr agc_spec microphone() {
         return short_times()
@@ -73,6 +74,7 @@ namespace {
             .with_attack_frames(12000.0)
             .with_release_frames(150000.0);
     }
+#endif
 
     template <typename T>
     bool same_bits(T a, T b) {

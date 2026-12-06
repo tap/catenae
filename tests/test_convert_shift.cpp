@@ -28,7 +28,7 @@ namespace {
         return q;
     }
 
-    // Verifies CAT-CONVERT-001.
+    // @relation(CAT-CONVERT-001, scope=function)
     TEST(convert, NarrowKeepsEveryValueTheTargetHolds) {
         for (std::int32_t v = -32768; v <= 32767; ++v) {
             ASSERT_EQ(narrow<std::int16_t>(v), static_cast<std::int16_t>(v));
@@ -51,7 +51,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-NARROW-001.
+    // @relation(CAT-NARROW-001, scope=function)
     TEST(convert, RoundSatAndClampSatStopAtTheTargetsLimits) {
         using catenae::clamp_sat;
         using catenae::round_sat;
@@ -76,7 +76,7 @@ namespace {
         CATENAE_EXPECT_NO_CHECK(EXPECT_EQ(clamp_sat<std::int16_t>(a), lo16));
     }
 
-    // Verifies CAT-SHIFT-001.
+    // @relation(CAT-SHIFT-001, scope=function)
     TEST(shift, RightIsFloorDivisionForEveryValue) {
         for (std::int32_t v = -32768; v <= 32767; ++v) {
             for (int bits = 0; bits <= 14; ++bits) {
@@ -96,7 +96,7 @@ namespace {
                       "shift_right floors, at compile time too");
     }
 
-    // Verifies CAT-SHIFT-001.
+    // @relation(CAT-SHIFT-001, scope=function)
     TEST(shift, LeftIsMultiplicationByAPowerOfTwo) {
         for (std::int32_t v = -256; v <= 255; ++v) {
             for (int bits = 0; bits <= 7; ++bits) {

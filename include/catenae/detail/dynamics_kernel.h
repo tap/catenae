@@ -78,12 +78,13 @@ namespace detail {
     }
 
     /// The compressor's reduction at level x: 0 below the knee, (1 - 1/R) (x - T) above
-    /// it, and the paper's quadratic across it, (1 - 1/R) (x - T + W/2)^2 / (2W).
+    /// it, and the paper's quadratic across it, (1 - 1/R) (x - T + W/2)^2 / (2W). At a ratio of
+    /// 1 it is 0 at every level, an infinite one too, where the product 0 x d would be a NaN.
     template <typename T>
     constexpr T compressor_reduction(T x, const compressor_numbers<T>& n) noexcept {
         const T d = x - n.threshold;
         if (d > n.half_knee) {
-            return n.above * d;
+            return n.above > T{0} ? n.above * d : T{0};
         }
         if (d < -n.half_knee) {
             return T{0};
@@ -194,11 +195,19 @@ namespace detail {
         y = one_pole_step(y, y1, n.attack);
     }
 
+    /// One step of a one-pole of coefficient `alpha` from y toward x: x itself where the time is
+    /// 0, so that an infinite y never meets the product 0 x y, which is a NaN; the same bits as
+    /// the product for every finite y.
+    template <typename T>
+    constexpr T one_pole_step(T y, T x, T alpha, T complement) noexcept {
+        return alpha > T{0} ? alpha * y + complement * x : x;
+    }
+
     /// The compressor's detector: a release that a rise overrides, then the attack.
     template <typename T>
     constexpr void detect_rise(T r, T& y1, T& y, const compressor_numbers<T>& n) noexcept {
-        y1 = to_rest(larger(r, n.release * y1 + n.release_complement * r));
-        y  = to_rest(n.attack * y + n.attack_complement * y1);
+        y1 = to_rest(larger(r, one_pole_step(y1, r, n.release, n.release_complement)));
+        y  = to_rest(one_pole_step(y, y1, n.attack, n.attack_complement));
     }
 
     /// The expander's detector: its mirror, a fall overriding the release, with the

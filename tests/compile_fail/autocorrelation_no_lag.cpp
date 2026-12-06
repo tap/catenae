@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An autocorrelation of lag 0 alone, which is rms_meter.
-// Verifies CAT-AUTOCORRELATION-003.
+// @relation(CAT-AUTOCORRELATION-003, scope=line)
 // Expect: catenae: an autocorrelation has a lag above 0
 
 #include "catenae/autocorrelation.h"

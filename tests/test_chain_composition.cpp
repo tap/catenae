@@ -146,7 +146,7 @@ namespace {
         ++checked;
     }
 
-    // Verifies CAT-CHAIN-013.
+    // @relation(CAT-CHAIN-013, scope=function)
     TEST(chain_composition, NeverTooSmallOverTheCountModel) {
         std::size_t checked = 0;
         for (const model& a : k_pool) {
@@ -161,7 +161,8 @@ namespace {
         EXPECT_EQ(checked, 12u + 144u + 1728u);
     }
 
-    // Verifies CAT-CHAIN-013: exact for two block stages whose sizes do not nest.
+    // Exact for two block stages whose sizes do not nest.
+    // @relation(CAT-CHAIN-013, scope=function)
     TEST(chain_composition, ExactForTwoBlockStages) {
         for (const auto& pair :
              {std::array<std::uint32_t, 3>{{96, 128, 191}}, std::array<std::uint32_t, 3>{{480, 512, 959}},

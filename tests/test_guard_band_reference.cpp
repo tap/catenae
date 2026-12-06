@@ -99,12 +99,12 @@ namespace {
     // Float's bounds are twice each form's largest measured floor over the six settings, the run's
     // frames as a fraction of their peak (the [ floor ] lines print them).
 
-    // Verifies CAT-GUARD-BAND-003.
+    // @relation(CAT-GUARD-BAND-003, scope=function)
     TEST(guard_band_reference, ChebyshevReproducesItsPins) {
         check_form<guard_phase::nonlinear>(1.0);
     }
 
-    // Verifies CAT-GUARD-BAND-003.
+    // @relation(CAT-GUARD-BAND-003, scope=function)
     TEST(guard_band_reference, FirReproducesItsPins) {
         check_form<guard_phase::linear>(1.0);
     }

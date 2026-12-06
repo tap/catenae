@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// Verifies CAT-CHECK-004.
+// @relation(CAT-CHECK-004, scope=line)
 
 #include "catenae/check.h"
 

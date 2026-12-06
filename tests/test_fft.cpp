@@ -168,7 +168,7 @@ namespace {
 #endif
     TYPED_TEST_SUITE(fft_formats, formats, ); // the empty name generator: Clang asks for the third argument
 
-    // Verifies CAT-FFT-001.
+    // @relation(CAT-FFT-001, scope=function)
     TYPED_TEST(fft_formats, ForwardIsTheExpMinusDftWithEveryBinStored) {
         using sample = TypeParam;
         for (std::size_t n = 4; n <= 256; n *= 2u) {
@@ -188,7 +188,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-001.
+    // @relation(CAT-FFT-001, scope=function)
     TYPED_TEST(fft_formats, ATonesBinsAreWhereExpMinusPutsThem) {
         using sample            = TypeParam;
         constexpr std::size_t n = 64;
@@ -210,7 +210,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-002.
+    // @relation(CAT-FFT-002, scope=function)
     TYPED_TEST(fft_formats, InverseReturnsItsExponentAndRoundTrips) {
         using sample = TypeParam;
         for (std::size_t n = 4; n <= max_n; n *= 2u) {
@@ -234,7 +234,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-002.
+    // @relation(CAT-FFT-002, scope=function)
     TYPED_TEST(fft_formats, InverseIsTheUnnormalizedExpPlusSum) {
         using sample            = TypeParam;
         constexpr std::size_t n = 32;
@@ -254,7 +254,7 @@ namespace {
     }
 
 #if CATENAE_TEST_OWN_FFT_F32 && CATENAE_TEST_OWN_FFT_F64
-    // Verifies CAT-FFT-001.
+    // @relation(CAT-FFT-001, scope=function)
     TEST(fft_floor, FloatTracksDouble) {
         constexpr std::size_t n  = 512;
         const auto            xf = noise<float>(n, 3u);
@@ -294,7 +294,7 @@ namespace {
         return {sum[0] + comp[0], sum[1] + comp[1]};
     }
 
-    // Verifies CAT-FFT-001.
+    // @relation(CAT-FFT-001, scope=function)
     TEST(fft_floor, LongLengthsTrackTheDftAndDouble) {
         // 2^17 to 2^20, plans made at run time; hosted legs only (CATENAE_TEST_MAX_FFT_N).
         for (std::size_t n = 131072; n <= max_n; n *= 2u) {
@@ -350,7 +350,7 @@ namespace {
         return fold(h, a, n / 2u);
     }
 
-    // Verifies CAT-FFT-003.
+    // @relation(CAT-FFT-003, scope=function)
     TYPED_TEST(fft_formats, OutputBitsAreThePins) {
         using sample           = TypeParam;
         const std::uint64_t* p = std::is_same<sample, float>::value ? pins::float_pins : pins::double_pins;
@@ -368,7 +368,7 @@ namespace {
     }
 
 #if CATENAE_TEST_OWN_FFT_F32
-    // Verifies CAT-FFT-004.
+    // @relation(CAT-FFT-004, scope=function)
     TEST(fft_lengths, MakeTakes4To2Pow20AndTheTables4To65536) {
         static_assert(catenae::fft_min_size == 4u && catenae::fft_max_size == 1048576u, "");
         static_assert(catenae::fft_max_table_size == 65536u, "");
@@ -402,7 +402,7 @@ namespace {
     }
 #endif
 
-    // Verifies CAT-FFT-005.
+    // @relation(CAT-FFT-005, scope=function)
     TYPED_TEST(fft_formats, APlanMadeAtRunTimeHoldsTheConstantTables) {
         using sample = TypeParam;
         for (std::size_t n = 4; n <= max_n && n <= catenae::fft_max_table_size; n *= 2u) {
@@ -430,7 +430,7 @@ namespace {
     }
 
 #if CATENAE_TEST_OWN_FFT_F32
-    // Verifies CAT-FFT-006.
+    // @relation(CAT-FFT-006, scope=function)
     TEST(fft_plan, IsATriviallyCopyableConstant) {
         static_assert(std::is_trivially_copyable<catenae::fft_plan<float>>::value, "");
         static_assert(std::is_trivially_copyable<catenae::fft_plan<double>>::value, "");
@@ -450,7 +450,7 @@ namespace {
     }
 #endif
 
-    // Verifies CAT-FFT-007.
+    // @relation(CAT-FFT-007, scope=function)
     TEST(fft_formats_fixed, TheForwardsGrowthIsAConstantOfTheLength) {
         static_assert(catenae::fft_forward_exponent<float>(512) == 0, "");
         static_assert(catenae::fft_forward_exponent<double>(65536) == 0, "");
@@ -461,7 +461,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-FFT-008.
+    // @relation(CAT-FFT-008, scope=function)
     TYPED_TEST(fft_formats, AFixedPlanTakesFramesOfStaticExtent) {
         using sample                = TypeParam;
         using cx                    = catenae::complex<sample>;
@@ -494,7 +494,7 @@ namespace {
         EXPECT_EQ(std::memcmp(by_array.data(), by_plan.data(), sizeof by_array), 0);
     }
 
-    // Verifies CAT-FFT-009.
+    // @relation(CAT-FFT-009, scope=function)
     TYPED_TEST(fft_formats, AFrameOfAnotherSizeFailsTheBoundaryCheck) {
         using sample = TypeParam;
         using cx     = catenae::complex<sample>;

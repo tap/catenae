@@ -94,7 +94,8 @@ namespace {
         float m_level;
     };
 
-    // Verifies CAT-STAGE-001: the traits read every declared number.
+    // The traits read every declared number.
+    // @relation(CAT-STAGE-001, scope=function)
     TEST(stage_traits, ReadsTheDeclaredNumbers) {
         using block = stage_traits<block_stage<2, 4>>;
         static_assert(same_terms(block::rate_ratio, ratio{1, 1}) && block::input_group == 4, "a block stage");
@@ -120,7 +121,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-STAGE-004.
+    // @relation(CAT-STAGE-004, scope=function)
     TEST(stage_traits, FrameSynchronousIsDerived) {
         static_assert(stage_traits<up2_toy<2>>::is_frame_synchronous, "input_group 1");
         static_assert(stage_traits<gain>::is_frame_synchronous, "input_group 1");
@@ -129,7 +130,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-STAGE-002.
+    // @relation(CAT-STAGE-002, scope=function)
     TEST(stage_traits, StateAndWorkspaceArePlainStorage) {
         static_assert(catenae::detail::k_is_plain_storage<block_stage<2, 4>::state>, "a block's state");
         static_assert(catenae::detail::k_is_plain_storage<gain::state>, "a gain's state");
@@ -138,8 +139,9 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-STAGE-003: a stage that rests at zero is zeroed in place, and one that writes
-    // reset is reset by it, over whatever the storage held.
+    // A stage that rests at zero is zeroed in place, and one that writes reset is reset by it,
+    // over whatever the storage held.
+    // @relation(CAT-STAGE-003, scope=function)
     TEST(stage_traits, ResetReachesTheRestState) {
         using block = block_stage<2, 4>;
         static_assert(stage_traits<block>::rests_at_zero && !stage_traits<gain>::rests_at_zero, "one way each");
@@ -155,7 +157,8 @@ namespace {
         EXPECT_FLOAT_EQ(g.current, 0.25f);
     }
 
-    // Verifies CAT-STAGE-005: a stage declared in place runs with its output over its input.
+    // A stage declared in place runs with its output over its input.
+    // @relation(CAT-STAGE-005, scope=function)
     TEST(stage_traits, InPlaceStageRunsOverItsInput) {
         const gain      g{0.5f};
         gain::state     st;
@@ -179,7 +182,7 @@ namespace {
         float table[128];
     };
 
-    // Verifies CAT-STAGE-007 and CAT-STAGE-008.
+    // @relation(CAT-STAGE-007, CAT-STAGE-008, scope=function)
     TEST(stage_traits, ConfigurationIsSmallAndOptsIn) {
         EXPECT_EQ(catenae::max_configuration_bytes, 512u);
         static_assert(sizeof(block_with_table) == 512 && stage_traits<block_with_table>::input_group == 4,

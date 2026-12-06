@@ -1,33 +1,24 @@
 /// @file impulse_train.h
-/// @brief `impulse_train`: one sample of a set amplitude every `period` frames and silence
-/// between, on every channel, a generator (D55).
+/// @brief `impulse_train`: one sample of a set amplitude every `period` frames and silence between; a generator.
 ///
-/// | Contract   |                                                                                |
-/// |------------|--------------------------------------------------------------------------------|
-/// | Port       | `port<S, Ch>` out, the same sample on every channel                            |
-/// | Signal     | the amplitude at frames 0, period, 2 period, ... from reset, 0 elsewhere; a    |
-/// |            | period of 0 is one impulse at frame 0 and silence after it, for good           |
-/// | Configured | an `impulse_train_design<S>`: the period in frames and the amplitude;          |
-/// |            | `set_design()` between calls, which takes effect at the next impulse: it       |
-/// |            | arrives when the old period put it, at the new amplitude, and the new period   |
-/// |            | is counted from it; a train whose single impulse has gone is silent until it   |
-/// |            | is reset                                                                       |
-/// | State      | the frames until the next impulse; at rest at zero, an impulse due at once     |
-/// | Use        | a click through a chain reads its latency and its impulse response; a train    |
-/// |            | whose period is longer than the response reads them again every period         |
-/// | Formats    | float and double; a fixed format is reached through `convert`                  |
-/// | Rationale  | D55                                                                            |
+/// `impulse_train<S, Ch>` is a generator: it writes the amplitude at frames 0, period, 2 period,
+/// ... from reset and 0 elsewhere, the same sample on every channel; a period of 0 is one impulse
+/// at frame 0 and silence after it, for good. A design set between calls takes effect at the next
+/// impulse: it arrives when the old period put it, at the new amplitude, and the new period is
+/// counted from it, and a train whose single impulse has gone is silent until it is reset. A click
+/// through a chain reads its latency and its impulse response; a train whose period is longer than
+/// the response reads them again every period.
 ///
-/// @req{CAT-IMPULSE-001} From reset the amplitude is at frames 0, period, 2 period and so on,
-/// on every channel, and every other sample is 0, in any chunking; a period of 1 is the
-/// amplitude at every frame.
+/// | Contract   |                                                                                                 |
+/// |------------|-------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` out, the same sample on every channel                                             |
+/// | Configured | an `impulse_train_design<S>`: a period in frames and an amplitude; `set_design()` between calls |
+/// | State      | the frames until the next impulse; at rest at zero, an impulse due at once                      |
+/// | Formats    | float and double; a fixed format is reached through `convert`                                   |
+/// | Limits     | none                                                                                            |
 ///
-/// @req{CAT-IMPULSE-002} A period of 0 writes the amplitude at frame 0 and 0 at every frame
-/// after it, however long it runs.
-///
-/// @req{CAT-IMPULSE-003} `design()` is the period and the amplitude as configured. A design set
-/// between calls takes effect at the next impulse: it arrives when the old period put it, at
-/// the new amplitude, and the new period is counted from it.
+/// Its requirements, @reqref{CAT-IMPULSE-001} to @reqref{CAT-IMPULSE-003}, are in
+/// `requirements/impulse_train.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

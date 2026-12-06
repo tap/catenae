@@ -1,0 +1,84 @@
+[DOCUMENT]
+TITLE: steady
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``steady`` (``include/catenae/steady.h``) promises: a bursting 1:1 configuration made
+frame-synchronous by a FIFO, primed with silence by the configuration's shortfall.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-001
+TITLE: Frame by frame
+KIND: Promise
+WHEN: ``steady<Config>`` wraps a configuration, whatever its input group, shortfall and lead.
+THEN: >>>
+It presents input group 1, no shortfall, no lead and an output quantum of 1: every call of n
+frames writes exactly n. A configuration whose ratio is not 1:1 does not compile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-002
+TITLE: The priming
+KIND: Promise
+WHEN: It runs from reset, in any pattern of calls.
+THEN: >>>
+Its output is the configuration's output after ``ceil(max_shortfall)`` frames of silence, bit for
+bit: 191 frames for a 96-frame block stage before a 128-frame one, 959 for 480 before 512, 10 for
+7 before 5, 1 for a 2:1 that writes on a pair's last frame before a 1:2, and 0 for one that
+writes on its first.
+<<<
+RATIONALE: >>>
+The configuration's output trails what it is owed by up to its shortfall, so a FIFO primed with
+that much silence always holds the frames a call owes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-003
+TITLE: Latency and tails
+KIND: Promise
+WHEN: Its latency, tails and residue are read.
+THEN: >>>
+``exact_latency`` is the configuration's plus that priming when the configuration's is exact, and
+``latency()`` adds the priming to its nominal. The tails are the configuration's plus the priming
+plus ``ceil(max_lead)``, the frames a configuration that leads can have written ahead into the
+FIFO; the residue is the configuration's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-004
+TITLE: The FIFO
+KIND: Promise
+WHEN: It runs, in any pattern of calls.
+THEN: >>>
+The FIFO never runs short and never runs over: checked at the audit level (``check::fifo_short``,
+``check::fifo_over``).
+<<<
+RATIONALE: >>>
+It holds the priming, the lead rounded up and one burst of the configuration's output, so a
+configuration whose numbers are true neither trails past the priming nor runs past the room.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STEADY-005
+TITLE: The frames, not the work
+KIND: Limit
+WHEN: >>>
+The configuration writes in bursts and the calls are shorter than a burst: calls of one frame
+around a 128-frame block stage.
+<<<
+THEN: >>>
+Every call writes its frames from the FIFO, but the configuration writes each burst in the one
+call that completes it and nothing in the calls between: around the block stage, 128 frames in
+one call of every 128 and none in the other 127. That call does the burst's work: it evens out
+the frames, not the work.
+<<<
+RATIONALE: >>>
+It runs the configuration over each call's input as it arrives and holds what it writes in the
+FIFO, so the work stays where the configuration does it.
+<<<

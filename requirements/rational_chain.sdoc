@@ -1,0 +1,110 @@
+[DOCUMENT]
+TITLE: rational_chain
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``rational_chain`` (``include/catenae/rational_chain.h``) promises: ``rational``'s stages in
+sequence at one profile, each designed at its own rate; the coverage matrix's named chains, and
+the chains by 4, 8 and 16 named by intent.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIONAL-CHAIN-001
+TITLE: Each stage's design divisor
+KIND: Promise
+WHEN: A chain of ``rational``'s stages is formed at a profile.
+THEN: >>>
+Each stage's design divisor is its lower rate over the chain's lowest, rounded down to 2^a 3^b,
+and a chain whose divisor the profiles do not pin (they pin 1, 2, 3, 4, 6, 8 and 12) does not
+compile, with the reason: four stages down by 2 compile, their first at divisor 8, and five do
+not, their first at 16.
+<<<
+RATIONALE: >>>
+The passband is the profile's at the chain's lowest rate, so a stage further from that rate has
+more room for its transition and is shorter. The divisor is computed when the type is formed, so
+a chain no pinned design covers is refused before it runs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIONAL-CHAIN-002
+TITLE: The named chains
+KIND: Promise
+WHEN: The coverage matrix's rows within a family are formed at each tier and every profile.
+THEN: >>>
+The named chains are the coverage matrix's: every within-family row's chain at each tier is a
+single stage or one of the 25, and each row's ratio, divisors, MACs per output and latency at
+every profile are the matrix's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIONAL-CHAIN-003
+TITLE: The pins
+KIND: Promise
+WHEN: The 25 named chains run at every profile, through a run and a flush.
+THEN: >>>
+They reproduce their pins: double, Q15 and Q31 bit for bit, the flush a prefix of the
+zero-padded run, Q4.27 Q31's words, and float within its measured floor of double; and they are
+scipy's at economy, within their floors.
+<<<
+RATIONALE: >>>
+The pins were first recorded from SampleRateTap at 4496888 with DspTap at 4b30a02, the libraries
+the chains were ported from, and are catenae's own. scipy shares no code with either, so it
+checks them from outside.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIONAL-CHAIN-004
+TITLE: Images and aliases
+KIND: Promise
+WHEN: >>>
+The chain of every within-family row of the coverage matrix, at every profile, in float and
+double, is driven with tones.
+<<<
+THEN: >>>
+Every image and alias of a passband tone, and each of a stopband tone that lands in the passband,
+is at or below -A beside a passband tone at unity, A the profile's 70 or 120 dB; what a stopband
+tone leaves between the passband's edge and the output's Nyquist frequency is unspecified. A
+passband tone's gain is within 0.01 dB a stage of unity, 0.0001 dB a stage at transparent.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIONAL-CHAIN-005
+TITLE: Down, a change and back up
+KIND: Promise
+WHEN: A chain down by 4, 8 or 16, a transform pair at the low rate and the chain back up run in turn.
+THEN: >>>
+They delay by the whole chain's exact latency, a whole number of frames: a change of zero added
+to the input so delayed is the input bit for bit, and a tone removed at the low rate is at or
+below -60 dB (-100 dB at transparent) at that delay, and only 2 sin(pi f / rate) of it a frame
+either side.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIONAL-CHAIN-006
+TITLE: A non-finite input
+KIND: Limit
+WHEN: A float or double chain's input holds samples that are not finite.
+THEN: >>>
+They reach only their own channel and only the outputs each stage's window covers in turn; every
+other output is the bits of a chain fed finite samples in their place.
+<<<
+RATIONALE: >>>
+Each stage is a pure FIR, so what is not finite leaves each stage with its window, and the next
+stage's window widens the span by its own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RATIONAL-CHAIN-007
+TITLE: A constant, and the fixed formats
+KIND: Promise
+WHEN: A chain is fed a constant, or, at economy, the reference noise.
+THEN: >>>
+A constant comes out at its level, exactly in Q15, Q31 and Q4.27. On the reference noise a Q15
+chain is within 4e-4 of the double chain, its RMS departure below -80 dBFS, and a Q31 chain
+within 1e-8.
+<<<

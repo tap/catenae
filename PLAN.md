@@ -99,7 +99,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 
 | # | Decision |
 |---|---|
-| D32 | Four kinds of document with one job each (README, guide, reference, record), executed notebooks and generated tables, under rules that keep them short (section 11). The requirements are documents of their own: one StrictDoc document per stage in `requirements/`, each requirement a WHEN and a THEN with its reason in words, cited by the tests that pin it and linked from the stage's header (section 11.2, rules 2 and 3; the maintainer's choice of 2026-12-04, piloted on `handoff` and `gain` before the other headers move). |
+| D32 | Four kinds of document with one job each (README, guide, reference, record), executed notebooks and generated tables, under rules that keep them short (section 11). The requirements are documents of their own: one StrictDoc document per header in `requirements/`, and one per contract page, each requirement a WHEN and a THEN with its reason in words, cited by the tests that pin it and linked from its header or page (section 11.2, rules 2 and 3; the maintainer's choice of 2026-12-04, piloted on `handoff` and `gain`, then carried to every header and page). |
 | D41 | The guide is a tutorial for one reader: an experienced software engineer who has not worked on embedded hardware. |
 | D46 | mdBook for the guide, Doxygen for the reference, StrictDoc for the requirements (D32), one site. No print edition. Notebooks arrive with the C ABI. |
 | D53 | The guide's chapters are written by a spawned Fable-model agent, whatever model is doing the implementation work. The reference comments and the cards stay with the code's author. |
@@ -252,8 +252,8 @@ for every divisor of the group.
   constructor's indent; two blank lines set off each definition at the left margin and the
   inside of the namespace macros, and one stands inside a namespace's braces and above a `///`
   comment; `@brief` is written under `@file` only, the reference taking a comment's first
-  sentence as its brief; a bare `///` stands above each `@req`; and the banner is a bare
-  `//`, the copyright line, which names the maintainer alone, and a blank line.
+  sentence as its brief; and the banner is a bare `//`, the copyright line, which names the
+  maintainer alone, and a blank line.
   `.clang-format` holds the first two and `scripts/check_layout.py` the rest, in the style
   job; its `--fix` makes them. The conversion is one commit, which `.git-blame-ignore-revs`
   lists. A header comment's budget of 60 lines counts lines of text, a bare `///` being
@@ -919,7 +919,7 @@ takes it from there. catenae is built so that this is possible and cheap.
   for in order to insist that a stage declares exactly one way to rest.
 - Each junction and the mailbox carries a requirement that states its memory orders and the
   argument for them, since the guidelines say nothing a reviewer could check them against.
-- A complexity ceiling per function, kernels included; each `@req` states its equivalence
+- A complexity ceiling per function, kernels included; each requirement states its equivalence
   classes and boundary values; a change to a contract header or a kernel is reviewed with a
   retained record.
 - **What is tested is what ships.** The battery runs at both check levels. Coverage is
@@ -1412,7 +1412,8 @@ are in `assets/icon/`.
    ///
    /// A `gain_design<S>` holds a level and a ramp of R frames. A design set between calls starts a
    /// linear ramp from the level applied now to the new one, each frame's level computed from the
-   /// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps.
+   /// goal rather than accumulated, so the ramp's last frame applies the goal exactly; R = 0 jumps,
+   /// and so does a change from a level that is not finite, from which no ramp would be.
    /// ...
    ///
    /// | Contract    |                                                                                                    |
@@ -1446,9 +1447,8 @@ are in `assets/icon/`.
    requirements it pins with a marker StrictDoc reads, `// @relation(CAT-GAIN-002,
    scope=function)`; StrictDoc lists each requirement with those tests and, on the site, their
    results, and a script checks that every identifier is cited by a test and every test cites
-   one. A stage not yet moved keeps its requirements in the header as `@req{CAT-<AREA>-<nnn>}`,
-   which Doxygen collects into a page, its card with its `Method` and `Rationale` rows, and its
-   tests name the identifier in the comment above them, until it moves.
+   one. A contract page's requirements are a document of the same kind, which the page links
+   where it makes each point.
 3. **A header describes the present, in words.** What the code used to do is the changelog's;
    why is the requirement's RATIONALE, and a decision of section 1 names the requirements it
    led to, not the other way round, so a header names no decision, section of this plan or

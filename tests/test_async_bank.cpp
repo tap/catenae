@@ -82,7 +82,7 @@ namespace {
         expect_made_is_rom<Bank, catenae::q4_27>();
     }
 
-    // Verifies CAT-ASYNC-BANK-003.
+    // @relation(CAT-ASYNC-BANK-003, scope=function)
     TEST(async_bank, MakeIsTheRomBank) {
         expect_made_is_rom_in_every_format<catenae::async_fast>();
         expect_made_is_rom_in_every_format<catenae::async_balanced>();
@@ -100,7 +100,7 @@ namespace {
         return made.has_value() ? catenae::status{} : made.error();
     }
 
-    // Verifies CAT-ASYNC-BANK-003.
+    // @relation(CAT-ASYNC-BANK-003, scope=function)
     TEST(async_bank, MakeRejectsWhatTheCardNames) {
         using catenae::ratio;
         using catenae::status;
@@ -139,7 +139,8 @@ namespace {
     constexpr auto                  k_from_table = catenae::async_bank_design<float, 2, 4>::from_table(k_wrapped);
 
     // A table that keeps the wrap initialises a constant; one that does not is refused at run
-    // time. Verifies CAT-ASYNC-BANK-004.
+    // time.
+    // @relation(CAT-ASYNC-BANK-004, scope=function)
     TEST(async_bank, FromTableChecksTheWrap) {
         EXPECT_EQ(k_from_table.table().data(), k_wrapped.data());
         using design              = catenae::async_bank_design<float, 2, 4>;
@@ -164,7 +165,8 @@ namespace {
     }
 
     // The geometry each bank states: phases, taps, the bits of the phase that pick a row, and the
-    // group delay (L T - 1) / (2 L), reduced. Verifies CAT-ASYNC-BANK-005.
+    // group delay (L T - 1) / (2 L), reduced.
+    // @relation(CAT-ASYNC-BANK-005, scope=function)
     TEST(async_bank, GeometryIsTheCards) {
         static_assert(catenae::async_fast::phases == 128 && catenae::async_fast::taps == 32, "");
         static_assert(catenae::async_balanced::phases == 256 && catenae::async_balanced::taps == 48, "");

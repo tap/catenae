@@ -22,7 +22,7 @@ namespace {
     using ramp   = generator_test::ramp<float, 2>;
     using traits = catenae::generator_traits<ramp>;
 
-    // Verifies CAT-GENERATOR-001.
+    // @relation(CAT-GENERATOR-001, scope=function)
     TEST(generator_traits, ReadsTheDeclaredMembers) {
         static_assert(std::is_same<traits::output_port, catenae::port<float, 2>>::value, "what it writes");
         static_assert(traits::opted_in, "the toy opts in");
@@ -33,7 +33,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-GENERATOR-002.
+    // @relation(CAT-GENERATOR-002, scope=function)
     TEST(generator_traits, ItsStateIsPlainStorageWithOneWayToRest) {
         static_assert(!traits::rests_at_zero && catenae::detail::k_is_plain_storage<traits::state>, "resets");
         static_assert(catenae::generator_traits<catenae::impulse_train<float, 2>>::rests_at_zero, "rests at zero");
@@ -45,7 +45,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-GENERATOR-003.
+    // @relation(CAT-GENERATOR-003, scope=function)
     TEST(generator_traits, WritesExactlyTheFramesAskedForInAnyChunking) {
         const ramp               r{10.0f, 0.5f};
         const std::vector<float> whole = generator_test::run(r, 257);

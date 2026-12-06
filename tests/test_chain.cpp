@@ -159,7 +159,7 @@ namespace {
         return in;
     }
 
-    // Verifies CAT-CHAIN-001.
+    // @relation(CAT-CHAIN-001, scope=function)
     TEST(chain, PipeFlattensAndKeepsABlockedChainWhole) {
         constexpr auto a  = up2_toy<1>{} | down2_first<1>{};
         constexpr auto b  = block_stage<1, 4>{} | down2_last<1>{};
@@ -183,7 +183,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-CHAIN-002 and CAT-STAGE-004.
+    // @relation(CAT-CHAIN-002, CAT-STAGE-004, scope=function)
     TEST(chain, ArrivalNumbersCompose) {
         using lead_only  = decltype(down2_first<1>{} | up2_toy<1>{});
         using trail_only = decltype(down2_last<1>{} | up2_toy<1>{});
@@ -217,7 +217,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-CHAIN-003.
+    // @relation(CAT-CHAIN-003, scope=function)
     TEST(chain, ChainsPassTheGenericTests) {
         constexpr auto lead_only = down2_first<2>{} | up2_toy<2>{};
         constexpr auto blocks    = block_stage<1, 7>{} | block_stage<1, 5>{};
@@ -241,7 +241,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stages));
     }
 
-    // Verifies CAT-CHAIN-004.
+    // @relation(CAT-CHAIN-004, scope=function)
     TEST(chain, ProcessChecksTheCallersBuffers) {
         constexpr auto c = catenae::gain<float, 2>{1.0f, 0} | block_stage<2, 4>{};
         auto           m = std::make_unique<catenae::memory_of<decltype(c)>>();
@@ -270,7 +270,7 @@ namespace {
             c.run(m->state, m->workspace, catenae::span<const float>(in.data(), 8), catenae::span<float>(out))));
     }
 
-    // Verifies CAT-CHAIN-005.
+    // @relation(CAT-CHAIN-005, scope=function)
     TEST(chain, InPlaceStagesShareOneBuffer) {
         using all_in_place = decltype(catenae::gain<float, 2>{1.0f, 0} | catenae::delay<float, 2, 3>{}
                                       | catenae::gain<float, 2>{2.0f, 0});
@@ -306,7 +306,7 @@ namespace {
         EXPECT_EQ(std::memcmp(through.data(), in.data(), in.size() * sizeof(float)), 0);
     }
 
-    // Verifies CAT-CHAIN-006.
+    // @relation(CAT-CHAIN-006, scope=function)
     TEST(chain, FlushIsResumableZeroPadding) {
         constexpr auto c = block_stage<1, 4>{} | catenae::delay<float, 1, 5>{} | up2_toy<1>{} | block_stage<1, 3>{};
         using chain_t    = decltype(c);
@@ -366,7 +366,7 @@ namespace {
                              static_cast<void>(c.flush(*m, catenae::span<float>(burst.data(), 0))));
     }
 
-    // Verifies CAT-CHAIN-007.
+    // @relation(CAT-CHAIN-007, scope=function)
     TEST(chain, StagesAndTheirStatesByPosition) {
         auto c = catenae::gain<float, 2>{1.0f, 4} | catenae::delay<float, 2, 2>{};
         auto m = std::make_unique<catenae::memory_of<decltype(c)>>();
@@ -384,7 +384,7 @@ namespace {
         EXPECT_EQ(decltype(c)::stage_state<1>(m->state).write, 0u);
     }
 
-    // Verifies CAT-CHAIN-016.
+    // @relation(CAT-CHAIN-016, scope=function)
     TEST(chain, StagesAndTheirStatesByType) {
         using gain_t  = catenae::gain<float, 2>;
         using delay_t = catenae::delay<float, 2, 2>;
@@ -450,7 +450,7 @@ namespace {
         Chain m_chain;
     };
 
-    // Verifies CAT-CHAIN-020.
+    // @relation(CAT-CHAIN-020, scope=function)
     TEST(chain, StagesAndDesignsThroughFunctionsOfTheNamespace) {
         using gain_t  = catenae::gain<float, 2>;
         using delay_t = catenae::delay<float, 2, 2>;
@@ -490,7 +490,7 @@ namespace {
         static_assert(constant.first_ramp_frames() == 3, "and in a constant expression");
     }
 
-    // Verifies CAT-CHAIN-017.
+    // @relation(CAT-CHAIN-017, scope=function)
     TEST(chain, ItsTypeIsReadThroughDecltype) {
         constexpr auto strip = catenae::gain<float, 2>{1.0f, 4} | catenae::delay<float, 2, 2>{};
         using const_t        = decltype(strip);
@@ -517,7 +517,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-CHAIN-014.
+    // @relation(CAT-CHAIN-014, scope=function)
     TEST(chain, ADefaultChainWhenEveryStageHasOne) {
         using c_t = chain<catenae::delay<float, 2, 3>, up2_toy<2>, catenae::delay<float, 2, 5>>;
         constexpr c_t c{}; // constexpr: the stages' defaults are
@@ -535,7 +535,7 @@ namespace {
         EXPECT_EQ(std::memcmp(a.data(), b.data(), a.size() * sizeof(float)), 0);
     }
 
-    // Verifies CAT-CHAIN-008.
+    // @relation(CAT-CHAIN-008, scope=function)
     TEST(chain, LatencyComposesAtTheOutputRate) {
         constexpr auto c = catenae::delay<float, 1, 3>{} | up2_toy<1>{} | catenae::delay<float, 1, 5>{};
         using c_t        = decltype(c);
@@ -547,7 +547,7 @@ namespace {
         static_assert(mixed::has_exact_latency, "block stages here state an exact latency of 0");
     }
 
-    // Verifies CAT-CHAIN-009.
+    // @relation(CAT-CHAIN-009, scope=function)
     TEST(chain, TailComposesBackward) {
         constexpr auto c = catenae::delay<float, 1, 3>{} | up2_toy<1>{} | catenae::delay<float, 1, 5>{};
         // delay 5: 5; up2: 0 + ceil(5 / 2) = 3; delay 3: 3 + 3 = 6.
@@ -596,8 +596,9 @@ namespace {
         return x;
     }
 
-    // Verifies CAT-CHAIN-018: the largest of the stages' residues, each a subnormal as a double
-    // stage's is stated, with the thread's flush-to-zero bits set and clear.
+    // The largest of the stages' residues, each a subnormal as a double stage's is stated, with
+    // the thread's flush-to-zero bits set and clear.
+    // @relation(CAT-CHAIN-018, scope=function)
     TEST(chain, TheResidueIsTheStagesLargestWhateverTheFlushToZero) {
         using chain_residue::of_a_call;
         using chain_residue::of_object;
@@ -637,7 +638,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-PARALLEL-004: the larger arm's residue, either arm, by the same reading.
+    // A parallel's residue: the larger arm's, either arm, by the same reading.
+    // @relation(CAT-PARALLEL-004, scope=function)
     TEST(chain, AParallelsResidueIsTheLargerArmsWhateverTheFlushToZero) {
         using chain_residue::of_object;
         using chain_residue::of_type;
@@ -660,7 +662,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-CHAIN-010.
+    // @relation(CAT-CHAIN-010, scope=function)
     TEST(chain, ABlockedChainWorksInItsBlock) {
         constexpr auto c       = block_stage<2, 4>{} | catenae::gain<float, 2>{0.5f, 3} | up2_toy<2>{};
         constexpr auto blocked = catenae::with_block<7>(c);
@@ -681,7 +683,7 @@ namespace {
 
     CATENAE_CONSTINIT catenae::memory_of<plain_memory::strip> plain_memory::s_memory{};
 
-    // Verifies CAT-CHAIN-011.
+    // @relation(CAT-CHAIN-011, scope=function)
     TEST(chain, MemoryIsPlainStorage) {
         using strip = plain_memory::strip;
         static_assert(catenae::detail::k_is_plain_storage<strip::state>, "a chain's state is plain storage");
@@ -690,7 +692,7 @@ namespace {
         EXPECT_EQ(plain_memory::s_memory.state.ready, 0u); // zero: not yet reset
     }
 
-    // Verifies CAT-CHAIN-012.
+    // @relation(CAT-CHAIN-012, scope=function)
     TEST(chain, PlanarPortsPassThrough) {
         constexpr auto split        = catenae::deinterleave<float, 3>{} | chain(catenae::interleave<float, 3>{});
         constexpr auto to_plane     = chain(catenae::deinterleave<float, 3>{});
@@ -719,7 +721,7 @@ namespace {
     struct host_channels : std::array<std::vector<float>, 2> {};
 
 
-    // Verifies CAT-CHAIN-019.
+    // @relation(CAT-CHAIN-019, scope=function)
     TEST(chain, APlanarChainTakesTheCallersOwnChannels) {
         constexpr auto strip =
             catenae::interleave<float, 2>{} | catenae::gain<float, 2>{0.5f, 0} | catenae::deinterleave<float, 2>{};
@@ -774,7 +776,7 @@ namespace {
     struct host_stream : std::array<host_view<T>, 2> {};
 
 
-    // Verifies CAT-CHAIN-019.
+    // @relation(CAT-CHAIN-019, scope=function)
     TEST(chain, APlanarChainTakesAConstOrTemporaryOutputOfViews) {
         constexpr auto strip =
             catenae::interleave<float, 2>{} | catenae::gain<float, 2>{0.5f, 0} | catenae::deinterleave<float, 2>{};
@@ -828,7 +830,7 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::output_too_small, static_cast<void>(strip.process(*m, in, const_views)));
     }
 
-    // Verifies CAT-CHAIN-019.
+    // @relation(CAT-CHAIN-019, scope=function)
     TEST(chain, AChainFlushesIntoTheCallersOwnChannels) {
         // Planar at its output alone: a flush has no input.
         constexpr auto strip                       = catenae::delay<float, 2, 32>{} | catenae::deinterleave<float, 2>{};
@@ -880,7 +882,7 @@ namespace {
     };
 
 
-    // Verifies CAT-CHAIN-019.
+    // @relation(CAT-CHAIN-019, scope=function)
     TEST(chain, TheEntryOverSpansIsChosenWhereverItTakesTheArguments) {
         constexpr auto strip =
             catenae::interleave<float, 2>{} | catenae::gain<float, 2>{0.5f, 0} | catenae::deinterleave<float, 2>{};
@@ -899,7 +901,7 @@ namespace {
         EXPECT_EQ(written[1][4], 0.0f);
     }
 
-    // Verifies CAT-CHAIN-015.
+    // @relation(CAT-CHAIN-015, scope=function)
     TEST(chain, AFixedBlockThroughAFrameSynchronousChainReturnsNothing) {
         // Frame-synchronous, up by 2: 8 frames in are 16 out, by the types, whatever came before.
         constexpr auto up = catenae::gain<float, 1>{0.5f, 0} | up2_toy<1>{};

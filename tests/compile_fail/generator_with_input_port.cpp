@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A generator that declares an input port: nothing arrives for it, emit<> is its clock in a chain.
-// Verifies CAT-GENERATOR-001.
+// @relation(CAT-GENERATOR-001, scope=line)
 // Expect: catenae: a generator has no input port
 
 #ifndef CATENAE_CF_CONTROL

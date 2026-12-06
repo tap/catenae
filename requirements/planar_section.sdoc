@@ -1,0 +1,41 @@
+[DOCUMENT]
+TITLE: planar_section
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``planar_section`` (``include/catenae/planar_section.h``) promises: a chain of mono stages
+run over each channel of an interleaved port, each channel on its own state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLANAR-001
+TITLE: Each channel alone
+KIND: Promise
+WHEN: A mono chain runs over each of ``Ch`` channels, in place or not, in calls of any size.
+THEN: >>>
+Each channel's output is the mono chain's output over that channel alone, from its own reset,
+bit for bit; with stages whose kernels do not depend on the channel count it is the
+``Ch``-channel stage's output bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLANAR-002
+TITLE: The mono chain's numbers
+KIND: Promise
+WHEN: A ``planar_section`` runs any mono chain, rate changers and block stages included.
+THEN: >>>
+Its ratio, input group, shortfall, lead, quantum, latency and tails are the mono chain's, and it
+is in place exactly when the mono chain is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PLANAR-003
+TITLE: Mono stages
+KIND: Promise
+WHEN: A stage of more than one channel, or one whose port is not time-domain audio, is given.
+THEN: It does not compile as a mono stage.

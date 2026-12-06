@@ -1,0 +1,55 @@
+[DOCUMENT]
+TITLE: table_view
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``table_view<T, N>`` and ``holds_view<T>`` (``include/catenae/table_view.h``) promise: N
+values a configuration reads and does not own, made only from storage that outlives the view,
+and a trait that says a type holds one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TABLE-VIEW-001
+TITLE: Made from storage that outlives it
+KIND: Promise
+WHEN: A ``table_view<T, N>`` is made from an array, a span or a temporary.
+THEN: >>>
+It is made from an lvalue ``std::array<T, N>`` or ``T[N]``, or explicitly from writable storage
+(``span<T, N>``), and never from a temporary, so a constructor that takes one refuses a table
+that would end before the view does.
+<<<
+RATIONALE: >>>
+A span of const values binds a temporary array, as ``std::span`` does, so a constructor that took
+a ``span<const T>`` could not refuse a table that ends before it does. Storage the caller wrote,
+a design's ``make()`` among them, is writable, so it is not a temporary.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TABLE-VIEW-002
+TITLE: A pointer
+KIND: Promise
+WHEN: A view is copied, used in a constant expression or indexed.
+THEN: >>>
+It is a pointer: trivially copyable, usable in a constant expression, its ``N`` values read in
+place; an index at or past ``N`` is an audit check (``check::index_out_of_range``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-TABLE-VIEW-003
+TITLE: A type that holds a view
+KIND: Promise
+WHEN: ``holds_view<T>`` is read of a type.
+THEN: >>>
+It is false unless specialised; it is true for a ``table_view``, and a chain, ``steady<>`` or
+``parallel<>`` holds a view when any of its stages does.
+<<<
+RATIONALE: >>>
+A copy of a type that holds a view refers to storage it does not own, which the compiler cannot
+see, so the type's author says so; a mailbox, whose posted value owns what it refers to, refuses
+such a type.
+<<<

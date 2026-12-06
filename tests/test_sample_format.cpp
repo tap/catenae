@@ -17,7 +17,7 @@ namespace {
     using catenae::format_traits;
     using catenae::is_sample_format;
 
-    // Verifies CAT-FORMAT-001.
+    // @relation(CAT-FORMAT-001, scope=function)
     TEST(sample_format, FormatsAreFloatDoubleAndFixedTags) {
         static_assert(is_sample_format<float>::value && is_sample_format<double>::value, "the floating formats");
         static_assert(is_sample_format<catenae::q15>::value && is_sample_format<catenae::q31>::value,
@@ -37,7 +37,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-FORMAT-002.
+    // @relation(CAT-FORMAT-002, scope=function)
     TEST(sample_format, FixedFormatsShareTheirStoragesKernel) {
         static_assert(std::is_same<catenae::storage_t<catenae::q15>, std::int16_t>::value, "q15 is stored in 16 bits");
         static_assert(std::is_same<catenae::storage_t<catenae::q31>, std::int32_t>::value, "q31 is stored in 32 bits");
@@ -60,7 +60,7 @@ namespace {
         EXPECT_EQ(catenae::q4_27::fraction_bits, 27);
     }
 
-    // Verifies CAT-FORMAT-003.
+    // @relation(CAT-FORMAT-003, scope=function)
     TEST(sample_format, ComplexIsTwoPartsWithNoPadding) {
         using cf = catenae::complex<float>;
         using cq = catenae::complex<std::int16_t>;

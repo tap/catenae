@@ -1,72 +1,44 @@
 /// @file resample.h
-/// @brief `resample`: one Nyquist stage at a compile-time L/M, its filter a generated design
-/// (PLAN.md 3.3); `rational` and `up2` to `down8` name a profile's pin at a design divisor.
+/// @brief `resample`: one Nyquist stage at a compile-time L/M, its filter a generated design.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                     |
-/// | Ratio      | L/M of `Ratio`, a `ratio_t<L, M>` in lowest terms, L and M of 2^a 3^b, L != M |
-/// | Design     | `Design`, a `nyquist_design` of band max(L, M) (`nyquist_tables.h`): a type, |
-/// |            | so the configuration is empty (D54) and the rows a constant of the type, in ROM |
-/// | Machines   | L >= 2: the L-phase machine, output n dotting row (n M) mod L against the T = |
-/// |            | ceil(N / L) newest inputs; L = 1: the M-branch commutator, every branch under |
-/// |            | one rounding: y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k L], x[< 0] = 0 |
-/// | Rows       | tap-reversed, trimmed to their nonzero span, built at compile time from the  |
-/// |            | double prototype: going up the design's branches; a decimator h / M; a mixed |
-/// |            | ratio going down each phase at unity; Q15 and Q31 by DspTap's row-sum-       |
-/// |            | preserving quantization, so every row sums to unity in the format exactly    |
-/// | Q15 gains  | a decimator's branches each at unity and the 1/M in the one rounding; a mixed |
-/// |            | ratio going down at a power-of-two gain G (G L / M < 2) shifted back out     |
-/// | Sum        | double and fixed point: the traits' mac chain, rows in order, each oldest tap |
-/// |            | first, one rounding (as pinned, bit for bit); float: four partial sums,       |
-/// |            | s_m over each row's taps t = m mod 4, then (s0 + s1) + (s2 + s3) (D36)       |
-/// | State      | the history lines (one per channel, M for a decimator), each T + `Slack`     |
-/// |            | frames (64, SampleRateTap's, unless named; 0 too: a line slides back every   |
-/// |            | Slack + 1 appends), where each ends, the schedule position, the pending gap, |
-/// |            | the decimator's phase                                                        |
-/// | Reset      | each line a row of silence, the pre-advance pending (PLAN.md 12)             |
-/// | Arrival    | input group M, no shortfall, a lead of (M - 1) / M, output quantum L when M = 1 |
-/// |            | else 1; n frames from rest write ceil(n L / M)                               |
-/// | Latency    | exactly (N - 1) / (2 M) output frames, a constant of the type (D39)          |
-/// | Tail       | N - 1 frames decimating, T otherwise (SampleRateTap's window); no residue    |
-/// | Pins       | `nyquist_at<Profile, Band, Divisor>`: a profile's design for a band at a     |
-/// |            | design divisor (`profile.h`), 46 tables over 140 pins; `rational<S, Ch,      |
-/// |            | Ratio, Profile, Divisor>` and `up2` to `down8` over them, economy at 1 unless |
-/// |            | named                                                                        |
-/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
-/// | Method     | SampleRateTap's rational/stage.h at 4496888 (NOTICE.md): the schedule, both  |
-/// |            | machines, build_table and its gains, as a stage with a plain state           |
-/// | Rationale  | D18, D35, D36, D37, D39, D47, D54, PLAN.md 3.3, 12                           |
+/// A `resample<S, Ch, Ratio, Design, Slack>` converts by L/M, `Ratio` a `ratio_t<L, M>` in lowest terms with L
+/// and M each of the form 2^a 3^b and L != M, through `Design`, the max(L, M)-th-band Nyquist filter of N taps
+/// that `nyquist_tables.h` holds. With L >= 2 it is the L-phase machine: output n dots row (n M) mod L against
+/// the T = ceil(N / L) newest inputs. With L = 1 it is the M-branch commutator, every branch under one rounding.
+/// The rows are built at compile time from the double prototype, tap-reversed and trimmed to their nonzero
+/// span: going up, the design's branches; a decimator's, h / M; a mixed ratio's going down, each phase at
+/// unity. Q15 and Q31 quantise them by DspTap's row-sum-preserving rule, so every row sums to its gain in the
+/// format exactly; in Q15 a decimator's branches are each at unity with the 1/M in the one rounding, and a
+/// mixed ratio going down is at a power-of-two gain G (G L / M < 2) shifted back out. Double and the fixed
+/// formats sum by the traits' multiply-accumulate chain, the rows in order and each oldest tap first, under
+/// one rounding; float sums into four partial sums, s_m over each row's taps t = m mod 4, then
+/// (s0 + s1) + (s2 + s3). Each history line holds T + `Slack` frames (64, SampleRateTap's, unless named; 0
+/// too) and slides back every `Slack` + 1 appends. The schedule, both machines and the rows with their gains
+/// are SampleRateTap's rational/stage.h at 4496888 (NOTICE.md), as a stage with a plain state. It assumes
+/// that `in` and `out` do not overlap.
 ///
-/// @req{CAT-RESAMPLE-001} Each machine is the formula its card writes: in double bit for bit
-/// against the reference summed in the card's order, every ratio of the battery, every channel
-/// alike; float within its stated floor of double; and the same bits for any chunking.
+/// `rational<S, Ch, Ratio, Profile, Divisor>` is the stage whose design is the profile's pin for its band at a
+/// design divisor, `nyquist_at<Profile, Band, Divisor>` (`profile.h`): the passband is the profile's over the
+/// divisor times the stage's own lower rate, so a stage further up a chain is shorter. `up2` to `down8` name
+/// it by 2, 3, 4, 6 and 8, at economy and divisor 1 unless named.
 ///
-/// @req{CAT-RESAMPLE-002} The rows are the card's: going up the prototype's branches, a
-/// decimator's h / M, a mixed ratio's phases at unity; in Q15 and Q31 every row sums to its
-/// gain in the format exactly, and full-scale DC comes out at full scale.
+/// | Contract   |                                                                                                     |
+/// |------------|-----------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                                                            |
+/// | Ratio      | L/M, not in place; input group M, no shortfall, a lead of (M - 1) / M                               |
+/// | Output     | a quantum of L when M = 1, else 1; n frames from rest write ceil(n L / M)                           |
+/// | Configured | by `Design`, a `nyquist_design` of band max(L, M): a type, so the configuration is empty            |
+/// | State      | history lines, one a channel (M decimating), where each ends; the schedule's position, gap, phase   |
+/// | Rest       | by `reset`, not zero: each line a row of silence, the pre-advance pending, so the next frame writes |
+/// | Workspace  | none                                                                                                |
+/// | Latency    | exactly (N - 1) / (2 M) output frames, a constant of the type                                       |
+/// | Tail       | N - 1 frames decimating, T otherwise; no residue                                                    |
+/// | Pins       | `rational` and `up2` to `down8`: a profile's design at a design divisor, 46 tables over 140 pins    |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                                 |
+/// | Limits     | a non-finite input, on its own channel, in the outputs whose windows cover it                       |
 ///
-/// @req{CAT-RESAMPLE-003} The arrival numbers, the counts from every state and from rest, the
-/// exact latency (N - 1) / (2 M) and the tail are the card's, and an impulse's peak lands on the
-/// latency.
-///
-/// @req{CAT-RESAMPLE-004} Only the charter's ratios, a design of the ratio's band and a pinned
-/// divisor compile; each refusal names its reason.
-///
-/// @req{CAT-RESAMPLE-005} At every profile, at design divisor 1, the sixteen stages reproduce
-/// their pins: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its measured
-/// floor of double; and any slack gives the same bits as the default 64.
-///
-/// @req{CAT-RESAMPLE-006} The sixteen at economy and the pair by 2 at transparent are scipy's
-/// upfirdn over a design written from the published math, in float and double within their
-/// measured floors.
-///
-/// @req{CAT-RESAMPLE-007} In Q15, Q31 and Q4.27 a full-scale drive saturates and never wraps:
-/// each output within 2e-3 (Q15) or 1e-7 of the double stage's, clamped to the format's range.
-///
-/// @req{CAT-RESAMPLE-008} A non-finite float or double input reaches only its own channel and
-/// only the outputs whose windows cover it, at most ceil((b + tail) L / M) + 1 for a burst of b
-/// frames; every other output is the bits of a stage fed finite samples in its place.
+/// Its requirements, @reqref{CAT-RESAMPLE-001} to @reqref{CAT-RESAMPLE-008}, are in
+/// `requirements/resample.sdoc`, its limit @reqref{CAT-RESAMPLE-008}.
 //
 // Copyright 2026 Timothy Place
 
@@ -309,8 +281,8 @@ namespace detail {
         }
     }
 
-    /// SampleRateTap's build_table, at compile time (the card's Rows and Q15 gains), each
-    /// row then trimmed to its nonzero span.
+    /// SampleRateTap's build_table, at compile time (the rows and the Q15 gains the card describes),
+    /// each row then trimmed to its nonzero span.
     template <typename S, typename Ratio, typename Design>
     constexpr resample_table<S, Ratio, Design> make_resample_table() noexcept {
         using shape                          = resample_shape<S, Ratio, Design>;
@@ -431,7 +403,7 @@ class resample {
     static constexpr ratio       rate_ratio  = Ratio::value; ///< L/M
     static constexpr std::size_t input_group = k_down;       ///< M frames write exactly L
 
-    /// Never behind: a group writes when its first frame arrives (PLAN.md 12).
+    /// Never behind: a group writes when its first frame arrives.
     static constexpr ratio max_shortfall{0, 1};
 
     /// Up to (M - 1)/M ahead: one frame in from rest writes one out.
@@ -577,7 +549,7 @@ class resample {
         return k_row_len;
     }
 
-    /// What the rows sum to, in units of the format's unity (the card's Q15 gains).
+    /// What the rows sum to, in units of the format's unity (the Q15 gains the card describes).
     static constexpr std::size_t table_gain() noexcept {
         return shape::k_table_gain;
     }

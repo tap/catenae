@@ -1,0 +1,47 @@
+[DOCUMENT]
+TITLE: analyzer
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the analyzer contract (``docs/contracts/analyzer.md``, read by ``analyzer_traits`` in
+``include/catenae/analyzer_traits.h``) promises: the members an analyzer declares, which reads a
+signal and writes none, are read and checked when its type is, and its results are read without
+changing it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ANALYZER-001
+TITLE: The members read and checked
+KIND: Promise
+WHEN: ``analyzer_traits<T>`` is instantiated for an analyzer ``T``.
+THEN: >>>
+It reads each member of the analyzer contract's table, and a member that is missing or of the
+wrong type fails to compile with one ``static_assert`` whose message names it; an analyzer that
+declares an output port fails too.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ANALYZER-002
+TITLE: Plain storage, one way to rest
+KIND: Promise
+WHEN: An analyzer declares its state and how it rests.
+THEN: Its state is plain storage with exactly one way to rest, as a stage's.
+
+[REQUIREMENT]
+UID: CAT-ANALYZER-003
+TITLE: Its results
+KIND: Promise
+WHEN: ``results_ready`` and ``result`` are read as hops complete.
+THEN: >>>
+``results_ready`` counts each completed hop, one result each, and ``result`` returns the latest
+as its ``result_type``; neither changes the state.
+<<<
+RATIONALE: >>>
+The count runs from reset and wraps: the reader keeps the last count it saw and takes the
+difference, so reading changes nothing.
+<<<

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A junction whose state starts its indices with default member initialisers.
-// Verifies CAT-JUNCTION-002.
+// @relation(CAT-JUNCTION-002, scope=line)
 // Expect: catenae: a junction's state is a plain aggregate
 
 #ifndef CATENAE_CF_CONTROL

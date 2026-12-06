@@ -1,10 +1,10 @@
 /// @file wire.cpp
 /// @brief The wire formats' bulk loops (include/catenae/wire.h), compiled once per format and
-/// direction (PLAN.md 7.1).
+/// direction.
 //
 // Copyright 2026 Timothy Place
 //
-// Written new (PLAN.md 12). A sample is assembled from its bytes in the format's order with
+// Written new. A sample is assembled from its bytes in the format's order with
 // unsigned arithmetic, so the host's byte order never shows, and becomes a signed value through
 // one mapping of two's complement bits that every C++ standard defines. The only rounding is
 // q31 to 24 bits, half up and saturated, as convert narrows.

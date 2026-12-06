@@ -1,0 +1,108 @@
+[DOCUMENT]
+TITLE: dither
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``dither`` (``include/catenae/dither.h``) promises: triangular (TPDF) noise of one LSB at a
+target word length, added before the stage that quantizes to it, so the quantization's error is
+independent of the signal.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DITHER-001
+TITLE: Triangular over one LSB
+KIND: Promise
+WHEN: A dither at ``Bits`` runs from reset, its statistics taken over 2^20 samples.
+THEN: >>>
+The noise is triangular over (-1, 1) LSB at ``Bits``: every value within it, its mean 0 and its
+variance 1/6 LSB^2 over the 2^20 samples, and its histogram the triangle's within the statistical
+tolerance the test states.
+<<<
+RATIONALE: >>>
+Each value is the difference of two independent uniform draws of [0, 1) LSB, an LSB being
+2^-(Bits - 1) of full scale.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DITHER-002
+TITLE: Quantized after it
+KIND: Promise
+WHEN: The output is quantized at ``Bits`` by the next stage, at any input, below one LSB or above.
+THEN: >>>
+The output's mean follows the input below one LSB (0.3 LSB in gives 0.3 LSB out on average, where
+without dither it gives 0), and the total error's variance is 1/4 LSB^2 whatever the input.
+<<<
+RATIONALE: >>>
+The dither adds only, and the rounding is the next stage's (``convert`` or ``pack``): one rounding
+point. Its variance of 1/6 LSB^2 and the rounding's 1/12 add to 1/4.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DITHER-003
+TITLE: A function of its seed
+KIND: Promise
+WHEN: A dither is given a seed and reset, any number of times, and run in calls of any sizes.
+THEN: >>>
+The noise is a function of the seed alone: one seed gives one sequence after every reset, in any
+chunking; channels run their own generators, uncorrelated.
+<<<
+RATIONALE: >>>
+Channel c's generator starts at seed + c x 0x9E3779B9, 2^32 over the golden ratio, or at
+0x9E3779B9 where that is 0, which xorshift could not leave.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DITHER-004
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is q31 or Q4.27, with F fraction bits.
+THEN: >>>
+The noise is whole raw units within (-2^(F - Bits + 1), 2^(F - Bits + 1)) and the sum saturates at
+the format's limits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DITHER-005
+TITLE: A channel's period
+KIND: Limit
+WHEN: A channel runs for 2^32 - 1 frames, 24.9 hours at 48 kHz.
+THEN: >>>
+It repeats: its generator is back at its start, and the noise that follows is the noise it began
+with.
+<<<
+RATIONALE: >>>
+xorshift32 with the triple 13, 17, 5 passes through every non-zero 32-bit word once in 2^32 - 1
+steps. A frame takes two, and 2^32 - 1 is odd, so the frames come back to the start only after
+2^32 - 1 of them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DITHER-006
+TITLE: Not a cryptographic source
+KIND: Limit
+WHEN: >>>
+The noise is used where a cryptographic source, or one that passes every statistical battery, is
+needed.
+<<<
+THEN: >>>
+It is neither: xorshift32 is not a cryptographic source and fails some statistical batteries
+(Marsaglia), which TPDF's two moments do not need.
+<<<
+RATIONALE: >>>
+Each word is the last one's bits shifted and combined by exclusive or, a map that is linear in the
+bits, so the generator is a linear function of its seed: a cryptographic source must not be, and a
+battery that tests the bits for linear dependence finds it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-DITHER-007
+TITLE: One seed, one sequence
+KIND: Limit
+WHEN: Two dithers are given one seed.
+THEN: They draw one sequence: give each its own.
+RATIONALE: By design, so that a seed reproduces.

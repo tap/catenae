@@ -1,51 +1,40 @@
 /// @file iir_fixed.h
-/// @brief The fixed-point biquad cascade, one frame at a time and over a block: the integer
-/// kernel under `biquad`, `butterworth` and the loudness meter's K-weighting (C6, D47).
+/// @brief The fixed-point biquad cascade, one frame at a time and over a block: an integer kernel.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Structure  | K sections of (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2), in order, |
-/// |            | direct form I with shared joints: section i reads joint i (its input) and   |
-/// |            | writes joint i + 1 (its output), y = trunc((b0 v + b1 v1 + b2 v2 - a1 y1 -  |
-/// |            | a2 y2) / 2^30), toward zero                                                  |
-/// | Q15 ladder | 16-bit storage: joints int32 in Q2.29, the word holding 4 full scales; the   |
-/// |            | input as x 2^14; each product int32 x int32 in 64 bits, the five summed     |
-/// |            | modulo 2^64, one rounding at the section's output                           |
-/// | Q31 ladder | 32-bit storage: joints int64 in Q2.60, the word holding 8 full scales (a    |
-/// |            | biquad has no difference node for DspTap's spare top bit); the input as     |
-/// |            | x 2^29; each product int32 x int64 = 96 bits, formed exactly from two       |
-/// |            | 32 x 32 multiplies, summed modulo 2^96, one rounding at the section's output |
-/// | Coefficients| Q2.30 in int32, \|c\| < 2: the design's rows as `biquad_design` stores them |
-/// | Output     | the last joint times 2^k, the design's gain shift k of 0 to 3, leaves its   |
-/// |            | Q2.x once, round half up, saturating to storage: the only saturation.       |
-/// |            | Inside, a joint past its word wraps and is fed back so; the design's        |
-/// |            | scaling keeps a full-scale sine's within 4 full scales (`biquad_design.h`)  |
-/// | State      | per channel joints 0 to K, then their previous values: 2 (K + 1) values;    |
-/// |            | all zero is at rest                                                          |
-/// | Block      | per channel, the per-frame arithmetic in the same order on the same state:  |
-/// |            | the same bits for any split of a block                                       |
-/// | Buffers    | `in` and `out` are one buffer or do not overlap; neither overlaps the state |
-/// | Defined    | every conversion and shift is defined in C++17: sums run in unsigned        |
-/// |            | arithmetic, a word is read back as two's complement by `twos_complement`,   |
-/// |            | and every shift of a signed value is `shift_right` (DEV-007)                |
-/// | Method     | DspTap's `iir_kernels.h` (`iir_traits<int16_t>`, `iir_traits<int32_t>`,     |
-/// |            | `wide_accumulator`, `biquad_cascade`) at b26a7db, NOTICE.md: its arithmetic |
-/// |            | bit for bit, its negated denominator written in the subtraction, with one   |
-/// |            | difference: DspTap's Q31 output overflows adding 2^28 to a joint within that |
-/// |            | of the int64 maximum, and this one saturates. Magnitude truncation in every |
-/// |            | section and round half up at the output are its choices (Jackson 1969, 1970) |
+/// It runs under `biquad`, `butterworth` and the loudness meter's K-weighting. Each of
+/// K sections of (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2), in order, runs in direct
+/// form I with shared joints: section i reads joint i, its input, and writes joint i + 1, its
+/// output, y = trunc((b0 v + b1 v1 + b2 v2 - a1 y1 - a2 y2) / 2^30), toward zero. The Q15 ladder
+/// stores 16 bits: its joints are int32 in Q2.29, the word holding 4 full scales; the input is
+/// taken as x 2^14, and each product int32 x int32 in 64 bits, the five summed modulo 2^64. The
+/// Q31 ladder stores 32 bits: its joints are int64 in Q2.60, the word holding 8 full scales (a
+/// biquad has no difference node for DspTap's spare top bit); the input is taken as x 2^29, and
+/// each product int32 x int64 is 96 bits, formed exactly from two 32 x 32 multiplies, the five
+/// summed modulo 2^96. Each ladder rounds once, at the section's output. The output is the last
+/// joint times 2^k, the design's gain shift k of 0 to 3, leaving its Q2.x once, rounded half up
+/// and saturated to storage: the only saturation. Inside, a joint past its word wraps and is fed
+/// back so; the design's scaling keeps a full-scale sine's within 4 full scales in the steady
+/// state (`biquad_design.h`). The arithmetic is DspTap's `iir_kernels.h` (`iir_traits<int16_t>`,
+/// `iir_traits<int32_t>`, `wide_accumulator`, `biquad_cascade`) at b26a7db (NOTICE.md), bit for
+/// bit, its negated denominator written in the subtraction, with one difference: DspTap's Q31
+/// output overflows adding 2^28 to a joint within that of the int64 maximum, and this one
+/// saturates. Magnitude truncation in every section and round half up at the output are its
+/// choices (Jackson 1969, 1970). Every conversion and shift is defined in C++17. It assumes that
+/// `in` and `out` are one buffer or do not overlap, and that neither overlaps the state.
 ///
-/// @req{CAT-IIR-FIXED-001} Each ladder's section is its difference equation in integer
-/// arithmetic rounded once toward zero: exact whenever the sum fits the ladder's accumulator, 64
-/// bits in Q15 and 96 in Q31, and past it read modulo the accumulator before the rounding, for
-/// joints and coefficients across their ranges, the extremes included; the output is the last
-/// joint times 2^k rounded half up and saturated.
+/// | Contract     |                                                                                                 |
+/// |--------------|-------------------------------------------------------------------------------------------------|
+/// | Structure    | K sections in order, direct form I with shared joints: section i reads joint i and writes i + 1 |
+/// | Coefficients | Q2.30 in int32, \|c\| < 2: the design's rows as `biquad_design` stores them                     |
+/// | Joints       | q15's Q2.29 in int32, its word 4 full scales; q31's Q2.60 in int64, its word 8 full scales      |
+/// | Sections     | the five products summed modulo 2^64 (q15) or 2^96 (q31), then one rounding toward zero         |
+/// | Output       | the last joint times 2^k, k of 0 to 3, rounded once half up and saturated: the only saturation  |
+/// | State        | per channel joints 0 to K, then their previous values: 2 (K + 1) values; all zero is at rest    |
+/// | Block        | per channel the per-frame arithmetic in the same order on the same state: the same bits         |
+/// | Defined      | sums unsigned, words read by `twos_complement`, every signed shift `shift_right` (DEV-007)      |
 ///
-/// @req{CAT-IIR-FIXED-002} Per channel, the block kernel is the frame kernel frame after frame:
-/// output and state the same bits for any split of the frames and any channel count.
-///
-/// @req{CAT-IIR-FIXED-003} A joint past its word, 4 full scales in Q15 and 8 in Q31, wraps modulo
-/// the word, defined on every compiler; the output alone saturates.
+/// Its requirements, @reqref{CAT-IIR-FIXED-001} to @reqref{CAT-IIR-FIXED-003}, are in
+/// `requirements/iir_fixed.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

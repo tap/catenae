@@ -6,8 +6,8 @@
 // Ported from DspTap's detail::srdif_rdft (include/tap/dsp/fft/srdif.h, NOTICE.md). A private
 // header of the compiled core, instantiated for float and double in fft.cpp.
 //
-// What changed in the port. The buffer is N/2 + 1 values of complex<T>, D25's frame (PLAN.md
-// section 5.2), not N scalars: the forward reads N real samples as the N/2 complex values
+// What changed in the port. The buffer is N/2 + 1 values of complex<T>, the spectrum's frame
+// of `fft.h`, not N scalars: the forward reads N real samples as the N/2 complex values
 // z[n] = x[2n] + i x[2n + 1] in entries 0 to N/2 - 1 and writes every bin from DC to Nyquist;
 // the inverse reads the bins and leaves the samples there. The sign is exp(-i 2 pi k n / N).
 // The arithmetic is DspTap's exp(+i) engine's, with the conjugation folded in where it is
@@ -96,7 +96,7 @@ namespace detail {
 
     CATENAE_BEGIN_FFT_NAMESPACE
 
-    /// The floating engine over D25's frame, for T = float or double.
+    /// The floating engine over the spectrum's frame, for T = float or double.
     template <typename T>
     struct srdif {
         static_assert(std::is_same<T, float>::value || std::is_same<T, double>::value,
@@ -656,7 +656,7 @@ namespace detail {
             pj[0]             = {o0.jr, o0.ji};
         }
 
-        /// The real post-pass (forward) or pre-pass (Inverse), with D25's DC, Nyquist
+        /// The real post-pass (forward) or pre-pass (Inverse), with the frame's DC, Nyquist
         /// and N/4 bins.
         template <bool Inverse>
         static void post_pass(const T* tables, std::size_t n, cx* a) noexcept {

@@ -81,7 +81,8 @@ namespace {
     }
 
     // float's floors against double, a fraction of the block's peak, measured on x86-64 (GCC 13, the battery's
-    // contraction off) and pinned at twice. Verifies CAT-BRIDGE-005.
+    // contraction off) and pinned at twice.
+    // @relation(CAT-BRIDGE-005, scope=function)
     TEST(bridge_reference, UpReproducesItsPins) {
         check<ratio_t<160, 147>, catenae::super_economy>(0, 2.2e-07);
         check<ratio_t<160, 147>, catenae::economy>(1, 3e-07);
@@ -100,7 +101,7 @@ namespace {
         EXPECT_EQ(rr::fingerprint(rows), pin->rows) << Ratio::up << "/" << Ratio::down << " at profile " << profile;
     }
 
-    // Verifies CAT-BRIDGE-TABLES-001.
+    // @relation(CAT-BRIDGE-TABLES-001, scope=function)
     TEST(bridge_reference, TheTablesReproduceTheirPins) {
         using up   = ratio_t<160, 147>;
         using down = ratio_t<147, 160>;
@@ -114,7 +115,7 @@ namespace {
         rows_are_their_pins<down, catenae::transparent>(3);
     }
 
-    // Verifies CAT-BRIDGE-005.
+    // @relation(CAT-BRIDGE-005, scope=function)
     TEST(bridge_reference, DownReproducesItsPins) {
         check<ratio_t<147, 160>, catenae::super_economy>(0, 3.2e-07);
         check<ratio_t<147, 160>, catenae::economy>(1, 3.2e-07);

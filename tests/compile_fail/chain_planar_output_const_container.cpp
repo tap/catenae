@@ -3,7 +3,7 @@
 // A planar chain given its output channels in const containers: nothing is written through one,
 // so no span of the port's values views it. A const array of views is taken; this is the same
 // array of containers.
-// Verifies CAT-CHAIN-019.
+// @relation(CAT-CHAIN-019, scope=line)
 // Expect: catenae: a planar entry's channels are each a container a span of the port's values views
 
 #include <array>

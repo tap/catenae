@@ -26,7 +26,7 @@ namespace {
 
     using cfloat = catenae::complex<float>;
 
-    // Verifies CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011 and CAT-STAGE-012.
+    // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TEST(spectral_gate, PassesTheGenericTests) {
         // The harness's bins are within [-1, 1] each part: some reach 0.25 in power, some not.
         constexpr example::spectral_gate<9, 2> stage{example::gate_design{0.25f, 0.1f, 0.5f, 0.125f}};

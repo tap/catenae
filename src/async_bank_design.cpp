@@ -1,6 +1,6 @@
 /// @file async_bank_design.cpp
 /// @brief The asynchronous converter's bank designer: a Kaiser-windowed sinc prototype, plain or
-/// image-compensated, in double (PLAN.md 7.1: design-time arithmetic, compiled once).
+/// image-compensated, in double (design-time arithmetic, compiled once).
 //
 // Copyright 2026 Timothy Place
 //

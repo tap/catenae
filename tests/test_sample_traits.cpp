@@ -27,7 +27,7 @@ namespace {
     using f32 = catenae::sample_traits<float>;
     using f64 = catenae::sample_traits<double>;
 
-    // Verifies CAT-TRAITS-001.
+    // @relation(CAT-TRAITS-001, scope=function)
     TEST(sample_traits, CoefficientConversionRoundsAndSaturates) {
         EXPECT_EQ(q15::make_coeff(0.0), 0);
         EXPECT_EQ(q15::make_coeff(1.0), 16384); // Q1.14
@@ -40,7 +40,7 @@ namespace {
         EXPECT_EQ(f64::make_coeff(0.1), 0.1);          // identity
     }
 
-    // Verifies CAT-TRAITS-001.
+    // @relation(CAT-TRAITS-001, scope=function)
     TEST(sample_traits, CoefficientScaleIsTheFormatsUnity) {
         static_assert(q15::coeff_frac_bits == 14, "Q1.14");
         static_assert(q31::coeff_frac_bits == 30, "Q1.30");
@@ -52,7 +52,7 @@ namespace {
         EXPECT_DOUBLE_EQ(f64::coeff_scale, 1.0);
     }
 
-    // Verifies CAT-TRAITS-002.
+    // @relation(CAT-TRAITS-002, scope=function)
     TEST(sample_traits, QLadderClosesFromTheNamedConstants) {
         static_assert(q15::sample_frac_bits == 15 && q15::accum_pre_shift == 0, "Q0.15 samples, no pre-shift");
         static_assert(q15::accum_frac_bits == 29 && q15::finalize_shift == 14, "Q29, to Q15 by 14 bits");
@@ -63,7 +63,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-TRAITS-001.
+    // @relation(CAT-TRAITS-001, scope=function)
     TEST(sample_traits, RoundSatRoundsHalfAwayFromZero) {
         using catenae::round_sat;
         EXPECT_EQ(round_sat<std::int16_t>(0.5), 1);
@@ -74,7 +74,7 @@ namespace {
         EXPECT_EQ(round_sat<std::int16_t>(-1e9), std::numeric_limits<std::int16_t>::min());
     }
 
-    // Verifies CAT-TRAITS-002.
+    // @relation(CAT-TRAITS-002, scope=function)
     TEST(sample_traits, FinalizeSaturates) {
         EXPECT_EQ(q15::finalize(std::int64_t{1} << 40), 32767);
         EXPECT_EQ(q15::finalize(-(std::int64_t{1} << 40)), -32768);
@@ -82,8 +82,9 @@ namespace {
         EXPECT_EQ(q31::finalize(-(std::int64_t{1} << 60)), -2147483648LL);
     }
 
-    // Verifies CAT-TRAITS-002: Q29 to Q15 and Q45 to Q31 both add 2^13 and shift 14, so exactly
-    // half rounds up and the negative side rounds half up too (-0.5 LSB lands on 0).
+    // Q29 to Q15 and Q45 to Q31 both add 2^13 and shift 14, so exactly half rounds up and the
+    // negative side rounds half up too (-0.5 LSB lands on 0).
+    // @relation(CAT-TRAITS-002, scope=function)
     TEST(sample_traits, FinalizeRoundsHalfUp) {
         EXPECT_EQ(q15::finalize((std::int64_t{1} << 13)), 1);
         EXPECT_EQ(q15::finalize((std::int64_t{1} << 13) - 1), 0);
@@ -95,15 +96,16 @@ namespace {
         EXPECT_EQ(q31::finalize(-(std::int64_t{1} << 13) - 1), -1);
     }
 
-    // Verifies CAT-TRAITS-002.
+    // @relation(CAT-TRAITS-002, scope=function)
     TEST(sample_traits, Q15MacIsExactInInt64) {
         const auto acc = q15::mac(0, std::int16_t{32767}, q15::make_coeff(1.0));
         EXPECT_EQ(acc, std::int64_t{32767} * 16384);
         EXPECT_EQ(q15::finalize(acc), 32767);
     }
 
-    // Verifies CAT-TRAITS-002: Q0.31 x Q1.30 = Q61 would overflow int64 after about 48
-    // accumulations, so each product drops exactly 16 bits before the add.
+    // Q0.31 x Q1.30 = Q61 would overflow int64 after about 48 accumulations, so each product drops
+    // exactly 16 bits before the add.
+    // @relation(CAT-TRAITS-002, scope=function)
     TEST(sample_traits, Q31MacPreShiftsSixteenBits) {
         const auto acc = q31::mac(0, std::int32_t{1} << 30, std::int32_t{1} << 30);
         EXPECT_EQ(acc, std::int64_t{1} << 44);
@@ -115,8 +117,9 @@ namespace {
         EXPECT_EQ(q31::finalize(big), std::numeric_limits<std::int32_t>::max());
     }
 
-    // Verifies CAT-TRAITS-003: float accumulates in float (D36), so a contribution below
-    // float's resolution is lost, as it is in the float kernel it models.
+    // Float accumulates in float (D36), so a contribution below float's resolution is lost, as it
+    // is in the float kernel it models.
+    // @relation(CAT-TRAITS-003, scope=function)
     TEST(sample_traits, FloatMacAccumulatesInFloat) {
         static_assert(std::is_same<f32::accum, float>::value && std::is_same<f32::coeff, float>::value,
                       "the float profile is float throughout");
@@ -126,7 +129,7 @@ namespace {
         EXPECT_FLOAT_EQ(f32::finalize(1e30f), 1e30f); // no saturation
     }
 
-    // Verifies CAT-TRAITS-003.
+    // @relation(CAT-TRAITS-003, scope=function)
     TEST(sample_traits, DoubleIsTheIdentityDatapath) {
         static_assert(std::is_same<f64::coeff, double>::value && std::is_same<f64::accum, double>::value,
                       "the golden model is double throughout");
@@ -136,7 +139,7 @@ namespace {
         EXPECT_EQ(f64::silence(), 0.0);
     }
 
-    // Verifies CAT-TRAITS-005.
+    // @relation(CAT-TRAITS-005, scope=function)
     TEST(sample_traits, SilenceIsZero) {
         EXPECT_EQ(q15::silence(), 0);
         EXPECT_EQ(q31::silence(), 0);
@@ -188,9 +191,10 @@ namespace {
         }
     }
 
-    // Verifies CAT-TRAITS-004: every exact multiple of D 2^f (the accumulator of DC through
-    // rows summing to D x unity) comes out exact: all 65536 Q15 values for each divisor of the
-    // family's vocabulary and two odd ones, a sample of Q31.
+    // Every exact multiple of D 2^f (the accumulator of DC through rows summing to D x unity) comes
+    // out exact: all 65536 Q15 values for each divisor of the family's vocabulary and two odd ones,
+    // a sample of Q31.
+    // @relation(CAT-TRAITS-004, scope=function)
     TEST(sample_traits, FinalizeDividedIsExactAtEveryMultipleOfTheDivisor) {
         expect_q15_multiples_exact<1>();
         expect_q15_multiples_exact<2>();
@@ -234,7 +238,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-TRAITS-004.
+    // @relation(CAT-TRAITS-004, scope=function)
     TEST(sample_traits, FinalizeDividedRoundsTheQuotientHalfUp) {
         for (const std::int64_t acc : {std::int64_t{0}, std::int64_t{8191}, std::int64_t{8192}, std::int64_t{-8192},
                                        std::int64_t{-8193}, std::int64_t{1} << 40, -(std::int64_t{1} << 40)}) {
@@ -266,7 +270,7 @@ namespace {
         EXPECT_DOUBLE_EQ((catenae::finalize_divided<double, 6>(-3.0)), -0.5);
     }
 
-    // Verifies CAT-TRAITS-004.
+    // @relation(CAT-TRAITS-004, scope=function)
     TEST(sample_traits, FinalizeDividedSaturates) {
         const std::int64_t big = std::int64_t{1} << 36;
         EXPECT_EQ((catenae::finalize_divided<std::int16_t, 3>(big)), 32767);

@@ -1,73 +1,39 @@
 /// @file guard_band.h
-/// @brief `guard_band`: the 1:1 guard band filter a chain runs at its lowest rate, after a
-/// decimator or before an interpolator, as an odd-order Chebyshev II or a type II FIR.
+/// @brief `guard_band`: the 1:1 guard band filter a chain runs at its lowest rate, beside a half-band.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out; 1:1, in place, input group 1 (frame-synchronous)   |
-/// | Purpose    | a half-band's transition band folds onto the guard band (p, 1/2) of the low  |
-/// |            | rate, its aliases strongest near Nyquist; this filter removes the band whole |
-/// | Order      | the Chebyshev II's, which sets both forms' stop edge: the lowest odd order   |
-/// |            | leaving every guard band alias at -A/2 behind the half-band `Kind` names:    |
-/// |            | super_economy 5 behind `nonlinear`, else 7; economy and balanced 7;          |
-/// |            | transparent 7 behind `nonlinear`, else 11 (SampleRateTap's table)            |
-/// | Nonlinear  | `guard_phase::nonlinear`: the Chebyshev II, (n - 1) / 2 biquads and a first- |
-/// |            | order section (b2 = a2 = 0), each at unity DC gain, flat to the passband     |
-/// |            | within 0.01 dB and A down from its stop edge; run by the biquad kernels:     |
-/// |            | transposed direct form II in S floating, direct form I on Q2.29 / Q2.60      |
-/// |            | joints with Q2.30 rows in fixed point, five multiplies a section             |
-/// | Linear     | `guard_phase::linear`: the even-length symmetric FIR, flat within 0.01 dB    |
-/// |            | peak to peak and A down from the same stop edge; in Q15 at 70 dB DspTap's    |
-/// |            | Q15 rows, longer at super_economy and balanced; the sum resample's: the      |
-/// |            | traits' mac chain in double and fixed point, four partial sums in float      |
-/// | Taps       | in a fixed format the first half by row-sum-preserving quantization,         |
-/// |            | mirrored: symmetric bit for bit, the zero at Nyquist kept                    |
-/// | State      | nonlinear: the cascade's per channel; linear: per channel a line of N - 1 +  |
-/// |            | `Slack` + 1 frames and the fill past its first N - 1; rests at zero          |
-/// | Latency    | nonlinear: not exact, the group delay at DC and its largest stray over the   |
-/// |            | passband; linear: exactly (N - 1) / 2 frames                                 |
-/// | Tail       | nonlinear: SampleRateTap's window to an exactly zero state under flush-to-   |
-/// |            | zero, and 120 dB by recursive_tail.h's search; linear: N - 1, both           |
-/// | Residue    | floating Chebyshev II of order 7 or more: a zero-input cycle under flush-to- |
-/// |            | zero, within 16 times S's smallest normal; else none, and without flush-to-  |
-/// |            | zero 32 of S's smallest subnormals                                           |
-/// | Limits     | Q15's linear form at transparent runs the double rows' Q1.14 taps: -70.9 and |
-/// |            | -69.2 dB from the stop edge, format-limited (no Q15 row was designed there)  |
-/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)          |
-/// | Method     | SampleRateTap's rational/guard_band.h at 4496888 over DspTap's designs and   |
-/// |            | rows at 4b30a02 (NOTICE.md); the designs `iir_tables.h`'s                    |
-/// | Rationale  | D24, D29, D35, D37, D39, D47, D54, PLAN.md 3.3, 12                           |
+/// A half-band's transition band folds onto the guard band (p, 1/2) of the low rate, its aliases strongest
+/// near Nyquist; this filter, run after a decimator or before an interpolator, removes that band whole. Its
+/// order is the Chebyshev II's, the lowest odd order that leaves every guard band alias at -A/2 behind the
+/// half-band `Kind` names (SampleRateTap's table), and it sets both forms' stop edge. `guard_phase::nonlinear`
+/// is the odd-order Chebyshev II, (n - 1) / 2 biquads and a first-order section (b2 = a2 = 0), each at unity
+/// DC gain, flat to the passband within 0.01 dB and A down from its stop edge. The biquad kernels run it, in
+/// transposed direct form II in S when it is floating, and in direct form I on Q2.29 or Q2.60 joints with
+/// Q2.30 rows in fixed point, five multiplies a section. `guard_phase::linear` is the even-length symmetric
+/// (type II) FIR, flat within 0.01 dB peak to peak and A down from the same stop edge, summed as `resample`
+/// sums: the traits' multiply-accumulate chain in double and fixed point, four partial sums in float. In a
+/// fixed format its taps are the first half quantised with its sum preserved, then mirrored, so they are
+/// symmetric bit for bit and keep the zero at Nyquist; in Q15 at 70 dB they are DspTap's Q15 rows, longer at
+/// super_economy and balanced. The forms, the windows and the Q15 rows are SampleRateTap's
+/// rational/guard_band.h at 4496888, over DspTap's designs and rows at 4b30a02 (NOTICE.md); the designs are
+/// `iir_tables.h`'s. It assumes that `in` and `out` are one buffer or do not overlap, and that the host's
+/// flush-to-zero setting is the one the build states.
 ///
-/// @req{CAT-GUARD-BAND-001} Each form is its card's, every channel alike, in place or not, and
-/// the same bits for any chunking and, in the linear form, any slack, in every format.
+/// | Contract   |                                                                                                     |
+/// |------------|-----------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                                                            |
+/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                                                    |
+/// | Configured | by its type: `Profile`, the half-band `Kind` it serves, its `Form` and the FIR's `Slack`            |
+/// | Order      | 5 at super_economy behind `nonlinear`, 11 at transparent behind the others, else 7                  |
+/// | State      | per channel the cascade's histories, or the FIR's line of N - 1 + `Slack` + 1 frames; rests at zero |
+/// | Workspace  | none                                                                                                |
+/// | Latency    | nonlinear: not exact, its group delay at DC and largest stray; linear: exactly (N - 1) / 2 frames   |
+/// | Tail       | nonlinear: the window to an exactly zero state under flush-to-zero; linear: N - 1 frames            |
+/// | Residue    | a floating Chebyshev II's alone: a zero-input cycle from order 7, subnormals without flush-to-zero  |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                                 |
+/// | Limits     | Q15's FIR at transparent: -70.9 and -69.2 dB; a NaN or an infinity, in a Chebyshev II until reset   |
 ///
-/// @req{CAT-GUARD-BAND-002} The order behind each kind, the latency, the tails and the residue are
-/// the card's; after the tail from a driven state the output is silence, or within that residue.
-///
-/// @req{CAT-GUARD-BAND-003} At its six settings, both forms reproduce their pins through a run
-/// and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its measured
-/// floor of double; and their latency and tail are the pinned numbers.
-///
-/// @req{CAT-GUARD-BAND-004} The linear form's taps in each fixed format are symmetric and sum to
-/// the design's, rounded; Q15's attain the tier at 70 dB and its stated limit at 120 dB.
-///
-/// @req{CAT-GUARD-BAND-005} At its six settings the Chebyshev II is scipy's own design and the FIR
-/// its row through scipy, float and double within their measured floors and Q15's own rows within
-/// theirs of the reference clamped to Q15; the Chebyshev II's latency holds scipy's group delay.
-///
-/// @req{CAT-GUARD-BAND-006} At its six settings the Chebyshev II is A down from its stop edge and
-/// within 0.01 dB of unity to p, the FIR A down from the same edge and flat within 0.01 dB peak to
-/// peak; both are zero at Nyquist, exactly in a fixed format's output.
-///
-/// @req{CAT-GUARD-BAND-007} Behind each half-band by 2, either form leaves a tone's alias A down in
-/// the passband and past its stop edge, and A/2 down between them.
-///
-/// @req{CAT-GUARD-BAND-008} In Q15 and Q31 a full-scale drive keeps the Chebyshev II's joints below
-/// 4 full scales, and an output of either form past full scale is the rail; DC passes the Chebyshev
-/// II at unity and the FIR at its taps' sum.
-///
-/// @req{CAT-GUARD-BAND-009} A NaN or an infinity stays in the Chebyshev II's state until reset, and
-/// leaves the FIR N - 1 frames after it, the outputs from there the clean run's bit for bit.
+/// Its requirements, @reqref{CAT-GUARD-BAND-001} to @reqref{CAT-GUARD-BAND-010}, are in
+/// `requirements/guard_band.sdoc`, its limits @reqref{CAT-GUARD-BAND-009} and @reqref{CAT-GUARD-BAND-010}.
 //
 // Copyright 2026 Timothy Place
 
@@ -86,7 +52,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// The form of a guard band filter (SampleRateTap's I7).
+/// The form of a guard band filter.
 enum class guard_phase : std::uint8_t {
     nonlinear, ///< the odd-order Chebyshev II: the cheaper form, its phase nonlinear
     linear,    ///< the even-length symmetric (type II) FIR: linear phase, an exact latency
@@ -354,7 +320,7 @@ class guard_band
         }
     }
 
-    /// After the tail: the card's bound.
+    /// After the tail: the residue its requirements state (CAT-GUARD-BAND-002).
     static constexpr float flush_residue() noexcept {
         if constexpr (k_fixed || k_linear) {
             return 0.0f;

@@ -94,8 +94,8 @@ TITLE: A level that is not finite
 KIND: Limit
 WHEN: A floating gain is given a level that is not finite, a NaN or an infinity.
 THEN: >>>
-Its output is not finite from the change on, through any ramp to it, until a finite level is set
-or the gain is reset.
+Its output is not finite from the change on, through any ramp to it, until a finite level is set.
+A reset does not end it: it restores the configured level, the one that is not finite.
 <<<
 
 [REQUIREMENT]

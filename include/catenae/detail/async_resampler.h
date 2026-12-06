@@ -1,70 +1,40 @@
 /// @file async_resampler.h
-/// @brief The asynchronous converter's fractional resampler: a read position that creeps by a
-/// rate deviation over a polyphase bank, as a plain state and kernels over it (PLAN.md 12).
+/// @brief The asynchronous converter's fractional resampler: a read position that creeps over a polyphase bank.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ratio      | each output frame advances the read position 1 + eps input frames           |
-/// | Phase      | an unsigned Q0.64 fraction; eps a signed Q0.64 step, set once a call. A step |
-/// |            | that wraps past 1 takes two input frames (a forward slip), one that wraps   |
-/// |            | below 0 takes none (a backward slip); so a slip is exact, never a rounding  |
-/// | Row        | the top log2 L bits of the phase pick row p, the bits below blend rows p and |
-/// |            | p + 1 once a frame into a row in the state, which every channel's dot reads |
-/// | Blend      | float: 24 bits, (frac >> 40) 2^-24, a + f (b - a) in float; double: 53 bits;|
-/// |            | q15: Q15, a + floor(f (b - a) / 2^15); q31 and Q4.27: Q20, likewise          |
-/// | Dot        | the row against the newest `Taps` frames, oldest first, per channel: four    |
-/// |            | partial sums over t mod 4, (s0 + s1) + (s2 + s3), in a floating format (D36);|
-/// |            | `sample_traits`' mac chain and its one rounding in a fixed one               |
-/// | History    | one frame-major line of `Taps` + `Chunk` frames; when full, the newest       |
-/// |            | `Taps` - 1 move to its front. Input arrives `Chunk` frames a pop, staged    |
-/// | Ripple     | a constant at half scale through every phase, fast and balanced banks:     |
-/// |            | float 1.9e-6 and 1.2e-7, double 1.8e-6 and 1.2e-9, q15 4.9e-4 and 5.5e-4   |
-/// |            | (16 and 18 LSBs: Q15 blend fractions), q31 1.8e-6 and 1.4e-8 of full scale; |
-/// |            | `ctest -R AConstantComesOut -V`, x86-64, GCC 13, contraction off            |
-/// | State      | plain storage, all zero at rest: unprimed, at phase 0, nothing staged       |
-/// | Dry        | a pop that returns nothing ends the call early, the phase not advanced for |
-/// |            | that frame; the caller resets and primes again before the next              |
-/// | Formats    | float, double, q15, q31, Q4.27                                               |
-/// | Method     | SampleRateTap's fractional_resampler, blend_row_phase and blend stratum at  |
-/// |            | 4496888 (polyphase_filter.h, sample_traits.h), NOTICE.md; the float dot's   |
-/// |            | four sums and the double blend are new                                       |
+/// Each output frame advances a read position 1 + eps input frames. Its fraction is an unsigned
+/// Q0.64 phase and eps a signed Q0.64 step, set once a call: a step that wraps past 1 takes two
+/// input frames (a forward slip), one that wraps below 0 takes none (a backward slip), so a slip is
+/// exact, never a rounding. The phase's top log2 L bits pick row p of the bank, and the bits below
+/// blend rows p and p + 1, once a frame, into a row in the state that every channel's dot reads: in
+/// float by 24 bits, (frac >> 40) 2^-24, as a + f (b - a); in double by 53; in q15 by a Q15
+/// fraction, as a + floor(f (b - a) / 2^15); in q31 and Q4.27 by a Q20 one, likewise. The dot is
+/// the row against the newest `Taps` frames, oldest first, per channel: four partial sums over
+/// t mod 4, then (s0 + s1) + (s2 + s3), in a floating format, and `sample_traits`' mac chain with
+/// its one rounding in a fixed one. The history is one frame-major line of `Taps` + `Chunk` frames;
+/// when it is full, the newest `Taps` - 1 move to its front, and input arrives `Chunk` frames a
+/// pop, staged.
 ///
-/// @req{CAT-ASYNC-RESAMPLER-001} In q15 and q31, mono and stereo, at a deviation of +5e-3 and -5e-3
-/// over every ROM bank, the output is its pin bit for bit; in float within twice its measured error
-/// of its pinned values; and a forward and a backward slip each happen within the run.
+/// It is SampleRateTap's `fractional_resampler`, `blend_row_phase` and blend stratum at 4496888
+/// (`polyphase_filter.h`, `sample_traits.h`), `NOTICE.md`; the float dot's four sums and the double
+/// blend are new. It assumes that after a pop that returns nothing, which ends the call early, the
+/// caller resets and primes it again before the next call.
 ///
-/// @req{CAT-ASYNC-RESAMPLER-002} The output and the phase it reaches are the same, bit for bit,
-/// for any split of the output frames into calls (1, 64, 256, and 64, 37, 1, 100) and any pop
-/// chunk (1, 16, 64), in every format.
+/// | Contract |                                                                                                 |
+/// |----------|-------------------------------------------------------------------------------------------------|
+/// | Ratio    | each output frame advances the read position 1 + eps input frames                               |
+/// | Phase    | an unsigned Q0.64 fraction; eps a signed Q0.64 step, set once a call; a slip is exact           |
+/// | Row      | the phase's top log2 L bits pick row p; the bits below blend rows p and p + 1 once a frame      |
+/// | Blend    | float: 24 bits; double: 53 bits; q15: Q15; q31 and Q4.27: Q20                                   |
+/// | Dot      | per channel, oldest first: four partial sums in a floating format, the mac chain in a fixed one |
+/// | History  | one frame-major line of `Taps` + `Chunk` frames; input staged `Chunk` frames a pop              |
+/// | Ripple   | a constant comes out within the rows' sums' ripple, measured per bank and format                |
+/// | State    | plain storage, all zero at rest: unprimed, at phase 0, nothing staged                           |
+/// | Dry      | a pop that returns nothing ends the call early, the phase not advanced for that frame           |
+/// | Formats  | float, double, q15, q31, Q4.27                                                                  |
+/// | Limits   | a non-finite input reaches the outputs whose window holds it, on its own channel                |
 ///
-/// @req{CAT-ASYNC-RESAMPLER-003} At a deviation of 0 the phase stays at 0: each output frame is
-/// row 0 against the newest `Taps` input frames, the frames advancing one for one, exactly; and
-/// at any deviation a constant input comes out within the card's ripple of the row sums.
-///
-/// @req{CAT-ASYNC-RESAMPLER-004} Through the converter at +200 ppm a sine at half scale keeps
-/// its bank's floor: balanced over 114, 106 and 100 dB at 6, 12 and 19.5 kHz of 48 kHz (96 at
-/// 19.5 kHz in q31 and Q4.27), transparent over 103 dB at 19.5 kHz, and q15 over 73 dB at each.
-///
-/// @req{CAT-ASYNC-RESAMPLER-005} A slip leaves no step: a 1 kHz sine of amplitude A through
-/// +500 ppm has a second difference under 1.5 A w^2, a clean sine's being A w^2, in float and
-/// double.
-///
-/// @req{CAT-ASYNC-RESAMPLER-006} A fixed format saturates and never wraps, in q15, q31 and
-/// Q4.27: a sine at 0.99 of the rail keeps that second difference within 4 LSBs; noise at the
-/// rails comes out the double model's output clamped, within 1.8e-3 of the rail in q15 and
-/// 6.6e-8 in the others; a constant at a rail stays within 2.4e-3 and 5.8e-8 of it.
-///
-/// @req{CAT-ASYNC-RESAMPLER-007} A burst of NaN and infinities in one channel makes non-finite
-/// only the outputs whose window holds it, a span of at most the burst, `Taps` and 1 frames; the
-/// other channel and the converter's report are those of a twin given no burst, bit for bit.
-///
-/// @req{CAT-ASYNC-RESAMPLER-008} Each of 12 channels in float and of 16 in q15 comes out with
-/// its own tone, over 100 and 72 dB, and under -100 and -72 dB of any other channel's; beside a
-/// tone a silent channel stays exactly zero.
-///
-/// @req{CAT-ASYNC-RESAMPLER-009} At every phase a sine comes out the sine delayed by the bank's
-/// group delay: through balanced its error is under -95 dB of it to 10 kHz and -65 dB at 19 kHz
-/// of 48 kHz, through transparent under -104 dB at 997 Hz and -80 dB at 19 kHz.
+/// Its requirements, @reqref{CAT-ASYNC-RESAMPLER-001} to @reqref{CAT-ASYNC-RESAMPLER-009}, are in
+/// `requirements/async_resampler.sdoc`, its limit @reqref{CAT-ASYNC-RESAMPLER-007}.
 //
 // Copyright 2026 Timothy Place
 

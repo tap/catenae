@@ -30,7 +30,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-MIX-001.
+    // @relation(CAT-MIX-001, scope=function)
     TEST(mix, EachOutputIsItsRowsWeightedSum) {
         // A stereo pair to mono at one half each.
         const catenae::mix<float, 2, 1>  mono{{0.5f, 0.5f}, 0};
@@ -66,7 +66,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(three));
     }
 
-    // Verifies CAT-MIX-002.
+    // @relation(CAT-MIX-002, scope=function)
     TEST(mix, ANewMatrixIsReachedOverTheRamp) {
         using m_t = catenae::mix<float, 2, 2>;
         m_t        m{{1.0f, 0.0f, 0.0f, 1.0f}, 8};
@@ -117,6 +117,123 @@ namespace {
         EXPECT_EQ(std::memcmp(whole.data(), pieces.data(), whole.size() * sizeof(float)), 0);
     }
 
+    // @relation(CAT-MIX-005, scope=function)
+    TEST(mix, ItsDesignIsItsMatrixAndItsRamp) {
+        using m_t      = catenae::mix<float, 2, 2>;
+        using design_t = catenae::mix_design<float, 2, 2>;
+        static_assert(std::is_same<m_t::design_type, design_t>::value, "the design it names");
+        static_assert(!catenae::holds_view<design_t>::value, "a small matrix is in the design");
+        static_assert(catenae::holds_view<catenae::mix_design<float, 16, 16>>::value, "a large one is viewed");
+        constexpr design_t d = design_t{}.with_matrix({0.25f, 0.5f, 0.75f, 1.0f}).with_ramp_frames(8);
+        m_t                m{d};
+        EXPECT_EQ(m.design().ramp_frames, 8u);
+        EXPECT_EQ(m.ramp_frames(), 8u);
+        EXPECT_EQ(m.design().matrix, (m_t::matrix_type{0.25f, 0.5f, 0.75f, 1.0f}));
+        EXPECT_EQ(m.at(1, 0), 0.75f);
+        // The mix made from the design is the one made from its matrix and its length, through
+        // a change of matrix too.
+        m_t        plain{{0.25f, 0.5f, 0.75f, 1.0f}, 8};
+        m_t::state a{};
+        m_t::state b{};
+        m.reset(a);
+        plain.reset(b);
+        m.set_design(m.design().with_matrix({0.0f, 1.0f, 1.0f, 0.0f}));
+        plain.set_design(design_t{{0.0f, 1.0f, 1.0f, 0.0f}, 8});
+        std::vector<float> in(2 * 12);
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            in[i] = static_cast<float>(i % 5) * 0.25f - 0.5f;
+        }
+        EXPECT_EQ(run_mix(m, a, in), run_mix(plain, b, in));
+    }
+
+    // @relation(CAT-MIX-003, scope=function)
+    TEST(mix, ALargeMatrixIsHeldByView) {
+        static_assert(catenae::mix<float, 8, 8>::holds_by_value && sizeof(catenae::mix<float, 8, 8>) <= 512,
+                      "8 x 8 by value");
+        static_assert(!catenae::holds_view<catenae::mix<float, 8, 8>>::value, "and it holds no view");
+        using big_t = catenae::mix<float, 16, 16>; // 1,024 bytes of float
+        static_assert(!big_t::holds_by_value && catenae::holds_view<big_t>::value, "16 x 16 by view");
+        static_assert(sizeof(big_t) <= 16, "a view and a ramp length");
+        static_assert(catenae::holds_view<catenae::chain<big_t>>::value, "and so does its chain");
+        static_assert(std::is_constructible<big_t, const big_t::matrix_type&, std::uint32_t>::value, "a table");
+        static_assert(!std::is_constructible<big_t, big_t::matrix_type, std::uint32_t>::value, "not a temporary");
+        static big_t::matrix_type table{}; // the identity, in the caller's storage
+        for (std::size_t k = 0; k < 16; ++k) {
+            table[k * 16 + k] = 1.0f;
+        }
+        const big_t        big{table, 0};
+        big_t::state       st{};
+        std::vector<float> in(16 * 3);
+        for (std::size_t i = 0; i < in.size(); ++i) {
+            in[i] = static_cast<float>(i) * 0.01f;
+        }
+        catenae::stage_traits<big_t>::reset(big, st);
+        EXPECT_EQ(run_mix(big, st, in), in);
+        // The caller's table is read in place: a change to it ramps in at the next call.
+        table[0] = 0.5f;
+        EXPECT_EQ(run_mix(big, st, in)[0], 0.0f); // input 0 of frame 0 is 0
+        EXPECT_EQ(run_mix(big, st, in)[16], in[16] * 0.5f);
+    }
+
+    /// A 2 x 2 mix in `S` from the identity, its first coefficient set to `bad` at once (`ramp` 0)
+    /// or over `ramp` frames: output 0 is not finite from the change on, while output 1, whose row
+    /// is finite, is 1 throughout; the same matrix set again starts nothing, and a reset, which
+    /// restores the configured matrix, does not end it.
+    template <typename S>
+    void a_coefficient_that_is_not_finite_lasts(S bad, std::uint32_t ramp) {
+        using m_t = catenae::mix<S, 2, 2>;
+        const std::vector<S>    in(2 * 16, S{1});
+        std::vector<S>          out(in.size());
+        typename m_t::workspace ws{};
+        const auto              run = [&](const m_t& m, typename m_t::state& st) {
+            static_cast<void>(m.run(st, ws, catenae::span<const S>(in), catenae::span<S>(out)));
+        };
+        const auto none_finite = [&] {
+            for (std::size_t f = 0; f < 16; ++f) {
+                if (std::isfinite(out[2 * f])) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        m_t                 m{{S{1}, S{0}, S{0}, S{1}}, ramp};
+        typename m_t::state st{};
+        m.reset(st);
+        m.set_design(m.design().with_matrix({bad, S{0}, S{0}, S{1}}));
+        run(m, st);
+        EXPECT_TRUE(none_finite()) << bad << " over " << ramp << ": from the change on";
+        for (std::size_t f = 0; f < 16; ++f) {
+            EXPECT_EQ(out[2 * f + 1], S{1}) << "the other output, frame " << f;
+        }
+        run(m, st);
+        EXPECT_TRUE(none_finite()) << bad << " over " << ramp << ": after the ramp to it";
+        // The same matrix with no ramp starts nothing.
+        m.set_design(m.design().with_ramp_frames(0));
+        run(m, st);
+        EXPECT_TRUE(none_finite()) << bad << " over " << ramp << ": the same matrix again";
+        // A reset does not end it: it restores the configured matrix, which holds `bad`.
+        m.reset(st);
+        run(m, st);
+        EXPECT_TRUE(none_finite()) << bad << " over " << ramp << ": after a reset";
+        for (std::size_t f = 0; f < 16; ++f) {
+            EXPECT_EQ(out[2 * f + 1], S{1}) << "the other output after a reset, frame " << f;
+        }
+    }
+
+    // A coefficient that is not finite, a NaN or an infinity, leaves the output whose row holds it
+    // not finite from the change on, through any ramp to it, until a finite coefficient is set in
+    // its place; a reset restores it. The same matrix set again starts nothing, and the output
+    // whose row is finite is untouched. In float and in double.
+    // @relation(CAT-MIX-007, scope=function)
+    TEST(mix, ACoefficientThatIsNotFiniteLastsUntilAFiniteOne) {
+        for (const std::uint32_t ramp : {0u, 8u}) {
+            a_coefficient_that_is_not_finite_lasts(std::numeric_limits<float>::quiet_NaN(), ramp);
+            a_coefficient_that_is_not_finite_lasts(std::numeric_limits<float>::infinity(), ramp);
+            a_coefficient_that_is_not_finite_lasts(std::numeric_limits<double>::quiet_NaN(), ramp);
+            a_coefficient_that_is_not_finite_lasts(std::numeric_limits<double>::infinity(), ramp);
+        }
+    }
+
     /// A 2 x 2 mix in `S`, ramping over 8 frames, its first coefficient set to `bad` and run
     /// `runs` calls of 4 frames, part way through the ramp to it (1) or past its end (3), and then
     /// a finite matrix set: the coefficient that was not finite is applied from the next frame,
@@ -155,7 +272,8 @@ namespace {
 
     // A finite coefficient set while the one applied is not finite is applied from the next
     // frame, whatever the ramp's length: after a NaN and after an infinity, part way through the
-    // ramp to it and past its end, in float and in double. Verifies CAT-MIX-006.
+    // ramp to it and past its end, in float and in double.
+    // @relation(CAT-MIX-006, scope=function)
     TEST(mix, AFiniteCoefficientAfterOneThatIsNotFiniteIsAppliedAtOnce) {
         for (const int runs : {1, 3}) {
             a_finite_coefficient_after_one_that_is_not_finite(std::numeric_limits<float>::quiet_NaN(), runs);
@@ -163,64 +281,6 @@ namespace {
             a_finite_coefficient_after_one_that_is_not_finite(std::numeric_limits<double>::quiet_NaN(), runs);
             a_finite_coefficient_after_one_that_is_not_finite(std::numeric_limits<double>::infinity(), runs);
         }
-    }
-
-    // Verifies CAT-MIX-005.
-    TEST(mix, ItsDesignIsItsMatrixAndItsRamp) {
-        using m_t      = catenae::mix<float, 2, 2>;
-        using design_t = catenae::mix_design<float, 2, 2>;
-        static_assert(std::is_same<m_t::design_type, design_t>::value, "the design it names");
-        static_assert(!catenae::holds_view<design_t>::value, "a small matrix is in the design");
-        static_assert(catenae::holds_view<catenae::mix_design<float, 16, 16>>::value, "a large one is viewed");
-        constexpr design_t d = design_t{}.with_matrix({0.25f, 0.5f, 0.75f, 1.0f}).with_ramp_frames(8);
-        m_t                m{d};
-        EXPECT_EQ(m.design().ramp_frames, 8u);
-        EXPECT_EQ(m.ramp_frames(), 8u);
-        EXPECT_EQ(m.design().matrix, (m_t::matrix_type{0.25f, 0.5f, 0.75f, 1.0f}));
-        EXPECT_EQ(m.at(1, 0), 0.75f);
-        // The mix made from the design is the one made from its matrix and its length, through
-        // a change of matrix too.
-        m_t        plain{{0.25f, 0.5f, 0.75f, 1.0f}, 8};
-        m_t::state a{};
-        m_t::state b{};
-        m.reset(a);
-        plain.reset(b);
-        m.set_design(m.design().with_matrix({0.0f, 1.0f, 1.0f, 0.0f}));
-        plain.set_design(design_t{{0.0f, 1.0f, 1.0f, 0.0f}, 8});
-        std::vector<float> in(2 * 12);
-        for (std::size_t i = 0; i < in.size(); ++i) {
-            in[i] = static_cast<float>(i % 5) * 0.25f - 0.5f;
-        }
-        EXPECT_EQ(run_mix(m, a, in), run_mix(plain, b, in));
-    }
-
-    // Verifies CAT-MIX-003.
-    TEST(mix, ALargeMatrixIsHeldByView) {
-        static_assert(catenae::mix<float, 8, 8>::holds_by_value && sizeof(catenae::mix<float, 8, 8>) <= 512,
-                      "8 x 8 by value");
-        static_assert(!catenae::holds_view<catenae::mix<float, 8, 8>>::value, "and it holds no view");
-        using big_t = catenae::mix<float, 16, 16>; // 1,024 bytes of float
-        static_assert(!big_t::holds_by_value && catenae::holds_view<big_t>::value, "16 x 16 by view");
-        static_assert(sizeof(big_t) <= 16, "a view and a ramp length");
-        static_assert(catenae::holds_view<catenae::chain<big_t>>::value, "and so does its chain");
-        static_assert(std::is_constructible<big_t, const big_t::matrix_type&, std::uint32_t>::value, "a table");
-        static_assert(!std::is_constructible<big_t, big_t::matrix_type, std::uint32_t>::value, "not a temporary");
-        static big_t::matrix_type table{}; // the identity, in the caller's storage
-        for (std::size_t k = 0; k < 16; ++k) {
-            table[k * 16 + k] = 1.0f;
-        }
-        const big_t        big{table, 0};
-        big_t::state       st{};
-        std::vector<float> in(16 * 3);
-        for (std::size_t i = 0; i < in.size(); ++i) {
-            in[i] = static_cast<float>(i) * 0.01f;
-        }
-        catenae::stage_traits<big_t>::reset(big, st);
-        EXPECT_EQ(run_mix(big, st, in), in);
-        // The caller's table is read in place: a change to it ramps in at the next call.
-        table[0] = 0.5f;
-        EXPECT_EQ(run_mix(big, st, in)[0], 0.0f); // input 0 of frame 0 is 0
-        EXPECT_EQ(run_mix(big, st, in)[16], in[16] * 0.5f);
     }
 
 } // namespace

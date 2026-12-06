@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A planar chain of two channels given three of the caller's containers.
-// Verifies CAT-CHAIN-019.
+// @relation(CAT-CHAIN-019, scope=line)
 // Expect: catenae: a planar entry takes one container for each of the port's channels
 
 #include <array>

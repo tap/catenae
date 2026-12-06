@@ -28,7 +28,8 @@ namespace {
     using fader_t = catenae::named<struct fader_name, gain_t>;
     using meter_t = catenae::peak_meter<float, 2, 16>;
 
-    // Verifies CAT-NAMED-001: a named stage is its stage, to the contract and to the byte.
+    // A named stage is its stage, to the contract and to the byte.
+    // @relation(CAT-NAMED-001, scope=function)
     TEST(named, IsItsStage) {
         using plain = catenae::stage_traits<gain_t>;
         using mine  = catenae::stage_traits<trim_t>;
@@ -90,7 +91,8 @@ namespace {
         EXPECT_EQ(out_a, out_b);
     }
 
-    // Verifies CAT-NAMED-002: two stages of one type, each reached by its name.
+    // Two stages of one type, each reached by its name.
+    // @relation(CAT-NAMED-002, scope=function)
     TEST(named, AChainFindsAStageByItsName) {
         auto strip    = catenae::chain(trim_t{0.5f, 0}) | catenae::delay<float, 2, 4>{} | fader_t{0.25f, 0};
         using strip_t = decltype(strip);
@@ -137,7 +139,8 @@ namespace {
         EXPECT_EQ((&strip.stage<catenae::delay<float, 2, 4>>()), &strip.stage<1>());
     }
 
-    // Verifies CAT-NAMED-003: name<Name>(stage) deduces the stage's type.
+    // The stage's type, deduced by name<Name>(stage).
+    // @relation(CAT-NAMED-003, scope=function)
     TEST(named, NameDeducesItsStage) {
         constexpr auto before = catenae::name<struct before_name>(catenae::tap{meter_t{}});
         static_assert(std::is_same<std::remove_const_t<decltype(before)>,

@@ -81,7 +81,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-WIRE-001.
+    // @relation(CAT-WIRE-001, scope=function)
     TEST(wire, EverySixteenBitValueRoundTrips) {
         std::vector<std::int16_t> values;
         for (std::int32_t v = -32768; v <= 32767; ++v) {
@@ -105,7 +105,8 @@ namespace {
         EXPECT_EQ(back, values);
     }
 
-    // Verifies CAT-WIRE-001: each 24-bit value, at the top of q31, in all six 24-bit formats.
+    // Each 24-bit value, at the top of q31, in all six 24-bit formats.
+    // @relation(CAT-WIRE-001, scope=function)
     TEST(wire, EveryTwentyFourBitValueRoundTrips) {
         const std::vector<std::int32_t> values = q31_of_24_bit_values();
         const auto top24 = [](std::int32_t q) { return (static_cast<std::uint32_t>(q) >> 8) & 0xFFFFFFu; };
@@ -120,8 +121,9 @@ namespace {
             values, [](std::int32_t q) { return be(static_cast<std::uint32_t>(q), 4); }));
     }
 
-    // Verifies CAT-WIRE-001: 32-bit values with each bit set alone, each bit clear alone, the
-    // two ends, and a pseudo-random set.
+    // 32-bit values with each bit set alone, each bit clear alone, the two ends, and a
+    // pseudo-random set.
+    // @relation(CAT-WIRE-001, scope=function)
     TEST(wire, ThirtyTwoBitValuesRoundTripAtEveryBit) {
         std::vector<std::int32_t> values = {0, -1, std::numeric_limits<std::int32_t>::min(),
                                             std::numeric_limits<std::int32_t>::max()};
@@ -143,7 +145,7 @@ namespace {
             round_trip<wire::s32be>(values, [](std::int32_t q) { return be(static_cast<std::uint32_t>(q), 4); }));
     }
 
-    // Verifies CAT-WIRE-002.
+    // @relation(CAT-WIRE-002, scope=function)
     TEST(wire, TheBytesAreInTheFormatsOrderOnAnyHost) {
         const std::int32_t       q = 0x12345600; // 0x123456 at the top of q31
         std::array<std::byte, 4> out{};
@@ -166,7 +168,7 @@ namespace {
         EXPECT_EQ(out, (std::array<std::byte, 4>{b(0x78), b(0x56), b(0x34), b(0x12)}));
     }
 
-    // Verifies CAT-WIRE-003.
+    // @relation(CAT-WIRE-003, scope=function)
     TEST(wire, AWordsUnusedByteIsIgnoredAndWrittenPlainly) {
         // Read: whatever the unused byte holds, the sample is the other three.
         const std::array<std::byte, 4> lsb_le = {b(0x56), b(0x34), b(0x12), b(0xA5)}; // top byte garbage
@@ -194,7 +196,8 @@ namespace {
         EXPECT_EQ(out, (std::array<std::byte, 4>{b(0x00), b(0x12), b(0x34), b(0x56)}));
     }
 
-    // Verifies CAT-WIRE-004: half up at every LSB the sweep visits, and saturation at the top.
+    // Half up at every LSB the sweep visits, and saturation at the top.
+    // @relation(CAT-WIRE-004, scope=function)
     TEST(wire, NarrowingToTwentyFourBitsRoundsHalfUpAndSaturates) {
         const auto packed = [](std::int32_t q) {
             std::array<std::byte, 4> out{};

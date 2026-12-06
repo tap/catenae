@@ -1,24 +1,24 @@
 /// @file span.h
-/// @brief A view of contiguous elements with `std::span`'s interface, in C++17 (D2).
+/// @brief `span<T, Extent>`: a view of contiguous elements with `std::span`'s interface, in C++17.
+///
+/// C++17 has no `std::span`, so catenae writes its own with the standard's interface: its
+/// extents, construction, element access, subviews and byte views. A span of static extent is
+/// one pointer; one of dynamic extent keeps its count beside it. It differs from `std::span` only
+/// where C++20 would be needed: there is no constructor from a range, and a container with
+/// `data()` and `size()` is viewed instead, implicitly at a dynamic extent and explicitly at a
+/// static one. A conversion is implicit where nothing can go wrong (to a wider const, from a
+/// static extent to a dynamic one) and explicit from a dynamic extent to a static one. An index
+/// or a subview outside the span is checked at the audit level, and costs nothing otherwise.
 ///
 /// | Contract  |                                                                               |
 /// |-----------|-------------------------------------------------------------------------------|
-/// | Interface | `std::span`'s: extents, construction, element access, subviews, byte views  |
+/// | Interface | `std::span`'s: extents, construction, element access, subviews, byte views    |
 /// | Extent    | a compile-time size, or `dynamic_extent`                                      |
-/// | Checks    | indices and subviews at the audit level (`check::index_out_of_range`)        |
+/// | Checks    | indices and subviews at the audit level (`check::index_out_of_range`)         |
 /// | Differs   | no ranges constructor (C++20): a container with `data()` and `size()` instead |
-/// | Rationale | D2, D22, D27                                                                  |
 ///
-/// @req{CAT-SPAN-001} A span of static extent N has size N; one of dynamic extent has the size
-/// it was made with; `size_bytes()` is the size times the element's size.
-///
-/// @req{CAT-SPAN-002} `first`, `last` and `subspan` view the elements `std::span`'s do, with a
-/// static extent where their arguments are template arguments.
-///
-/// @req{CAT-SPAN-003} A span of `T` converts to a span of `const T`, and one of static extent to
-/// one of dynamic extent, implicitly; a dynamic one converts to a static one only explicitly.
-///
-/// @req{CAT-SPAN-004} An index or a subview outside the span is an audit check.
+/// Its requirements, @reqref{CAT-SPAN-001} to @reqref{CAT-SPAN-004}, are in
+/// `requirements/span.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

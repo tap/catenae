@@ -1,22 +1,23 @@
 /// @file map.h
-/// @brief `map`: a function applied to every sample on its own, as a 1:1 stage (PLAN.md 9.1).
+/// @brief `map`: a function applied to every sample on its own, as a 1:1 stage.
 ///
-/// | Contract   |                                                                         |
-/// |------------|-------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)     |
-/// | Configured | by `F`, a trivially copyable callable `value_type(value_type) const noexcept` |
-/// | State      | none (`rests_at_zero`)                                                  |
-/// | Workspace  | none                                                                    |
-/// | Latency    | exactly 0                                                               |
-/// | Tail       | 0 frames                                                                |
-/// | Formats    | any: `F` maps the port's storage, so its arithmetic is the caller's     |
-/// | Limits     | `F` sees one value at a time and no channel index                       |
-/// | Method     | `std::transform` over the block's values                                |
-/// | Rationale  | D24, D34, PLAN.md 9.1                                                   |
+/// A `map<S, Ch, F>` replaces every value of every frame by `F` of it, in order, by
+/// `std::transform` over the block's values. `F` is the configuration: a trivially copyable
+/// callable, `value_type(value_type) const noexcept`, that sees one value at a time, with no
+/// channel index. It maps the port's storage, so in any format its arithmetic is the caller's.
 ///
-/// @req{CAT-MAP-001} Every value of every frame is replaced by `F` of it, in order, and a
-/// map in place (input and output the same values) writes the same as one that is not.
+/// | Contract   |                                                                      |
+/// |------------|----------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                             |
+/// | Ratio      | 1:1, in place, input group 1                                         |
+/// | Configured | by `F`, a trivially copyable `value_type(value_type) const noexcept` |
+/// | State      | none (`rests_at_zero`)                                               |
+/// | Workspace  | none                                                                 |
+/// | Latency    | exactly 0                                                            |
+/// | Tail       | 0 frames                                                             |
+/// | Formats    | any: `F` maps the port's storage                                     |
+///
+/// Its requirement, @reqref{CAT-MAP-001}, is in `requirements/map.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

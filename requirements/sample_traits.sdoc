@@ -1,0 +1,80 @@
+[DOCUMENT]
+TITLE: sample_traits
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``sample_traits`` (``include/catenae/sample_traits.h``) promises: how each storage type a
+kernel runs on, ``double``, ``float``, Q15 and Q31, stores its coefficients, accumulates and
+rounds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRAITS-001
+TITLE: Coefficients
+KIND: Promise
+WHEN: A designed coefficient is put in storage form (``make_coeff``).
+THEN: >>>
+``make_coeff(1.0)`` is 16384 (Q1.14) for Q15 and 2^30 (Q1.30) for Q31, rounded half away from
+zero and saturated; the floating formats convert.
+<<<
+RATIONALE: >>>
+Q1.14 and Q1.30 keep an integer bit: a bit of headroom for a peak tap near 1.0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRAITS-002
+TITLE: The fixed-point ladders
+KIND: Promise
+WHEN: A Q15 or a Q31 dot product is accumulated (``mac``) and finalized.
+THEN: >>>
+The Q15 ladder is Q0.15 x Q1.14 = Q29 with no pre-shift; the Q31 ladder is Q0.31 x Q1.30 = Q61,
+pre-shifted 16 bits to Q45. Both round once, 14 bits, half up, and saturate.
+<<<
+RATIONALE: >>>
+Q15's products are summed exactly in 64 bits. Each of Q31's Q61 products drops 16 bits to Q45
+before it is summed, which leaves headroom in the 64-bit accumulator for a polyphase decimator's
+rows.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRAITS-003
+TITLE: The floating profiles
+KIND: Promise
+WHEN: A ``float`` or a ``double`` dot product is accumulated (``mac``) and finalized.
+THEN: >>>
+The float profile accumulates in ``float`` and the double profile in ``double``, and ``finalize``
+is the accumulator as it is: neither rounds or saturates.
+<<<
+RATIONALE: >>>
+Accumulating in ``float`` keeps the float profile on a single-precision FPU; ``double`` is the
+golden model, against which the other profiles are measured.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRAITS-004
+TITLE: A divided finalize
+KIND: Promise
+WHEN: ``finalize_divided<S, D>`` is given an accumulator.
+THEN: >>>
+It is ``finalize`` of the accumulator divided by D, under the one rounding, exact at every
+multiple of D times the rounding step.
+<<<
+RATIONALE: >>>
+A dot whose coefficients carry a gain of D that the format cannot hold, as a polyphase
+decimator's rows do, is divided within its one rounding rather than with a second. Floating, it
+is ``finalize(acc / D)``; fixed, a power of two 2^k widens the shift by k, Q31's other divisors
+take the exact round-half-up quotient, and Q15's a multiply-back by round(2^26 / D), exact at
+every multiple of D 2^14 and within D 2^-11 of a rounding boundary elsewhere.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRAITS-005
+TITLE: Silence
+KIND: Promise
+WHEN: ``silence()`` is read, in any of the four storage types.
+THEN: It is the format's zero.

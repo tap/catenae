@@ -164,7 +164,7 @@ namespace {
     // a 70 dB profile's is about 0.003 dB), and A + 1 dB down from the output's Nyquist frequency,
     // 24 kHz, to four times the input rate every 100 Hz, past the first images. SampleRateTap's
     // UpSuperEconomyMeetsSpec, UpEconomyMeetsSpec, UpBalancedMeetsSpec and UpTransparentMeetsSpec.
-    // Verifies CAT-BRIDGE-008.
+    // @relation(CAT-BRIDGE-008, scope=function)
     TEST(bridge_design, EveryDesignGoingUpMeetsItsProfile) {
         meets_its_profile<bd::up, catenae::super_economy>("up at super_economy");
         meets_its_profile<bd::up, catenae::economy>("up at economy");
@@ -175,7 +175,7 @@ namespace {
     // The same going down, 48 to 44.1 kHz, where the stopband starts at 22.05 kHz and the designs
     // are half as long again and more for it. SampleRateTap's DownSuperEconomyMeetsSpec,
     // DownEconomyMeetsSpec, DownBalancedMeetsSpec and DownTransparentMeetsSpec.
-    // Verifies CAT-BRIDGE-008.
+    // @relation(CAT-BRIDGE-008, scope=function)
     TEST(bridge_design, EveryDesignGoingDownMeetsItsProfile) {
         meets_its_profile<bd::down, catenae::super_economy>("down at super_economy");
         meets_its_profile<bd::down, catenae::economy>("down at economy");

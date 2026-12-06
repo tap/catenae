@@ -1,0 +1,48 @@
+[DOCUMENT]
+TITLE: cross_correlation
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``cross_correlation`` (``include/catenae/cross_correlation.h``) promises: two channels' sums
+of a x b at lags from -``MaxLag`` to ``MaxLag``, with each channel's energy, over a window of
+whole hops, a result every hop. a is channel ``A`` and b channel ``B`` of one port.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSS-CORRELATION-001
+TITLE: The window's lagged sums
+KIND: Promise
+WHEN: ``Hop`` frames have passed since reset or since the last result.
+THEN: >>>
+Over the last ``Window`` frames n, r[k] for k from 0 to ``MaxLag`` is the sum of a[n - k] b[n]
+(b later than a by k) and r[-k] the sum of a[n] b[n - k], and the energies are the sums of
+a[n]^2 and of b[n]^2; a lagged sample may precede the window, and frames before reset count as
+zero. Each is summed hop by hop in frame order and the hops oldest first, in the format's own
+type when it floats and in 64 bits when it is fixed, bit for bit; Q15's products exact, and a
+32-bit format's each rounded half up by floor(log2 Window) bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSS-CORRELATION-002
+TITLE: The normalized reading
+KIND: Promise
+WHEN: ``normalized`` is read of a result.
+THEN: >>>
+It is r[k] / sqrt(energy_a energy_b), and 0 where an energy is 0: b as a delayed by d frames
+reads 1 at k = d, within rounding, and -b reads -1.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CROSS-CORRELATION-003
+TITLE: Two channels, a lag and whole hops
+KIND: Promise
+WHEN: >>>
+A channel ``A`` or ``B`` is not below ``Ch``, ``A`` is ``B`` (channel 1 with itself), ``MaxLag``
+is 0, or the window is not a whole number of hops.
+<<<
+THEN: It does not compile; channel 1 with channel 0 does.

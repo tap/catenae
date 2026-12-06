@@ -1,6 +1,6 @@
 /// @file fft_vdsp.cpp
-/// @brief The vDSP back end (D28, PLAN.md 7.2): Apple's real FFT in float and double, re-presenting
-/// the own engines' contract (include/catenae/fft.h).
+/// @brief The vDSP back end: Apple's real FFT in float and double, chosen per format at build time,
+/// re-presenting the own engines' contract (include/catenae/fft.h).
 //
 // Copyright 2026 Timothy Place
 //

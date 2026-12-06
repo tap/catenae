@@ -47,29 +47,32 @@ namespace {
 
     using design = catenae::svf_design<float, CATENAE_SVF_SECTIONS>;
 
+    // The low-pass at 0.1 of the rate and at 0.05; the steady scenarios read the first alone.
 #if CATENAE_SVF_SECTIONS == 1
-    constexpr design k_at_0_1  = design::from_table({{{0.324919701f, 1.41421354f, 0.0f, 0.0f, 1.0f}}},
-                                                    {2.1762507f, 0.573101759f, 394, 37, 2.09049337e-36f}, k_ramp);
-    constexpr design k_at_0_05 = design::from_table({{{0.158384442f, 1.41421354f, 0.0f, 0.0f, 1.0f}}},
-                                                    {4.46449614f, 0.981287479f, 780, 70, 3.09076595e-36f}, k_ramp);
+    constexpr design                  k_at_0_1 = design::from_table({{{0.324919701f, 1.41421354f, 0.0f, 0.0f, 1.0f}}},
+                                                                    {2.1762507f, 0.573101759f, 394, 37, 2.09049337e-36f}, k_ramp);
+    [[maybe_unused]] constexpr design k_at_0_05 =
+        design::from_table({{{0.158384442f, 1.41421354f, 0.0f, 0.0f, 1.0f}}},
+                           {4.46449614f, 0.981287479f, 780, 70, 3.09076595e-36f}, k_ramp);
 #elif CATENAE_SVF_SECTIONS == 2
     constexpr design k_at_0_1 = design::from_table(
         {{{0.324919701f, 1.84775901f, 0.0f, 0.0f, 1.0f}, {0.324919701f, 0.765366852f, 0.0f, 0.0f, 1.0f}}},
         {4.02118683f, 2.50654411f, 769, 79, 1.83516666e-35f}, k_ramp);
-    constexpr design k_at_0_05 = design::from_table(
+    [[maybe_unused]] constexpr design k_at_0_05 = design::from_table(
         {{{0.158384442f, 1.84775901f, 0.0f, 0.0f, 1.0f}, {0.158384442f, 0.765366852f, 0.0f, 0.0f, 1.0f}}},
         {8.24931335f, 4.33067036f, 1474, 147, 2.50035942e-35f}, k_ramp);
 #elif CATENAE_SVF_SECTIONS == 4
-    constexpr design k_at_0_1  = design::from_table({{{0.324919701f, 1.9615705f, 0.0f, 0.0f, 1.0f},
-                                                      {0.324919701f, 1.66293919f, 0.0f, 0.0f, 1.0f},
-                                                      {0.324919701f, 1.11114049f, 0.0f, 0.0f, 1.0f},
-                                                      {0.324919701f, 0.390180618f, 0.0f, 0.0f, 1.0f}}},
-                                                    {7.88784266f, 7.8188014f, 1579, 205, 5.34408844e-34f}, k_ramp);
-    constexpr design k_at_0_05 = design::from_table({{{0.158384442f, 1.9615705f, 0.0f, 0.0f, 1.0f},
-                                                      {0.158384442f, 1.66293919f, 0.0f, 0.0f, 1.0f},
-                                                      {0.158384442f, 1.11114049f, 0.0f, 0.0f, 1.0f},
-                                                      {0.158384442f, 0.390180618f, 0.0f, 0.0f, 1.0f}}},
-                                                    {16.1816101f, 13.8568935f, 2999, 386, 7.77903315e-34f}, k_ramp);
+    constexpr design                  k_at_0_1 = design::from_table({{{0.324919701f, 1.9615705f, 0.0f, 0.0f, 1.0f},
+                                                                      {0.324919701f, 1.66293919f, 0.0f, 0.0f, 1.0f},
+                                                                      {0.324919701f, 1.11114049f, 0.0f, 0.0f, 1.0f},
+                                                                      {0.324919701f, 0.390180618f, 0.0f, 0.0f, 1.0f}}},
+                                                                    {7.88784266f, 7.8188014f, 1579, 205, 5.34408844e-34f}, k_ramp);
+    [[maybe_unused]] constexpr design k_at_0_05 =
+        design::from_table({{{0.158384442f, 1.9615705f, 0.0f, 0.0f, 1.0f},
+                             {0.158384442f, 1.66293919f, 0.0f, 0.0f, 1.0f},
+                             {0.158384442f, 1.11114049f, 0.0f, 0.0f, 1.0f},
+                             {0.158384442f, 0.390180618f, 0.0f, 0.0f, 1.0f}}},
+                           {16.1816101f, 13.8568935f, 2999, 386, 7.77903315e-34f}, k_ramp);
 #else
 #error "CATENAE_SVF_SECTIONS: 1, 2 or 4"
 #endif

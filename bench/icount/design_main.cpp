@@ -40,11 +40,11 @@
 #include "catenae/biquad_design.h"
 #include "catenae/svf_design.h"
 
-#ifndef CATENAE_DESIGN_SECTIONS
-#define CATENAE_DESIGN_SECTIONS 0
-#endif
 #ifndef CATENAE_DESIGN_SVF
 #define CATENAE_DESIGN_SVF 0
+#endif
+#if !CATENAE_DESIGN_SVF && !defined(CATENAE_DESIGN_SECTIONS) // an svf scenario reads no sections
+#define CATENAE_DESIGN_SECTIONS 0
 #endif
 #ifndef CATENAE_DESIGN_T
 #define CATENAE_DESIGN_T float
@@ -60,6 +60,8 @@ namespace {
 
     using design_format = CATENAE_DESIGN_T;
 
+    // Each scenario compiles only the helpers it calls: Clang refuses a template no one uses.
+#if !CATENAE_DESIGN_SVF
     template <std::size_t K>
     std::uint64_t fold(std::uint64_t hash, const catenae::biquad_design<design_format, K>& d) noexcept {
         for (const auto& row : d.table()) {
@@ -77,7 +79,7 @@ namespace {
         }
         return hash;
     }
-
+#else
     /// An svf design's rows and tails, folded.
     template <std::size_t K>
     std::uint64_t fold(std::uint64_t hash, const catenae::svf_design<design_format, K>& d) noexcept {
@@ -106,6 +108,7 @@ namespace {
         const auto made = static_cast<double>(d.rows()[0][0]);
         return made > g * (1.0 - 1e-5) && made < g * (1.0 + 1e-5);
     }
+#endif
 
 } // namespace
 

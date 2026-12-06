@@ -1,0 +1,88 @@
+[DOCUMENT]
+TITLE: expected
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``status`` and ``expected<T, E>`` (``include/catenae/expected.h``) promise: a value, or why
+there is none, with ``std::expected``'s interface in C++17 and no exceptions.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-001
+TITLE: A value
+KIND: Promise
+WHEN: An expected is made from a value.
+THEN: >>>
+It holds it: ``has_value()`` and ``operator bool`` are true, and ``value()``, ``operator*`` and
+``operator->`` reach it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-002
+TITLE: An error
+KIND: Promise
+WHEN: An expected is made from ``unexpected(e)``.
+THEN: It holds no value, its ``error()`` is ``e``, and ``value_or(v)`` is ``v``.
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-003
+TITLE: An access to what is not there
+KIND: Promise
+WHEN: >>>
+``value()``, ``operator*`` or ``operator->`` is called on an expected with no value, or
+``error()`` on one with a value.
+<<<
+THEN: >>>
+It calls ``check_failed`` in every build, with ``check::expected_empty`` or
+``check::expected_not_error``.
+<<<
+RATIONALE: >>>
+The library has no exceptions, so there is no throw to fall back on, and an access left undefined
+would read whatever the other member holds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-004
+TITLE: A constant, and not to be ignored
+KIND: Promise
+WHEN: An expected is used in a constant expression, or a call's expected or status is ignored.
+THEN: >>>
+It is usable there; and ignoring it is a warning, so an error under catenae's warning sets.
+<<<
+RATIONALE: >>>
+It holds trivially destructible types, a design or a status, which lets it be a constant; and
+``expected`` and ``status`` are ``[[nodiscard]]``, so a result is not dropped unread.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-005
+TITLE: The status codes
+KIND: Promise
+WHEN: A ``status`` is stored, or its code read as a number.
+THEN: >>>
+It is one byte, and its codes are the numbers ``expected.h`` gives them, from 1:
+``invalid_argument`` 1, ``out_of_range`` 2, ``unsupported`` 3 and ``size_mismatch`` 4. A code is
+added with a new number, never by renumbering one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EXPECTED-006
+TITLE: An expected about to end
+KIND: Promise
+WHEN: >>>
+``value()``, ``operator*`` or ``error()`` is called on an expected about to end (an rvalue), or
+on one that lives on (an lvalue).
+<<<
+THEN: >>>
+Of one about to end it returns a copy, so ``const auto& d = *make(...)`` outlives the expected it
+came from; of one that lives on, a reference.
+<<<
+RATIONALE: >>>
+A ``T&&`` into an expected about to end, bound to a reference, would refer into it after it has
+gone; a copy bound to a reference lives as long as the reference, so nothing refers into it.
+<<<

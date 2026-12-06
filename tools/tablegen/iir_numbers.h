@@ -15,6 +15,8 @@
 // The practical tails are catenae's rules (the maintainer's choice for C7's third part): a
 // half-band's from its largest pole radius, full scale to 120 dB below plus a frame a section,
 // and the Chebyshev II's by recursive_tail.h's decay search, as a biquad design's is.
+// The three-path third-band's delay and fixed-point window are catenae's own (D57), the
+// half-band's written for three paths.
 
 #ifndef CATENAE_TOOLS_TABLEGEN_IIR_NUMBERS_H
 #define CATENAE_TOOLS_TABLEGEN_IIR_NUMBERS_H
@@ -32,6 +34,7 @@
 #include "catenae/detail/shift.h"
 #include "catenae/sample_traits.h"
 #include "iir_design.h"
+#include "iir_thirdband_design.h"
 
 namespace catenae_tablegen {
 
@@ -89,6 +92,27 @@ namespace catenae_tablegen {
         const std::complex<double> j{0.0, 1.0};
         const std::complex<double> h  = 0.5 * (a0 + a1 * zi);
         const std::complex<double> dh = 0.5 * (-j * t0 * a0 - j * (1.0 + t1) * a1 * zi);
+        return -std::imag(dh / h);
+    }
+
+    /// The nonlinear third-band's group delay at f (cycles per high-rate sample), in high-rate
+    /// samples, the same way: path k's phase falls at k plus 3 times its cascade's delay, and
+    /// the 1/3 of the sum cancels.
+    inline double nonlinear_group_delay(const nonlinear_thirdband_design& d, double f) noexcept {
+        const double               theta = 6.0 * k_pi * f;
+        const std::complex<double> j{0.0, 1.0};
+        std::complex<double>       h  = 0.0;
+        std::complex<double>       dh = 0.0;
+        for (std::size_t k = 0; k < k_thirdband_paths; ++k) {
+            const double*              a  = d.coefficients.data() + d.path_offset(k);
+            const std::size_t          n  = d.path_size(k);
+            const double               kd = static_cast<double>(k);
+            const std::complex<double> ak =
+                allpass1_cascade_response(a, n, theta) * std::polar(1.0, -2.0 * k_pi * f * kd);
+            const double tk = kd + 3.0 * allpass1_cascade_group_delay(a, n, theta);
+            h += ak;
+            dh += -j * tk * ak;
+        }
         return -std::imag(dh / h);
     }
 
@@ -195,6 +219,22 @@ namespace catenae_tablegen {
             p1 += first_order_decay<Format>(d.path_coefficient(1, i));
         }
         return p0 > p1 ? p0 : p1;
+    }
+
+    /// The nonlinear third-band's: per path 1 plus its sections' decays, the longest path. A
+    /// decay starts from the state word's full range, so the third guard bit (Q3.28, Q3.59)
+    /// changes no count.
+    template <int Format>
+    std::size_t fixed_first_order_frames(const nonlinear_thirdband_design& d) noexcept {
+        std::size_t longest = 0;
+        for (std::size_t k = 0; k < k_thirdband_paths; ++k) {
+            std::size_t frames = 1;
+            for (std::size_t i = 0; i < d.path_size(k); ++i) {
+                frames += first_order_decay<Format>(d.path_coefficient(k, i));
+            }
+            longest = frames > longest ? frames : longest;
+        }
+        return longest;
     }
 
     /// A section's magnitude-truncated decay through its pole radius from the full headroom to

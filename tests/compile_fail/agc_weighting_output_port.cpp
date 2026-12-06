@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An agc over one channel whose weighting writes two: its output port is not the detector's.
-// @relation(CAT-AGC-027, scope=file)
+// @relation(CAT-AGC-027, scope=line)
 // Expect: weighting writes its detector_port
 
 #include "catenae/agc.h"

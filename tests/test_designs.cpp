@@ -35,6 +35,7 @@
 #include "catenae/pink_noise.h"
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"
+#include "catenae/ramped_biquad.h"
 #include "catenae/ratio.h"
 #include "catenae/tap.h"
 #include "catenae/tone.h"
@@ -99,7 +100,7 @@ namespace {
         return !(a < b) && !(a > b);
     }
 
-    // Verifies CAT-STAGE-014.
+    // @relation(CAT-STAGE-014, scope=function)
     TEST(designs, AStageWithParametersHasTheOneSurface) {
         static_assert(!has_design_surface<plain>::value && !has_design_surface<read_only>::value, "the controls");
         // The stages whose design is a few numbers.
@@ -116,7 +117,8 @@ namespace {
                       "the generators");
         // The stages whose design a designer makes.
         static_assert(all_have_the_surface<
-                          catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>, catenae::compressor<float, 2>,
+                          catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>, catenae::ramped_biquad<float, 2>,
+                          catenae::ramped_biquad<double, 1, 4>, catenae::compressor<float, 2>,
                           catenae::expander<float, 2>, catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
                           catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>, catenae::agc<float, 2>,
                           catenae::agc<double, 1, catenae::biquad<double, 1, 2>>, catenae::agc<catenae::q31, 2>>,
@@ -133,8 +135,9 @@ namespace {
         EXPECT_EQ(pilot.frequency(), 0.25);
     }
 
-    // Verifies CAT-STAGE-015. Each spec written by its setters is the spec written by position,
-    // as a constant, and a setter leaves the spec it is called on alone.
+    // Each spec written by its setters is the spec written by position, as a constant, and a
+    // setter leaves the spec it is called on alone.
+    // @relation(CAT-STAGE-015, scope=function)
     TEST(designs, ASpecIsWrittenByName) {
         constexpr catenae::compressor_spec c = catenae::compressor_spec{}
                                                    .with_threshold_db(-18.0)
@@ -273,6 +276,14 @@ namespace {
         static_assert(same(static_cast<double>(swap.matrix[1]), 1.0) && same(static_cast<double>(swap.matrix[3]), 0.0)
                           && swap.ramp_frames == 8,
                       "mix_design");
+        // A design that holds a designed filter has no default: it is written from one, and its
+        // setters replace the filter or the length.
+        constexpr auto section = catenae::biquad_design<float>::from_table({{{0.25f, 0.5f, 0.25f, -0.5f, 0.25f}}},
+                                                                           {1.0f, 0.5f, 100, 50, 0.0f});
+        constexpr catenae::ramped_biquad_design<float> band{section, 480};
+        static_assert(band.with_ramp_frames(96).ramp_frames == 96 && band.ramp_frames == 480
+                          && band.with_filter(section).ramp_frames == 480,
+                      "ramped_biquad_design");
         // What is not named is the type's default: a tone of amplitude 1 at phase 0.
         static_assert(same(static_cast<double>(catenae::tone_design<float>{}.amplitude), 1.0), "tone_design's rest");
         EXPECT_TRUE(same(c.ratio, 4.0)); // the constants above are checked when this compiles
@@ -326,7 +337,7 @@ namespace {
         EXPECT_EQ(none.error(), refused.error());
     }
 
-    // Verifies CAT-STAGE-017.
+    // @relation(CAT-STAGE-017, scope=function)
     TEST(designs, AStageIsMadeAsItsDesignIs) {
         const double               nan = std::numeric_limits<double>::quiet_NaN();
         const catenae::biquad_spec peak{catenae::biquad_response::peaking, 0.05, 0.9, 6.0};

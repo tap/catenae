@@ -2,7 +2,7 @@
 //
 // An agc whose weighting is named by the const type decltype gives a constant: the stage holds
 // its weighting, and a held stage is named by its own type.
-// @relation(CAT-AGC-025, scope=file)
+// @relation(CAT-AGC-025, scope=line)
 // Expect: named by its own type
 
 #include "catenae/agc.h"

@@ -1,0 +1,43 @@
+[DOCUMENT]
+TITLE: version
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``version.h`` (``include/catenae/version.h``) promises: the version a translation unit was
+compiled against, and the one it linked.
+<<<
+
+[REQUIREMENT]
+UID: CAT-VERSION-001
+TITLE: The three numbers
+KIND: Promise
+WHEN: The header is compiled, in either build.
+THEN: >>>
+``CATENAE_VERSION_MAJOR``, ``CATENAE_VERSION_MINOR`` and ``CATENAE_VERSION_PATCH`` are the
+version the build states: CMake's ``project()`` and the ``wscript``'s ``VERSION``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-VERSION-002
+TITLE: The packed number
+KIND: Promise
+WHEN: ``CATENAE_VERSION`` is read.
+THEN: >>>
+It is ``CATENAE_VERSION_MAJOR`` x 65536 + ``CATENAE_VERSION_MINOR`` x 256 +
+``CATENAE_VERSION_PATCH``, as an unsigned number.
+<<<
+
+[REQUIREMENT]
+UID: CAT-VERSION-003
+TITLE: The version linked
+KIND: Promise
+WHEN: ``catenae::version()`` is called.
+THEN: >>>
+It returns the ``CATENAE_VERSION`` that the compiled core was built with, so a translation unit
+can tell whether it was compiled against the headers of the library it links.
+<<<

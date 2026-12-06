@@ -280,8 +280,9 @@ namespace {
 #endif
     TYPED_TEST_SUITE(fft_backend, floating, );
 
-    // Verifies CAT-FFT-001 and CAT-FFT-004 on a back end: every length make() takes transforms to
+    // On a back end: every length make() takes transforms to
     // the double engine's spectrum within the back end's tolerance, its DC and Nyquist bins real.
+    // @relation(CAT-FFT-001, CAT-FFT-004, scope=function)
     TYPED_TEST(fft_backend, ForwardIsTheDoubleEnginesWithinItsTolerance) {
         using sample      = TypeParam;
         std::size_t swept = 0;
@@ -303,7 +304,8 @@ namespace {
         EXPECT_GE(swept, 8u) << "the sweep covers the back end's range to the battery's longest";
     }
 
-    // Verifies CAT-FFT-001 on a back end: the forward is exp(-i).
+    // On a back end: the forward is exp(-i).
+    // @relation(CAT-FFT-001, scope=function)
     TYPED_TEST(fft_backend, ATonesBinsAreWhereExpMinusPutsThem) {
         using sample            = TypeParam;
         constexpr std::size_t n = 64;
@@ -324,8 +326,9 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-002 on a back end: the inverse returns 1, and a forward then an inverse
+    // On a back end: the inverse returns 1, and a forward then an inverse
     // gives (N/2) x.
+    // @relation(CAT-FFT-002, scope=function)
     TYPED_TEST(fft_backend, InverseReturnsOneAndRoundTrips) {
         using sample = TypeParam;
         for (std::size_t n = 4; n <= max_n; n *= 2u) {
@@ -351,7 +354,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-002 on a back end: the inverse is the unnormalized exp(+i) sum.
+    // On a back end: the inverse is the unnormalized exp(+i) sum.
+    // @relation(CAT-FFT-002, scope=function)
     TYPED_TEST(fft_backend, InverseIsTheUnnormalizedExpPlusSum) {
         using sample            = TypeParam;
         constexpr std::size_t n = 32;
@@ -397,8 +401,9 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-003's premise on a back end: the transform is a function of its input
+    // CAT-FFT-003's premise on a back end: the transform is a function of its input
     // alone, wherever its scratch lies and whatever the scratch held (DspTap's alignment gate).
+    // @relation(CAT-FFT-003, scope=function)
     TYPED_TEST(fft_backend, TheScratchsPlaceDoesNotMoveTheBits) {
         using sample = TypeParam;
         using cx     = catenae::complex<sample>;
@@ -437,9 +442,10 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-001 on a back end, on the material that tells vDSP's two kernels apart: an
+    // On a back end, on the material that tells vDSP's two kernels apart: an
     // on-bin tone's numerically empty bins track the double engine's (DspTap's tonal gate: the
     // median per-value distance, measured near 1e-7 on a good float engine and 0.65 on the bad).
+    // @relation(CAT-FFT-001, scope=function)
     TYPED_TEST(fft_backend, AnOnBinTonesEmptyBinsTrackTheDouble) {
         using sample = TypeParam;
         for (const std::size_t n : {std::size_t{512}, std::size_t{2048}, std::size_t{4096}}) {
@@ -471,8 +477,9 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-004 on a back end: make() takes its range and no other, and needs no
+    // On a back end: make() takes its range and no other, and needs no
     // workspace; fft_scratch_size is the back end's (PLAN.md 7.2).
+    // @relation(CAT-FFT-004, scope=function)
     TYPED_TEST(fft_backend, MakeTakesTheBackEndsRange) {
         using sample = TypeParam;
 #if CATENAE_FFT_F32 == CATENAE_FFT_CMSIS
@@ -502,8 +509,9 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-006 on a back end: a plan is a trivially copyable constant; frames through
+    // On a back end: a plan is a trivially copyable constant; frames through
     // one plan, interleaved, give what each gives alone, and a constant plan a made one's bits.
+    // @relation(CAT-FFT-006, scope=function)
     TYPED_TEST(fft_backend, APlanIsAConstant) {
         using sample = TypeParam;
         using cx     = catenae::complex<sample>;
@@ -530,8 +538,9 @@ namespace {
         EXPECT_EQ(std::memcmp(fixed.data(), a.data(), sizeof fixed), 0);
     }
 
-    // Verifies CAT-FFT-009 and CAT-FFT-010 on a back end: a frame or scratch of another size fails
+    // On a back end: a frame or scratch of another size fails
     // its boundary check before anything is written.
+    // @relation(CAT-FFT-009, CAT-FFT-010, scope=function)
     TYPED_TEST(fft_backend, AFrameOrScratchOfAnotherSizeFailsTheBoundaryCheck) {
         using sample           = TypeParam;
         using cx               = catenae::complex<sample>;
@@ -745,8 +754,9 @@ namespace {
 #endif
 
 #if CATENAE_TEST_BACKEND_Q15
-    // Verifies CAT-FFT-001 and CAT-FFT-007 on CMSIS-DSP's q15: the forward is the exp(-i) spectrum
+    // On CMSIS-DSP's q15: the forward is the exp(-i) spectrum
     // times 2^-log2 N, every bin stored, within its floor of the double engine.
+    // @relation(CAT-FFT-001, CAT-FFT-007, scope=function)
     TEST(fft_backend_q15, ForwardIsTheScaledDftWithinItsFloor) {
         // From 32 to 4096 the M55's Helium build, its input halved and its output doubled,
         // measures 1.82 to 2.54 LSB rms and 13.4 at most; the M33's scalar build 0.73 to 1.26 and
@@ -754,13 +764,15 @@ namespace {
         expect_fixed_forward<catenae::q15>(5.1, 27.0);
     }
 
-    // Verifies CAT-FFT-007 on CMSIS-DSP's q15: full-scale inputs do not saturate.
+    // On CMSIS-DSP's q15: full-scale inputs do not saturate.
+    // @relation(CAT-FFT-007, scope=function)
     TEST(fft_backend_q15, FullScaleForwardDoesNotSaturate) {
         // At most 10.7 LSB on the M55 and 15.4 on the M33: bounded at twice the worse.
         expect_full_scale_holds<catenae::q15>(31.0);
     }
 
-    // Verifies CAT-FFT-004, CAT-FFT-009 and CAT-FFT-010 on CMSIS-DSP's q15.
+    // The lengths, the frame and the scratch on CMSIS-DSP's q15.
+    // @relation(CAT-FFT-004, CAT-FFT-009, CAT-FFT-010, scope=function)
     TEST(fft_backend_q15, MakeChecksAndScratchAreTheBackEnds) {
         expect_cmsis_range<catenae::q15>();
         expect_boundary_checks<catenae::q15>();
@@ -769,24 +781,27 @@ namespace {
 #endif
 
 #if CATENAE_TEST_BACKEND_Q31
-    // Verifies CAT-FFT-001 and CAT-FFT-007 on CMSIS-DSP's q31: the forward is the exp(-i) spectrum
+    // On CMSIS-DSP's q31: the forward is the exp(-i) spectrum
     // times 2^-(log2 N + 1), the own engine's format, within its floor of the double engine.
+    // @relation(CAT-FFT-001, CAT-FFT-007, scope=function)
     TEST(fft_backend_q31, ForwardIsTheScaledDftWithinItsFloor) {
         // Its input halved: the M55 measures 0.79 to 1.21 LSB rms and 6.0 at most, the M33 1.02 to
         // 3.77 and 26.0, from 32 to 4096. Each bound is twice the worse.
         expect_fixed_forward<catenae::q31>(7.6, 52.0);
     }
 
-    // Verifies CAT-FFT-007 on CMSIS-DSP's q31: full-scale inputs do not saturate.
+    // On CMSIS-DSP's q31: full-scale inputs do not saturate.
+    // @relation(CAT-FFT-007, scope=function)
     TEST(fft_backend_q31, FullScaleForwardDoesNotSaturate) {
         // At most 4.9 LSB on the M55 and 31.7 on the M33: bounded at twice the worse.
         expect_full_scale_holds<catenae::q31>(64.0);
     }
 
-    // Verifies CAT-FFT-002 on CMSIS-DSP's q31: its inverse is fixed scaling, its exponent a
+    // On CMSIS-DSP's q31: its inverse is fixed scaling, its exponent a
     // constant of the length whatever the spectrum (log2 N, and log2 N + 1 where the library is
     // built for Helium, whose spectrum is halved first), and the frame times 2^e is the exp(+i)
     // sum (PLAN.md 5.2: no block floating on this back end).
+    // @relation(CAT-FFT-002, scope=function)
     TEST(fft_backend_q31, InverseIsFixedScaling) {
         // The battery builds CMSIS-DSP with Helium wherever the core has it (cmake/, ci.yml).
 #if defined(__ARM_FEATURE_MVE) && (__ARM_FEATURE_MVE & 1)
@@ -856,11 +871,12 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-002 on CMSIS-DSP's q31: a forward then an inverse returns x 2^-(e + 1); its
+    // On CMSIS-DSP's q31: a forward then an inverse returns x 2^-(e + 1); its
     // floor per length is this back end's, fixed scaling both ways (PLAN.md 5.2). From 32 to 4096
     // the M55 measures -140.7, -126.9, -127.3, -115.5, -115.6, -103.2, -103.2 and -91.4 dBFS, the
     // M33 -133.7, -121.7, -124.9, -112.8, -115.2, -103.1, -104.0 and -92.0: about 6 dB a doubling,
     // in steps of two. Each bound is the worse less 6 dB.
+    // @relation(CAT-FFT-002, scope=function)
     TEST(fft_backend_q31, RoundTripFloorPerLength) {
         constexpr std::array<double, 8> bound = {-127.5, -115.5, -118.5, -106.5, -109.0, -97.0, -97.0, -85.0};
         for (std::size_t n = 32; n <= max_n && n <= 4096u; n *= 2u) {
@@ -881,7 +897,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-004, CAT-FFT-009 and CAT-FFT-010 on CMSIS-DSP's q31.
+    // The lengths, the frame and the scratch on CMSIS-DSP's q31.
+    // @relation(CAT-FFT-004, CAT-FFT-009, CAT-FFT-010, scope=function)
     TEST(fft_backend_q31, MakeChecksAndScratchAreTheBackEnds) {
         expect_cmsis_range<catenae::q31>();
         expect_boundary_checks<catenae::q31>();

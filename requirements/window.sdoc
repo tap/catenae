@@ -1,0 +1,66 @@
+[DOCUMENT]
+TITLE: window
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the windows (``include/catenae/window.h``) promise: five named periodic windows as constants
+of the compiled core, Kaiser's and any named one made by ``make()``, and ``window_design<S, N>``,
+the view of N/2 + 1 values that ``stft`` and ``istft`` hold, the same bits on every target.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WINDOW-001
+TITLE: Each window's values
+KIND: Promise
+WHEN: >>>
+A window is read at every n from 0 to N/2: a named one from its table or from ``make()``, or
+Kaiser's from ``make()``.
+<<<
+THEN: >>>
+Each named window is its formula, within the rounding to S of a double computed from exact
+cosines, and the table's bits are ``make()``'s; Kaiser's is its formula within float's or double's
+rounding, and in q15 and q31 within half an LSB, 1.0 held at the largest value and a value past
+w[0] below one LSB held at one.
+<<<
+RATIONALE: >>>
+The cosines are the FFT's own, from integer arithmetic, and each sum is written in 1 - cos so that
+no term cancels; it is computed in double and rounded to S once, so a table and ``make()`` give the
+same bits on every target. A fixed-point value is the double rounded half away from zero, and a
+value past w[0] below one LSB is held at one LSB (Hann's first 10 at 8192 in q15, a large beta's
+tails), so a made window is one ``from_table`` takes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WINDOW-002
+TITLE: What is rejected
+KIND: Promise
+WHEN: ``make()`` is given Kaiser's beta, or ``from_table`` a table of w[0] to w[N/2].
+THEN: >>>
+``make()`` returns ``status::invalid_argument`` for a beta that is NaN, infinite or negative and
+``status::out_of_range`` for one above 50 (50 is made, 50.5 is not). ``from_table`` accepts a
+window of finite values positive past n = 0, w[0] not negative, and refuses any other: in a
+constant it does not compile, at run time ``check::table_rejected``.
+<<<
+RATIONALE: >>>
+With every value past n = 0 above 0, a hop of at most N/2 never meets a zero sum of squares.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WINDOW-003
+TITLE: The constants' lengths
+KIND: Promise
+WHEN: A named window's constant is asked for at a length N, in float, double, q15 or q31.
+THEN: >>>
+It exists only at a power of two from 16 to 8192; another length does not compile: 8192 compiles,
+16384 does not.
+<<<
+RATIONALE: >>>
+Each table is a section of its own, so an image linked with section garbage collection keeps only
+those it names; without it, all 200 are 737,460 bytes. ``make()`` builds a named window at any
+FFT length, with the constants' bits.
+<<<

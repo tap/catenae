@@ -1,67 +1,48 @@
 /// @file limiter.h
-/// @brief `limiter`: a look-ahead peak limiter whose output never exceeds its ceiling, the
-/// look-ahead a frame count in its type and its exact latency (PLAN.md 2).
+/// @brief `limiter`: a look-ahead peak limiter whose output never exceeds its ceiling.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                     |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                             |
-/// | Look-ahead | `Lookahead` frames, 1 to 4,096: the signal is delayed by it                  |
-/// | Configured | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between   |
-/// |            | calls                                                                        |
-/// | State      | the delay line, the window's maxima and its running sum, Lemire's wedge of   |
-/// |            | candidates, the release's value and the counters; rests at zero              |
-/// | Workspace  | none                                                                         |
-/// | Level      | per frame, the log of the largest magnitude of its channels, at least 2^-32: |
-/// |            | one level, so every channel takes the same gain                              |
-/// | Required   | r = max(0, x - T), at most 128 nepers (1,112 dB), rounded up to a multiple of |
-/// |            | 2^-12 neper (0.0021 dB), so the window's arithmetic is exact in integers     |
-/// | Gain       | the maximum of r over the last L + 1 frames (Lemire, "Streaming maximum-     |
-/// |            | minimum filter using no more than three comparisons per element", Nordic J.  |
-/// |            | Computing 13(4), 2006), then the mean of the last L + 1 maxima rounded up,   |
-/// |            | then the release y = max(a, aR y + (1 - aR) a), below 2^-64 nepers 0; the    |
-/// |            | frame L frames back times exp(-y), held within the ceiling                   |
-/// | Ceiling    | no output sample exceeds the design's ceiling in magnitude: each of the L + 1 |
-/// |            | maxima the mean takes covers the frame it is applied to, so the mean is at   |
-/// |            | least that frame's r; the last hold at the ceiling is for the rounding of    |
-/// |            | `log` and `exp`, which the grid's rounding up already covers: it moved no    |
-/// |            | sample in the battery, and is pinned at 4 ULP at most under one design       |
-/// | Arithmetic | in S, with the runtime's `log` and `exp` for S, the window in 32-bit         |
-/// |            | integers; the stage's own float sums stay in float, and where the FPU has    |
-/// |            | single precision only (M4F, M33) newlib's `logf` and `expf` do too; where it |
-/// |            | has double (the M55) they take the double path in hardware; no image links a |
-/// |            | software double                                                              |
-/// | Latency    | exactly `Lookahead` frames, and its tail the same: the line empties          |
-/// | Limits     | a non-finite sample's own output is not finite, and on Hexagon (clang 19) is |
-/// |            | held within the ceiling instead (`sanitize` first, PLAN.md 3.4); a double    |
-/// |            | louder than 128 nepers above the threshold is held at the ceiling by the last |
-/// |            | step alone; after `set_design()` the window carries the old design's         |
-/// |            | reductions for L + 1 frames, and the last step holds the ceiling             |
-/// | Fixed point| q15, q31 and Q4.27: r in bits as Q8.24 on a grid of 2^-12 bit, the release   |
-/// |            | floored, the gain 2^-y exp2's Q4.27 (`compressor`'s card), the ceiling 2^T in |
-/// |            | the sample's units rounded down; below the threshold the line, bit for bit   |
-/// | Formats    | float, double, q15, q31 and Q4.27                                            |
-/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add moves |
-/// |            | the release's last bits                                                      |
-/// | Rationale  | D12, D24, D37, D39, D47, D49, PLAN.md 2                                      |
+/// A `limiter_design<S>` holds a threshold T, its ceiling exp(T) and a release. The signal is
+/// delayed by `Lookahead` frames, L, a count in the stage's type and its exact latency, so that the
+/// gain meets a peak before the peak arrives. Each frame's level x is the log of the largest
+/// magnitude of its channels, at least 2^-32, so every channel takes the same gain. The reduction
+/// it requires, r = max(0, x - T), at most 128 nepers (1,112 dB), is rounded up to a multiple of
+/// 2^-12 neper (0.0021 dB), so the window's arithmetic is exact in integers. The gain takes the
+/// maximum of r over the last L + 1 frames (Lemire, "Streaming maximum-minimum filter using no more
+/// than three comparisons per element", Nordic J. Computing 13(4), 2006), then the mean of the last
+/// L + 1 maxima, rounded up, then the release y = max(a, aR y + (1 - aR) a), below 2^-64 nepers 0;
+/// the frame L frames back is multiplied by exp(-y) and held within the ceiling. Each of the L + 1
+/// maxima the mean takes covers the frame it is applied to, so the mean is at least that frame's r;
+/// the last hold is for the rounding of `log` and `exp`, which the grid's rounding up already
+/// covers. Floating, it works in S with the runtime's `log` and `exp` for S, the window in 32-bit
+/// integers: the stage's own float sums stay in float, and so do newlib's `logf` and `expf` where
+/// the FPU has single precision only (the M4F, the M33); where it has double (the M55) they take
+/// the double path in hardware, and no image links a software double.
 ///
-/// @req{CAT-LIMITER-001} From reset each output frame is the input frame `Lookahead` frames
-/// earlier times exp(-y), y the card's gain after the current frame, held within the ceiling;
-/// every channel takes the same gain, in place or not, and the output is the same bits for any
-/// chunking.
+/// In q15, q31 and Q4.27 the window runs in integers: r in bits as Q8.24 on a grid of 2^-12 bit,
+/// the release floored, the gain 2^-y the integer log domain's Q4.27, as in `compressor`, and the
+/// ceiling 2^T in the sample's units, rounded down; below the threshold the output is the line, bit
+/// for bit. It assumes a finite input: a caller who cannot vouch for its input puts `sanitize`
+/// before it.
 ///
-/// @req{CAT-LIMITER-002} No output sample exceeds the ceiling in magnitude, and under one design
-/// the last hold moves no sample by more than 4 ULP.
+/// | Contract    |                                                                                               |
+/// |-------------|-----------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                      |
+/// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                              |
+/// | Look-ahead  | `Lookahead` frames, 1 to 4,096: the signal is delayed by it                                   |
+/// | Configured  | a `limiter_design<S>` by value (16 bytes in float); `set_design()` between calls              |
+/// | Level       | the log of a frame's largest magnitude, at least 2^-32: one gain for every channel            |
+/// | State       | the line, the window's maxima and sum, Lemire's wedge, the release, counters; rests at zero   |
+/// | Workspace   | none                                                                                          |
+/// | Ceiling     | no sample above it in magnitude; under one design the last hold moves none by over 4 ULP      |
+/// | Latency     | exactly `Lookahead` frames                                                                    |
+/// | Tail        | `Lookahead` frames: the line empties; residue 0                                               |
+/// | Formats     | float, double, q15, q31 and Q4.27                                                             |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the release's last bits |
+/// | Limits      | a sample that is not finite, a double beyond 128 nepers, the frames after a new design        |
 ///
-/// @req{CAT-LIMITER-003} Below the threshold the output is the input delayed by `Lookahead`
-/// frames, bit for bit; its exact latency and its tail are `Lookahead` frames.
-///
-/// @req{CAT-LIMITER-004} A design set between calls applies from the next call to the state as
-/// it stands.
-///
-/// @req{CAT-LIMITER-005} The float stage follows the double one within the bound its battery
-/// states; in q15, q31 and Q4.27 the stage runs the card's integer window, holds no sample above
-/// its ceiling, and follows the double stage within the bounds its battery states.
+/// Its requirements, @reqref{CAT-LIMITER-001} to @reqref{CAT-LIMITER-008}, are in
+/// `requirements/limiter.sdoc`, its three limits @reqref{CAT-LIMITER-006} to
+/// @reqref{CAT-LIMITER-008}.
 //
 // Copyright 2026 Timothy Place
 

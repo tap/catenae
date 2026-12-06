@@ -1,48 +1,37 @@
 /// @file fir.h
-/// @brief `fir`: a direct-form FIR over a `port<S, Ch>`, linear phase by its type; `fir_any`,
-/// any FIR, its latency its design's (PLAN.md 9.7).
+/// @brief `fir`: a direct-form FIR, linear phase by its type; `fir_any`, any FIR, its latency its design's.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                     |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                             |
-/// | Configured | a `fir_design<S, Taps, Phase>`: its taps by value while they fit 512 bytes   |
-/// |            | (128 in float, 256 in q15, at linear phase), else a view of the caller's     |
-/// |            | table, so the stage `holds_view` (D54); `set_design()` between calls         |
-/// | State      | per channel a line of 2 Taps values, and one write index; rests at zero      |
-/// | Workspace  | none                                                                         |
-/// | Arithmetic | the kernel (`detail/fir_kernel.h`): four partial sums in float and double    |
-/// |            | (D36); in q15, q31 and Q4.27 `sample_traits`' exact or Q45 sum and its one   |
-/// |            | rounding, saturated                                                          |
-/// | Redesign   | a new design applies from the next call to the history as it is              |
-/// | Latency    | `fir`: exactly (Taps - 1) / 2 frames, a constant of the type (half a frame   |
-/// |            | at an even count), so `parallel` aligns it by type; `fir_any`: not exact,    |
-/// |            | its design's `{nominal, deviation}`                                          |
-/// | Tail       | Taps - 1 frames, exact and practical: then the history is silence; no residue |
-/// | Formats    | float, double, q15, q31, Q4.27 (Q4.27's arithmetic is q31's: the kernel does |
-/// |            | not know the binary point, so its floor is q31's less 24 dB of headroom)     |
-/// | Limits     | a non-finite input poisons Taps outputs; the history then holds it no longer |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, where a fused multiply-add moves the last bits (D36: a float FIR has  |
-/// |            | a floor and a tolerance, not a bit pin across targets)                       |
-/// | Rationale  | D24, D29, D36, D37, D43, D47, D49, D54, PLAN.md 3.3, 9.7                     |
+/// `fir` runs each channel of a `port<S, Ch>` through a direct-form FIR of `Taps` taps from a
+/// `fir_design` (`fir_design.h`: a Kaiser-windowed low-pass, high-pass, band-pass or band-stop,
+/// or a checked table). It is linear phase by its type, so its latency is exact, (Taps - 1) / 2
+/// frames, half a frame at an even count, and `parallel` aligns it by type; `fir_any` runs any
+/// FIR, its latency its design's `{nominal, deviation}`. The design's taps are held by value while
+/// they fit 512 bytes, 128 in float and 256 in q15 at linear phase, and are otherwise a view of
+/// the caller's table, so the stage `holds_view`. The sum is the kernel's (`detail/fir_kernel.h`):
+/// four partial sums in float and double, and in q15, q31 and Q4.27 `sample_traits`' exact or
+/// Q45 sum and its one rounding, saturated. Q4.27's arithmetic is q31's: the kernel does not know
+/// the binary point, so its floor is q31's less 24 dB of headroom. A design set between calls
+/// applies from the next call to the history as it is. After Taps - 1 frames of silence the
+/// history is silence, so the stage has no residue. It is pinned at contraction off; a header
+/// template, it compiles under the caller's flags, where a fused multiply-add moves the last bits,
+/// so a float FIR has a floor and a tolerance, not a bit pin across targets. It assumes that `in`
+/// and `out` are one buffer or do not overlap.
 ///
-/// @req{CAT-FIR-001} From reset each channel's output is its input through the design's taps
-/// by the kernel's sum; every channel alike, in place or not, the same bits for any chunking,
-/// in every format.
+/// | Contract    |                                                                                                  |
+/// |-------------|--------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                         |
+/// | Ratio       | 1:1, in place, input group 1                                                                     |
+/// | Configured  | a `fir_design<S, Taps, Phase>`, by value to 512 bytes, else a view; `set_design()` between calls |
+/// | State       | per channel a line of 2 Taps values, and one write index; rests at zero                          |
+/// | Workspace   | none                                                                                             |
+/// | Latency     | `fir`: exactly (Taps - 1) / 2 frames, a constant of the type; `fir_any`: its design's, not exact |
+/// | Tail        | Taps - 1 frames, exact and practical; the residue 0                                              |
+/// | Formats     | float, double, q15, q31, Q4.27                                                                   |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the last bits              |
+/// | Limits      | a value that is not finite                                                                       |
 ///
-/// @req{CAT-FIR-002} `fir` has exact latency (Taps - 1) / 2: a linear-phase design delays an
-/// impulse by it, and `latency()` is it with no deviation; `fir_any` has none, and reports its
-/// design's.
-///
-/// @req{CAT-FIR-003} After Taps - 1 zero frames the output is silence, exactly: both tails are
-/// Taps - 1 and the residue 0.
-///
-/// @req{CAT-FIR-004} A design set between calls applies from the next call to the history as it
-/// stands; the output is that of a stage of the new design run from the same history.
-///
-/// @req{CAT-FIR-005} The float stage follows the double one within its stated floor, and each
-/// fixed format the double one within its stated floor in LSBs.
+/// Its requirements, @reqref{CAT-FIR-001} to @reqref{CAT-FIR-007}, are in `requirements/fir.sdoc`,
+/// its limit @reqref{CAT-FIR-006}.
 //
 // Copyright 2026 Timothy Place
 

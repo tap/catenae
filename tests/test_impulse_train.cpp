@@ -21,7 +21,7 @@ namespace {
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(impulse_train, formats, );
 
-    // Verifies CAT-IMPULSE-001.
+    // @relation(CAT-IMPULSE-001, scope=function)
     TYPED_TEST(impulse_train, AnImpulseEveryPeriodAndSilenceBetween) {
         using sample = TypeParam;
         const catenae::impulse_train<sample, 2> train{48, sample{0.5}};
@@ -38,7 +38,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IMPULSE-002.
+    // @relation(CAT-IMPULSE-002, scope=function)
     TYPED_TEST(impulse_train, APeriodOfZeroIsOneImpulse) {
         using sample = TypeParam;
         const catenae::impulse_train<sample, 1> click{};
@@ -50,7 +50,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IMPULSE-003.
+    // @relation(CAT-IMPULSE-003, scope=function)
     TYPED_TEST(impulse_train, ADesignSetBetweenCallsTakesEffectAtTheNextImpulse) {
         using sample   = TypeParam;
         using train_t  = catenae::impulse_train<sample, 1>;

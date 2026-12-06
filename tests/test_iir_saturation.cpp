@@ -105,7 +105,7 @@ namespace {
     }
 
     // SampleRateTap's iir_fixed_test.UnityGainAtDc.
-    // Verifies CAT-IIR-HALFBAND-008.
+    // @relation(CAT-IIR-HALFBAND-008, scope=function)
     TYPED_TEST(iir_saturation, FullScaleDcSettlesWithinOneLsb) {
         dc_settles_at_its_level<TypeParam, catenae::super_economy>();
         dc_settles_at_its_level<TypeParam, catenae::economy>();
@@ -163,7 +163,7 @@ namespace {
     }
 
     // SampleRateTap's iir_fixed_test.FullScaleDriveNeverWrapsInside.
-    // Verifies CAT-IIR-HALFBAND-008.
+    // @relation(CAT-IIR-HALFBAND-008, scope=function)
     TYPED_TEST(iir_saturation, FullScaleDriveNeverWrapsInside) {
         headroom seen;
         drive_never_wraps<TypeParam, catenae::super_economy>(seen);
@@ -217,7 +217,7 @@ namespace {
     }
 
     // SampleRateTap's iir_fixed_test.FixedPointSilenceIsExactlyZeroAfterTheWindow.
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TYPED_TEST(iir_saturation, AfterFullScaleDriveTheStateIsZeroWithinTheTail) {
         std::size_t margin = std::numeric_limits<std::size_t>::max();
         profile_is_zero_within_its_tails<TypeParam, catenae::super_economy>(margin);

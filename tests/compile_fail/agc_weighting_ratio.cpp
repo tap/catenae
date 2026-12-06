@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An agc whose weighting changes the rate: a frame in would not have one weighted frame.
-// @relation(CAT-AGC-028, scope=file)
+// @relation(CAT-AGC-028, scope=line)
 // Expect: weighting is 1:1
 
 #include "catenae/agc.h"

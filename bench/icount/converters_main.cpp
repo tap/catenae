@@ -1,7 +1,8 @@
 /// @file converters_main.cpp
 /// @brief The synchronous converters in the ratchet: rational's 2/3 stage and chain by 4, the
-/// recursive half-band up and down and its guard band filter, and bridge each way, at economy in
-/// three formats (guide: Changing the rate within a family; Between 44.1 and 48 kHz).
+/// recursive half-band up and down, its guard band filter, bridge each way and the recursive
+/// stage by 3 up and down, at economy in three formats (guide: Changing the rate within a family;
+/// Between 44.1 and 48 kHz).
 //
 // Copyright 2026 Timothy Place
 //
@@ -18,6 +19,10 @@
 //   18, 19, 20               bridge_down_f32, _q15, _q31     bridge_to_44k1<float, 2>
 //   21, 22, 23, 24           callmax_two_thirds_f32, callmax_iir_down2_f32, callmax_bridge_up_f32,
 //                            callmax_bridge_down_f32: the float stage's worst single call (QEMU keys)
+//   27, 28, 29               iir_up3_f32, _q15, _q31         iir_up3<float, 2>, nonlinear in phase
+//   30, 31, 32               iir_down3_f32, _q15, _q31       iir_down3<float, 2>
+//
+// 25 and 26 are no scenario: a kind's format is its number modulo 3, but for the four worst calls.
 //
 // Each prints a checksum of the first and last value written each call.
 
@@ -33,6 +38,7 @@
 #include "catenae/compiler.h"
 #include "catenae/guard_band.h"
 #include "catenae/iir_halfband.h"
+#include "catenae/iir_thirdband.h"
 #include "catenae/rational_chain.h"
 #include "catenae/resample.h"
 #include "catenae/stage_traits.h"
@@ -95,14 +101,26 @@ namespace {
     using stage_t = catenae::bridge_to_44k1<catenae::q15, 2>;
 #elif CATENAE_CONVERTER_KIND == 20
     using stage_t = catenae::bridge_to_44k1<catenae::q31, 2>;
+#elif CATENAE_CONVERTER_KIND == 27
+    using stage_t = catenae::iir_up3<float, 2>;
+#elif CATENAE_CONVERTER_KIND == 28
+    using stage_t = catenae::iir_up3<catenae::q15, 2>;
+#elif CATENAE_CONVERTER_KIND == 29
+    using stage_t = catenae::iir_up3<catenae::q31, 2>;
+#elif CATENAE_CONVERTER_KIND == 30
+    using stage_t = catenae::iir_down3<float, 2>;
+#elif CATENAE_CONVERTER_KIND == 31
+    using stage_t = catenae::iir_down3<catenae::q15, 2>;
+#elif CATENAE_CONVERTER_KIND == 32
+    using stage_t = catenae::iir_down3<catenae::q31, 2>;
 #else
-#error "CATENAE_CONVERTER_KIND: 0 to 20 seven converters in float, Q15 and Q31, 21 to 24 four worst calls"
+#error "CATENAE_CONVERTER_KIND: 0 to 20 and 27 to 32 nine converters in float, Q15 and Q31, 21 to 24 four worst calls"
 #endif
 
-    constexpr bool k_callmax = CATENAE_CONVERTER_KIND >= 21;
+    constexpr bool k_callmax = CATENAE_CONVERTER_KIND >= 21 && CATENAE_CONVERTER_KIND <= 24;
 
 // The format: float, Q15 and Q31 in turn, and float for each worst call.
-#if CATENAE_CONVERTER_KIND >= 21 || CATENAE_CONVERTER_KIND % 3 == 0
+#if (CATENAE_CONVERTER_KIND >= 21 && CATENAE_CONVERTER_KIND <= 24) || CATENAE_CONVERTER_KIND % 3 == 0
 #define CATENAE_CONVERTER_FORMAT 0
 #elif CATENAE_CONVERTER_KIND % 3 == 1
 #define CATENAE_CONVERTER_FORMAT 1

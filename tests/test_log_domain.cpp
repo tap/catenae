@@ -39,7 +39,7 @@ namespace {
         return std::fabs(static_cast<double>(cd::log2_q8_24(v)) - std::log2(static_cast<double>(v)) * k_q8_24);
     }
 
-    // Verifies CAT-LOG-DOMAIN-001.
+    // @relation(CAT-LOG-DOMAIN-001, scope=function)
     TEST(log_domain, Log2IsWithinAnLsbOfQ8_24Everywhere) {
         // Measured: 1.001 LSB (5.97e-8 bits, 3.6e-7 dB) at worst, every v below 2^16 and the top
         // octave every 997th value, with two million draws; the bound is that, rounded up.
@@ -57,14 +57,14 @@ namespace {
         EXPECT_LE(worst, 1.01);
     }
 
-    // Verifies CAT-LOG-DOMAIN-001.
+    // @relation(CAT-LOG-DOMAIN-001, scope=function)
     TEST(log_domain, APowerOfTwosLog2IsExact) {
         for (int k = 0; k < 32; ++k) {
             EXPECT_EQ(cd::log2_q8_24(std::uint32_t{1} << static_cast<unsigned>(k)), k * cd::k_log_one) << k;
         }
     }
 
-    // Verifies CAT-LOG-DOMAIN-002.
+    // @relation(CAT-LOG-DOMAIN-002, scope=function)
     TEST(log_domain, Exp2IsWithinHalfAnLsbAndItsPolynomial) {
         // Measured: |g - 2^e| at most 1/2 LSB of Q4.27 (its rounding) plus 6.68e-9 of 2^e (the
         // polynomial), from -28 bits to 4 bits, every 37th step.
@@ -77,7 +77,7 @@ namespace {
         EXPECT_LE(worst, 7e-9);
     }
 
-    // Verifies CAT-LOG-DOMAIN-002.
+    // @relation(CAT-LOG-DOMAIN-002, scope=function)
     TEST(log_domain, Exp2IsExactAtUnityAndZeroBelowItsFloor) {
         EXPECT_EQ(cd::exp2_q4_27(0), cd::k_gain_one);
         EXPECT_EQ(cd::exp2_q4_27(-cd::k_log_one), cd::k_gain_one / 2);
@@ -90,7 +90,7 @@ namespace {
         EXPECT_GT(cd::exp2_q4_27(4 * cd::k_log_one - 1), 16 * (cd::k_gain_one - 1) - 2048);
     }
 
-    // Verifies CAT-LOG-DOMAIN-003.
+    // @relation(CAT-LOG-DOMAIN-003, scope=function)
     TEST(log_domain, AGainIsOneRoundingAndSaturates) {
         const std::array<std::int32_t, 7> wide = {0,
                                                   1,
@@ -118,7 +118,7 @@ namespace {
         EXPECT_EQ(cd::apply_q4_27(std::int16_t{20000}, -2 * cd::k_gain_one), std::int16_t{-32768});
     }
 
-    // Verifies CAT-LOG-DOMAIN-001.
+    // @relation(CAT-LOG-DOMAIN-001, scope=function)
     TEST(log_domain, LeadingZerosOfEveryBit) {
         for (unsigned k = 0; k < 32; ++k) {
             EXPECT_EQ(cd::leading_zeros(std::uint32_t{1} << k), 31 - static_cast<int>(k));

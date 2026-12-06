@@ -1,0 +1,44 @@
+[DOCUMENT]
+TITLE: sanitize
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``sanitize`` (``include/catenae/sanitize.h``) promises: every sample a later stage can trust,
+for a caller who cannot vouch for its input.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SANITIZE-001
+TITLE: What is replaced and what is kept
+KIND: Promise
+WHEN: >>>
+A sample in float or in double is NaN (quiet or signalling, any payload, either sign), an
+infinity, a subnormal, a finite normal value or a zero.
+<<<
+THEN: >>>
+NaN, both infinities and every subnormal become +0; every finite normal value and both zeros pass
+unchanged, bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SANITIZE-002
+TITLE: Any host's settings
+KIND: Promise
+WHEN: >>>
+The host's floating-point settings are any, ``sanitize`` is applied twice, or it is instantiated
+for a format.
+<<<
+THEN: >>>
+The result does not depend on the host's floating-point settings, and ``sanitize`` twice is
+``sanitize`` once; it takes only float and double.
+<<<
+RATIONALE: >>>
+It reads the sample's exponent field through its bits rather than comparing values, which a host
+that flushes subnormals to zero, or reads them as zero, would answer otherwise. A fixed-point value
+is always a valid sample.
+<<<

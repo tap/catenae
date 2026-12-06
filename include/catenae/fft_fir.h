@@ -1,66 +1,38 @@
 /// @file fft_fir.h
-/// @brief `fft_fir`: an FIR by fast convolution (overlap-save), a stage that works in blocks;
-/// `fft_fir_any`, any FIR, its latency its design's (PLAN.md 9.5, 10: C4).
+/// @brief `fft_fir`: an FIR by fast convolution (overlap-save), in blocks; `fft_fir_any`, any FIR.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                     |
-/// | Ratio      | 1:1, input group `Block`, up to `Block - 1` frames behind, never ahead,      |
-/// |            | quantum `Block`: a block is written whole when its last frame arrives;       |
-/// |            | `steady<>` makes it frame-synchronous, `Block - 1` frames later              |
-/// | Configured | an `fft_fir_design<S, Taps, Block, Phase>`, which views its spectrum, so     |
-/// |            | the stage `holds_view` (D54); `set_design()` between calls                   |
-/// | State      | per channel the block before; the block so far, interleaved; its count;      |
-/// |            | rests at zero                                                                |
-/// | Workspace  | one frame of `Block + 1` bins, one channel at a time                         |
-/// | Method     | overlap-save (Oppenheim and Schafer, 3rd ed., 8.7.3; Stockham 1966): per     |
-/// |            | channel the segment of the block before and this one, N = 2 Block samples,   |
-/// |            | through the forward, times the design's spectrum, through the inverse; its   |
-/// |            | last `Block` samples are the linear convolution, since Block >= Taps - 1     |
-/// | Arithmetic | in S, all of it in the compiled core: the transforms and the product by the  |
-/// |            | spectrum (`detail/fft_fir_kernel.h`), at contraction off; the header only    |
-/// |            | copies, and in fixed point shifts. So the output's bits are a function of    |
-/// |            | the input and the design alone, on every target, float included              |
-/// | Fixed point| q31 and Q4.27, one set of integers: the fixed forward, each bin's exact      |
-/// |            | product by the Q2.29 spectrum shifted by the block's least s that puts every |
-/// |            | part below 2^30, the block-floating inverse's e, and each output its sample  |
-/// |            | x 2^(e + s - 28), rounded half up, saturated; no exponent leaves the stage   |
-/// | Latency    | `fft_fir`: exactly (Taps - 1) / 2 frames, a constant of the type, the        |
-/// |            | waiting for a block apart (it is the shortfall); `fft_fir_any`: not exact,   |
-/// |            | its design's `{nominal, deviation}`                                          |
-/// | Tail       | 2 Block - 1 frames, exact and practical, no residue: then every segment that |
-/// |            | is still to be written holds only zeros, and transforms to zero exactly      |
-/// | Cost       | all of a block's work is on the call that completes it: 2 Ch transforms of   |
-/// |            | N and Ch products of Block + 1 bins; the other calls only copy. Cortex-M33   |
-/// |            | (Bench run 46028066821), 255 taps in blocks of 256, stereo, in `steady<>` in |
-/// |            | callbacks of 64: 195 instructions an output, the worst callback 89,817; the  |
-/// |            | direct form 1,050 an output                                                  |
-/// | Formats    | float, double, q31 and Q4.27 (D47)                                           |
-/// | Limits     | a non-finite input makes every output of its channel in two blocks           |
-/// |            | non-finite, the segments that hold it; then they hold it no longer           |
-/// | Rationale  | D24, D35, D37, D39, D47, D49, D50, D54, PLAN.md 3.2, 9.5                     |
+/// `fft_fir` runs an FIR of `Taps` taps by overlap-save (Oppenheim and Schafer, 3rd ed., 8.7.3;
+/// Stockham 1966): per channel, the segment of the block before and this one, N = 2 Block samples,
+/// goes through the forward transform, times the design's spectrum and through the inverse, and its
+/// last `Block` samples are the linear convolution, since Block is at least Taps - 1. A block is
+/// written whole when its last frame arrives, so all of its work, 2 Ch transforms of N and Ch
+/// products of Block + 1 bins, is on the call that completes it; `steady<>` makes the stage
+/// frame-synchronous, `Block - 1` frames later. The transforms and the product by the spectrum are
+/// in the compiled core (`detail/fft_fir_kernel.h`), at contraction off, and the header only copies
+/// and, in fixed point, shifts, so on the own engines the output's bits are a function of the input
+/// and the design alone, on every target, float included. In q31 and Q4.27 each product is shifted
+/// by the block's least shift and each output by the inverse's exponent and that shift. On a
+/// Cortex-M33 (Bench run 46028066821), 255 taps in blocks of 256, stereo, in `steady<>` in
+/// callbacks of 64, take 195 instructions an output and 89,817 in the worst callback, where the
+/// direct form takes 1,050 an output. `fft_fir_any` runs any FIR, its latency its design's. The
+/// stage views its design's spectrum, so a spectrum made into a caller's storage must outlive it.
 ///
-/// @req{CAT-FFT-FIR-001} From reset, each channel's output is the circular convolution of each
-/// segment of 2 Block samples (the block before, then this one) with the design, by its spectrum,
-/// keeping the last Block samples, written when the block's last frame arrives: in a block
-/// whole, every channel alike, the same bits for any chunking.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                           |
+/// | Ratio       | 1:1, input group `Block`, up to `Block - 1` frames behind, never ahead, quantum `Block`            |
+/// | Configured  | an `fft_fir_design<S, Taps, Block, Phase>`, a view (`holds_view`); `set_design()` between calls    |
+/// | State       | per channel the block before; the block so far, interleaved; its count; rests at zero              |
+/// | Workspace   | one frame of `Block + 1` bins, one channel at a time, and the engine's scratch, if any             |
+/// | Latency     | `fft_fir`: exactly (Taps - 1)/2 frames, the waiting for a block apart; `fft_fir_any`: its design's |
+/// | Tail        | 2 Block - 1 frames, exact and practical, no residue                                                |
+/// | Formats     | float, double, q31 and Q4.27                                                                       |
+/// | Fixed point | q31 and Q4.27, one set of integers: a Q2.29 spectrum, a shift per block, no exponent out           |
+/// | Cost        | all of a block's work on the call that completes it; the other calls only copy                     |
+/// | Limits      | a non-finite input spoils its channel's output in the two blocks whose segments hold it            |
 ///
-/// @req{CAT-FFT-FIR-002} It is the direct convolution by the design's taps within the floor its
-/// battery states per block, in float, double, q31 and Q4.27, and `fft_fir` delays an impulse by
-/// exactly (Taps - 1) / 2 frames, which is its exact latency; `fft_fir_any` reports its design's.
-///
-/// @req{CAT-FFT-FIR-003} Input group `Block`, shortfall `Block - 1`, no lead and quantum `Block`;
-/// in `steady<>` it is frame-synchronous and its latency `Block - 1` frames more.
-///
-/// @req{CAT-FFT-FIR-004} After 2 Block - 1 zero frames the output is silence, exactly: both
-/// tails are 2 Block - 1 and the residue 0.
-///
-/// @req{CAT-FFT-FIR-005} A design set between calls applies from the next block to the segment as
-/// it stands.
-///
-/// @req{CAT-FFT-FIR-006} In q31 and Q4.27 the product is shifted by the block's least shift and
-/// the output by the inverse's exponent and that shift, so no exponent leaves the stage; Q4.27's
-/// output is q31's, integer for integer, and an output beyond full scale saturates.
+/// Its requirements, @reqref{CAT-FFT-FIR-001} to @reqref{CAT-FFT-FIR-007}, are in
+/// `requirements/fft_fir.sdoc`, its limit @reqref{CAT-FFT-FIR-007}.
 //
 // Copyright 2026 Timothy Place
 

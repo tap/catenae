@@ -67,7 +67,7 @@ namespace {
     // SampleRateTap's guard_band_float_test.NonFiniteInputPoisonsTheChebyshevUntilReset, at every
     // setting and with the infinities beside its NaN: a recursive state never clears a non-finite
     // input on its own, and no check is paid per frame.
-    // Verifies CAT-GUARD-BAND-009.
+    // @relation(CAT-GUARD-BAND-009, scope=function)
     TYPED_TEST(guard_band_limits, NonFiniteInputPoisonsTheChebyshevUntilReset) {
         m::for_each_guard_setting([](auto s) {
             using chebyshev = typename decltype(s)::template filter<TypeParam, guard_phase::nonlinear>;
@@ -80,7 +80,7 @@ namespace {
     // SampleRateTap's guard_band_float_test.NonFiniteInputClearsFromTheLinearFormAfterItsWindow: a
     // NaN, +infinity, -infinity burst reaches exactly the outputs whose N inputs cover it, and
     // every output after them is the burst-free twin's, bit for bit.
-    // Verifies CAT-GUARD-BAND-009.
+    // @relation(CAT-GUARD-BAND-009, scope=function)
     TYPED_TEST(guard_band_limits, NonFiniteInputClearsFromTheLinearFormAfterItsTail) {
         m::for_each_guard_setting([](auto s) {
             using setting = decltype(s);
@@ -141,18 +141,18 @@ namespace {
     // flush-to-zero the floating Chebyshev II of order 7 or more holds a zero-input limit cycle
     // from some states, within 16 times the smallest normal, and order 5 drains to an exactly zero
     // state. Twenty starts a setting (square waves and noise), settled over two tails.
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TYPED_TEST(guard_band_limits, TheChebyshevsLimitCycleIsWithinTheResidue) {
         using v                = TypeParam;
         constexpr bool flushed = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<v>;
         const double   normal  = static_cast<double>(std::numeric_limits<v>::min());
         int            cycling = 0;
         m::for_each_guard_setting([&](auto s) {
-            using setting        = decltype(s);
-            using chebyshev      = typename setting::template filter<v, guard_phase::nonlinear>;
-            const double residue = static_cast<double>(chebyshev::flush_residue());
-            double       worst   = 0.0;
-            int          holding = 0;
+            using setting            = decltype(s);
+            using chebyshev          = typename setting::template filter<v, guard_phase::nonlinear>;
+            constexpr double residue = static_cast<double>(chebyshev::flush_residue());
+            double           worst   = 0.0;
+            int              holding = 0;
             for (std::uint32_t start = 0; start < 20; start += k_start_stride) {
                 const double left = settled_state<chebyshev>(start, 2 * chebyshev::tail_frames());
                 worst             = std::max(worst, left);

@@ -3,7 +3,8 @@
 //
 // Copyright 2026 Timothy Place
 //
-// Verifies CAT-ABI-001: nothing in it differs by level, so it links anywhere.
+// Nothing in it differs by level, so it links anywhere.
+// @relation(CAT-ABI-001, scope=line)
 
 #include "catenae/ratio.h"
 #include "catenae/span.h"

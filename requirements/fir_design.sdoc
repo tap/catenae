@@ -1,0 +1,81 @@
+[DOCUMENT]
+TITLE: fir_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the FIR designs (``include/catenae/fir_design.h``) promise: a Kaiser-windowed low-pass,
+high-pass, band-pass or band-stop, and a checked table, held by value or viewed, in float, double,
+q15, q31 and Q4.27.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-DESIGN-001
+TITLE: The windowed responses
+KIND: Promise
+WHEN: ``make()`` designs each response at the battery's designs.
+THEN: >>>
+Each response is its windowed ideal: the low-pass is unity at DC and one half at its cutoff, the
+high-pass and band-stop their complements, the band-pass zero at DC and unity between its edges,
+each within its stated tolerance, and the stopbands below the attenuation past the estimate's
+transition. A high-pass or band-stop of an even count of taps does not compile.
+<<<
+RATIONALE: >>>
+A high-pass or band-stop passes Nyquist, where an even count of taps has a zero.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-DESIGN-002
+TITLE: What make() rejects, and the taps
+KIND: Promise
+WHEN: ``make()`` is given a spec, in every format.
+THEN: >>>
+It returns ``status::invalid_argument`` for a NaN or infinite argument or a band whose low edge
+is not below its high, and ``status::out_of_range`` for an edge outside (0, 1/2) cycles per
+sample or an attenuation outside 0 to 200 dB. A design's taps are symmetric bit for bit; in a
+fixed format they are the row-sum-preserving quantisation of the double design, summing to its
+scaled sum, rounded, within an LSB (even counts) or exactly (odd).
+<<<
+RATIONALE: >>>
+The taps are designed in double, half of them, and mirrored, so they are symmetric bit for bit.
+A fixed format quantises the first half so as to keep its row sum, and with an odd count the
+centre tap takes what makes the row sum the design's, rounded.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-DESIGN-003
+TITLE: By value or by view
+KIND: Promise
+WHEN: A design is made.
+THEN: >>>
+A design fitting 512 bytes is held by value; a longer one views the caller's table, which
+``make(spec, table, workspace)`` writes and a temporary cannot supply.
+<<<
+RATIONALE: >>>
+A configuration is a small constant, so a long design's taps stay in the caller's table, which
+the design views.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-DESIGN-004
+TITLE: A checked table
+KIND: Promise
+WHEN: ``from_table`` is given a table.
+THEN: >>>
+It accepts a table its card admits bit for bit (every tap finite; for linear phase symmetric or
+antisymmetric exactly; for ``fir_any_design`` a latency finite and not negative) and refuses the
+rest: in a constant it does not compile, at run time it reaches ``check::table_rejected``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-DESIGN-005
+TITLE: The estimate
+KIND: Promise
+WHEN: ``fir_taps_estimate(attenuation_db, transition)`` is evaluated.
+THEN: >>>
+It is Kaiser and harris's formula, (A - 8) / (2.285 2 pi df), rounded up, at least 4.
+<<<

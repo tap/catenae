@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // make(spec, weighting) on an agc that has none: each form is made with its own arguments.
-// @relation(CAT-AGC-030, scope=file)
+// @relation(CAT-AGC-030, scope=line)
 // Expect: an agc with a weighting is made with it
 
 #include "catenae/agc.h"

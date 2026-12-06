@@ -17,6 +17,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/chain.h"
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
 #include "catenae_test/harness.h"
 
@@ -183,7 +184,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-HALFBAND-001.
+    // @relation(CAT-IIR-HALFBAND-001, scope=function)
     TEST(iir_halfband, EachMachineIsTheCardsFormula) {
         machine_is_the_formula<2, catenae::economy, 1, iir_phase::nonlinear>();
         machine_is_the_formula<1, catenae::economy, 1, iir_phase::nonlinear>();
@@ -214,7 +215,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-HALFBAND-001.
+    // @relation(CAT-IIR-HALFBAND-001, scope=function)
     TYPED_TEST(iir_formats, EveryChannelIsAlike) {
         channels_are_alike<TypeParam, 2, catenae::economy, 1, iir_phase::nonlinear>();
         channels_are_alike<TypeParam, 1, catenae::balanced, 2, iir_phase::nonlinear>();
@@ -233,8 +234,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-IIR-HALFBAND-001.
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-001, CAT-IIR-HALFBAND-002, scope=function)
     TYPED_TEST(iir_formats, ItKeepsTheStageContract) {
         the_generic_tests_pass<halfband<TypeParam, 2, 2, catenae::economy, 1, iir_phase::nonlinear>>();
         the_generic_tests_pass<halfband<TypeParam, 2, 1, catenae::economy, 1, iir_phase::nonlinear>>();
@@ -290,7 +290,7 @@ namespace {
         EXPECT_EQ(d.deviation, l.deviation / 2.0f) << "half, in a decimator's output frames";
     }
 
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TEST(iir_halfband, TheLatencyIsTheDelayAtDc) {
         latency_is_the_dc_delay<catenae::super_economy, 1, iir_phase::nonlinear>();
         latency_is_the_dc_delay<catenae::economy, 1, iir_phase::nonlinear>();
@@ -323,7 +323,7 @@ namespace {
         std::vector<v> y(stage::outputs_for(*st, x.size() / 2) * 2);
         static_cast<void>(
             s.run(*st, ws, catenae::span<const v>(x.data(), x.size()), catenae::span<v>(y.data(), y.size())));
-        const double residue = static_cast<double>(stage::flush_residue());
+        constexpr double residue = static_cast<double>(stage::flush_residue());
         for (const auto j : st->joints) {
             ASSERT_LE(std::fabs(static_cast<double>(j)), residue) << Up << " d" << Divisor;
         }
@@ -347,7 +347,7 @@ namespace {
         silent_after_the_tail<S, 1, Profile, 8, Phase>();
     }
 
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, CAT-STAGE-019, scope=function)
     TYPED_TEST(iir_formats, AfterItsTailTheStateIsZero) {
         using cycling      = catenae::iir_up2<TypeParam, 1, catenae::transparent, 1, iir_phase::near_linear>;
         constexpr bool has = cycling::flush_residue() > 0.0f;
@@ -384,7 +384,7 @@ namespace {
         practical_tail_reaches_120_db<2, Profile, 8, Phase>();
     }
 
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TEST(iir_halfband, ThePracticalTailReaches120Db) {
         profile_reaches_120_db<catenae::super_economy, iir_phase::nonlinear>();
         profile_reaches_120_db<catenae::economy, iir_phase::nonlinear>();

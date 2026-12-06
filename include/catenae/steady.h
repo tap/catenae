@@ -1,39 +1,29 @@
 /// @file steady.h
-/// @brief `steady<Config>`: a bursting 1:1 configuration made frame-synchronous by a FIFO (D35).
+/// @brief `steady<Config>`: a bursting 1:1 configuration made frame-synchronous by a FIFO.
 ///
-/// | Contract   |                                                                            |
-/// |------------|----------------------------------------------------------------------------|
-/// | Ports      | the configuration's                                                        |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)        |
-/// | Configured | by the configuration it wraps; `inner()` reaches it                       |
+/// A `steady<Config>` wraps a configuration of ratio 1:1 that writes in bursts (a block stage, a
+/// chain that trails or leads) and presents it frame by frame: every call of n frames writes n.
+/// It runs the configuration 64 frames (`default_block`) at a time, and what the configuration
+/// writes joins a FIFO, from which as many frames as came in leave. The FIFO is primed at reset
+/// with `ceil(max_shortfall)` frames of silence, so the configuration's output arrives that many
+/// frames later, and has room for `ceil(max_lead)` frames written ahead and one burst: it holds
+/// `ceil(max_shortfall) + ceil(max_lead) + max_outputs_for(64)` frames. The configuration still
+/// does a burst's work in the call that completes it.
+///
+/// | Contract   |                                                                                          |
+/// |------------|------------------------------------------------------------------------------------------|
+/// | Ports      | the configuration's                                                                      |
+/// | Ratio      | 1:1, in place, input group 1, around a configuration of ratio 1:1                        |
+/// | Configured | by the configuration it wraps; `inner()` reaches it                                      |
 /// | State      | the configuration's, a FIFO and two counts; at rest the FIFO holds the priming (`reset`) |
-/// | Workspace  | the configuration's, and one burst of its output                         |
-/// | Latency    | the configuration's plus the priming, `ceil(max_shortfall)` frames       |
-/// | Tail       | the configuration's, the priming and the lead rounded up; its residue      |
-/// | Formats    | the configuration's                                                        |
-/// | Limits     | a configuration of ratio 1:1 only; it evens out the frames, not the work   |
-/// | Method     | a FIFO primed with silence by the shortfall, with room for the lead and a burst |
-/// | Rationale  | D35, D49, D50                                                              |
+/// | Workspace  | the configuration's, and one burst of its output                                         |
+/// | Latency    | the configuration's plus the priming, `ceil(max_shortfall)` frames                       |
+/// | Tail       | the configuration's, the priming and the lead rounded up; its residue                    |
+/// | Formats    | the configuration's                                                                      |
+/// | Limits     | it evens out the frames, not the work                                                    |
 ///
-/// It runs the configuration 64 frames (`default_block`) at a time; the FIFO holds
-/// `ceil(max_shortfall) + ceil(max_lead) + max_outputs_for(64)` frames.
-///
-/// @req{CAT-STEADY-001} `steady<Config>` presents input group 1, no shortfall, no lead and an
-/// output quantum of 1: every call of n frames writes exactly n. A configuration whose ratio is
-/// not 1:1 does not compile.
-///
-/// @req{CAT-STEADY-002} Its output is the configuration's output after `ceil(max_shortfall)`
-/// frames of silence, bit for bit, in every pattern of calls: 191 frames for a 96-frame block
-/// stage before a 128-frame one, 959 for 480 before 512, 10 for 7 before 5, 1 for a 2:1 that
-/// writes on a pair's last frame before a 1:2, and 0 for one that writes on its first.
-///
-/// @req{CAT-STEADY-003} `exact_latency` is the configuration's plus that priming when the
-/// configuration's is exact, and `latency()` adds the priming to its nominal. The tails are the
-/// configuration's plus the priming plus `ceil(max_lead)`, the frames a configuration that leads
-/// can have written ahead into the FIFO; the residue is the configuration's.
-///
-/// @req{CAT-STEADY-004} The FIFO never runs short and never runs over: checked at the audit
-/// level (`check::fifo_short`, `check::fifo_over`).
+/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-005}, are in
+/// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}.
 //
 // Copyright 2026 Timothy Place
 
@@ -238,7 +228,7 @@ class steady {
         st.held = static_cast<std::uint32_t>(st.held - n);
     }
 
-    detail::held_t<Config> m_inner; // the configuration: all this holds (D54)
+    detail::held_t<Config> m_inner; // the configuration: all this holds
 };
 
 

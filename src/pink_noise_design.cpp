@@ -1,6 +1,6 @@
 /// @file pink_noise_design.cpp
 /// @brief The pink noise's designer: an RMS level and a crest factor to a gain and a clip level,
-/// in double (PLAN.md 7.1: design-time arithmetic, compiled once).
+/// in double (design-time arithmetic, compiled once).
 //
 // Copyright 2026 Timothy Place
 //

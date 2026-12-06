@@ -75,7 +75,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-AUTOCORRELATION-001.
+    // @relation(CAT-AUTOCORRELATION-001, scope=function)
     TYPED_TEST(correlation, AutocorrelationIsTheWindowsLaggedSums) {
         using format                             = TypeParam;
         constexpr std::size_t ch                 = 2;
@@ -106,7 +106,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::tap<ch, ac>{}));
     }
 
-    // Verifies CAT-CROSS-CORRELATION-001.
+    // @relation(CAT-CROSS-CORRELATION-001, scope=function)
     TYPED_TEST(correlation, CrossCorrelationIsTheWindowsLaggedSums) {
         using format                             = TypeParam;
         constexpr std::size_t ch                 = 3;
@@ -138,7 +138,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::tap<ch, xc>{}));
     }
 
-    // Verifies CAT-AUTOCORRELATION-002, CAT-CROSS-CORRELATION-002.
+    // @relation(CAT-AUTOCORRELATION-002, CAT-CROSS-CORRELATION-002, scope=function)
     TYPED_TEST(correlation, NormalizedReadsLagAndSign) {
         using format = TypeParam;
         using value  = catenae::storage_t<format>;

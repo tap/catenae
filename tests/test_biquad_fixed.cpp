@@ -5,6 +5,7 @@
 //
 // Copyright 2026 Timothy Place
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -268,7 +269,7 @@ namespace {
         return q > 32767 ? 32767 : (q < -32768 ? -32768 : q);
     }
 
-    // Verifies CAT-IIR-FIXED-001.
+    // @relation(CAT-IIR-FIXED-001, scope=function)
     TEST(iir_fixed, EachLadderSectionIsTheExactSumTruncated) {
         catenae_test::signal r(3);
         const auto           p32    = [&r](unsigned mode) { return pick32(r, mode); };
@@ -305,7 +306,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-FIXED-002.
+    // @relation(CAT-IIR-FIXED-002, scope=function)
     TYPED_TEST(fixed_formats, TheBlockKernelIsTheFrameKernelFrameAfterFrame) {
         using raw                        = catenae::storage_t<TypeParam>;
         using joint                      = typename cd::iir_ladder<raw>::joint;
@@ -374,7 +375,7 @@ namespace {
         EXPECT_EQ(ladder::output(inside, 0), std::numeric_limits<Storage>::max());
     }
 
-    // Verifies CAT-IIR-FIXED-003.
+    // @relation(CAT-IIR-FIXED-003, scope=function)
     TEST(iir_fixed, AJointPastItsWordWrapsAndTheOutputAloneSaturates) {
         // Q15's int32 joints wrap past 4 full scales: 1.95^3 = 7.4. Q31's int64 joints hold 8, a
         // biquad having no difference node for the spare bit: 1.95^4 = 14.5.
@@ -384,7 +385,7 @@ namespace {
 
     // ---- The stage ----
 
-    // Verifies CAT-BIQUAD-006.
+    // @relation(CAT-BIQUAD-006, scope=function)
     TYPED_TEST(fixed_formats, TheStageRunsTheKernelInAnyChunkingAndInPlace) {
         using raw                                      = catenae::storage_t<TypeParam>;
         constexpr std::size_t                   ch     = 2;
@@ -418,7 +419,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(eighth));
     }
 
-    // Verifies CAT-BIQUAD-006.
+    // @relation(CAT-BIQUAD-006, scope=function)
     TEST(biquad_fixed, Q4_27RunsQ31sIntegers) {
         const auto d31 = butterworth_at<catenae::q31, 8>(0.02);
         const auto d27 = butterworth_at<catenae::q4_27, 8>(0.02);
@@ -437,7 +438,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(ya, yb));
     }
 
-    // Verifies CAT-BIQUAD-007.
+    // @relation(CAT-BIQUAD-007, scope=function)
     TEST(biquad_fixed, Q31FollowsItsModelAtItsOutputsRounding) {
         // The output's rounding alone is 2^-31 / sqrt(12): -196.9 dBFS rms. Measured -197.4 at every
         // order and cutoff from 1e-4 to 0.49 at an eighth of full scale.
@@ -451,17 +452,21 @@ namespace {
                   -190.0);
     }
 
-    // Verifies CAT-BIQUAD-007.
+    // @relation(CAT-BIQUAD-007, scope=function)
     TEST(biquad_fixed, Q15sFloorByOrderAndCutoffIsTheCards) {
-        // Measured at half scale, 200,000 frames: at 0.01, -101.1 (order 2) to -100.7 (16); at 2e-3,
-        // -100.1 to -83.2; at 1e-3, q15's minimum, -93.8 to -71.6. Pinned with half a dB to spare.
-        const std::size_t n = k_frames;
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 2>(0.01), 0.5, n), -100.5);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 16>(0.01), 0.5, n), -100.0);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 2>(2e-3), 0.5, n), -99.5);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 16>(2e-3), 0.5, n), -82.5);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 2>(1e-3), 0.5, n), -93.0);
-        EXPECT_LT(floor_db(butterworth_at<catenae::q15, 16>(1e-3), 0.5, n), -71.0);
+        // At half scale over 200,000 frames (20,000 under an emulator), each floor against the
+        // bound the requirement states; the run prints what it measured.
+        const std::size_t n      = k_frames;
+        const auto        report = [](const char* what, double db, double bound) {
+            std::printf("[ measured ] q15 %s: %.2f dBFS, the bound %.1f\n", what, db, bound);
+            EXPECT_LT(db, bound) << what;
+        };
+        report("order 2 at 0.01", floor_db(butterworth_at<catenae::q15, 2>(0.01), 0.5, n), -100.5);
+        report("order 16 at 0.01", floor_db(butterworth_at<catenae::q15, 16>(0.01), 0.5, n), -100.0);
+        report("order 2 at 2e-3", floor_db(butterworth_at<catenae::q15, 2>(2e-3), 0.5, n), -99.5);
+        report("order 16 at 2e-3", floor_db(butterworth_at<catenae::q15, 16>(2e-3), 0.5, n), -82.5);
+        report("order 2 at 1e-3", floor_db(butterworth_at<catenae::q15, 2>(1e-3), 0.5, n), -93.0);
+        report("order 16 at 1e-3", floor_db(butterworth_at<catenae::q15, 16>(1e-3), 0.5, n), -71.0);
     }
 
     /// S's stage of `design` driven 5,000 frames by half-scale noise or a full-scale square, then
@@ -494,7 +499,7 @@ namespace {
         return {y == 0, joints};
     }
 
-    // Verifies CAT-BIQUAD-008.
+    // @relation(CAT-BIQUAD-008, CAT-STAGE-019, scope=function)
     TYPED_TEST(fixed_formats, AfterItsExactTailTheOutputIsZero) {
         const double low = catenae::min_frequency<TypeParam>;
         for (const double f : {low, 0.01, 0.1, 0.45}) {
@@ -514,17 +519,17 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-008.
-    TEST(biquad_fixed, TheOneLimitCycleIsSilent) {
-        // A +11 dB peak of Q 40 at 0.03 in q31, from one of the battery's noise starts, holds a
-        // zero-input limit cycle in its joints: at most 201 LSB of a Q2.60 joint, 61 bits below the
-        // output's LSB, so its output is zero after the tail as every other design's.
+    // @relation(CAT-BIQUAD-008, CAT-BIQUAD-014, scope=function)
+    TEST(biquad_fixed, ALimitCycleInTheJointsIsSilent) {
+        // A +11 dB peak of Q 40 at 0.03 in q31, from the start below, holds a zero-input limit cycle
+        // in its joints: at most 201 LSB of a Q2.60 joint, 61 bits below the output's LSB, so its
+        // output is zero after the tail.
         const auto                              d = cookbook<catenae::q31>(biquad_response::peaking, 0.03, 40.0, 11.0);
         const catenae::biquad<catenae::q31, 1>  stage(d);
         catenae::biquad<catenae::q31, 1>::state st{};
         catenae::no_workspace                   ws;
-        // The start: 20,000 frames of half-scale noise from the scratch search's std::mt19937 of
-        // seed 5, a generator the standard defines.
+        // The start: 20,000 frames of half-scale noise from std::mt19937 of seed 5, a generator the
+        // standard defines, found by a search over seeds that is not part of the battery.
         std::mt19937 rng(5);
         for (std::size_t i = 0; i < 20000; ++i) {
             const auto   x = static_cast<std::int32_t>(static_cast<double>(static_cast<std::int32_t>(rng()))
@@ -550,6 +555,44 @@ namespace {
         EXPECT_TRUE(silent);
         EXPECT_GT(peak, 0); // the cycle, pinned: a change that drains it is a change to the kernel
         EXPECT_LE(peak, 256);
+    }
+
+    // A q15 peak of +6 dB and Q 500 at 0.005, its pole so close to the circle that the cycle in its
+    // joints, about 1 / (1 - a2) of their LSBs, reaches the output's: from 3,000 frames of a square
+    // of period 252 at plus and minus 32,767 it holds 1 and 2 LSB after its exact tail of
+    // 1,113,089 frames, where its residue is 0.
+    // @relation(CAT-BIQUAD-016, scope=function)
+    TEST(biquad_fixed, ASectionCloseToTheCircleCyclesAtQ15sOutput) {
+        const auto                              d = cookbook<catenae::q15>(biquad_response::peaking, 0.005, 500.0, 6.0);
+        const catenae::biquad<catenae::q15, 1>  stage(d);
+        catenae::biquad<catenae::q15, 1>::state st{};
+        catenae::no_workspace                   ws;
+        EXPECT_EQ(stage.flush_residue(), 0.0f);
+        ASSERT_EQ(stage.tail_frames(), 1113089u);
+        std::vector<std::int16_t> in(3000);
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            in[n] = static_cast<std::int16_t>((n % 252) < 126 ? 32767 : -32767);
+        }
+        std::vector<std::int16_t> out(in.size());
+        static_cast<void>(stage.run(st, ws, catenae::span<const std::int16_t>(in), catenae::span<std::int16_t>(out)));
+        // The tail runs through one block of zeros at a time: 1.1 million frames would not fit the
+        // emulated boards' heap whole.
+        const std::size_t               total = stage.tail_frames() + 20000;
+        const std::vector<std::int16_t> zeros(4096, 0);
+        std::vector<std::int16_t>       tail(zeros.size());
+        std::size_t                     moving = 0;
+        int                             peak   = 0;
+        for (std::size_t done = 0; done < total; done += zeros.size()) {
+            const std::size_t count = std::min(zeros.size(), total - done);
+            static_cast<void>(stage.run(st, ws, catenae::span<const std::int16_t>(zeros.data(), count),
+                                        catenae::span<std::int16_t>(tail.data(), count)));
+            for (std::size_t n = done < stage.tail_frames() ? stage.tail_frames() - done : 0; n < count; ++n) {
+                moving += tail[n] != 0 ? 1u : 0u;
+                peak = std::max(peak, tail[n] < 0 ? -tail[n] : static_cast<int>(tail[n]));
+            }
+        }
+        EXPECT_EQ(moving, 16566u); // the cycle, pinned: a change that drains it is a change to the kernel
+        EXPECT_EQ(peak, 2);
     }
 
     /// Whether S's stage keeps every joint below 4 full scales for a full-scale sine at the peak of
@@ -615,7 +658,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-009.
+    // @relation(CAT-BIQUAD-009, CAT-BIQUAD-013, scope=function)
     TEST(biquad_fixed, AFullScaleSineStaysInsideAndTheWorstInputWraps) {
         sine_inside_worst_input_wraps<catenae::q15>();
         sine_inside_worst_input_wraps<catenae::q31>();
@@ -652,7 +695,8 @@ namespace {
     // The audit of 2026-12-01, finding 6: the scaling keeps a sine inside, and a square wave's
     // fundamental is 4 / pi of its level. At a resonance of Q 3.9 the last joint is asked for 4.96
     // full scales, past q15's 4 and within q31's 8, and q15's output is of the wrong sign for a
-    // fifth of the frames. The card states it; this pins it. Verifies CAT-BIQUAD-010.
+    // fifth of the frames. The card states it; this pins it.
+    // @relation(CAT-BIQUAD-010, scope=function)
     TEST(biquad_fixed, AFullScaleSquareWaveAtAResonanceWrapsQ15) {
         const auto q15 = square_at_the_resonance<catenae::q15>();
         const auto q31 = square_at_the_resonance<catenae::q31>();
@@ -663,6 +707,67 @@ namespace {
         EXPECT_LT(q15.second, 8.0);
         EXPECT_GT(q15.first, 400u); // the limit the card states; a kernel that saturates changes both
         EXPECT_EQ(q31.first, 0u);
+    }
+
+    /// What a full-scale sine at 0.05 of the rate, switched on from rest at a phase of 16 degrees,
+    /// does to a +12 dB peak of Q 0.2 there: the largest the exact last joint is in the first 100
+    /// frames and in the last 4,000 of 20,000, in full scales, and how many of those last frames
+    /// the output has the sign opposite the exact design's where that is past half a full scale.
+    struct onset {
+        double      first;
+        double      steady;
+        std::size_t opposite;
+    };
+
+    template <typename S>
+    onset sine_switched_on() {
+        using raw                                    = catenae::storage_t<S>;
+        const auto                               d   = cookbook<S>(biquad_response::peaking, 0.05, 0.2, 12.0);
+        const raw                                top = std::numeric_limits<raw>::max();
+        const catenae::biquad<S, 1, 1>           stage(d);
+        typename catenae::biquad<S, 1, 1>::state st{};
+        catenae::no_workspace                    ws;
+        model<1>                                 exact(d);
+        onset                                    o{0.0, 0.0, 0};
+        const std::size_t                        n     = 20000;
+        const double                             phase = 16.0 * 3.141592653589793 / 180.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            const auto x = static_cast<raw>(std::lround(
+                static_cast<double>(top) * std::sin(2.0 * 3.141592653589793 * 0.05 * static_cast<double>(i) + phase)));
+            raw        y = 0;
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
+            const double want =
+                static_cast<double>(exact.step(static_cast<long double>(x) / static_cast<long double>(full_scale<S>())))
+                / std::ldexp(1.0, d.gain_shift());
+            if (i < 100) {
+                o.first = std::max(o.first, std::fabs(want));
+            }
+            if (i >= n - 4000) {
+                o.steady = std::max(o.steady, std::fabs(want));
+                if (std::fabs(want) > 0.5 && (want < 0.0) != (y < 0)) {
+                    ++o.opposite;
+                }
+            }
+        }
+        return o;
+    }
+
+    // A sine is inside in the steady state (CAT-BIQUAD-009), but switched on from rest it overshoots
+    // that state: at a low Q near the designer's +12.04 dB the onset asks q15's last joint for more
+    // than its 4 full scales, and q15 does not come back from the wrap. q31's joint holds it.
+    // @relation(CAT-BIQUAD-009, CAT-BIQUAD-017, scope=function)
+    TEST(biquad_fixed, ASineSwitchedOnAtALowQWrapsQ15) {
+        const onset q15 = sine_switched_on<catenae::q15>();
+        const onset q31 = sine_switched_on<catenae::q31>();
+        std::printf(
+            "a full-scale sine switched on at a +12 dB peak of Q 0.2: the last joint asked for %.4f full scales "
+            "at the onset, %.4f in the steady state; %u of the last 4000 frames of the wrong sign in q15, "
+            "%u in q31\n",
+            q15.first, q15.steady, static_cast<unsigned>(q15.opposite), static_cast<unsigned>(q31.opposite));
+        EXPECT_GT(q15.first, 4.0);
+        EXPECT_LT(q15.steady, 4.0);
+        EXPECT_GE(q15.opposite, 300u); // 400 on the host: input rounding moves it a little
+        EXPECT_EQ(q31.opposite, 0u);
     }
 
     // ---- The design ----
@@ -709,7 +814,7 @@ namespace {
         return best;
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-006.
+    // @relation(CAT-BIQUAD-DESIGN-006, scope=function)
     TYPED_TEST(fixed_formats, EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns) {
         // The rounded design's peaks are the scaling's within its coefficients' rounding: the
         // card's response bound at the minimum frequency, 0.05 dB, and 1e-6 above 0.005.
@@ -735,7 +840,7 @@ namespace {
         check(cookbook<TypeParam>(biquad_response::bandpass_skirt, 0.1, 3.0), 3.0, 1e-6, "skirt of Q 3");
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-006.
+    // @relation(CAT-BIQUAD-DESIGN-006, scope=function)
     TYPED_TEST(fixed_formats, TheRoundedDesignIsTheDoubleDesignWithinTheCardsBound) {
         // At the minimum frequency the worst passband departure, measured: 0.0060 dB at order 2 and
         // 0.0448 at order 16 at 1e-4 (q31, Q4.27); under 0.00001 and 0.00039 at 1e-3 (q15).
@@ -794,7 +899,8 @@ namespace {
 
     // The audit of 2026-12-01, finding 2: three roundings left a high-pass's numerator summing to
     // an LSB of Q2.30, so 0.9 of full scale of DC came out of a 20 Hz high-pass in q31 77 dB down
-    // and stayed. Verifies CAT-BIQUAD-DESIGN-010.
+    // and stayed.
+    // @relation(CAT-BIQUAD-DESIGN-010, scope=function)
     TYPED_TEST(fixed_formats, ANumeratorsZeroAtDcOrNyquistIsExact) {
         const double low = catenae::min_frequency<TypeParam>;
         for (const double f :
@@ -827,7 +933,7 @@ namespace {
         EXPECT_FALSE(numerators_sum_to_zero(notch, false) || numerators_sum_to_zero(notch, true));
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-007.
+    // @relation(CAT-BIQUAD-DESIGN-007, scope=function)
     TYPED_TEST(fixed_formats, MakeRefusesAGainOf4AndChoosesTheLeastShift) {
         using design = catenae::biquad_design<TypeParam>;
         EXPECT_TRUE(design::make({biquad_response::peaking, 0.05, 1.0, 12.0}).has_value());
@@ -897,7 +1003,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-008.
+    // @relation(CAT-BIQUAD-DESIGN-008, scope=function)
     TEST(biquad_fixed, ThePeakSearchFindsTheDenseSearchsPeak) {
         std::array<double, 8> peaks{};
         const auto            check = [&peaks](const auto& exact, const char* what) {
@@ -927,7 +1033,7 @@ namespace {
         check(one, "Q 200");
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-009.
+    // @relation(CAT-BIQUAD-DESIGN-009, scope=function)
     TYPED_TEST(fixed_formats, FromTableTakesAShiftOf0To3) {
         using design                               = catenae::biquad_design<TypeParam, 1>;
         constexpr std::int32_t                one  = 1073741824;
@@ -941,7 +1047,7 @@ namespace {
                                  {{{0.25f, 0.5f, 0.25f, -0.5f, 0.25f}}}, {1.0f, 0.5f, 100, 50, 0.0f}, 1)));
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-009.
+    // @relation(CAT-BIQUAD-DESIGN-009, scope=function)
     TEST(biquad_fixed, TheExampleTablesAreWhatMakeGives) {
         // Within an LSB a coefficient where another libm rounds the double design otherwise; the
         // numbers and the shift exactly.
@@ -962,7 +1068,7 @@ namespace {
         check(example::lowpass_at_0_1_q15, butterworth_at<catenae::q15, 4>(0.1));
     }
 
-    // Verifies CAT-BIQUAD-DESIGN-007.
+    // @relation(CAT-BIQUAD-DESIGN-007, scope=function)
     TEST(biquad_fixed, TheFixedPointExampleTablesAreWhatMakeGives) {
         // examples/fixed_point.h: the 20 Hz high-pass at 48 kHz, its float row within a float ulp
         // and its q31 row within an LSB where another libm rounds the double design otherwise.

@@ -50,7 +50,7 @@ namespace {
     // overruns; the next pull finds the backlog above the high water and drops it to the target, a
     // splice and not a dropout; and 10 s later the converter is locked again
     // (AsrcLock.RecoversFromConsumerStall).
-    // Verifies CAT-ASYNC-004.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async_lifecycle, AConsumerStallResyncsAndLocksAgain) {
         const blocks      j{};
         sig::link<blocks> l(j, sig::pacing{k_rate * (1.0 + 100e-6), k_rate, 32, 32});
@@ -71,7 +71,7 @@ namespace {
 
     // A restart from the consumer's side empties the converter, and it fills and locks again from
     // nothing within the 5 s it took the first time (Reset.ConsumerResetRelocks).
-    // Verifies CAT-ASYNC-004.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async_lifecycle, ARestartLocksAgain) {
         const blocks      j{};
         sig::link<blocks> l(j, sig::pacing{k_rate * (1.0 + 200e-6), k_rate, 32, 32});
@@ -89,7 +89,7 @@ namespace {
     // frames and what the ring holds down to the target, so the converter goes on paying out. In
     // SampleRateTap a resync at such a target once emptied the ring and it never left filling
     // again (Resync.SmallSetpointRecovers: its audit's finding F3).
-    // Verifies CAT-ASYNC-004.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async_lifecycle, ASmallTargetRecoversFromAResync) {
         using small = catenae::async<float, 1, 256, 12, 2, catenae::async_fast>; // serves pulls of 2
         const small                j{};
@@ -127,7 +127,7 @@ namespace {
     // what its twin without them pays out, bit for bit, and reports the same
     // (EdgeCalls.ZeroLengthAndOversized; a pull above what the target serves is a boundary
     // failure here, async.RefusesWhatItsBoundaryNames).
-    // Verifies CAT-ASYNC-003.
+    // @relation(CAT-ASYNC-003, scope=function)
     TEST(async_lifecycle, CallsOfNoFrameTakeAndGiveNothing) {
         using stereo = catenae::async<float, 2, 256, 48, 16, catenae::async_fast>; // serves pulls of 24
         const stereo              j{};
@@ -179,7 +179,7 @@ namespace {
     // constant at half of one comes out attenuated at first (under a fifth of it), never steps
     // back by more than an LSB on the way up, and is at its level, within 1.3 % of it, 80 frames
     // on (FadeQ15.OutputRampsAfterFill: 3,300, 1 and 200 of 16,384 in q15).
-    // Verifies CAT-ASYNC-004.
+    // @relation(CAT-ASYNC-004, scope=function)
     TYPED_TEST(async_lifecycle_fixed, TheFadeInRisesWithoutAStepBack) {
         using format = TypeParam;
         using value  = catenae::storage_t<format>;
@@ -215,7 +215,7 @@ namespace {
     // bank's group delay, 48 + 23.998 frames) within the 2.5 frames SampleRateTap allows its own
     // (the two clocks' events interleave within a frame), which is inside the range the junction
     // states, a push and the margin (Latency.ImpulseDelayMatchesDesignedLatency).
-    // Verifies CAT-ASYNC-004.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async_lifecycle, AnImpulseArrivesAtTheNominalLatency) {
         using mono = catenae::async<float, 1, 256, 48, 1>;
         const mono      j{};
@@ -270,7 +270,7 @@ namespace {
     // the resampler's float dot that a fifth partial sum would be reached
     // (-Waggressive-loop-optimizations), an error in a build that holds warnings to be errors, as
     // this one does.
-    // Verifies CAT-ASYNC-004.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async_lifecycle, AFrameAtATimeThroughLocalsIsSilenceWhileItFills) {
         const catenae::async<float, 1, 256, 48, 1, catenae::async_balanced>  jf{};
         const catenae::async<double, 1, 256, 48, 1, catenae::async_balanced> jd{};

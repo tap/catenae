@@ -9,9 +9,10 @@
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
 #                                # (tools/strictdoc/requirements.txt) on PATH
 #
-# With CATENAE_TESTS naming the battery's images, separated by spaces (build/tests/catenae_tests
-# and build/tests/catenae_tests_agc, the images whose tests cite a requirement of
-# requirements/*.sdoc), those tests run first, and each requirement's page lists their results.
+# With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
+# build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
+# that cite a requirement of requirements/*.sdoc run first, each image into a report of its own,
+# and each requirement's page lists their results.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -26,8 +27,12 @@ if [[ -n "${CATENAE_TESTS:-}" ]]; then
     mkdir -p build-docs/reports
     filter="$(python3 scripts/check_requirements.py --gtest-filter)"
     for image in $CATENAE_TESTS; do
-        "$image" --gtest_filter="$filter" \
-            --gtest_output=xml:"build-docs/reports/$(basename "$image").gtest.junit.xml" >/dev/null
+        # An image that holds no citing test writes no report.
+        cited=$("$image" --gtest_filter="$filter" --gtest_list_tests | grep -c '^  ' || true)
+        if [[ "$cited" -gt 0 ]]; then
+            "$image" --gtest_filter="$filter" \
+                --gtest_output=xml:"build-docs/reports/$(basename "$image").gtest.junit.xml" >/dev/null
+        fi
     done
     inputs+=(build-docs/reports)
 fi

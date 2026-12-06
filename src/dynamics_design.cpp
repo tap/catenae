@@ -1,6 +1,6 @@
 /// @file dynamics_design.cpp
 /// @brief The dynamics designers, an agc's among them: a spec in dB and frames to the numbers a
-/// stage runs, in double (PLAN.md 7.1: design-time arithmetic, compiled once).
+/// stage runs, in double (design-time arithmetic, compiled once).
 //
 // Copyright 2026 Timothy Place
 //

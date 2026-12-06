@@ -145,7 +145,93 @@ contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with Tap
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
-**Level control** (D56, `PLAN.md` 3.5), the leveler `agc`, is under way ahead of what remains of
+
+**CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
+ramped biquad's D56 reached main first), follows CG: a
+three-path stage beside the half-band, `iir_thirdband<S, Ch, Ratio, Profile, Divisor, Phase>`
+with `iir_up3` and `iir_down3`, in six pull requests that its row in `PLAN.md` lists. Its
+exploration (`docs/sketches/third-band/`: the plan, its audit, the findings B1 to B24 and the
+maintainer's responses) is throwaway evidence, as `docs/sketches/config-state/` is: nothing is
+copied from it unread, and its designer and skeleton are rewritten for the library. Its first
+part is written: the designer (`tools/tablegen/iir_thirdband_design.h`: Lawson's reweighted least
+squares over `cx_math.h` from a fixed start in fixed counts, so its designs are the same bits on
+every host) and the sixteen `nonlinear_thirdband_design` tables that `iir_tables.cpp` writes into
+`iir_tables.h` with their delay at DC, its deviation and their windows, each pinned by
+fingerprint and measured on its stopband by the battery (CAT-IIR-TABLES-002). The designer is
+most of the generator's run, about fifteen seconds at `-O2`; a change to one of its counts or to
+the order of an operation moves the pins.
+Its second part is written too: the stage (`catenae/iir_thirdband.h`) in `float` and `double`,
+nonlinear alone, a decimator's two inputs between outputs in latches and its mean the sum times
+the format's 1/3; `catenae/iir_phase.h`, what it shares with the half-band (the phase variant,
+the format index, the residue bound), moved out of `iir_halfband.h`; and its battery in an image
+of its own, `catenae_tests_iir_thirdband`: the machines against the card's formula, its pins
+(`tests/support/iir_thirdband_fingerprints.h`, which the battery prints as "[ pin ]" lines),
+scipy's direct form (`tests/support/iir_thirdband_vectors.h`, a second header that
+`tools/reference/make_iir_vectors.py` writes), its stopband and the card's two limits (2/3 at 1/6
+of the higher rate, 1/3 at its Nyquist), non-finite input and flush-to-zero.
+Its third part is written too: fixed point. `detail/iir_allpass.h` takes its count of guard bits as
+a template argument (`allpass_arithmetic<V, Guard>`: two, the half-band's, whose bits did not
+move, or three), and the stage by 3 runs q15 on Q3.28 joints and q31 and Q4.27 on Q3.59, its
+decimator's mean of three exact, round half up and saturating (`output_mean3`, a multiply by
+0x55555556 and no division; CAT-IIR-THIRDBAND-009). Its battery gains
+`tests/test_iir_thirdband_saturation.cpp` (the mean against the definition's own inequality, DC,
+each joint driven to its own worst case, which reaches 4.341 full scales at transparent and so
+needs the third bit, the output's rail, the floor against the double stage, the tail) and the pins'
+Q15 and Q31 columns.
+Its fourth part is written too: near-linear. Its sixteen designs are committed rows
+(`tools/tablegen/iir_thirdband_rows.h`), written by `tools/reference/make_iir_thirdband_rows.py`
+in the notebooks' pinned environment (about six minutes, and CI's `--check` beside the scipy
+references'): at each key the fewest multiplies, then the shortest delay, that hold A + 1 dB, a
+phase fit and then Lawson's reweighted least squares, the chosen structure designed again over
+mpmath's cosines and exact sums so the rows are the same text on any host. `iir_tables.cpp`
+carries them into `near_linear_thirdband_design` with their windows (CAT-IIR-TABLES-003). The
+stage's path 0 is a delay of K path frames, a ring, and paths 1 and 2 second-order sections
+behind a ring where the design pads one; its latency is K frames down and 3K up within the
+design's deviation; its residue is the half-band's, a zero-input cycle at transparent and
+divisor 1 under flush-to-zero. The battery runs again in that phase, with its own pins (the
+"[ pin near ]" lines) and scipy cases, and measures what D57 left to this part: no second-order
+section cycles at three guard bits and no joint reaches 4 full scales; the guard band filter's
+orders hold the power sum of the two folds at -A/2 behind either variant; and on the M4F the
+near-linear stage stands to the FIR as the near-linear half-band does to its own, above it in
+Q15 at transparent (`docs/sketches/third-band/findings.md`, B25 to B27, with the commands). A
+path's index is a template argument in the stage, so its count of sections is a constant where
+it runs.
+Its fifth part is written too: the cascades. `iir_up_by` and `iir_down_by` are
+`catenae/iir_cascade.h`'s, moved out of `iir_halfband.h` with their types unchanged (a source
+that names them includes that header: `iir_halfband.h` no longer brings them), and take 3,
+6, 12 and 24 beside 2 to 16: one stage by 3 at the high-rate end, first going down and last going
+up, at the divisor Factor / 3, and the half-bands below it (CAT-IIR-CASCADE-001 to 006). Their
+battery is an image of its own, `catenae_tests_iir_cascade`: the chains they are, the stage
+contract, the latency against the response's delay, the 48 cascades by 6, 12 and 24 against their
+pins (`tests/support/iir_cascade_fingerprints.h`, the battery's "[ pin by3 ]" lines, checked by
+`tests/test_iir_chain_reference.h` as the half-bands' are), the near-linear round trip, and what
+folds onto a passband frequency. Two limits are the card's: a near-linear round trip with a stage
+by 3 cancels a tone anywhere to the passband's edge to -55 dB where the half-bands alone hold -60
+(and to -106 dB at transparent), measured over 200 tones, and the folds' power sum stands up to
+3.2 dB above -A (CAT-IIR-CASCADE-005 and 006; findings B28 and B29). The guard band filter's card says it
+serves both stages, its orders holding a stage by 3's two aliases as a power sum in either form
+(CAT-GUARD-BAND-007), and `tests/test_iir_composition.cpp` runs 8 to 48 kHz all recursive.
+Its sixth part is written too: the harness and the pages. The
+ratchet has six more scenarios (`iir_up3` and `iir_down3` at economy, stereo, in float, Q15 and
+Q31, `bench/icount/converters_main.cpp`), and the stage a probe of its own, `iir_thirdband`, with
+`link_gate.IirThirdbandImageHasNoSoftwareDouble`, so the `iir` probe's figures stay the
+half-band's. `examples/rate_within_a_family.h` gains its codec paths (`to_16k`, the stage down by
+3 and the guard band filter; `to_8k`, the cascade by 6 and the same filter; `fir_to_16k`, the FIR
+stage they stand in for), the C ABI's section for the page eleven rows, its notebook two sections
+and a row of floors, and the guide's page a section. The six scenarios' baselines, the probe's
+ceilings, their tables in `bench/README.md` and the page's counts are Bench run 47521691455's,
+copied from its artifacts. CI ran CT's batteries first on its pull request, where AppleClang 21 asked one test
+for a single named return, the sanitizer, Hexagon and CMSIS-DSP jobs took longer limits
+(`.github/workflows/ci.yml`) and Hexagon's clang 19.1.5 miscompiled one test's caller at -O3, whose
+body is out of line since (findings B32); the generator's coefficients for the nonlinear third-bands are
+compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole
+header on x86-64 Linux alone. The requirements' move to StrictDoc reached main first, so CT made
+it in the merge on its pull request: its requirements are `requirements/iir_thirdband.sdoc` and
+`iir_cascade.sdoc`, with CAT-IIR-TABLES-002 and 003 in `iir_tables.sdoc`, its cards are in that
+form, and the limits those cards state are requirements of their own (CAT-IIR-THIRDBAND-010,
+CAT-IIR-CASCADE-005 and 006).
+**Level control** (D58, `PLAN.md` 3.5, numbered after the ramped biquad's D56 and CT's D57
+reached main first), the leveler `agc`, is under way ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
 (`catenae/agc_design.h`: `agc_spec`, `agc_numbers` and `agc_design`, its designer in
 `src/dynamics_design.cpp`) and the stage (`catenae/agc.h`: `agc<S, Ch, Weighting, Block>` in
@@ -214,10 +300,10 @@ And the layout of a file, the maintainer's choices of 2026-12-03 from his own ed
 (`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
 initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each
 definition at the left margin and the inside of the namespace macros; one stands inside a
-namespace's braces and above a `///` comment; a bare `///` stands above each `@req`; `@brief` is
-written under `@file` only, a declaration's comment opening with its summary sentence; and the
-banner is a bare `//`, the copyright line and a blank line (`scripts/check_layout.py`, which
-`--fix` makes, then `clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
+namespace's braces and above a `///` comment; `@brief` is written under `@file` only, a
+declaration's comment opening with its summary sentence; and the banner is a bare `//`, the
+copyright line and a blank line (`scripts/check_layout.py`, which `--fix` makes, then
+`clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
 lists. A generator writes its output in this layout itself: its raw strings are its own text,
 which the check does not read. `catenae/detail/convert.h` is gone: `k_never` is `chain.h`'s.
 And the words, the maintainer's choices the same day (PLAN.md 11.2, rule 6). The glossary
@@ -241,15 +327,18 @@ floating-point compare, which such a thread answers wrongly. A test that asks wh
 is stated reads its bits the same way, or the stage's type in a constant expression, and makes
 no subnormal by arithmetic on the thread.
 And the requirements, the maintainer's choice of 2026-12-04 (D32 and PLAN.md 11.2, rules 2 and
-3), piloted on `handoff` and `gain` before the other headers move. A moved stage's requirements
-are a StrictDoc document, `requirements/<stage>.sdoc` (grammar `catenae.sgra`, configuration
-`strictdoc_config.py`, StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and
-a THEN with its reason in words; its tests cite them with `// @relation(CAT-..., scope=function)`
-above the test; and its header opens with a paragraph of words, the card's table without
-`Method` or `Rationale`, and a line of `@reqref{...}` links. No moved header names a decision,
-a section of the plan or an assumption by number; a `DEV-nnn` stays beside the construct it
-excuses. The site carries the requirements' pages at `/requirements/`, with the results of the
-tests that cite them. Every other header keeps `@req` and `// Verifies` until it moves.
+3), piloted on `handoff` and `gain` and then carried to every header and contract page. A
+header's requirements are a StrictDoc document, `requirements/<stem>.sdoc`, and a contract
+page's `requirements/<page>.sdoc` (grammar `catenae.sgra`, configuration `strictdoc_config.py`,
+StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and a THEN with its reason
+in words, and each limit on a card a requirement of kind Limit that a test pins; the tests cite
+them with `// @relation(CAT-..., scope=function)` above the test, `scope=line` in a
+compile-fail case's or a link probe's opening comment; and a header opens with a paragraph of
+words, the card's table without `Method` or `Rationale`, one row to a line, and a line of
+`@reqref{...}` links. No header names a decision, a section of the plan or an assumption by
+number; a `DEV-nnn` stays beside the construct it excuses. The site carries the requirements'
+pages at `/requirements/`, with the results of the tests that cite them. The earlier form,
+`@req` in a header and `// Verifies` above a test, is retired, and the trace refuses it.
 And one that takes a keyword away, the maintainer's choice the same day (PLAN.md 3.3, "A stage
 of a chain without `template`"). `catenae::stage<I>(chain)` and `catenae::stage<T>(chain)` give
 the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
@@ -265,6 +354,22 @@ them in a `std::array` or a class derived from one, each a container a span view
 takes a planar output's the same way (CAT-CHAIN-019, `chain.h` and `detail/views.h`). The entry
 takes part only where the entry over spans cannot take the arguments, and an output that is
 const or a temporary holds views.
+And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row accepted the same
+day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
+`ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
+new filter over the length its design holds (`ramped_biquad_design`, a `biquad_design` and
+`ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
+`biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
+that length, so the tail the design reports covers any ramp that is running (the maintainer's
+choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). It is in `float` and `double`: a fixed-point
+redesign is still a step, in `biquad` (PLAN.md section 13). Its header was written in the moved
+form and its requirements
+are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
+pinned there (CAT-RAMPED-BIQUAD-011 to 015): a swell under a constant input that falls more slowly
+than the click, rows between two filters that are no design and can be louder than either,
+stability while they move, which is not proven, and coefficients further apart than the format's
+largest value, whose ramp is not finite. Its ratchet rows are `ramped_biquad_rest`, whose output
+is `recursive`'s, and `ramped_biquad_ramp`, a new filter before every block.
 
 ## How to work here
 
@@ -355,16 +460,17 @@ python3 scripts/check_umbrella.py                            # catenae/catenae.h
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
 python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
-python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and @req
+python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
-CATENAE_TESTS="build/tests/catenae_tests build/tests/catenae_tests_agc" scripts/build_site.sh   # with their results
+CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
 python3 tools/reference/make_iir_vectors.py --check         # the recursive stages' scipy reference
 python3 tools/reference/make_bridge_vectors.py --check      # bridge's scipy reference
+python3 tools/reference/make_iir_thirdband_rows.py --check  # the near-linear third-bands' rows (six minutes)
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with
@@ -392,7 +498,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
+| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 (a pull request: 17) | CMake and waf, Release | both |
 | macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
@@ -407,6 +513,10 @@ and the header checks each time; the measurements are of the shipping level, `bo
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
+A pull request builds C++17 alone on the Linux and Windows legs too (the maintainer's choice of
+2026-12-05); a push to main and a run on demand build C++20 and 23 beside it. The account runs
+20 jobs at once, and those six legs were a third of a pull request's CI. D2 is then checked on
+main after each merge, and by `bench.yml`, whose workloads compile at all three on every run.
 A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
 2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
 `CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and
@@ -458,13 +568,13 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
-`requirements/` the StrictDoc documents of the stages that have moved,
+`requirements/` the StrictDoc documents of the requirements,
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
 quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
-leveler of D56, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
+leveler of D58, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
 in `docs/audits/` and the model its numbers come from in `docs/sketches/agc/` (`measure.sh`),
 throwaway as the other sketch is. The design and the sketch go when the stage's last pull
 request lands.

@@ -1,34 +1,33 @@
 /// @file namespace.h
-/// @brief How catenae's headers open its namespace, and the inline namespaces that carry this
-/// build's configuration (PLAN.md section 3.4).
+/// @brief How catenae's headers open its namespace, and the inline namespaces that carry the build.
 ///
-/// @req{CAT-ABI-001} A file built at one level that calls the compiled core does not link
-/// against a core built at the other; one whose checks are all evaluated while it compiles
-/// links against either, or against nothing.
+/// Every declaration of catenae lives in an inline namespace named for the check level,
+/// `catenae::boundary` or `catenae::audit`, opened by `CATENAE_BEGIN_NAMESPACE` and closed by
+/// `CATENAE_END_NAMESPACE`. A name that differs by level has a different mangled name in each, so
+/// a file that calls the compiled core or holds a run-time check does not link against the other
+/// level, and nothing is shared across them; a file whose checks are all compile-time references
+/// nothing and links anywhere. What differs by FFT back end is the transforms and the classes
+/// that hold one: `catenae/fft.h`, `window.h`, `stft.h`, `fft_fir.h` and `fft_fir_design.h`.
+/// Inside catenae's namespace those declare between `CATENAE_BEGIN_FFT_NAMESPACE` and
+/// `CATENAE_END_FFT_NAMESPACE`, a second inline namespace named for the four back ends, `own`,
+/// `cmsis`, `vdsp` or `none` each; what such a header keeps in `detail` opens it inside `detail`.
+/// Nothing else carries those words. The macros are the library's own. A consumer reads every
+/// name as `catenae::name`, specialises a trait in plain `namespace catenae { ... }`, and
+/// forward-declares a catenae name only through `catenae/fwd.h`.
 ///
-/// @req{CAT-ABI-002} The transforms, and each class that holds one, are declared in a second
-/// inline namespace named for the FFT back end of float, double, q15 and q31
-/// (`fft_own_own_own_own`), so a file that calls the compiled core's transforms does not link
-/// against a core built with another FFT choice.
+/// | Contract  |                                                                                               |
+/// |-----------|-----------------------------------------------------------------------------------------------|
+/// | Level     | `catenae::boundary` or `catenae::audit`, around every declaration                             |
+/// | FFT       | `fft_` and four words, each `own`, `cmsis`, `vdsp` or `none`: float's, double's, q15's, q31's |
+/// | Inside it | the transforms, and the classes that hold one: `fft.h`, `window.h`, `stft.h`, `fft_fir*.h`    |
+/// | Macros    | `CATENAE_BEGIN_NAMESPACE`, `CATENAE_END_NAMESPACE`, and the `_FFT_` pair inside them          |
+/// | Build     | `CATENAE_CONFIGURATION`: the level and the four back ends, `boundary_own_own_own_own`         |
+/// | Consumer  | every name as `catenae::name`; a trait specialised in plain `namespace catenae`               |
+///
+/// Its requirements, @reqref{CAT-ABI-001} and @reqref{CAT-ABI-002}, are in
+/// `requirements/namespace.sdoc`.
 //
 // Copyright 2026 Timothy Place
-//
-// Every declaration of catenae lives in an inline namespace named for the check level,
-// `catenae::boundary` or `catenae::audit` (D27), opened and closed by CATENAE_BEGIN_NAMESPACE
-// and CATENAE_END_NAMESPACE. A name that differs by level has a different mangled name in each,
-// so a file that calls the compiled core or holds a run-time check does not link against the
-// other level, and nothing is shared across them. A file whose checks are all compile-time
-// references nothing and links anywhere.
-//
-// What differs by FFT back end (D28) is the transforms and the classes that hold one: catenae/fft.h,
-// catenae/window.h, catenae/stft.h, catenae/fft_fir.h and catenae/fft_fir_design.h. Inside catenae's
-// namespace those declare between CATENAE_BEGIN_FFT_NAMESPACE and CATENAE_END_FFT_NAMESPACE, a
-// second inline namespace named for the four back ends, `own`, `cmsis`, `vdsp` or `none` each;
-// what such a header keeps in `detail` opens it inside `detail`. Nothing else carries those words.
-//
-// The macros are the library's own. A consumer reads every name as `catenae::name`, specialises a
-// trait in plain `namespace catenae { ... }`, and forward-declares a catenae name only through
-// catenae/fwd.h.
 
 #ifndef CATENAE_NAMESPACE_H
 #define CATENAE_NAMESPACE_H

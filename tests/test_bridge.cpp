@@ -121,7 +121,7 @@ namespace {
         EXPECT_LE(e, float_bound) << Ratio::up << "/" << Ratio::down << " in float";
     }
 
-    // Verifies CAT-BRIDGE-001.
+    // @relation(CAT-BRIDGE-001, scope=function)
     TEST(bridge, TheMachineIsTheFormula) {
         is_the_formula<up, catenae::economy, 2>(1e-6);
         is_the_formula<down, catenae::economy, 1>(1e-6);
@@ -177,7 +177,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BRIDGE-002.
+    // @relation(CAT-BRIDGE-002, scope=function)
     TYPED_TEST(bridge_formats, TheRowsAreTheDesigns) {
         rows_are_the_design<TypeParam, up, catenae::economy>();
         rows_are_the_design<TypeParam, down, catenae::economy>();
@@ -196,8 +196,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-BRIDGE-001.
-    // Verifies CAT-BRIDGE-003.
+    // @relation(CAT-BRIDGE-001, CAT-BRIDGE-003, scope=function)
     TYPED_TEST(bridge_formats, ItKeepsTheStageContract) {
         the_generic_tests_pass<catenae::bridge_to_48k<TypeParam, 2>>();
         the_generic_tests_pass<catenae::bridge_to_44k1<TypeParam, 2>>();
@@ -270,7 +269,7 @@ namespace {
         EXPECT_EQ(s.tail_frames(), stage::row_length());
     }
 
-    // Verifies CAT-BRIDGE-003.
+    // @relation(CAT-BRIDGE-003, scope=function)
     TEST(bridge, TheLatencyAndTheTailAreTheCards) {
         impulse_is_centred_on_the_latency<up, catenae::economy>();
         impulse_is_centred_on_the_latency<down, catenae::economy>();
@@ -303,7 +302,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-BRIDGE-001.
+    // @relation(CAT-BRIDGE-001, scope=function)
     TYPED_TEST(bridge_formats, EveryChannelIsAlike) {
         channels_are_alike<TypeParam>();
     }

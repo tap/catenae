@@ -1,0 +1,52 @@
+[DOCUMENT]
+TITLE: log_domain
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the integer log domain of the fixed-point dynamics (``include/catenae/detail/log_domain.h``)
+promises: log2 and exp2 in bits held as Q8.24, and a sample times a gain in Q4.27, in integers
+alone.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOG-DOMAIN-001
+TITLE: log2
+KIND: Promise
+WHEN: ``log2_q8_24(v)``, for every v from 1 to 2^32 - 1.
+THEN: It is log2(v) in Q8.24 within the battery's bound, and exactly k x 2^24 at v = 2^k.
+RATIONALE: >>>
+The whole part is v's leading zeros, and the fraction a polynomial in the 31 bits below its
+leading one, rounded once, half up, to Q8.24; at a power of two those bits are 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOG-DOMAIN-002
+TITLE: exp2
+KIND: Promise
+WHEN: ``exp2_q4_27(e)``, for every e in Q8.24 below 4 bits.
+THEN: >>>
+It is 2^e in Q4.27 within the battery's bound relative to its value, exactly 2^27 at e = 0, and
+0 where 2^e is below 2^-28: at e = -28 bits it is 1, and a step of Q8.24 below that, 0.
+<<<
+RATIONALE: >>>
+floor(e) is a shift and its fraction a polynomial, the mantissa rounded once, half up, to Q4.27:
+2^-28 is half an LSB of Q4.27, which rounds up.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LOG-DOMAIN-003
+TITLE: A gain applied
+KIND: Promise
+WHEN: ``apply_q4_27(x, g)``, a sample x of an integer type times a gain g in Q4.27.
+THEN: >>>
+It is x g / 2^27, rounded half up and saturated to the sample's type; at g = 2^27 it is x.
+<<<
+RATIONALE: >>>
+The product is exact in 64 bits and rounded once, so the result is within half an LSB of x g
+wherever it does not saturate.
+<<<

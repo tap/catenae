@@ -1,6 +1,6 @@
 /// @file fft_cmsis.cpp
-/// @brief The CMSIS-DSP back end (D28, PLAN.md 7.2): its real FFTs, re-presenting the own engines'
-/// contract (include/catenae/fft.h) in float, q15 and q31.
+/// @brief The CMSIS-DSP back end: its real FFTs, chosen per format at build time, re-presenting the
+/// own engines' contract (include/catenae/fft.h) in float, q15 and q31.
 //
 // Copyright 2026 Timothy Place
 //
@@ -12,7 +12,7 @@
 // constant view and a transform re-entrant. Tested with CMSIS-DSP v1.18.0, whose instance sizes
 // are asserted below; it declares no version macro.
 //
-// What each produces, and so what its adapter does (PLAN.md 7.2's table):
+// What each produces, and so what its adapter does:
 //   float  arm_rfft_fast_f32 is out of place and overwrites its input. Its forward writes N values,
 //          the Nyquist bin's real part in bin 0's imaginary slot, exp(-i) and unscaled as the own
 //          engine's; its inverse is normalized by 1/N, so the frame is scaled by N/2 to the own
@@ -25,7 +25,7 @@
 //          maintainer's choice at C6; the scalar build holds full scale as it is).
 //   q31    arm_rfft_q31 likewise, x 2^-log2 N: one bit more than the own engine's x 2^-(log2 N + 1),
 //          taken off the input here (floor), since it forms DC and Nyquist as (re + im) >> 1 in 32
-//          bits and a full-scale input wraps them. Its inverse is fixed scaling (PLAN.md 5.2), and
+//          bits and a full-scale input wraps them. Its inverse is fixed scaling, and
 //          built for Helium it ends in a saturating shift left that clips a spectrum past half
 //          scale, so there the spectrum is halved first: its exponent is log2 N + 1 on Helium and
 //          log2 N on a scalar core, the same for every spectrum (tests/test_fft_backend.cpp).
@@ -52,7 +52,7 @@ namespace detail {
 
     namespace {
 
-        // The instance structures of the tested window, v1.18.0 (PLAN.md 7.2): they change
+        // The instance structures of the tested window, v1.18.0: they change
         // layout with the library's configuration, Helium's carrying its reordered twiddles,
         // and with its version, so a library outside the window fails here rather than at a
         // transform. The library declares no version macro to assert beside them.
@@ -110,7 +110,7 @@ namespace detail {
         }
 
         /// The library's init reports a length outside its table, which `fft_accepts` has
-        /// excluded already: the library's own promise, checked at audit (D27).
+        /// excluded already: the library's own promise, checked at audit.
         void initialized(arm_status s) noexcept {
             check_audit(s == ARM_MATH_SUCCESS, check::invariant);
         }

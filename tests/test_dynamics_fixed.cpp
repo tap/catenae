@@ -145,7 +145,7 @@ namespace {
 
     // ---- The designs ----
 
-    // Verifies CAT-DYNAMICS-DESIGN-004.
+    // @relation(CAT-DYNAMICS-DESIGN-004, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheNumbersAreTheDoubleDesignsInTheCardsFormats) {
         const auto c = catenae::compressor_design<TypeParam>::make({-20.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
         ASSERT_TRUE(c.has_value());
@@ -182,7 +182,7 @@ namespace {
         EXPECT_EQ(gate->numbers().below, catenae::detail::k_dynamics_gate);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-004, CAT-DYNAMICS-DESIGN-002.
+    // @relation(CAT-DYNAMICS-DESIGN-004, CAT-DYNAMICS-DESIGN-002, scope=function)
     TYPED_TEST(dynamics_fixed_formats, MakeRefusesAMakeUpQ4_27CannotApplyAndACeilingBelowAnLsb) {
         using compressor = catenae::compressor_design<TypeParam>;
         EXPECT_TRUE(compressor::make({-20.0, 4.0, 0.0, 0.0, 0.0, 24.08}).has_value());
@@ -198,7 +198,7 @@ namespace {
         EXPECT_EQ(compressor::make({-201.0, 4.0, 0.0, 0.0, 0.0, 0.0}).error(), catenae::status::out_of_range);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_fixed_formats, FromTableAcceptsItsOwnNumbersAndRefusesTheOutOfRange) {
         const auto made = catenae::compressor_design<TypeParam>::make({-18.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
         ASSERT_TRUE(made.has_value());
@@ -220,6 +220,17 @@ namespace {
         e.range = 0;
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
                              static_cast<void>(catenae::expander_design<TypeParam>::from_table(e)));
+        // A knee whose foot is below -192 dB in bits, and one at it.
+        bad           = made->numbers();
+        bad.threshold = catenae::detail::k_dynamics_fixed_lowest + bad.half_knee - 1;
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(catenae::compressor_design<TypeParam>::from_table(bad)));
+        bad.threshold = catenae::detail::k_dynamics_fixed_lowest + bad.half_knee;
+        static_cast<void>(catenae::compressor_design<TypeParam>::from_table(bad));
+        l           = catenae::limiter_design<TypeParam>::make({-1.0, 2400.0})->numbers();
+        l.threshold = catenae::detail::k_dynamics_fixed_lowest - 1;
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(catenae::limiter_design<TypeParam>::from_table(l)));
     }
 
     /// |a - b| at most `tolerance`.
@@ -227,7 +238,7 @@ namespace {
         return (a > b ? a - b : b - a) <= tolerance;
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003, CAT-DYNAMICS-DESIGN-004.
+    // @relation(CAT-DYNAMICS-DESIGN-003, CAT-DYNAMICS-DESIGN-004, scope=function)
     TEST(dynamics_fixed, TheQ31TablesAreWhatMakeGives) {
         // Exactly but for the one-poles and the ceiling, which another libm's exp may move by an LSB.
         const auto g = catenae::expander_design<catenae::q31>::make({-50.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0});
@@ -253,7 +264,7 @@ namespace {
 
     // ---- The compressor ----
 
-    // Verifies CAT-COMPRESSOR-005, CAT-COMPRESSOR-001.
+    // @relation(CAT-COMPRESSOR-005, CAT-COMPRESSOR-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheCompressorFollowsTheDoubleOne) {
         const std::vector<double> x = bursts(k_frames, 2400, 3, 0.95);
         for (const catenae::compressor_spec& spec : {catenae::compressor_spec{-20.0, 4.0, 6.0, 240.0, 4800.0, 6.0},
@@ -270,7 +281,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-COMPRESSOR-001.
+    // @relation(CAT-COMPRESSOR-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, BelowItsKneeWithNoMakeUpTheCompressorIsItsInput) {
         const auto design = catenae::compressor_design<TypeParam>::make({-6.0, 4.0, 6.0, 48.0, 480.0, 0.0});
         ASSERT_TRUE(design.has_value());
@@ -285,7 +296,7 @@ namespace {
         EXPECT_EQ(st.reduced, 0);
     }
 
-    // Verifies CAT-COMPRESSOR-003.
+    // @relation(CAT-COMPRESSOR-003, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheCompressorComesToRestExactly) {
         const auto design = catenae::compressor_design<TypeParam>::make({-30.0, 8.0, 6.0, 48.0, 480.0, 0.0});
         ASSERT_TRUE(design.has_value());
@@ -302,7 +313,7 @@ namespace {
 
     // ---- The expander ----
 
-    // Verifies CAT-EXPANDER-005, CAT-EXPANDER-001, CAT-EXPANDER-002.
+    // @relation(CAT-EXPANDER-005, CAT-EXPANDER-001, CAT-EXPANDER-002, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheExpanderAndTheGateFollowTheDoubleOnes) {
         const std::vector<double> x = bursts(k_frames, 2400, 7, 0.5);
         for (const catenae::expander_spec& spec : {catenae::expander_spec{-45.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0},
@@ -319,7 +330,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-EXPANDER-003, CAT-EXPANDER-001.
+    // @relation(CAT-EXPANDER-003, CAT-EXPANDER-001, CAT-EXPANDER-007, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheExpanderStartsClosedAndOpenIsItsInput) {
         const auto design = catenae::expander_design<TypeParam>::make({-40.0, 4.0, 0.0, 30.0, 10.0, 100, 2400.0});
         ASSERT_TRUE(design.has_value());
@@ -353,9 +364,44 @@ namespace {
         EXPECT_GT(st.held, 0);
     }
 
+    // At a ratio of infinity the static curve steps from 0 to the range at T + W/2: a level within
+    // rounding of the step settles on one side or the other, never between, and one clear of it on
+    // its own side. A gate at T = -6 dB with a range of 12 dB, hard and with a knee of 10 dB, so
+    // that q15's output resolves the gain; 16 LSBs either side of the step's magnitude, and 0.1 dB
+    // clear of it.
+    // @relation(CAT-EXPANDER-008, scope=function)
+    TYPED_TEST(dynamics_fixed_formats, AGatesStepFallsOnEitherSideWithinRounding) {
+        using word = raw<TypeParam>;
+        for (const double w : {0.0, 10.0}) {
+            const auto design = catenae::expander_design<TypeParam>::make({-6.0, k_inf, w, 12.0, 1.0, 0, 1.0});
+            ASSERT_TRUE(design.has_value());
+            const catenae::expander<TypeParam, 2> stage{*design};
+            const auto                            settled_at = [&](word a) {
+                std::vector<word> in(2 * 4000);
+                for (std::size_t f = 0; f < 4000; ++f) {
+                    in[2 * f]     = f % 2 == 0 ? a : static_cast<word>(-a);
+                    in[2 * f + 1] = static_cast<word>(a / 4);
+                }
+                typename catenae::expander<TypeParam, 2>::state st{};
+                const std::vector<word>                         out = run_once(stage, in, st);
+                return 20.0 * std::log10(std::fabs(static_cast<double>(out[2 * 3999])) / static_cast<double>(a));
+            };
+            const double step = -6.0 + w / 2.0;
+            const word   at   = to_raw<TypeParam>(std::pow(10.0, step / 20.0));
+            for (int k = -16; k <= 16; ++k) {
+                const double g = settled_at(static_cast<word>(at + k));
+                // Measured within 0.002 dB of a side: q15's LSB at -18 dBFS.
+                EXPECT_TRUE(std::fabs(g) < 0.01 || std::fabs(g + 12.0) < 0.01)
+                    << "at " << k << " LSBs from the step (W " << w << "): " << g << " dB";
+            }
+            EXPECT_NEAR(settled_at(to_raw<TypeParam>(std::pow(10.0, (step + 0.1) / 20.0))), 0.0, 0.01);
+            EXPECT_NEAR(settled_at(to_raw<TypeParam>(std::pow(10.0, (step - 0.1) / 20.0))), -12.0, 0.01);
+        }
+    }
+
     // ---- The limiter ----
 
-    // Verifies CAT-LIMITER-005, CAT-LIMITER-001.
+    // @relation(CAT-LIMITER-005, CAT-LIMITER-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheLimiterFollowsTheDoubleOne) {
         const std::vector<double> x = bursts(k_frames, 2400, 11, 0.98);
         for (const catenae::limiter_spec& spec :
@@ -372,7 +418,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-LIMITER-005, CAT-LIMITER-002.
+    // @relation(CAT-LIMITER-005, CAT-LIMITER-002, scope=function)
     TYPED_TEST(dynamics_fixed_formats, NoFixedSampleExceedsTheCeiling) {
         const auto design = catenae::limiter_design<TypeParam>::make({-3.0, 480.0});
         ASSERT_TRUE(design.has_value());
@@ -395,7 +441,7 @@ namespace {
         EXPECT_GT(peak, ceiling - ceiling / 64); // it reaches the ceiling, not well under it
     }
 
-    // Verifies CAT-LIMITER-003.
+    // @relation(CAT-LIMITER-003, scope=function)
     TYPED_TEST(dynamics_fixed_formats, BelowItsThresholdTheFixedLimiterIsADelay) {
         const auto design = catenae::limiter_design<TypeParam>::make({-1.0, 480.0});
         ASSERT_TRUE(design.has_value());
@@ -413,9 +459,57 @@ namespace {
         EXPECT_TRUE(std::equal(out.begin() + 2 * 16, out.end(), in.begin()));
     }
 
+    // After a lower threshold is set, the window still holds the old design's reductions (none,
+    // here) and its mean reaches the new one's only once it has filled: until then the last step
+    // holds each frame at the new ceiling exactly, and from then the gain keeps it below in q31
+    // and Q4.27. In q15 the ceiling is 0.1 of full scale rounded down, 3276 of 3276.8, and the
+    // gain brings the square to it, not below: the last step holds it there.
+    // @relation(CAT-LIMITER-008, scope=function)
+    TYPED_TEST(dynamics_fixed_formats, AfterANewDesignTheLastStepHoldsTheNewCeiling) {
+        using word                 = raw<TypeParam>;
+        constexpr std::size_t look = 16;
+        using lim_t                = catenae::limiter<TypeParam, 2, look>;
+        const auto a               = catenae::limiter_design<TypeParam>::make({-1.0, 200.0});
+        const auto b               = catenae::limiter_design<TypeParam>::make({-20.0, 200.0});
+        ASSERT_TRUE(a.has_value() && b.has_value());
+        const word        half = to_raw<TypeParam>(0.5); // a square wave at -6 dB: under a, 14 dB over b
+        std::vector<word> in(2 * 400);
+        for (std::size_t f = 0; f < 400; ++f) {
+            in[2 * f]     = f % 2 == 0 ? half : static_cast<word>(-half);
+            in[2 * f + 1] = in[2 * f];
+        }
+        lim_t                 stage(*a);
+        typename lim_t::state st{};
+        catenae::stage_traits<lim_t>::reset(stage, st);
+        catenae::no_workspace ws{};
+        std::vector<word>     out(in.size());
+        static_cast<void>(
+            stage.run(st, ws, catenae::span<const word>(in.data(), 2 * 200), catenae::span<word>(out.data(), 2 * 200)));
+        for (std::size_t i = 2 * look; i < 2 * 200; ++i) {
+            ASSERT_EQ(out[i], in[i - 2 * look]) << "a cuts nothing, at " << i;
+        }
+        stage.set_design(*b);
+        static_cast<void>(stage.run(st, ws, catenae::span<const word>(in.data() + 2 * 200, 2 * 200),
+                                    catenae::span<word>(out.data() + 2 * 200, 2 * 200)));
+        const std::int32_t ceiling = b->numbers().ceiling;
+        for (std::size_t f = 200; f < 200 + look; ++f) {
+            EXPECT_EQ(std::abs(static_cast<std::int32_t>(out[2 * f])), ceiling) << "held at " << f;
+            EXPECT_EQ(std::abs(static_cast<std::int32_t>(out[2 * f + 1])), ceiling) << "held at " << f;
+        }
+        for (std::size_t i = 2 * (200 + look); i < out.size(); ++i) {
+            const std::int32_t m = std::abs(static_cast<std::int32_t>(out[i]));
+            if constexpr (catenae::format_traits<TypeParam>::fraction_bits == 15) {
+                EXPECT_LE(m, ceiling) << "at it, at " << i;
+            }
+            else {
+                EXPECT_LT(m, ceiling) << "within it by the gain, at " << i;
+            }
+        }
+    }
+
     // ---- All three ----
 
-    // Verifies CAT-COMPRESSOR-001, CAT-EXPANDER-001, CAT-LIMITER-001.
+    // @relation(CAT-COMPRESSOR-001, CAT-EXPANDER-001, CAT-LIMITER-001, scope=function)
     TYPED_TEST(dynamics_fixed_formats, TheyPassTheGenericHarness) {
         const catenae::compressor<TypeParam, 2> c{
             *catenae::compressor_design<TypeParam>::make({-20.0, 4.0, 6.0, 4.0, 40.0, 3.0})};

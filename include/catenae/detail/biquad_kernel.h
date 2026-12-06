@@ -1,32 +1,26 @@
 /// @file biquad_kernel.h
-/// @brief The floating biquad cascade, one frame at a time and over a block: the kernel under
-/// `biquad` (PLAN.md 7.1: a header template, sized by its section and channel counts).
+/// @brief The floating biquad cascade, one frame at a time and over a block: the kernel under `biquad`.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Structure  | K sections of (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2), in order, |
-/// |            | transposed direct form II: y = b0 v + z1; z1 = b1 v - a1 y + z2;             |
-/// |            | z2 = b2 v - a2 y                                                             |
-/// | State      | per channel z1[K] then z2[K], 2 K values; all zero is at rest               |
-/// | Formats    | float and double: states, coefficients and products in the sample's type   |
-/// | Block      | per channel, the per-frame expressions in the same order on the same state: |
-/// |            | with contraction off the two kernels give the same bits for any split of a |
-/// |            | block, and may be mixed on one state                                         |
-/// | Grouping   | float through one or two sections runs channels two at a time, every other  |
-/// |            | case one at a time, the coefficients and states in locals for the block     |
-/// | Buffers    | `in` and `out` are one buffer or do not overlap; neither overlaps the state |
-/// | Method     | DspTap's `iir_kernels.h` (`biquad_cascade`, `biquad_cascade_block`) at      |
-/// |            | b26a7db, NOTICE.md: its expressions with the denominator's sign written in  |
-/// |            | the subtraction, which IEEE arithmetic makes the same bits                  |
+/// Each section runs in transposed direct form II, y = b0 v + z1, z1 = b1 v - a1 y + z2,
+/// z2 = b2 v - a2 y, its output the next section's input v. The kernel is a header template,
+/// sized by its section and channel counts: `biquad_cascade_frame` runs one frame of one channel,
+/// and `biquad_cascade_block` a block, channel by channel, with the per-frame expressions in the
+/// same order on the same state and the coefficients and states in locals, so the two may be mixed
+/// on one state. Its expressions are DspTap's `iir_kernels.h` (`biquad_cascade`,
+/// `biquad_cascade_block`) at b26a7db (NOTICE.md), with the denominator's sign written in the
+/// subtraction, which IEEE arithmetic makes the same bits. It assumes that `in` and `out` are one
+/// buffer or do not overlap, and that neither overlaps the state.
 ///
-/// @req{CAT-BIQUAD-KERNEL-001} Per channel, `biquad_cascade_block` is
-/// `biquad_cascade_frame` frame after frame: the output and the state it leaves are bit for
-/// bit the same for any split of the frames into calls, any channel count and either format,
-/// at contraction off.
+/// | Contract  |                                                                                                      |
+/// |-----------|------------------------------------------------------------------------------------------------------|
+/// | Structure | K sections of (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2) in order, transposed direct form II |
+/// | State     | per channel z1[K] then z2[K], 2 K values; all zero is at rest                                        |
+/// | Formats   | float and double: states, coefficients and products in the sample's type                             |
+/// | Block     | the per-frame expressions in the same order on the same state; at contraction off the same bits      |
+/// | Grouping  | float through one or two sections runs two channels at a time, every other case one at a time        |
 ///
-/// @req{CAT-BIQUAD-KERNEL-002} The cascade is the direct evaluation of its sections' transfer
-/// functions: each section's impulse response is its difference equation's, and a cascade's
-/// output is its sections' applied one after another, within the format's rounding.
+/// Its requirements, @reqref{CAT-BIQUAD-KERNEL-001} and @reqref{CAT-BIQUAD-KERNEL-002}, are in
+/// `requirements/biquad_kernel.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

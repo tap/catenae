@@ -2,7 +2,7 @@
 
 <!-- Copyright 2026 Timothy Place -->
 
-The working design of `agc<S, Ch, Weighting>` (PLAN.md D56 and section 3.5), in enough detail
+The working design of `agc<S, Ch, Weighting>` (PLAN.md D58 and section 3.5), in enough detail
 to build from. It is a document with a short life: when the stage's last pull request lands,
 its card, its requirements (`requirements/agc.sdoc`) and its guide page are the record, and
 this file is removed there (section 12).
@@ -913,9 +913,9 @@ where it lists what runs in integers. It changes the second's example, ratchet f
 probe, so it follows the second.
 
 What becomes of this document: the third pull request removes it and `docs/sketches/agc/`,
-and changes PLAN.md's D56 and section 3.5 to point at the card, the requirements and the
+and changes PLAN.md's D58 and section 3.5 to point at the card, the requirements and the
 guide's page. Until then both are kept, since section 9 is still to be built from. Section
-13's decisions are recorded in D56 as each is made; section 14's sources go onto the card
+13's decisions are recorded in D58 as each is made; section 14's sources go onto the card
 and the guide's page, each quotation checked against its document by whoever writes it
 there. The audits and their responses stay in `docs/audits/`.
 
@@ -1012,7 +1012,7 @@ at which the gain rises no more than G.169's 10 dB in a second from its least.
 accept or change: `unweighted`; `agc_spec`'s `gate_db`, `gate_frames`, `integration_frames`
 and `reference_db`; `detector_port`; `weighting()`. `agc_spec{}` is all zeros, which is a
 stage that does nothing (a gate at 0 dB, both limits 0, every time instant); the family's
-other specs are not usable at zero either. And D56's row once gave "a high-pass `biquad`
+other specs are not usable at zero either. And D58's row once gave "a high-pass `biquad`
 for a microphone" as the example of a weighting, which was his. The first audit measured
 that example raising the rumble it kept out of the level by 19 dB, since the weighting is
 not in the audio. The row now gives K-weighting alone. **Chosen**: the names as drafted; the microphone

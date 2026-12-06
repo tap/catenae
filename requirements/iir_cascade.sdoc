@@ -1,0 +1,121 @@
+[DOCUMENT]
+TITLE: iir_cascade
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``iir_up_by`` and ``iir_down_by`` (``include/catenae/iir_cascade.h``) promise: the recursive
+stages by 2 and by 3 in cascade, by 2, 4, 8 or 16 and by 3, 6, 12 or 24, each stage designed at
+its own rate. The pins of the cascades of half-bands alone are CAT-IIR-HALFBAND-005.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-CASCADE-001
+TITLE: What compiles, and the chain it is
+KIND: Promise
+WHEN: A recursive cascade is named by a factor.
+THEN: >>>
+It compiles by 2, 4, 8, 16, 3, 6, 12 or 24 alone, a refusal naming its reason: by 16 and by 24
+compile, and by 32 and by 48 do not. It is the chain its card writes: by 2 to 16 the half-bands
+alone, the types they were before the stage by 3; by 3 to 24 one stage by 3 at the high-rate end,
+first going down and last going up, at the divisor Factor / 3, and the half-bands below it, each
+at its lower rate over the cascade's.
+<<<
+RATIONALE: >>>
+The generated designs cover the divisors 1, 2, 4 and 8, and a cascade by 32 or by 48 would need
+16 at its high-rate end. The stage by 3 stands there because that order was the cheapest measured
+on the Cortex-M4F in five cases of six, and up by 12 takes the same order by choice.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-CASCADE-002
+TITLE: The pins
+KIND: Promise
+WHEN: >>>
+Every cascade by 6, 12 and 24, in both variants and directions, runs at every profile through a
+run and a flush a stage at a time, or through its own flush.
+<<<
+THEN: >>>
+It reproduces its pin: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its floor
+of double. Its own flush, zero padding, gives the same frames but within the residue of a stage
+that cycles.
+<<<
+RATIONALE: >>>
+The pins flush a stage at a time, each stage fed its own window; a chain flushes by zeros at its
+input, which reaches the same frames except where a stage's rounding sustains a cycle. The pins
+were first recorded from the battery's own output.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-CASCADE-003
+TITLE: The stage contract and the latency
+KIND: Promise
+WHEN: >>>
+A cascade by 3, 6, 12 or 24 runs in any format, alone or with the guard band filter at its lower
+rate, or a near-linear one runs down and up again.
+<<<
+THEN: >>>
+It meets the stage contract: the same bits for any chunking, exact counts, the chain's arrival
+numbers, and silence after its tail within its residue. Its latency is its stages' summed, in
+frames of its output, and is its response's delay at DC, within the deviation over the passband;
+with the filter the nominal latency composes. Near-linear, down by Factor and up again delays a
+whole count of frames of the higher rate.
+<<<
+RATIONALE: >>>
+A cascade is a chain and has nothing of its own, so what it promises is what a chain makes of its
+stages' promises; a near-linear stage's delay path is whole frames, and so is their composition.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-CASCADE-004
+TITLE: Each fold
+KIND: Promise
+WHEN: >>>
+A cascade by 6, 12 or 24, of either variant, is read at a passband frequency of its lower rate.
+<<<
+THEN: >>>
+Each of the Factor - 1 tones that fold onto that frequency going down, and each of its Factor - 1
+images going up, is A down.
+<<<
+RATIONALE: >>>
+Each stage is designed at its lower rate over the cascade's, so it holds A on what folds onto, or
+images from, the band to p of the cascade's lower rate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-CASCADE-005
+TITLE: The near-linear round trip's depth
+KIND: Limit
+WHEN: >>>
+A tone anywhere to the passband's edge is taken down and up again through a near-linear cascade
+with a stage by 3, and the round trip is subtracted from the tone delayed by its latency.
+<<<
+THEN: >>>
+What is left is -55 dB at super_economy, economy and balanced, where the half-bands' own cascades
+hold -60, and -106 dB at transparent. One frame off, nothing cancels.
+<<<
+RATIONALE: >>>
+A near-linear design's delay is whole only within its deviation, and each design by 3 is the
+cheapest that holds A + 1 dB, whose deviation leaves this much of a tone at the passband's edge.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-CASCADE-006
+TITLE: The folds' power sum
+KIND: Limit
+WHEN: >>>
+The tones that fold onto one passband frequency through a cascade by 6, 12 or 24, or that
+frequency's images, are summed in power.
+<<<
+THEN: >>>
+The sum is not held to A: it stands up to 3.2 dB above -A.
+<<<
+RATIONALE: >>>
+A passband frequency takes one fold from each half-band and two from the stage by 3, up to five
+by 24, each held to A by its own stage and none by another's: five equal folds would stand 7 dB
+above -A, and the designs' stand 3.2 at most.
+<<<

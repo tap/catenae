@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An emit over a stage, which is not a generator: an emit holds a type that specialises is_generator.
-// Verifies CAT-EMIT-002.
+// @relation(CAT-EMIT-002, scope=line)
 // Expect: catenae: an emit holds a generator
 
 #include "catenae/emit.h"

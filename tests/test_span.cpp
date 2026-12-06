@@ -29,7 +29,7 @@ namespace {
         return total;
     }
 
-    // Verifies CAT-SPAN-001.
+    // @relation(CAT-SPAN-001, scope=function)
     TEST(span, ExtentIsItsSize) {
         std::array<float, 4> four{};
         span<float, 4>       fixed(four);
@@ -52,7 +52,7 @@ namespace {
         static_assert(span<const int>(k_table).size() == 5, "a span's size is a constant expression");
     }
 
-    // Verifies CAT-SPAN-002.
+    // @relation(CAT-SPAN-002, scope=function)
     TEST(span, SubviewsAreStdSpans) {
         int  values[6] = {0, 1, 2, 3, 4, 5};
         span s(values);
@@ -93,7 +93,7 @@ namespace {
         EXPECT_EQ(catenae::as_writable_bytes(d).size(), 6 * sizeof(int));
     }
 
-    // Verifies CAT-SPAN-003.
+    // @relation(CAT-SPAN-003, scope=function)
     TEST(span, ConvertsAsStdSpanDoes) {
         static_assert(std::is_convertible<span<int>, span<const int>>::value, "T to const T, implicitly");
         static_assert(!std::is_convertible<span<const int>, span<int>>::value, "never const T to T");
@@ -121,7 +121,7 @@ namespace {
         EXPECT_EQ(viewed.size(), 3u);
     }
 
-    // Verifies CAT-SPAN-004.
+    // @relation(CAT-SPAN-004, scope=function)
     TEST(span, OutOfRangeIsAnAuditCheck) {
         // Four elements viewed of eight, so that an index past the view is still inside the
         // array: at the boundary level it reads the array, unchecked, and at audit it is caught.

@@ -145,7 +145,7 @@ namespace {
     // F1, decided: 32-frame pushes beside pulls whose pattern beats fast against them. Each
     // locks within 5 s at +200 and -200 ppm, with no underrun, and once locked the backlog a pull
     // sees stays within a push and the margin of the target (the card's latency range).
-    // Verifies CAT-ASYNC-001.
+    // @relation(CAT-ASYNC-001, scope=function)
     TEST(async, LocksWithBlockPushesAndAnyFastBeat) {
         for (const double ppm : {200.0, -200.0}) {
             EXPECT_TRUE(sim::locks(run<24, 32>({24}, ppm), ppm, 5.0, k_within, 32.0 + 8.0)) << "24, " << ppm;
@@ -159,19 +159,22 @@ namespace {
         }
     }
 
-    // The limits on the card, pinned: where pulls and pushes repeat only every few thousand
-    // frames (31 beside 32: 992 frames), and at 1,000 ppm with block pushes, it stays in
-    // acquisition; the backlog is served and the estimate is right on average.
-    // Verifies CAT-ASYNC-001.
-    TEST(async, ASlowBeatOrAFarClockKeepsItAcquiringButServed) {
+    // The card's limit, pinned: where pulls and pushes repeat only every few thousand frames (31
+    // beside 32: 992 frames), it stays in acquisition; the backlog is served and the estimate is
+    // right on average. And at 1,000 ppm with block pushes, 32 beside 32, it locks within 5 s and
+    // stays locked, its estimate over whole beats within 5 ppm.
+    // @relation(CAT-ASYNC-001, CAT-ASYNC-008, scope=function)
+    TEST(async, ASlowBeatKeepsItAcquiringAndAFarClockLocks) {
         const sim::outcome slow = run<31, 32>({31}, 200.0);
         EXPECT_EQ(slow.end.phase, async_phase::acquire);
         EXPECT_EQ(slow.end.underruns + slow.end.overruns + slow.end.resyncs, 0u);
         EXPECT_NEAR(slow.mean_ppm, 200.0, 5.0);
         for (const double ppm : {1000.0, -1000.0}) {
             const sim::outcome far = run<32, 32>({32}, ppm);
-            EXPECT_EQ(far.end.underruns + far.end.overruns + far.end.resyncs, 0u) << ppm;
-            EXPECT_NEAR(far.mean_ppm, ppm, 5.0) << ppm;
+            EXPECT_TRUE(sim::locks(far, ppm, 5.0, 5.0, 32.0 + 8.0)) << ppm;
+            std::printf(
+                "[ measured ] 32 beside 32 at %+.0f ppm: locked at %.2f s, estimate %+.2f ppm over whole beats\n", ppm,
+                far.locked_at, far.mean_ppm);
         }
     }
 
@@ -181,7 +184,7 @@ namespace {
     // the largest block that divides both, once a beat, and the estimate follows the step. 48 beside
     // 64 at 200 ppm (16 frames every 1.67 s) swings it by tens of ppm, and 32 beside 32 (32 frames
     // every 3.33 s) by over a hundred; locked, served, and right over whole beats all the same.
-    // Verifies CAT-ASYNC-001.
+    // @relation(CAT-ASYNC-001, CAT-ASYNC-009, scope=function)
     TEST(async, WholeBlocksThatBeatSlowlyMoveTheEstimate) {
         for (const double ppm : {200.0, -200.0}) {
             const sim::outcome usb = run<64, 48>({64}, ppm);
@@ -222,9 +225,10 @@ namespace {
 
     // CF's patterns, behind fed_by: a 128-frame block at 64-frame requests (pulls of 128 and
     // none), chains by 4 and by 3/2 that leave a holdover (26 and 25, 43 and 42), and the block in
-    // steady<> at 160. The backlog is sampled before every request, those that pull nothing among
-    // them, so it is not held to the latency's range here (across a junction latency composes as
-    // nominal only, PLAN.md 6.1). Verifies CAT-ASYNC-002.
+    // steady<> at 160; and the card's limit, the block bare at 160. The backlog is sampled before
+    // every request, those that pull nothing among them, so it is not held to the latency's range
+    // here (across a junction latency composes as nominal only, PLAN.md 6.1).
+    // @relation(CAT-ASYNC-002, CAT-ASYNC-008, scope=function)
     TEST(async, LocksBehindFedByAtTheFitPatterns) {
         for (const double ppm : {200.0, -200.0}) {
             EXPECT_TRUE(sim::locks(fed<64>(block_128, 64, 32, ppm), ppm, 5.0, k_within, k_any))
@@ -245,7 +249,8 @@ namespace {
     }
 
     // The step from the estimate is the cast's value, toward zero, at every float in [-0.15, 0.15]
-    // stepped by the ulp's multiples and at its edges. Verifies CAT-ASYNC-007.
+    // stepped by the ulp's multiples and at its edges.
+    // @relation(CAT-ASYNC-007, scope=function)
     TEST(async, TheStepIsTheEstimateTimes2To64) {
         std::uint32_t mismatches = 0;
         std::uint32_t tried      = 0;
@@ -279,8 +284,8 @@ namespace {
     using stereo = catenae::async<float, 2, 1024, 200, 64>; // serves pulls of up to 128 beside pushes of 64
 
     // The contract: junction_traits reads every member; the state is plain storage at rest when
-    // zero; the configuration is a constant; serves is the card's arithmetic. Verifies
-    // CAT-ASYNC-003.
+    // zero; the configuration is a constant; serves is the card's arithmetic.
+    // @relation(CAT-ASYNC-003, scope=function)
     TEST(async, MeetsTheJunctionContract) {
         using traits = catenae::junction_traits<stereo>;
         static_assert(traits::clocking == catenae::clocks::independent, "two clocks");
@@ -315,7 +320,8 @@ namespace {
     }
 
     // A push above Push, a pull above what the target serves, and input that is not whole frames
-    // reach the handler. Verifies CAT-ASYNC-003.
+    // reach the handler.
+    // @relation(CAT-ASYNC-003, scope=function)
     TEST(async, RefusesWhatItsBoundaryNames) {
         const stereo                  j{};
         auto                          st = std::make_unique<stereo::state>();
@@ -332,7 +338,8 @@ namespace {
                              static_cast<void>(j.pull(*st, catenae::span<float>(odd))));
     }
 
-    // make() is the servo's: a constant expression, its statuses. Verifies CAT-ASYNC-SERVO-001.
+    // make() is the servo's: a constant expression, its statuses.
+    // @relation(CAT-ASYNC-SERVO-001, scope=function)
     TEST(async, MakeIsTheServosAndAConstant) {
         constexpr auto at_48k = stereo::make(48000.0);
         static_assert(at_48k.has_value(), "the defaults at 48 kHz");
@@ -371,7 +378,8 @@ namespace {
 
     // The gains are the card's: Kp = 2 zeta w / rate, Ki = (w / rate)^2, a pole exp(-2 pi f /
     // rate), the clamp 1.5 times the deviation, the unlock threshold widened by half a push, the
-    // holds in frames. Verifies CAT-ASYNC-SERVO-001.
+    // holds in frames.
+    // @relation(CAT-ASYNC-SERVO-001, scope=function)
     TEST(async, TheServosGainsAreTheCards) {
         constexpr double           pi = 3.14159265358979323846;
         const catenae::async_servo s  = stereo{}.servo();
@@ -389,7 +397,8 @@ namespace {
     }
 
     // At a constant error the loop moves as the card states, a pull of n frames as n pulls of
-    // one, and the estimate stays within its clamp. Verifies CAT-ASYNC-SERVO-002.
+    // one, and the estimate stays within its clamp.
+    // @relation(CAT-ASYNC-SERVO-002, scope=function)
     TEST(async, TheServoMovesAsTheCardStates) {
         const catenae::async_servo s = stereo{}.servo();
         using catenae::async_stage;
@@ -431,7 +440,7 @@ namespace {
     // An update of no frame, the first after a restart, holds nothing and averages nothing: the
     // hold's mean stays a number (it was 0 / 0 there, replaced before it was read, and raised the
     // invalid flag).
-    // Verifies CAT-ASYNC-003.
+    // @relation(CAT-ASYNC-003, scope=function)
     TEST(async, AnUpdateOfNoFrameAveragesNothing) {
         const catenae::async_servo s = stereo{}.servo();
         catenae::async_servo_state st{};
@@ -444,7 +453,8 @@ namespace {
     }
 
     // The stages: a backlog at the target holds acquire for its 0.5 s, then track for its 2 s,
-    // then quiet; an error past the unlock threshold falls back. Verifies CAT-ASYNC-SERVO-003.
+    // then quiet; an error past the unlock threshold falls back.
+    // @relation(CAT-ASYNC-SERVO-003, scope=function)
     TEST(async, TheServosStagesAdvanceAndFallBack) {
         const catenae::async_servo s = stereo{}.servo();
         using catenae::async_stage;
@@ -494,7 +504,8 @@ namespace {
     };
 
     // Filling pays out silence until the backlog holds the target and the bank's 32 taps; the
-    // start discards what is above them and fades in over 64 frames. Verifies CAT-ASYNC-004.
+    // start discards what is above them and fades in over 64 frames.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async, FillsThenFadesIn) {
         bench b;
         while (b.st->head < 48 + 32 - 16) {
@@ -518,7 +529,8 @@ namespace {
 
     // An underrun pays out what there is and silence, counts once, and fills again; an overrun
     // keeps what fits and counts once; a backlog above the high water drops to the target and
-    // counts a resync. restart forgets; reset is all zero. Verifies CAT-ASYNC-004.
+    // counts a resync. restart forgets; reset is all zero.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async, CountsUnderrunsOverrunsAndResyncsAndRestarts) {
         bench b;
         for (int i = 0; i < 6; ++i) {
@@ -564,7 +576,8 @@ namespace {
     }
 
     // Every format locks as float does at 32-frame pushes and pulls, the fixed formats at half
-    // of full scale. Verifies CAT-ASYNC-001.
+    // of full scale.
+    // @relation(CAT-ASYNC-001, scope=function)
     TEST(async, EveryFormatLocks) {
         for (const double ppm : {200.0, -200.0}) {
             EXPECT_TRUE(sim::locks(sim::direct(sized<32, 32, double>{}, 32, {32}, ppm, k_seconds, whole_beats(32, ppm)),

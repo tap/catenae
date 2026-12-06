@@ -51,7 +51,7 @@ namespace {
         unsigned char*             m_at = nullptr;
     };
 
-    // Verifies CAT-CAPI-001.
+    // @relation(CAT-CAPI-001, scope=function)
     TEST(capi, ItsStatusesPastOkBeginWithTheLibrarys) {
         EXPECT_EQ(CATENAE_C_OK, 0);
         EXPECT_EQ(CATENAE_C_INVALID_ARGUMENT, static_cast<int>(catenae::status::invalid_argument));
@@ -60,7 +60,7 @@ namespace {
         EXPECT_EQ(CATENAE_C_WRONG_SIZE, static_cast<int>(catenae::status::size_mismatch));
     }
 
-    // Verifies CAT-CAPI-002.
+    // @relation(CAT-CAPI-002, scope=function)
     TEST(capi, EveryEntryFitsItsManifestCapacities) {
         // The capacities are static_asserts where the definitions compile, on every leg that builds
         // them; here each is read back through its layout, and is whole 64-byte lines.
@@ -125,7 +125,7 @@ namespace {
         return v;
     }
 
-    // Verifies CAT-CAPI-003.
+    // @relation(CAT-CAPI-003, scope=function)
     TEST(capi, TheCountsAreTheManifests) {
         const std::vector<std::string> names = manifest_names();
         EXPECT_EQ(catenae_c_functions(), names.size());
@@ -142,7 +142,7 @@ namespace {
         EXPECT_GT(rows, entries);
     }
 
-    // Verifies CAT-CAPI-003.
+    // @relation(CAT-CAPI-003, scope=function)
     TEST(capi, TheExportListIsTheManifests) {
         // capi/exports.txt, the list capi.TheSharedTargetExportsTheManifest holds the library to.
         std::ifstream            file(CATENAE_C_EXPORTS_FILE);
@@ -158,7 +158,7 @@ namespace {
         EXPECT_EQ(listed, manifest_names());
     }
 
-    // Verifies CAT-CAPI-004.
+    // @relation(CAT-CAPI-004, scope=function)
     TEST(capi, TheBuildNamesItsVersionLevelAndBackEnds) {
         const std::string build = catenae_c_build();
         EXPECT_EQ(build.rfind("catenae ", 0), 0u) << build;
@@ -183,7 +183,7 @@ namespace {
         }
     };
 
-    // Verifies CAT-CAPI-005.
+    // @relation(CAT-CAPI-005, scope=function)
     TEST(capi, StorageThatIsNotTheEntrysIsAStatus) {
         strip_memory m;
         const auto&  l = m.l;
@@ -213,7 +213,7 @@ namespace {
                   CATENAE_C_OK);
     }
 
-    // Verifies CAT-CAPI-005.
+    // @relation(CAT-CAPI-005, scope=function)
     TEST(capi, ACallersBuffersThatCannotBeRunAreAStatus) {
         strip_memory m;
         const auto&  l = m.l;
@@ -239,7 +239,7 @@ namespace {
         EXPECT_EQ(frames, 64u);
     }
 
-    // Verifies CAT-CAPI-006.
+    // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, AnEntryIsItsChainBitForBit) {
         strip_memory m;
         const auto&  l = m.l;
@@ -271,7 +271,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-CAPI-006.
+    // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, AJunctionEntryIsItsJunctionBitForBit) {
         // The converter of examples/two_clocks.cpp, pushed 48 frames and pulled 64 at two clocks
         // 200 ppm apart, through the C ABI and directly: the same frames, and its readers its report.
@@ -327,7 +327,7 @@ namespace {
         EXPECT_EQ(std::memcmp(&estimate[1], &r.fill_frames, sizeof(float)), 0);
     }
 
-    // Verifies CAT-CAPI-007.
+    // @relation(CAT-CAPI-007, scope=function)
     TEST(capi, AMakerReturnsTheDesignsReasonAndKeepsTheConfiguration) {
         catenae_c_layout l{};
         catenae_c_lowpass_layout(&l);
@@ -345,7 +345,7 @@ namespace {
         EXPECT_NE(std::memcmp(before.data(), c.get(), before.size()), 0);
     }
 
-    // Verifies CAT-CAPI-007.
+    // @relation(CAT-CAPI-007, scope=function)
     TEST(capi, ADesignIsMadeIntoTheCallersTable) {
         catenae_c_layout        l{};
         catenae_c_design_layout d{};
@@ -378,7 +378,7 @@ namespace {
         EXPECT_NEAR(w[0], 1.0 / i0, 1e-7);
     }
 
-    // Verifies CAT-CAPI-008.
+    // @relation(CAT-CAPI-008, scope=function)
     TEST(capi, AJunctionRefusesAPushOrPullPastItsLargest) {
         catenae_c_layout l{};
         catenae_c_region_feed_layout(&l);

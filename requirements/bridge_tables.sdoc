@@ -1,0 +1,25 @@
+[DOCUMENT]
+TITLE: bridge_tables
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``bridge_tables.h`` (``include/catenae/bridge_tables.h``) promises: ``bridge``'s eight
+designs as constants, which ``tools/tablegen`` writes and nobody edits by hand.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-TABLES-001
+TITLE: The rows' pins
+KIND: Promise
+WHEN: The rows in double, in each direction at every profile.
+THEN: They reproduce their pins bit for bit.
+RATIONALE: >>>
+The values carry the sine of the hosted Linux build they were generated on, and are written in
+hexadecimal, every bit, so that the constant is that build's on every target; the pins hold them
+to it.
+<<<

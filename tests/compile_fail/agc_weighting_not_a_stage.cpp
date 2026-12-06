@@ -2,7 +2,7 @@
 //
 // An agc whose weighting is neither unweighted nor a stage: the one message that says so, and no
 // trait read of a type that is not a stage.
-// @relation(CAT-AGC-026, scope=file)
+// @relation(CAT-AGC-026, scope=line)
 // Expect: weighting is a stage over its detector_port, or unweighted
 
 #include "catenae/agc.h"

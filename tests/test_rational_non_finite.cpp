@@ -158,14 +158,14 @@ namespace {
     // outputs of finite inputs stay clean); down 2, 31 over 31 against 32; the chain up by 8
     // (up 2, up 4), 343 over 367 against 389.
 
-    // Verifies CAT-RESAMPLE-008.
+    // @relation(CAT-RESAMPLE-008, scope=function)
     TYPED_TEST(rational_non_finite, BurstClearsAfterOneWindowInterpolator) {
         using chain = catenae::rational_chain<TypeParam, 2, catenae::economy, catenae::ratio_t<3, 1>>;
         const chain c{};
         burst_clears(c, burst_frames, reach(burst_frames, catenae::stage<0>(c).tail_frames(), 3, 1), "up 3");
     }
 
-    // Verifies CAT-RESAMPLE-008.
+    // @relation(CAT-RESAMPLE-008, scope=function)
     TYPED_TEST(rational_non_finite, BurstClearsAfterOneWindowDecimator) {
         using chain = catenae::rational_chain<TypeParam, 2, catenae::economy, catenae::ratio_t<1, 2>>;
         const chain c{};
@@ -174,7 +174,7 @@ namespace {
 
     // The span widens stage by stage, each stage's reach applied to the last one's.
     //
-    // Verifies CAT-RATIONAL-CHAIN-006.
+    // @relation(CAT-RATIONAL-CHAIN-006, scope=function)
     TYPED_TEST(rational_non_finite, BurstClearsAfterOneWindowPerStageThroughAChain) {
         using chain = catenae::up2_up4<TypeParam, 2>; // 8/1: up 2, up 4
         const chain c{};

@@ -2,7 +2,7 @@
 //
 // A constant agc design from a table whose mean's step is 2: from_table's check fails while the
 // constant is evaluated, and check_failed is not constexpr.
-// @relation(CAT-AGC-DESIGN-005, scope=file)
+// @relation(CAT-AGC-DESIGN-005, scope=line)
 // Expect: check_failed
 
 #include "catenae/agc_design.h"

@@ -3,7 +3,7 @@
 <!-- Copyright 2026 Timothy Place -->
 
 2026-12-06. The design of `agc<S, Ch, Weighting>` in its second form (`docs/designs/agc.md`
-at `576c75e`, with PLAN.md's D56 and section 3.5, the response to the first audit and the
+at `576c75e`, with PLAN.md's D58 and section 3.5, the response to the first audit and the
 model in `docs/sketches/agc/`) was read by five independent reviewers, each through one lens,
 none given the author's reasoning, and each required to verify a claim before reporting it.
 The maintainer had asked for this audit when he accepted the first one's proposal 1 ("change
@@ -293,7 +293,7 @@ for the card and measured nowhere. The response's "six pairs of times" are five.
 **30. Minor. Choices written as settled.** (Lens 5.) Beside finding 22: the refusal of
 `float` times above 2^18 frames; PLAN.md 3.5, which says it "is what is decided" and states
 the carry, the gated mean and unity, all open; "a high-pass `biquad` for a microphone",
-dropped from D56's row, which was the maintainer's own example; `agc_spec{}` as a stage that
+dropped from D58's row, which was the maintainer's own example; `agc_spec{}` as a stage that
 does nothing; and the new names (`unweighted`, `gate_frames`, `integration_frames`,
 `detector_port`).
 

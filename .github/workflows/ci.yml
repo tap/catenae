@@ -63,6 +63,13 @@ jobs:
   # standards a job builds, one after another: one each. macOS built all three in one job until
   # 2026-12-04, when that job passed two hours: hosted macOS runners are scarce, and C++20 and
   # 23 are built by three other compilers, Clang among them (the maintainer's choice).
+  #
+  # A pull request builds C++17 alone on these legs too; a push to main and a run on demand build
+  # all three (the maintainer's choice of 2026-12-05). The account runs 20 jobs at once, and the
+  # six legs at C++20 and 23 were a third of a pull request's CI, some 340 of its 1,060
+  # runner-minutes (run 47541808874), MSVC at C++23 the longest job at 104. D2 is checked on
+  # main after each merge, and bench.yml still compiles its workloads at all three on a pull
+  # request.
   hosted:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
@@ -79,7 +86,7 @@ jobs:
       fail-fast: false
       matrix:
         compiler: [gcc, clang, msvc]
-        std: ["17", "20", "23"]
+        std: ${{ fromJSON(github.event_name == 'pull_request' && '["17"]' || '["17", "20", "23"]') }}
         include:
           - compiler: gcc
             name: Linux GCC 13
@@ -164,8 +171,11 @@ jobs:
     runs-on: ubuntu-24.04
     # Both levels of every image under instrumentation: TSan took 20 minutes at C7's third part
     # (run 46425466078) and ran out of 30 with bridge's two images (run 46481528185); ASan and
-    # UBSan then took up to 41 (run 46538849170), and the job has half as much again.
-    timeout-minutes: 75
+    # UBSan then took up to 41 (run 46538849170). With the recursive stages by 3 and their two
+    # images TSan took 66 and ASan and UBSan ran out of 75 in the second level's tests, on a
+    # runner where a test ran up to 1.65 times as long as in a run without them (run 47521691431
+    # beside 47524787918: 37 minutes a level against 20). The job has half as much again.
+    timeout-minutes: 115
     strategy:
       fail-fast: false
       matrix:
@@ -347,8 +357,10 @@ jobs:
     name: ${{ matrix.name }} with CMSIS-DSP (QEMU)
     runs-on: ubuntu-24.04
     # With the converters' quality images the M33 took 33 minutes (run 47267253268), and the job
-    # has half as much again.
-    timeout-minutes: 50
+    # had half as much again. Main alone then took 47 of the 50 (run 47607643322), and with the
+    # recursive stages by 3, on a slower runner, the M33's boundary level took 27 and the job ran
+    # out of 50 in the audit level (run 47614002239): it has 80.
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -462,11 +474,15 @@ jobs:
   # C8's two each level takes about 17 minutes (9 building, 8 testing; run 46418412240), so the
   # two no longer fit 30 and the job has 45, as the CMSIS-DSP legs do. With bridge's two images
   # (C7's fourth part) the job took 30 and 36 minutes, and on a slower runner at the same code
-  # the boundary level alone took 24 and the job ran out of 45 (run 46538849170): it has 75.
+  # the boundary level alone took 24 and the job ran out of 45 (run 46538849170): it had 75.
+  # With the recursive stages by 3 and their two images the job took 52 minutes (run
+  # 47571717897), and main without them took 68 on another runner (run 47594729276). On a slower
+  # runner the two together took 39 for the boundary level, 28 building and 12 testing, and ran
+  # out of 75 in the second level's build (run 47605933346): it has 120.
   hexagon:
     name: Hexagon (QEMU)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 120
     env:
       HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/19.1.5/clang+llvm-19.1.5-cross-hexagon-unknown-linux-musl.tar.zst
       HEXAGON_TOOLCHAIN_SHA256: "55b41922318f6331590ab7baa7f5dbdd99c109327a9c44a52c5e9878fab148c1"
@@ -600,6 +616,10 @@ jobs:
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_vectors.py --check'
       - name: bridge's scipy reference is its generator's output
         run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_bridge_vectors.py --check'
+      # The near-linear third-bands' rows (D57): designed again in the same environment, some
+      # minutes of it, and compared with what tools/tablegen/iir_thirdband_rows.h holds.
+      - name: The near-linear third-bands' rows are their generator's output
+        run: '"$RUNNER_TEMP/notebooks/bin/python" tools/reference/make_iir_thirdband_rows.py --check'
 
   # Statement and branch coverage of the compiled core and of each instantiation the battery
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):

@@ -76,7 +76,7 @@ namespace {
     }
 
     // An exact tone in float is fitted to its storage's quantisation: above 100 dB.
-    // Verifies CAT-MEASURE-001.
+    // @relation(CAT-MEASURE-001, scope=function)
     TEST(analysis, FitRecoversAnExactTone) {
         const double       nu = 997.0 / 48000.0;
         std::vector<float> x(k_short ? 4096 : 16384);
@@ -91,7 +91,7 @@ namespace {
 
     // A tone 5 ppm off the guess, as a converter's settling estimate leaves it: the tracked fit
     // finds the frequency and the floor, where a fit at the guess would book the offset as residual.
-    // Verifies CAT-MEASURE-001.
+    // @relation(CAT-MEASURE-001, scope=function)
     TEST(analysis, TrackedFitAbsorbsASmallFrequencyOffset) {
         const double       nu_true = (997.0 / 48000.0) * (1.0 + 5e-6);
         std::vector<float> x(k_short ? 16384 : 65536);
@@ -108,7 +108,7 @@ namespace {
     }
 
     // The comb's amplitudes sum to its peak, so its value never passes it.
-    // Verifies CAT-MEASURE-003.
+    // @relation(CAT-MEASURE-003, scope=function)
     TEST(analysis, CombIsBoundedByItsPeakSum) {
         const an::tone_comb comb = an::tone_comb::pink(24, 40.0, 20000.0, 0.5);
         ASSERT_EQ(comb.freq_hz.size(), 24u);
@@ -125,7 +125,7 @@ namespace {
 
     // The joint fit reaches float's quantisation on exact tones, where fitting and subtracting a
     // tone at a time floors near 48 dB.
-    // Verifies CAT-MEASURE-003.
+    // @relation(CAT-MEASURE-003, scope=function)
     TEST(analysis, JointFitReachesTheQuantisationFloorOnExactTones) {
         const an::tone_comb comb = an::tone_comb::pink(12, 40.0, 20000.0, 0.5);
         std::vector<float>  tail(k_short ? 8192 : 32768);
@@ -194,13 +194,13 @@ namespace {
     // DspTap's measurements (x86-64, glibc 2.39, GCC 13.3): Q15 residual 0.2886 LSB rms, 92.07 dB
     // (theory 1.76 + 6.02 x 15 - 6.02), |amplitude - exact| 1.69e-3 LSB, |dc| 2.60e-3 LSB; pinned
     // at twice the deviations and within 0.5 dB of the SNR. The test prints what it measures.
-    // Verifies CAT-MEASURE-002.
+    // @relation(CAT-MEASURE-002, scope=function)
     TEST(analysis, AQ15RangeIsReadAsItsFractions) {
         quantised_sine_agrees<std::int16_t>(0.2886, 92.07, 1.69e-3 * 2.0, 2.60e-3 * 2.0);
     }
 
     // Q31: residual 0.2873 LSB rms, 188.44 dB, |amplitude - exact| 2.04e-4 LSB, |dc| 2.58e-3 LSB.
-    // Verifies CAT-MEASURE-002.
+    // @relation(CAT-MEASURE-002, scope=function)
     TEST(analysis, AQ31RangeIsReadAsItsFractions) {
         quantised_sine_agrees<std::int32_t>(0.2873, 188.44, 2.04e-4 * 2.0, 2.58e-3 * 2.0);
     }
@@ -210,7 +210,7 @@ namespace {
     // quantised comb scores at its format's floor: DspTap measured 83.86 dB in Q15 and 180.15 dB in
     // Q31 (12 pink tones, 32,768 frames at 48 kHz, peak sum 0.5), pinned within 1 dB, above as
     // below.
-    // Verifies CAT-MEASURE-003.
+    // @relation(CAT-MEASURE-003, scope=function)
     TEST(analysis, AQuantisedCombScoresAtItsFormatsFloor) {
         const an::tone_comb comb = an::tone_comb::pink(12, 40.0, 20000.0, 0.5);
         std::vector<double> exact(32768);

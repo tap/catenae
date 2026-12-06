@@ -1,5 +1,5 @@
 /// @file views.h
-/// @brief How the chain reads and slices a port's views, one form per layout (PLAN.md section 4).
+/// @brief How the chain reads and slices a port's views, one form per layout.
 //
 // Copyright 2026 Timothy Place
 //

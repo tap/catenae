@@ -969,9 +969,9 @@ namespace {
         EXPECT_NEAR(b.gain_db() - a.gain_db(), 10.0 * std::log10(1.41), 0.01);
     }
 
-    // Verifies CAT-STAGE-017. The stage make() makes is the stage of the designer's design, bit for bit
-    // in what it writes, and a spec the designer refuses is refused with its status; with a weighting
-    // as without.
+    // The stage make() makes is the stage of the designer's design, bit for bit in what it writes,
+    // and a spec the designer refuses is refused with its status; with a weighting as without.
+    // @relation(CAT-STAGE-017, scope=function)
     TEST(agc, AStageIsMadeAsItsDesignIs) {
         const agc_spec good = short_times();
         const agc_spec bad  = good.with_min_gain_db(1.0);

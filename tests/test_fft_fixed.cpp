@@ -194,9 +194,10 @@ namespace {
                      catenae::span<cx32>(scratch.data(), scratch.size()));
     }
 
-    // Verifies CAT-FFT-001 and CAT-FFT-007: the fixed forward is the exp(-i) spectrum times
+    // The fixed forward is the exp(-i) spectrum times
     // 2^-(log2 N) in Q0.15 and 2^-(log2 N + 1) in Q0.31, every bin stored, at a floor that does
     // not depend on the length or the level (Welch, 1969).
+    // @relation(CAT-FFT-001, CAT-FFT-007, scope=function)
     TEST(fft_fixed, ForwardIsTheScaledExpMinusDft) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             const auto x15 = noise<std::int16_t>(n, 11u);
@@ -224,7 +225,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-007: full-scale inputs, the worst the growth bound admits, do not saturate.
+    // Full-scale inputs, the worst the growth bound admits, do not saturate.
+    // @relation(CAT-FFT-007, scope=function)
     TEST(fft_fixed, FullScaleForwardDoesNotSaturate) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             std::uint32_t s = 3u;
@@ -270,8 +272,9 @@ namespace {
 
 #endif
 
-    // Verifies CAT-FFT-002: the q31 inverse is block floating, its exponent the larger the louder
+    // The q31 inverse is block floating, its exponent the larger the louder
     // the spectrum, from 1 to log2 N + 2, and the frame x 2^e is the exp(+i) sum.
+    // @relation(CAT-FFT-002, scope=function)
     TEST(fft_fixed, Q31InverseIsBlockFloating) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             const auto  held = plan_of<catenae::q31>(n); // its storage outlives the plan
@@ -337,9 +340,10 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-002: q31's forward then inverse returns x 2^-(e + 1); its floor, in dBFS
+    // q31's forward then inverse returns x 2^-(e + 1); its floor, in dBFS
     // per length, is what D38 states for resynthesis (PLAN.md 5.2 quotes what this prints at 256,
     // 512, 1024 and 4096: -154.2, -152.0, -148.8 and -142.8 dBFS on x86-64).
+    // @relation(CAT-FFT-002, scope=function)
     TEST(fft_fixed, Q31RoundTripFloorPerLength) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             const auto  held = plan_of<catenae::q31>(n); // its storage outlives the plan
@@ -392,7 +396,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-003.
+    // @relation(CAT-FFT-003, scope=function)
     TEST(fft_fixed, OutputBitsAreThePins) {
         std::size_t i = 0;
         for (std::size_t n = 4; n <= max_n; n *= 2u, ++i) {
@@ -407,8 +411,9 @@ namespace {
         EXPECT_GE(i, 11u) << "the sweep reaches N = 4096 on every leg";
     }
 
-    // Verifies CAT-FFT-005: a plan made at run time holds the constant tables and transforms to
+    // A plan made at run time holds the constant tables and transforms to
     // the same bits, in both formats.
+    // @relation(CAT-FFT-005, scope=function)
     TEST(fft_fixed, APlanMadeAtRunTimeHoldsTheConstantTables) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             std::vector<std::int16_t> t15(catenae::fft_workspace_size<catenae::q15>(n));
@@ -451,8 +456,9 @@ namespace {
         EXPECT_EQ(c31[post + 1u], 536870912);
     }
 
-    // Verifies CAT-FFT-006 and CAT-FFT-010: plans are constants; a q15 transform writes only its
+    // Plans are constants; a q15 transform writes only its
     // frame and its scratch, so two frames through one plan, interleaved, give what each gives.
+    // @relation(CAT-FFT-006, CAT-FFT-010, scope=function)
     TEST(fft_fixed, PlansAreSharedConstantsAndScratchIsTheCallers) {
         static_assert(std::is_trivially_copyable<catenae::fft_plan<catenae::q15>>::value, "");
         static_assert(std::is_trivially_copyable<catenae::fft_plan<catenae::q31>>::value, "");
@@ -501,8 +507,9 @@ namespace {
         EXPECT_EQ(std::memcmp(f31.data(), v31.data(), sizeof f31), 0);
     }
 
-    // Verifies CAT-FFT-010 and CAT-FFT-009: scratch or a frame of another size fails its boundary
+    // Scratch or a frame of another size fails its boundary
     // check before anything is written.
+    // @relation(CAT-FFT-010, CAT-FFT-009, scope=function)
     TEST(fft_fixed, ScratchOfAnotherSizeFailsTheBoundaryCheck) {
         const auto        plan = catenae::fft_plan<catenae::q15>(catenae::fft_plan<catenae::q15>::of<256>());
         std::vector<cx16> frame(129, cx16{1, 2});
@@ -527,8 +534,9 @@ namespace {
                              static_cast<void>(p31.inverse(catenae::span<cx32>(f31.data(), 128))));
     }
 
-    // Verifies CAT-FFT-001 across the fixed formats: q15's forward is q31's, on the same input
+    // Across the fixed formats: q15's forward is q31's, on the same input
     // widened, within the narrow's rounding (half an LSB of Q0.15) and q31's own floor.
+    // @relation(CAT-FFT-001, scope=function)
     TEST(fft_fixed, Q15AgreesWithQ31) {
         for (std::size_t n = 4; n <= max_sweep; n *= 2u) {
             const auto                x15 = noise<std::int16_t>(n, 31u);
@@ -551,7 +559,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-004 for the fixed formats: make() refuses a length and a workspace alike.
+    // For the fixed formats: make() refuses a length and a workspace alike.
+    // @relation(CAT-FFT-004, scope=function)
     TEST(fft_fixed, MakeRefusesALengthOrAShortWorkspace) {
         std::vector<std::int16_t> t15(catenae::fft_workspace_size<catenae::q15>(1024));
         std::vector<std::int32_t> t31(catenae::fft_workspace_size<catenae::q31>(1024));

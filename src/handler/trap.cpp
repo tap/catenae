@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// Not part of the compiled core (PLAN.md section 3.4): the library defines no handler, and an
+// Not part of the compiled core: the library defines no handler, and an
 // integrator defines check_failed where their system enters its safe state. This file is the
 // shipped default for the rest, the target catenae::trap_handler: it stops the program at
 // once, with no message, since there are no strings in ROM.

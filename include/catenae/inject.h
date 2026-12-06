@@ -1,30 +1,25 @@
 /// @file inject.h
-/// @brief `inject<Ch, Generator, Block>`: a generator's signal added to the audio passing
-/// through, a block at a time (D55, PLAN.md 6.4).
+/// @brief `inject<Ch, Generator, Block>`: a generator's signal added to the audio passing through.
+///
+/// An `inject` adds to each sample of its input the generator's sample for that frame: a pilot
+/// tone, a noise floor, a test signal under a programme. A call is taken a block at a time: the
+/// generator writes `Block` frames (64 unless given) into the workspace, and they are added to the
+/// input, plainly in floating point and saturated at the format's limits in a fixed format. The
+/// generator's signal is not a response to the input, so an inject has no latency and no tail.
 ///
 /// | Contract   |                                                                              |
 /// |------------|------------------------------------------------------------------------------|
 /// | Ports      | the generator's output port, in and out: `port<S, Ch>`, interleaved          |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)          |
-/// | Output     | each sample of the input plus the generator's for that frame: a pilot tone, |
-/// |            | a noise floor, a test signal under a programme                               |
-/// | Configured | the generator, a trivially copyable constant; `generator()` reaches it      |
-/// | State      | the generator's; `reset` is the generator's, or zero where it rests at zero |
-/// | Workspace  | `Block` generated frames (64 unless given): a call is taken a block at a time |
+/// | Ratio      | 1:1, in place, input group 1                                                 |
+/// | Configured | the generator, a trivially copyable constant; `generator()` reaches it       |
+/// | State      | the generator's; `reset` is the generator's, or zero where it rests at zero  |
+/// | Workspace  | `Block` generated frames, 64 unless given: a call is taken a block at a time |
 /// | Latency    | exactly 0                                                                    |
-/// | Tail       | 0 frames: the generator's signal is not a response to the input             |
-/// | Formats    | the generator's; in a fixed format the sum saturates at the format's limits |
-/// | Rationale  | D55, D49, D50                                                                |
+/// | Tail       | 0 frames: the generator's signal is not a response to the input              |
+/// | Formats    | the generator's; in a fixed format the sum saturates at the format's limits  |
 ///
-/// @req{CAT-INJECT-001} An inject's output is its input plus what its generator writes over the
-/// same frames, sample for sample, in place or not, for any chunking and any `Block`; it is 1:1
-/// with no latency and no tail.
-///
-/// @req{CAT-INJECT-002} In a fixed format the sum saturates: full scale plus a positive sample
-/// is full scale, and the most negative value plus a negative one is the most negative value.
-///
-/// @req{CAT-INJECT-003} An inject over a planar port, with a channel count that is not its
-/// generator's port's, or over a type that is not a generator, does not compile.
+/// Its requirements, @reqref{CAT-INJECT-001} to @reqref{CAT-INJECT-003}, are in
+/// `requirements/inject.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

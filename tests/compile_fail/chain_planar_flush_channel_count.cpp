@@ -2,7 +2,7 @@
 //
 // A flush into three of the caller's containers through a chain whose planar output has two
 // channels.
-// Verifies CAT-CHAIN-019.
+// @relation(CAT-CHAIN-019, scope=line)
 // Expect: catenae: a planar entry takes one container for each of the port's channels
 
 #include <array>

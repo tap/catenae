@@ -1,0 +1,34 @@
+[DOCUMENT]
+TITLE: profile
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the quality profiles (``include/catenae/profile.h``) promise: four types, each a stopband
+attenuation and a passband edge as a fraction of a chain's lowest rate, by which a converter's
+designs are chosen and pinned.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PROFILE-001
+TITLE: The profiles' numbers and pins
+KIND: Promise
+WHEN: >>>
+A profile's ``attenuation_db`` and ``passband`` are read, or its pin at a design divisor within a
+family.
+<<<
+THEN: >>>
+``super_economy`` is 70 dB flat to 1/3 of the chain's lowest rate, ``economy`` 70 dB to 3/8,
+``balanced`` 70 dB to 19/48 and ``transparent`` 120 dB to 5/12; and each pin, at every design
+divisor within a family, is the shortest design that meets the profile's stopband with 1 dB to
+spare at the relaxed passband, as the table generator searches again.
+<<<
+RATIONALE: >>>
+A stage's stopband starts at r - f_pass of its lower rate r, symmetric about its band edge as
+the Nyquist structure is, so the passband edge sets the transition band a design must meet. A
+pin is a Kaiser window whose beta is chosen for A + 4 dB, measured on a 16384-point grid.
+<<<

@@ -1,0 +1,50 @@
+[DOCUMENT]
+TITLE: tap
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``tap`` (``include/catenae/tap.h``) promises: an analyzer in a chain, whose input passes
+through unchanged and whose results are its analyzer's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TAP-001
+TITLE: The input passed through
+KIND: Promise
+WHEN: Any input, in place or not, in calls of any sizes.
+THEN: A tap's output is its input, bit for bit; it is 1:1, with no latency and no tail.
+
+[REQUIREMENT]
+UID: CAT-TAP-002
+TITLE: The analyzer's results
+KIND: Promise
+WHEN: A tap is run over an input, in calls of any sizes.
+THEN: >>>
+Its results are its analyzer's over the same input: ``result`` and ``results_ready`` read the
+analyzer's from the tap's state, which the tap's ``reset`` brings to the analyzer's rest.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TAP-003
+TITLE: What a tap holds
+KIND: Promise
+WHEN: >>>
+A tap's channel count is not its analyzer's port's (two channels over a meter of one), or the
+type it holds is not an analyzer (a ``gain``).
+<<<
+THEN: It does not compile; a tap of one channel over a meter of one does.
+
+[REQUIREMENT]
+UID: CAT-TAP-004
+TITLE: The channel count deduced
+KIND: Promise
+WHEN: A tap is written ``tap{analyzer}``.
+THEN: >>>
+``Ch`` is deduced from the analyzer's port, as ``emit{generator}`` deduces it from its
+generator's.
+<<<

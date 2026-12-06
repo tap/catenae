@@ -1,0 +1,100 @@
+[DOCUMENT]
+TITLE: c_abi
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the C ABI (``capi/``, ``docs/contracts/c_abi.md``) promises: an entry for each row of the
+manifest, ``capi/catenae_manifest.h``, which runs its C++ chain bit for bit over storage the
+caller declares from the row's capacities, and a status for every wrong call.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-001
+TITLE: The statuses
+KIND: Promise
+WHEN: A call of the C ABI returns a status.
+THEN: >>>
+``CATENAE_C_OK`` is 0, statuses 1 to 4 are ``catenae::status``'s values, and 5 to 9 are the C
+ABI's own: 1 ``CATENAE_C_INVALID_ARGUMENT``, 2 ``CATENAE_C_OUT_OF_RANGE``, 3
+``CATENAE_C_UNSUPPORTED``, 4 ``CATENAE_C_WRONG_SIZE``, 5 ``CATENAE_C_MISALIGNED``, 6
+``CATENAE_C_NOT_WHOLE_FRAMES``, 7 ``CATENAE_C_OUTPUT_TOO_SMALL``, 8 ``CATENAE_C_NULL`` and 9
+``CATENAE_C_TOO_LONG``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-002
+TITLE: Within its capacities
+KIND: Promise
+WHEN: A target builds the C ABI's entries.
+THEN: >>>
+Every entry's sizes and alignments on the target are within its row's capacities, each capacity
+whole 64-byte lines.
+<<<
+RATIONALE: >>>
+A state's size differs between targets, so the capacity is what a C caller declares and the
+layout is what each call is checked against.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-003
+TITLE: Exactly the manifest's functions
+KIND: Promise
+WHEN: The shared target ``catenae_c`` is built.
+THEN: >>>
+It exports exactly the manifest's functions: five for each chain, six for each junction, one for
+each maker, setter and reader, two for each design, and the five of ``catenae_c.cpp``.
+``catenae_c_functions()`` and ``catenae_c_entries()`` count them, and ``capi/exports.txt`` lists
+them (on Linux the battery reads the library's dynamic symbols,
+``capi.TheSharedTargetExportsTheManifest``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-004
+TITLE: The build it names
+KIND: Promise
+WHEN: ``catenae_c_build()`` is called.
+THEN: >>>
+It names the version, the configuration and the flush-to-zero setting the library was built
+with.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-005
+TITLE: Wrong storage and buffers
+KIND: Promise
+WHEN: >>>
+A call is given storage that is not the entry's, or buffers that cannot be run: a configuration
+not exactly its size, storage smaller than its size, either misaligned or null, values that are
+not whole frames, or an output too small.
+<<<
+THEN: Each is a status the call returns.
+RATIONALE: A wrong call is a status, never the handler, since a notebook kernel must survive it.
+
+[REQUIREMENT]
+UID: CAT-CAPI-006
+TITLE: An entry runs its chain
+KIND: Promise
+WHEN: An entry and its C++ chain are given the same configuration and calls.
+THEN: The entry's output is the C++ chain's, bit for bit.
+
+[REQUIREMENT]
+UID: CAT-CAPI-007
+TITLE: A maker and a design
+KIND: Promise
+WHEN: A maker or a design is called.
+THEN: >>>
+It returns the design's status, and a status that refuses leaves the configuration as it was; a
+design is made into the caller's table, which the configuration then views.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CAPI-008
+TITLE: Past the junction's largest
+KIND: Promise
+WHEN: A junction's entry is given a push or a pull past its largest.
+THEN: It refuses it with ``CATENAE_C_TOO_LONG``.

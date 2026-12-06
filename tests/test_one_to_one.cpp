@@ -97,6 +97,16 @@ namespace one_to_one_test {
         float m_scale = 1.0f;
     };
 
+    /// A wrapper's layout, a gain its first member: one that declares the members itself, and
+    /// one that derives from the base its member derives from as well.
+    struct declaring_wrapper {
+        catenae::gain<float, 2> inner;
+    };
+
+    struct deriving_wrapper : catenae::one_to_one_immediate {
+        catenae::gain<float, 2> inner;
+    };
+
 } // namespace one_to_one_test
 
 
@@ -116,7 +126,8 @@ namespace {
     using one_to_one_test::late;
     using one_to_one_test::negate;
 
-    // Verifies CAT-STAGE-016: the members the base declares are read as the stage's own.
+    // The members the base declares are read as the stage's own.
+    // @relation(CAT-STAGE-016, scope=function)
     TEST(one_to_one, AStageThatNamesTheBaseMeetsTheContract) {
         using traits = catenae::stage_traits<negate<2>>;
         static_assert(traits::opted_in && traits::is_frame_synchronous, "a stage, n frames out for n in");
@@ -152,7 +163,8 @@ namespace {
         EXPECT_FLOAT_EQ(out[3], -2.0f);
     }
 
-    // Verifies CAT-STAGE-016: what the stage declares itself is what is read.
+    // What the stage declares itself is what is read.
+    // @relation(CAT-STAGE-016, scope=function)
     TEST(one_to_one, AMemberTheStageDeclaresIsTheOneRead) {
         using traits = catenae::stage_traits<late>;
         static_assert(traits::opted_in && traits::is_frame_synchronous && traits::input_group == 1, "the base's");
@@ -166,7 +178,8 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-STAGE-016: the base is empty, and adds no byte.
+    // The base is empty, and adds no byte.
+    // @relation(CAT-STAGE-016, scope=function)
     TEST(one_to_one, TheBaseAddsNoByte) {
         static_assert(std::is_empty<catenae::one_to_one>::value && std::is_empty<catenae::one_to_one_immediate>::value,
                       "both are empty");
@@ -191,6 +204,25 @@ namespace {
         static_assert(sizeof(catenae::chain<negate<2>, negate<2>, catenae::sanitize<float, 2>>) == 3,
                       "three empty stages");
         SUCCEED();
+    }
+
+    // @relation(CAT-STAGE-018, scope=function)
+    TEST(one_to_one, AWrapperThatDerivesTooCostsItsMembersAlignment) {
+        using inner_t = catenae::gain<float, 2>;
+        using one_to_one_test::declaring_wrapper;
+        static_assert(std::is_base_of<catenae::one_to_one_immediate, inner_t>::value, "a stage that derives");
+        static_assert(sizeof(declaring_wrapper) == sizeof(inner_t), "declaring the members itself costs nothing");
+        // MSVC's ABI lays empty bases out by rules of its own (Clang's Microsoft-ABI layout gives
+        // the deriving wrapper its member's size), so the cost is pinned on the other legs.
+#if !defined(_MSC_VER)
+        using one_to_one_test::deriving_wrapper;
+        static_assert(sizeof(deriving_wrapper) > sizeof(inner_t), "deriving too costs bytes");
+        // The two bases of one type have two addresses: the member is placed one alignment in.
+        const deriving_wrapper wrapper{{}, inner_t{1.0f, 0}};
+        EXPECT_NE(static_cast<const catenae::one_to_one_immediate*>(&wrapper),
+                  static_cast<const catenae::one_to_one_immediate*>(&wrapper.inner));
+        EXPECT_EQ(sizeof(deriving_wrapper), sizeof(inner_t) + alignof(inner_t));
+#endif
     }
 
 } // namespace

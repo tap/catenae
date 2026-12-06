@@ -1,36 +1,27 @@
 /// @file named.h
-/// @brief `named<Name, Stage>`: a stage with a name a chain finds it by, the name a type and the
-/// stage unchanged.
+/// @brief `named<Name, Stage>`: a stage with a name a chain finds it by, the name a type and the stage unchanged.
 ///
-/// | Contract  |                                                                                |
-/// |-----------|--------------------------------------------------------------------------------|
-/// | For       | a chain with two stages of one type, or a stage better asked for by its role:  |
-/// |           | `using trim = named<struct trim_name, gain<float, 2>>;` then `trim{0.5f, 0}`   |
-/// | Is        | the stage: its ports, its numbers, its state and workspace, its constructors,  |
-/// |           | `design()` and `set_design()`, and the bits it writes                          |
-/// | Name      | any type of the caller's, complete or not; it is never made, so `struct trim_name` |
-/// |           | written in the template argument is enough                                     |
-/// | Reached   | `strip.stage<Name>()` and `stage_state<Name>(state)`, or by the whole type,    |
-/// |           | `strip.stage<trim>()`, or by position as before                                |
-/// | Made      | by the stage's own constructors, from a stage (`trim{stage}`), or by           |
-/// |           | `name<Name>(stage)`, which deduces the stage's type: `name<struct pre>(tap{meter})` |
-/// | Size      | the stage's: the name adds no byte to a configuration, a state or a workspace, |
-/// |           | and no instruction to a call                                                   |
-/// | Limits    | a name is a type, so it is known when the chain's type is formed: there is no  |
-/// |           | name at run time, and none from a string. A named stage is a type of its own:  |
-/// |           | `named<a, gain<float, 2>>` is not `gain<float, 2>`, and joins a chain as either |
-/// | Rationale | D13, D54, CAT-CHAIN-016; the maintainer's choice, 2026-12-03                   |
+/// `named<Name, Stage>` is `Stage`, with a name: a chain with two stages of one type reaches each
+/// by its name, `strip.stage<Name>()`, where a stage asked for by its type would be ambiguous.
+/// `using trim = named<struct trim_name, gain<float, 2>>;` names a gain, and `trim{0.5f, 0}` makes
+/// one, by the gain's own constructor; `name<struct pre>(tap{meter})` names a stage already made,
+/// its type deduced. The name is any type of the caller's, complete or not, since it is never
+/// made. A name is a type, so it is known when the chain's type is formed: there is no name at run
+/// time, and none from a string. A named stage is a type of its own, `named<a, gain<float, 2>>` and
+/// not `gain<float, 2>`, so a chain finds it by its name or by its whole type, never by its
+/// stage's. It derives from its stage and adds nothing to it.
 ///
-/// @req{CAT-NAMED-001} `named<Name, Stage>` meets the stage contract as `Stage` does: `Stage`'s
-/// ports, numbers, state and workspace, its size and its bits; it is trivially copyable, and
-/// `is_chain` and `holds_view` say of it what they say of `Stage`.
+/// | Contract |                                                                                                     |
+/// |----------|-----------------------------------------------------------------------------------------------------|
+/// | For      | a chain with two stages of one type, or a stage better asked for by its role                        |
+/// | Is       | the stage: its ports, numbers, state, workspace, constructors, `design()`, `set_design()` and bits  |
+/// | Name     | any type of the caller's, complete or not, never made: `struct trim_name` in the argument is enough |
+/// | Reached  | `strip.stage<Name>()` and `stage_state<Name>(state)`, by the whole type, or by position             |
+/// | Made     | by the stage's constructors, from a stage (`trim{stage}`), or by `name<Name>(stage)`, deduced       |
+/// | Size     | the stage's: the name adds no byte to a configuration, a state or a workspace, and no instruction   |
 ///
-/// @req{CAT-NAMED-002} `stage<Name>()` and `stage_state<Name>(state)` reach the one stage of a
-/// chain named `Name` and its part of a state, the ones its position reaches, so two stages of
-/// one type are each reached by a name; a name two stages share does not compile.
-///
-/// @req{CAT-NAMED-003} `name<Name>(stage)` is `named<Name, Stage>` made from `stage`, its type
-/// deduced; `named<Name, T>` of a `T` that is not a stage does not compile.
+/// Its requirements, @reqref{CAT-NAMED-001} to @reqref{CAT-NAMED-003}, are in
+/// `requirements/named.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

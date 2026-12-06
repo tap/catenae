@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/chain.h"
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
 #include "catenae/profile.h"
 #include "test_iir_measure.h"
@@ -124,7 +125,7 @@ namespace {
     }
 
     // SampleRateTap's iir_double.EveryStageMeetsItsSpecAtEveryProfileAndDivisor.
-    // Verifies CAT-IIR-HALFBAND-007.
+    // @relation(CAT-IIR-HALFBAND-007, scope=function)
     TEST(iir_quality, EveryStageMeetsItsSpecAtEveryProfileAndDivisor) {
         profile_meets_its_spec<catenae::super_economy>();
         profile_meets_its_spec<catenae::economy>();
@@ -186,7 +187,7 @@ namespace {
     }
 
     // SampleRateTap's iir_double.AliasingAndImagingMeasuredBySineFits.
-    // Verifies CAT-IIR-HALFBAND-007.
+    // @relation(CAT-IIR-HALFBAND-007, scope=function)
     TEST(iir_quality, AliasingAndImagingMeasuredBySineFits) {
         aliases_and_images_are_a_down<catenae::super_economy>();
         aliases_and_images_are_a_down<catenae::economy>();
@@ -227,7 +228,7 @@ namespace {
     // SampleRateTap's iir_double.NearLinearPhaseErrorPerStageIsTheMirroredStopband. A round trip
     // through one stage each way cancels to 2 sin(phi): -60 dB needs 0.057 degrees summed, -100 dB
     // 0.00057.
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TEST(iir_quality, NearLinearPhaseErrorPerStageIsTheMirroredStopband) {
         const double worst_70 =
             std::max({profile_phase_error<catenae::super_economy>(), profile_phase_error<catenae::economy>(),
@@ -294,7 +295,7 @@ namespace {
 
     // SampleRateTap's iir_double.NominalLatencyAndGroupDelayMatchTheImpulseResponse, with the
     // numbers its plan and catenae's guide state.
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TEST(iir_quality, ThePassbandsGroupDelayIsWithinTheDeviation) {
         const delays se = profile_group_delays<catenae::super_economy>();
         const delays ec = profile_group_delays<catenae::economy>();
@@ -389,7 +390,7 @@ namespace {
     // leaves it -60 dB down at the 70 dB profiles and -100 dB at transparent. SampleRateTap
     // subtracts through DspTap's subband_delta; here the subtraction is written out, the delay the
     // cascades' own latencies.
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TEST(iir_quality, RoundTripCancelsToTheProfilesThreshold) {
         const double se = worst_round_trip_db<catenae::super_economy>();
         const double ec = worst_round_trip_db<catenae::economy>();
@@ -406,7 +407,7 @@ namespace {
 
     // SampleRateTap's iir_double.RoundTripNeedsTheExactDelayPath: the delay is the delay paths'
     // sum, and one frame off the removal fails (the tone's difference over a frame, 2 sin(pi f)).
-    // Verifies CAT-IIR-HALFBAND-002.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TEST(iir_quality, RoundTripNeedsTheExactDelayPath) {
         using at_1 = catenae::iir_down2<double, 1, catenae::economy, 1, iir_phase::near_linear>::design;
         using at_2 = catenae::iir_down2<double, 1, catenae::economy, 2, iir_phase::near_linear>::design;
@@ -461,7 +462,7 @@ namespace {
     // SampleRateTap's iir_double.Q15FloorIsTheOutputsOwnRounding: the error against the double
     // stage is the output's own rounding (-101 dB RMS for uniform rounding), the recursion adding
     // nothing measurable.
-    // Verifies CAT-IIR-HALFBAND-004.
+    // @relation(CAT-IIR-HALFBAND-004, scope=function)
     TEST(iir_quality, Q15FloorIsTheOutputsOwnRounding) {
         const double worst =
             std::max({profile_floor_db<catenae::super_economy>(), profile_floor_db<catenae::economy>(),

@@ -16,14 +16,14 @@
 
 namespace {
 
-    // Verifies CAT-VERSION-001.
+    // @relation(CAT-VERSION-001, scope=function)
     TEST(version, HeaderIsTheBuildsVersion) {
         EXPECT_EQ(CATENAE_VERSION_MAJOR, CATENAE_TEST_PROJECT_VERSION_MAJOR);
         EXPECT_EQ(CATENAE_VERSION_MINOR, CATENAE_TEST_PROJECT_VERSION_MINOR);
         EXPECT_EQ(CATENAE_VERSION_PATCH, CATENAE_TEST_PROJECT_VERSION_PATCH);
     }
 
-    // Verifies CAT-VERSION-002.
+    // @relation(CAT-VERSION-002, scope=function)
     TEST(version, PackedIsMajorMinorPatch) {
         static_assert(std::is_unsigned<decltype(CATENAE_VERSION)>::value, "CATENAE_VERSION is unsigned");
         constexpr std::uint32_t packed = CATENAE_VERSION;
@@ -34,7 +34,7 @@ namespace {
         EXPECT_EQ(packed % 256u, static_cast<std::uint32_t>(CATENAE_VERSION_PATCH));
     }
 
-    // Verifies CAT-VERSION-003.
+    // @relation(CAT-VERSION-003, scope=function)
     TEST(version, CompiledCoreIsTheseHeaders) {
         EXPECT_EQ(catenae::version(), CATENAE_VERSION);
     }

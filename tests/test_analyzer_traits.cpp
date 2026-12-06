@@ -17,7 +17,7 @@ namespace {
     using meter  = catenae_fixtures::peak_meter<2, 4>;
     using traits = catenae::analyzer_traits<meter>;
 
-    // Verifies CAT-ANALYZER-001.
+    // @relation(CAT-ANALYZER-001, scope=function)
     TEST(analyzer_traits, ReadsTheDeclaredMembers) {
         static_assert(std::is_same<traits::input_port, catenae::port<float, 2>>::value, "what it reads");
         static_assert(std::is_same<traits::result_type, float>::value, "what a result is");
@@ -26,7 +26,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-ANALYZER-002 and CAT-ANALYZER-003.
+    // @relation(CAT-ANALYZER-002, CAT-ANALYZER-003, scope=function)
     TEST(analyzer_traits, ResultsCountAsTheyArrive) {
         static_assert(traits::rests_at_zero && catenae::detail::k_is_plain_storage<traits::state>, "rests at zero");
         const meter          m{};

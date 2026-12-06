@@ -25,7 +25,7 @@ namespace {
         return value;
     }
 
-    // Verifies CAT-CHECK-001.
+    // @relation(CAT-CHECK-001, scope=function)
     TEST(check, FailedCheckReachesTheHandlerWithItsCode) {
         CATENAE_EXPECT_CHECK(check::output_too_small, catenae::detail::check_always(false, check::output_too_small));
         CATENAE_EXPECT_CHECK(check::expected_empty, catenae::detail::check_always(false, check::expected_empty));
@@ -34,7 +34,7 @@ namespace {
                       "check_failed takes a code and is noexcept");
     }
 
-    // Verifies CAT-CHECK-002.
+    // @relation(CAT-CHECK-002, scope=function)
     TEST(check, AuditChecksRunOnlyAtTheAuditLevel) {
         if constexpr (catenae::detail::k_audit_level) {
             CATENAE_EXPECT_CHECK(check::invariant, catenae::detail::check_audit(false, check::invariant));
@@ -46,15 +46,17 @@ namespace {
         EXPECT_EQ(catenae::detail::k_audit_level, CATENAE_CHECKS == CATENAE_CHECKS_AUDIT);
     }
 
-    // Verifies CAT-CHECK-003: a check that holds is a constant expression; one that fails does
-    // not compile (tests/compile_fail/check_in_constant.cpp).
+    // A check that holds is a constant expression; one that fails does not compile
+    // (tests/compile_fail/check_in_constant.cpp).
+    // @relation(CAT-CHECK-003, scope=function)
     TEST(check, PassingCheckIsAConstantExpression) {
         static_assert(passes_always(3) == 3, "check_always that holds evaluates at compile time");
         static_assert(passes_audit(3) == 3, "check_audit that holds evaluates at compile time");
         EXPECT_EQ(passes_always(4), 4);
     }
 
-    // Verifies CAT-CHECK-005: the numbers an integrator's handler switches on.
+    // The numbers an integrator's handler switches on.
+    // @relation(CAT-CHECK-005, scope=function)
     TEST(check, CodesAreStableNumbers) {
         static_assert(std::is_same<std::underlying_type_t<check>, std::uint8_t>::value, "a code is one byte");
         EXPECT_EQ(static_cast<int>(check::input_not_whole_frames), 1);

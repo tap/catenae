@@ -81,7 +81,7 @@ namespace {
     // A constant +300 ppm: locked within 1.5 s, and after 30 s still locked with no standing error
     // in the backlog (a type-2 loop: within 0.05 of a frame) and the estimate within 1 ppm
     // (Servo.LocksFromConstantOffsetAndNullsError).
-    // Verifies CAT-ASYNC-SERVO-005.
+    // @relation(CAT-ASYNC-SERVO-005, scope=function)
     TEST(async_tracking, TheServoNullsAConstantOffset) {
         plant        p;
         const double eps       = 300e-6;
@@ -106,7 +106,7 @@ namespace {
     // the last 15 s of 20 the backlog stays within a frame of the target (the loop's acceleration
     // error at the quiet stage's 0.05 Hz is 0.49 of a frame), it stays locked, and the estimate
     // ends within 2 ppm (Servo.TracksSlowDriftRampWithBoundedLag).
-    // Verifies CAT-ASYNC-SERVO-005.
+    // @relation(CAT-ASYNC-SERVO-005, scope=function)
     TEST(async_tracking, TheServoFollowsASlowDriftWithinAFrame) {
         plant p;
         for (double t = 0.0; t < 5.0; t += k_dt) {
@@ -133,7 +133,7 @@ namespace {
     // A stage hands the estimate to the narrower one: from the moment it locks at +200 ppm, through
     // the promotion to quiet 2 s later, the backlog never leaves the lock threshold of one frame,
     // and it stays locked (Servo.BandwidthSwitchIsTransientFree).
-    // Verifies CAT-ASYNC-SERVO-005.
+    // @relation(CAT-ASYNC-SERVO-005, scope=function)
     TEST(async_tracking, AStageHandsOnWithoutATransient) {
         plant        p;
         const double eps = 200e-6;
@@ -159,7 +159,7 @@ namespace {
     // A dropout keeps the estimate, since the clocks have not changed, and a restart forgets it:
     // after 6 s at +250 ppm the estimate is within 2 ppm, within 5 ppm when it starts again from a
     // dropout, and exactly 0 from a restart (Servo.DropoutResetKeepsPpmEstimate).
-    // Verifies CAT-ASYNC-004.
+    // @relation(CAT-ASYNC-004, scope=function)
     TEST(async_tracking, ADropoutKeepsTheEstimateAndARestartForgetsIt) {
         plant        p;
         const double eps = 250e-6;
@@ -188,7 +188,7 @@ namespace {
     // acquisition, never underruns or resyncs, and ends within 5 ppm
     // (AsrcLock.TracksDriftRampWithoutUnlocking). The estimate where the ramp ends is printed: the
     // quiet loop follows a ramp from behind and passes it once it stops.
-    // Verifies CAT-ASYNC-SERVO-006.
+    // @relation(CAT-ASYNC-SERVO-006, scope=function)
     TEST(async_tracking, ADriftRampIsFollowedWithoutUnlocking) {
         const converter<float>      j{};
         sig::link<converter<float>> l(j, sig::pacing{k_rate, k_rate, 1, 1});
@@ -253,7 +253,7 @@ namespace {
     // A slip is exact: where the window moves a whole frame the output has no step. A sine's
     // second difference is at most A w^2, and a window out by a frame would pass it many times
     // over; SampleRateTap's bound is 1.5 times it (AsrcLock.WholeSampleSlipsAreGlitchFree).
-    // Verifies CAT-ASYNC-RESAMPLER-005.
+    // @relation(CAT-ASYNC-RESAMPLER-005, scope=function)
     TEST(async_tracking, WholeFrameSlipsLeaveNoStep) {
         const double f = worst_second_difference<float>();
         const double d = worst_second_difference<double>();

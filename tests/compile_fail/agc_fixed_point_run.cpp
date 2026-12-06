@@ -2,7 +2,7 @@
 //
 // A call of a fixed-point agc's run: its contract is declared, and its arithmetic arrives with its
 // integers.
-// @relation(CAT-AGC-031, scope=file)
+// @relation(CAT-AGC-031, scope=line)
 // Expect: a fixed-point agc arrives with its integer arithmetic
 
 #include "catenae/agc.h"

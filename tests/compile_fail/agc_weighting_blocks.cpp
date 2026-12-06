@@ -2,7 +2,7 @@
 //
 // An agc whose weighting is 1:1 but works in blocks: a weighted frame would not arrive in the call
 // that brought its input.
-// @relation(CAT-AGC-028, scope=file)
+// @relation(CAT-AGC-028, scope=line)
 // Expect: weighting is frame-synchronous
 
 #include "catenae/agc.h"

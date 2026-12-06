@@ -16,7 +16,7 @@ namespace {
     // In float, then in double: every image and alias at or below -70 dB, the passband within
     // 0.01 dB a stage.
     //
-    // Verifies CAT-RATIONAL-CHAIN-004.
+    // @relation(CAT-RATIONAL-CHAIN-004, scope=function)
     TEST(rational_matrix_quality, EveryRowMeetsBalanced) {
         catenae_test::rational_matrix_quality::every_row_meets<float, catenae::balanced>();
         catenae_test::rational_matrix_quality::every_row_meets<double, catenae::balanced>();

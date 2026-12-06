@@ -7,7 +7,6 @@
   banner     the copyright line reads `// Copyright 2026 Timothy Place`; a bare `//` stands
              between it and the comment above it and between it and any note below it, and a
              blank line follows the comment it is in
-  req        a bare `///` stands above every `/// @req{...}`
   brief      `@brief` is written under `@file` only: a declaration's comment opens with its
              summary sentence, which Doxygen takes as the brief (JAVADOC_AUTOBRIEF)
   comment    a blank line stands above a `///` comment, unless the comment opens its block
@@ -105,16 +104,6 @@ def banner(lines: list[str], opaque: list[bool]) -> list[str]:
     if end < len(rest) and rest[end].strip():
         out.append("")
     return out + rest[end:]
-
-
-def req(lines: list[str], opaque: list[bool]) -> list[str]:
-    out = []
-    for i, line in enumerate(lines):
-        if line.lstrip().startswith("/// @req{") and not opaque[i] and i > 0 and is_doc(lines[i - 1]) \
-                and lines[i - 1].strip() != "///":
-            out.append(line[:len(line) - len(line.lstrip())] + "///")
-        out.append(line)
-    return out
 
 
 def brief(lines: list[str], opaque: list[bool]) -> list[str]:
@@ -236,7 +225,6 @@ def blocks(lines: list[str], opaque: list[bool]) -> list[str]:
 
 RULES = (
     (banner, "the banner: `// Copyright 2026 Timothy Place`, a bare `//` above it and above a note, a blank line after"),
-    (req, "a bare `///` stands above each @req"),
     (brief, "@brief is written under @file only"),
     (comment, "a blank line stands above a `///` comment that does not open its block"),
     (namespace, "a blank line follows a namespace's opening brace and stands above its closing one"),

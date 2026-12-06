@@ -4,9 +4,9 @@
 //
 // Copyright 2026 Timothy Place
 //
-// PLAN.md 9.5's region (stft, a spectral gain, istft) arrives at C5. Its arrival numbers are
-// what this chapter is about, and a block stage of 128 frames has the same ones: 1:1 in the long
-// run, nothing for 127 frames, then 128 at once.
+// A transform-domain region (stft, a spectral gain and istft, as `spectral_gate.h` builds one)
+// has the arrival numbers this chapter is about, and a block stage of 128 frames has the same
+// ones: 1:1 in the long run, nothing for 127 frames, then 128 at once.
 
 #ifndef CATENAE_EXAMPLES_BLOCK_REGION_H
 #define CATENAE_EXAMPLES_BLOCK_REGION_H
@@ -15,7 +15,8 @@
 
 namespace example {
 
-    /// Gathers `Hop` mono frames and writes them, halved, when the hop is full.
+    /// Gathers `Hop` mono frames and writes them, halved, when the hop is full: a block gathered
+    /// and written whole, as a transform hop is.
     ///
     /// | Contract   |                                                                      |
     /// |------------|----------------------------------------------------------------------|
@@ -27,8 +28,6 @@ namespace example {
     /// | Latency    | exactly 0: each frame comes out as itself, halved, only later        |
     /// | Tail       | `Hop - 1` frames; no residue                                         |
     /// | Formats    | `float`                                                              |
-    /// | Method     | a block gathered and written whole, as a transform hop is            |
-    /// | Rationale  | D35                                                                  |
     // ANCHOR: region
     template <std::size_t Hop>
     class block_region {

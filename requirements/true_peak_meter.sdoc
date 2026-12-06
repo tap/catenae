@@ -1,0 +1,113 @@
+[DOCUMENT]
+TITLE: true_peak_meter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``true_peak_meter`` (``include/catenae/true_peak_meter.h``) promises: each channel's largest
+magnitude of its signal interpolated four times by ITU-R BS.1770-4 Annex 2's filter, over a
+window of whole hops, a result every hop.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-001
+TITLE: The window's largest interpolated magnitude
+KIND: Promise
+WHEN: ``Hop`` frames have passed since reset or since the last result, in any format.
+THEN: >>>
+Each channel's result is the largest magnitude among the four interpolated points of each of its
+last ``Window`` frames, frames before reset counting as zero, bit for bit. Point k of a frame is
+row k of the Annex's table dotted with the channel's last 12 frames, oldest first: summed in S,
+its products in tap order, when S floats, and exactly in integers when it is fixed.
+<<<
+RATIONALE: >>>
+The Annex's taps are multiples of 2^-13, exact in float and double; a fixed-point format's sums
+of their integers have no rounding point and cannot overflow.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-002
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27.
+THEN: >>>
+It reads what float reads of the same values, within its quantization; and a point's sum at the
+format's extremes, the largest 2.023 x full scale (+6.12 dB TP from full scale), is exact and
+does not overflow.
+<<<
+RATIONALE: >>>
+The largest sum is below 2^30 from Q15 and below 2^46 from 32 bits, so 32 bits hold a point
+from 16-bit storage and 64 bits one from 32-bit storage.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-003
+TITLE: The reading
+KIND: Promise
+WHEN: ``dbtp`` is read of a peak.
+THEN: >>>
+It is 20 log10 of the peak over full scale: 1 for float and double, and for a fixed-point
+format 2^13 in the result's units times 2^F; silence reads minus infinity.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-004
+TITLE: Whole hops
+KIND: Promise
+WHEN: A meter's window is not a whole number of its hops: 100 frames over hops of 64.
+THEN: It does not compile; a window of 128 frames over hops of 64 does.
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-005
+TITLE: A peak on a sample
+KIND: Limit
+WHEN: >>>
+A waveform's peak falls on a sample: EBU Tech 3341's signal 15, a quarter of the rate at phase
+0, whose samples peak at -6.02 dB.
+<<<
+THEN: >>>
+It reads below its peak, -6.22 dB TP: the Annex's points fall an eighth of a frame off the
+samples, frame n's at n - 5.875, -5.625, -5.375 and -5.125 frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-006
+TITLE: The phases' DC gains
+KIND: Limit
+WHEN: A steady level.
+THEN: >>>
+The Annex's phases pass it at +0.014 dB (the first and the last) and -0.238 dB (the second and
+the third), so a steady level reads 0.014 dB above itself.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-007
+TITLE: EBU Tech 3341's signals
+KIND: Limit
+WHEN: >>>
+At 48 kHz, in float or double: EBU Tech 3341's true-peak signals 15 to 19, and 20 to 23 as the
+battery makes them (401 taps at 4x, Kaiser beta 10).
+<<<
+THEN: >>>
+15 to 19 read -6.22, -5.98, -6.31, -6.03 and +3.03 dB TP, and 20 to 23 read -0.03, +0.03, -0.14
+and -0.18, each within 0.01 dB, and each within the Tech's +0.2/-0.4 dB of its table's -6.0,
++3.0 and 0.0.
+<<<
+RATIONALE: >>>
+These are the readings of the Annex's filter as published, whose points fall off the samples
+and whose phases do not pass a steady level at unity.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TRUE-PEAK-008
+TITLE: A NaN
+KIND: Limit
+WHEN: A sample of a floating meter is a NaN.
+THEN: >>>
+A NaN among a frame's last 12 frames is its channel's result until the window has passed that
+frame.
+<<<

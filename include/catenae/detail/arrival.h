@@ -1,5 +1,5 @@
 /// @file arrival.h
-/// @brief How a chain's arrival numbers compose from its stages' (PLAN.md sections 3.2 and 4, D35).
+/// @brief How a chain's arrival numbers compose from its stages'.
 //
 // Copyright 2026 Timothy Place
 //
@@ -48,7 +48,8 @@ namespace detail {
         std::size_t quantum;
     };
 
-    /// One stage fed in whole multiples of q: the law of PLAN.md section 3.2.
+    /// One stage fed in whole multiples of q: the stage contract's law, its shortfall and lead
+    /// scaled by (group - gcd(q, group)) / (group - 1), none at whole groups.
     constexpr pace leaf_at(const arrival_leaf& stage, std::size_t q) noexcept {
         if (q % stage.group == 0) {
             // Whole groups in: exactly q L/M out, every call.

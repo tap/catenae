@@ -1,31 +1,28 @@
 /// @file fir_kernel.h
-/// @brief The direct-form FIR, a frame and a block at a time: the kernel under `fir` (PLAN.md
-/// 7.1: a header template, sized by its tap and channel counts).
+/// @brief The direct-form FIR, a frame and a block at a time: the kernel under `fir`.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Response   | y[n] = the sum over k from 0 to Taps - 1 of h[k] x[n - k]                    |
-/// | History    | per channel a line of 2 Taps values: each input is written at w and at      |
-/// |            | w + Taps, so the Taps most recent are contiguous from w + 1, oldest first; |
-/// |            | one write index w for every channel; all zero is at rest                     |
-/// | Floating   | four partial sums in S, s_m over the k = m mod 4 in ascending order, then   |
-/// |            | (s0 + s1) + (s2 + s3): D36's order, 11 dB quieter than one ascending sum in |
-/// |            | float at 773 taps (PLAN.md 12)                                               |
-/// | Fixed      | `sample_traits`' mac over k ascending, its one rounding and saturation in   |
-/// |            | `finalize`: exact in Q15, each product pre-shifted to Q45 in Q31             |
-/// | Block      | channel after channel, each over the block, the frame's expressions: the    |
-/// |            | same bits for any split of a block                                           |
-/// | Buffers    | `in` and `out` are one buffer or do not overlap; neither overlaps the lines |
-/// | Method     | the fixed-point dot is DspTap's `dot_row` (`fir_kernels.h`) at b26a7db,     |
-/// |            | NOTICE.md, without its SMLALD and Helium paths; the four sums are new       |
+/// The kernel is a header template, sized by its tap and channel counts. Each channel keeps a
+/// line of 2 Taps values: each input is written at w and at w + Taps, so the Taps most recent are
+/// contiguous from w + 1, oldest first, with one write index w for every channel. In float and
+/// double `fir_dot` keeps four partial sums in S, s_m over the k = m mod 4 in ascending order, and
+/// combines them as (s0 + s1) + (s2 + s3), 11 dB quieter than one ascending sum in float at 773
+/// taps. In Q15 and Q31 it is `sample_traits`' mac over k ascending, exact in Q15 and each product
+/// pre-shifted to Q45 in Q31, with its one rounding and saturation in `finalize`. `fir_block`
+/// runs channel after channel, each over the block, with the frame's expressions. The fixed-point
+/// dot is DspTap's `dot_row` (`fir_kernels.h`) at b26a7db (NOTICE.md), without its SMLALD and
+/// Helium paths; the four sums are new. It assumes that `in` and `out` are one buffer or do not
+/// overlap, and that neither overlaps the lines.
 ///
-/// @req{CAT-FIR-KERNEL-001} `fir_dot` is the sum the card states, in the card's order: in
-/// float and double the four partial sums combined as (s0 + s1) + (s2 + s3), bit for bit at
-/// contraction off; in Q15 and Q31 `sample_traits`' mac chain and its one rounding, bit for bit.
+/// | Contract |                                                                                                  |
+/// |----------|--------------------------------------------------------------------------------------------------|
+/// | Response | y[n] = the sum over k from 0 to Taps - 1 of h[k] x[n - k]                                        |
+/// | History  | per channel a line of 2 Taps values, each input written at w and w + Taps; all zero is at rest   |
+/// | Floating | four partial sums in S, s_m over the k = m mod 4 ascending, then (s0 + s1) + (s2 + s3)           |
+/// | Fixed    | `sample_traits`' mac over k ascending, its one rounding and saturation in `finalize`             |
+/// | Block    | channel after channel, each over the block, the frame's expressions: the same bits for any split |
 ///
-/// @req{CAT-FIR-KERNEL-002} Per channel, `fir_block` is the frame kernel frame after frame:
-/// the output and the history it leaves are bit for bit the same for any split of the frames
-/// into calls, in place or not, at every tap count from 1.
+/// Its requirements, @reqref{CAT-FIR-KERNEL-001} and @reqref{CAT-FIR-KERNEL-002}, are in
+/// `requirements/fir_kernel.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

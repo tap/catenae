@@ -37,6 +37,7 @@
 #include "catenae/ppm_meter.h"
 #include "catenae/ramped_biquad.h"
 #include "catenae/ratio.h"
+#include "catenae/svf.h"
 #include "catenae/tap.h"
 #include "catenae/tone.h"
 
@@ -100,6 +101,11 @@ namespace {
         return !(a < b) && !(a > b);
     }
 
+    /// Whether two floats are one value, without promoting them (-Wdouble-promotion).
+    constexpr bool same(float a, float b) noexcept {
+        return !(a < b) && !(a > b);
+    }
+
     // @relation(CAT-STAGE-014, scope=function)
     TEST(designs, AStageWithParametersHasTheOneSurface) {
         static_assert(!has_design_surface<plain>::value && !has_design_surface<read_only>::value, "the controls");
@@ -120,7 +126,8 @@ namespace {
                           catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>, catenae::ramped_biquad<float, 2>,
                           catenae::ramped_biquad<double, 1, 4>, catenae::compressor<float, 2>,
                           catenae::expander<float, 2>, catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
-                          catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>, catenae::agc<float, 2>,
+                          catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>, catenae::svf<float, 2>,
+                          catenae::svf<double, 1, 4>, catenae::svf<catenae::q31, 1>, catenae::agc<float, 2>,
                           catenae::agc<double, 1, catenae::biquad<double, 1, 2>>, catenae::agc<catenae::q31, 2>>,
                       "the designed stages");
         // One piece of generic code moves a parameter of any of them.
@@ -177,6 +184,23 @@ namespace {
         static_assert(b.response == catenae::biquad_response::peaking && same(b.frequency, 0.02) && same(b.q, 1.5)
                           && same(b.gain_db, -6.0),
                       "biquad_spec");
+
+        constexpr catenae::svf_spec<float> v = catenae::svf_spec<float>{}
+                                                   .with_response(catenae::svf_response::morph)
+                                                   .with_frequency(0.25f)
+                                                   .with_q(1.5f)
+                                                   .with_resonance(0.5f)
+                                                   .with_position(0.75f)
+                                                   .with_gain_db(-6.0f)
+                                                   .with_ramp_frames(96);
+        static_assert(v.response == catenae::svf_response::morph && same(v.frequency, 0.25f) && same(v.q, 1.5f)
+                          && same(v.resonance, 0.5f) && same(v.position, 0.75f) && same(v.gain_db, -6.0f)
+                          && v.ramp_frames == 96,
+                      "svf_spec");
+        constexpr catenae::svf_design<float, 2> two = catenae::svf_design<float, 2>::from_table(
+            {{{0.5f, 1.0f, 0.0f, 0.0f, 1.0f}, {0.5f, 0.5f, 0.0f, 0.0f, 1.0f}}}, {1.0f, 0.5f, 100, 20, 1e-30f});
+        static_assert(two.ramp_frames() == 0 && two.with_ramp_frames(480).ramp_frames() == 480,
+                      "svf_design, whose ramp is the one member a caller sets");
 
         constexpr catenae::agc_spec a = catenae::agc_spec{}
                                             .with_target_db(-20.0)
@@ -343,6 +367,9 @@ namespace {
         const catenae::biquad_spec peak{catenae::biquad_response::peaking, 0.05, 0.9, 6.0};
         make_is_the_designers<catenae::biquad<float, 2, 1>>(peak, peak.with_frequency(nan));
         make_is_the_designers<catenae::biquad<catenae::q31, 1, 1>>(peak, peak.with_q(-1.0));
+        const catenae::svf_spec<float> swept{catenae::svf_response::lowpass, 0.05f, 0.9f, 0.0f, 0.0f, 0.0f, 96};
+        make_is_the_designers<catenae::svf<float, 2, 1>>(swept,
+                                                         swept.with_frequency(std::numeric_limits<float>::quiet_NaN()));
         const catenae::compressor_spec squeeze{-18.0, 4.0, 6.0, 48.0, 4800.0, 0.0};
         make_is_the_designers<catenae::compressor<float, 2>>(squeeze, squeeze.with_ratio(nan));
         make_is_the_designers<catenae::compressor<catenae::q15, 1>>(squeeze, squeeze.with_ratio(nan));

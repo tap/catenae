@@ -140,8 +140,8 @@ the stages `emit` and `inject` that put a generator in a chain, the contract pag
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
 `double`, with the guide's Test signals around `examples/test_signals.cpp`. Its second part is
-`trial/`: three of TapTools' kernels (`svf`, `delay`, `vco`) as throwaway stages on catenae's
-contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
+`trial/`: two of TapTools' kernels (`delay`, `vco`; its `svf` went when CS's landed) as throwaway
+stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
@@ -230,8 +230,36 @@ it in the merge on its pull request: its requirements are `requirements/iir_thir
 `iir_cascade.sdoc`, with CAT-IIR-TABLES-002 and 003 in `iir_tables.sdoc`, its cards are in that
 form, and the limits those cards state are requirements of their own (CAT-IIR-THIRDBAND-010,
 CAT-IIR-CASCADE-005 and 006).
-**Level control** (D58, `PLAN.md` 3.5, numbered after the ramped biquad's D56 and CT's D57
-reached main first), the leveler `agc`, is under way ahead of what remains of
+**CS**, the state-variable filter, is under way (D58, accepted 2026-12-05 with five choices of its
+design document: Simper's names for the responses, a spec in the designer's type, a fixed-point
+design made in `float`, `a1` and `a2` held in the design, a bell or shelf refused at two or four
+sections). `svf<S, Ch, Sections>` is the filter whose design moves: its design holds each
+section's `g`, `k` and mixes, made by a designer that works in the stage's own type (a `float`
+design links no software double, and its latency and tails come from the words the stage holds,
+not from `biquad_design`'s searches), and a design set between calls is ramped to, `g`, `k` and
+the mixes moving linearly, with no maths library on the audio path. It is written from the
+literature, not ported from the trial. Its design document is `docs/design/svf.md`, the detail
+it is written from, over a numpy model (`docs/sketches/svf/model.py`, throwaway evidence) that
+prints each number the document quotes; the document's section 15 lists what the maintainer chose
+of it. It was audited on 2026-12-06 (`docs/audits/2026-12-06-svf-design.md`, 18 major findings;
+the lead's checks are `docs/sketches/svf/audit_checks.py`, over the model as it was audited,
+`model_as_audited.py`), the maintainer agreed to that record's ten choices the same day, and the
+document is revised by them (`docs/audits/2026-12-06-svf-design-response.md` says what was done for
+each finding). Its row in `PLAN.md` lists its four pull requests. The first is done: the stage in
+`float` and `double` (`catenae/svf_design.h`, `catenae/svf.h`, the kernel
+`catenae/detail/svf_kernel.h`, the designer `src/svf_design.cpp`), its requirements
+(`requirements/svf_design.sdoc`, `requirements/svf.sdoc`), its battery in an image of its own,
+`catenae_tests_svf`, an image that links the `float` designer held to no software double by the
+link-stage gate (`bench/probe/svf_float_designer_probe.cpp`), its ratchet scenarios
+(`bench/icount/svf_main.cpp`, and the designer's in `design_main.cpp`), the trial's `svf` removed
+and PLAN.md section 13's question on a float filter's low-frequency gain answered with the
+measured tables. A fixed-point `make()` returns `unsupported` and a fixed-point `run()` does not
+compile until the second: fixed point (q15, q31 and Q4.27, one 64-bit kernel whose two states
+saturate and whose `make()` counts what it accepts, part of this work by the maintainer's word).
+Then the harness and the pages, and a signal-rate cutoff, which waits on the control input of
+section 13.
+**Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
+and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
 (`catenae/agc_design.h`: `agc_spec`, `agc_numbers` and `agc_design`, its designer in
 `src/dynamics_design.cpp`) and the stage (`catenae/agc.h`: `agc<S, Ch, Weighting, Block>` in
@@ -568,13 +596,14 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
-`requirements/` the StrictDoc documents of the requirements,
+`requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
+a stage is written from (`svf.md`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
 quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
-leveler of D58, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
+leveler of D59, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
 in `docs/audits/` and the model its numbers come from in `docs/sketches/agc/` (`measure.sh`),
 throwaway as the other sketch is. The design and the sketch go when the stage's last pull
 request lands.

@@ -1,0 +1,288 @@
+[DOCUMENT]
+TITLE: svf_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``svf_design`` (``include/catenae/svf_design.h``) promises: the state-variable filter's
+designs of one, two or four sections, made by a designer that works in the stage's own type, with
+the numbers their stage reports. The numbers quoted are the ones the battery prints on the hosted
+Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-001
+TITLE: Each response at one section
+KIND: Promise
+WHEN: ``make()`` designs one section of any of the ten responses.
+THEN: >>>
+Its row is the card's table for the response, at the spec's frequency, Q, gain and position, and
+the stage that runs it has the impulse response of that row's transfer function: within 8.5e-8 of
+the row and 1.6e-5 of the response's peak in float, 8.7e-16 and 3.4e-12 in double.
+<<<
+RATIONALE: >>>
+The row is the filter. The stage is held to the transfer function of section 2.1 of the design,
+run as a biquad in double, so that a response's name means one filter.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-002
+TITLE: The cookbook's eight
+KIND: Promise
+WHEN: ``make()`` designs one of the eight responses the cookbook has.
+THEN: >>>
+The row, as a biquad, is ``biquad_design``'s five coefficients at the same frequency, Q and gain,
+within 5.3e-16 of each (the band-pass is ``bandpass_skirt``, the bell ``peaking``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-003
+TITLE: Beside biquad, on noise
+KIND: Promise
+WHEN: ``svf`` and ``biquad`` run one cookbook design on noise.
+THEN: >>>
+They agree: the least SNR of one against the other is 91.1 dB in float and 259.1 dB in double,
+over the eight responses at three frequencies, three Qs and gains of -12 and +12 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-004
+TITLE: The Butterworth
+KIND: Promise
+WHEN: A low-pass or a high-pass of one, two or four sections is made at resonance 0 (Q 0.7071 at one).
+THEN: It is -3.0103 dB at its cutoff.
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-005
+TITLE: A cascade's sections
+KIND: Promise
+WHEN: ``make()`` designs two or four sections.
+THEN: >>>
+The sections take the Butterworth Qs of order 4 or 8 in order, sharpest last, and share ``g``;
+the last section's ``k`` is its Q's times ``1 - resonance`` and at least 1/100; each takes the
+response's mixes with its own ``k``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-006
+TITLE: A cascade of the other responses
+KIND: Limit
+WHEN: A cascade is made of a response other than the low-pass and the high-pass.
+THEN: >>>
+It is what the card says: a band-pass's peak is -3.01 dB, not a Butterworth band-pass's; a
+``peak``'s is +9.0 dB at two sections and +21.1 at four at resonance 0, +46.7 and +52.9 at 1; a
+low-pass toward resonance 1 peaks at +34.7 dB at two and +28.8 at four; a notch and an all-pass
+are unity away from the corner; and past 0.98693 at two sections and 0.97437 at four a larger
+resonance changes nothing.
+<<<
+RATIONALE: >>>
+A cascade is its sections' product, and only the low-pass and the high-pass have a named filter
+at that product. The others are stated so that a reader knows what they get.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-007
+TITLE: The morph
+KIND: Promise
+WHEN: ``make()`` designs a ``morph`` at a position from 0 to 1.
+THEN: >>>
+At each of the five stops a quarter apart (low-pass, band-pass, high-pass, notch, low-pass) its
+row is the named response's, bit for bit; between two its mixes are their linear blend, for each
+section with its own ``k``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-008
+TITLE: The morph's level between stops
+KIND: Limit
+WHEN: A ``morph`` is half way between the low-pass and the band-pass stops, or between the band-pass and the high-pass.
+THEN: Its largest gain is -5.2 dB at one section of Q 0.7071, -8.4 dB at two and -14.4 dB at four.
+RATIONALE: >>>
+It is a blend of one section's outputs, not a path through a family of designs, and the blend's
+level falls between the stops.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-009
+TITLE: What make() refuses
+KIND: Promise
+WHEN: ``make()`` is given a spec the card refuses.
+THEN: >>>
+It returns the card's status: ``invalid_argument`` for an unknown response, a member the response
+reads that is not finite, or a Q not above 0; ``out_of_range`` for a frequency, Q, resonance,
+position, gain or ramp outside its bounds, and a row's ``g`` or ``k`` outside its own;
+``unsupported`` for a bell or a shelf at two or four sections, and, until their kernel is written,
+for q15, q31 and Q4.27.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-010
+TITLE: What make() does not read
+KIND: Promise
+WHEN: A member the response does not read holds anything, a NaN included.
+THEN: The design is the same, bit for bit.
+RATIONALE: >>>
+One spec serves every response, and a caller that moves between them need not clear what the
+next response does not use.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-011
+TITLE: The bounds themselves
+KIND: Promise
+WHEN: A spec is at its bounds: the format's lowest and highest frequency, Q 1/16 and 100, resonance and position 0 and 1, a gain of -24 and +24 dB, a ramp of 2^24 frames.
+THEN: ``make()`` accepts it, at one, two and four sections.
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-012
+TITLE: The damping of the words
+KIND: Promise
+WHEN: ``make()`` accepts a design.
+THEN: >>>
+The damping of the words a stage holds, ``1 - a1 - g a2`` computed exactly, is above 0 and within
+an eighth of the row's own, ``k a2``: within 1.73 % of it over the battery's 8,982 float designs
+and 5.0e-10 in double.
+<<<
+RATIONALE: >>>
+A stage runs ``g`` with an ``a1`` and an ``a2`` each rounded, and rounding can put the
+determinant of their transition above 1. Both makers check the words, not the row.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-013
+TITLE: Float against double
+KIND: Promise
+WHEN: A float design and a double design are made of the same numbers.
+THEN: >>>
+The float row is the double row's within 1.7e-7 of ``g`` and 6.9e-8 of ``k`` and the mixes, over
+200 frequencies a side of a quarter of the rate and every response.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-014
+TITLE: A float design in float
+KIND: Promise
+WHEN: An image links ``svf_design<float, 4>::make()`` and a ramping float stage.
+THEN: >>>
+It links no software double and no double-precision function of the maths library: the spec,
+the request and the words are float's, and ``link_gate.SvfFloatDesignerHasNoSoftwareDouble``
+holds the image to it on the Cortex-M legs.
+<<<
+RATIONALE: >>>
+A sweep is a series of ``make()`` calls, and on a core with a single-precision unit alone a
+design in double would cost software arithmetic on every one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-015
+TITLE: The nominal latency
+KIND: Promise
+WHEN: A design's nominal latency is read.
+THEN: >>>
+It is the group delay at the response's reference (DC; the corner for a band-pass and a morph up
+to its high-pass stop; Nyquist for a high-pass), the slope of the transfer function's phase there
+within 2.2e-7 of it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-016
+TITLE: A boost's latency
+KIND: Limit
+WHEN: A design boosts below its corner or at it, referred to DC.
+THEN: >>>
+Its nominal latency is below 0, the group delay of the filter: a bell of +12 dB at 0.01 of the
+rate and Q 0.7071 is -33.617 frames, a low shelf of -12 dB and a high shelf of +12 dB -15.854.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-017
+TITLE: The deviation
+KIND: Promise
+WHEN: A design's latency deviation is read.
+THEN: >>>
+It is the largest departure from the nominal over the card's points within the band: 67 points
+about the corner, the points the design knows, and the band's edges, the band within 3.08 dB of
+the largest gain. Against a dense search of 400,001 points under the same rule it is under by at
+most 1.92 % and over by at most 0.47 %.
+<<<
+RATIONALE: >>>
+It is a definition over points and not a bound over the continuum; its margins against a dense
+search are what the battery pins.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-018
+TITLE: Float's latency against double's
+KIND: Promise
+WHEN: A float design and a double design are made of the same numbers.
+THEN: >>>
+Their nominal latencies and deviations agree within 1.3e-5 of each, a Butterworth of four sections
+at 0.01 of the rate among them, 145.887 frames both ways.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-019
+TITLE: A tail is never shorter
+KIND: Promise
+WHEN: A stage of a design runs on zero input after any history.
+THEN: >>>
+After its exact tail its output is within its residue, from states near the largest its type
+holds, with flush-to-zero on and off; and its practical tail is not shorter than its decay to
+120 dB over the transition its words give.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-020
+TITLE: A table of a made design
+KIND: Promise
+WHEN: ``from_table(d.rows(), d.numbers(), d.ramp_frames())`` is given a design ``make()`` gave.
+THEN: It is that design, bit for bit.
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-021
+TITLE: What from_table() refuses
+KIND: Promise
+WHEN: ``from_table()`` is given a word that is not finite, a ``g`` or ``k`` outside its bounds, words not damped as their row asks, numbers that are not finite, or a ramp past 2^24 frames.
+THEN: In a constant it does not compile; at run time it reaches the handler, ``check::table_rejected``.
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-022
+TITLE: How much longer a tail is
+KIND: Limit
+WHEN: A design's tails are compared with the decay of the transition its words give.
+THEN: >>>
+They are bounds, longer by at most 1.593 times at 120 dB in float and 1.591 in double, and the
+exact tail by at most 1.028 times over float's range and 1.169 over double's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-023
+TITLE: A tail that does not fit
+KIND: Promise
+WHEN: A tail is more frames than ``size_t`` counts.
+THEN: It is ``size_t``'s largest value.
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-024
+TITLE: Its setters
+KIND: Promise
+WHEN: A spec or a design is written by name.
+THEN: >>>
+``svf_spec`` is an aggregate with a ``constexpr`` ``with_<member>()`` for each member, and
+``svf_design`` is trivially copyable with ``with_ramp_frames()``, the one member a caller sets.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-025
+TITLE: The frequency bounds
+KIND: Promise
+WHEN: A low-pass is made at its format's lowest or highest frequency.
+THEN: >>>
+It settles on a step of 0, -40 and -80 dBFS within 0.00051 dB in float and is -3.01 dB at its
+corner, the tone's SNR 122.1 dB at 1e-4 of the rate and 75.4 dB at 0.4999; in double at 1e-5 and
+0.49999, -3.0103 dB with an SNR of 274.3 and 182.3 dB.
+<<<

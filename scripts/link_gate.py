@@ -6,10 +6,12 @@
 
 -Wdouble-promotion catches a stray double at compile time but cannot see an explicit cast;
 this sees what the linker kept. It runs on named probe images, one per float stage family,
-each an audio path built from table designs only (the first is C1's): the linked,
-garbage-collected image may contain none of the listed software-double and double-libm
-symbols below. An image that links a designer is outside the gate by definition, and since
-the designers are in the compiled core, linking one is itself visible as a symbol.
+each an audio path whose designs are tables or are made by a designer that works in float
+(the first is C1's): the linked, garbage-collected image may contain none of the listed
+software-double and double-libm symbols below. An image that links a designer that works in
+double is outside the gate by definition, and since the designers are in the compiled core,
+linking one is itself visible as a symbol. A designer that works in float is inside it: `svf`'s
+is the first, and catenae_probe_svf_float_designer the image that links it.
 
 The list is per ABI: the Arm EABI's run-time helpers (__aeabi_d*, the conversions to and from
 double), libgcc's generic soft-double routines, and the double functions of the C math library

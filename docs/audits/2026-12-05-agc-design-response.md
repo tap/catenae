@@ -2,6 +2,10 @@
 
 <!-- Copyright 2026 Timothy Place -->
 
+The decision this record calls D56 is D59 since 2026-12-06: `ramped_biquad`'s row, the
+stages by 3's and the state-variable filter's reached `main` first as D56, D57 and D58. The
+record is left as it was written.
+
 The audit is `2026-12-05-agc-design.md`: 38 findings on `docs/designs/agc.md` at `59049b4`.
 This file records what was done about it. It is a record: it is not kept up to date with
 the design, and where the two differ the design is right. Nothing of the stage is built.
@@ -17,7 +21,7 @@ asked a question of the fourth.
 | 2. Decide what the programme use is (finding 3) | Accepted: a leveler, its offsets by material stated. | The design's section 2 no longer says "at one loudness"; its section 5 has the offsets of four materials at six pairs of times; limit 2 and CAT-AGC-034 carry them. |
 | 3. Put O1 again (findings 7, 10, 11) | Accepted as proposed. | The first O1 is withdrawn. The design's section 14 cites BS.1771-1 Annex 2 for the K-weighted detector, the compressor paper's equation 10 otherwise, P.56 for the principle of a level taken while the signal is present, and G.169 for the maximum gain, the rate of rise, unity at the start and test A's form, with its scope and its tests B and C named as not met. |
 | 4. Decide the `float` gain (finding 5) | Open. He asked how long the releases refused would be. | Answered with the model's `[stall]`: at a bound of 0.1 dB, releases above 96000 frames, 2 s at 48 kHz, which the example's own passes. A third way was found and is proposed: Kahan's compensated sum, kept between the gain and the gain asked for, which arrives at every release tried with one more `float` of state. It is the design's D-A, and the design is written with it. |
-| 5. Decide the fixed-point detector now (findings 12, 13, 16) | Accepted: a copy in Q4.27, `Weighting` over that port. | The design's sections 3, 7 and 9, and D58's sentence. K-weighting is made in Q4.27 at eight rates from 8 to 192 kHz (`docs/sketches/agc/k_weighting_formats.cpp`). In the first pull request a fixed-point `agc` does not compile. |
+| 5. Decide the fixed-point detector now (findings 12, 13, 16) | Accepted: a copy in Q4.27, `Weighting` over that port. | The design's sections 3, 7 and 9, and D56's sentence. K-weighting is made in Q4.27 at eight rates from 8 to 192 kHz (`docs/sketches/agc/k_weighting_formats.cpp`). In the first pull request a fixed-point `agc` does not compile. |
 | 6. Rewrite sections 3 and 9 to 11 from the findings that need no decision | Accepted. | The design's sections 3 and 10 to 12. |
 
 Three things in the new design go past what the audit proposed, and each is put to the
@@ -67,7 +71,7 @@ file; "model" is `docs/sketches/agc/`.
 | 27, notes | Taken where they asked for something: the stage derives from `one_to_one_immediate`; `is_stage` is asked before any trait; the sentence on `parallel` is corrected; the sentence on deduction guides is gone. `weights_type` stays an array of `double`, the spec's type. |
 | 28, `check_requirements.py` | Design 10 and 11: the sizes test cites CAT-AGC-023, the fixed-point case CAT-AGC-030, `test_designs.cpp` CAT-STAGE-014, 015 and 017. |
 | 29, the work plan's omissions | Design 12: `README.md` within its budget, the float probe and the designers' probe, the card's Arithmetic row, an image of its own, short times on the emulated legs, `examples/CMakeLists.txt`, `wscript`, and the test that the example's tables are `make()`'s. |
-| 30, the limits had drifted | One list of seven: design 8, PLAN.md 3.5, and the requirements of kind Limit. D58 and the design's section 1 name the same open decisions. |
+| 30, the limits had drifted | One list of seven: design 8, PLAN.md 3.5, and the requirements of kind Limit. D56 and the design's section 1 name the same open decisions. |
 | 31, the requirements' form | Design 10: a title each, the equations in the requirement, one promise each, a number or a mark that says which run supplies it. |
 | 32, behaviour with no requirement | CAT-AGC-009 (unity), 015 (a time of 0), 011 (silence is never read, so a low gate no longer lets the gain rise in it), 017 and its battery row (a weighting that does not run in place), 022 (the audit level), 028 (`Ch`), 031 (`holds_view`). `weighting()` changed between calls is the weighting's own promise (design 7). |
 | 33, what the battery would not catch | Design 11: unequal weights and five channels; in place with a weighting; the gate's edge; the analytic times; the hold across calls; the reference left at 0. |

@@ -2,7 +2,11 @@
 
 <!-- Copyright 2026 Timothy Place -->
 
-2026-12-05. The design of `agc<S, Ch, Weighting>` (`docs/designs/agc.md`, with PLAN.md's D58
+The decision this record calls D56 is D59 since 2026-12-06: `ramped_biquad`'s row, the
+stages by 3's and the state-variable filter's reached `main` first as D56, D57 and D58. The
+record is left as it was written.
+
+2026-12-05. The design of `agc<S, Ch, Weighting>` (`docs/designs/agc.md`, with PLAN.md's D56
 and section 3.5) at `59049b4` was read by six independent reviewers, each through one lens,
 none given the author's reasoning, and each required to verify a claim before reporting it
 (by an executable model, by building a prototype against the library, by reading the cited
@@ -40,7 +44,7 @@ The five that matter most:
    document does not bear out** (finding 7). It is put to him again.
 5. **Fixed point changes what the first pull request fixes** (findings 8 and 9): K-weighting
    cannot be made in q15 at 44.1 kHz or above, so the detector's copy must be wider than the
-   audio there, which changes D58's sentence about `Weighting`.
+   audio there, which changes D56's sentence about `Weighting`.
 
 What the lead ran, on GCC 13.3, contraction off. The model is section 4 written again from
 the document, in double unless said, with section 3's microphone numbers at 48 kHz (target
@@ -239,7 +243,7 @@ saturates in q15 and q31.** (Lenses 2, 4; lead.) `k_weighting_design<q15>::make`
 request; it is a refusal. And a `biquad`'s output saturates: BS.1770's own 997 Hz tone at
 full scale is under-read by 0.22 dB, a 10 kHz sine by 2.5 dB, a 5 kHz square by 4.0 dB, and
 the output passes the target by as much. The remedy, a detector's copy in Q4.27 with
-`Weighting` over `port<q4_27, Ch>`, changes D58's "any ... stage over `port<S, Ch>`" and
+`Weighting` over `port<q4_27, Ch>`, changes D56's "any ... stage over `port<S, Ch>`" and
 the assertion and compile-fail case the first pull request would pin.
 
 **14. Minor. The floored gain stalls short when it rises, and a leveler that only cuts
@@ -343,7 +347,7 @@ siblings are in the 014 and 017 tests too.
 **30. Major. The limits have drifted between the design and PLAN.md.** (Lenses 1, 5.)
 Section 7 says "section 9's four"; section 9 has three. PLAN 3.5's four are others: two of
 them (not a loudness normalizer; the powers add) have no requirement and no test, and
-requirement 011 is not in PLAN. Section 1 lists O3 to O5 as open; D58 says one thing is.
+requirement 011 is not in PLAN. Section 1 lists O3 to O5 as open; D56 says one thing is.
 
 **31. Minor. The requirements are not in the form the pilot documents have.** (Lenses 2,
 5.) Three cite "section 4's" or "the card's" of a file the plan deletes, where `gain.sdoc`
@@ -370,7 +374,7 @@ blocks (`fft_fir`) does.
 
 **35. Minor. Order, and what becomes of the document.** (Lens 5.) The third pull request
 changes the second's example, ratchet file and probe, so "the first is the only one the
-others wait for" is not so. Removing the design leaves PLAN 3.5 and D58 pointing at it, and
+others wait for" is not so. Removing the design leaves PLAN 3.5 and D56 pointing at it, and
 neither later pull request lists `PLAN.md` or `CLAUDE.md`. Section 12's unchecked
 quotations and open decisions have no home afterwards. The guide's page quotes bench
 numbers, so within the second the order is workloads, the CI run, the records, the page.
@@ -451,7 +455,7 @@ Nothing below is done. Each is the maintainer's.
    settling error in S, or hold the gain in double in the float stage, which needs a word
    on what `float` accumulates in.
 5. **Decide the fixed-point detector now** (findings 12, 13, 16): a copy in Q4.27 and
-   `Weighting` over that port in fixed point, so D58's sentence and the first pull
+   `Weighting` over that port in fixed point, so D56's sentence and the first pull
    request's assertions are right from the start.
 6. **Then rewrite sections 3 and 9 to 11** from the findings that need no decision (14, 15,
    18 to 35): the surface as it can be written, the requirements in the pilot's form with

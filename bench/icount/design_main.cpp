@@ -18,6 +18,16 @@
 // L-infinity scaling, Q2.30 rounding and gain shift included. Each design's rows go through an
 // FNV-1a-64 fold (a fixed-point design's shift too), so the checksum is a bit-exact fingerprint
 // of what make() returned on the target.
+//
+//   catenae_icount_callmax_design_svf             CATENAE_DESIGN_SVF=1: svf_design<float>'s
+//                                                 make() of a low-pass at one section, a peak at
+//                                                 two and a low-pass at four, at 0.001, 0.05 and
+//                                                 0.2, and a bell and a morph at one
+//   catenae_icount_callmax_design_svf_double      the same in double
+//
+// A float design's last bits are its target's maths library's, so these judge a design by a
+// tolerance (ok=1 when each low-pass's g is tan(pi f) within 1e-5 of it) and their checksum is
+// compared only between builds of one target.
 
 #include <array>
 #include <cinttypes>
@@ -28,8 +38,12 @@
 
 #include "call_marker.h"
 #include "catenae/biquad_design.h"
+#include "catenae/svf_design.h"
 
-#ifndef CATENAE_DESIGN_SECTIONS
+#ifndef CATENAE_DESIGN_SVF
+#define CATENAE_DESIGN_SVF 0
+#endif
+#if !CATENAE_DESIGN_SVF && !defined(CATENAE_DESIGN_SECTIONS) // an svf scenario reads no sections
 #define CATENAE_DESIGN_SECTIONS 0
 #endif
 #ifndef CATENAE_DESIGN_T
@@ -46,6 +60,8 @@ namespace {
 
     using design_format = CATENAE_DESIGN_T;
 
+    // Each scenario compiles only the helpers it calls: Clang refuses a template no one uses.
+#if !CATENAE_DESIGN_SVF
     template <std::size_t K>
     std::uint64_t fold(std::uint64_t hash, const catenae::biquad_design<design_format, K>& d) noexcept {
         for (const auto& row : d.table()) {
@@ -63,6 +79,43 @@ namespace {
         }
         return hash;
     }
+#else
+    /// An svf design's rows and tails, folded.
+    template <std::size_t K>
+    std::uint64_t fold(std::uint64_t hash, const catenae::svf_design<design_format, K>& d) noexcept {
+        for (const auto& row : d.rows()) {
+            for (const auto c : row) {
+                std::array<unsigned char, sizeof c> bytes{};
+                std::memcpy(bytes.data(), &c, sizeof c);
+                for (const unsigned char b : bytes) {
+                    hash = (hash ^ b) * k_fnv_prime;
+                }
+            }
+        }
+        hash = (hash ^ d.tail_frames()) * k_fnv_prime;
+        return (hash ^ d.practical_tail_frames()) * k_fnv_prime;
+    }
+
+    /// `x` in the type a designer works in: a template, so double's is no useless cast.
+    template <typename R>
+    constexpr R real_of(double x) noexcept {
+        return static_cast<R>(x);
+    }
+
+    /// Whether a low-pass design's g is tan(pi f), within 1e-5 of it.
+    template <std::size_t K>
+    bool near(const catenae::svf_design<design_format, K>& d, double g) noexcept {
+        const auto made = static_cast<double>(d.rows()[0][0]);
+        return made > g * (1.0 - 1e-5) && made < g * (1.0 + 1e-5);
+    }
+#endif
+
+} // namespace
+
+
+namespace {
+
+    bool s_ok = true; // every design made, and within its tolerance
 
 } // namespace
 
@@ -70,7 +123,39 @@ namespace {
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::uint64_t hash = k_fnv_basis;
-#if CATENAE_DESIGN_SECTIONS == 0
+#if CATENAE_DESIGN_SVF
+    using spec                         = catenae::svf_spec<design_format>;
+    using real                         = typename spec::real;
+    constexpr std::array<double, 3> fs = {0.001, 0.05, 0.2};
+    constexpr std::array<double, 3> gs = {0.0031416029890561563, 0.15838444032453627, 0.7265425280053609};
+    for (std::size_t i = 0; i < fs.size(); ++i) {
+        const spec low = spec{}.with_response(catenae::svf_response::lowpass).with_frequency(real_of<real>(fs[i]));
+        catenae_call_begin();
+        const auto one = catenae::svf_design<design_format, 1>::make(low.with_q(real_of<real>(0.7071)));
+        catenae_call_end();
+        catenae_call_begin();
+        const auto two = catenae::svf_design<design_format, 2>::make(
+            low.with_response(catenae::svf_response::peak).with_resonance(real_of<real>(0.5)));
+        catenae_call_end();
+        catenae_call_begin();
+        const auto four = catenae::svf_design<design_format, 4>::make(low.with_resonance(real_of<real>(0.9)));
+        catenae_call_end();
+        catenae_call_begin();
+        const auto bell = catenae::svf_design<design_format, 1>::make(
+            low.with_response(catenae::svf_response::bell).with_q(real_of<real>(2.0)).with_gain_db(real_of<real>(6.0)));
+        catenae_call_end();
+        catenae_call_begin();
+        const auto morph = catenae::svf_design<design_format, 1>::make(low.with_response(catenae::svf_response::morph)
+                                                                           .with_q(real_of<real>(2.0))
+                                                                           .with_position(real_of<real>(0.3)));
+        catenae_call_end();
+        s_ok = s_ok && one && two && four && bell && morph;
+        if (one && two && four && bell && morph) {
+            s_ok = s_ok && near(*one, gs[i]) && near(*four, gs[i]);
+            hash = fold(fold(fold(fold(fold(hash, *one), *two), *four), *bell), *morph);
+        }
+    }
+#elif CATENAE_DESIGN_SECTIONS == 0
     constexpr std::array<catenae::biquad_response, 9> responses = {
         catenae::biquad_response::lowpass,        catenae::biquad_response::highpass,
         catenae::biquad_response::bandpass_skirt, catenae::biquad_response::bandpass_peak,
@@ -101,6 +186,6 @@ int main() {
     const std::uint64_t hash = catenae_host_counted();
     const auto          high = static_cast<std::uint32_t>(hash / 4294967296ull);
     const auto          low  = static_cast<std::uint32_t>(hash % 4294967296ull);
-    std::printf("CATENAE_ICOUNT_DONE ok=1 checksum=%08" PRIx32 "%08" PRIx32 "\n", high, low);
-    return 0;
+    std::printf("CATENAE_ICOUNT_DONE ok=%d checksum=%08" PRIx32 "%08" PRIx32 "\n", s_ok ? 1 : 0, high, low);
+    return s_ok ? 0 : 1;
 }

@@ -1112,6 +1112,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `iir_up3_f32`, `iir_up3_q15`, `iir_up3_q31`, `iir_down3_f32`, `iir_down3_q15` and `iir_down3_q31`, every key; `ceilings.json`: the probe set `iir_thirdband`, every key but `host` | Bench run [47521691455](https://github.com/tap/catenae/actions/runs/47521691455) at `740b7c8`, 2026-12-05 (the pull request of the recursive stages by 3, merged with `main` at `fdcbfb0`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The stage by 3's first counts and figures. Every other count, checksum and figure in that run equal to `main`'s own Bench run [47507975901](https://github.com/tap/catenae/actions/runs/47507975901) at `fdcbfb0`, so within the tolerance of its record as there, the records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.IirThirdbandImageHasNoSoftwareDouble` among its 21 tests |
 | `baselines.json`: `ramped_biquad_rest` and `ramped_biquad_ramp`, every key | Bench run [47484262634](https://github.com/tap/catenae/actions/runs/47484262634) at `2e7e271`, 2026-12-05 (the run of pull request 43): the counts its six jobs printed, copied unchanged. The ramped biquad's first counts; at rest it prints `recursive`'s checksum on every key. Every other count in that run within the tolerance of its record, `recursive` equal on every key, the records kept, and C++20 and C++23 counted equal to C++17 on every key; the toolchains' versions those of the first run. The run before it, [47471800983](https://github.com/tap/catenae/actions/runs/47471800983) at `ee39788`, counted `ramped_biquad_rest` at 2,620,100 packets on `hexagon`, 1.91 times `recursive`, and within 3.1 % of it on the other five keys: the stage compared its design's rows with the state's through `memcmp`, and that toolchain's C library compares a byte at a time. It now compares them a coefficient at a time (`2e7e271`), and the count there is 1,403,100 |
 | `baselines.json`: `svf_1`, `svf_2`, `svf_4`, `svf_ramp_1`, `svf_ramp_2` and `svf_ramp_4`, every key, and `callmax_design_svf` and `callmax_design_svf_double`, every key but `host`; `ceilings.json`: the probe set `svf_float_designer`, and the `designers` probe's figures, every key but `host` | Bench run [47618714793](https://github.com/tap/catenae/actions/runs/47618714793) at `665d97d`, 2026-12-06 (the run of pull request 52): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The state-variable filter's first figures; the `designers` probe gained its two `svf` calls, so its image, core and unit figures rose (on the M33 `core.text` from 14,520 to 27,472 B, the designer in float and in double, and `image.text` from 53,124 to 72,556 B, the maths library's float functions among it) and are recorded as measured. Every other count within the tolerance of its record, the records kept, every figure of another probe set equal to its record, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.SvfFloatDesignerHasNoSoftwareDouble` among its tests |
+| `baselines.json`: `recursive_q15_saturating`, `recursive_q31_saturating`, `ramped_biquad_rest_q15`, `ramped_biquad_ramp_q15`, `ramped_biquad_rest_q31` and `ramped_biquad_ramp_q31`, every key | Bench run [47661591160](https://github.com/tap/catenae/actions/runs/47661591160) at `300e354`, 2026-12-06 (the run of pull request 55): its `measured-<key>.json` artifacts, the counts copied unchanged. The first counts of the saturating cascade and of the ramped stage in fixed point; the four that do not ramp print `recursive_q15`'s and `recursive_q31`'s checksums on every key, and each ramp one checksum on every key. Every other count in that run within the tolerance of its record, the records kept, every probe's figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1743,7 +1744,23 @@ joint of the cascade leaves its word, so the four that do not ramp print `recurs
 `bench.saturating_q15_is_unchecked`, `bench.saturating_q31_is_unchecked`,
 `bench.ramped_biquad_at_rest_is_recursive_q15` and `_q31` compare what they print). The ramps print
 `53e3cf9362fe85c7` in q15 and `4bcb86291035830f` in q31, integer arithmetic, the same on every key.
-Their counts are recorded from the run that first measures them.
+Every key counted C++20 and C++23 equal to C++17.
+
+| Key | `recursive_q15_saturating` | `recursive_q31_saturating` | `ramped_biquad_rest_q15` | `ramped_biquad_ramp_q15` | `ramped_biquad_rest_q31` | `ramped_biquad_ramp_q31` |
+|---|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 12,007,831 | 33,914,943 | 9,042,077 | 19,447,209 | 30,340,439 | 51,144,811 |
+| `m4f` | 12,262,843 | 34,552,954 | 9,430,088 | 19,455,220 | 29,828,451 | 53,072,822 |
+| `m33` | 12,265,848 | 35,453,959 | 9,427,093 | 19,324,225 | 31,865,454 | 54,321,568 |
+| `m55` | 12,835,982 | 36,227,962 | 9,426,095 | 18,054,730 | 33,155,923 | 55,543,732 |
+| `hexagon` | 9,172,654 packets | 13,084,602 packets | 5,342,988 packets | 7,480,174 packets | 8,898,571 packets | 11,833,757 packets |
+| `host` | 11,558,228 | 24,971,213 | 8,051,758 | 15,968,139 | 18,993,495 | 30,796,085 |
+
+On the M33, against `recursive_q15`'s 8,976,958 and `recursive_q31`'s 37,867,321 (their records),
+saturating counts 1.37 times the unchecked cascade in q15 and 0.94 times in q31, and the ramped
+stage at rest 1.05 and 0.84 times; ramping, 2.15 and 1.43 times. Where a count is below the unchecked
+cascade's, the same output is computed by other code (the ramped stage reads its rows from its
+state, and the saturating sections are written apart from the wrapping ones); why it counts fewer
+is not examined here.
 
 ### Gain, mix and dynamics in fixed point
 

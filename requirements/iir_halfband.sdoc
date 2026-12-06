@@ -9,9 +9,9 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``iir_up2`` and ``iir_down2`` (``include/catenae/iir_halfband.h``) promise: a recursive
-two-path half-band by 2 at a profile's numbers, nonlinear or near-linear in phase; and what
-``iir_up_by`` and ``iir_down_by`` promise, their cascades by 4, 8 or 16, each stage designed at
-its own rate.
+two-path half-band by 2 at a profile's numbers, nonlinear or near-linear in phase; and the pins
+of their cascades by 4, 8 and 16, which are ``iir_cascade.h``'s ``iir_up_by`` and ``iir_down_by``
+(``requirements/iir_cascade.sdoc``).
 <<<
 
 [REQUIREMENT]
@@ -61,15 +61,14 @@ stage's rounding sustains a cycle instead, the residue bounds it.
 UID: CAT-IIR-HALFBAND-003
 TITLE: What compiles
 KIND: Promise
-WHEN: A recursive half-band, or a cascade of them, is named.
+WHEN: A recursive half-band is named.
 THEN: >>>
-Only a stage by 2 (2/1 or 1/2), a profile and a design divisor of 1, 2, 4 or 8 compile, and a
-cascade only by 2, 4, 8 or 16; each refusal names its reason. A stage at divisor 8 compiles, and
-one at divisor 3 or by 3 does not; a cascade by 16 compiles, and one by 32 does not.
+Only a stage by 2 (2/1 or 1/2), a profile and a design divisor of 1, 2, 4 or 8 compile; each
+refusal names its reason. A stage at divisor 8 compiles, and one at divisor 3 or by 3 does not.
 <<<
 RATIONALE: >>>
-The generated designs cover the four profiles at the divisors 1, 2, 4 and 8, and a cascade by 32
-would need 16 for its first stage.
+The generated designs cover the four profiles at the divisors 1, 2, 4 and 8, and by 3 is the
+three-path stage, ``iir_thirdband.h``'s. What a cascade compiles by is CAT-IIR-CASCADE-001.
 <<<
 
 [REQUIREMENT]
@@ -94,8 +93,9 @@ UID: CAT-IIR-HALFBAND-005
 TITLE: The cascades' pins
 KIND: Promise
 WHEN: >>>
-Every cascade, in both variants and directions, runs at every profile through a run and a flush a
-stage at a time, or through its own flush.
+Every cascade of these stages alone (``iir_cascade.h``'s, by 4, 8 and 16), in both variants and
+directions, runs at every profile through a run and a flush a stage at a time, or through its own
+flush.
 <<<
 THEN: >>>
 It reproduces its pin: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its floor

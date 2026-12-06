@@ -75,7 +75,8 @@ PROBES = {"version": ["version"], "strip": ["reset", "process"], "strip_object":
           "dynamics": ["reset", "process"], "fft_fir": ["reset", "process"], "meters": ["reset", "process"],
           "loudness": ["reset", "process"], "denoise": ["reset", "process"], "async": ["push", "pull"],
           "rational": ["reset", "up2", "two_thirds", "up_by4"], "iir": ["reset", "process"],
-          "bridge": ["reset", "up", "down"], "svf_float_designer": ["reset", "make", "process"]}
+          "bridge": ["reset", "up", "down"], "iir_thirdband": ["reset", "process"],
+          "svf_float_designer": ["reset", "make", "process"]}
 # A call's root, catenae_probe::probe_<call>, as a mangled name or a call graph's title: anchored,
 # so a static constructor whose name embeds the root's (_GLOBAL__sub_I_...) is not taken for it.
 ROOT = r"(?:^|:)_ZN13catenae_probe\d+probe_{call}E"

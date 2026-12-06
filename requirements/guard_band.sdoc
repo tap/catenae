@@ -111,16 +111,18 @@ fixed format's output.
 
 [REQUIREMENT]
 UID: CAT-GUARD-BAND-007
-TITLE: Behind a half-band
+TITLE: Behind a half-band or a stage by 3
 KIND: Promise
-WHEN: Either form runs behind each half-band by 2 it serves.
+WHEN: Either form runs behind each half-band by 2 it serves, or behind each stage by 3 at divisor 1.
 THEN: >>>
-It leaves a tone's alias A down in the passband and past its stop edge, and A/2 down between
-them.
+Behind a half-band it leaves a tone's alias A down in the passband and past its stop edge, and
+A/2 down between them. Behind a stage by 3 it leaves the power sum of the guard band's two
+aliases A/2 down.
 <<<
 RATIONALE: >>>
 A half-band's transition band folds onto the guard band (p, 1/2) of the low rate, its aliases
-strongest near Nyquist; this filter removes the band whole.
+strongest near Nyquist; this filter removes the band whole. A stage by 3 folds two frequencies
+onto each one of the guard band, so what is held there is their sum in power.
 <<<
 
 [REQUIREMENT]

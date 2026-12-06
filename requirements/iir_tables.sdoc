@@ -9,7 +9,7 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``iir_tables.h`` (``include/catenae/iir_tables.h``) promises: the recursive designs the
-half-band stages and the guard band filter run, as constants the table generator writes.
+stages by 2 and by 3 and the guard band filter run, as constants the table generator writes.
 <<<
 
 [REQUIREMENT]
@@ -25,4 +25,37 @@ RATIONALE: >>>
 The generator computes the designs on the host over libm-free math carried from DspTap, so their
 bits are a function of the source alone. The pins were first recorded from DspTap at 4b30a02, the
 library the designs were carried from, and are catenae's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-TABLES-002
+TITLE: The nonlinear third-bands
+KIND: Promise
+WHEN: The nonlinear third-bands the generator wrote are read, at the four profiles and four divisors.
+THEN: >>>
+They reproduce their pins bit for bit, by the same fingerprint, and each holds its profile's
+attenuation and 1 dB on its stopband, 1/3 less its passband to 1/3 more: the battery measures the
+response of the coefficients as written, and finds the value the table states.
+<<<
+RATIONALE: >>>
+Three paths have no closed form, so the generator's own designer fits them, by least squares
+reweighted in fixed counts from a fixed start over the libm-free math: the designs are the same
+bits on every host, and a change to a count or to the order of an operation moves the pins. The
+pins were first recorded from the battery's own output.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-TABLES-003
+TITLE: The near-linear third-bands
+KIND: Promise
+WHEN: The near-linear third-bands the generator wrote are read, at the four profiles and four divisors.
+THEN: >>>
+They reproduce their pins bit for bit, by the same fingerprint, and each holds its profile's
+attenuation and 1 dB on its stopband: the battery measures the response of the sections as
+written, and finds the stopband and the delay's deviation the table states.
+<<<
+RATIONALE: >>>
+The designs are committed rows, which ``tools/reference/make_iir_thirdband_rows.py`` writes over
+exact sums so that they are the same text on any host, and the generator carries them into the
+header; the battery measures them again from what the header holds.
 <<<

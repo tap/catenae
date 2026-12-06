@@ -286,13 +286,15 @@ endforeach()
 
 # The synchronous converters (C7): rational's 2/3 stage and chain by 4, the recursive half-band up
 # and down, its guard band filter, and bridge each way, at economy, 64 stereo frames a call, in
-# float, Q15 and Q31; and four float stages' worst single call (QEMU keys only).
+# float, Q15 and Q31; and four float stages' worst single call (QEMU keys only). CT's: the
+# recursive stage by 3 up and down, the same way.
 set(_converter_kinds
     two_thirds_f32:0 two_thirds_q15:1 two_thirds_q31:2 up_by4_f32:3 up_by4_q15:4 up_by4_q31:5
     iir_up2_f32:6 iir_up2_q15:7 iir_up2_q31:8 iir_down2_f32:9 iir_down2_q15:10 iir_down2_q31:11
     guard_band_f32:12 guard_band_q15:13 guard_band_q31:14 bridge_up_f32:15 bridge_up_q15:16 bridge_up_q31:17
     bridge_down_f32:18 bridge_down_q15:19 bridge_down_q31:20 callmax_two_thirds_f32:21
-    callmax_iir_down2_f32:22 callmax_bridge_up_f32:23 callmax_bridge_down_f32:24)
+    callmax_iir_down2_f32:22 callmax_bridge_up_f32:23 callmax_bridge_down_f32:24
+    iir_up3_f32:27 iir_up3_q15:28 iir_up3_q31:29 iir_down3_f32:30 iir_down3_q15:31 iir_down3_q31:32)
 foreach(_kind IN LISTS _converter_kinds)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
@@ -361,10 +363,14 @@ target_link_libraries(catenae_stack_async PRIVATE catenae::trap_handler)
 catenae_add_probe(rational probe/rational_probe.cpp)
 catenae_add_probe(iir probe/iir_probe.cpp)
 catenae_add_probe(bridge probe/bridge_probe.cpp)
+# CT's: the recursive stage by 3 and its guard band filter, the codec path of
+# examples/rate_within_a_family.h. A probe of its own, so that the `iir` probe's figures stay the
+# half-band's.
+catenae_add_probe(iir_thirdband probe/iir_thirdband_probe.cpp)
 # CS's: a designer that works in float and the stage ramping to what it made, the first gated
-# image that links a designer (D36 as D57 extends it).
+# image that links a designer (D36 as D58 extends it).
 catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge svf_float_designer)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -453,6 +459,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.IirImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_iir>)
+    add_test(NAME link_gate.IirThirdbandImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_iir_thirdband>)
     add_test(NAME link_gate.BridgeImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_bridge>)

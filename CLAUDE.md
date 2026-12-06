@@ -145,7 +145,92 @@ stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
-**CS**, the state-variable filter, is under way (D57, accepted 2026-12-05 with five choices of its
+
+**CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
+ramped biquad's D56 reached main first), follows CG: a
+three-path stage beside the half-band, `iir_thirdband<S, Ch, Ratio, Profile, Divisor, Phase>`
+with `iir_up3` and `iir_down3`, in six pull requests that its row in `PLAN.md` lists. Its
+exploration (`docs/sketches/third-band/`: the plan, its audit, the findings B1 to B24 and the
+maintainer's responses) is throwaway evidence, as `docs/sketches/config-state/` is: nothing is
+copied from it unread, and its designer and skeleton are rewritten for the library. Its first
+part is written: the designer (`tools/tablegen/iir_thirdband_design.h`: Lawson's reweighted least
+squares over `cx_math.h` from a fixed start in fixed counts, so its designs are the same bits on
+every host) and the sixteen `nonlinear_thirdband_design` tables that `iir_tables.cpp` writes into
+`iir_tables.h` with their delay at DC, its deviation and their windows, each pinned by
+fingerprint and measured on its stopband by the battery (CAT-IIR-TABLES-002). The designer is
+most of the generator's run, about fifteen seconds at `-O2`; a change to one of its counts or to
+the order of an operation moves the pins.
+Its second part is written too: the stage (`catenae/iir_thirdband.h`) in `float` and `double`,
+nonlinear alone, a decimator's two inputs between outputs in latches and its mean the sum times
+the format's 1/3; `catenae/iir_phase.h`, what it shares with the half-band (the phase variant,
+the format index, the residue bound), moved out of `iir_halfband.h`; and its battery in an image
+of its own, `catenae_tests_iir_thirdband`: the machines against the card's formula, its pins
+(`tests/support/iir_thirdband_fingerprints.h`, which the battery prints as "[ pin ]" lines),
+scipy's direct form (`tests/support/iir_thirdband_vectors.h`, a second header that
+`tools/reference/make_iir_vectors.py` writes), its stopband and the card's two limits (2/3 at 1/6
+of the higher rate, 1/3 at its Nyquist), non-finite input and flush-to-zero.
+Its third part is written too: fixed point. `detail/iir_allpass.h` takes its count of guard bits as
+a template argument (`allpass_arithmetic<V, Guard>`: two, the half-band's, whose bits did not
+move, or three), and the stage by 3 runs q15 on Q3.28 joints and q31 and Q4.27 on Q3.59, its
+decimator's mean of three exact, round half up and saturating (`output_mean3`, a multiply by
+0x55555556 and no division; CAT-IIR-THIRDBAND-009). Its battery gains
+`tests/test_iir_thirdband_saturation.cpp` (the mean against the definition's own inequality, DC,
+each joint driven to its own worst case, which reaches 4.341 full scales at transparent and so
+needs the third bit, the output's rail, the floor against the double stage, the tail) and the pins'
+Q15 and Q31 columns.
+Its fourth part is written too: near-linear. Its sixteen designs are committed rows
+(`tools/tablegen/iir_thirdband_rows.h`), written by `tools/reference/make_iir_thirdband_rows.py`
+in the notebooks' pinned environment (about six minutes, and CI's `--check` beside the scipy
+references'): at each key the fewest multiplies, then the shortest delay, that hold A + 1 dB, a
+phase fit and then Lawson's reweighted least squares, the chosen structure designed again over
+mpmath's cosines and exact sums so the rows are the same text on any host. `iir_tables.cpp`
+carries them into `near_linear_thirdband_design` with their windows (CAT-IIR-TABLES-003). The
+stage's path 0 is a delay of K path frames, a ring, and paths 1 and 2 second-order sections
+behind a ring where the design pads one; its latency is K frames down and 3K up within the
+design's deviation; its residue is the half-band's, a zero-input cycle at transparent and
+divisor 1 under flush-to-zero. The battery runs again in that phase, with its own pins (the
+"[ pin near ]" lines) and scipy cases, and measures what D57 left to this part: no second-order
+section cycles at three guard bits and no joint reaches 4 full scales; the guard band filter's
+orders hold the power sum of the two folds at -A/2 behind either variant; and on the M4F the
+near-linear stage stands to the FIR as the near-linear half-band does to its own, above it in
+Q15 at transparent (`docs/sketches/third-band/findings.md`, B25 to B27, with the commands). A
+path's index is a template argument in the stage, so its count of sections is a constant where
+it runs.
+Its fifth part is written too: the cascades. `iir_up_by` and `iir_down_by` are
+`catenae/iir_cascade.h`'s, moved out of `iir_halfband.h` with their types unchanged (a source
+that names them includes that header: `iir_halfband.h` no longer brings them), and take 3,
+6, 12 and 24 beside 2 to 16: one stage by 3 at the high-rate end, first going down and last going
+up, at the divisor Factor / 3, and the half-bands below it (CAT-IIR-CASCADE-001 to 006). Their
+battery is an image of its own, `catenae_tests_iir_cascade`: the chains they are, the stage
+contract, the latency against the response's delay, the 48 cascades by 6, 12 and 24 against their
+pins (`tests/support/iir_cascade_fingerprints.h`, the battery's "[ pin by3 ]" lines, checked by
+`tests/test_iir_chain_reference.h` as the half-bands' are), the near-linear round trip, and what
+folds onto a passband frequency. Two limits are the card's: a near-linear round trip with a stage
+by 3 cancels a tone anywhere to the passband's edge to -55 dB where the half-bands alone hold -60
+(and to -106 dB at transparent), measured over 200 tones, and the folds' power sum stands up to
+3.2 dB above -A (CAT-IIR-CASCADE-005 and 006; findings B28 and B29). The guard band filter's card says it
+serves both stages, its orders holding a stage by 3's two aliases as a power sum in either form
+(CAT-GUARD-BAND-007), and `tests/test_iir_composition.cpp` runs 8 to 48 kHz all recursive.
+Its sixth part is written too: the harness and the pages. The
+ratchet has six more scenarios (`iir_up3` and `iir_down3` at economy, stereo, in float, Q15 and
+Q31, `bench/icount/converters_main.cpp`), and the stage a probe of its own, `iir_thirdband`, with
+`link_gate.IirThirdbandImageHasNoSoftwareDouble`, so the `iir` probe's figures stay the
+half-band's. `examples/rate_within_a_family.h` gains its codec paths (`to_16k`, the stage down by
+3 and the guard band filter; `to_8k`, the cascade by 6 and the same filter; `fir_to_16k`, the FIR
+stage they stand in for), the C ABI's section for the page eleven rows, its notebook two sections
+and a row of floors, and the guide's page a section. The six scenarios' baselines, the probe's
+ceilings, their tables in `bench/README.md` and the page's counts are Bench run 47521691455's,
+copied from its artifacts. CI ran CT's batteries first on its pull request, where AppleClang 21 asked one test
+for a single named return, the sanitizer, Hexagon and CMSIS-DSP jobs took longer limits
+(`.github/workflows/ci.yml`) and Hexagon's clang 19.1.5 miscompiled one test's caller at -O3, whose
+body is out of line since (findings B32); the generator's coefficients for the nonlinear third-bands are
+compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole
+header on x86-64 Linux alone. The requirements' move to StrictDoc reached main first, so CT made
+it in the merge on its pull request: its requirements are `requirements/iir_thirdband.sdoc` and
+`iir_cascade.sdoc`, with CAT-IIR-TABLES-002 and 003 in `iir_tables.sdoc`, its cards are in that
+form, and the limits those cards state are requirements of their own (CAT-IIR-THIRDBAND-010,
+CAT-IIR-CASCADE-005 and 006).
+**CS**, the state-variable filter, is under way (D58, accepted 2026-12-05 with five choices of its
 design document: Simper's names for the responses, a spec in the designer's type, a fixed-point
 design made in `float`, `a1` and `a2` held in the design, a bell or shelf refused at two or four
 sections). `svf<S, Ch, Sections>` is the filter whose design moves: its design holds each
@@ -402,6 +487,7 @@ python3 scripts/notebooks.py execute NAME                    # after a change a 
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
 python3 tools/reference/make_iir_vectors.py --check         # the recursive stages' scipy reference
 python3 tools/reference/make_bridge_vectors.py --check      # bridge's scipy reference
+python3 tools/reference/make_iir_thirdband_rows.py --check  # the near-linear third-bands' rows (six minutes)
 ```
 
 The four bare-metal legs: `-DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m4-mps2.cmake` (with

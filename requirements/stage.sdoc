@@ -180,8 +180,9 @@ TITLE: One design to change
 KIND: Promise
 WHEN: A stage or a generator has parameters that can change.
 THEN: >>>
-It names a ``design_type``, is constructible from one, returns it from ``design()`` and takes it
-in ``set_design()``, both ``noexcept``.
+It names a ``design_type``, is constructible from one (together with the stage it holds, where it
+holds one: an ``agc`` and its weighting), returns it from ``design()`` and takes it in
+``set_design()``, both ``noexcept``.
 <<<
 RATIONALE: So one piece of generic code changes a parameter of any of them.
 

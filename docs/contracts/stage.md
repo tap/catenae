@@ -132,8 +132,9 @@ give bit-identical output (D49).
 bit-identical output.
 
 @req{CAT-STAGE-014} A stage or a generator whose parameters can change names a `design_type`,
-is constructible from one, returns it from `design()` and takes it in `set_design()`, both
-`noexcept`, so one piece of generic code changes a parameter of any of them.
+is constructible from one (together with the stage it holds, where it holds one: an `agc` and
+its weighting), returns it from `design()` and takes it in `set_design()`, both `noexcept`, so
+one piece of generic code changes a parameter of any of them.
 
 @req{CAT-STAGE-015} A spec, and a design that is an aggregate of numbers, has a `constexpr`
 `with_<member>()` for each member that returns a copy with that member replaced, every other

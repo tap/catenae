@@ -16,6 +16,7 @@
 
 #include <gtest/gtest.h>
 
+#include "catenae/agc.h"
 #include "catenae/async_bank.h"
 #include "catenae/async_servo.h"
 #include "catenae/biquad.h"
@@ -62,6 +63,17 @@ namespace {
     using designs_test::plain;
     using designs_test::read_only;
 
+    /// Whether T is made from its design: with the stage it holds where it holds one, an agc's
+    /// weighting, and from no less.
+    template <typename T, typename = void>
+    struct made_from_its_design : std::is_constructible<T, const typename T::design_type&> {};
+
+    template <typename T>
+    struct made_from_its_design<T, std::enable_if_t<catenae::is_stage<typename T::weighting_type>::value>>
+    : std::bool_constant<
+          std::is_constructible<T, const typename T::design_type&, const typename T::weighting_type&>::value
+          && !std::is_constructible<T, const typename T::design_type&>::value> {};
+
     /// Whether T names a `design_type`, is made from one, returns it from `design()` and takes
     /// it in `set_design()`, neither of which can fail.
     template <typename T, typename = void>
@@ -77,7 +89,7 @@ namespace {
               std::declval<const typename T::design_type&>()))>::value
           && noexcept(std::declval<const T&>().design())
           && noexcept(std::declval<T&>().set_design(std::declval<const typename T::design_type&>()))
-          && std::is_constructible<T, const typename T::design_type&>::value> {};
+          && made_from_its_design<T>::value> {};
 
     template <typename... Ts>
     constexpr bool all_have_the_surface = (has_design_surface<Ts>::value && ...);
@@ -103,10 +115,11 @@ namespace {
                                            catenae::impulse_train<double, 2>, catenae::pink_noise<float, 1>>,
                       "the generators");
         // The stages whose design a designer makes.
-        static_assert(all_have_the_surface<catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>,
-                                           catenae::compressor<float, 2>, catenae::expander<float, 2>,
-                                           catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
-                                           catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>>,
+        static_assert(all_have_the_surface<
+                          catenae::biquad<float, 2>, catenae::biquad<double, 1, 4>, catenae::compressor<float, 2>,
+                          catenae::expander<float, 2>, catenae::limiter<float, 2, 32>, catenae::fir<float, 2, 63>,
+                          catenae::fft_fir<float, 1, 255>, catenae::ppm_meter<float, 2, 48>, catenae::agc<float, 2>,
+                          catenae::agc<double, 1, catenae::biquad<double, 1, 2>>, catenae::agc<catenae::q31, 2>>,
                       "the designed stages");
         // One piece of generic code moves a parameter of any of them.
         catenae::gain<float, 2> fader{1.0f, 96};
@@ -161,6 +174,27 @@ namespace {
         static_assert(b.response == catenae::biquad_response::peaking && same(b.frequency, 0.02) && same(b.q, 1.5)
                           && same(b.gain_db, -6.0),
                       "biquad_spec");
+
+        constexpr catenae::agc_spec a = catenae::agc_spec{}
+                                            .with_target_db(-20.0)
+                                            .with_max_gain_db(24.0)
+                                            .with_min_gain_db(-12.0)
+                                            .with_gate_db(-50.0)
+                                            .with_integration_frames(9600.0)
+                                            .with_gate_frames(480.0)
+                                            .with_attack_frames(12000.0)
+                                            .with_release_frames(150000.0)
+                                            .with_reference_db(-0.691);
+        constexpr catenae::agc_spec by_position{-20.0, 24.0, -12.0, -50.0, 9600.0, 480.0, 12000.0, 150000.0, -0.691};
+        static_assert(
+            same(a.target_db, by_position.target_db) && same(a.max_gain_db, by_position.max_gain_db)
+                && same(a.min_gain_db, by_position.min_gain_db) && same(a.gate_db, by_position.gate_db)
+                && same(a.integration_frames, by_position.integration_frames)
+                && same(a.gate_frames, by_position.gate_frames) && same(a.attack_frames, by_position.attack_frames)
+                && same(a.release_frames, by_position.release_frames) && same(a.reference_db, by_position.reference_db)
+                && same(a.with_gate_db(-40.0).gate_db, -40.0) && same(a.gate_db, -50.0)
+                && std::is_aggregate<catenae::agc_spec>::value,
+            "agc_spec");
 
         constexpr catenae::pink_noise_spec p = catenae::pink_noise_spec{}.with_rms(0.1).with_crest_db(6.0);
         static_assert(same(p.rms, 0.1) && same(p.crest_db, 6.0), "pink_noise_spec");

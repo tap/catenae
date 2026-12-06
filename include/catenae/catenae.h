@@ -17,6 +17,8 @@
 #ifndef CATENAE_CATENAE_H
 #define CATENAE_CATENAE_H
 
+#include "catenae/agc.h"
+#include "catenae/agc_design.h"
 #include "catenae/analyzer_traits.h"
 #include "catenae/async.h"
 #include "catenae/async_bank.h"

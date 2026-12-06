@@ -243,7 +243,7 @@ unweighted) and `n` the design's numbers:
             e = 0                                       never past d, and never the wrong way
             if t is past d: g = d
         if |g| < 2^-64: g = 0 and e = 0
-        if g changed: a = exp(g)
+        a = exp(g)                                      on every frame on which the gain moves
 6.  out[c] = x[c] * a   for each c
 ```
 
@@ -306,8 +306,9 @@ What each step fixes, and why:
   Below 2^-64 in magnitude the gain is 0 and its carry with it, the family's rule: a gain
   falling toward a `d` of exactly 0 would otherwise shrink forever. Where `d` is not 0 the
   gain arrives at it by its own rounding and needs no rule. `a` is the gain as a factor,
-  made again only when `g` changed, so a frame on which the gain does not move costs no
-  `exp` (in the second audit's prototype 32 instructions against 72).
+  made again on every frame on which the gain moves and on no other, so a frame the gate
+  holds costs neither `log` nor `exp`. (As drafted it was made only when `g` changed; the
+  first pull request takes it on each such frame, as the card's Arithmetic row says.)
 - **6. One gain for every channel.** At `g = 0`, `a` is `exp(0)`, exactly 1, and the output
   is the input bit for bit. A frame's gain includes that frame's own power when the gain
   moves: latency is exactly 0.
@@ -719,6 +720,10 @@ The gain is applied as the family applies one: g in bits as Q8.24, `exp2_q4_27(g
 
 ## 10. The requirements, as drafted
 
+The first pull request wrote these into `requirements/agc.sdoc`, which is now their home: its
+numbers are the battery's, in place of every † and ‡ below, and where it and this table
+differ, it is right. The table stays as the audits read it.
+
 `requirements/agc.sdoc`, in the form `gain.sdoc` and `handoff.sdoc` have: each a UID, a
 TITLE, a KIND, a WHEN and a THEN that can be read without this document, one promise each,
 cited by `// @relation(CAT-AGC-nnn, scope=function)` above a test (never `scope=file`, which
@@ -761,7 +766,7 @@ release of 150000.
 | CAT-AGC-028 | The weighting's frames | Promise | `Weighting`'s ratio is not 1:1, or it is not frame-synchronous. | The type does not compile, with a message for each. |
 | CAT-AGC-029 | The block | Promise | `Block` is 0. | The type does not compile, with the stage's message. (A `Ch` of 0 is refused by the port's own.) |
 | CAT-AGC-030 | Each form's own `make()` | Promise | `make()` is called without a weighting on a stage that has one, or with one on a stage that has none. | The call does not compile, with one message that names both forms. |
-| CAT-AGC-031 | Fixed point, until it runs | Promise | S is q15, q31 or Q4.27. | The stage's contract is instantiated; `run`, `make()` and `from_table()` do not compile, with one message. (Withdrawn by the third pull request.) |
+| CAT-AGC-031 | Fixed point, until it runs | Promise | S is q15, q31 or Q4.27. | The stage's contract is instantiated; `reset`, `run`, `make()` and `from_table()` do not compile, with one message. (Withdrawn by the third pull request.) |
 | CAT-AGC-032 | What the stage passes on | Promise | The stage's traits are read. | `holds_view` and `is_chain` are the weighting's, and false when unweighted. |
 | CAT-AGC-033 | Noise above the gate | Limit | Noise of steady power at or above the gate, and no other signal. | It is brought to the target as any signal is. |
 | CAT-AGC-034 | Near the gate | Limit | Bursts of noise four a second, their levels spread by 5 dB, at the microphone's times, 10 dB and 2 dB above the gate, the limits out of reach. | They settle under where the same bursts 30 dB above the gate settle: by ‡ (1.0 and 4.0 dB by the model). |
@@ -844,7 +849,7 @@ gain has written (in place with a weighting); `>` for `>=` at the gate, or one m
 of the test (the edge); the attack and the release exchanged in stage and model alike (the
 analytic row); the hold lost across calls; the reference ignored, or applied to the target
 and not the gate; the step's bound removed; a rest removed; the envelope moved by a frame
-that is not finite; `exp` not taken again after the gain moved (the first row, by the output).
+that is not finite; `exp` not taken on a frame on which the gain moved (the first row, by the output).
 
 Compile-fail cases, one defect and one `// Expect:` each, each with its control in the
 ordinary build:

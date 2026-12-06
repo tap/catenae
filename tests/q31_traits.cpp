@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "catenae/agc.h"
 #include "catenae/analyzer_traits.h"
 #include "catenae/autocorrelation.h"
 #include "catenae/biquad.h"
@@ -111,6 +112,9 @@ namespace {
                   "fir in a q31 chain");
     static_assert(contract<catenae::mix<catenae::q31, 2, 1>>(), "mix in q31, Q1.30 coefficients");
     static_assert(contract<catenae::compressor<catenae::q31, 2>>(), "compressor in q31");
+    static_assert(contract<catenae::agc<catenae::q31, 2>>(), "agc in q31: its contract, before its arithmetic");
+    static_assert(contract<catenae::agc<catenae::q31, 2, catenae::biquad<catenae::q4_27, 2, 2>>>(),
+                  "agc in q31, its weighting over the detector's Q4.27");
     static_assert(contract<catenae::expander<catenae::q31, 2>>(), "expander in q31");
     static_assert(contract<catenae::limiter<catenae::q31, 2, 32>>(), "limiter in q31");
     static_assert(contract<catenae::fft_fir<catenae::q31, 2, 255>>(), "the FFT FIR in q31: its contract");

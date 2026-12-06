@@ -1,6 +1,6 @@
 /// @file dynamics_design.cpp
-/// @brief The dynamics designers: a spec in dB and frames to the numbers a stage runs, in
-/// double (PLAN.md 7.1: design-time arithmetic, compiled once).
+/// @brief The dynamics designers, an agc's among them: a spec in dB and frames to the numbers a
+/// stage runs, in double (PLAN.md 7.1: design-time arithmetic, compiled once).
 //
 // Copyright 2026 Timothy Place
 //
@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <limits>
 
+#include "catenae/agc_design.h"
 #include "catenae/expected.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -48,6 +49,10 @@ namespace detail {
             }
             return true;
         }
+
+        /// The lowest gate an agc is made for, less its reference, in dB: an envelope under 2^-64
+        /// (-192.7 dB as a power) rests at 0, and the gate stays clear of that rest.
+        constexpr double k_agc_least_gate_db = -190.0;
 
         /// A time constant that is finite and not negative.
         bool dynamics_time_ok(double frames) noexcept {
@@ -245,6 +250,39 @@ namespace detail {
             return unexpected(status::out_of_range);
         }
         return q;
+    }
+
+    expected<agc_scalars, status> agc_scalars_of(const agc_spec& spec) noexcept {
+        const bool levels = dynamics_finite_double(spec.target_db) && dynamics_finite_double(spec.gate_db)
+                            && dynamics_finite_double(spec.reference_db) && dynamics_finite_double(spec.max_gain_db)
+                            && dynamics_finite_double(spec.min_gain_db);
+        const bool sides = spec.max_gain_db >= 0.0 && spec.min_gain_db <= 0.0;
+        const bool times = dynamics_time_ok(spec.integration_frames) && dynamics_time_ok(spec.gate_frames)
+                           && dynamics_time_ok(spec.attack_frames) && dynamics_time_ok(spec.release_frames);
+        if (!levels || !sides || !times) {
+            return unexpected(status::invalid_argument);
+        }
+        // Two finite levels can differ by more than a double holds: such a difference is
+        // infinite, and out of range as any other past the bound.
+        const double target  = spec.target_db - spec.reference_db;
+        const double gate    = spec.gate_db - spec.reference_db;
+        const bool   inside  = target <= k_dynamics_max_db && target >= -k_dynamics_max_db;
+        const bool   limits  = spec.max_gain_db <= k_dynamics_max_db && spec.min_gain_db >= -k_dynamics_max_db;
+        const bool   gate_in = gate <= k_dynamics_max_db && gate >= k_agc_least_gate_db;
+        if (!inside || !limits || !gate_in) {
+            return unexpected(status::out_of_range);
+        }
+        agc_scalars n{};
+        n.target     = target * k_dynamics_db_to_neper;
+        n.gate       = std::pow(10.0, gate / 10.0);
+        n.max_gain   = spec.max_gain_db * k_dynamics_db_to_neper;
+        n.min_gain   = spec.min_gain_db * k_dynamics_db_to_neper;
+        double alpha = 0.0; // the coefficient, which the agc does not keep
+        dynamics_one_pole(spec.integration_frames, alpha, n.mean_step);
+        dynamics_one_pole(spec.gate_frames, alpha, n.gate_step);
+        dynamics_one_pole(spec.attack_frames, alpha, n.attack_step);
+        dynamics_one_pole(spec.release_frames, alpha, n.release_step);
+        return n;
     }
 
 } // namespace detail

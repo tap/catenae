@@ -385,7 +385,9 @@ for every divisor of the group.
 
 Its design, in the detail it is built from, is `docs/designs/agc.md`; this section is what
 is decided. Two audits have been run on the design, and the maintainer decided what each
-left to him; nothing is built.
+left to him. The first of its three pull requests is done: the design and the stage in
+`float` and `double`, their requirements (`requirements/agc.sdoc`) and their battery, in an
+image of its own (`catenae_tests_agc`).
 
 | Contract | |
 |---|---|
@@ -428,8 +430,10 @@ stops a stated distance short of a constant power.
 A gain keyed by a second signal (ducking, a de-esser's split) is not decided. Section 2
 lets two signals meet as channels of one wider port, and such a stage could be written so.
 
-It is built after CG and before the freeze, in three pull requests: the design and the
-stage in `float` and `double` with their battery; the example, the guide's page (D53), the
+It is built before the freeze, in three pull requests, and ahead of what remains of CG (its
+ratchet rows, its C ABI section and its notebook): the plan had it after CG, and on
+2026-12-06 the maintainer chose to build it now. The three are the design and the stage in
+`float` and `double` with their battery; the example, the guide's page (D53), the
 C ABI's section, the notebook and the harness's rows; then q15, q31 and Q4.27, after a
 model and an audit of the integer arithmetic, where the detector's copy is Q4.27 and the
 gain is exp2's Q4.27 and so under +24.08 dB. Until the third, the fixed-point stage's

@@ -145,6 +145,16 @@ contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with Tap
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
+**Level control** (D56, `PLAN.md` 3.5), the leveler `agc`, is under way ahead of what remains of
+CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
+(`catenae/agc_design.h`: `agc_spec`, `agc_numbers` and `agc_design`, its designer in
+`src/dynamics_design.cpp`) and the stage (`catenae/agc.h`: `agc<S, Ch, Weighting, Block>` in
+`float` and `double`, its level taken of the input or of a weighting stage's copy of it, such as
+K-weighting), its requirements in `requirements/agc.sdoc` and its battery in an image of its own,
+`catenae_tests_agc`; in q15, q31 and Q4.27 its contract is declared and it does not run. A stage
+with a `design_type` that holds another is constructible from its design together with that
+stage (CAT-STAGE-014). Not yet done: the example, the guide's page, the C ABI section, the
+notebook and the harness's rows (the second), and the fixed-point arithmetic (the third).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -348,7 +358,7 @@ python3 scripts/check_suppressions.py                        # D31, against docs
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and @req
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
-CATENAE_TESTS=build/tests/catenae_tests scripts/build_site.sh   # the requirements with their tests' results
+CATENAE_TESTS="build/tests/catenae_tests build/tests/catenae_tests_agc" scripts/build_site.sh   # with their results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
@@ -454,7 +464,7 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
 quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
-leveler of D56, of which nothing is built, with the two audits of it and the response to each
+leveler of D56, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
 in `docs/audits/` and the model its numbers come from in `docs/sketches/agc/` (`measure.sh`),
 throwaway as the other sketch is. The design and the sketch go when the stage's last pull
 request lands.

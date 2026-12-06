@@ -25,20 +25,21 @@
 /// | State      | per channel the joints, two latches (down) and the rings; the positions and phase; rests at zero |
 /// | Workspace  | none                                                                                             |
 /// | Latency    | not exact: the group delay at DC (nonlinear) or K down and 3K up (near-linear), with a deviation |
-/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, 120 dB of decay              |
+/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, any drive 120 dB down        |
 /// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, and without flush-to-zero |
 /// | Stopband   | A, in double with 1 dB to spare, on 1/3 +- p / (3 d) of the higher rate                          |
 /// | Fixed      | no joint reaches 8 full scales; the output alone saturates, to the rail                          |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                              |
 /// | Limits     | a NaN or an infinity in a floating recursion stays until reset; outside the stopband, not A      |
+/// |            | without flush-to-zero, a drive past 10^30 full scales (10^290 in double) can leave more residue  |
 ///
 /// Outside the stopband the magnitude is 2/3 at 1/6 of the higher rate and 1/3 at its Nyquist, at every
 /// design: what lies between the passband and the stopband, and above the stopband, folds onto, or images
 /// from, the lower rate's band above p / d of that rate, which `guard_band.h`'s filter attenuates.
 ///
-/// Its requirements, @reqref{CAT-IIR-THIRDBAND-001} to @reqref{CAT-IIR-THIRDBAND-010}, are in
-/// `requirements/iir_thirdband.sdoc`, its limits @reqref{CAT-IIR-THIRDBAND-007} and
-/// @reqref{CAT-IIR-THIRDBAND-010}.
+/// Its requirements, @reqref{CAT-IIR-THIRDBAND-001} to @reqref{CAT-IIR-THIRDBAND-011}, are in
+/// `requirements/iir_thirdband.sdoc`, its limits @reqref{CAT-IIR-THIRDBAND-007},
+/// @reqref{CAT-IIR-THIRDBAND-010} and @reqref{CAT-IIR-THIRDBAND-011}.
 //
 // Copyright 2026 Timothy Place
 
@@ -278,7 +279,8 @@ class iir_thirdband {
         return input_frames(design::flush_path[k_format]);
     }
 
-    /// Zero frames in which the largest pole radius decays by 120 dB: the card's practical tail.
+    /// Zero frames after which any drive within full scale leaves 120 dB below it: the card's
+    /// practical tail.
     static constexpr std::size_t practical_tail_frames() noexcept {
         return input_frames(design::practical_path);
     }

@@ -18,6 +18,7 @@
 #include <complex>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <type_traits>
@@ -29,6 +30,8 @@
 #include "catenae/guard_band.h"
 #include "catenae/narrow.h"
 #include "catenae/profile.h"
+#include "catenae/span.h"
+#include "catenae/stage_traits.h"
 #include "catenae_test/analysis.h"
 
 namespace catenae_test {
@@ -199,6 +202,36 @@ namespace catenae_test {
             return c.run(x);
         }
 
+        /// The most a drive within full scale leaves after a mono double stage's practical tail: at
+        /// each output past it, the sum of the magnitudes of what each frame of the drive adds,
+        /// which a drive of their signs attains. The drive is two tails long, so what an older
+        /// frame would add is a millionth of what the tail leaves, and its frames' contributions
+        /// are the stage's responses to an impulse at each frame of a cycle (`Cycle` inputs, which
+        /// write `Outputs` frames), a later cycle's delayed by whole cycles.
+        template <typename Stage, std::size_t Cycle, std::size_t Outputs>
+        double worst_after_the_practical_tail() {
+            using chain                            = catenae::chain<Stage>;
+            const std::size_t                tail  = Stage::practical_tail_frames();
+            const std::size_t                drive = (2 * tail + Cycle - 1) / Cycle * Cycle;
+            const std::size_t                from  = Stage::outputs_from_rest(drive + tail);
+            std::vector<std::vector<double>> response;
+            for (std::size_t p = 0; p < Cycle; ++p) {
+                instance<chain>     c;
+                std::vector<double> x(drive + tail + 64 * Cycle, 0.0);
+                x[p] = 1.0;
+                response.push_back(c.run(x));
+            }
+            double worst = 0.0;
+            for (std::size_t j = from; j < response.front().size(); ++j) {
+                double sum = 0.0;
+                for (std::size_t i = 0; i < drive; ++i) {
+                    sum += std::fabs(response[i % Cycle][j - i / Cycle * Outputs]);
+                }
+                worst = std::max(worst, sum);
+            }
+            return worst;
+        }
+
         /// The DTFT of a sequence at f, cycles per frame.
         inline std::complex<double> dtft(const std::vector<double>& h, double f) {
             std::complex<double>       acc{0.0, 0.0};
@@ -290,6 +323,96 @@ namespace catenae_test {
             fn(guard_setting<k::fir, catenae::balanced>{});
             fn(guard_setting<k::nonlinear, catenae::transparent>{});
             fn(guard_setting<k::fir, catenae::transparent>{});
+        }
+
+        // ---- What a tail leaves ------------------------------------------------------------------
+
+        /// The largest drive, in full scales, after which a recursive stage's tail leaves its
+        /// card's residue where nothing flushes to zero: 10^30 in float and 10^290 in double. The
+        /// tail is counted from the format's largest value, and a drive within about 2^20 of it
+        /// (2^50 in double) leaves the subnormals none of the decay they take.
+        template <typename V>
+        constexpr V largest_held_drive() noexcept {
+            if constexpr (sizeof(V) == sizeof(float)) {
+                return 1e30F;
+            }
+            else {
+                return 1e290;
+            }
+        }
+
+        /// A drive past it, near the format's largest value: 10^34 in float and 10^296 in double.
+        template <typename V>
+        constexpr V drive_past_the_limit() noexcept {
+            if constexpr (sizeof(V) == sizeof(float)) {
+                return 1e34F;
+            }
+            else {
+                return 1e296;
+            }
+        }
+
+        /// |x| in units of V's smallest subnormal, read from its bits: under flush-to-zero the
+        /// processor reads a subnormal operand as zero, and a measurement of what is left must not.
+        template <typename V>
+        double in_subnormals(V x) {
+            using bits           = std::conditional_t<sizeof(V) == sizeof(std::uint32_t), std::uint32_t, std::uint64_t>;
+            constexpr int digits = std::numeric_limits<V>::digits; // 24 or 53: the fraction is one fewer
+            constexpr int exponent = static_cast<int>(8 * sizeof(V)) - digits;
+            bits          b        = 0;
+            std::memcpy(&b, &x, sizeof(V));
+            const bits fraction = b & ((bits{1} << (digits - 1)) - 1);
+            const int  biased   = static_cast<int>((b >> (digits - 1)) & ((bits{1} << exponent) - 1));
+            if (biased == 0) {
+                return static_cast<double>(fraction);
+            }
+            return std::ldexp(static_cast<double>(fraction | (bits{1} << (digits - 1))), biased - 1);
+        }
+
+        /// `x` through one channel of a stage from the state as it stands; what it writes.
+        template <typename Stage>
+        std::vector<typename Stage::input_port::value_type>
+        feed(const Stage& stage, typename Stage::state& st,
+             const std::vector<typename Stage::input_port::value_type>& x) {
+            using v = typename Stage::input_port::value_type;
+            typename Stage::workspace ws{};
+            std::vector<v>            y(Stage::outputs_for(st, x.size()));
+            const std::size_t made = stage.run(st, ws, catenae::span<const v>(x.data(), x.size()), catenae::span<v>(y));
+            EXPECT_EQ(made, y.size());
+            return y;
+        }
+
+        /// What a tail leaves, in units of the format's smallest subnormal.
+        struct residue {
+            double joints = 0.0; ///< the largest joint
+            double output = 0.0; ///< the largest of the next 96 frames' outputs
+        };
+
+        /// A step of `level` for 401 frames, the stage's tail of zeros a block at a time (a double
+        /// recursion's runs to tens of thousands of frames, more than a target's heap), then 96
+        /// frames more: the largest joint at either end of them and the largest value they write.
+        template <typename Stage>
+        residue after_the_tail(typename Stage::input_port::value_type level) {
+            using v                     = typename Stage::input_port::value_type;
+            constexpr std::size_t block = 768;
+            const Stage           stage{};
+            const auto            st = std::make_unique<typename Stage::state>();
+            catenae::stage_traits<Stage>::reset(stage, *st);
+            static_cast<void>(feed(stage, *st, std::vector<v>(401, level)));
+            for (std::size_t at = 0; at < Stage::tail_frames(); at += block) {
+                static_cast<void>(feed(stage, *st, std::vector<v>(std::min(block, Stage::tail_frames() - at), v{0})));
+            }
+            residue r;
+            for (const v j : st->joints) {
+                r.joints = std::max(r.joints, in_subnormals(j));
+            }
+            for (const v e : feed(stage, *st, std::vector<v>(96, v{0}))) {
+                r.output = std::max(r.output, in_subnormals(e));
+            }
+            for (const v j : st->joints) {
+                r.joints = std::max(r.joints, in_subnormals(j));
+            }
+            return r;
         }
 
     } // namespace iir_measure

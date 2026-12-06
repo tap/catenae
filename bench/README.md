@@ -487,16 +487,16 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 14,644 / 15,104 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 5,992 / 6,208 | 5,992 / 6,208 | 5,992 / 6,208 | 14,448 / 14,912 | 16,424 / 16,960 |
-| `image.text` | 52,504 / 54,080 | 53,272 / 54,912 | 53,124 / 54,720 | 36,652 / 37,760 | 77,076 / 79,424 |
+| `image.rodata` | 7,384 / 7,616 | 7,376 / 7,616 | 7,376 / 7,616 | 16,424 / 16,960 | 17,592 / 18,176 |
+| `image.text` | 74,072 / 76,352 | 72,856 / 75,072 | 72,556 / 74,752 | 52,180 / 53,760 | 98,596 / 101,568 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `core.rodata` | 4,064 / 4,224 | 4,064 / 4,224 | 4,064 / 4,224 | 4,064 / 4,224 | 3,908 / 4,032 |
-| `core.text` | 14,074 / 14,528 | 14,520 / 14,976 | 14,520 / 14,976 | 10,358 / 10,688 | 21,188 / 21,824 |
+| `core.rodata` | 4,448 / 4,608 | 4,448 / 4,608 | 4,448 / 4,608 | 4,448 / 4,608 | 4,308 / 4,480 |
+| `core.text` | 27,290 / 28,160 | 27,492 / 28,352 | 27,472 / 28,352 | 20,598 / 21,248 | 36,152 / 37,248 |
 | `unit.bss` | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 64 |
 | `unit.rodata` | 1,236 / 1,280 | 1,236 / 1,280 | 1,236 / 1,280 | 1,236 / 1,280 | 1,020 / 1,088 |
-| `unit.text` | 9,400 / 9,728 | 9,492 / 9,792 | 9,492 / 9,792 | 8,362 / 8,640 | 12,652 / 13,056 |
+| `unit.text` | 9,744 / 10,048 | 9,836 / 10,176 | 9,836 / 10,176 | 8,706 / 9,024 | 13,404 / 13,824 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.butterworth_16.measured` | 22,000 / 22,664 | 22,000 / 22,664 | 22,000 / 22,664 | 21,800 / 22,456 |  |
@@ -527,6 +527,10 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.limiter.static` | 284 / 296 | 300 / 312 | 300 / 312 | 232 / 240 |  |
 | `stack.ppm.measured` | 400 / 416 | 416 / 432 | 424 / 440 | 296 / 312 |  |
 | `stack.ppm.static` | 1,108 / 1,144 | 1,108 / 1,144 | 1,108 / 1,144 | 952 / 984 |  |
+| `stack.svf.measured` | 800 / 824 | 800 / 824 | 800 / 824 | 800 / 824 |  |
+| `stack.svf.static` | 952 / 984 | 884 / 912 | 884 / 912 | 884 / 912 |  |
+| `stack.svf_double.measured` | 1,320 / 1,360 | 1,424 / 1,472 | 1,424 / 1,472 | 1,312 / 1,352 |  |
+| `stack.svf_double.static` | 1,532 / 1,584 | 1,516 / 1,568 | 1,516 / 1,568 | 1,416 / 1,464 |  |
 | `code.butterworth_16` | 17,612 / 18,176 | 17,322 / 17,856 | 17,322 / 17,856 | 9,416 / 9,728 |  |
 | `code.butterworth_2` | 17,386 / 17,920 | 17,088 / 17,664 | 17,160 / 17,728 | 9,072 / 9,408 |  |
 | `code.butterworth_4` | 17,568 / 18,112 | 17,258 / 17,792 | 17,258 / 17,792 | 9,360 / 9,664 |  |
@@ -541,6 +545,8 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `code.k_weighting` | 20,144 / 20,800 | 19,890 / 20,544 | 19,862 / 20,480 | 10,798 / 11,136 |  |
 | `code.limiter` | 5,900 / 6,080 | 5,962 / 6,144 | 5,974 / 6,208 | 1,998 / 2,112 |  |
 | `code.ppm` | 13,138 / 13,568 | 13,502 / 13,952 | 13,526 / 13,952 | 6,686 / 6,912 |  |
+| `code.svf` | 13,794 / 14,208 | 10,314 / 10,624 | 10,176 / 10,496 | 9,522 / 9,856 |  |
+| `code.svf_double` | 19,816 / 20,416 | 20,492 / 21,120 | 20,476 / 21,120 | 10,870 / 11,200 |  |
 
 Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -815,6 +821,36 @@ Probe `iir_thirdband`: each cell is the recorded figure / its ceiling, in bytes 
 | `stack.reset.static` | 20 / 24 | 20 / 24 | 24 / 32 | 24 / 32 |  |
 | `code.process` | 2,214 / 2,304 | 1,078 / 1,152 | 1,006 / 1,088 | 1,016 / 1,088 |  |
 | `code.reset` | 206 / 256 | 206 / 256 | 206 / 256 | 206 / 256 |  |
+
+Probe `svf_float_designer`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 1,308 / 1,408 | 1,308 / 1,408 | 1,308 / 1,408 | 1,308 / 1,408 | 580 / 640 |
+| `image.data` | 1,508 / 1,600 | 1,508 / 1,600 | 1,508 / 1,600 | 1,508 / 1,600 | 140 / 192 |
+| `image.rodata` | 1,256 / 1,344 | 1,248 / 1,344 | 1,248 / 1,344 | 1,836 / 1,920 | 1,240 / 1,280 |
+| `image.text` | 22,616 / 23,296 | 19,352 / 19,968 | 19,004 / 19,584 | 18,360 / 18,944 | 28,164 / 29,056 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 128 / 192 | 128 / 192 | 128 / 192 | 128 / 192 | 108 / 128 |
+| `core.text` | 5,564 / 5,760 | 4,886 / 5,056 | 4,866 / 5,056 | 4,980 / 5,184 | 5,876 / 6,080 |
+| `unit.bss` | 292 / 320 | 292 / 320 | 292 / 320 | 292 / 320 | 292 / 320 |
+| `unit.data` | 136 / 192 | 136 / 192 | 136 / 192 | 136 / 192 | 136 / 192 |
+| `unit.rodata` | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 |
+| `unit.text` | 1,552 / 1,600 | 1,532 / 1,600 | 1,528 / 1,600 | 1,536 / 1,600 | 2,028 / 2,112 |
+| `sizeof.design` | 136 / 192 | 136 / 192 | 136 / 192 | 136 / 192 |  |
+| `sizeof.state` | 292 / 320 | 292 / 320 | 292 / 320 | 292 / 320 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.make.measured` | 1,128 / 1,168 | 1,128 / 1,168 | 1,128 / 1,168 | 1,128 / 1,168 |  |
+| `stack.make.static` | 1,280 / 1,320 | 1,212 / 1,256 | 1,212 / 1,256 | 1,212 / 1,256 |  |
+| `stack.process.measured` | 368 / 384 | 364 / 376 | 364 / 376 | 364 / 376 |  |
+| `stack.process.static` | 424 / 440 | 404 / 424 | 408 / 424 | 408 / 424 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `code.make` | 14,274 / 14,720 | 10,794 / 11,136 | 10,584 / 10,944 | 9,930 / 10,240 |  |
+| `code.process` | 3,270 / 3,392 | 1,626 / 1,728 | 1,550 / 1,600 | 1,558 / 1,664 |  |
+| `code.reset` | 554 / 576 | 554 / 576 | 482 / 512 | 482 / 512 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1075,6 +1111,7 @@ ctest --test-dir build-size -L link_gate
 | `ceilings.json`: the probe sets `designers`, `designers_fixed`, `async` and `meters`, every key but `host`, and `dynamics` on `hexagon` | Bench run [47524795174](https://github.com/tap/catenae/actions/runs/47524795174) at `e83d3ba`, 2026-12-05 (`workflow_dispatch` on `claude/catenae-five`): its `ceilings-measured-<key>.json` artifacts, each figure that differed from its record copied and its ceiling computed by `scripts/ceilings.py`'s rule. Re-recorded because the dynamics designers now refuse a compressor whose knee begins, or a limiter whose threshold lies, below -192 dB, in `make()` and `from_table()` and in every format (`a9dc7b0`): the `designers` probe's compressor `make()` reaches 32 B more stack on the M33, M4F and M55 and 40 B more on the soft-float M4 (452 to 484 B static on the M33, 436 to 476 B on the soft-float M4), and its code grew (on the M33 from 6,792 to 6,836 B, on the M55 from 2,700 to 2,808 B, on the soft-float M4 from 6,770 to 7,178 B, where the limiter's stack fell from 364 to 284 B static); `designers_fixed`'s compressor and limiter grew by 8 to 16 B; and on Hexagon the `dynamics` probe's unit grew by 28 B (1,916 to 1,944 B), as the floating detector takes its target itself at a time of 0 and the compressor's reduction is 0 at a ratio of 1. The other figures that differed from their records, `async`, `designers_fixed`'s Butterworth, cookbook and K-weighting `make()`, and `meters` on the soft-float M4 and M55, measured the same in `main`'s Bench run [47507975901](https://github.com/tap/catenae/actions/runs/47507975901) at `fdcbfb0`, below their ceilings, and are recorded as measured. Against that run only the dynamics workloads counted differently, by at most 1.44 % (the M55's `callmax_design_limiter`, 278 to 282) and 0.52 % for `compressor_f32` on Hexagon, every checksum the same; every count within the tolerance of its record (the largest the host's `async_f32` at +2.29 %, counted the same on `main`), the records kept. C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change tests and these records only |
 | `baselines.json`: `iir_up3_f32`, `iir_up3_q15`, `iir_up3_q31`, `iir_down3_f32`, `iir_down3_q15` and `iir_down3_q31`, every key; `ceilings.json`: the probe set `iir_thirdband`, every key but `host` | Bench run [47521691455](https://github.com/tap/catenae/actions/runs/47521691455) at `740b7c8`, 2026-12-05 (the pull request of the recursive stages by 3, merged with `main` at `fdcbfb0`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The stage by 3's first counts and figures. Every other count, checksum and figure in that run equal to `main`'s own Bench run [47507975901](https://github.com/tap/catenae/actions/runs/47507975901) at `fdcbfb0`, so within the tolerance of its record as there, the records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.IirThirdbandImageHasNoSoftwareDouble` among its 21 tests |
 | `baselines.json`: `ramped_biquad_rest` and `ramped_biquad_ramp`, every key | Bench run [47484262634](https://github.com/tap/catenae/actions/runs/47484262634) at `2e7e271`, 2026-12-05 (the run of pull request 43): the counts its six jobs printed, copied unchanged. The ramped biquad's first counts; at rest it prints `recursive`'s checksum on every key. Every other count in that run within the tolerance of its record, `recursive` equal on every key, the records kept, and C++20 and C++23 counted equal to C++17 on every key; the toolchains' versions those of the first run. The run before it, [47471800983](https://github.com/tap/catenae/actions/runs/47471800983) at `ee39788`, counted `ramped_biquad_rest` at 2,620,100 packets on `hexagon`, 1.91 times `recursive`, and within 3.1 % of it on the other five keys: the stage compared its design's rows with the state's through `memcmp`, and that toolchain's C library compares a byte at a time. It now compares them a coefficient at a time (`2e7e271`), and the count there is 1,403,100 |
+| `baselines.json`: `svf_1`, `svf_2`, `svf_4`, `svf_ramp_1`, `svf_ramp_2` and `svf_ramp_4`, every key, and `callmax_design_svf` and `callmax_design_svf_double`, every key but `host`; `ceilings.json`: the probe set `svf_float_designer`, and the `designers` probe's figures, every key but `host` | Bench run [47618714793](https://github.com/tap/catenae/actions/runs/47618714793) at `665d97d`, 2026-12-06 (the run of pull request 52): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The state-variable filter's first figures; the `designers` probe gained its two `svf` calls, so its image, core and unit figures rose (on the M33 `core.text` from 14,520 to 27,472 B, the designer in float and in double, and `image.text` from 53,124 to 72,556 B, the maths library's float functions among it) and are recorded as measured. Every other count within the tolerance of its record, the records kept, every figure of another probe set equal to its record, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.SvfFloatDesignerHasNoSoftwareDouble` among its tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1197,6 +1234,36 @@ since been given one more comparison a call, of the frames a ramp has left with 
 length: 3 instructions at rest and 2 in the ramp on x86-64 (`python3 scripts/icount.py --key
 host --build-dir build`, 5,922,166 and 11,843,667), within tolerance, the records kept.
 
+### The state-variable filter
+
+`svf_1`, `svf_2` and `svf_4` run 1000 blocks of 64 stereo frames through
+`svf<float, 2, Sections>` at one, two and four sections (`bench/icount/svf_main.cpp`): the
+Butterworth low-pass at 0.1 of the rate, from a table of `make()`'s rows in float, its design
+never changing. `svf_ramp_1` to `svf_ramp_4` set the low-pass at 0.05 and the one at 0.1 by turns
+before each block, over a ramp of 128 frames, so every frame ramps and a ramp starts with every
+block. The checksums are, for one, two and four sections steady, `7e6cae045f254d95`,
+`b6b01a262e4bb5fa` and `f0c7f6c094fd3aa7` where the compiler fuses no multiply-add (the
+soft-float M4, x86-64), and `4c09bae033c88f76`, `62a4ee3a4138d4c5` and `5d0da8dc0391b9f0` where it
+does (the M4F, M33, M55 and Hexagon); ramping, `90211ba65b511518`, `940428e068648321` and
+`efeae0948f7c7351`, and `443497c0e903be10`, `bdb4803c2f3aaadb` and `df803272fcffa496`. Every key
+counted C++20 and C++23 equal to C++17.
+
+| Key | `svf_1` | `svf_2` | `svf_4` | `svf_ramp_1` | `svf_ramp_2` | `svf_ramp_4` |
+|---|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 87,652,438 | 159,433,963 | 302,866,087 | 134,237,178 | 249,833,809 | 487,321,758 |
+| `m4f` | 3,763,106 | 5,239,227 | 8,554,477 | 5,732,077 | 9,246,162 | 21,941,279 |
+| `m33` | 3,765,110 | 5,245,232 | 8,685,518 | 5,601,083 | 9,379,166 | 19,898,296 |
+| `m55` | 3,501,113 | 5,785,236 | 9,774,510 | 5,591,087 | 11,264,167 | 22,427,286 |
+| `hexagon` | 2,056,914 packets | 3,546,252 packets | 7,085,529 packets | 3,547,915 packets | 4,886,248 packets | 9,250,305 packets |
+| `host` | 5,338,176 | 7,945,174 | 13,553,183 | 8,549,139 | 13,226,127 | 25,201,063 |
+
+On the M33 a stereo frame costs 58.8, 82.0 and 135.7 instructions steady at one, two and four
+sections, where `recursive`'s two biquad sections and its gain cost 67.6; ramping it costs 87.5,
+146.5 and 310.9, 1.49, 1.79 and 2.29 times steady. A section's ramp costs 28.7 instructions a
+frame alone and 43.8 at four sections there, and on the M4F and M55 it grows the same way (to
+2.56 and 2.29 times steady at four); on the soft-float M4 it is 706 to 728 a section at each
+count, 1.53 to 1.61 times steady.
+
 ### What a recursive design's make() costs
 
 Each `callmax_design_` workload brackets every `make()` it calls and counts the worst single
@@ -1216,6 +1283,34 @@ software double, as the soft-float M4 does; the M55 has it in hardware.
 | Butterworth, order 4 | 16,627,420 | 16,661,667 | 16,757,532 | 481,214 | 2,080,746 packets | 2,168 / 2,160 |
 | Butterworth, order 8 | 32,722,345 | 32,782,041 | 32,954,144 | 900,043 | 3,329,290 packets | 6,120 / 6,112 |
 | Butterworth, order 16 | 74,346,227 | 74,436,657 | 74,826,914 | 2,249,441 | 6,743,188 packets | 22,008 / 22,000 |
+
+### What a state-variable design's make() costs
+
+`callmax_design_svf` and `callmax_design_svf_double` bracket each of fifteen `make()` calls and
+count the worst (`bench/icount/design_main.cpp`, QEMU keys only): at 0.001, 0.05 and 0.2 of the
+rate, a low-pass of one section at Q 0.7071, a peak of two at resonance 0.5, a low-pass of four
+at resonance 0.9, and a bell and a morph of one. The worst is the low-pass of four sections, at
+0.2 on the Arm keys and at 0.05 on Hexagon. Each checks that every low-pass's `g` is
+tan(pi f) within 1e-5 of it, and folds what `make()` returned into its checksum,
+`b7572bb5e60f1ccf` in float and `29ca2edea842d874` in double on every key: the Arm keys'
+newlib and Hexagon's musl made the same words. The stack is the `designers` probe's, four
+sections at 0.05 (`bench/probe/designers_probe.cpp`), static then painted, in bytes. All from
+Bench run [47618714793](https://github.com/tap/catenae/actions/runs/47618714793). The M4F and
+M33 compute double in software, as the soft-float M4 computes both; the M55 has both in
+hardware.
+
+| `make()` | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | stack, `m33` |
+|---|--:|--:|--:|--:|--:|--:|
+| float | 855,987 | 50,172 | 50,008 | 51,066 | 36,072 packets | 884 / 800 |
+| double | 1,626,137 | 1,626,013 | 1,625,288 | 47,938 | 127,369 packets | 1,516 / 1,424 |
+
+On the M33 the mean of the fifteen is 25,598 instructions in float and 772,281 in double, and
+the worst is 564 and 17 times fewer than `biquad_design`'s cookbook section (28,189,561, the
+table above): the designer scans no grid and works in the stage's type. The
+`svf_float_designer` probe holds the float designer to no software double on the four Arm keys
+(`link_gate.SvfFloatDesignerHasNoSoftwareDouble`); a float stage that makes its designs there
+costs 10,584 B of code for `make()` on the M33 and 1,212 B of stack static, the design and the
+stage's `set_design()` with it.
 
 ### The FIR filters
 

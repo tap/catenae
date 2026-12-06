@@ -1,6 +1,6 @@
 # Copyright 2026 Timothy Place
 #
-# The trial (PLAN.md section 10, CG): three of TapTools' kernels as throwaway catenae stages,
+# The trial (PLAN.md section 10, CG): two of TapTools' kernels as throwaway catenae stages,
 # built only with CATENAE_BUILD_TRIAL. They are not library code: nothing under include/ or
 # src/ includes them. trial/README.md says what each one shows.
 #
@@ -26,8 +26,8 @@ target_include_directories(catenae_trial_tests PRIVATE ${PROJECT_SOURCE_DIR} ${P
 set(CATENAE_TRIAL_TAPTOOLS "" CACHE PATH "A TapTools checkout to compare the trial's stages with (trial/README.md)")
 set(CATENAE_TRIAL_DSPTAP "" CACHE PATH "A DspTap checkout, where TapTools' submodule is not initialised")
 if(CATENAE_TRIAL_TAPTOOLS AND NOT CMAKE_CROSSCOMPILING)
-    if(NOT EXISTS "${CATENAE_TRIAL_TAPTOOLS}/include/taptools/svf.h")
-        message(FATAL_ERROR "CATENAE_TRIAL_TAPTOOLS: no include/taptools/svf.h under ${CATENAE_TRIAL_TAPTOOLS}")
+    if(NOT EXISTS "${CATENAE_TRIAL_TAPTOOLS}/include/taptools/delay.h")
+        message(FATAL_ERROR "CATENAE_TRIAL_TAPTOOLS: no include/taptools/delay.h under ${CATENAE_TRIAL_TAPTOOLS}")
     endif()
     set(_catenae_trial_dsptap "${CATENAE_TRIAL_TAPTOOLS}/submodules/dsptap")
     if(CATENAE_TRIAL_DSPTAP)

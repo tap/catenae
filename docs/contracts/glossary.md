@@ -40,6 +40,11 @@ and @ref mailbox_contract.
 | **golden model** | The `double` profile: nothing in it rounds, and the other profiles are measured against it (D24). |
 | **half-band**, **third-band** | A lowpass filter that serves a change of rate by 2 or by 3: its response turns at the lower rate's Nyquist frequency, 1/4 or 1/6 of the higher rate, and its stopband is what the change folds onto its passband. The recursive ones are two or three allpass paths (`iir_halfband`, `iir_thirdband`). A third-band's stopband is the band about 1/3 of the higher rate alone, and its card states what it leaves above that. |
 | **kernel** | The inner loop a stage runs, written once and shared by the stages over it: the biquad kernel, the FIR kernel. |
+| **row** | A state-variable filter section's five numbers, `g`, `k` and its three mixes: what `svf_design` holds a section as, and what a ramp moves. Never the seven words a stage holds, which add `a1` and `a2` derived from the row. |
+| **mix** | One of a state-variable filter section's three weights, `m0`, `m1` and `m2`, of its input, its band-pass node and its low-pass node, whose sum is its output. Written as code, `mix` is the stage that mixes channels. |
+| **damping** | What a frame of a state-variable filter section takes from the determinant of its transition: `2 k a2` for its row, `2 (1 - a1 - g a2)` for the words a stage holds, which both makers check against it. |
+| **morph** | The state-variable filter's response that walks five *stops* by its `position`, blending the mixes of two neighbours between them. |
+| **stop** | One of the morph's five responses, a quarter apart: low-pass, band-pass, high-pass, notch, low-pass. A filter's *corner* is a frequency, never a stop. |
 | **latency** | How long after a frame enters a stage the output that answers it leaves, in output frames: *exact*, a ratio, when every frequency is delayed alike, and otherwise *nominal* with a stated deviation. |
 | **input group** | The smallest number of input frames after which a stage's output keeps pace exactly; 1 for a frame-synchronous stage. |
 | **frame-synchronous** | Of a stage or a chain whose input group is 1: every call writes all the output its input gives, so at 1:1 n frames in are n frames out. |

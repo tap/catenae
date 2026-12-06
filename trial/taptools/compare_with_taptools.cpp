@@ -20,7 +20,6 @@
 #include <vector>
 
 #include "trial/taptools/delay_line.h"
-#include "trial/taptools/svf.h"
 #include "trial/taptools/taptools_kernels.h"
 #include "trial/taptools/vco.h"
 
@@ -68,118 +67,6 @@ namespace {
         }
         std::printf("\n");
         g_failures += differing != 0 ? 1 : 0;
-    }
-
-    // ---- svf ----
-
-    svf_params svf_at(int block, svf_mode mode, int order) {
-        svf_params p = svf_defaults;
-        p.mode       = mode;
-        p.order      = order;
-        if (block >= 10) {
-            p.frequency_hz = 4000.0;
-            p.resonance    = 0.7;
-        }
-        if (block >= 40) {
-            p.gain_db = 6.0;
-            p.morph   = 0.3;
-        }
-        if (block >= 70) {
-            p.frequency_hz = 250.0;
-            p.resonance    = 0.2;
-            p.gain_db      = -9.0;
-            p.morph        = 0.9;
-        }
-        return p;
-    }
-
-    /// A wrapper's setters: each called when its value changes and not otherwise. TapTools' setter
-    /// is an event (called again with the same value mid-ramp, it starts the ramp again from
-    /// where it is), where a design is a value, so the comparison sends each change once.
-    void theirs_set(tt::svf::svf_filter& k, const svf_params& p, const svf_params* was = nullptr) {
-        k.set_mode(static_cast<int>(p.mode));
-        k.set_order(p.order);
-        if (was == nullptr || p.frequency_hz != was->frequency_hz) {
-            k.set_frequency(p.frequency_hz);
-        }
-        if (was == nullptr || p.resonance != was->resonance) {
-            k.set_resonance(p.resonance);
-        }
-        if (was == nullptr || p.morph != was->morph) {
-            k.set_morph(p.morph);
-        }
-        if (was == nullptr || p.gain_db != was->gain_db) {
-            k.set_gain(p.gain_db);
-        }
-    }
-
-    template <typename S, std::size_t Ch, bool Modulated>
-    std::vector<S> run_svf(double rate, svf_mode mode, int order, const std::vector<double>& in) {
-        constexpr std::size_t width = Ch + (Modulated ? 1 : 0);
-        svf<S, Ch, Modulated> stage{*svf_design<S>::make(svf_at(0, mode, order), rate)};
-        auto                  st = std::make_unique<typename svf<S, Ch, Modulated>::state>();
-        stage.reset(*st);
-        catenae::no_workspace ws{};
-        std::vector<S>        x(in.begin(), in.end());
-        std::vector<S>        out(k_frames * Ch);
-        for (std::size_t b = 0; b < k_blocks; ++b) {
-            stage.set_design(*svf_design<S>::make(svf_at(static_cast<int>(b), mode, order), rate));
-            static_cast<void>(stage.run(*st, ws,
-                                        catenae::span<const S>(x.data() + b * k_block * width, k_block * width),
-                                        catenae::span<S>(out.data() + b * k_block * Ch, k_block * Ch)));
-        }
-        return out;
-    }
-
-    void compare_svf(double rate, svf_mode mode, int order) {
-        // Two channels of noise, interleaved, and TapTools' frame protocol: tick(), then a channel each.
-        const std::vector<double> in = noise(k_frames * 2, 7u + static_cast<std::uint32_t>(order));
-        tt::svf::svf_filter       k;
-        k.prepare(rate, 2);
-        theirs_set(k, svf_at(0, mode, order));
-        k.snap();
-        std::vector<double> theirs(k_frames * 2);
-        for (std::size_t b = 0; b < k_blocks; ++b) {
-            if (b > 0) {
-                const svf_params was = svf_at(static_cast<int>(b) - 1, mode, order);
-                theirs_set(k, svf_at(static_cast<int>(b), mode, order), &was);
-            }
-            for (std::size_t f = b * k_block; f < (b + 1) * k_block; ++f) {
-                k.tick();
-                theirs[2 * f]     = k.process(0, in[2 * f]);
-                theirs[2 * f + 1] = k.process(1, in[2 * f + 1]);
-            }
-        }
-        char what[64];
-        std::snprintf(what, sizeof what, "svf mode %d order %d at %.0f Hz, 2 ch", static_cast<int>(mode), order, rate);
-        report(what, run_svf<double, 2, false>(rate, mode, order, in), theirs,
-               run_svf<float, 2, false>(rate, mode, order, in));
-    }
-
-    void compare_svf_modulated(double rate, int order) {
-        // One channel of noise and a cutoff signal, interleaved: process(x, cutoff_hz).
-        std::vector<double> in = noise(k_frames * 2, 99u);
-        for (std::size_t f = 0; f < k_frames; ++f) {
-            in[2 * f + 1] = 200.0 + 3000.0 * (0.5 + 0.5 * std::sin(2.0 * k_pi * 3.0 * static_cast<double>(f) / rate));
-        }
-        tt::svf::svf_filter k;
-        k.prepare(rate, 1);
-        theirs_set(k, svf_at(0, svf_mode::lowpass, order));
-        k.snap();
-        std::vector<double> theirs(k_frames);
-        for (std::size_t b = 0; b < k_blocks; ++b) {
-            if (b > 0) {
-                const svf_params was = svf_at(static_cast<int>(b) - 1, svf_mode::lowpass, order);
-                theirs_set(k, svf_at(static_cast<int>(b), svf_mode::lowpass, order), &was);
-            }
-            for (std::size_t f = b * k_block; f < (b + 1) * k_block; ++f) {
-                theirs[f] = k.process(in[2 * f], in[2 * f + 1]);
-            }
-        }
-        char what[64];
-        std::snprintf(what, sizeof what, "svf, signal-rate cutoff, order %d at %.0f Hz", order, rate);
-        report(what, run_svf<double, 1, true>(rate, svf_mode::lowpass, order, in), theirs,
-               run_svf<float, 1, true>(rate, svf_mode::lowpass, order, in));
     }
 
     // ---- delay ----
@@ -388,15 +275,6 @@ namespace {
 
 
 int main() {
-    for (const double rate : {44100.0, 48000.0, 96000.0}) {
-        for (int mode = 0; mode <= 9; ++mode) {
-            for (const int order : {2, 4, 8}) {
-                compare_svf(rate, static_cast<svf_mode>(mode), order);
-            }
-        }
-        compare_svf_modulated(rate, 2);
-        compare_svf_modulated(rate, 8);
-    }
     compare_delay<4410>(44100.0, delay_interp::hermite);
     compare_delay<4800>(48000.0, delay_interp::hermite);
     compare_delay<9600>(96000.0, delay_interp::hermite);

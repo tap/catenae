@@ -140,6 +140,24 @@ foreach(_order IN ITEMS 2 4 8 16)
     catenae_add_icount(callmax_design_butterworth_${_order} icount/design_main.cpp
                        DEFINITIONS CATENAE_DESIGN_SECTIONS=${_sections})
 endforeach()
+# CS's: svf_design's make() in float and in double, checked by a tolerance (design_main.cpp).
+# Where a design's value() is not inlined (MinSizeRel) its check stays; the library's handler
+# traps.
+catenae_add_icount(callmax_design_svf icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SVF=1)
+catenae_add_icount(callmax_design_svf_double icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=1 CATENAE_DESIGN_T=double)
+target_link_libraries(catenae_icount_callmax_design_svf PRIVATE catenae::trap_handler)
+target_link_libraries(catenae_icount_callmax_design_svf_double PRIVATE catenae::trap_handler)
+# CS's: the state-variable filter at 1, 2 and 4 sections in float, steady and ramping; its
+# design's value() and its run's checks as the design's above.
+foreach(_sections IN ITEMS 1 2 4)
+    catenae_add_icount(svf_${_sections} icount/svf_main.cpp
+                       DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=0)
+    catenae_add_icount(svf_ramp_${_sections} icount/svf_main.cpp
+                       DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=1)
+    target_link_libraries(catenae_icount_svf_${_sections} PRIVATE catenae::trap_handler)
+    target_link_libraries(catenae_icount_svf_ramp_${_sections} PRIVATE catenae::trap_handler)
+endforeach()
 # C6's: the same designs in q31, their L-infinity scaling and Q2.30 rounding included.
 catenae_add_icount(callmax_design_q31_cookbook icount/design_main.cpp
                    DEFINITIONS CATENAE_DESIGN_SECTIONS=0 CATENAE_DESIGN_T=catenae::q31)
@@ -343,7 +361,10 @@ catenae_add_probe(bridge probe/bridge_probe.cpp)
 # examples/rate_within_a_family.h. A probe of its own, so that the `iir` probe's figures stay the
 # half-band's.
 catenae_add_probe(iir_thirdband probe/iir_thirdband_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband)
+# CS's: a designer that works in float and the stage ramping to what it made, the first gated
+# image that links a designer (D36 as D58 extends it).
+catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -438,6 +459,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.BridgeImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_bridge>)
+    add_test(NAME link_gate.SvfFloatDesignerHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_svf_float_designer>)
     if(CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.HardwareDoubleIsInvisible
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py

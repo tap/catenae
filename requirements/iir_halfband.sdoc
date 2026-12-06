@@ -44,17 +44,21 @@ The latency is not exact: nonlinear, the group delay at DC and its largest stray
 passband; near-linear, K down or 2K up and the design's deviation. The tail is the window to an
 exactly zero state under flush-to-zero, with the ring and the latch: in floating point the
 format's largest value to its smallest normal through the largest pole radius, a frame a section;
-in fixed point the decay from the headroom. The practical tail is 120 dB through that radius. The
-residue is none under flush-to-zero and 16 of S's smallest subnormals without it, but for the
-floating near-linear stage at transparent and divisor 1, which holds a zero-input cycle within 8
-times S's smallest normal in either build. At the audit level, where a control bit governs a
-floating format's arithmetic, ``run`` checks that the calling thread's flush-to-zero setting is
-the build's (``check::flush_to_zero``).
+in fixed point the decay from the headroom. After the practical tail, whatever a drive within full
+scale was, the output is within 10^-6 of full scale, 120 dB below: it counts the path frames after
+which what is left of each path's impulse response sums to at most 10^-6. The residue is none under
+flush-to-zero and 16 of S's smallest subnormals without it, but for the floating near-linear stage
+at transparent and divisor 1, which holds a zero-input cycle within 8 times S's smallest normal in
+either build. At the audit level, where a control bit governs a floating format's arithmetic,
+``run`` checks that the calling thread's flush-to-zero setting is the build's
+(``check::flush_to_zero``).
 <<<
 RATIONALE: >>>
 A recursion delays each frequency its own way, so its latency is nominal with a deviation. Its
 tail is counted to an exactly zero state where the build flushes subnormals to zero; where a
-stage's rounding sustains a cycle instead, the residue bounds it.
+stage's rounding sustains a cycle instead, the residue bounds it. The practical tail is a level,
+not a decay: a count of 120 dB through the largest pole radius leaves a drive at a section's own
+resonance above it, by the section's gain there.
 <<<
 
 [REQUIREMENT]
@@ -150,4 +154,24 @@ THEN: It stays until reset.
 RATIONALE: >>>
 A recursion feeds each output back into the next, so nothing in it clears a value that is not
 finite, and no check is paid per frame to catch one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-010
+TITLE: A drive near the format's largest value
+KIND: Limit
+WHEN: >>>
+Nothing flushes subnormals to zero, and a floating stage is driven past 10^30 full scales in float
+or 10^290 in double.
+<<<
+THEN: >>>
+What its tail leaves can be more than the 16 of S's smallest subnormals of the residue. Up to those
+drives every design leaves 16 at most in both directions; past them, at 10^34 full scales in float
+and 10^296 in double, the half-band at super_economy and divisor 8 leaves more.
+<<<
+RATIONALE: >>>
+The tail is counted from S's largest value down to its smallest normal, below which flush-to-zero
+leaves nothing whatever the drive. Where nothing flushes, the subnormals take more decay still,
+and a drive within full scale has it to spare, the range between S's largest value and full scale;
+a drive within about 2^20 of S's largest value, 2^50 in double, does not.
 <<<

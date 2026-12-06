@@ -20,6 +20,7 @@
 #include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
 #include "catenae_test/harness.h"
+#include "test_iir_measure.h"
 
 namespace {
 
@@ -359,41 +360,48 @@ namespace {
         profile_is_silent_after_its_tails<TypeParam, catenae::transparent, iir_phase::near_linear>();
     }
 
-    /// In double, full scale decays by 120 dB within the practical tail.
-    template <std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase>
-    void practical_tail_reaches_120_db() {
-        using stage = halfband<double, 1, Up, Profile, Divisor, Phase>;
-        std::vector<double> x(200);
-        for (std::size_t n = 0; n < x.size(); ++n) {
-            x[n] = (n / 3) % 2 == 0 ? 1.0 : -1.0;
-        }
-        x.resize(200 + stage::practical_tail_frames() + 64, 0.0);
-        const std::vector<double> y    = run_stage<stage>(x, x.size());
-        const std::size_t         from = stage::outputs_from_rest(200 + stage::practical_tail_frames());
-        for (std::size_t i = from; i < y.size(); ++i) {
-            ASSERT_LE(std::fabs(y[i]), 1e-6) << Up << " d" << Divisor << " at " << i;
-        }
-    }
-
+    /// In double, the most a drive within full scale leaves after the practical tail, the worst of
+    /// both directions at the divisors 1, 2, 4 and 8: a path's frame is an input frame going up and
+    /// two going down.
     template <typename Profile, iir_phase Phase>
-    void profile_reaches_120_db() {
-        practical_tail_reaches_120_db<2, Profile, 1, Phase>();
-        practical_tail_reaches_120_db<1, Profile, 1, Phase>();
-        practical_tail_reaches_120_db<2, Profile, 2, Phase>();
-        practical_tail_reaches_120_db<1, Profile, 4, Phase>();
-        practical_tail_reaches_120_db<2, Profile, 8, Phase>();
+    double profile_worst_after_the_practical_tail() {
+        namespace m      = catenae_test::iir_measure;
+        double     worst = 0.0;
+        const auto at    = [&worst](double v) { worst = std::max(worst, v); };
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 2, Profile, 1, Phase>, 1, 2>());
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 1, Profile, 1, Phase>, 2, 1>());
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 2, Profile, 2, Phase>, 1, 2>());
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 1, Profile, 2, Phase>, 2, 1>());
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 2, Profile, 4, Phase>, 1, 2>());
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 1, Profile, 4, Phase>, 2, 1>());
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 2, Profile, 8, Phase>, 1, 2>());
+        at(m::worst_after_the_practical_tail<halfband<double, 1, 1, Profile, 8, Phase>, 2, 1>());
+        return worst;
     }
 
+    // After the practical tail, whatever a drive within full scale was, the output is 120 dB below
+    // full scale. Each drive here is the worst there is, the signs of what each of its frames adds
+    // to one output.
     // @relation(CAT-IIR-HALFBAND-002, scope=function)
-    TEST(iir_halfband, ThePracticalTailReaches120Db) {
-        profile_reaches_120_db<catenae::super_economy, iir_phase::nonlinear>();
-        profile_reaches_120_db<catenae::economy, iir_phase::nonlinear>();
-        profile_reaches_120_db<catenae::balanced, iir_phase::nonlinear>();
-        profile_reaches_120_db<catenae::transparent, iir_phase::nonlinear>();
-        profile_reaches_120_db<catenae::super_economy, iir_phase::near_linear>();
-        profile_reaches_120_db<catenae::economy, iir_phase::near_linear>();
-        profile_reaches_120_db<catenae::balanced, iir_phase::near_linear>();
-        profile_reaches_120_db<catenae::transparent, iir_phase::near_linear>();
+    TEST(iir_halfband, AfterThePracticalTailAnyDriveIs120DbDown) {
+        const double worst[8] = {
+            profile_worst_after_the_practical_tail<catenae::super_economy, iir_phase::nonlinear>(),
+            profile_worst_after_the_practical_tail<catenae::economy, iir_phase::nonlinear>(),
+            profile_worst_after_the_practical_tail<catenae::balanced, iir_phase::nonlinear>(),
+            profile_worst_after_the_practical_tail<catenae::transparent, iir_phase::nonlinear>(),
+            profile_worst_after_the_practical_tail<catenae::super_economy, iir_phase::near_linear>(),
+            profile_worst_after_the_practical_tail<catenae::economy, iir_phase::near_linear>(),
+            profile_worst_after_the_practical_tail<catenae::balanced, iir_phase::near_linear>(),
+            profile_worst_after_the_practical_tail<catenae::transparent, iir_phase::near_linear>()};
+        std::printf("[ measured ] after the practical tail the worst drive within full scale leaves %.2f, %.2f, %.2f "
+                    "and %.2f dB (nonlinear) and %.2f, %.2f, %.2f and %.2f dB (near-linear), the worst of both "
+                    "directions and the four divisors at each profile\n",
+                    20.0 * std::log10(worst[0]), 20.0 * std::log10(worst[1]), 20.0 * std::log10(worst[2]),
+                    20.0 * std::log10(worst[3]), 20.0 * std::log10(worst[4]), 20.0 * std::log10(worst[5]),
+                    20.0 * std::log10(worst[6]), 20.0 * std::log10(worst[7]));
+        for (std::size_t i = 0; i < 8; ++i) {
+            EXPECT_LE(worst[i], 1e-6) << i;
+        }
     }
 
 } // namespace

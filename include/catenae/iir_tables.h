@@ -156,8 +156,8 @@ struct nonlinear_halfband_design<70, 1, 3, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{732, 5867, 108, 210}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 62;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 63;
 };
 
 
@@ -194,8 +194,8 @@ struct nonlinear_halfband_design<70, 1, 3, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{298, 2385, 40, 76}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 26;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 25;
 };
 
 
@@ -232,7 +232,7 @@ struct nonlinear_halfband_design<70, 1, 3, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{283, 2260, 38, 72}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 24;
 };
 
@@ -269,7 +269,7 @@ struct nonlinear_halfband_design<70, 1, 3, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{162, 1297, 23, 42}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 14;
 };
 
@@ -309,8 +309,8 @@ struct nonlinear_halfband_design<70, 3, 8, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{857, 6871, 124, 244}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 71;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 73;
 };
 
 
@@ -347,7 +347,7 @@ struct nonlinear_halfband_design<70, 3, 8, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{304, 2434, 40, 77}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 26;
 };
 
@@ -385,8 +385,8 @@ struct nonlinear_halfband_design<70, 3, 8, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{284, 2270, 38, 72}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 25;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 24;
 };
 
 
@@ -422,7 +422,7 @@ struct nonlinear_halfband_design<70, 3, 8, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{163, 1299, 23, 42}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 14;
 };
 
@@ -462,8 +462,8 @@ struct nonlinear_halfband_design<70, 19, 48, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{953, 7648, 136, 268}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 79;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 81;
 };
 
 
@@ -500,7 +500,7 @@ struct nonlinear_halfband_design<70, 19, 48, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{308, 2462, 41, 78}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 26;
 };
 
@@ -538,8 +538,8 @@ struct nonlinear_halfband_design<70, 19, 48, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{285, 2276, 38, 73}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 25;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 24;
 };
 
 
@@ -575,7 +575,7 @@ struct nonlinear_halfband_design<70, 19, 48, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{163, 1300, 23, 42}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 14;
 };
 
@@ -619,8 +619,8 @@ struct nonlinear_halfband_design<120, 5, 12, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{2088, 16760, 329, 658}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 172;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 180;
 };
 
 
@@ -659,7 +659,7 @@ struct nonlinear_halfband_design<120, 5, 12, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{569, 4552, 85, 166}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 49;
 };
 
@@ -698,7 +698,7 @@ struct nonlinear_halfband_design<120, 5, 12, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{403, 3223, 61, 117}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 35;
 };
 
@@ -736,7 +736,7 @@ struct nonlinear_halfband_design<120, 5, 12, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{280, 2237, 38, 71}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 24;
 };
 
@@ -773,8 +773,9 @@ struct near_linear_halfband_design<70, 1, 3, 1> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{516, 4136, 196, 382}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 44;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 42;
 };
 
 
@@ -805,8 +806,9 @@ struct near_linear_halfband_design<70, 1, 3, 2> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{246, 1969, 64, 124}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 21;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 20;
 };
 
 
@@ -837,8 +839,9 @@ struct near_linear_halfband_design<70, 1, 3, 4> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{233, 1868, 62, 118}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 20;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 19;
 };
 
 
@@ -868,8 +871,9 @@ struct near_linear_halfband_design<70, 1, 3, 8> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{162, 1297, 44, 84}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 14;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 13;
 };
 
 
@@ -905,8 +909,9 @@ struct near_linear_halfband_design<70, 3, 8, 1> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{702, 5621, 300, 586}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 59;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 56;
 };
 
 
@@ -938,8 +943,9 @@ struct near_linear_halfband_design<70, 3, 8, 2> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{309, 2470, 102, 196}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 27;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 25;
 };
 
 
@@ -970,8 +976,9 @@ struct near_linear_halfband_design<70, 3, 8, 4> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{234, 1876, 62, 118}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 20;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 19;
 };
 
 
@@ -1001,8 +1008,9 @@ struct near_linear_halfband_design<70, 3, 8, 8> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{163, 1299, 44, 84}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 14;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 13;
 };
 
 
@@ -1039,8 +1047,9 @@ struct near_linear_halfband_design<70, 19, 48, 1> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{820, 6576, 348, 684}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 69;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 66;
 };
 
 
@@ -1072,8 +1081,9 @@ struct near_linear_halfband_design<70, 19, 48, 2> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{312, 2498, 102, 198}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 27;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 25;
 };
 
 
@@ -1104,8 +1114,9 @@ struct near_linear_halfband_design<70, 19, 48, 4> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{235, 1881, 62, 118}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 20;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 19;
 };
 
 
@@ -1135,8 +1146,9 @@ struct near_linear_halfband_design<70, 19, 48, 8> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{163, 1300, 44, 84}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 14;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 13;
 };
 
 
@@ -1184,8 +1196,9 @@ struct near_linear_halfband_design<120, 5, 12, 1> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{1412, 11303, 962, 1894}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 121;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 113;
 };
 
 
@@ -1219,8 +1232,9 @@ struct near_linear_halfband_design<120, 5, 12, 2> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{410, 3275, 156, 304}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 35;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 33;
 };
 
 
@@ -1252,8 +1266,9 @@ struct near_linear_halfband_design<120, 5, 12, 4> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{290, 2318, 98, 186}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
-    static constexpr std::size_t practical_path = 25;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
+    static constexpr std::size_t practical_path = 24;
 };
 
 
@@ -1284,7 +1299,8 @@ struct near_linear_halfband_design<120, 5, 12, 8> {
     /// Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{231, 1849, 60, 116}};
 
-    /// Path frames from full scale to 120 dB below, the delay path's aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delay path's aside.
     static constexpr std::size_t practical_path = 19;
 };
 
@@ -1328,8 +1344,8 @@ struct nonlinear_thirdband_design<70, 1, 3, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{1202, 9634, 165, 327}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 100;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 101;
 };
 
 
@@ -1368,7 +1384,7 @@ struct nonlinear_thirdband_design<70, 1, 3, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{556, 4443, 79, 154}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 48;
 };
 
@@ -1407,7 +1423,7 @@ struct nonlinear_thirdband_design<70, 1, 3, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{460, 3680, 60, 115}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 39;
 };
 
@@ -1445,8 +1461,8 @@ struct nonlinear_thirdband_design<70, 1, 3, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{258, 2057, 35, 66}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 23;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 22;
 };
 
 
@@ -1488,8 +1504,8 @@ struct nonlinear_thirdband_design<70, 3, 8, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{1913, 15354, 262, 522}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 157;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 161;
 };
 
 
@@ -1528,7 +1544,7 @@ struct nonlinear_thirdband_design<70, 3, 8, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{567, 4539, 81, 157}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 49;
 };
 
@@ -1567,7 +1583,7 @@ struct nonlinear_thirdband_design<70, 3, 8, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{462, 3698, 60, 116}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 39;
 };
 
@@ -1605,8 +1621,8 @@ struct nonlinear_thirdband_design<70, 3, 8, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{258, 2059, 35, 66}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 23;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 22;
 };
 
 
@@ -1649,8 +1665,8 @@ struct nonlinear_thirdband_design<70, 19, 48, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{2240, 17988, 308, 620}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 184;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 189;
 };
 
 
@@ -1689,7 +1705,7 @@ struct nonlinear_thirdband_design<70, 19, 48, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{574, 4594, 81, 159}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 49;
 };
 
@@ -1729,8 +1745,8 @@ struct nonlinear_thirdband_design<70, 19, 48, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{530, 4235, 76, 147}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 46;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 45;
 };
 
 
@@ -1767,8 +1783,8 @@ struct nonlinear_thirdband_design<70, 19, 48, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{258, 2060, 35, 66}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 23;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 22;
 };
 
 
@@ -1817,8 +1833,8 @@ struct nonlinear_thirdband_design<120, 5, 12, 1> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{5360, 43074, 735, 1507}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 434;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 454;
 };
 
 
@@ -1861,7 +1877,7 @@ struct nonlinear_thirdband_design<120, 5, 12, 2> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{1324, 10604, 189, 375}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 112;
 };
 
@@ -1903,8 +1919,8 @@ struct nonlinear_thirdband_design<120, 5, 12, 4> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{849, 6792, 120, 235}};
 
-    /// Path frames from full scale to 120 dB below.
-    static constexpr std::size_t practical_path = 73;
+    /// Path frames after which any input within full scale leaves 120 dB below it.
+    static constexpr std::size_t practical_path = 72;
 };
 
 
@@ -1943,7 +1959,7 @@ struct nonlinear_thirdband_design<120, 5, 12, 8> {
     /// Path frames to an exactly zero state, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{520, 4160, 75, 145}};
 
-    /// Path frames from full scale to 120 dB below.
+    /// Path frames after which any input within full scale leaves 120 dB below it.
     static constexpr std::size_t practical_path = 45;
 };
 
@@ -1994,8 +2010,9 @@ struct near_linear_thirdband_design<70, 1, 3, 1> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{749, 6008, 216, 424}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 62;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 61;
 };
 
 
@@ -2038,7 +2055,8 @@ struct near_linear_thirdband_design<70, 1, 3, 2> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{394, 3163, 100, 196}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
     static constexpr std::size_t practical_path = 32;
 };
 
@@ -2081,8 +2099,9 @@ struct near_linear_thirdband_design<70, 1, 3, 4> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{260, 2082, 68, 132}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 22;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 21;
 };
 
 
@@ -2123,8 +2142,9 @@ struct near_linear_thirdband_design<70, 1, 3, 8> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{257, 2056, 68, 130}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 22;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 21;
 };
 
 
@@ -2175,7 +2195,8 @@ struct near_linear_thirdband_design<70, 3, 8, 1> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{1056, 8478, 338, 662}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
     static constexpr std::size_t practical_path = 86;
 };
 
@@ -2219,7 +2240,8 @@ struct near_linear_thirdband_design<70, 3, 8, 2> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{402, 3229, 102, 200}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
     static constexpr std::size_t practical_path = 33;
 };
 
@@ -2263,7 +2285,8 @@ struct near_linear_thirdband_design<70, 3, 8, 4> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{375, 3010, 96, 188}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
     static constexpr std::size_t practical_path = 31;
 };
 
@@ -2305,8 +2328,9 @@ struct near_linear_thirdband_design<70, 3, 8, 8> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{257, 2058, 68, 130}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 22;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 21;
 };
 
 
@@ -2360,7 +2384,8 @@ struct near_linear_thirdband_design<70, 19, 48, 1> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{1253, 10062, 438, 860}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
     static constexpr std::size_t practical_path = 102;
 };
 
@@ -2405,8 +2430,9 @@ struct near_linear_thirdband_design<70, 19, 48, 2> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{408, 3267, 104, 202}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 34;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 33;
 };
 
 
@@ -2449,7 +2475,8 @@ struct near_linear_thirdband_design<70, 19, 48, 4> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{376, 3017, 96, 188}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
     static constexpr std::size_t practical_path = 31;
 };
 
@@ -2491,8 +2518,9 @@ struct near_linear_thirdband_design<70, 19, 48, 8> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{257, 2059, 68, 130}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 22;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 21;
 };
 
 
@@ -2568,8 +2596,9 @@ struct near_linear_thirdband_design<120, 5, 12, 1> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{2236, 17935, 1064, 2100}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 185;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 182;
 };
 
 
@@ -2618,8 +2647,9 @@ struct near_linear_thirdband_design<120, 5, 12, 2> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{661, 5298, 216, 420}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 55;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 54;
 };
 
 
@@ -2664,8 +2694,9 @@ struct near_linear_thirdband_design<120, 5, 12, 4> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{466, 3732, 138, 270}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
-    static constexpr std::size_t practical_path = 39;
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
+    static constexpr std::size_t practical_path = 38;
 };
 
 
@@ -2708,7 +2739,8 @@ struct near_linear_thirdband_design<120, 5, 12, 8> {
     /// Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.
     static constexpr std::array<std::size_t, 4> flush_path = {{369, 2965, 94, 184}};
 
-    /// Path frames from full scale to 120 dB below, the delays aside.
+    /// Path frames after which any input within full scale leaves 120 dB below it, the
+    /// delays aside.
     static constexpr std::size_t practical_path = 30;
 };
 

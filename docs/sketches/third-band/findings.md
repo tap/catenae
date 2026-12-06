@@ -605,6 +605,20 @@ contract words a practical tail as "the frames to -120 dB re full scale"
 (`docs/contracts/stage.md`): whether the count grows or the wording changes is the maintainer's.
 The test pins what is measured, -114 and -120 dB.
 
+The maintainer chose the count (`findings_response.md`), and it is now a level in both stages:
+the table generator counts the path frames after which what is left of each path's impulse
+response sums to at most 10^-6, which bounds what any drive within full scale leaves. The test
+drives each stage with the worst drive there is, the signs of what each frame adds to one output,
+read from the stage's own responses. With the counts as they were the half-band's worst was
+-121.97, -119.18, -119.20 and -115.20 dB (nonlinear) and the stage by 3's -120.31, -117.70, -117.54
+and -114.81; with the new counts the half-band's is -124.07, -122.77, -122.42 and -121.08 dB and
+-125.57, -122.39, -122.94 and -121.81 (near-linear), and the stage by 3's -121.59, -120.91, -120.97
+and -120.54 and -122.96, -122.13, -121.78 and -121.35
+(`ctest --test-dir build -R 'AfterThePracticalTailAnyDriveIs120DbDown'`, its "[ measured ]" lines).
+Of the 64 counts 8 grow, the nonlinear designs at divisor 1, by up to 20 path frames (the stage by
+3 at transparent, 434 to 454); 32 shrink by 1 to 8, the frame a section the old rule added being
+more than those designs need; and 24 stay as they were.
+
 
 **B32. Hexagon's clang 19.1.5 miscompiled one test at -O3, and the test's body is now out of
 line.** On the pull request's Hexagon leg (CI run 47545252804) one test of 1268 failed, with a
@@ -645,3 +659,18 @@ battery's 1268 at audit, which the leg had not reached (the leg's two commands i
 `.github/workflows/ci.yml`, with `qemu-hexagon` 8.2.2). The library's code is not changed, and no library code has
 been seen miscompiled: the stage did what its caller's span told it. Whether the pinned toolchain
 moves is the maintainer's.
+
+
+**B33. Without flush-to-zero the residue holds to a drive of 10^30 full scales in `float` and 10^290
+in `double`.** A recursive stage's tail is counted from the format's largest value down to its
+smallest normal. Where nothing flushes to zero the subnormals take more decay still, and a drive
+within full scale has the range above full scale to spare for it; a drive near the largest value
+does not. The maintainer chose to state it as a limit (`findings_response.md`), now
+CAT-IIR-HALFBAND-010 and CAT-IIR-THIRDBAND-011. The battery drives every design of both stages, both
+directions and both phases, at the largest level the limit allows, where the card's 16 hold (the
+half-band's tails leave 7 of the smallest subnormal at most in either format), and past it, at 10^34
+in `float` and 10^296 in `double`, the design at super_economy and divisor 8 leaves 145 and 1568
+(half-band) and 32 and 438 (the stage by 3) (`ctest --test-dir build -R
+'iir_flush_to_zero|iir_thirdband_residue'`, its "[ measured ]" lines, where nothing flushes to
+zero). Under flush-to-zero the tail leaves nothing, whatever the drive. The guard band filter's
+Chebyshev II was not measured for this.

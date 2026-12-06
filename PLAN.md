@@ -1091,8 +1091,8 @@ s_strip.stage<1>().set_level(0.25f);                          // ramps over 96 f
 
 The audio path's file calls no software floating point; the designer's calls `tan` and
 seven software-double routines and costs 8,320 bytes of flash, which an image whose designs
-are all tables does not pay. A filter's redesign is a step under a live history (a small
-transient); smoothing it would be that stage's matter, as ramping is `gain`'s. `ramped_biquad`
+are all tables does not pay. A filter's redesign is a step under a live history, a
+transient; smoothing it would be that stage's matter, as ramping is `gain`'s. `ramped_biquad`
 is that stage for float and double (D56): the same sections, their coefficients ramped to a
 new design's.
 

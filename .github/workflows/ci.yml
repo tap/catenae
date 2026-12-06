@@ -63,6 +63,13 @@ jobs:
   # standards a job builds, one after another: one each. macOS built all three in one job until
   # 2026-12-04, when that job passed two hours: hosted macOS runners are scarce, and C++20 and
   # 23 are built by three other compilers, Clang among them (the maintainer's choice).
+  #
+  # A pull request builds C++17 alone on these legs too; a push to main and a run on demand build
+  # all three (the maintainer's choice of 2026-12-05). The account runs 20 jobs at once, and the
+  # six legs at C++20 and 23 were a third of a pull request's CI, some 340 of its 1,060
+  # runner-minutes (run 47541808874), MSVC at C++23 the longest job at 104. D2 is checked on
+  # main after each merge, and bench.yml still compiles its workloads at all three on a pull
+  # request.
   hosted:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
@@ -79,7 +86,7 @@ jobs:
       fail-fast: false
       matrix:
         compiler: [gcc, clang, msvc]
-        std: ["17", "20", "23"]
+        std: ${{ fromJSON(github.event_name == 'pull_request' && '["17"]' || '["17", "20", "23"]') }}
         include:
           - compiler: gcc
             name: Linux GCC 13

@@ -10,7 +10,8 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What ``biquad`` (``include/catenae/biquad.h``) promises: every channel through a cascade of
 biquad sections, a block at a time, from a design that cannot fail to apply; ``butterworth`` is
-the cascade of an even order.
+the cascade of an even order. In fixed point a joint past its word wraps
+(``biquad_overflow::unchecked``, the default) or is clamped there (``biquad_overflow::saturates``).
 <<<
 
 [REQUIREMENT]
@@ -146,8 +147,9 @@ A full-scale square wave at the resonance of a low-pass of Q 3.9 at 0.05 of the 
 q31.
 <<<
 THEN: >>>
-It wraps q15's last joint, 4.96 full scales asked for, its output of the wrong sign for over a
-tenth of the frames (725 of 4,000); q31's holds it.
+Unchecked, it wraps q15's last joint, 4.96 full scales asked for, its output of the wrong sign for
+over a tenth of the frames (725 of 4,000); q31's holds it. Saturating, q15's joint is clamped at
+its word, and no frame has the wrong sign.
 <<<
 RATIONALE: >>>
 The scaling bounds a sine's joints, but a square wave's fundamental is 4 / pi of its level, so at
@@ -190,11 +192,15 @@ WHEN: >>>
 The full-scale input matched to the impulse response of a +11 dB peak of Q 40, at 0.03 of the
 rate, whose L1 norm is 4.17 full scales, in q15 or q31.
 <<<
-THEN: It wraps q15's last joint, and not q31's.
+THEN: >>>
+Unchecked, it wraps q15's last joint, and not q31's. Saturating, q15's last joint keeps its sign:
+clamped on the way, it ends at 3.94 full scales; q31's reaches the 4.17 asked for.
+<<<
 RATIONALE: >>>
 The scaling bounds a sine's joints by the peak gain, but the input matched to a resonance's
 impulse response takes the last joint to that response's L1 norm, past q15's word of 4 full
-scales and within q31's 8.
+scales and within q31's 8. A joint clamped on the way feeds back less than the exact one, so
+q15's ends below its word.
 <<<
 
 [REQUIREMENT]
@@ -268,12 +274,64 @@ with a gain shift of 0, takes a full-scale sine at its peak, switched on from re
 16 degrees.
 <<<
 THEN: >>>
-The onset asks the last joint for 4.167 full scales, past the steady state's 3.979. q15's joint
-wraps and does not come back: its output has the wrong sign on 400 of the last 4,000 of 20,000
-frames. q31's joint holds it.
+The onset asks the last joint for 4.167 full scales, past the steady state's 3.979. Unchecked,
+q15's joint wraps and does not come back: its output has the wrong sign on 400 of the last 4,000
+of 20,000 frames. q31's joint holds it. Saturating, q15's joint is clamped at the onset and comes
+back: over the last 4,000 frames no output has the wrong sign, and each is within 1e-4 full scales
+of the design's clipped at full scale (3.05e-5 measured), and q31's within 1e-8 (4.66e-10).
 <<<
 RATIONALE: >>>
 A sine switched on carries the transient of the section's poles on top of its steady state. At a
 low Q near the designer's limit of +12.04 dB, the sum passes the 4 full scales of q15's word by
 about 5 %, and the wrapped joint is fed back as it is. q31's word is 8 full scales.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-018
+TITLE: Saturating
+KIND: Promise
+WHEN: A fixed stage is asked to saturate (``biquad_overflow::saturates``).
+THEN: >>>
+Each section's joint is clamped to its word where the exact sum leaves it (CAT-IIR-FIXED-004);
+where no joint leaves its word, the output and the state are the same bits as the unchecked
+stage's.
+<<<
+RATIONALE: >>>
+The clamp is a choice the caller makes and pays for, a coarse sum and a compare more in each
+section; the arithmetic it leaves alone is the unchecked one's, so nothing inside the word moves.
+A wrapped joint is fed back with its sign inverted, a clamped one with its sign kept (Ebert, Mazo
+and Taylor 1969).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-019
+TITLE: Saturating is fixed point's
+KIND: Promise
+WHEN: A float or double ``biquad`` or ``butterworth`` is asked to saturate.
+THEN: It does not compile, and the message says that a float or double biquad has no word to saturate.
+RATIONALE: >>>
+A floating section has no word to leave; the option means one thing, fixed point's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-020
+TITLE: A redesign under a live signal
+KIND: Limit
+WHEN: >>>
+A q15 or q31 section takes a new design at frame 4,000 of a full-scale sine and runs 20,000 frames
+more; the battery's three cases are a high-pass of Q 3 at 0.3 of the rate to a low-pass of Q 0.7
+at 0.002 under a sine at 0.3, a low-pass of Q 3 at 0.05 to a peak of +11 dB and Q 4 at 0.01 under
+a sine at 0.25, and a peak of -12 dB and Q 4 at 0.2 to the same peak under a sine at 0.15.
+<<<
+THEN: >>>
+Over the last 2,000 frames the output can stay away from the new design's own: the first case,
+unchecked, by a full scale in both formats, and saturating comes back to it; the second by two
+full scales in both formats and both arithmetics; the third, in q15, comes back unchecked and stays
+two full scales away saturating.
+<<<
+RATIONALE: >>>
+The old design's history under the new design's rows can take a joint past its word; wrapped or
+clamped, the section can then hold a second steady state of its own, the sine inverted or a rail,
+and keep it until it is reset. Saturating clears some such states and not others, and can leave
+one that wrapping clears. ``ramped_biquad`` moves the rows over a ramp instead.
 <<<

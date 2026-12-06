@@ -10,7 +10,8 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What the fixed-point biquad kernel (``include/catenae/detail/iir_fixed.h``) promises: a cascade of
 sections in direct form I, in integer arithmetic every compiler defines alike, one frame at a time
-or over a block, the two the same bits.
+or over a block, the two the same bits; each section wrapping at its joint's word, or saturating
+there where its cascade is asked to.
 <<<
 
 [REQUIREMENT]
@@ -46,9 +47,32 @@ UID: CAT-IIR-FIXED-003
 TITLE: A joint past its word
 KIND: Promise
 WHEN: A joint passes its word, 4 full scales in Q15 and 8 in Q31.
-THEN: It wraps modulo the word, defined on every compiler; the output alone saturates.
+THEN: >>>
+Unless its cascade saturates (CAT-IIR-FIXED-004), it wraps modulo the word, defined on every
+compiler, and the output alone saturates.
+<<<
 RATIONALE: >>>
 Sums run in unsigned arithmetic and a word is read back as two's complement, so the wrap is the
 same on every compiler; the design's scaling keeps a full-scale sine's joints within 4 full
 scales in the steady state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-FIXED-004
+TITLE: A saturating section
+KIND: Promise
+WHEN: >>>
+A saturating section of either ladder runs, for joints and coefficients across their ranges, the
+extremes included.
+<<<
+THEN: >>>
+Its joint is the exact sum rounded once toward zero and clamped to the word, the largest or the
+smallest joint where it lies past it: the same bits as the wrapping section wherever the exact sum
+lies within the word.
+<<<
+RATIONALE: >>>
+A coarse sum of the products' top bits decides first: in Q15, 2^36 times it lies within 2^53 of
+the exact sum, and in Q31 2^68 times it within 2^85, so a coarse sum past its bound is past the
+word by its sign, and any other is summed exactly in the ladder's accumulator, 64 bits in Q15 and
+96 in Q31, and compared there.
 <<<

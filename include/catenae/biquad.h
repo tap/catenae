@@ -10,11 +10,15 @@
 /// are q31's, with Q2.30 coefficients, each section truncated toward zero and the output, the
 /// last joint times 2^k, rounded once (Jackson 1969, 1970). A design set between calls applies
 /// to the state as it stands: under a live signal the change is a transient, which this
-/// stage does not smooth; `ramped_biquad` ramps to it, in float and double. A recursion delays
-/// each frequency its own way, so the latency is not exact. In fixed point a joint past its word,
-/// 4 full scales in q15 and 8 in q31, wraps: `make()` scales the sections so that no full-scale
-/// sine in the steady state takes one past 4, but a sine's onset at a low Q near +12 dB, a square
-/// wave or an input matched to a resonance can. It assumes that `in` and `out` are one buffer or
+/// stage does not smooth; `ramped_biquad` ramps to it. A recursion delays each frequency its own
+/// way, so the latency is not exact. In fixed point a joint has a word, 4 full scales in q15 and 8
+/// in q31: `make()` scales the sections so that no full-scale sine in the steady state takes one
+/// past 4, but a sine's onset at a low Q near +12 dB, a square wave, an input matched to a
+/// resonance or a redesign under a live signal can. Past it a joint wraps, by default
+/// (`biquad_overflow::unchecked`), or, with `biquad_overflow::saturates`, is clamped there, the
+/// same bits wherever no joint leaves its word: where a wrapped joint inverts the output, a
+/// clamped one clips it, at a coarse sum and a compare a section more; neither brings back every
+/// section a redesign has disturbed. It assumes that `in` and `out` are one buffer or
 /// do not overlap and, in float and double, that the host's flush-to-zero setting is the one the
 /// build states, `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks where a
 /// control bit governs S; with it off, the state decays to a residue of a few subnormals.
@@ -29,11 +33,14 @@
 /// | Latency     | not exact: the design's `{nominal, deviation}`; a `parallel` arm with it is aligned by its caller  |
 /// | Tail        | the design's exact and practical tails, and its residue: S's bound floating, 0 fixed               |
 /// | Formats     | float, double, q15, q31 and Q4.27, which is q31's integers                                         |
+/// | Overflow    | fixed: a joint past its word wraps (`unchecked`, the default) or is clamped there (`saturates`)    |
 /// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves floating formats' last bits  |
 /// | Limits      | not finite; cycles under flush-to-zero, some past the residue; q15 joints wrap; q31 and q15 cycles |
+/// |             | a redesign under a live signal can leave the output wrong until a reset, wrapped or clamped        |
 ///
-/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-017}, are in
-/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-017}.
+/// Its requirements, @reqref{CAT-BIQUAD-001} to @reqref{CAT-BIQUAD-020}, are in
+/// `requirements/biquad.sdoc`, its limits @reqref{CAT-BIQUAD-010} to @reqref{CAT-BIQUAD-017} and
+/// @reqref{CAT-BIQUAD-020}.
 //
 // Copyright 2026 Timothy Place
 
@@ -50,10 +57,20 @@
 CATENAE_BEGIN_NAMESPACE
 
 
+/// What a fixed-point section does with a value past its joint's word.
+enum class biquad_overflow : std::uint8_t {
+    unchecked, ///< nothing: in fixed point the joint wraps, as two's complement does
+    saturates  ///< the joint is clamped to its word; fixed point only
+};
+
+
 /// A cascade of `Sections` biquads over a `port<S, Ch>`, from a design.
-template <typename S, std::size_t Ch, std::size_t Sections = 1>
+template <typename S, std::size_t Ch, std::size_t Sections = 1, biquad_overflow Overflow = biquad_overflow::unchecked>
 class biquad : public one_to_one {
     static_assert(Ch >= 1, "catenae: a biquad has at least one channel");
+    static_assert(format_traits<S>::is_fixed_point || Overflow == biquad_overflow::unchecked,
+                  "catenae: a float or double biquad has no word to saturate; biquad_overflow::saturates is fixed "
+                  "point's");
 
   public:
     using input_port  = port<S, Ch>;                ///< what it reads
@@ -110,8 +127,8 @@ class biquad : public one_to_one {
         }
         const std::size_t frames = in.size() / Ch;
         if constexpr (k_fixed) {
-            detail::biquad_fixed_block<value_type, Sections, Ch>(m_design.table(), m_design.gain_shift(), st.z.data(),
-                                                                 in.data(), frames, out.data());
+            detail::biquad_fixed_block<value_type, Sections, Ch, Overflow == biquad_overflow::saturates>(
+                m_design.table(), m_design.gain_shift(), st.z.data(), in.data(), frames, out.data());
         }
         else {
             detail::biquad_cascade_block<value_type, Sections, Ch>(m_design.table(), st.z.data(), in.data(), frames,
@@ -157,11 +174,11 @@ namespace detail {
 } // namespace detail
 
 
-template <typename S, std::size_t Ch, std::size_t Order>
-using butterworth = biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value>; ///< of order N
+template <typename S, std::size_t Ch, std::size_t Order, biquad_overflow Overflow = biquad_overflow::unchecked>
+using butterworth = biquad<S, Ch, detail::butterworth_sections_of<Order>::k_value, Overflow>; ///< of order N
 
-template <typename S, std::size_t Ch, std::size_t Sections>
-struct is_stage<biquad<S, Ch, Sections>> : std::true_type {};
+template <typename S, std::size_t Ch, std::size_t Sections, biquad_overflow Overflow>
+struct is_stage<biquad<S, Ch, Sections, Overflow>> : std::true_type {};
 
 
 CATENAE_END_NAMESPACE

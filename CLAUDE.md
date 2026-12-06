@@ -453,4 +453,8 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
-quotes.
+quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
+leveler of D56, of which nothing is built, with the audit of its first form and the response
+in `docs/audits/` and the model its numbers come from in `docs/sketches/agc/` (`measure.sh`),
+throwaway as the other sketch is. The design and the sketch go when the stage's last pull
+request lands.

@@ -20,7 +20,9 @@
 //                                 CATENAE_SVF_RAMP=2: the ramp in q31 between the low-pass at 0.02
 //                                 and at 0.2, whose divisor moves by more than 2^-8 of itself a
 //                                 frame, so every frame's a1 is a quotient and one Newton step
-//                                 where the ramp's are two steps from the frame before's
+//                                 where the ramp's are two steps from the frame before's; at four
+//                                 sections the last, of the least k, moves less near 0.02 and
+//                                 takes the two steps on 33 or 34 of each ramp's 127 frames
 //
 // The rows are make()'s at those corners in float, and the words of q31's make(), which are any
 // fixed format's; the numbers beside them are make()'s too, and nothing here reads them. Each

@@ -451,7 +451,7 @@ is stated there. The instruction count and stack of each on the Cortex-M33 are m
 `bench/icount/design_main.cpp` and the designers' probe and written on the card.
 `biquad_design`'s card, for comparison, states 28.2 million instructions for one cookbook
 section, nearly all of it its 1,025-point latency scan in software double; what these forms save
-against it is an estimate until that scenario has run, and no figure is written before then.
+against it is measured, and stated under 14.1's As built.
 
 ### 5.2 What it refuses
 
@@ -1332,6 +1332,12 @@ both sides dropped. On the hosted Linux leg:
 ```sh
 build/tests/catenae_tests_svf
 ```
+
+`make()`'s worst call of the design scenario's fifteen on the Cortex-M33, a low-pass of four
+sections at 0.2, is 50,008 instructions in `float` and 1,625,288 in `double`, which that core
+computes in software: 564 and 17 times fewer than `biquad_design`'s cookbook section. Four
+sections take 884 B of stack in `float` and 1,516 B in `double`, the static worst path (Bench
+run 47618714793, whose figures `bench/README.md` tabulates on every key).
 
 ### 14.2 Fixed point
 

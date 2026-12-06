@@ -31,6 +31,11 @@
 /// multiply-add can move its last bit. It assumes nothing of its caller but that `make()` is called
 /// outside the audio path.
 ///
+/// `make()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
+/// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
+/// which that core computes in software; four sections take 884 B of stack in float and 1,516 B in
+/// double. `biquad_design`'s cookbook section takes 28.2 M there.
+///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
 /// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4, made by `make()` or `from_table()` only             |

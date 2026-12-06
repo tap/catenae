@@ -157,6 +157,9 @@ struct svf_numbers {
 template <typename S>
 inline constexpr detail::svf_real_t<S> svf_min_frequency =
     std::is_same<S, double>::value ? detail::svf_real_t<S>(1e-5) : detail::svf_real_t<S>(1e-4);
+
+/// The highest corner a design in S is made at, in cycles per sample, as svf_min_frequency
+/// says: 1/2 less 1e-5 in double, 1/2 less 1e-4 in float, and 0.49 in the fixed-point formats.
 template <typename S>
 inline constexpr detail::svf_real_t<S> svf_max_frequency =
     std::is_same<S, double>::value

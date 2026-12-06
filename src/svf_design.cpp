@@ -36,7 +36,7 @@ namespace detail {
     namespace {
 
         template <typename R>
-        constexpr R k_pi = static_cast<R>(3.141592653589793238462643383279502884);
+        constexpr R k_svf_pi = static_cast<R>(3.141592653589793238462643383279502884);
         template <typename R>
         constexpr R k_root_two = static_cast<R>(1.4142135623730951);
         template <typename R>
@@ -137,9 +137,9 @@ namespace detail {
         template <typename R>
         R g_of(R f) noexcept {
             if (f <= static_cast<R>(0.25)) {
-                return std::tan(k_pi<R> * f);
+                return std::tan(k_svf_pi<R> * f);
             }
-            return R{1} / std::tan(k_pi<R> * (static_cast<R>(0.5) - f));
+            return R{1} / std::tan(k_svf_pi<R> * (static_cast<R>(0.5) - f));
         }
 
         /// A section's row from the corner's `g`, its `k` and the gain's A and its root.

@@ -17,12 +17,16 @@
 //                                 CATENAE_SVF_T=q15, q31 or q4_27: the same in that format, its
 //                                 input half its full scale
 //   catenae_icount_svf_jump_q31_<N>
-//                                 CATENAE_SVF_RAMP=2: the ramp in q31 between the low-pass at 0.02
-//                                 and at 0.2, whose divisor moves by more than 2^-8 of itself a
-//                                 frame, so every frame's a1 is a quotient and one Newton step
-//                                 where the ramp's are two steps from the frame before's; at four
-//                                 sections the last, of the least k, moves less near 0.02 and
-//                                 takes the two steps on 33 or 34 of each ramp's 127 frames
+//                                 CATENAE_SVF_RAMP=2: the ramp in q31 toward the low-pass at 0.02
+//                                 and at 0.2 by turns, each redirected half way, so that g runs,
+//                                 after the first blocks, between 0.284 and 0.505 and moves by
+//                                 0.0035 a frame. A section's divisor then moves by more than 2^-8
+//                                 of itself a frame where its k is above 1, and its a1 is a
+//                                 quotient and one Newton step where the ramp's are two steps from
+//                                 the frame before's; where its k is below 1 it takes the two
+//                                 steps. So the quotient is every section's at one, the first's of
+//                                 two (the second's k is 0.77) and the first three's of four (the
+//                                 fourth's is 0.39)
 //
 // The rows are make()'s at those corners in float, and the words of q31's make(), which are any
 // fixed format's; the numbers beside them are make()'s too, and nothing here reads them. Each

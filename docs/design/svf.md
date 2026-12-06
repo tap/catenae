@@ -860,7 +860,8 @@ the sample: steps that settled a bit off, shelves resting at -8 to 7, limit cycl
 headroom rule not a bound, a +24 dB shelf outside its words, its ramp a jump at low frequencies
 and a wrapped state able to ring for good. This section is the design after choices F to I, and
 the model's integer kernel (`class Fixed`) is this section's, bit for bit, in all three formats.
-What it cannot show is cost, which pull request 2 measures before it fixes anything (10.8).
+What it cannot show is cost, which pull request 2 measures before it fixes anything (10.8, and
+what it measured, 10.9).
 
 ### 10.1 Why not the biquad's ladder
 
@@ -983,8 +984,9 @@ within `d >> 8` of the frame before's, two Newton steps from the frame before's 
 the first way. The test is made every frame, on the two `d`s, and costs a subtraction and a
 comparison. Through 300 random ramps of 1 to 16,384 frames between random ends, 452,492 frames
 in all, the result is within 1.20 LSB on every frame; 439,969 frames took the two steps and
-12,523 the quotient (`fixed`). What each way costs on the soft-float M4 and on Hexagon, which has
-no divide instruction, is 10.8's.
+12,523 the quotient (`fixed`). What each way costs on each core is 10.9's: the two steps are the
+cheaper by 22 to 30 instructions a section on the Cortex-M cores and by 116 on Hexagon, which
+has no divide instruction.
 
 ### 10.5 What `make()` accepts
 
@@ -1008,11 +1010,12 @@ stacked ones among them (`fixed`), which the `2^-10` covers a thousand times. An
 therefore never saturates on an input within full scale, while it is steady.
 
 **The cost** is the design's, not a constant: 9,049 frames for a low-pass at 0.01 and Q 20, and
-4.5 million at 1e-4 and Q 100, each a dozen operations a section in `float` (`fixed`). On a core
-with a floating-point unit the first is a millisecond's work; in software float, and at the
-lowest corners, it is not something to do between two blocks. The card states the count as a
-formula (the practical tail's frames times the sections), pull request 2 measures it on the
-soft-float M4, and a design that must be made cheaply there is made ahead and kept as a table,
+4.5 million at 1e-4 and Q 100 (`fixed`), each frame about 80 instructions a section on a core
+with a floating-point unit, 35 on Hexagon and 964 in software float (10.9). So the first is
+731,262 instructions on the M4F and 9.0 million on the soft-float M4, and the second 354 million
+and 4.35 billion: at the lowest corners, and in software float, it is not something to do
+between two blocks. The card states the count as a formula (the practical tail's frames times
+the sections), and a design that must be made cheaply there is made ahead and kept as a table,
 which `from_table()` takes without counting (4.2). This is the one place a design of this stage
 is not a few thousand operations, and D58's sentence on the designer's cost says so.
 
@@ -1118,6 +1121,129 @@ The model has run this section's arithmetic. It cannot run its cost.
 
 Each result is a test that prints its table and a line on the card. Where one differs from the
 model, the model is corrected first and this section with it.
+
+### 10.9 What pull request 2 measured
+
+The counts are Bench run 47651622555's, at `9b0e08a`, copied from its `measured-<key>.json`
+artifacts: the ratchet's own scenarios (`bench/icount/svf_main.cpp` and `design_main.cpp`),
+counted on each key as `bench/README.md` says, `scripts/icount.py --key KEY --build-dir BUILD
+--plugin PLUGIN --report-only` with `--prefix catenae_icount_svf_` or `--prefix
+catenae_icount_callmax_design_svf`. They are reported, not yet baselined; the soft-float M4's
+were counted here first and are the run's to the instruction. The tests are
+`catenae_tests_svf --gtest_filter='svf_fixed*'`, whose tables these are; the emulated legs run a
+smaller grid of each.
+
+**1. The kernel** (choice F's condition). A steady scenario is 1,000 blocks of 64 stereo frames
+through a Butterworth low-pass at 0.1 of the rate, its input half its format's full scale. The
+figure is the count divided by 64,000 frames, two channels and the sections: instructions a
+frame, a channel and a section. Beside it, `butterworth<S, 2, 4>`, whose two sections are
+`recursive_q15` and `recursive_q31`, and the `float` stage:
+
+| Core | q15, 1 | 2 | 4 | q31 and Q4.27, 1 | 2 | 4 | `biquad` q15 | `biquad` q31 | `float`, 1 | 2 | 4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| M4, soft float | 210 | 206 | 228 | 222 | 215 | 227 | 34 | 145 | 685 | 623 | 593 |
+| M4F | 214 | 212 | 240 | 221 | 218 | 240 | 35 | 145 | 29 | 20 | 17 |
+| M33 | 207 | 217 | 239 | 230 | 221 | 245 | 35 | 148 | 29 | 20 | 17 |
+| M55 | 215 | 221 | 254 | 237 | 225 | 250 | 37 | 145 | 27 | 23 | 17 |
+| Hexagon | 77 | 79 | 80 | 78 | 79 | 80 | 21 | 35 | 16 | 14 | 14 |
+| x86-64 host | 172 | 175 | 191 | 181 | 179 | 191 | 31 | 74 | 42 | 31 | 26 |
+
+Q4.27's counts and checksums are q31's at every section count, since the kernel is one and the two
+formats' shifts are the same 24 bits; q15's are within a tenth of q31's, its 40 bits changing the
+shifts and not the work. On the Cortex-M cores the fixed stage is six to seven times `biquad` in
+q15 and 1.5 to 1.7 times it in q31; a third of the `float` stage in software float, and 7 to 15
+times it where there is a floating-point unit. On Hexagon it is 2.2 to 2.3 times `biquad` in q31 and
+five or six times `float`.
+
+**Its ramp.** A ramp scenario sets the design to the low-pass at 0.05 and at 0.1 by turns before
+each block, over a ramp of 128 frames, so that every frame ramps. What a ramp adds, a frame and a
+section, its row and reciprocal made once for both channels (the ramp's count less the steady
+one's, divided by 64,000 frames and the sections):
+
+| Core | q15, 1 | 2 | 4 | q31, 1 | 2 | 4 | `float`, 1 | 2 | 4 |
+|---|---|---|---|---|---|---|---|---|---|
+| M4, soft float | 162 | 277 | 188 | 156 | 260 | 183 | 728 | 706 | 718 |
+| M4F | 148 | 265 | 184 | 165 | 252 | 183 | 31 | 31 | 52 |
+| M33 | 166 | 269 | 189 | 147 | 262 | 176 | 29 | 32 | 44 |
+| M55 | 165 | 299 | 218 | 149 | 263 | 218 | 33 | 31 | 56 |
+| Hexagon | 62 | 56 | 94 | 62 | 56 | 94 | 23 | 11 | 8 |
+| x86-64 host | 160 | 201 | 174 | 155 | 204 | 175 | 50 | 41 | 44 |
+
+**2. The count.** Each `callmax_design_svf_count_` scenario is one q31 `make()`, the float design
+included, of the card's three examples: a low-pass at 0.01 of Q 0.7071 (its practical tail 341
+frames), at 0.01 of Q 20 (9,049) and at 1e-4 of Q 100 (4,512,891). Beside them, the largest call
+of `callmax_design_svf_q31` (a low-pass of one section, a peak of two and a low-pass of four at
+0.001, 0.05 and 0.2, and a bell and a morph) and of the same set in `float`. A frame of the count
+is the lowest's count less the short one's, over the frames between them:
+
+| Core | short, 341 frames | sharp, 9,049 | lowest, 4,512,891 | a frame, lowest | the q31 set's largest call | the float set's |
+|---|---|---|---|---|---|---|
+| M4, soft float | 609,708 | 9,014,441 | 4,351,249,328 | 964 | 572,173,240 | 856,068 |
+| M4F | 47,697 | 731,262 | 354,308,979 | 79 | 47,831,251 | 50,158 |
+| M33 | 47,993 | 740,248 | 358,822,153 | 80 | 48,686,083 | 50,002 |
+| M55 | 49,862 | 777,216 | 376,874,494 | 84 | 49,408,219 | 51,065 |
+| Hexagon | 31,843 | 336,351 | 157,987,353 | 35 | 18,857,683 | 36,069 |
+
+A fixed design's `make()` is its count: the q31 set's largest call is 48 million instructions on
+the Cortex-M cores with a floating-point unit, where the `float` set's is 50,000. 10.5 said a dozen
+operations a frame and a millisecond's work for the sharp design; it now says what was counted.
+
+**3. The reciprocal.** The `jump` scenarios ramp in q31 toward the low-pass at 0.02 and at 0.2 by
+turns, each ramp redirected half way, so that `g` runs, after the first blocks, between 0.284 and
+0.505 and moves by 0.0035 a frame. A section's divisor then moves by more than 2^-8 of itself a frame where its `k`
+is above 1, and takes the quotient, and by less where it is below, and takes the two steps:
+every section at one, the first of two (`k` 1.85; the second's is 0.77) and the first three of
+four (the fourth's is 0.39). What the quotient costs more than the two steps, a frame of a
+section that takes it (the jump's count less the ramp's, over 64,000 frames, the sections and
+that share):
+
+| Core | 1 section, every one | 2, the first | 4, the first three |
+|---|---|---|---|
+| M4, soft float | +30 | +30 | +30 |
+| M4F | +29 | +30 | +30 |
+| M33 | +28 | +30 | +29 |
+| M55 | +29 | +25 | +22 |
+| Hexagon | +116 | +116 | +114 |
+| x86-64 host | -33 | -34 | -34 |
+
+On every core but the M55 the three section counts agree, which checks the shares; the M55's
+fall to 22 at four sections. On the Cortex-M cores the quotient is a
+call to the runtime's 64-bit division (`__aeabi_uldivmod`), and Hexagon has no divide
+instruction; on x86-64 it is one instruction, whose latency a count does not weigh. In 10.4's
+random ramps the two steps were taken on 97 % of the frames. The code they add is the test and a
+second call of `svf_newton`, which the quotient's path calls once.
+
+**4. The steps, the saturation and zero input**, in q15, q31 and Q4.27, over grids wider than the
+model's:
+
+- *A step settles on its input exactly* (`svf_fixed_formats/*.AStepSettlesOnItsInputExactly`,
+  CAT-SVF-024). Low-passes at 1e-4, 1e-3, 0.01, 0.1, 0.3 and 0.45 of the rate, at Q 0.5, 0.7071,
+  1, 4 and 20 and as the Butterworth of order 8, each given eight steps (full scale either way,
+  the last bit either way, 327, -7345 and two random levels), each held for the design's tail:
+  every one settles on its input's own value in every format. So 1e-4, the fixed formats' lowest
+  corner, is the lowest frequency each holds by its steps.
+- *A saturated stage comes back* (`ASaturatedStageComesBackToRest`, CAT-SVF-027). Thirteen
+  designs from 1e-4 at Q 0.5 to 0.49 at Q 100, refused ones among them, each as a low-pass,
+  high-pass, band-pass and peak, driven into the limit and then given zero input: each reaches an
+  output of 0 that stays, in at most 0.35 of the frames its poles take to decay from the limit in
+  q15 and 0.56 in q31 and Q4.27 (a high-pass at 1e-4 and Q 0.5, both).
+- *After its tail the output from zero input is its residue*
+  (`AfterItsTailTheOutputFromZeroInputIsItsResidue`, CAT-SVF-025). Eight designs, from a
+  low-pass at 1e-4 to a high-pass at 0.49, a notch at Q 64 and an all-pass among them, after
+  full-scale noise: each design's residue is 0 in every format, and its output for the tail and as
+  long again after it is 0.
+
+**5. The accepted set** is 10.5's tables from the stage's own `make()`, and no accepted design of
+one section comes nearer the limit on its worst input than 0.979 of it; 10.5 gives both, with
+their tests.
+
+**What the maintainer reads.** Choice F's condition: q15 at 206 to 254 instructions a frame, a
+channel and a section on the Cortex-M cores, against 34 to 37 for `biquad`'s q15 (section 16's
+fourth item). The count's cost in software float, 964 instructions a frame a section and 4.35
+billion at the lowest corner, against which 10.5's answer is a design made ahead and given to
+`from_table()`. Whether the two Newton steps are worth their code, at the savings above (section
+16's last item). And one refusal the model did not have: mixes whose weighted sum the output's
+sum cannot hold exactly (10.3), which no response within its bounds reaches.
 
 
 ## 11. The requirements

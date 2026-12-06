@@ -904,14 +904,15 @@ namespace detail {
 
         /// The fixed-point design: the float one's rows rounded to the words, `a1` and `a2` by the
         /// reciprocal, the words checked, the count made, and the numbers of those words with
-        /// the float design's latency.
+        /// the float design's latency. The float design is made through `svf_designed`, whose
+        /// comment says why.
         expected<svf_numbers, status> designed_fixed(const svf_request<float>& request, int below, int fraction,
                                                      span<svf_row<std::int32_t>>  rows,
                                                      span<svf_pair<std::int32_t>> derived) noexcept {
             const std::size_t                   count = rows.size();
             std::array<svf_row<float>, 4>       made{};
             std::array<svf_pair<float>, 4>      pairs{};
-            const expected<svf_numbers, status> designed_float = designed<float>(
+            const expected<svf_numbers, status> designed_float = svf_designed(
                 request, span<svf_row<float>>(made.data(), count), span<svf_pair<float>>(pairs.data(), count));
             if (!designed_float) {
                 return designed_float;
@@ -938,8 +939,10 @@ namespace detail {
 
     } // namespace
 
-    expected<svf_numbers, status> svf_designed(const svf_request<float>& request, span<svf_row<float>> rows,
-                                               span<svf_pair<float>> derived) noexcept {
+    // Out of line, so that the fixed-point designer that calls it does not take it in and give
+    // `designed<float>` a second caller: with one, that is inlined here, as a float image has it.
+    CATENAE_NOINLINE expected<svf_numbers, status>
+    svf_designed(const svf_request<float>& request, span<svf_row<float>> rows, span<svf_pair<float>> derived) noexcept {
         return designed<float>(request, rows, derived);
     }
 

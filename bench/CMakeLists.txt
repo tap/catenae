@@ -299,7 +299,10 @@ target_link_libraries(catenae_stack_async PRIVATE catenae::trap_handler)
 catenae_add_probe(rational probe/rational_probe.cpp)
 catenae_add_probe(iir probe/iir_probe.cpp)
 catenae_add_probe(bridge probe/bridge_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge)
+# CS's: a designer that works in float and the stage ramping to what it made, the first gated
+# image that links a designer (D36 as D56 extends it).
+catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge svf_float_designer)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -391,6 +394,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.BridgeImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_bridge>)
+    add_test(NAME link_gate.SvfFloatDesignerHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_svf_float_designer>)
     if(CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.HardwareDoubleIsInvisible
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py

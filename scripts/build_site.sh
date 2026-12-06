@@ -9,8 +9,9 @@
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
 #                                # (tools/strictdoc/requirements.txt) on PATH
 #
-# With CATENAE_TESTS naming the battery's image (build/tests/catenae_tests), the tests that cite
-# a requirement of requirements/*.sdoc run first, and each requirement's page lists their results.
+# With CATENAE_TESTS naming the battery's images, separated by spaces (build/tests/catenae_tests
+# build/tests/catenae_tests_svf), the tests that cite a requirement of requirements/*.sdoc run
+# first in each, and each requirement's page lists their results.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -23,8 +24,12 @@ mkdir -p build-docs
 inputs=(requirements)
 if [[ -n "${CATENAE_TESTS:-}" ]]; then
     mkdir -p build-docs/reports
-    "$CATENAE_TESTS" --gtest_filter="$(python3 scripts/check_requirements.py --gtest-filter)" \
-        --gtest_output=xml:build-docs/reports/catenae_tests.gtest.junit.xml >/dev/null
+    filter="$(python3 scripts/check_requirements.py --gtest-filter)"
+    read -r -a images <<<"$CATENAE_TESTS"
+    for image in "${images[@]}"; do
+        "$image" --gtest_filter="$filter" \
+            --gtest_output="xml:build-docs/reports/$(basename "$image").gtest.junit.xml" >/dev/null
+    done
     inputs+=(build-docs/reports)
 fi
 strictdoc export --config requirements/strictdoc_config.py --formats html,doxygen \

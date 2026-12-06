@@ -277,6 +277,16 @@ catenae_add_gtest_executable(catenae_tests_analyzers
 # test_loudness.cpp and test_ppm.cpp read the examples' designs (examples/loudness.h, meters.h).
 target_include_directories(catenae_tests_analyzers PRIVATE support fixtures ../examples)
 
+# The state-variable filter (CS): its designs and the stage, with the reference its battery holds
+# them against (svf_reference.h). An image of their own, as the analyzers are.
+catenae_add_gtest_executable(catenae_tests_svf
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_svf.cpp
+        test_svf_design.cpp)
+target_include_directories(catenae_tests_svf PRIVATE support fixtures)
+
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.
 catenae_add_gtest_executable(catenae_tests_iir

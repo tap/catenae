@@ -1,0 +1,229 @@
+[DOCUMENT]
+TITLE: svf
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``svf`` (``include/catenae/svf.h``) promises: the state-variable filter of one, two or four
+sections, whose design may be replaced while it runs, the stage moving to the new one over a
+ramp. The numbers quoted are the ones the battery prints on the hosted Linux leg (GCC 13,
+glibc), ``build/tests/catenae_tests_svf``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-001
+TITLE: The stage contract
+KIND: Promise
+WHEN: The stage is steady, in float or double.
+THEN: >>>
+It meets the stage contract: storage reset from garbage and from zero gives the same output, its
+counts are exact, its arrival numbers hold, and any chunking gives the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-002
+TITLE: A frame
+KIND: Promise
+WHEN: A steady stage runs a frame, with contraction off.
+THEN: >>>
+Its output and states are Simper's second listing over the design's words, bit for bit: ``v3 = v0
+- ic2; v1 = a1 ic1 + a2 v3; v2 = ic2 + g v1; ic1 = 2 v1 - ic1; ic2 = 2 v2 - ic2; y = m0 v0 + m1 v1
++ m2 v2``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-003
+TITLE: Channels
+KIND: Promise
+WHEN: A stage runs several channels.
+THEN: Each is the mono stage over its own values.
+
+[REQUIREMENT]
+UID: CAT-SVF-004
+TITLE: A cascade
+KIND: Promise
+WHEN: A stage runs two or four sections.
+THEN: Its output is its sections run in series, each a stage of one section, bit for bit.
+
+[REQUIREMENT]
+UID: CAT-SVF-005
+TITLE: The settled gain
+KIND: Promise
+WHEN: A float low-pass of Q 0.7071 settles on a step of 0, -40 or -80 dBFS, its corner down to 1e-4 of the rate.
+THEN: >>>
+It settles within 0.00065 dB of unity (four sections within 0.0030 dB), where ``biquad``'s settles
+1.16, -0.98 and -3.13 dB off at 1e-4; the test prints both tables.
+<<<
+RATIONALE: >>>
+Settled on a constant input the form's band-pass node is 0 and its low-pass node the input, with
+no cancellation among coefficients: its gain at DC is exact whatever ``g`` rounds to.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-006
+TITLE: The dead band
+KIND: Limit
+WHEN: A float low-pass passes a tone at a quarter of its corner, riding on a DC of 0.5.
+THEN: >>>
+The tone comes out low where it is far under the DC: at a corner of 1e-3 of the rate, 0.000,
+0.002 and 0.858 dB low at 40, 60 and 80 dB under, and gone at 100; at 1e-4, 0.002 and 0.810 dB
+low at 40 and 60, and gone at 80.
+<<<
+RATIONALE: >>>
+An integrator's step is added to a state near the DC's level, and a step below half that level's
+last bit is lost.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-007
+TITLE: A ramp
+KIND: Promise
+WHEN: A design is set between calls with a ramp of R frames.
+THEN: >>>
+From the next call with a frame, each of a section's five words is the goal less a step times the
+frames left, the step ``(goal - now) / R`` from the words the last frame applied, ``g`` and ``k``
+not below the lesser of their two ends; ``a1`` and ``a2`` are derived from the words each frame.
+A design set while a ramp runs is ramped to from where it is.
+<<<
+RATIONALE: >>>
+A word is computed from the goal and the frames left and never accumulated, so rounding does not
+carry from frame to frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-008
+TITLE: A ramp lands
+KIND: Promise
+WHEN: A ramp's last frame runs.
+THEN: >>>
+That frame and every one after apply the new design exactly, its rows and its own ``a1`` and
+``a2``: the output from then on is that of a stage whose states were copied at that frame and
+whose design never moved, bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-009
+TITLE: A ramp of no frames
+KIND: Promise
+WHEN: The design set has a ramp of 0 frames.
+THEN: The next frame is at the new design: it jumps.
+
+[REQUIREMENT]
+UID: CAT-SVF-010
+TITLE: A state that is not finite
+KIND: Promise
+WHEN: A word of the state's row is not finite when a new design is set.
+THEN: It jumps to the design, whatever its ramp: a ramp from such a word would not be finite.
+
+[REQUIREMENT]
+UID: CAT-SVF-011
+TITLE: Where a ramp starts
+KIND: Promise
+WHEN: A design is set.
+THEN: >>>
+A ramp starts in the first call of at least one frame; a call of no frames changes nothing, so a
+design set and replaced before any frame ran is never ramped from; and a design whose rows are the
+ones it is going to starts nothing, whatever its ramp.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-012
+TITLE: A ramp in any chunking
+KIND: Promise
+WHEN: A ramping stage's frames are cut into calls of any sizes, a cut inside the ramp and a design set mid-ramp included.
+THEN: The output is the same.
+
+[REQUIREMENT]
+UID: CAT-SVF-013
+TITLE: Nothing grows with no input
+KIND: Promise
+WHEN: A stage has no input and a new design every frame, anywhere in the bounds.
+THEN: >>>
+``ic1^2 + ic2^2`` does not grow past the rounding of its own arithmetic: by at most 1.9e-7 of
+itself in float over 40,000 frames, and not at all in double.
+<<<
+RATIONALE: >>>
+With ``a1`` and ``a2`` exact a frame changes it by ``4 g (v0 v1 - k v1^2)``, an identity in ``g``
+and ``k``: with no input no sequence of designs makes a silent filter louder.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-014
+TITLE: A redesign's transient
+KIND: Limit
+WHEN: A float low-pass of Q 4 under a DC and a tone is moved from 0.005 to 0.02 of the rate.
+THEN: >>>
+The largest step between two frames of output, 0.0026 before, is 0.0104 after a jump, 0.0050
+over a ramp of one period of the new corner and 0.0030 over ten; ``biquad``'s, which steps, is
+0.0090.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-015
+TITLE: The states under a moving design
+KIND: Limit
+WHEN: A stage with an input within 1 jumps among four extreme designs.
+THEN: >>>
+No bound is claimed. Measured: a design in turn every 7 frames on noise, the largest state is
+15.6; with the input and the design chosen each frame to raise the states, 643.8; the largest any
+of the four reaches alone on its own worst input, 810.9.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-016
+TITLE: After the tail
+KIND: Promise
+WHEN: A steady stage has run its exact tail of zero input after a full-scale input.
+THEN: Its output is within its residue, with the thread's flush-to-zero on and with it off.
+
+[REQUIREMENT]
+UID: CAT-SVF-017
+TITLE: A stage flushed mid-ramp
+KIND: Limit
+WHEN: A stage is flushed with zero input while it ramps.
+THEN: >>>
+It can take longer than the tail it reports, which is the design's it is going to; its ramp's
+frames more than that tail are enough.
+<<<
+RATIONALE: >>>
+With no input nothing grows while the ramp runs, so once it has landed the stage is at its design
+with states no larger than they were, and the design's tail holds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-018
+TITLE: A non-finite input
+KIND: Promise
+WHEN: An input frame is not finite.
+THEN: The states stay not finite until ``reset()``.
+
+[REQUIREMENT]
+UID: CAT-SVF-019
+TITLE: The audit level
+KIND: Promise
+WHEN: The build checks at the audit level, and a thread does not flush subnormals as the build states.
+THEN: A call reaches the handler, ``check::flush_to_zero``.
+
+[REQUIREMENT]
+UID: CAT-SVF-020
+TITLE: Its design
+KIND: Promise
+WHEN: A stage is made or reconfigured.
+THEN: >>>
+It names its ``design_type``, has ``design()`` and ``set_design()``, and a static ``make()`` that
+returns the stage of the design its designer makes, or the designer's status.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-021
+TITLE: Fixed point, before its kernel
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27.
+THEN: >>>
+The stage has its type and the stage contract's shape; its ``make()`` returns
+``status::unsupported``, and its ``run()`` does not compile, saying why.
+<<<

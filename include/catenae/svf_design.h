@@ -1,0 +1,371 @@
+/// @file svf_design.h
+/// @brief The state-variable filter's designs: one, two or four sections from a spec, in the
+/// stage's own type, and a checked table.
+///
+/// A design holds each section's row (`g`, `k` and three mixes) with the two numbers a frame
+/// derives from it, and the numbers its stage reports. It is made by a designer that works in
+/// the stage's type: a `float` design is made without one operation in `double`, so a sweep, a
+/// series of `make()` calls, costs single precision on a core that has no more. The filter is
+/// Simper's, by trapezoidal integration; eight of its responses are the cookbook's
+/// (Bristow-Johnson, "Cookbook formulae for audio EQ biquad filter coefficients"), and a cascade
+/// takes the Butterworth Qs of Oppenheim and Schafer ("Discrete-Time Signal Processing", 7.2).
+/// It assumes nothing of its caller but that `make()` is called outside the audio path.
+///
+/// | Contract    |                                                                             |
+/// |-------------|-----------------------------------------------------------------------------|
+/// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4; made by `make()` or          |
+/// |             | `from_table()` only                                                         |
+/// | Responses   | `lowpass`, `highpass`, `bandpass` (of skirt gain: its peak is Q), `notch`,  |
+/// |             | `allpass`, `bell` (the cookbook's peaking EQ), `low_shelf`, `high_shelf`    |
+/// |             | (its Q form): the cookbook's. `peak`: high-pass less low-pass, unity far    |
+/// |             | from the corner and 2 Q at it. `morph`: five stops a quarter apart,         |
+/// |             | low-pass, band-pass, high-pass, notch, low-pass, and between two            |
+/// |             | neighbours the linear blend of their mixes, a blend of one section's        |
+/// |             | outputs whose level falls between stops                                     |
+/// | One section | takes the spec's `q`, 1/16 to 100; `resonance` is not read                  |
+/// | Two or four | the Butterworth Qs of order 4 or 8, sharpest last, the last section's 1/Q   |
+/// |             | times `1 - resonance` and at least 1/100; `q` is not read. A low-pass and a |
+/// |             | high-pass at resonance 0 are the Butterworth; a `bell` or a shelf is        |
+/// |             | `status::unsupported`                                                       |
+/// | Frequencies | cycles per sample, `svf_min_frequency<S>` to `svf_max_frequency<S>`: 1e-5   |
+/// |             | to 1/2 - 1e-5 in double, 1e-4 to 1/2 - 1e-4 in float                        |
+/// | Rejects     | `status::invalid_argument`: a member the response reads that is not finite, |
+/// |             | a `q` not above 0. `status::out_of_range`: a frequency, `q`, `resonance`,   |
+/// |             | `position` (0 to 1), `gain_db` (-24 to 24) or `ramp_frames` (2^24) outside  |
+/// |             | its bounds; a row's `g` or `k` outside its own (a bell's `k` is 1 / (Q A),  |
+/// |             | a shelf's `g` its own); words that are not damped as the row asks           |
+/// | Damping     | a stage runs `g` with an `a1` and an `a2` each rounded: both makers refuse  |
+/// |             | words whose `1 - a1 - g a2`, exactly, is not above 0 and within an eighth   |
+/// |             | of `k a2`                                                                   |
+/// | Latency     | the group delay at DC (Nyquist for `highpass`; the corner for `bandpass`    |
+/// |             | and for a `morph` up to its high-pass stop), which a boost makes negative;  |
+/// |             | its largest departure over 67 points about the corner, the points the       |
+/// |             | design knows and the band's edges, within 3.08 dB of the largest gain       |
+/// | Table       | `from_table(rows, numbers, ramp_frames)` derives `a1` and `a2` and checks   |
+/// |             | the words finite, `g` and `k` in bounds and the damping: a failing table    |
+/// |             | does not initialise a constant, and at run time `check::table_rejected`     |
+/// | Formats     | float and double; q15, q31 and Q4.27 are `status::unsupported` until their  |
+/// |             | kernel is written                                                           |
+/// | Contraction | `make()` is compiled with it off. `from_table()` at run time derives `a1`   |
+/// |             | under its caller's flags, where a fused multiply-add can move its last bit  |
+/// | Limits      | a morph's latency steps where its reference changes, at 1/2                 |
+///
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-025}, are in
+/// `requirements/svf_design.sdoc`.
+//
+// Copyright 2026 Timothy Place
+
+#ifndef CATENAE_SVF_DESIGN_H
+#define CATENAE_SVF_DESIGN_H
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <type_traits>
+
+#include "catenae/check.h"
+#include "catenae/detail/svf_kernel.h"
+#include "catenae/detail/with.h"
+#include "catenae/expected.h"
+#include "catenae/namespace.h"
+#include "catenae/sample_format.h"
+#include "catenae/span.h"
+#include "catenae/stage_traits.h"
+
+CATENAE_BEGIN_NAMESPACE
+
+
+/// The filter's responses, under Simper's names.
+enum class svf_response : std::uint8_t {
+    lowpass,    ///< the cookbook's low-pass
+    highpass,   ///< the cookbook's high-pass
+    bandpass,   ///< the cookbook's band-pass of constant skirt gain: its peak is Q
+    notch,      ///< the cookbook's notch
+    allpass,    ///< the cookbook's all-pass
+    peak,       ///< high-pass less low-pass: unity far from the corner, 2 Q at it
+    bell,       ///< the cookbook's peaking EQ
+    low_shelf,  ///< the cookbook's low shelf, Q form
+    high_shelf, ///< the cookbook's high shelf, Q form
+    morph,      ///< a blend of two neighbouring responses, by `position`
+};
+
+
+/// What a design is made from. Its numbers are in the type the designer works in: double for a
+/// double stage, float for every other.
+template <typename S>
+struct svf_spec {
+    using real = detail::svf_real_t<S>; ///< the type the designer works in
+
+    svf_response  response;    ///< which of the ten
+    real          frequency;   ///< the corner, in cycles per sample
+    real          q;           ///< one section: its Q, 1/16 to 100; unread at two or four
+    real          resonance;   ///< two or four sections: 0 to 1; unread at one
+    real          position;    ///< morph: 0 to 1; unread otherwise
+    real          gain_db;     ///< bell and shelves: the gain in dB, -24 to +24; unread otherwise
+    std::uint32_t ramp_frames; ///< frames a stage takes to reach this design from another, at most 2^24
+
+    /// A copy with this `response`.
+    constexpr svf_spec with_response(svf_response value) const noexcept {
+        return detail::with(*this, &svf_spec::response, value);
+    }
+
+    /// A copy with this `frequency`.
+    constexpr svf_spec with_frequency(real value) const noexcept {
+        return detail::with(*this, &svf_spec::frequency, value);
+    }
+
+    /// A copy with this `q`.
+    constexpr svf_spec with_q(real value) const noexcept {
+        return detail::with(*this, &svf_spec::q, value);
+    }
+
+    /// A copy with this `resonance`.
+    constexpr svf_spec with_resonance(real value) const noexcept {
+        return detail::with(*this, &svf_spec::resonance, value);
+    }
+
+    /// A copy with this `position`.
+    constexpr svf_spec with_position(real value) const noexcept {
+        return detail::with(*this, &svf_spec::position, value);
+    }
+
+    /// A copy with this `gain_db`.
+    constexpr svf_spec with_gain_db(real value) const noexcept {
+        return detail::with(*this, &svf_spec::gain_db, value);
+    }
+
+    /// A copy with this `ramp_frames`.
+    constexpr svf_spec with_ramp_frames(std::uint32_t value) const noexcept {
+        return detail::with(*this, &svf_spec::ramp_frames, value);
+    }
+};
+
+
+/// The numbers a design stores beside its rows, and a stage reports.
+struct svf_numbers {
+    float       nominal_latency;       ///< frames; below 0 for a boost referred to DC
+    float       latency_deviation;     ///< frames
+    std::size_t tail_frames;           ///< the exact tail
+    std::size_t practical_tail_frames; ///< 120 dB of decay
+    float       flush_residue;         ///< the bound after the exact tail
+};
+
+
+/// The lowest and the highest corner a design in S is made at, in cycles per sample, in the
+/// type its designer works in. In double 1e-5 and 1/2 less it. In float 1e-4 and 1/2 less it:
+/// across that range the words a float stage holds are damped as their rows ask within 1.8 %, and
+/// a low-pass settles on a step of 0, -40 and -80 dBFS within 0.001 dB of it
+/// (@reqref{CAT-SVF-DESIGN-012}, @reqref{CAT-SVF-005}). The fixed-point formats' are their
+/// words': 1e-4 to 0.49, where `g` is below 32.
+template <typename S>
+inline constexpr detail::svf_real_t<S> svf_min_frequency =
+    std::is_same<S, double>::value ? detail::svf_real_t<S>(1e-5) : detail::svf_real_t<S>(1e-4);
+template <typename S>
+inline constexpr detail::svf_real_t<S> svf_max_frequency =
+    std::is_same<S, double>::value
+        ? detail::svf_real_t<S>(0.49999)
+        : (format_traits<S>::is_fixed_point ? detail::svf_real_t<S>(0.49) : detail::svf_real_t<S>(0.4999));
+
+
+namespace detail {
+
+    /// The least and the greatest `g` a row in S may hold: the `g` of S's frequency bounds, a
+    /// little wider (under a part in five thousand), so that no maths library's `tan` at a bound
+    /// is outside them.
+    /// A shelf's `g` is its corner's times or over the root of its gain, and is held to these.
+    template <typename S>
+    inline constexpr svf_real_t<S> k_svf_g_low =
+        std::is_same<S, double>::value ? svf_real_t<S>(3.1415e-5) : svf_real_t<S>(3.1415e-4);
+    template <typename S>
+    inline constexpr svf_real_t<S> k_svf_g_high =
+        std::is_same<S, double>::value
+            ? svf_real_t<S>(31834.0)
+            : (format_traits<S>::is_fixed_point ? svf_real_t<S>(31.9) : svf_real_t<S>(3184.0));
+
+    /// What the compiled designer is asked: a spec's members and the bounds of the format the
+    /// design is for, in the type it works in.
+    template <typename R>
+    struct svf_request {
+        svf_response  response;      ///< which of the ten
+        R             frequency;     ///< the corner, in cycles per sample
+        R             q;             ///< one section's Q
+        R             resonance;     ///< two or four sections' resonance
+        R             position;      ///< the morph's position
+        R             gain_db;       ///< the bell's and the shelves' gain
+        std::uint32_t ramp_frames;   ///< the ramp, checked and not used
+        R             min_frequency; ///< the format's lowest corner
+        R             max_frequency; ///< the format's highest corner
+        R             g_low;         ///< the least `g` a row may hold
+        R             g_high;        ///< the greatest
+    };
+
+    // The compiled designer (src/svf_design.cpp), in float and in double, each in its own
+    // type throughout: the float one calls the maths library in single precision alone.
+
+    /// The rows of `rows.size()` sections for `request`, the `a1` and `a2` of each into
+    /// `derived`, and the design's numbers from those words; or the status of the card.
+    /// Precondition: 1, 2 or 4 sections, and `derived` as long as `rows`.
+    expected<svf_numbers, status> svf_designed(const svf_request<float>& request, span<svf_row<float>> rows,
+                                               span<svf_pair<float>> derived) noexcept;
+    expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
+                                               span<svf_pair<double>> derived) noexcept;
+
+    /// Whether a stored number is finite.
+    constexpr bool svf_finite_number(float x) noexcept {
+        return svf_finite(x);
+    }
+
+} // namespace detail
+
+
+/// `Sections` sections of the state-variable filter in S's words, with the numbers its stage
+/// reports and the ramp a stage takes to reach it. A class, not an aggregate: only `make()` and
+/// `from_table()` produce one.
+///
+/// | Numbers     |                                                                             |
+/// |-------------|-----------------------------------------------------------------------------|
+/// | Words       | seven a section: the row and `a1`, `a2`, so a stage that is not ramping     |
+/// |             | divides nothing. 264 bytes at four sections in double                       |
+/// | Tails       | from the words: each section's decay from its damping, never through a pole |
+/// |             | radius, and a bound on the cascade's states by a recurrence of at most 64   |
+/// |             | passes, plus two frames a section; `size_t`'s largest where it does not fit |
+/// | Exact tail  | the frames for anything S holds to fall to the level at which the host's    |
+/// |             | flush-to-zero can hold the states, a bound proven from what a frame's       |
+/// |             | flushed results can add; practical, 120 dB                                  |
+/// | Residue     | that level through the mixes; a double's is float's smallest positive value |
+/// | Limits      | the tails are bounds: longer than the decay of the words' transition by up  |
+/// |             | to 1.03 times over float's range, 1.17 over double's and 1.59 at 120 dB     |
+/// |             | (@reqref{CAT-SVF-DESIGN-022})                                               |
+template <typename S, std::size_t Sections = 1>
+class svf_design {
+    static_assert(Sections == 1 || Sections == 2 || Sections == 4, "catenae: an svf design has 1, 2 or 4 sections");
+    static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
+                      || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
+                  "catenae: an svf design is float, double, q15, q31 or Q4.27");
+
+  public:
+    using real                            = detail::svf_real_t<S>;          ///< what its designer works in
+    using word_type                       = detail::svf_word_t<S>;          ///< one of a row's numbers
+    using row_type                        = detail::svf_row<word_type>;     ///< g, k, m0, m1, m2
+    using table_type                      = std::array<row_type, Sections>; ///< every section, in order
+    using derived_type                    = std::array<detail::svf_pair<word_type>, Sections>; ///< each a1, a2
+    static constexpr std::size_t sections = Sections;                                          ///< how many
+
+    /// The design `spec` asks for, or the card's status. Outside the audio path.
+    static expected<svf_design, status> make(const svf_spec<S>& spec) noexcept {
+        if constexpr (k_fixed) {
+            // A fixed-point design is rounded from the float one and its sums counted by the
+            // integer kernel, which is not written yet.
+            static_cast<void>(spec);
+            return unexpected(status::unsupported);
+        }
+        else {
+            const detail::svf_request<real> request = {
+                spec.response,          spec.frequency,         spec.q,
+                spec.resonance,         spec.position,          spec.gain_db,
+                spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,
+                detail::k_svf_g_low<S>, detail::k_svf_g_high<S>};
+            table_type                          rows{};
+            derived_type                        derived{};
+            const expected<svf_numbers, status> numbers =
+                detail::svf_designed(request, span<row_type>(rows), span<detail::svf_pair<word_type>>(derived));
+            if (!numbers) {
+                return unexpected(numbers.error());
+            }
+            return svf_design(rows, derived, *numbers, spec.ramp_frames);
+        }
+    }
+
+    /// A design from its rows, its numbers and its ramp, checked: every word finite, `g` and
+    /// `k` inside their bounds, the words damped as the row asks, the numbers finite and the
+    /// ramp at most 2^24 frames. `a1` and `a2` are derived here. A table that fails does not
+    /// initialise a constant; at run time it reaches the handler. The numbers are its author's.
+    static constexpr svf_design from_table(const table_type& rows, const svf_numbers& numbers,
+                                           std::uint32_t ramp_frames = 0) noexcept {
+        static_assert(!k_fixed, "catenae: a fixed-point svf table waits for its kernel");
+        derived_type derived{};
+        bool         ok = detail::svf_finite_number(numbers.nominal_latency)
+                  && detail::svf_finite_number(numbers.latency_deviation)
+                  && detail::svf_finite_number(numbers.flush_residue) && ramp_frames <= detail::k_svf_max_ramp_frames;
+        for (std::size_t s = 0; s < Sections; ++s) {
+            const row_type& row = rows[s];
+            for (const word_type word : row) {
+                ok = ok && detail::svf_finite(word);
+            }
+            ok = ok && row[0] >= detail::k_svf_g_low<S> && row[0] <= detail::k_svf_g_high<S>
+                 && row[1] >= detail::k_svf_k_low<word_type> && row[1] <= detail::k_svf_k_high<word_type>;
+            if (ok) {
+                derived[s] = detail::svf_derived(row[0], row[1]);
+                ok         = detail::svf_damped(row[0], row[1], derived[s][0], derived[s][1]);
+            }
+        }
+        detail::check_always(ok, check::table_rejected);
+        return svf_design(rows, derived, numbers, ramp_frames);
+    }
+
+    /// The sections' rows, in the order they run.
+    constexpr const table_type& rows() const noexcept {
+        return m_rows;
+    }
+
+    /// Each section's `a1` and `a2`.
+    constexpr const derived_type& derived() const noexcept {
+        return m_derived;
+    }
+
+    /// The stored numbers.
+    constexpr const svf_numbers& numbers() const noexcept {
+        return m_numbers;
+    }
+
+    /// The frames a stage takes to reach this design from another; 0 jumps.
+    constexpr std::uint32_t ramp_frames() const noexcept {
+        return m_ramp_frames;
+    }
+
+    /// A copy with this ramp, at most 2^24 frames: a longer one reaches the handler.
+    constexpr svf_design with_ramp_frames(std::uint32_t value) const noexcept {
+        detail::check_always(value <= detail::k_svf_max_ramp_frames, check::table_rejected);
+        return svf_design(m_rows, m_derived, m_numbers, value);
+    }
+
+    /// `{nominal, deviation}`, in frames.
+    constexpr stage_latency latency() const noexcept {
+        return {m_numbers.nominal_latency, m_numbers.latency_deviation};
+    }
+
+    /// The exact tail, in frames.
+    constexpr std::size_t tail_frames() const noexcept {
+        return m_numbers.tail_frames;
+    }
+
+    /// The practical tail, in frames.
+    constexpr std::size_t practical_tail_frames() const noexcept {
+        return m_numbers.practical_tail_frames;
+    }
+
+    /// The residue bound after the exact tail.
+    constexpr float flush_residue() const noexcept {
+        return m_numbers.flush_residue;
+    }
+
+  private:
+    static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
+
+    constexpr svf_design(const table_type& rows, const derived_type& derived, const svf_numbers& numbers,
+                         std::uint32_t ramp_frames) noexcept
+    : m_rows(rows)
+    , m_derived(derived)
+    , m_numbers(numbers)
+    , m_ramp_frames(ramp_frames) {}
+
+    table_type    m_rows;
+    derived_type  m_derived;
+    svf_numbers   m_numbers;
+    std::uint32_t m_ramp_frames;
+};
+
+
+CATENAE_END_NAMESPACE
+
+#endif // CATENAE_SVF_DESIGN_H

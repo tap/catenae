@@ -1,0 +1,695 @@
+/// @file svf_design.cpp
+/// @brief The state-variable filter's designer, in float and in double: the rows of a spec, and
+/// the latency, the tails and the residue of the words a stage holds.
+//
+// Copyright 2026 Timothy Place
+//
+// The filter and its mixes are Simper's ("Solving the continuous SVF equations using trapezoidal
+// integration and equivalent currents", Cytomic, 2013), the Butterworth Qs Oppenheim and
+// Schafer's ("Discrete-Time Signal Processing", 3rd ed., 7.2). How a resonance is spread over two
+// or four sections and the morph's walk are TapTools' choices, carried as ideas (NOTICE.md).
+//
+// Everything is in the type R the stage's words are in, each constant written in R: the float
+// designer calls `tan`, `exp`, `sqrt`, `log` and `log1p` in single precision and nothing else of
+// the maths library, so an image that links it links no software double. It scans no grid of a
+// thousand points and searches nothing: the latency's points are under a hundred and fifty, each
+// evaluated as it is met and none kept, and the tails are a recurrence of at most 64 passes.
+
+#include "catenae/svf_design.h"
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+
+#include "catenae/compiler.h"
+#include "catenae/detail/svf_kernel.h"
+#include "catenae/expected.h"
+#include "catenae/span.h"
+
+CATENAE_BEGIN_NAMESPACE
+
+
+namespace detail {
+
+    namespace {
+
+        template <typename R>
+        constexpr R k_pi = static_cast<R>(3.141592653589793238462643383279502884);
+        template <typename R>
+        constexpr R k_root_two = static_cast<R>(1.4142135623730951);
+        template <typename R>
+        constexpr R k_ln10_over_40 = static_cast<R>(0.057564627324851146);
+        template <typename R>
+        constexpr R k_half_ln_two = static_cast<R>(0.34657359027997264);
+
+        /// 120 dB, in nepers: the practical tail's span.
+        template <typename R>
+        constexpr R k_practical_nepers = static_cast<R>(13.815510557964274);
+
+        /// The logarithm of R's largest finite value over its smallest normal one.
+        template <typename R>
+        constexpr R k_range_nepers = std::numeric_limits<R>::digits == 24 ? static_cast<R>(176.05938380262145)
+                                                                          : static_cast<R>(1418.1791314256482);
+
+        /// The most a frame may be taken to remove of a pole's margin, 1 - 2^-20: the deadbeat
+        /// row, both poles at 0, then decays 13.9 nepers a frame and not without bound.
+        template <typename R>
+        constexpr R k_margin_cap = static_cast<R>(0.9999990463256836);
+
+        /// The condition past which a section's eigenvectors are taken as coincident.
+        template <typename R>
+        constexpr R k_kappa_cap = static_cast<R>(1e6);
+
+        /// The Butterworth Qs of order 4 and of order 8, sharpest last.
+        template <typename R>
+        constexpr std::array<R, 2> k_q_of_two = {static_cast<R>(0.54119610014619698),
+                                                 static_cast<R>(1.30656296487637653)};
+        template <typename R>
+        constexpr std::array<R, 4> k_q_of_four = {
+            static_cast<R>(0.50979557910415917), static_cast<R>(0.60134488693504529),
+            static_cast<R>(0.89997622313641570), static_cast<R>(2.56291544774150618)};
+
+        /// The eight points of an octave, 2^(j/8).
+        template <typename R>
+        constexpr std::array<R, 8> k_octave = {static_cast<R>(1.0),
+                                               static_cast<R>(1.0905077326652577),
+                                               static_cast<R>(1.189207115002721),
+                                               static_cast<R>(1.2968395546510096),
+                                               static_cast<R>(1.4142135623730951),
+                                               static_cast<R>(1.5422108254079407),
+                                               static_cast<R>(1.681792830507429),
+                                               static_cast<R>(1.8340080864093424)};
+
+        /// 2^-4 to 2^4.
+        template <typename R>
+        constexpr std::array<R, 9> k_octaves = {static_cast<R>(0.0625), static_cast<R>(0.125), static_cast<R>(0.25),
+                                                static_cast<R>(0.5),    static_cast<R>(1.0),   static_cast<R>(2.0),
+                                                static_cast<R>(4.0),    static_cast<R>(8.0),   static_cast<R>(16.0)};
+
+        /// The grid's finite points above 0: four octaves each side of the corner, eight an octave.
+        constexpr std::size_t k_grid_points = 65;
+
+        /// How far from its centre each point about a corner is, in halves of its width.
+        template <typename R>
+        constexpr std::array<R, 9> k_skirt = {static_cast<R>(-1.0),   static_cast<R>(-0.5), static_cast<R>(-0.25),
+                                              static_cast<R>(-0.125), static_cast<R>(0.0),  static_cast<R>(0.125),
+                                              static_cast<R>(0.25),   static_cast<R>(0.5),  static_cast<R>(1.0)};
+
+        /// The points a section's row knows about itself: nine about its corner, two at its
+        /// gain's peak, nine about its numerator's corner.
+        constexpr std::size_t k_known_points = 20;
+
+        /// The bisections that find an edge of the band.
+        constexpr int k_edge_bisections = 24;
+
+        /// The passes the tail's recurrence may take.
+        constexpr int k_tail_passes = 64;
+
+        template <typename R>
+        constexpr R magnitude(R x) noexcept {
+            return x < R{0} ? -x : x;
+        }
+
+        template <typename R>
+        constexpr R smaller(R a, R b) noexcept {
+            return b < a ? b : a;
+        }
+
+        template <typename R>
+        constexpr R larger(R a, R b) noexcept {
+            return a < b ? b : a;
+        }
+
+        /// Whether the response reads its gain, which only one section can have.
+        constexpr bool has_gain(svf_response r) noexcept {
+            return r == svf_response::bell || r == svf_response::low_shelf || r == svf_response::high_shelf;
+        }
+
+        /// Whether the deviation is read at every point: a response with no stopband.
+        constexpr bool passes_everywhere(svf_response r) noexcept {
+            return r == svf_response::allpass || has_gain(r);
+        }
+
+        /// g = tan(pi f), by its reciprocal above a quarter of the rate, so the argument of `tan`
+        /// is never near its pole.
+        template <typename R>
+        R g_of(R f) noexcept {
+            if (f <= static_cast<R>(0.25)) {
+                return std::tan(k_pi<R> * f);
+            }
+            return R{1} / std::tan(k_pi<R> * (static_cast<R>(0.5) - f));
+        }
+
+        /// A section's row from the corner's `g`, its `k` and the gain's A and its root.
+        template <typename R>
+        svf_row<R> row_of(const svf_request<R>& request, R g, R k, R a, R root_a) noexcept {
+            constexpr R zero{0};
+            constexpr R one{1};
+            constexpr R two{2};
+            switch (request.response) {
+            case svf_response::lowpass:
+                return {g, k, zero, zero, one};
+            case svf_response::highpass:
+                return {g, k, one, -k, -one};
+            case svf_response::bandpass:
+                return {g, k, zero, one, zero};
+            case svf_response::notch:
+                return {g, k, one, -k, zero};
+            case svf_response::allpass:
+                return {g, k, one, -two * k, zero};
+            case svf_response::peak:
+                return {g, k, one, -k, -two};
+            case svf_response::bell: {
+                const R kb = k / a;
+                return {g, kb, one, kb * (a * a - one), zero};
+            }
+            case svf_response::low_shelf:
+                return {g / root_a, k, one, k * (a - one), a * a - one};
+            case svf_response::high_shelf: {
+                const R m0 = a * a;
+                return {g * root_a, k, m0, k * (one - a) * a, one - m0};
+            }
+            case svf_response::morph:
+                break;
+            }
+            // The morph: five stops a quarter apart, and between two neighbours their blend.
+            const std::array<std::array<R, 3>, 5> stop = {
+                {{zero, zero, one}, {zero, one, zero}, {one, -k, -one}, {one, -k, zero}, {zero, zero, one}}};
+            const R           p = request.position * static_cast<R>(4);
+            const std::size_t i = p < R{1} ? 0 : (p < R{2} ? 1 : (p < R{3} ? 2 : 3));
+            const R           t = p - static_cast<R>(i);
+            return {g, k, stop[i][0] + t * (stop[i + 1][0] - stop[i][0]),
+                    stop[i][1] + t * (stop[i + 1][1] - stop[i][1]), stop[i][2] + t * (stop[i + 1][2] - stop[i][2])};
+        }
+
+        // --- Latency: the group delay as a rational function of x = tan(pi f) / g --------------
+
+        /// A section's numerator, n2 s^2 + n1 s + n0, over s^2 + k s + 1.
+        template <typename R>
+        struct numerator {
+            R n2;
+            R n1;
+            R n0;
+        };
+
+        template <typename R>
+        numerator<R> numerator_of(const svf_row<R>& row) noexcept {
+            return {row[2], row[2] * row[1] + row[3], row[2] + row[4]};
+        }
+
+        /// The cascade's power gain at x, and at Nyquist, where x is without bound.
+        template <typename R>
+        R power_gain(span<const svf_row<R>> rows, R x) noexcept {
+            const R xx  = x * x;
+            const R u   = (R{1} - x) * (R{1} + x); // 1 - x^2, with no cancellation beside the corner
+            R       out = R{1};
+            for (const svf_row<R>& row : rows) {
+                const numerator<R> n  = numerator_of(row);
+                const R            re = n.n0 - n.n2 * xx;
+                out *= (re * re + n.n1 * n.n1 * xx) / (u * u + row[1] * row[1] * xx);
+            }
+            return out;
+        }
+
+        template <typename R>
+        R power_gain_at_nyquist(span<const svf_row<R>> rows) noexcept {
+            R out = R{1};
+            for (const svf_row<R>& row : rows) {
+                out *= row[2] * row[2];
+            }
+            return out;
+        }
+
+        /// The cascade's group delay at x, in frames: each section's denominator's less its
+        /// numerator's (none where the numerator is a constant or a pure power of s), times the
+        /// bilinear map's dx / d omega.
+        template <typename R>
+        R group_delay(span<const svf_row<R>> rows, R x) noexcept {
+            const R xx  = x * x;
+            const R u   = (R{1} - x) * (R{1} + x);
+            R       sum = R{0};
+            for (const svf_row<R>& row : rows) {
+                const R            g    = row[0];
+                const R            k    = row[1];
+                const numerator<R> n    = numerator_of(row);
+                const R            re   = n.n0 - n.n2 * xx;
+                const R            mag  = re * re + n.n1 * n.n1 * xx;
+                const R            den  = k * (R{1} + xx) / (u * u + k * k * xx);
+                const R            num  = mag > R{0} ? n.n1 * (n.n0 + n.n2 * xx) / mag : R{0};
+                const R            warp = (R{1} + g * g * xx) / (R{2} * g);
+                sum += (den - num) * warp;
+            }
+            return sum;
+        }
+
+        template <typename R>
+        R group_delay_at_nyquist(span<const svf_row<R>> rows) noexcept {
+            R sum = R{0};
+            for (const svf_row<R>& row : rows) {
+                const numerator<R> n   = numerator_of(row);
+                R                  num = R{0};
+                if (magnitude(n.n2) > R{0}) {
+                    num = n.n1 / n.n2;
+                }
+                else if (magnitude(n.n1) > R{0}) {
+                    num = n.n0 / n.n1;
+                }
+                sum += (row[1] - num) * row[0] / R{2};
+            }
+            return sum;
+        }
+
+        /// What a row knows of where its delay turns: the half-width of its corner, its gain's
+        /// peak (0 where it has none), its numerator's corner (0 where it has none) and that
+        /// corner's half-width.
+        template <typename R>
+        struct landmarks {
+            R width;
+            R peak;
+            R zero;
+            R zero_width;
+        };
+
+        template <typename R>
+        landmarks<R> landmarks_of(const svf_row<R>& row) noexcept {
+            const R            k = row[1];
+            const numerator<R> n = numerator_of(row);
+            landmarks<R>       m = {smaller(k, R{1}), R{0}, R{0}, R{0}};
+            if (k * k < R{2}) {
+                m.peak = std::sqrt(R{1} - k * k / R{2});
+            }
+            if (n.n0 * n.n2 > R{0}) {
+                m.zero       = std::sqrt(n.n0 / n.n2);
+                m.zero_width = smaller(magnitude(n.n1) / std::sqrt(n.n0 * n.n2), R{1});
+            }
+            return m;
+        }
+
+        /// The j-th of a row's known points, in three ascending runs (0 to 8, 9 and 10, 11 to 19);
+        /// not above 0 where the row has no such point.
+        template <typename R>
+        R known_point(const landmarks<R>& m, std::size_t j) noexcept {
+            if (j < 9) {
+                return R{1} + k_skirt<R>[j] * m.width;
+            }
+            if (j < 11) {
+                if (!(m.peak > R{0})) {
+                    return R{0};
+                }
+                return j == 9 ? m.peak : R{1} / m.peak;
+            }
+            return m.zero * (R{1} + k_skirt<R>[j - 11] * m.zero_width);
+        }
+
+        /// The i-th finite point of the grid above 0: 2^((i - 32) / 8).
+        template <typename R>
+        R grid_point(std::size_t i) noexcept {
+            return k_octave<R>[i % 8] * k_octaves<R>[i / 8];
+        }
+
+        /// Where a response's nominal latency is read.
+        enum class reference : std::uint8_t { dc, corner, nyquist };
+
+        template <typename R>
+        reference reference_of(const svf_request<R>& request) noexcept {
+            if (request.response == svf_response::highpass) {
+                return reference::nyquist;
+            }
+            if (request.response == svf_response::bandpass
+                || (request.response == svf_response::morph && request.position <= static_cast<R>(0.5))) {
+                return reference::corner;
+            }
+            return reference::dc;
+        }
+
+        /// The largest power gain over the grid, the rows' known points and Nyquist.
+        template <typename R>
+        CATENAE_NOINLINE R largest_gain(span<const svf_row<R>> rows) noexcept {
+            R most = larger(power_gain(rows, R{0}), power_gain_at_nyquist(rows));
+            for (std::size_t i = 0; i < k_grid_points; ++i) {
+                most = larger(most, power_gain(rows, grid_point<R>(i)));
+            }
+            for (const svf_row<R>& row : rows) {
+                const landmarks<R> m = landmarks_of(row);
+                for (std::size_t j = 0; j < k_known_points; ++j) {
+                    const R x = known_point(m, j);
+                    if (x > R{0}) {
+                        most = larger(most, power_gain(rows, x));
+                    }
+                }
+            }
+            return most;
+        }
+
+        /// The points in ascending order, each met once and none kept: the grid and, for each
+        /// section, its three runs of known points, merged by their heads.
+        template <typename R>
+        class point_walk {
+          public:
+            explicit point_walk(span<const svf_row<R>> rows) noexcept
+            : m_sections(rows.size()) {
+                for (std::size_t s = 0; s < m_sections; ++s) {
+                    m_marks[s] = landmarks_of(rows[s]);
+                }
+                for (std::size_t source = 0; source < 1 + 3 * m_sections; ++source) {
+                    m_next[source] = 0;
+                    settle(source);
+                }
+            }
+
+            /// The next point into `x`, or false when there are no more.
+            bool next(R& x) noexcept {
+                std::size_t from = k_none;
+                R           low  = std::numeric_limits<R>::max();
+                for (std::size_t source = 0; source < 1 + 3 * m_sections; ++source) {
+                    if (m_head[source] < low) {
+                        low  = m_head[source];
+                        from = source;
+                    }
+                }
+                if (from == k_none) {
+                    return false;
+                }
+                x = low;
+                ++m_next[from];
+                settle(from);
+                return true;
+            }
+
+          private:
+            static constexpr std::size_t k_none    = 13;
+            static constexpr std::size_t k_sources = 13; // the grid, and three runs a section
+
+            /// How many points a source has, and its i-th.
+            static std::size_t count_of(std::size_t source) noexcept {
+                if (source == 0) {
+                    return k_grid_points;
+                }
+                return (source - 1) % 3 == 1 ? 2 : 9;
+            }
+
+            R point_of(std::size_t source, std::size_t i) const noexcept {
+                if (source == 0) {
+                    return grid_point<R>(i);
+                }
+                const std::size_t run   = (source - 1) % 3;
+                const std::size_t first = run == 0 ? 0 : (run == 1 ? 9 : 11);
+                return known_point(m_marks[(source - 1) / 3], first + i);
+            }
+
+            /// The source's head at its cursor, past any point not above 0; R's largest when the
+            /// source has no more.
+            void settle(std::size_t source) noexcept {
+                m_head[source] = std::numeric_limits<R>::max();
+                while (m_next[source] < count_of(source)) {
+                    const R x = point_of(source, m_next[source]);
+                    if (x > R{0}) {
+                        m_head[source] = x;
+                        return;
+                    }
+                    ++m_next[source];
+                }
+            }
+
+            std::size_t                         m_sections;
+            std::array<landmarks<R>, 4>         m_marks{};
+            std::array<R, k_sources>            m_head{};
+            std::array<std::uint8_t, k_sources> m_next{};
+        };
+
+        /// `{nominal, deviation}` in frames: the group delay at the response's reference, and
+        /// its largest departure over the points that are in the band, an edge of the band found
+        /// between two neighbours one of which is in it.
+        template <typename R>
+        CATENAE_NOINLINE stage_latency latency_of(const svf_request<R>& request, span<const svf_row<R>> rows) noexcept {
+            const reference at      = reference_of(request);
+            const R         nominal = at == reference::nyquist ? group_delay_at_nyquist(rows)
+                                                               : group_delay(rows, at == reference::corner ? R{1} : R{0});
+            const bool all = passes_everywhere(request.response);
+            // Half power less a sixty-fourth: at half power exactly a Butterworth's cutoff is a
+            // tie, which a float design and a double one would break differently.
+            const R floor = all ? R{0} : static_cast<R>(0.4921875) * largest_gain(rows);
+            R       worst = R{0};
+            if (all || power_gain(rows, R{0}) >= floor) {
+                worst = magnitude(group_delay(rows, R{0}) - nominal);
+            }
+            point_walk<R> walk(rows);
+            R             x        = R{0};
+            R             before   = R{0};
+            bool          was_in   = false;
+            bool          any_seen = false;
+            while (walk.next(x)) {
+                const bool in = all || power_gain(rows, x) >= floor;
+                if (in) {
+                    worst = larger(worst, magnitude(group_delay(rows, x) - nominal));
+                }
+                if (any_seen && in != was_in) {
+                    R inside  = in ? x : before;
+                    R outside = in ? before : x;
+                    for (int pass = 0; pass < k_edge_bisections; ++pass) {
+                        const R mid = std::sqrt(inside * outside);
+                        if (power_gain(rows, mid) >= floor) {
+                            inside = mid;
+                        }
+                        else {
+                            outside = mid;
+                        }
+                    }
+                    worst = larger(worst, magnitude(group_delay(rows, inside) - nominal));
+                }
+                before   = x;
+                was_in   = in;
+                any_seen = true;
+            }
+            if (all || power_gain_at_nyquist(rows) >= floor) {
+                worst = larger(worst, magnitude(group_delay_at_nyquist(rows) - nominal));
+            }
+            return {static_cast<float>(nominal), static_cast<float>(worst)};
+        }
+
+        // --- Tails: from the words a stage holds ------------------------------------------------
+
+        /// What the tails and the residue take from a section's words.
+        template <typename R>
+        struct section_numbers {
+            R decay; ///< nepers a frame, of the slower pole
+            R rho;   ///< exp(-decay)
+            R away;  ///< 1 - rho, with no subtraction
+            R kappa; ///< the condition of the transition's eigenvectors
+            R b;     ///< what a frame of input adds to the states, its norm
+            R c;     ///< what the states give the output, its norm
+            R d;     ///< what the input gives the output
+        };
+
+        /// Those numbers for words that are damped. With q = g a2 and h = 1 - a1 - q the
+        /// transition's trace is 2 (a1 - q) and its determinant 1 - 2 h, so its poles are
+        /// a1 - q +- sqrt(h^2 - 4 a1 q): complex where that is negative, of radius sqrt(1 - 2 h);
+        /// else real, 1 less the upper being 2 q (1 + 2 a1 / (h + r)) and 1 plus the lower
+        /// 2 a1 (1 + 2 q / (h + r)), each a sum of positive terms. Nothing here subtracts nearly
+        /// equal numbers, and nothing passes through a pole radius.
+        template <typename R>
+        section_numbers<R> numbers_of(const svf_row<R>& row, const svf_pair<R>& derived) noexcept {
+            const R g    = row[0];
+            const R k    = row[1];
+            const R a1   = derived[0];
+            const R a2   = derived[1];
+            const R h    = svf_half_damping(g, a1, a2);
+            const R q    = g * a2;
+            const R disc = h * h - static_cast<R>(4) * a1 * q;
+            R       away = R{0};
+            R       decay{};
+            if (disc < R{0}) {
+                const R taken = smaller(R{2} * h, k_margin_cap<R>);
+                decay         = -std::log1p(-taken) / R{2};
+                away          = taken / (R{1} + std::sqrt(R{1} - taken));
+            }
+            else {
+                const R r      = std::sqrt(disc);
+                const R margin = R{2} * smaller(q * (R{1} + R{2} * a1 / (h + r)), a1 * (R{1} + R{2} * q / (h + r)));
+                away           = smaller(margin, k_margin_cap<R>);
+                decay          = -std::log1p(-away);
+            }
+            const R gap   = magnitude(R{2} - k);
+            const R kappa = gap > static_cast<R>(1e-6) ? std::sqrt((R{2} + k) / gap) : k_kappa_cap<R>;
+            const R ga2   = g * a2;
+            const R c1    = row[3] * a1 + row[4] * g * a1;
+            const R c2    = -row[3] * a2 + row[4] * (R{1} - ga2);
+            return {decay,
+                    std::exp(-decay),
+                    away,
+                    kappa,
+                    R{2} * a2 * std::sqrt(R{1} + g * g),
+                    std::sqrt(c1 * c1 + c2 * c2),
+                    magnitude(row[2] + row[3] * a2 + row[4] * ga2)};
+        }
+
+        /// The logarithm of the most the cascade's states can be, in units of the slowest
+        /// section's decay over n frames, from a start of norm 1: each section's own, and what
+        /// the sections before it feed it.
+        template <typename R>
+        R growth(span<const section_numbers<R>> sections, R n) noexcept {
+            R drive  = R{0};
+            R radius = R{0};
+            R worst  = R{0};
+            for (const section_numbers<R>& s : sections) {
+                const R kap  = smaller(s.kappa, (R{1} + k_root_two<R> * n) / s.rho);
+                const R top  = larger(s.rho, radius);
+                const R gap  = magnitude(s.rho - radius);
+                const R conv = (gap * n <= top ? n : top / gap) / top;
+                const R mine = kap * (R{1} + s.b * drive * conv);
+                drive        = s.c * mine + s.d * drive;
+                radius       = top;
+                worst        = larger(worst, mine);
+            }
+            return std::log(worst);
+        }
+
+        /// The frames in which every state falls by exp(-nepers), a bound: a recurrence from the
+        /// slowest decay alone, a part in 1,024 more and two frames a section, which are the
+        /// deadbeat design's; `size_t`'s largest where it does not fit.
+        template <typename R>
+        std::size_t tail_for(span<const section_numbers<R>> sections, R nepers) noexcept {
+            R slowest = sections[0].decay;
+            for (const section_numbers<R>& s : sections) {
+                slowest = smaller(slowest, s.decay);
+            }
+            const R need = nepers + k_half_ln_two<R>;
+            R       n    = need / slowest;
+            for (int pass = 0; pass < k_tail_passes; ++pass) {
+                const R    after   = (need + growth(sections, n)) / slowest;
+                const bool settled = after - n < static_cast<R>(0.5);
+                n                  = after;
+                if (settled) {
+                    break;
+                }
+            }
+            const R           scaled = n * static_cast<R>(1.0009765625);
+            const std::size_t most   = std::numeric_limits<std::size_t>::max();
+            if (!(scaled < static_cast<R>(most - 16))) {
+                return most;
+            }
+            auto whole = static_cast<std::size_t>(scaled);
+            if (static_cast<R>(whole) < scaled) {
+                ++whole;
+            }
+            return whole + 2 * sections.size();
+        }
+
+        /// The tails and the residue of the words. Under flush-to-zero a result below the
+        /// smallest normal value, t, becomes 0: a frame is then the exact frame with something
+        /// added to each state, at most 7 t to ic1 and (6 g + 5) t to ic2, and the kernel being
+        /// linear, what the states can be held at is what those sum to through the filter, the
+        /// sum of the norms of the transition's powers being at most kappa / (1 - rho), or
+        /// 1 / (rho (1 - rho)) + sqrt(2) / (1 - rho)^2 where kappa is large. The exact tail is
+        /// the frames for anything R holds to fall to the least of the sections' levels; the
+        /// residue what the last section's output can then be, a float, and float's smallest
+        /// positive value where it is below what a float holds.
+        template <typename R>
+        CATENAE_NOINLINE void tails_of(span<const svf_row<R>> rows, span<const svf_pair<R>> derived,
+                                       svf_numbers& numbers) noexcept {
+            std::array<section_numbers<R>, 4> all{};
+            R                                 least = std::numeric_limits<R>::max();
+            R                                 feed  = R{0};
+            for (std::size_t s = 0; s < rows.size(); ++s) {
+                all[s]                      = numbers_of(rows[s], derived[s]);
+                const section_numbers<R>& n = all[s];
+                const R                   g = rows[s][0];
+                const R total = smaller(n.kappa / n.away, R{1} / (n.rho * n.away) + k_root_two<R> / (n.away * n.away));
+                const R ic2   = static_cast<R>(6) * g + static_cast<R>(5);
+                const R level = total * std::sqrt(static_cast<R>(49) + ic2 * ic2);
+                const R state = R{2} * level + total * n.b * feed;
+                const R v1    = (derived[s][0] + derived[s][1]) * state + derived[s][1] * feed + static_cast<R>(3);
+                const R v2    = state + g * v1 + R{2};
+                feed          = magnitude(rows[s][2]) * feed + magnitude(rows[s][3]) * v1 + magnitude(rows[s][4]) * v2
+                       + static_cast<R>(5);
+                least = smaller(least, level);
+            }
+            const span<const section_numbers<R>> sections(all.data(), rows.size());
+            numbers.tail_frames           = tail_for(sections, k_range_nepers<R> - std::log(least));
+            numbers.practical_tail_frames = tail_for(sections, k_practical_nepers<R>);
+            const R held                  = feed * std::numeric_limits<R>::min();
+            numbers.flush_residue         = held < static_cast<R>(std::numeric_limits<float>::min())
+                                                ? std::numeric_limits<float>::denorm_min()
+                                                : static_cast<float>(held);
+        }
+
+        /// The design: the spec refused or its rows made, their words checked, and the numbers
+        /// of those words.
+        template <typename R>
+        expected<svf_numbers, status> designed(const svf_request<R>& request, span<svf_row<R>> rows,
+                                               span<svf_pair<R>> derived) noexcept {
+            const std::size_t count  = rows.size();
+            const bool        one    = count == 1;
+            const bool        gained = has_gain(request.response);
+            const bool        morph  = request.response == svf_response::morph;
+            if (static_cast<unsigned>(request.response) > static_cast<unsigned>(svf_response::morph)) {
+                return unexpected(status::invalid_argument); // a value that names no response
+            }
+            if (gained && !one) {
+                return unexpected(status::unsupported);
+            }
+            if (!svf_finite(request.frequency) || (one && (!svf_finite(request.q) || !(request.q > R{0})))
+                || (!one && !svf_finite(request.resonance)) || (morph && !svf_finite(request.position))
+                || (gained && !svf_finite(request.gain_db))) {
+                return unexpected(status::invalid_argument);
+            }
+            if (request.frequency < request.min_frequency || request.frequency > request.max_frequency
+                || (one && (request.q < static_cast<R>(0.0625) || request.q > static_cast<R>(100)))
+                || (!one && (request.resonance < R{0} || request.resonance > R{1}))
+                || (morph && (request.position < R{0} || request.position > R{1}))
+                || (gained && (request.gain_db < static_cast<R>(-24) || request.gain_db > static_cast<R>(24)))
+                || request.ramp_frames > k_svf_max_ramp_frames) {
+                return unexpected(status::out_of_range);
+            }
+            const R g      = g_of(request.frequency);
+            const R a      = gained ? std::exp(request.gain_db * k_ln10_over_40<R>) : R{1};
+            const R root_a = gained ? std::sqrt(a) : R{1};
+            for (std::size_t s = 0; s < count; ++s) {
+                R k = R{1} / (one ? request.q : (count == 2 ? k_q_of_two<R>[s] : k_q_of_four<R>[s]));
+                if (!one && s + 1 == count) {
+                    k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
+                }
+                const svf_row<R> row = row_of(request, g, k, a, root_a);
+                bool             ok  = row[0] >= request.g_low && row[0] <= request.g_high
+                          && row[1] >= k_svf_k_low<R> && row[1] <= k_svf_k_high<R>;
+                for (const R word : row) {
+                    ok = ok && svf_finite(word);
+                }
+                if (!ok) {
+                    return unexpected(status::out_of_range);
+                }
+                rows[s]    = row;
+                derived[s] = svf_derived(row[0], row[1]);
+                if (!svf_damped(row[0], row[1], derived[s][0], derived[s][1])) {
+                    return unexpected(status::out_of_range);
+                }
+            }
+            const span<const svf_row<R>> made(rows.data(), count);
+            const stage_latency          latency = latency_of(request, made);
+            svf_numbers                  numbers = {latency.nominal, latency.deviation, 0, 0, 0.0f};
+            tails_of(made, span<const svf_pair<R>>(derived.data(), count), numbers);
+            if (!svf_finite(numbers.nominal_latency) || !svf_finite(numbers.latency_deviation)
+                || !svf_finite(numbers.flush_residue)) {
+                return unexpected(status::out_of_range);
+            }
+            return numbers;
+        }
+
+    } // namespace
+
+    expected<svf_numbers, status> svf_designed(const svf_request<float>& request, span<svf_row<float>> rows,
+                                               span<svf_pair<float>> derived) noexcept {
+        return designed<float>(request, rows, derived);
+    }
+
+    expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
+                                               span<svf_pair<double>> derived) noexcept {
+        return designed<double>(request, rows, derived);
+    }
+
+} // namespace detail
+
+
+CATENAE_END_NAMESPACE

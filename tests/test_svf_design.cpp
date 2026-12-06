@@ -1,0 +1,1350 @@
+/// @file test_svf_design.cpp
+/// @brief svf_design's contract (include/catenae/svf_design.h): its rows, what it refuses, the
+/// damping of its words, its latency and its tails.
+//
+// Copyright 2026 Timothy Place
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <type_traits>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "catenae/biquad.h"
+#include "catenae/biquad_design.h"
+#include "catenae/check.h"
+#include "catenae/svf.h"
+#include "catenae/svf_design.h"
+#include "catenae_test/analysis.h"
+#include "catenae_test/check_trap.h"
+#include "catenae_test/floating_point.h"
+#include "catenae_test/harness.h"
+#include "svf_reference.h"
+
+namespace {
+
+    using catenae::status;
+    using catenae::svf_response;
+    using svf_reference::butter;
+    using svf_reference::is;
+    using svf_reference::made;
+    using svf_reference::pi;
+    using svf_reference::row;
+    using svf_reference::spec;
+
+    template <typename T>
+    class svf_design_formats : public ::testing::Test {};
+
+    using formats = ::testing::Types<float, double>;
+    TYPED_TEST_SUITE(svf_design_formats, formats, );
+
+    template <typename S>
+    constexpr bool is_double = std::is_same<S, double>::value;
+
+    template <typename S>
+    catenae::svf_design<S, 1> made1(const catenae::svf_spec<S>& s) {
+        return made<S, 1>(s);
+    }
+
+    template <typename S>
+    catenae::svf_design<S, 2> made2(const catenae::svf_spec<S>& s) {
+        return made<S, 2>(s);
+    }
+
+    template <typename S>
+    catenae::svf_design<S, 4> made4(const catenae::svf_spec<S>& s) {
+        return made<S, 4>(s);
+    }
+
+    /// |a - b| as a part of |b|, or of 1 where b is small.
+    double relative(double a, double b) {
+        return std::fabs(a - b) / std::max(std::fabs(b), 1.0);
+    }
+
+    template <typename A, typename B>
+    bool same_bytes(const A& a, const B& b) {
+        return sizeof(A) == sizeof(B) && std::memcmp(&a, &b, sizeof(A)) == 0;
+    }
+
+    /// The largest difference between a mono stage's output and a reference's, over `in`.
+    template <typename S, std::size_t Sections>
+    double worst_against(const catenae::svf_design<S, Sections>& d, const std::vector<double>& in,
+                         const std::vector<double>& reference) {
+        using stage_t = catenae::svf<S, 1, Sections>;
+        const stage_t           stage(d);
+        typename stage_t::state st{};
+        catenae::no_workspace   ws{};
+        stage.reset(st);
+        std::vector<S> x(in.size());
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            x[n] = static_cast<S>(in[n]);
+        }
+        std::vector<S> y(in.size());
+        static_cast<void>(stage.run(st, ws, catenae::span<const S>(x), catenae::span<S>(y)));
+        double worst = 0.0;
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            worst = std::max(worst, std::fabs(static_cast<double>(y[n]) - reference[n]));
+        }
+        return worst;
+    }
+
+    /// A mono stage's output over `in`, as doubles.
+    template <typename S, std::size_t Sections>
+    std::vector<double> through(const catenae::svf_design<S, Sections>& d, const std::vector<double>& in) {
+        using stage_t = catenae::svf<S, 1, Sections>;
+        const stage_t           stage(d);
+        typename stage_t::state st{};
+        catenae::no_workspace   ws{};
+        stage.reset(st);
+        std::vector<S> x(in.size());
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            x[n] = static_cast<S>(in[n]);
+        }
+        static_cast<void>(stage.run(st, ws, catenae::span<const S>(x), catenae::span<S>(x)));
+        return std::vector<double>(x.begin(), x.end());
+    }
+
+    std::vector<double> noise(std::size_t frames, std::uint32_t seed) {
+        catenae_test::signal s(seed);
+        std::vector<double>  v(frames);
+        for (double& x : v) {
+            x = 0.5 * static_cast<double>(s.next<float>());
+        }
+        return v;
+    }
+
+    // Each response at one section is its row by the card's table, and the stage that runs it
+    // is that row's transfer function: its impulse response is the biquad's of the same row.
+    //
+    // @relation(CAT-SVF-DESIGN-001, scope=function)
+    TYPED_TEST(svf_design_formats, EachResponseAtOneSectionIsItsRow) {
+        using S = TypeParam;
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> frequencies = {0.01, 0.3};
+        const std::vector<double> qs          = {butter, 4.0};
+        constexpr std::size_t     frames      = 128;
+#else
+        const std::vector<double> frequencies = {0.001, 0.01, 0.1, 0.3, 0.45};
+        const std::vector<double> qs          = {0.5, butter, 4.0};
+        constexpr std::size_t     frames      = 512;
+#endif
+        std::vector<double> impulse(frames, 0.0);
+        impulse[0]          = 1.0;
+        double worst_row    = 0.0;
+        double worst_output = 0.0;
+        for (const svf_response r : svf_reference::every_response) {
+            for (const double f : frequencies) {
+                for (const double q : qs) {
+                    for (const double gain : {-9.0, 9.0}) {
+                        if (gain < 0.0 && !svf_reference::reads_gain(r)) {
+                            continue;
+                        }
+                        const catenae::svf_spec<S> s = spec<S>(r, f, q, gain, 0.3);
+                        const auto                 d = made<S>(s);
+                        // Of the numbers the spec holds: a float's frequency is not the double's.
+                        const row want =
+                            svf_reference::row_of(r, static_cast<double>(s.frequency), static_cast<double>(s.q),
+                                                  static_cast<double>(s.gain_db), static_cast<double>(s.position));
+                        const row    got = svf_reference::as_row(d.rows()[0]);
+                        const double e =
+                            std::max({relative(got.g, want.g) / std::max(1.0 / want.g, 1.0), relative(got.k, want.k),
+                                      relative(got.m0, want.m0), relative(got.m1, want.m1), relative(got.m2, want.m2)});
+                        worst_row = std::max(worst_row, e);
+                        const std::vector<double> reference =
+                            svf_reference::direct_form(svf_reference::biquad_of(got), impulse);
+                        double peak = 0.0;
+                        for (const double v : reference) {
+                            peak = std::max(peak, std::fabs(v));
+                        }
+                        worst_output = std::max(worst_output, worst_against(d, impulse, reference) / peak);
+                    }
+                }
+            }
+        }
+        std::printf(
+            "%s: a row is its table's within %.2e; an impulse response is its biquad's within %.2e of its peak\n",
+            is_double<S> ? "double" : "float", worst_row, worst_output);
+        // Measured on the hosted Linux leg (GCC 13, glibc): 8.7e-16 and 3.4e-12 in double, 8.5e-8
+        // and 1.6e-5 in float. Another maths library rounds tan otherwise, so each bound has room.
+        EXPECT_LE(worst_row, is_double<S> ? 4e-15 : 2e-6);
+        EXPECT_LE(worst_output, is_double<S> ? 1e-8 : 5e-4);
+    }
+
+    catenae::biquad_response cookbook_of(svf_response r) {
+        switch (r) {
+        case svf_response::lowpass:
+            return catenae::biquad_response::lowpass;
+        case svf_response::highpass:
+            return catenae::biquad_response::highpass;
+        case svf_response::bandpass:
+            return catenae::biquad_response::bandpass_skirt;
+        case svf_response::notch:
+            return catenae::biquad_response::notch;
+        case svf_response::allpass:
+            return catenae::biquad_response::allpass;
+        case svf_response::bell:
+            return catenae::biquad_response::peaking;
+        case svf_response::low_shelf:
+            return catenae::biquad_response::low_shelf;
+        case svf_response::high_shelf:
+        case svf_response::peak:
+        case svf_response::morph:
+            break;
+        }
+        return catenae::biquad_response::high_shelf;
+    }
+
+    constexpr std::array<svf_response, 8> the_cookbooks = {
+        svf_response::lowpass, svf_response::highpass, svf_response::bandpass,  svf_response::notch,
+        svf_response::allpass, svf_response::bell,     svf_response::low_shelf, svf_response::high_shelf};
+
+    // The eight responses the cookbook has are the cookbook's: the row as a biquad is
+    // `biquad_design`'s five coefficients at the same frequency, Q and gain.
+    //
+    // @relation(CAT-SVF-DESIGN-002, scope=function)
+    TEST(svf_design, TheCookbooksEightAreItsCoefficients) {
+        double worst = 0.0;
+        for (const svf_response r : the_cookbooks) {
+            for (const double f : {0.01, 0.1, 0.3}) {
+                for (const double q : {0.5, butter, 4.0}) {
+                    for (const double gain : {-12.0, 12.0}) {
+                        const auto d = made<double>(spec<double>(r, f, q, gain));
+                        const auto b = catenae::biquad_design<double>::make({cookbook_of(r), f, q, gain});
+                        ASSERT_TRUE(b.has_value());
+                        const std::array<double, 5> mine = svf_reference::biquad_of(svf_reference::as_row(d.rows()[0]));
+                        for (std::size_t j = 0; j < 5; ++j) {
+                            worst = std::max(worst, relative(mine[j], b->table()[0][j]));
+                        }
+                    }
+                }
+            }
+        }
+        std::printf("the cookbook's eight: a row as a biquad is biquad_design's within %.2e\n", worst);
+        EXPECT_LE(worst, 1e-12); // measured 5.3e-16 on the hosted Linux leg
+    }
+
+    // `svf` and `biquad` of one cookbook design agree on noise.
+    //
+    // @relation(CAT-SVF-DESIGN-003, scope=function)
+    TYPED_TEST(svf_design_formats, OnNoiseItIsTheBiquadOfTheSameDesign) {
+        using S = TypeParam;
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> frequencies = {0.1};
+        const std::vector<double> qs          = {butter};
+        constexpr std::size_t     frames      = 1024;
+#else
+        const std::vector<double> frequencies = {0.01, 0.1, 0.3};
+        const std::vector<double> qs          = {0.5, butter, 4.0};
+        constexpr std::size_t     frames      = 16384;
+#endif
+        const std::vector<double> in    = noise(frames, 5);
+        double                    worst = std::numeric_limits<double>::infinity();
+        for (const svf_response r : the_cookbooks) {
+            for (const double f : frequencies) {
+                for (const double q : qs) {
+                    for (const double gain : {-12.0, 12.0}) {
+                        if (gain < 0.0 && !svf_reference::reads_gain(r)) {
+                            continue;
+                        }
+                        const auto d = made<S>(spec<S>(r, f, q, gain));
+                        const auto b = catenae::biquad_design<S>::make({cookbook_of(r), f, q, gain});
+                        ASSERT_TRUE(b.has_value());
+                        const std::vector<double>                mine = through(d, in);
+                        const catenae::biquad<S, 1, 1>           stage(*b);
+                        typename catenae::biquad<S, 1, 1>::state st{};
+                        catenae::no_workspace                    ws{};
+                        std::vector<S>                           x(in.begin(), in.end());
+                        static_cast<void>(stage.run(st, ws, catenae::span<const S>(x), catenae::span<S>(x)));
+                        double signal = 0.0;
+                        double error  = 0.0;
+                        for (std::size_t n = 0; n < frames; ++n) {
+                            const double e = mine[n] - static_cast<double>(x[n]);
+                            signal += mine[n] * mine[n];
+                            error += e * e;
+                        }
+                        const double snr = error > 0.0 ? 10.0 * std::log10(signal / error) : 400.0;
+                        worst            = std::min(worst, snr);
+                    }
+                }
+            }
+        }
+        std::printf(
+            "%s: svf and biquad of one cookbook design on noise, the least SNR of one against the other %.1f dB\n",
+            is_double<S> ? "double" : "float", worst);
+        // Measured on the hosted Linux leg: 259.1 dB in double, 91.1 dB in float, where a float
+        // biquad's coefficients at 0.01 of the rate are the looser side.
+        EXPECT_GE(worst, is_double<S> ? 220.0 : 70.0);
+    }
+
+    /// The gain in dB of a design at `f`, by a sine through its stage and a least-squares fit.
+    template <typename S, std::size_t Sections>
+    double measured_gain_db(const catenae::svf_design<S, Sections>& d, double f) {
+        constexpr std::size_t settle = 6000;
+        constexpr std::size_t fitted = 2000;
+        std::vector<double>   in(settle + fitted);
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            in[n] = 0.5 * std::sin(2.0 * pi * f * static_cast<double>(n));
+        }
+        const std::vector<double> out = through(d, in);
+        const std::vector<double> tail(out.begin() + static_cast<std::ptrdiff_t>(settle), out.end());
+        return 20.0 * std::log10(catenae_test::analysis::fit_sine(tail, f).amplitude / 0.5);
+    }
+
+    // A low-pass and a high-pass at resonance 0 are the Butterworth: half power at the cutoff.
+    //
+    // @relation(CAT-SVF-DESIGN-004, scope=function)
+    TYPED_TEST(svf_design_formats, AButterworthIsHalfPowerAtItsCutoff) {
+        using S                    = TypeParam;
+        constexpr double half_db   = -3.010299956639812;
+        const double     tolerance = is_double<S> ? 1e-6 : 2e-4;
+        for (const svf_response r : {svf_response::lowpass, svf_response::highpass}) {
+            for (const double f : {0.05, 0.2}) {
+                const double one  = measured_gain_db(made1<S>(spec<S>(r, f, butter)), f);
+                const double two  = measured_gain_db(made2<S>(spec<S>(r, f)), f);
+                const double four = measured_gain_db(made4<S>(spec<S>(r, f)), f);
+                EXPECT_NEAR(one, half_db, tolerance) << svf_reference::name_of(r) << " at " << f;
+                EXPECT_NEAR(two, half_db, tolerance) << svf_reference::name_of(r) << " at " << f;
+                EXPECT_NEAR(four, half_db, tolerance) << svf_reference::name_of(r) << " at " << f;
+            }
+        }
+    }
+
+    template <typename S, std::size_t Sections>
+    void sections_are_spread(svf_response r, double resonance) {
+        const auto             d         = made<S, Sections>(spec<S>(r, 0.07, 3.0, 0.0, 0.0, resonance));
+        const double           tolerance = is_double<S> ? 1e-15 : 2e-7;
+        const std::vector<row> rows      = svf_reference::rows_of(d);
+        for (std::size_t i = 0; i < Sections; ++i) {
+            const double q = Sections == 2 ? svf_reference::q_of_two[i] : svf_reference::q_of_four[i];
+            double       k = 1.0 / q;
+            if (i + 1 == Sections) {
+                k = std::max(k * (1.0 - resonance), 0.01);
+            }
+            EXPECT_LE(relative(rows[i].k, k), tolerance) << "section " << i << " at resonance " << resonance;
+            EXPECT_EQ(d.rows()[i][0], d.rows()[0][0]) << "the sections of one design share g";
+            const std::array<double, 3> m = svf_reference::mixes_of(r, rows[i].k);
+            EXPECT_LE(relative(rows[i].m0, m[0]), tolerance);
+            EXPECT_LE(relative(rows[i].m1, m[1]), tolerance);
+            EXPECT_LE(relative(rows[i].m2, m[2]), tolerance);
+        }
+    }
+
+    // A cascade's sections take the Butterworth Qs in order, sharpest last, each with the
+    // response's mixes for its own k; the last section's k is by the resonance and its floor.
+    //
+    // @relation(CAT-SVF-DESIGN-005, scope=function)
+    TYPED_TEST(svf_design_formats, ACascadesSectionsAreTheButterworthQs) {
+        for (const svf_response r : {svf_response::lowpass, svf_response::highpass, svf_response::notch,
+                                     svf_response::allpass, svf_response::peak}) {
+            for (const double resonance : {0.0, 0.25, 0.9, 1.0}) {
+                sections_are_spread<TypeParam, 2>(r, resonance);
+                sections_are_spread<TypeParam, 4>(r, resonance);
+            }
+        }
+        // At resonance 1 the last k is the floor itself, as the type holds it.
+        using word = typename catenae::svf_design<TypeParam, 4>::word_type;
+        EXPECT_EQ(made4<TypeParam>(spec<TypeParam>(svf_response::lowpass, 0.07, 1.0, 0.0, 0.0, 1.0)).rows()[3][1],
+                  static_cast<word>(0.01));
+    }
+
+    /// The largest gain of a cascade in dB over a fine grid about its corner, and at its corner.
+    struct levels {
+        double largest_db;
+        double at_corner_db;
+    };
+
+    levels levels_of(const std::vector<row>& rows) {
+        double largest = -400.0;
+        for (int i = -4000; i <= 4000; ++i) {
+            const double x = std::pow(2.0, static_cast<double>(i) / 1000.0);
+            double       p = 1.0;
+            for (const row& r : rows) {
+                p *= svf_reference::power_gain(r, x);
+            }
+            largest = std::max(largest, 10.0 * std::log10(p));
+        }
+        double corner = 1.0;
+        for (const row& r : rows) {
+            corner *= svf_reference::power_gain(r, 1.0);
+        }
+        return {largest, 10.0 * std::log10(corner)};
+    }
+
+    // What a cascade of the other responses is: a limit the card states in these figures.
+    //
+    // @relation(CAT-SVF-DESIGN-006, scope=function)
+    TEST(svf_design, ACascadeOfTheOtherResponsesIsWhatItsCardSays) {
+        const auto rows2 = [](svf_response r, double resonance) {
+            return svf_reference::rows_of(made2<double>(spec<double>(r, 0.01, 1.0, 0.0, 0.0, resonance)));
+        };
+        const auto rows4 = [](svf_response r, double resonance) {
+            return svf_reference::rows_of(made4<double>(spec<double>(r, 0.01, 1.0, 0.0, 0.0, resonance)));
+        };
+        // A band-pass is the product of its sections, not a Butterworth band-pass.
+        EXPECT_NEAR(levels_of(rows2(svf_response::bandpass, 0.0)).largest_db, -3.0103, 0.001);
+        EXPECT_NEAR(levels_of(rows2(svf_response::bandpass, 0.0)).at_corner_db, -3.0103, 0.001);
+        EXPECT_NEAR(levels_of(rows4(svf_response::bandpass, 0.0)).largest_db, -3.0103, 0.001);
+        // A peak's sections multiply.
+        EXPECT_NEAR(levels_of(rows2(svf_response::peak, 0.0)).at_corner_db, 9.0, 0.05);
+        EXPECT_NEAR(levels_of(rows4(svf_response::peak, 0.0)).at_corner_db, 21.1, 0.05);
+        EXPECT_NEAR(levels_of(rows2(svf_response::peak, 1.0)).at_corner_db, 46.7, 0.05);
+        EXPECT_NEAR(levels_of(rows4(svf_response::peak, 1.0)).at_corner_db, 52.9, 0.05);
+        // A low-pass toward resonance 1 has the last section's peak, a Q of 100.
+        EXPECT_NEAR(levels_of(rows2(svf_response::lowpass, 1.0)).largest_db, 34.7, 0.05);
+        EXPECT_NEAR(levels_of(rows4(svf_response::lowpass, 1.0)).largest_db, 28.8, 0.05);
+        // A notch and an all-pass are unity away from the corner at every resonance.
+        for (const double resonance : {0.0, 1.0}) {
+            EXPECT_NEAR(svf_reference::gain_db(rows4(svf_response::notch, resonance), 0.0001), 0.0, 0.01);
+            EXPECT_NEAR(svf_reference::gain_db(rows4(svf_response::notch, resonance), 0.4), 0.0, 0.01);
+            EXPECT_NEAR(levels_of(rows4(svf_response::allpass, resonance)).largest_db, 0.0, 1e-9);
+        }
+        // Past the floor on k a larger resonance changes nothing: above 0.98693 at two sections
+        // and 0.97437 at four.
+        EXPECT_TRUE(same_bytes(made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.987)).rows(),
+                               made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_FALSE(same_bytes(made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.9868)).rows(),
+                                made2<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_TRUE(same_bytes(made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.9745)).rows(),
+                               made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+        EXPECT_FALSE(same_bytes(made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.9743)).rows(),
+                                made4<double>(spec<double>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 1.0)).rows()));
+    }
+
+    // The morph: at each stop the named response's mixes, between two their linear blend.
+    //
+    // @relation(CAT-SVF-DESIGN-007, scope=function)
+    TYPED_TEST(svf_design_formats, TheMorphIsItsStopsAndTheirBlend) {
+        using S                                     = TypeParam;
+        constexpr std::array<svf_response, 5> stops = {svf_response::lowpass, svf_response::bandpass,
+                                                       svf_response::highpass, svf_response::notch,
+                                                       svf_response::lowpass};
+        for (std::size_t i = 0; i < stops.size(); ++i) {
+            const double position = 0.25 * static_cast<double>(i);
+            const auto   morph    = made<S>(spec<S>(svf_response::morph, 0.05, 2.0, 0.0, position));
+            const auto   named    = made<S>(spec<S>(stops[i], 0.05, 2.0));
+            for (std::size_t j = 0; j < 5; ++j) {
+                EXPECT_EQ(morph.rows()[0][j], named.rows()[0][j]) << "stop " << i << ", word " << j;
+            }
+        }
+        const auto eighth = made<S>(spec<S>(svf_response::morph, 0.05, 2.0, 0.0, 0.125));
+        EXPECT_EQ(eighth.rows()[0][2], S{0});
+        EXPECT_EQ(eighth.rows()[0][3], static_cast<S>(0.5));
+        EXPECT_EQ(eighth.rows()[0][4], static_cast<S>(0.5));
+        for (const double position : {0.05, 0.2, 0.31, 0.44, 0.6, 0.7, 0.85, 0.99}) {
+            const catenae::svf_spec<S>  s         = spec<S>(svf_response::morph, 0.05, 2.0, 0.0, position);
+            const row                   got       = svf_reference::as_row(made<S>(s).rows()[0]);
+            const std::array<double, 3> want      = svf_reference::morph_of(static_cast<double>(s.position), got.k);
+            const double                tolerance = is_double<S> ? 1e-15 : 3e-7;
+            EXPECT_NEAR(got.m0, want[0], tolerance) << position;
+            EXPECT_NEAR(got.m1, want[1], tolerance) << position;
+            EXPECT_NEAR(got.m2, want[2], tolerance) << position;
+        }
+        // Two or four sections: each section's blend, with its own k.
+        const auto four = made4<S>(spec<S>(svf_response::morph, 0.05, 2.0, 0.0, 0.4));
+        for (const row& r : svf_reference::rows_of(four)) {
+            const std::array<double, 3> want = svf_reference::morph_of(
+                static_cast<double>(static_cast<typename catenae::svf_spec<S>::real>(0.4)), r.k);
+            EXPECT_NEAR(r.m1, want[1], is_double<S> ? 1e-15 : 3e-7);
+        }
+    }
+
+    // Between two stops the morph's level falls: a limit, in these figures.
+    //
+    // @relation(CAT-SVF-DESIGN-008, scope=function)
+    TEST(svf_design, BetweenTwoStopsTheMorphsLevelFalls) {
+        for (const double position : {0.125, 0.375}) {
+            const auto one  = made1<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
+            const auto two  = made2<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
+            const auto four = made4<double>(spec<double>(svf_response::morph, 0.01, butter, 0.0, position));
+            EXPECT_NEAR(levels_of(svf_reference::rows_of(one)).largest_db, -5.2, 0.05) << position;
+            EXPECT_NEAR(levels_of(svf_reference::rows_of(two)).largest_db, -8.4, 0.05) << position;
+            EXPECT_NEAR(levels_of(svf_reference::rows_of(four)).largest_db, -14.4, 0.05) << position;
+        }
+        // At a stop it does not: the low-pass's own level.
+        EXPECT_NEAR(levels_of(svf_reference::rows_of(made<double>(spec<double>(svf_response::morph, 0.01)))).largest_db,
+                    0.0, 0.001);
+    }
+
+    constexpr status made_it = static_cast<status>(0); // no status: the design was made
+
+    /// The status make() refuses a spec with, at 1, 2 or 4 sections.
+    template <typename S>
+    status refused(std::size_t sections, const catenae::svf_spec<S>& s) {
+        status found = made_it;
+        if (sections == 1) {
+            const auto d = catenae::svf_design<S, 1>::make(s);
+            found        = d.has_value() ? made_it : d.error();
+        }
+        else if (sections == 2) {
+            const auto d = catenae::svf_design<S, 2>::make(s);
+            found        = d.has_value() ? made_it : d.error();
+        }
+        else {
+            const auto d = catenae::svf_design<S, 4>::make(s);
+            found        = d.has_value() ? made_it : d.error();
+        }
+        EXPECT_NE(found, made_it) << svf_reference::name_of(s.response) << " at " << static_cast<double>(s.frequency)
+                                  << ", " << sections << " sections";
+        return found;
+    }
+
+    /// Whether make() accepts a spec at 1, 2 or 4 sections.
+    template <typename S>
+    bool accepted(std::size_t sections, const catenae::svf_spec<S>& s) {
+        if (sections == 1) {
+            return catenae::svf_design<S, 1>::make(s).has_value();
+        }
+        if (sections == 2) {
+            return catenae::svf_design<S, 2>::make(s).has_value();
+        }
+        return catenae::svf_design<S, 4>::make(s).has_value();
+    }
+
+    // make() refuses each case of the card with the status it lists.
+    //
+    // @relation(CAT-SVF-DESIGN-009, scope=function)
+    TYPED_TEST(svf_design_formats, MakeRefusesWhatItsCardLists) {
+        using S                         = TypeParam;
+        using real                      = typename catenae::svf_spec<S>::real;
+        constexpr real             nan  = std::numeric_limits<real>::quiet_NaN();
+        constexpr real             inf  = std::numeric_limits<real>::infinity();
+        const catenae::svf_spec<S> good = spec<S>(svf_response::lowpass, 0.1, 1.0);
+        const catenae::svf_spec<S> bell = spec<S>(svf_response::bell, 0.1, 1.0, 6.0);
+
+        // Not finite, or a Q not above 0: invalid_argument.
+        EXPECT_EQ(refused(1, good.with_response(static_cast<svf_response>(10))), status::invalid_argument);
+        EXPECT_EQ(refused(1, good.with_frequency(nan)), status::invalid_argument);
+        EXPECT_EQ(refused(1, good.with_frequency(inf)), status::invalid_argument);
+        EXPECT_EQ(refused(4, good.with_frequency(-inf)), status::invalid_argument);
+        EXPECT_EQ(refused(1, good.with_q(nan)), status::invalid_argument);
+        EXPECT_EQ(refused(1, good.with_q(inf)), status::invalid_argument);
+        EXPECT_EQ(refused(1, good.with_q(real{0})), status::invalid_argument);
+        EXPECT_EQ(refused(1, good.with_q(real{-1})), status::invalid_argument);
+        EXPECT_EQ(refused(2, good.with_resonance(nan)), status::invalid_argument);
+        EXPECT_EQ(refused(1, good.with_response(svf_response::morph).with_position(nan)), status::invalid_argument);
+        EXPECT_EQ(refused(1, bell.with_gain_db(nan)), status::invalid_argument);
+        EXPECT_EQ(refused(1, bell.with_gain_db(inf)), status::invalid_argument);
+
+        // Outside its bounds: out_of_range.
+        const real low  = catenae::svf_min_frequency<S>;
+        const real high = catenae::svf_max_frequency<S>;
+        EXPECT_EQ(refused(1, good.with_frequency(low * static_cast<real>(0.99))), status::out_of_range);
+        EXPECT_EQ(refused(1, good.with_frequency(real{0})), status::out_of_range);
+        EXPECT_EQ(refused(2, good.with_frequency(static_cast<real>(-0.1))), status::out_of_range);
+        EXPECT_EQ(refused(1, good.with_frequency(static_cast<real>(0.5))), status::out_of_range);
+        EXPECT_EQ(refused(4, good.with_frequency(high + (static_cast<real>(0.5) - high) / 2)), status::out_of_range);
+        EXPECT_EQ(refused(1, good.with_q(static_cast<real>(0.06))), status::out_of_range);
+        EXPECT_EQ(refused(1, good.with_q(static_cast<real>(100.5))), status::out_of_range);
+        EXPECT_EQ(refused(2, good.with_resonance(static_cast<real>(-0.01))), status::out_of_range);
+        EXPECT_EQ(refused(4, good.with_resonance(static_cast<real>(1.01))), status::out_of_range);
+        EXPECT_EQ(refused(1, good.with_response(svf_response::morph).with_position(static_cast<real>(-0.01))),
+                  status::out_of_range);
+        EXPECT_EQ(refused(2, good.with_response(svf_response::morph).with_position(static_cast<real>(1.01))),
+                  status::out_of_range);
+        EXPECT_EQ(refused(1, bell.with_gain_db(static_cast<real>(24.1))), status::out_of_range);
+        EXPECT_EQ(refused(1, bell.with_gain_db(static_cast<real>(-24.1))), status::out_of_range);
+        EXPECT_EQ(refused(1, good.with_ramp_frames(16777217)), status::out_of_range);
+        EXPECT_EQ(refused(4, good.with_ramp_frames(16777217)), status::out_of_range);
+        // A bell's k is 1 / (Q A): a Q inside its bounds whose row's k is outside its own.
+        EXPECT_EQ(refused(1, bell.with_q(real{100}).with_gain_db(real{24})), status::out_of_range);
+        EXPECT_EQ(refused(1, bell.with_q(static_cast<real>(0.0625)).with_gain_db(real{-24})), status::out_of_range);
+        // A shelf's g is its own: at a frequency bound a gain carries it outside.
+        const catenae::svf_spec<S> shelf = bell.with_gain_db(real{24});
+        EXPECT_EQ(refused(1, shelf.with_response(svf_response::low_shelf).with_frequency(low)), status::out_of_range);
+        EXPECT_EQ(refused(1, shelf.with_response(svf_response::high_shelf).with_frequency(high)), status::out_of_range);
+
+        // A bell or a shelf at two or four sections: unsupported.
+        for (const svf_response r : {svf_response::bell, svf_response::low_shelf, svf_response::high_shelf}) {
+            EXPECT_EQ(refused(2, bell.with_response(r)), status::unsupported);
+            EXPECT_EQ(refused(4, bell.with_response(r)), status::unsupported);
+        }
+    }
+
+    // Until their kernel is written a fixed-point design is unsupported, whatever is asked.
+    //
+    // @relation(CAT-SVF-DESIGN-009, scope=function)
+    TEST(svf_design, AFixedPointDesignIsUnsupported) {
+        EXPECT_EQ(refused(1, spec<catenae::q15>(svf_response::lowpass, 0.1)), status::unsupported);
+        EXPECT_EQ(refused(2, spec<catenae::q31>(svf_response::lowpass, 0.1)), status::unsupported);
+        EXPECT_EQ(refused(4, spec<catenae::q4_27>(svf_response::highpass, 0.1)), status::unsupported);
+        static_assert(std::is_same<catenae::svf_spec<catenae::q31>::real, float>::value, "made in float");
+        static_assert(std::is_same<catenae::svf_design<catenae::q15>::word_type, std::int32_t>::value, "an int32");
+    }
+
+    // make() reads no member its response does not: a NaN there changes nothing.
+    //
+    // @relation(CAT-SVF-DESIGN-010, scope=function)
+    TYPED_TEST(svf_design_formats, MakeReadsNoMemberItsResponseDoesNot) {
+        using S             = TypeParam;
+        using real          = typename catenae::svf_spec<S>::real;
+        constexpr real nan  = std::numeric_limits<real>::quiet_NaN();
+        const auto     same = [](const auto& a, const auto& b) {
+            return same_bytes(a.rows(), b.rows()) && same_bytes(a.derived(), b.derived())
+                   && a.tail_frames() == b.tail_frames() && a.practical_tail_frames() == b.practical_tail_frames()
+                   && same_bytes(a.numbers().nominal_latency, b.numbers().nominal_latency)
+                   && same_bytes(a.numbers().latency_deviation, b.numbers().latency_deviation)
+                   && same_bytes(a.numbers().flush_residue, b.numbers().flush_residue);
+        };
+        const catenae::svf_spec<S> low = spec<S>(svf_response::lowpass, 0.1, 2.0, 3.0, 0.4, 0.5);
+        // One section: the resonance, the position and the gain.
+        EXPECT_TRUE(same(made1<S>(low), made1<S>(low.with_resonance(nan).with_position(nan).with_gain_db(nan))));
+        // Two and four: the Q, the position and the gain.
+        EXPECT_TRUE(same(made2<S>(low), made2<S>(low.with_q(nan).with_position(nan).with_gain_db(nan))));
+        EXPECT_TRUE(same(made4<S>(low), made4<S>(low.with_q(real{-3}).with_position(real{7}).with_gain_db(real{99}))));
+        // A morph reads its position and not the gain; a bell its gain and not the position.
+        const catenae::svf_spec<S> morph = low.with_response(svf_response::morph);
+        EXPECT_TRUE(same(made1<S>(morph), made1<S>(morph.with_gain_db(nan).with_resonance(nan))));
+        const catenae::svf_spec<S> bell = low.with_response(svf_response::bell);
+        EXPECT_TRUE(same(made1<S>(bell), made1<S>(bell.with_position(nan).with_resonance(nan))));
+    }
+
+    // make() accepts its bounds themselves, at every section count.
+    //
+    // @relation(CAT-SVF-DESIGN-011, scope=function)
+    TYPED_TEST(svf_design_formats, MakeAcceptsItsBounds) {
+        using S         = TypeParam;
+        using real      = typename catenae::svf_spec<S>::real;
+        const real low  = catenae::svf_min_frequency<S>;
+        const real high = catenae::svf_max_frequency<S>;
+        for (const svf_response r :
+             {svf_response::lowpass, svf_response::highpass, svf_response::bandpass, svf_response::notch,
+              svf_response::allpass, svf_response::peak, svf_response::morph}) {
+            for (const real f : {low, high}) {
+                const catenae::svf_spec<S> s = spec<S>(r, 0.1, 1.0).with_frequency(f).with_ramp_frames(16777216);
+                for (const double q : {0.0625, 100.0}) {
+                    EXPECT_TRUE(accepted(1, s.with_q(static_cast<real>(q))))
+                        << svf_reference::name_of(r) << " at " << static_cast<double>(f) << ", Q " << q;
+                }
+                for (const double resonance : {0.0, 1.0}) {
+                    for (const double position : {0.0, 1.0}) {
+                        const catenae::svf_spec<S> at =
+                            s.with_resonance(static_cast<real>(resonance)).with_position(static_cast<real>(position));
+                        EXPECT_TRUE(accepted(1, at));
+                        EXPECT_TRUE(accepted(2, at)) << svf_reference::name_of(r) << " at " << static_cast<double>(f);
+                        EXPECT_TRUE(accepted(4, at)) << svf_reference::name_of(r) << " at " << static_cast<double>(f);
+                    }
+                }
+            }
+        }
+        // The gain's bounds, and a bell's Q where its row's k is at its own: 1 / (Q A).
+        for (const svf_response r : {svf_response::bell, svf_response::low_shelf, svf_response::high_shelf}) {
+            for (const double gain : {-24.0, 24.0}) {
+                EXPECT_TRUE(accepted(1, spec<S>(r, 0.1, 1.0, gain))) << svf_reference::name_of(r) << " of " << gain;
+            }
+        }
+        EXPECT_TRUE(accepted(1, spec<S>(svf_response::bell, 0.1, 25.0, 24.0)));
+        EXPECT_TRUE(accepted(1, spec<S>(svf_response::bell, 0.1, 1.0, -24.0)));
+        EXPECT_EQ(made2<S>(spec<S>(svf_response::lowpass, 0.1).with_ramp_frames(16777216)).ramp_frames(), 16777216U);
+    }
+
+    /// The designs a grid holds: every response at one section across the Qs, and the cascades
+    /// across four resonances, at each of `frequencies`.
+    template <typename S, typename Visit>
+    void over_the_grid(const std::vector<double>& frequencies, Visit&& visit) {
+        for (const double f : frequencies) {
+            for (const svf_response r : svf_reference::every_response) {
+                for (const double q : {0.0625, 0.5, butter, 2.0, 10.0, 100.0}) {
+                    const double gain = svf_reference::reads_gain(r) ? (q < 1.0 ? -12.0 : 12.0) : 0.0;
+                    const auto   d    = catenae::svf_design<S, 1>::make(spec<S>(r, f, q, gain, 0.3));
+                    if (d.has_value()) { // a shelf at a frequency bound, a bell's k past its own
+                        visit(*d, r);
+                    }
+                }
+                if (!svf_reference::reads_gain(r)) {
+                    for (const double resonance : {0.0, 0.5, 0.95, 1.0}) {
+                        visit(made2<S>(spec<S>(r, f, 1.0, 0.0, 0.3, resonance)), r);
+                        visit(made4<S>(spec<S>(r, f, 1.0, 0.0, 0.3, resonance)), r);
+                    }
+                }
+            }
+        }
+    }
+
+    template <typename S>
+    std::vector<double> log_grid(std::size_t points) {
+        const auto          low  = static_cast<double>(catenae::svf_min_frequency<S>);
+        const auto          high = static_cast<double>(catenae::svf_max_frequency<S>);
+        std::vector<double> f;
+        // Half from the lowest corner up to a quarter of the rate, half the same distances
+        // below half the rate.
+        for (std::size_t i = 0; i < points; ++i) {
+            const double t = static_cast<double>(i) / static_cast<double>(points - 1);
+            f.push_back(low * std::pow(0.25 / low, t));
+        }
+        for (std::size_t i = 0; i + 1 < points; ++i) {
+            const double t = static_cast<double>(i) / static_cast<double>(points - 1);
+            f.push_back(0.5 - (0.5 - high) * std::pow(0.25 / (0.5 - high), t));
+        }
+        return f;
+    }
+
+    // Every design make() accepts has words that are damped as its row asks: the damping of
+    // the words as they are held, computed here exactly, is above 0 and within an eighth of the
+    // row's.
+    //
+    // @relation(CAT-SVF-DESIGN-012, scope=function)
+    TYPED_TEST(svf_design_formats, TheWordsAreDampedAsTheirRowAsks) {
+        using S = TypeParam;
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> frequencies = log_grid<S>(3);
+#else
+        const std::vector<double> frequencies = log_grid<S>(40);
+#endif
+        double      worst    = 0.0;
+        double      apart    = 0.0;
+        std::size_t designs  = 0;
+        const auto  check_it = [&](const auto& d, svf_response) {
+            ++designs;
+            for (std::size_t s = 0; s < d.rows().size(); ++s) {
+                const S g     = d.rows()[s][0];
+                const S k     = d.rows()[s][1];
+                const S a1    = d.derived()[s][0];
+                const S a2    = d.derived()[s][1];
+                const S half  = svf_reference::half_damping(g, a1, a2);
+                const S ideal = k * a2;
+                EXPECT_GT(half, S{0});
+                const double off = std::fabs(static_cast<double>(half) / static_cast<double>(ideal) - 1.0);
+                EXPECT_LE(off, 0.125);
+                worst = std::max(worst, off);
+                // The library's own, which uses no fused multiply-add, is this one.
+                const S mine = catenae::detail::svf_half_damping(g, a1, a2);
+                apart        = std::max(apart, std::fabs(static_cast<double>(mine) / static_cast<double>(half) - 1.0));
+                EXPECT_TRUE(catenae::detail::svf_damped(g, k, a1, a2));
+            }
+        };
+        over_the_grid<S>(frequencies, check_it);
+        std::printf("%s: over %zu designs the words' damping is their row's within %.2e of it; the library's own "
+                    "is the exact one within %.1e\n",
+                    is_double<S> ? "double" : "float", designs, worst, apart);
+        // Measured on the hosted Linux leg: 1.73 % in float and 5.0e-10 in double, each the
+        // rounding of a1 beside a damping as small as k a2 at the lowest corner.
+        EXPECT_LE(worst, is_double<S> ? 2e-9 : 0.03);
+        EXPECT_LE(apart, is_double<S> ? 1e-15 : 1e-6);
+    }
+
+    // A float design's row is the double design's.
+    //
+    // @relation(CAT-SVF-DESIGN-013, scope=function)
+    TEST(svf_design, AFloatDesignsRowIsTheDoubleDesigns) {
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> frequencies = log_grid<float>(4);
+#else
+        const std::vector<double> frequencies = log_grid<float>(200);
+#endif
+        double worst_g = 0.0;
+        double worst   = 0.0;
+        for (const double f : frequencies) {
+            for (const svf_response r : svf_reference::every_response) {
+                const double gain = svf_reference::reads_gain(r) ? 6.0 : 0.0;
+                const auto   s    = spec<float>(r, f, 2.0, gain, 0.3);
+                const auto   in_f = catenae::svf_design<float, 1>::make(s);
+                // The double design of the numbers the float spec holds.
+                const auto in_d = catenae::svf_design<double, 1>::make(
+                    spec<double>(r, static_cast<double>(s.frequency), static_cast<double>(s.q),
+                                 static_cast<double>(s.gain_db), static_cast<double>(s.position)));
+                if (!in_f.has_value() || !in_d.has_value()) {
+                    continue; // a shelf at a frequency bound
+                }
+                const row a = svf_reference::as_row(in_f->rows()[0]);
+                const row b = svf_reference::as_row(in_d->rows()[0]);
+                worst_g     = std::max(worst_g, std::fabs(a.g - b.g) / b.g);
+                worst       = std::max(
+                    {worst, relative(a.k, b.k), relative(a.m0, b.m0), relative(a.m1, b.m1), relative(a.m2, b.m2)});
+            }
+        }
+        std::printf("a float design against the double design of the same numbers: g within %.2e of it, k and the "
+                    "mixes within %.2e\n",
+                    worst_g, worst);
+        // Measured on the hosted Linux leg: 1.7e-7 and 6.9e-8. Another maths library's tan and
+        // exp in float round otherwise, so each bound has room.
+        EXPECT_LE(worst_g, 2e-6);
+        EXPECT_LE(worst, 2e-6);
+    }
+
+    // A float design is made in float: the spec, the designer's request and the rows are
+    // float's, so nothing of make() is in double. What holds that to the linker is the gated
+    // image, `link_gate.SvfFloatDesignerHasNoSoftwareDouble`, on the cores without a
+    // double-precision unit.
+    //
+    // @relation(CAT-SVF-DESIGN-014, scope=function)
+    TEST(svf_design, AFloatDesignIsMadeInFloat) {
+        static_assert(std::is_same<catenae::svf_spec<float>::real, float>::value, "a float spec");
+        static_assert(std::is_same<decltype(catenae::svf_spec<float>::frequency), float>::value, "in float");
+        static_assert(std::is_same<catenae::svf_design<float, 4>::real, float>::value, "a float designer");
+        static_assert(std::is_same<catenae::svf_design<float, 4>::word_type, float>::value, "float words");
+        static_assert(std::is_same<decltype(catenae::svf_min_frequency<float>), const float>::value, "a float bound");
+        static_assert(std::is_same<catenae::svf_spec<double>::real, double>::value, "a double spec");
+        static_assert(sizeof(catenae::svf_design<float, 4>)
+                          == 4 * 7 * sizeof(float) + sizeof(catenae::svf_numbers) + sizeof(std::size_t),
+                      "seven words a section, the numbers and the ramp");
+        const auto d = made4<float>(spec<float>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.5, 96));
+        EXPECT_EQ(d.ramp_frames(), 96U);
+    }
+
+    template <typename S, std::size_t Sections>
+    double nominal_by_phase(const catenae::svf_design<S, Sections>& d, double reference) {
+        const std::vector<row> rows = svf_reference::rows_of(d);
+        const double           h    = 1e-6 * std::min(1.0, rows[0].g);
+        if (svf_reference::is(reference, 0.0)) {
+            return svf_reference::group_delay_by_phase(rows, 0.0, h);
+        }
+        if (std::isinf(reference)) {
+            // About Nyquist, where tan runs through its pole: a step that keeps it finite.
+            return svf_reference::group_delay_by_phase(rows, pi, 1e-6 * std::min(1.0, 1.0 / rows[0].g));
+        }
+        return svf_reference::group_delay_by_phase(rows, 2.0 * std::atan(rows[0].g), h);
+    }
+
+    // The nominal latency is the group delay at the response's reference: DC, the corner for a
+    // band-pass and the first half of a morph, Nyquist for a high-pass.
+    //
+    // @relation(CAT-SVF-DESIGN-015, scope=function)
+    TYPED_TEST(svf_design_formats, TheNominalLatencyIsTheGroupDelayAtItsReference) {
+        using S = TypeParam;
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> frequencies = {0.01, 0.3};
+#else
+        const std::vector<double> frequencies = {0.001, 0.01, 0.1, 0.3, 0.45};
+#endif
+        double      worst    = 0.0;
+        std::size_t designs  = 0;
+        const auto  check_it = [&](const auto& d, svf_response r) {
+            ++designs;
+            const double           reference = svf_reference::reference_of(r, 0.3);
+            const std::vector<row> rows      = svf_reference::rows_of(d);
+            double                 closed    = 0.0;
+            for (const row& w : rows) {
+                closed += svf_reference::delay_at(w, reference);
+            }
+            const double numeric = nominal_by_phase(d, reference);
+            const auto   stated  = static_cast<double>(d.latency().nominal);
+            const double scale   = std::max(1.0, std::fabs(closed));
+            // The closed form against the phase's slope, and the design against the closed form.
+            EXPECT_LE(std::fabs(closed - numeric) / scale, 2e-4) << svf_reference::name_of(r) << ", " << rows[0].g;
+            EXPECT_LE(std::fabs(stated - closed) / scale, 2e-6) << svf_reference::name_of(r) << ", " << rows[0].g;
+            worst = std::max(worst, std::fabs(stated - numeric) / scale);
+        };
+        over_the_grid<S>(frequencies, check_it);
+        // A morph past its high-pass stop is referred to DC, and at the stop itself to the corner.
+        for (const double position : {0.5, 0.500001, 0.6, 0.75, 0.9, 1.0}) {
+            const auto   d         = made<S>(spec<S>(svf_response::morph, 0.01, butter, 0.0, position));
+            const row    w         = svf_reference::as_row(d.rows()[0]);
+            const double reference = svf_reference::reference_of(svf_response::morph, position);
+            EXPECT_NEAR(static_cast<double>(d.latency().nominal), svf_reference::delay_at(w, reference), 1e-3)
+                << position;
+        }
+        std::printf("%s: over %zu designs the nominal latency is the phase's slope at its reference within %.1e\n",
+                    is_double<S> ? "double" : "float", designs, worst);
+        EXPECT_LE(worst, 2e-4);
+        // The card's step: 22.523 frames just before a morph's reference changes, 22.501 just after.
+        EXPECT_NEAR(
+            static_cast<double>(made<S>(spec<S>(svf_response::morph, 0.01, butter, 0.0, 0.5)).latency().nominal),
+            22.523, 0.002);
+        EXPECT_NEAR(
+            static_cast<double>(made<S>(spec<S>(svf_response::morph, 0.01, butter, 0.0, 0.50001)).latency().nominal),
+            22.501, 0.002);
+    }
+
+    // A nominal latency can be below 0: the group delay at DC of a boost. A limit; a chain adds
+    // it as it is.
+    //
+    // @relation(CAT-SVF-DESIGN-016, scope=function)
+    TYPED_TEST(svf_design_formats, ABoostsNominalLatencyIsBelowZero) {
+        using S = TypeParam;
+        EXPECT_NEAR(static_cast<double>(made<S>(spec<S>(svf_response::bell, 0.01, butter, 12.0)).latency().nominal),
+                    -33.617, 0.005);
+        EXPECT_NEAR(
+            static_cast<double>(made<S>(spec<S>(svf_response::low_shelf, 0.01, butter, -12.0)).latency().nominal),
+            -15.854, 0.005);
+        EXPECT_NEAR(
+            static_cast<double>(made<S>(spec<S>(svf_response::high_shelf, 0.01, butter, 12.0)).latency().nominal),
+            -15.854, 0.005);
+        // A cut's is above it.
+        EXPECT_GT(made<S>(spec<S>(svf_response::bell, 0.01, butter, -12.0)).latency().nominal, 0.0f);
+    }
+
+    /// The deviation of a design by a dense search under the card's band rule: `points` to a
+    /// span of eight decades about the corner, with DC.
+    template <typename S, std::size_t Sections>
+    double dense_deviation(const catenae::svf_design<S, Sections>& d, svf_response r, double position,
+                           std::size_t points) {
+        const std::vector<row> rows       = svf_reference::rows_of(d);
+        const bool             everything = r == svf_response::allpass || svf_reference::reads_gain(r);
+        double                 nominal    = 0.0;
+        for (const row& w : rows) {
+            nominal += svf_reference::delay_at(w, svf_reference::reference_of(r, position));
+        }
+        std::vector<double> gain(points + 1);
+        std::vector<double> delay(points + 1);
+        double              largest = 0.0;
+        for (std::size_t i = 0; i <= points; ++i) {
+            const double x =
+                i == 0 ? 0.0
+                       : std::pow(10.0, -4.0 + 8.0 * static_cast<double>(i - 1) / static_cast<double>(points - 1));
+            double p = 1.0;
+            double t = 0.0;
+            for (const row& w : rows) {
+                p *= svf_reference::power_gain(w, x);
+                t += svf_reference::delay_at(w, x);
+            }
+            gain[i]  = p;
+            delay[i] = t;
+            largest  = std::max(largest, p);
+        }
+        double deviation = 0.0;
+        for (std::size_t i = 0; i <= points; ++i) {
+            if (everything || gain[i] >= svf_reference::half_power * largest) {
+                deviation = std::max(deviation, std::fabs(delay[i] - nominal));
+            }
+        }
+        return deviation;
+    }
+
+    // The deviation is the largest departure from the nominal over the card's points, within
+    // the band. It is a definition and not a bound: against a dense search under the same band
+    // rule it is under, and over, by no more than these margins.
+    //
+    // @relation(CAT-SVF-DESIGN-017, scope=function)
+    TEST(svf_design, TheDeviationIsWithinItsMarginsOfADenseSearch) {
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> frequencies = {0.01};
+        constexpr std::size_t     points      = 4001;
+        constexpr double          margin      = 0.10; // a search this coarse misses more than the design does
+#else
+        const std::vector<double> frequencies = {0.001, 0.01, 0.1, 0.3, 0.45};
+        constexpr std::size_t     points      = 400001;
+        constexpr double          margin      = 0.0;
+#endif
+        double      under    = 0.0;
+        double      over     = 0.0;
+        std::size_t designs  = 0;
+        const auto  check_it = [&](const auto& d, svf_response r) {
+            ++designs;
+            const double dense  = dense_deviation(d, r, 0.3, points);
+            const auto   stated = static_cast<double>(d.latency().deviation);
+            const double scale  = std::max(dense, 1e-3);
+            under               = std::max(under, (dense - stated) / scale);
+            over                = std::max(over, (stated - dense) / scale);
+        };
+        over_the_grid<double>(frequencies, check_it);
+        for (const double position : {0.0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1.0}) {
+            for (const double q : {0.5, butter, 5.0}) {
+                const auto   d      = made<double>(spec<double>(svf_response::morph, 0.01, q, 0.0, position));
+                const double dense  = dense_deviation(d, svf_response::morph, position, points);
+                const auto   stated = static_cast<double>(d.latency().deviation);
+                under               = std::max(under, (dense - stated) / std::max(dense, 1e-3));
+                over                = std::max(over, (stated - dense) / std::max(dense, 1e-3));
+                ++designs;
+            }
+        }
+        std::printf("over %zu designs the deviation is under a dense search of %zu points by at most %.2f %% and over "
+                    "it by at most %.2f %%\n",
+                    designs, points, 100.0 * under, 100.0 * over);
+        // Measured on the hosted Linux leg: 1.92 % under (a band-pass) and 0.47 % over, where the
+        // dense search is the one that misses the band's edge.
+        EXPECT_LE(under, 0.025 + margin);
+        EXPECT_LE(over, 0.02 + margin);
+        // A sharp band-pass, whose band lies between two of the grid's points: the points the
+        // design knows and the band's edges find its deviation, which the grid alone would not.
+        for (const double f : frequencies) {
+            const auto   sharp = made<double>(spec<double>(svf_response::bandpass, f, 10.0));
+            const double dense = dense_deviation(sharp, svf_response::bandpass, 0.0, points);
+            std::printf(
+                "a band-pass of Q 10 at %.3g of the rate: a deviation of %.1f frames, %.1f by the dense search\n", f,
+                static_cast<double>(sharp.latency().deviation), dense);
+            EXPECT_GT(static_cast<double>(sharp.latency().deviation), 0.9 * dense);
+        }
+    }
+
+    // A float design's deviation is the double design's, a Butterworth's among them, whose
+    // cutoff is on the band's edge at half power and inside it at the card's threshold.
+    //
+    // @relation(CAT-SVF-DESIGN-018, scope=function)
+    TEST(svf_design, AFloatDesignsDeviationIsTheDoubleDesigns) {
+        double worst = 0.0;
+        for (const double f : {0.001, 0.01, 0.1, 0.3}) {
+            for (const svf_response r : svf_reference::every_response) {
+                for (const double q : {0.5, butter, 5.0}) {
+                    const double gain = svf_reference::reads_gain(r) ? 9.0 : 0.0;
+                    const auto   s    = spec<float>(r, f, q, gain, 0.3);
+                    const auto   a    = made<float>(s);
+                    const auto   b =
+                        made<double>(spec<double>(r, static_cast<double>(s.frequency), static_cast<double>(s.q),
+                                                  static_cast<double>(s.gain_db), static_cast<double>(s.position)));
+                    worst = std::max(worst, relative(static_cast<double>(a.latency().deviation),
+                                                     static_cast<double>(b.latency().deviation)));
+                    worst = std::max(worst, relative(static_cast<double>(a.latency().nominal),
+                                                     static_cast<double>(b.latency().nominal)));
+                }
+                if (!svf_reference::reads_gain(r)) {
+                    for (const double resonance : {0.0, 0.5, 1.0}) {
+                        const auto s = spec<float>(r, f, 1.0, 0.0, 0.3, resonance);
+                        const auto a = made4<float>(s);
+                        const auto b = made4<double>(spec<double>(r, static_cast<double>(s.frequency), 1.0, 0.0,
+                                                                  static_cast<double>(s.position),
+                                                                  static_cast<double>(s.resonance)));
+                        worst        = std::max(worst, relative(static_cast<double>(a.latency().deviation),
+                                                                static_cast<double>(b.latency().deviation)));
+                    }
+                }
+            }
+        }
+        std::printf("a float design's latency against the double design's of the same numbers: within %.2e of it\n",
+                    worst);
+        EXPECT_LE(worst, 5e-4); // measured 1.3e-5 on the hosted Linux leg
+        // A high-pass of four sections at 0.01: 145.887 frames both ways, and 59.039 of two.
+        const auto f4 = made4<float>(spec<float>(svf_response::highpass, 0.01));
+        const auto d4 = made4<double>(spec<double>(svf_response::highpass, 0.01));
+        EXPECT_NEAR(static_cast<double>(f4.latency().deviation), 145.887, 0.01);
+        EXPECT_NEAR(static_cast<double>(d4.latency().deviation), 145.887, 0.01);
+        EXPECT_NEAR(static_cast<double>(made2<float>(spec<float>(svf_response::highpass, 0.01)).latency().deviation),
+                    59.039, 0.01);
+    }
+
+    template <typename S>
+    constexpr std::size_t longest_run =
+#if defined(CATENAE_TEST_EMULATED)
+        20000;
+#else
+        4000000;
+#endif
+
+    // Each tail is never shorter than the stage's own decay, nor much longer. The practical
+    // tail is held against the count over the words' transition to 120 dB, from both sides. The
+    // exact tail is held from below against the stage's own kernel, run in S from states near
+    // the largest its type holds: after the tail's frames the output is within the residue and
+    // stays there. From above it is held against the count over the type's whole range, which
+    // is further than the tail goes.
+    //
+    // @relation(CAT-SVF-DESIGN-019, CAT-SVF-DESIGN-022, scope=function)
+    TYPED_TEST(svf_design_formats, ATailIsNeverShorterThanTheStagesOwnDecayNorMuchLonger) {
+        using S = TypeParam;
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> frequencies = {0.01, 0.2501};
+#else
+        const std::vector<double> frequencies = {
+            static_cast<double>(catenae::svf_min_frequency<float>), 0.001, 0.01, 0.1, 0.2501, 0.4, 0.4999};
+#endif
+        constexpr double practical_nepers = 13.815510557964274;
+        // The logarithm of the type's largest finite value over its smallest normal one.
+        const double range_nepers    = is_double<S> ? 1418.1791314256482 : 176.05938380262145;
+        double       most_practical  = 0.0;
+        double       least_practical = 2.0;
+        double       most_exact      = 0.0;
+        double       worst_after     = 0.0;
+        std::size_t  ran             = 0;
+        std::size_t  designs         = 0;
+        const auto   check_it        = [&](const auto& d, svf_response) {
+            ++designs;
+            const std::size_t counted  = svf_reference::counted_tail(d, practical_nepers);
+            const std::size_t whole    = svf_reference::counted_tail(d, range_nepers);
+            const std::size_t deadbeat = 2 * d.rows().size() + 2;
+            EXPECT_GE(d.practical_tail_frames(), counted);
+            EXPECT_GE(d.tail_frames(), d.practical_tail_frames());
+            if (counted > 64) {
+                const double ratio = static_cast<double>(d.practical_tail_frames()) / static_cast<double>(counted);
+                most_practical     = std::max(most_practical, ratio);
+                least_practical    = std::min(least_practical, ratio);
+            }
+            else {
+                EXPECT_LE(d.practical_tail_frames(), 2 * counted + deadbeat);
+            }
+            if (whole > 64) {
+                most_exact = std::max(most_exact, static_cast<double>(d.tail_frames()) / static_cast<double>(whole));
+            }
+            else {
+                EXPECT_LE(d.tail_frames(), 3 * whole + deadbeat);
+            }
+            if (d.tail_frames() <= longest_run<S>) {
+                ++ran;
+                const std::size_t after = 512 + d.tail_frames() / 8;
+                for (const double angle : {0.3, 1.9}) {
+                    const svf_reference::decay found = svf_reference::decay_of(d, after, angle);
+                    worst_after                      = std::max(worst_after, found.after_over_residue);
+                    EXPECT_LE(found.after_over_residue, 1.0);
+                }
+            }
+        };
+        over_the_grid<S>(frequencies, check_it);
+        std::printf("%s: over %zu designs the practical tail is %.3f to %.3f times the count over the words' "
+                    "transition to 120 dB, and the exact tail at most %.3f times the count over the type's whole "
+                    "range; of %zu run from states near the largest, the output after the exact tail is at most %.3f "
+                    "of the residue\n",
+                    is_double<S> ? "double" : "float", designs, least_practical, most_practical, most_exact, ran,
+                    worst_after);
+        // Measured on the hosted Linux leg: the practical tail 1.001 to 1.593 times the count in
+        // float (four sections, a notch at resonance 1) and 1.001 to 1.591 in double; the exact
+        // tail at most 1.028 times the count over float's range and 1.169 over double's; after it
+        // the output at most 0.102 of the residue in float. The card's limits quote these.
+        EXPECT_LE(most_practical, 1.75);
+        EXPECT_GE(least_practical, 1.0);
+        EXPECT_LE(most_exact, is_double<S> ? 1.3 : 1.1);
+    }
+
+    // The exact tail holds with the thread's flush-to-zero on and with it off.
+    //
+    // @relation(CAT-SVF-DESIGN-019, scope=function)
+    TEST(svf_design, ATailHoldsWithFlushToZeroOnAndOff) {
+        for (const bool on : {true, false}) {
+            const catenae_test::flush_to_zero_scope scope(on);
+            for (const double f : {0.01, 0.2501, 0.4999}) {
+                for (const double q : {0.0625, butter, 20.0}) {
+                    const auto d = made<float>(spec<float>(svf_response::lowpass, f, q));
+                    EXPECT_LE(svf_reference::decay_of(d, 4096, 0.3).after_over_residue, 1.0) << f << ", Q " << q;
+                    const auto b = made<float>(spec<float>(svf_response::bandpass, f, q));
+                    EXPECT_LE(svf_reference::decay_of(b, 4096, 1.1).after_over_residue, 1.0) << f << ", Q " << q;
+                }
+                const auto four = made4<float>(spec<float>(svf_response::highpass, f, 1.0, 0.0, 0.0, 0.9));
+                EXPECT_LE(svf_reference::decay_of(four, 4096, 0.3).after_over_residue, 1.0) << f;
+            }
+        }
+    }
+
+    // The card's own examples of the tails and the residue, and the deadbeat design.
+    //
+    // @relation(CAT-SVF-DESIGN-019, CAT-SVF-DESIGN-022, scope=function)
+    TEST(svf_design, TheTailsOfItsCardsExamples) {
+        const auto low = made<float>(spec<float>(svf_response::lowpass, 0.01));
+        std::printf("a float low-pass at 0.01 of the rate: exact tail %zu frames, practical %zu, residue %.3g "
+                    "(%.0f smallest normal values)\n",
+                    low.tail_frames(), low.practical_tail_frames(), static_cast<double>(low.flush_residue()),
+                    static_cast<double>(low.flush_residue()) / static_cast<double>(std::numeric_limits<float>::min()));
+        EXPECT_NEAR(static_cast<double>(low.tail_frames()), 3857.0, 40.0);
+        EXPECT_NEAR(static_cast<double>(low.practical_tail_frames()), 341.0, 4.0);
+        EXPECT_NEAR(static_cast<double>(low.flush_residue()) / static_cast<double>(std::numeric_limits<float>::min()),
+                    1005.0, 20.0);
+        // The deadbeat row, g of 1 and k of 2: both poles at 0, and a tail of frames, not of none.
+        const auto dead = made<float>(spec<float>(svf_response::lowpass, 0.25, 0.5));
+        EXPECT_LE(dead.tail_frames(), 32U);
+        EXPECT_GE(dead.tail_frames(), 4U);
+        // A double stage's residue is float's smallest positive value.
+        const auto in_double = made<double>(spec<double>(svf_response::lowpass, 0.01));
+        EXPECT_EQ(in_double.flush_residue(), std::numeric_limits<float>::denorm_min());
+        EXPECT_GT(in_double.tail_frames(), low.tail_frames());
+    }
+
+    // A tail that does not fit size_t is its largest value.
+    //
+    // @relation(CAT-SVF-DESIGN-023, scope=function)
+    TEST(svf_design, ATailThatDoesNotFitIsTheLargestCount) {
+        // Four sections at the lowest corner and resonance 1: about 4.5e9 frames.
+        const auto d = made4<double>(spec<double>(svf_response::lowpass, 1e-5, 1.0, 0.0, 0.0, 1.0));
+        if (sizeof(std::size_t) == 4) {
+            EXPECT_EQ(d.tail_frames(), std::numeric_limits<std::size_t>::max());
+        }
+        else {
+            EXPECT_GT(static_cast<double>(d.tail_frames()), 4294967296.0);
+            EXPECT_LT(static_cast<double>(d.tail_frames()), 5e9);
+        }
+        EXPECT_LT(d.practical_tail_frames(), d.tail_frames());
+    }
+
+    // from_table() of a made design's rows, numbers and ramp is that design, bit for bit.
+    //
+    // @relation(CAT-SVF-DESIGN-020, scope=function)
+    TYPED_TEST(svf_design_formats, ATableOfAMadeDesignIsThatDesign) {
+        using S         = TypeParam;
+        const auto same = [](const auto& a, const auto& b) {
+            return same_bytes(a.rows(), b.rows()) && same_bytes(a.derived(), b.derived())
+                   && a.ramp_frames() == b.ramp_frames() && a.tail_frames() == b.tail_frames()
+                   && a.practical_tail_frames() == b.practical_tail_frames()
+                   && same_bytes(a.numbers().nominal_latency, b.numbers().nominal_latency)
+                   && same_bytes(a.numbers().latency_deviation, b.numbers().latency_deviation)
+                   && same_bytes(a.numbers().flush_residue, b.numbers().flush_residue);
+        };
+        const auto check_it = [&](const auto& d, svf_response) {
+            using design_t       = std::remove_cv_t<std::remove_reference_t<decltype(d)>>;
+            const design_t again = design_t::from_table(d.rows(), d.numbers(), d.ramp_frames());
+            EXPECT_TRUE(same(d, again));
+        };
+        over_the_grid<S>({0.0003, 0.01, 0.3, 0.4999}, check_it);
+        const auto ramped = made2<S>(spec<S>(svf_response::peak, 0.02, 1.0, 0.0, 0.0, 0.3, 480));
+        EXPECT_TRUE(same(
+            ramped, (catenae::svf_design<S, 2>::from_table(ramped.rows(), ramped.numbers(), ramped.ramp_frames()))));
+        // A table is a constant: the design of a literal row.
+        using design_t = catenae::svf_design<S, 1>;
+        constexpr design_t constant =
+            design_t::from_table({{{S(0.5), S(1.0), S(0.0), S(0.0), S(1.0)}}}, {1.0f, 0.5f, 100, 20, 1e-30f}, 64);
+        static_assert(constant.ramp_frames() == 64, "its ramp");
+        static_assert(constant.tail_frames() == 100, "its author's numbers");
+        static_assert(constant.derived()[0][0] > S(0.5) && constant.derived()[0][0] < S(0.6), "a1 is derived");
+        EXPECT_EQ(constant.rows()[0][0], S(0.5));
+        // A copy with another ramp is the design otherwise.
+        constexpr design_t slower = constant.with_ramp_frames(4800);
+        static_assert(slower.ramp_frames() == 4800, "the new ramp");
+        EXPECT_TRUE(same_bytes(slower.rows(), constant.rows()));
+    }
+
+    // from_table() refuses what make() would: a word that is not finite, a g or a k outside its
+    // bounds, numbers that are not finite and a ramp past 2^24 frames; and the damping's check
+    // refuses words that are not damped as their row asks.
+    //
+    // @relation(CAT-SVF-DESIGN-021, scope=function)
+    TYPED_TEST(svf_design_formats, FromTableRefusesWhatMakeWould) {
+        using S          = TypeParam;
+        using design_t   = catenae::svf_design<S, 2>;
+        using table      = typename design_t::table_type;
+        constexpr S nan  = std::numeric_limits<S>::quiet_NaN();
+        constexpr S inf  = std::numeric_limits<S>::infinity();
+        const table good = {{{S(0.5), S(1.0), S(0.0), S(0.0), S(1.0)}, {S(0.5), S(0.5), S(1.0), S(-0.5), S(-1.0)}}};
+        const catenae::svf_numbers n = {1.0f, 0.5f, 100, 20, 1e-30f};
+        CATENAE_EXPECT_NO_CHECK(static_cast<void>(design_t::from_table(good, n, 16777216)));
+        const auto with = [&](std::size_t section, std::size_t word, S value) {
+            table t          = good;
+            t[section][word] = value;
+            return t;
+        };
+        for (std::size_t word = 0; word < 5; ++word) {
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                                 static_cast<void>(design_t::from_table(with(1, word, nan), n)));
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                                 static_cast<void>(design_t::from_table(with(0, word, inf), n)));
+        }
+        // g: 0, below its least and above its greatest.
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(with(0, 0, S(0)), n)));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(with(1, 0, S(-0.5)), n)));
+        CATENAE_EXPECT_CHECK(
+            catenae::check::table_rejected,
+            static_cast<void>(design_t::from_table(with(0, 0, catenae::detail::k_svf_g_low<S> / S(2)), n)));
+        CATENAE_EXPECT_CHECK(
+            catenae::check::table_rejected,
+            static_cast<void>(design_t::from_table(with(1, 0, catenae::detail::k_svf_g_high<S> * S(2)), n)));
+        // k: 0 (no damping at all), below 1/100 and above 16.
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(with(1, 1, S(0)), n)));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(with(0, 1, S(0.009)), n)));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(with(1, 1, S(16.5)), n)));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(with(1, 1, S(-1)), n)));
+        // The numbers and the ramp.
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(
+                                 good, {std::numeric_limits<float>::quiet_NaN(), 0.5f, 100, 20, 0.0f})));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(
+                                 good, {1.0f, std::numeric_limits<float>::infinity(), 100, 20, 0.0f})));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(
+                                 good, {1.0f, 0.5f, 100, 20, std::numeric_limits<float>::quiet_NaN()})));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(good, n, 16777217)));
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected,
+                             static_cast<void>(design_t::from_table(good, n).with_ramp_frames(16777217)));
+        // The damping: words a rounding has put on or past the circle, or far from their row's.
+        const S                g     = S(0.001);
+        const S                k     = S(0.01);
+        const std::array<S, 2> words = catenae::detail::svf_derived(g, k);
+        EXPECT_TRUE(catenae::detail::svf_damped(g, k, words[0], words[1]));
+        EXPECT_FALSE(catenae::detail::svf_damped(g, k, S(1), words[1]));              // a1 rounded to 1: it grows
+        EXPECT_FALSE(catenae::detail::svf_damped(g, k, words[0], words[1] * S(0.5))); // not this row's a2
+        EXPECT_FALSE(catenae::detail::svf_damped(g, k * S(2), words[0], words[1]));   // half the damping asked
+        EXPECT_FALSE(catenae::detail::svf_damped(g, k, nan, words[1]));
+    }
+
+    // The spec is an aggregate with a constexpr setter for each member, and the design is
+    // trivially copyable, with a setter for the one member a caller may change.
+    //
+    // @relation(CAT-SVF-DESIGN-024, scope=function)
+    TEST(svf_design, TheSpecAndTheDesignHaveTheirSetters) {
+        using spec_t = catenae::svf_spec<float>;
+        static_assert(std::is_aggregate<spec_t>::value && std::is_trivially_copyable<spec_t>::value, "an aggregate");
+        static_assert(std::is_aggregate<catenae::svf_spec<double>>::value, "in double too");
+        static_assert(std::is_trivially_copyable<catenae::svf_design<float, 4>>::value, "a constant");
+        static_assert(std::is_trivially_copyable<catenae::svf_design<double, 1>>::value, "a constant");
+        static_assert(std::is_trivially_copyable<catenae::svf_design<catenae::q31, 2>>::value, "a constant");
+        static_assert(!std::is_default_constructible<catenae::svf_design<float, 1>>::value, "made, not declared");
+        static_assert(std::is_aggregate<catenae::svf_numbers>::value, "plain numbers");
+        constexpr spec_t s = spec_t{}
+                                 .with_response(svf_response::bell)
+                                 .with_frequency(0.125f)
+                                 .with_q(2.0f)
+                                 .with_resonance(0.25f)
+                                 .with_position(0.75f)
+                                 .with_gain_db(-6.0f)
+                                 .with_ramp_frames(480);
+        static_assert(s.response == svf_response::bell && is(s.frequency, 0.125f) && is(s.q, 2.0f)
+                          && is(s.resonance, 0.25f) && is(s.position, 0.75f) && is(s.gain_db, -6.0f)
+                          && s.ramp_frames == 480,
+                      "each member by its name");
+        EXPECT_TRUE(catenae::svf_design<float>::make(s).has_value());
+        static_assert(catenae::svf_design<float, 2>::sections == 2, "its count");
+    }
+
+    /// The settled value of a step of `level` through a design's stage, in dB re the step.
+    template <typename S, std::size_t Sections>
+    double settled_db(const catenae::svf_design<S, Sections>& d, double f, double level) {
+        const auto                frames = static_cast<std::size_t>(40.0 / std::min(f, 0.5 - f));
+        const std::vector<double> out    = through(d, std::vector<double>(frames, level));
+        double                    mean   = 0.0;
+        for (std::size_t n = frames - frames / 8; n < frames; ++n) {
+            mean += out[n];
+        }
+        mean /= static_cast<double>(frames / 8);
+        return 20.0 * std::log10(std::fabs(mean) / level);
+    }
+
+    /// The gain in dB and the SNR of a tone at the corner through a design's stage, by a fit.
+    template <typename S, std::size_t Sections>
+    catenae_test::analysis::sine_fit tone_at_the_corner(const catenae::svf_design<S, Sections>& d, double f) {
+        const double        slow   = std::min(f, 0.5 - f);
+        const auto          settle = static_cast<std::size_t>(40.0 / slow);
+        const auto          fitted = static_cast<std::size_t>(8.0 / slow);
+        std::vector<double> in(settle + fitted);
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            in[n] = 0.5 * std::sin(2.0 * pi * f * static_cast<double>(n));
+        }
+        const std::vector<double> out = through(d, in);
+        const std::vector<double> tail(out.begin() + static_cast<std::ptrdiff_t>(settle), out.end());
+        return catenae_test::analysis::fit_sine(tail, f);
+    }
+
+    // The frequency bounds are what this prints: at each, a low-pass settles on a step and is
+    // half power at its corner, the tone clean.
+    //
+    // @relation(CAT-SVF-DESIGN-025, scope=function)
+    TYPED_TEST(svf_design_formats, TheFrequencyBoundsAreWhatTheirTestsPrint) {
+        using S = TypeParam;
+        static_assert(is(catenae::svf_min_frequency<float>, 1e-4f) && is(catenae::svf_max_frequency<float>, 0.4999f),
+                      "float's");
+        static_assert(is(catenae::svf_min_frequency<double>, 1e-5) && is(catenae::svf_max_frequency<double>, 0.49999),
+                      "double's");
+        static_assert(is(catenae::svf_max_frequency<catenae::q31>, 0.49f), "the fixed formats'");
+#if defined(CATENAE_TEST_EMULATED)
+        // A corner at the lowest is millions of frames to settle: the hosted legs run it.
+        const std::vector<double> bounds = {static_cast<double>(catenae::svf_max_frequency<S>)};
+#else
+        const std::vector<double> bounds = {static_cast<double>(catenae::svf_min_frequency<S>),
+                                            static_cast<double>(catenae::svf_max_frequency<S>)};
+#endif
+        for (const double f : bounds) {
+            const auto d = made<S>(spec<S>(svf_response::lowpass, f));
+            // The corner the design was made at is the one its type holds.
+            const auto at      = static_cast<double>(static_cast<typename catenae::svf_spec<S>::real>(f));
+            double     settled = 0.0;
+            for (const double level : {1.0, 1e-2, 1e-4}) {
+                settled = std::max(settled, std::fabs(settled_db(d, at, level)));
+            }
+            const catenae_test::analysis::sine_fit fit  = tone_at_the_corner(d, at);
+            const double                           gain = 20.0 * std::log10(fit.amplitude / 0.5);
+            const double                           snr  = catenae_test::analysis::snr_db(fit);
+            std::printf("%s, a low-pass at %.5g of the rate: a step of 0, -40 and -80 dBFS settles within %.5f dB; a "
+                        "tone at the corner is %.4f dB, its SNR %.1f dB\n",
+                        is_double<S> ? "double" : "float", at, settled, gain, snr);
+            EXPECT_LE(settled, is_double<S> ? 1e-9 : 0.001);
+            EXPECT_NEAR(gain, -3.0103, is_double<S> ? 1e-4 : 0.01);
+            EXPECT_GE(snr, is_double<S> ? 150.0 : 60.0);
+        }
+    }
+
+} // namespace

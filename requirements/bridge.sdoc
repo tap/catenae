@@ -1,0 +1,178 @@
+[DOCUMENT]
+TITLE: bridge
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``bridge`` (``include/catenae/bridge.h``) promises: the synchronous 44.1 <-> 48 kHz stage,
+L/M 160/147 or 147/160, its filter a profile's generated design (``bridge_tables.h``).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-001
+TITLE: The machine is the formula
+KIND: Promise
+WHEN: In each direction, on every channel, with the input cut into calls of any sizes.
+THEN: >>>
+The output is the formula the card writes, y[n] = sum_k x[floor(n M / L) - k] h[(n M mod L) + k L]
+with x[< 0] = 0: in double bit for bit against the reference summed in the card's order over the
+full table; in float within its stated floor of double; every channel alike; and the same bits
+for any chunking.
+<<<
+RATIONALE: >>>
+The order of summation is part of the numeric design, fixed before a floor is recorded. Double
+and the fixed formats sum each output as one mac chain, oldest sample first, with one rounding.
+Float accumulates in float, so it never leaves a single-precision FPU, in four partial sums,
+which are quieter than one ascending sum and are an order a vector unit can meet, so a vector
+back end would not move its floor.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-002
+TITLE: The rows
+KIND: Promise
+WHEN: The stage's rows are read, in every format.
+THEN: >>>
+They are the design's stored half, each upper phase its partner's row reversed; in Q15 and Q31
+every phase sums to the format's unity exactly, and full-scale DC comes out at full scale.
+<<<
+RATIONALE: >>>
+The prototype is symmetric, so half its rows hold all of it. Each row is quantized as a unit with
+its sum preserved, so that each phase, a filter of its own at DC, passes DC at unity in the fixed
+formats as it does in double.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-003
+TITLE: The arrival numbers, the latency and the tail
+KIND: Promise
+WHEN: The stage's published numbers are read, and it runs from every state and from rest.
+THEN: >>>
+The arrival numbers, the counts from every state and from rest, the exact latency
+(L T - 1) / (2 M) and the tail are the card's: input group M, no shortfall, a lead of
+(M - 1) / M, output quantum 1, n frames from rest writing ceil(n L / M), and a tail of T frames;
+and an impulse's response is centred on the latency.
+<<<
+RATIONALE: >>>
+A group writes when its first frame arrives, so one frame in from rest writes one out: the
+stage never trails, and leads by up to (M - 1) / M of an output frame. The prototype of L T
+taps is symmetric, so it delays by (L T - 1) / 2 samples at L times the input rate, which is
+(L T - 1) / (2 M) output frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-004
+TITLE: Two ratios and four profiles
+KIND: Promise
+WHEN: A ``bridge`` is named at a ratio and a profile.
+THEN: >>>
+Only the two ratios, ``ratio_t<160, 147>`` and ``ratio_t<147, 160>``, and the four profiles,
+``super_economy``, ``economy``, ``balanced`` and ``transparent``, compile; each refusal names its
+reason.
+<<<
+RATIONALE: >>>
+The caller names the ratio as a type, and nothing is looked up from a pair of rates: the
+44.1 <-> 48 kHz pair is this stage's, and a small-factor ratio within one family is
+``rational``'s. A profile names a generated design, so there is no custom one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-005
+TITLE: Its pins
+KIND: Promise
+WHEN: In each direction at every profile, from rest, through the run and its flush.
+THEN: >>>
+The stage reproduces its pin: double, Q15 and Q31 bit for bit through the run and its flush,
+Q4.27 Q31's words, float within its measured floor of double; and any slack gives the same bits
+as the default 64.
+<<<
+RATIONALE: >>>
+Double and the fixed formats round only where the card says, so their bits are pinned; a float
+sum carries a floor of double, not a pin of bits across targets.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-006
+TITLE: Against scipy
+KIND: Promise
+WHEN: In each direction at every profile, in float and double.
+THEN: >>>
+The stage is scipy's ``upfirdn`` over the design written from the published math, within their
+measured floors.
+<<<
+RATIONALE: >>>
+The design written again from the published math and run by another library is a reference
+independent of the code it checks.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-007
+TITLE: Against the asynchronous resampler
+KIND: Promise
+WHEN: >>>
+At economy, in each direction, on every phase of its superblock, beside the asynchronous
+converter's resampler at the pinned rate M / L over the same prototype.
+<<<
+THEN: The two agree within 3e-5 going down and 8e-5 going up.
+RATIONALE: >>>
+The exact rational machine and the interpolated one are built differently, so each checks the
+other; what separates them, bridge's per-branch normalisation, is larger than the asynchronous
+table's interpolation residual.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-008
+TITLE: Each design's response
+KIND: Promise
+WHEN: Each design, in double.
+THEN: >>>
+It is within 0.01 dB of unity from DC to its passband edge, and A + 1 dB down from the output's
+Nyquist frequency to four times the input rate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-009
+TITLE: A tone's quality
+KIND: Promise
+WHEN: A 997 Hz tone at half scale, and a tone in the stopband.
+THEN: >>>
+The 997 Hz tone keeps an SNR above 85 dB going down and 80 dB going up at economy and 115 dB at
+transparent (in Q15, either way, 72 dB at economy and 68 at transparent); a tone in the stopband
+leaves every product in the audio band A + 1 dB below it.
+<<<
+RATIONALE: >>>
+Q15's floor is the format's: at transparent it is lower on purpose, since the noise of the
+Q1.14 coefficients grows with the taps while a 120 dB filter buys nothing 16 bits can hold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-010
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is fixed (q15, q31 or Q4.27), at full scale and past it.
+THEN: >>>
+The output is the double stage's clamped to the word, within its rows' quantization and one LSB:
+past full scale the rail, never a wrap; a tie rounds up.
+<<<
+RATIONALE: >>>
+Each output is one sum in a 64-bit accumulator with one rounding point and a saturating output.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-011
+TITLE: A non-finite input
+KIND: Limit
+WHEN: A burst of n non-finite frames, NaN or an infinity, on one channel, in float or double.
+THEN: >>>
+It reaches at most ceil((n + T) L / M) + 1 outputs, of its own channel; every other output is
+bit for bit what finite frames would give.
+<<<
+RATIONALE: >>>
+Each output is one sum over its own window of the newest T frames, begun again at each output,
+and nothing in the stage is computed from a frame's value, so the history flushes a burst with no
+reset. The fixed formats have no such value.
+<<<

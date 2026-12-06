@@ -75,7 +75,7 @@ namespace {
                  allpass_fingerprint<catenae::nonlinear_halfband_design<A, N, D, 8>>()}};
     }
 
-    // Verifies CAT-IIR-TABLES-001.
+    // @relation(CAT-IIR-TABLES-001, scope=function)
     TEST(iir_tables, NonlinearHalfBandsReproduceTheirPins) {
         // DspTap's k_halfband rows: the four profiles at the divisors 1, 2, 4 and 8.
         constexpr std::uint64_t pins[4][4] = {
@@ -174,7 +174,7 @@ namespace {
         expect_thirdband(table_of<catenae::nonlinear_thirdband_design<A, N, D, 8>>(), attenuation_db, 8);
     }
 
-    // Verifies CAT-IIR-TABLES-002.
+    // @relation(CAT-IIR-TABLES-002, scope=function)
     TEST(iir_tables, NonlinearThirdBandsReproduceTheirPins) {
         // catenae's own: the four profiles at the divisors 1, 2, 4 and 8.
         constexpr std::uint64_t pins[4][4] = {
@@ -193,7 +193,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-TABLES-002.
+    // @relation(CAT-IIR-TABLES-002, scope=function)
     TEST(iir_tables, NonlinearThirdBandsHoldTheirAttenuation) {
         expect_thirdbands<70, 1, 3>("super_economy");
         expect_thirdbands<70, 3, 8>("economy");
@@ -342,7 +342,7 @@ namespace {
                  near_linear_table_of<catenae::near_linear_thirdband_design<A, N, D, 8>>()}};
     }
 
-    // Verifies CAT-IIR-TABLES-003.
+    // @relation(CAT-IIR-TABLES-003, scope=function)
     TEST(iir_tables, NearLinearThirdBandsReproduceTheirPins) {
         // catenae's own: the four profiles at the divisors 1, 2, 4 and 8.
         constexpr std::uint64_t pins[4][4] = {
@@ -362,7 +362,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-TABLES-003.
+    // @relation(CAT-IIR-TABLES-003, scope=function)
     TEST(iir_tables, NearLinearThirdBandsHoldTheirAttenuationAndDelay) {
         const char* const                      names[4] = {"super_economy", "economy", "balanced", "transparent"};
         const double                           attenuation_db[4] = {70.0, 70.0, 70.0, 120.0};
@@ -377,7 +377,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-TABLES-001.
+    // @relation(CAT-IIR-TABLES-001, scope=function)
     TEST(iir_tables, GuardBandChebyshevReproducesItsPins) {
         // DspTap's k_cheby2 rows at the orders the guard band settings take.
         EXPECT_EQ((cheby2_fingerprint<catenae::guard_band_cheby2_design<70, 1, 3, 5>>()), 0x4c3ebe62135d4918ULL);

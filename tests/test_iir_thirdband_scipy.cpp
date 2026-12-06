@@ -113,7 +113,7 @@ namespace {
     // (the [ floor ] lines print them; double's is the direct form's own rounding against the
     // sections', largest at transparent's divisor 1, whose 14 coefficients make a(z) of order 42).
 
-    // Verifies CAT-IIR-THIRDBAND-005.
+    // @relation(CAT-IIR-THIRDBAND-005, scope=function)
     TEST(iir_thirdband_scipy, NonlinearThirdBandsAreScipys) {
         check_profile<catenae::super_economy, iir_phase::nonlinear>(0, 2.74e-7, 1.44e-14);
         check_profile<catenae::economy, iir_phase::nonlinear>(1, 2.84e-7, 4.36e-14);
@@ -124,7 +124,7 @@ namespace {
     // The same rule. A near-linear design's poles lie well inside the circle, so its direct form
     // rounds as its sections do and double's floor is a few of double's own steps.
 
-    // Verifies CAT-IIR-THIRDBAND-005.
+    // @relation(CAT-IIR-THIRDBAND-005, scope=function)
     TEST(iir_thirdband_scipy, NearLinearThirdBandsAreScipys) {
         check_profile<catenae::super_economy, iir_phase::near_linear>(0, 1.95e-7, 9.78e-16);
         check_profile<catenae::economy, iir_phase::near_linear>(1, 2.04e-7, 1.07e-15);

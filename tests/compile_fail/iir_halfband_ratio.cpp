@@ -2,7 +2,7 @@
 //
 // A recursive half-band by 3: the two-path structure converts by 2. By 3 is the three-path stage,
 // iir_thirdband; the four-path one catenae does not have.
-// Verifies CAT-IIR-HALFBAND-003.
+// @relation(CAT-IIR-HALFBAND-003, scope=line)
 // Expect: a recursive half-band converts by 2
 
 #include "catenae/iir_halfband.h"

@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An inject over a generator whose port is planar: an inject adds into interleaved audio.
-// Verifies CAT-INJECT-003.
+// @relation(CAT-INJECT-003, scope=line)
 // Expect: catenae: an inject adds into interleaved audio
 
 #include <array>

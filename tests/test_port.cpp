@@ -25,7 +25,7 @@ namespace {
         static constexpr std::size_t bytes_per_sample = 3;
     };
 
-    // Verifies CAT-PORT-001.
+    // @relation(CAT-PORT-001, scope=function)
     TEST(port, ValueTypeIsTheFormatsStorage) {
         static_assert(std::is_same<port<float, 2>::value_type, float>::value, "float is stored as float");
         static_assert(std::is_same<port<catenae::q31, 2>::value_type, std::int32_t>::value, "q31 as int32_t");
@@ -55,7 +55,7 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-PORT-002.
+    // @relation(CAT-PORT-002, scope=function)
     TEST(port, ViewsFollowTheLayout) {
         static_assert(std::is_same<port<float, 2>::input_view, span<const float>>::value, "one span in");
         static_assert(std::is_same<port<float, 2>::output_view, span<float>>::value, "one span out");
@@ -71,8 +71,9 @@ namespace {
         SUCCEED();
     }
 
-    // Verifies CAT-PORT-003: the same port joins. Each way two can differ is a case of C1's
-    // compile-fail battery (PLAN.md section 10), with the chain that forms the joints.
+    // The same port joins. Each way two can differ is a case of C1's compile-fail battery (PLAN.md
+    // section 10), with the chain that forms the joints.
+    // @relation(CAT-PORT-003, scope=function)
     TEST(port, SamePortsJoin) {
         static_assert(catenae::joint<0, port<float, 2>, port<float, 2>>::value, "a joint of one type");
         static_assert(catenae::joint<3, spectrum<float, 2, 9>, spectrum<float, 2, 9>>::index == 3,

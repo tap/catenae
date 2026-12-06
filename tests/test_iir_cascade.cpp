@@ -94,7 +94,7 @@ namespace {
         }
     };
 
-    // Verifies CAT-IIR-CASCADE-001.
+    // @relation(CAT-IIR-CASCADE-001, scope=function)
     TEST(iir_cascade, EachCascadeIsTheChainItsCardWrites) {
         using a = cards<float, 2, catenae::economy, iir_phase::nonlinear>;
         using b = cards<catenae::q15, 1, catenae::transparent, iir_phase::near_linear>;
@@ -120,7 +120,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-IIR-CASCADE-003.
+    // @relation(CAT-IIR-CASCADE-003, scope=function)
     TYPED_TEST(iir_cascade_formats, ItKeepsTheStageContract) {
         using s  = TypeParam;
         using nl = iir_phase;
@@ -247,7 +247,7 @@ namespace {
 
     // Down by 12 at economy: the stage by 3 at divisor 4 delays its own frames, a quarter of that
     // in the cascade's, and the half-band at divisor 2 a half.
-    // Verifies CAT-IIR-CASCADE-003.
+    // @relation(CAT-IIR-CASCADE-003, scope=function)
     TEST(iir_cascade, TheLatencyIsItsStagesSummed) {
         const double by3 = static_cast<double>(catenae::iir_down3<double, 1, catenae::economy, 4>{}.latency().nominal);
         const double at2 = static_cast<double>(catenae::iir_down2<double, 1, catenae::economy, 2>{}.latency().nominal);
@@ -345,7 +345,7 @@ namespace {
     // transparent by 24. Over the same grid the half-bands' own cascades measure -60.98 and -107.10,
     // within the -60 and -100 that tests/test_iir_quality.cpp holds them to. One frame off, nothing
     // cancels.
-    // Verifies CAT-IIR-CASCADE-003.
+    // @relation(CAT-IIR-CASCADE-003, CAT-IIR-CASCADE-005, scope=function)
     TEST(iir_cascade, ANearLinearRoundTripCancelsToItsDesignsDeviation) {
         const round_trips se = worst_round_trips<catenae::super_economy>();
         const round_trips ec = worst_round_trips<catenae::economy>();
@@ -425,7 +425,7 @@ namespace {
     // The card's limit: each stage holds A on its own folds, a half-band's one and the stage by 3's
     // two, so a passband frequency takes up to five by 24, each A down and together not. Read from
     // the cascade's own response at 16 passband frequencies to the edge.
-    // Verifies CAT-IIR-CASCADE-004.
+    // @relation(CAT-IIR-CASCADE-004, CAT-IIR-CASCADE-006, scope=function)
     TEST(iir_cascade, EachFoldIsADownAndTheirSumTheCards) {
         folds_are_a_down<catenae::super_economy, iir_phase::nonlinear>();
         folds_are_a_down<catenae::economy, iir_phase::nonlinear>();

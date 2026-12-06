@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A planar chain given channels no span of its values views: a float chain's channels in double.
-// Verifies CAT-CHAIN-019.
+// @relation(CAT-CHAIN-019, scope=line)
 // Expect: catenae: a planar entry's channels are each a container a span of the port's values views
 
 #include <array>

@@ -15,6 +15,7 @@
 #include "catenae/dither.h"
 #include "catenae/noise.h"
 #include "catenae/pink_noise.h"
+#include "catenae_test/bit_matrix.h"
 #include "generator_support.h"
 
 namespace {
@@ -33,7 +34,7 @@ namespace {
     using formats = ::testing::Types<float, double>;
     TYPED_TEST_SUITE(noise, formats, );
 
-    // Verifies CAT-NOISE-001.
+    // @relation(CAT-NOISE-001, scope=function)
     TYPED_TEST(noise, UniformInsideTheAmplitude) {
         using sample = TypeParam;
         const catenae::noise<sample, 1> g{sample{0.5}};
@@ -67,7 +68,7 @@ namespace {
         EXPECT_EQ(g.amplitude(), sample{0.5});
     }
 
-    // Verifies CAT-NOISE-002.
+    // @relation(CAT-NOISE-002, scope=function)
     TYPED_TEST(noise, AFunctionOfItsSeedAlone) {
         using sample = TypeParam;
         const catenae::noise<sample, 2> g{sample{1}, 1234u};
@@ -100,7 +101,7 @@ namespace {
         EXPECT_NE(generator_test::run(zero, 4)[0], sample{0});
     }
 
-    // Verifies CAT-NOISE-003.
+    // @relation(CAT-NOISE-003, scope=function)
     TYPED_TEST(noise, White) {
         using sample                  = TypeParam;
         const std::vector<sample> out = generator_test::run(catenae::noise<sample, 1>{}, k_samples);
@@ -117,7 +118,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-NOISE-005.
+    // @relation(CAT-NOISE-005, scope=function)
     TYPED_TEST(noise, ADesignSetBetweenCallsKeepsTheSequence) {
         using sample   = TypeParam;
         using noise_t  = catenae::noise<sample, 2>;
@@ -145,7 +146,9 @@ namespace {
         }
     }
 
-    // Verifies CAT-NOISE-004.
+    // The default seeds differ, and one seed given to two generators, a noise and a pink noise, is one
+    // sequence.
+    // @relation(CAT-NOISE-004, CAT-NOISE-008, CAT-PINK-008, scope=function)
     TEST(noise_seeds, DefaultGeneratorsDoNotShareASequence) {
         constexpr std::uint32_t white  = catenae::noise<float, 1>{}.seed();
         constexpr std::uint32_t pink   = catenae::pink_noise<float, 1>{}.seed();
@@ -187,6 +190,59 @@ namespace {
             ss += static_cast<double>(same[i]) * static_cast<double>(same[i]);
         }
         EXPECT_GT(ws / std::sqrt(ww * ss), 0.5);
+    }
+
+    // A channel repeats after 2^32 - 1 frames, 24.9 hours at 48 kHz. Its word's step over a frame is
+    // linear in the word's bits, so it is read from what a frame does to each bit: the map gives the
+    // noise's own word 100 frames on, raised to 2^32 - 1 it is the identity, and raised to 2^32 - 1
+    // over each of its prime factors it is not.
+    // @relation(CAT-NOISE-006, scope=function)
+    TEST(noise_sequence, EachChannelRepeatsAfterTwoToThe32LessOneFrames) {
+        using noise_t = catenae::noise<float, 1>;
+        const noise_t                  g{};
+        std::array<float, 1>           frame{};
+        const catenae_test::bit_matrix step = catenae_test::bit_matrix_of([&](std::uint32_t word) {
+            noise_t::state one{};
+            one.word[0] = word;
+            g.generate(one, catenae::span<float>(frame));
+            return one.word[0];
+        });
+        noise_t::state                 st{};
+        g.reset(st);
+        const std::uint32_t    start = st.word[0];
+        std::array<float, 100> out{};
+        g.generate(st, catenae::span<float>(out));
+        EXPECT_EQ(step.power(100).apply(start), st.word[0]);
+        EXPECT_TRUE(step.power(catenae_test::k_full_period).is_identity());
+        for (const std::uint64_t p : catenae_test::k_full_period_factors) {
+            EXPECT_FALSE(step.power(catenae_test::k_full_period / p).is_identity()) << p;
+        }
+        EXPECT_NEAR(static_cast<double>(catenae_test::k_full_period) / 48000.0 / 3600.0, 24.9, 0.05);
+    }
+
+    // xorshift32 is no cryptographic source and fails some statistical batteries: its step is shifts
+    // and exclusive ors, linear in the bits, so the draws are linear in the seed. The top 24 bits of
+    // each of 256 draws, read back from the samples, are from seed a ^ b those from a and from b,
+    // exclusive-ored.
+    // @relation(CAT-NOISE-007, scope=function)
+    TEST(noise_sequence, ItsDrawsAreLinearInItsSeed) {
+        const auto tops = [](std::uint32_t seed) {
+            const std::vector<double>  out = generator_test::run(catenae::noise<double, 1>{1.0, seed}, 256);
+            std::vector<std::uint32_t> top(out.size());
+            for (std::size_t i = 0; i < out.size(); ++i) {
+                // A sample is (2 top - (2^24 - 1)) x 2^-24, exactly.
+                top[i] = static_cast<std::uint32_t>((out[i] * 16777216.0 + 16777215.0) / 2.0);
+            }
+            return top;
+        };
+        constexpr std::uint32_t          a       = 0x12345678u;
+        constexpr std::uint32_t          b       = 0x0F0F1234u;
+        const std::vector<std::uint32_t> from_a  = tops(a);
+        const std::vector<std::uint32_t> from_b  = tops(b);
+        const std::vector<std::uint32_t> from_ab = tops(a ^ b);
+        for (std::size_t i = 0; i < from_ab.size(); ++i) {
+            ASSERT_EQ(from_ab[i], from_a[i] ^ from_b[i]) << i;
+        }
     }
 
 } // namespace

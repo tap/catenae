@@ -8,7 +8,7 @@
 // compiled core, instantiated in fft_fixed.cpp.
 //
 // What changed in the port.
-//  - The buffer is D25's frame of N/2 + 1 values of complex<int32_t> (PLAN.md section 5.2), not
+//  - The buffer is the spectrum's frame of N/2 + 1 values of complex<int32_t> (`fft.h`), not
 //    N scalars: DspTap's interleaved a[2k], a[2k + 1] are entry k's re and im, and its Nyquist
 //    in a[1] is entry 0's imaginary part while the kernel runs. The forward writes the Nyquist
 //    bin to entry N/2 with zero imaginary parts at DC and Nyquist.
@@ -81,7 +81,7 @@ namespace detail {
 
     CATENAE_BEGIN_FFT_NAMESPACE
 
-    /// The fixed-point engine's tables and transforms over D25's frame of complex<int32_t>.
+    /// The fixed-point engine's tables and transforms over the spectrum's frame of complex<int32_t>.
     struct fixed_fft {
         using cx = complex<std::int32_t>;
 
@@ -459,7 +459,7 @@ namespace detail {
         // ---- the real post-pass and pre-pass ----
 
         /// DspTap's real_post_pass over the m entries, DC and Nyquist packed in entry 0 (its
-        /// exp(+i) form), or, when Frame, the forward's output in D25's frame: conjugated,
+        /// exp(+i) form), or, when Frame, the forward's output in the spectrum's frame: conjugated,
         /// the Nyquist bin in entry m and both imaginary parts zero.
         template <bool Inverse, bool Frame, typename Coefficients>
         static void post_pass(const Coefficients& c, cx* a, std::size_t m) noexcept {
@@ -498,7 +498,7 @@ namespace detail {
         // ---- the transforms ----
 
         /// The fixed-scaling forward over the m entries, in Q31 (pre-shift 1) or Q15's
-        /// Q2.29 (0). When Frame, the output is D25's frame over m + 1 entries; otherwise
+        /// Q2.29 (0). When Frame, the output is the spectrum's frame over m + 1 entries; otherwise
         /// DspTap's packed exp(+i) form. Returns the exponent, log2 n + pre_shift.
         template <bool Frame, typename Coefficients>
         static int forward(const Coefficients& w, const Coefficients& post, cx* a, std::size_t n,
@@ -613,7 +613,7 @@ namespace detail {
         return clamp_sat<std::int16_t>(-static_cast<std::int64_t>(x));
     }
 
-    /// The q15 forward over D25's frame of m + 1 entries, through the caller's scratch of
+    /// The q15 forward over the spectrum's frame of m + 1 entries, through the caller's scratch of
     /// m: widened to Q2.29, transformed, narrowed and unpacked conjugated.
     inline void fixed_forward_q15(const std::int16_t* tables, std::size_t n, complex<std::int16_t>* frame,
                                   complex<std::int32_t>* scratch) noexcept {
@@ -633,7 +633,7 @@ namespace detail {
         }
     }
 
-    /// The q31 forward in place over D25's frame: fixed scaling, its pre-shift one bit.
+    /// The q31 forward in place over the spectrum's frame: fixed scaling, its pre-shift one bit.
     inline void fixed_forward_q31(const std::int32_t* tables, std::size_t n, complex<std::int32_t>* frame) noexcept {
         const std::size_t      tw = fixed_fft::twiddle_count(n);
         const coefficients_q31 w{tables};
@@ -641,7 +641,7 @@ namespace detail {
         static_cast<void>(fixed_fft::forward<true>(w, post, frame, n, 1));
     }
 
-    /// The q31 block-floating inverse in place over D25's frame; returns e.
+    /// The q31 block-floating inverse in place over the spectrum's frame; returns e.
     inline int fixed_inverse_q31(const std::int32_t* tables, std::size_t n, complex<std::int32_t>* frame) noexcept {
         const std::size_t      tw = fixed_fft::twiddle_count(n);
         const coefficients_q31 w{tables};

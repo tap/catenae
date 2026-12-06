@@ -1,0 +1,42 @@
+[DOCUMENT]
+TITLE: biquad_kernel
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the floating biquad kernel (``include/catenae/detail/biquad_kernel.h``) promises: a cascade
+of sections in transposed direct form II, one frame at a time or over a block, the two the same
+bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-KERNEL-001
+TITLE: A block is its frames
+KIND: Promise
+WHEN: >>>
+Per channel, at contraction off, for any split of the frames into calls, any channel count and
+either format.
+<<<
+THEN: >>>
+``biquad_cascade_block`` is ``biquad_cascade_frame`` frame after frame: the output and the state
+it leaves are bit for bit the same.
+<<<
+RATIONALE: >>>
+The block kernel evaluates the per-frame expressions in the same order on the same state, with
+the coefficients and states in locals, so the two may be mixed on one state.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-KERNEL-002
+TITLE: The transfer functions
+KIND: Promise
+WHEN: A cascade's sections are run.
+THEN: >>>
+The cascade is the direct evaluation of its sections' transfer functions: each section's impulse
+response is its difference equation's, and a cascade's output is its sections' applied one after
+another, within the format's rounding.
+<<<

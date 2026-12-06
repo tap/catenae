@@ -1,32 +1,29 @@
 /// @file pack.h
-/// @brief `pack`: the native format a chain carries, written to the wire in a format's byte
-/// order and packing (D8, D29).
+/// @brief `pack`: the native format a chain carries, written to the wire in a format's byte order and packing.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<Format::native, Ch>` in, `wire_port<Format, Ch>` out: `q15` to 16-bit, |
-/// |            | `q31` to 24- and 32-bit                                                       |
-/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ   |
-/// | Configured | by nothing: the format and the channel count are its type                    |
-/// | State      | none (`rests_at_zero`)                                                       |
-/// | Workspace  | none                                                                         |
-/// | Latency    | exactly 0                                                                    |
-/// | Tail       | 0 frames                                                                     |
-/// | Rounding   | `q31` to 24 bits once, half up (add 2^7, floor), as `convert` narrows; every |
-/// |            | other format exact                                                           |
-/// | Saturation | 24 bits at their limits: `q31` of 0x7FFFFF80 and above is 24 bits' maximum   |
-/// | Unused     | a 24-in-32 word's unused byte: the sign's extension (LSB-justified) or zero  |
-/// |            | (MSB-justified)                                                              |
-/// | Method     | the format's compiled loop over every sample (`src/wire.cpp`, PLAN.md 7.1)    |
-/// | Rationale  | D8, D29, D47, PLAN.md 12 (written new)                                       |
+/// `pack<Format, Ch>` writes each native sample in one of `wire.h`'s formats, named by their width,
+/// packing and byte order: `q15` as 16 bits, `q31` as 24 or 32. Byte order and packing exist only
+/// at a chain's edges: a wire port is the output of a `pack` and of nothing else, so a chain that
+/// ends with one fills the bytes the caller passes. Each format's loop over every sample is
+/// compiled once, in `src/wire.cpp`.
 ///
-/// @req{CAT-PACK-001} `pack<Format, Ch>` writes, for every sample of every frame, the bytes
-/// `wire.h` gives its value (CAT-WIRE-001 to 004), frame for frame, and passes the generic
-/// tests a stage does; `unpack` after `pack` gives back every 16- and 32-bit value, and every
-/// q31 value with zero below its top 24 bits.
+/// | Contract   |                                                                                                  |
+/// |------------|--------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<Format::native, Ch>` in, `wire_port<Format, Ch>` out: `q15` to 16 bits, `q31` to 24 and 32 |
+/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ                       |
+/// | Configured | by nothing: the format and the channel count are its type                                        |
+/// | State      | none (`rests_at_zero`)                                                                           |
+/// | Workspace  | none                                                                                             |
+/// | Latency    | exactly 0                                                                                        |
+/// | Tail       | 0 frames                                                                                         |
+/// | Formats    | `wire.h`'s ten                                                                                   |
+/// | Rounding   | `q31` to 24 bits once, half up (add 2^7, floor), as `convert` narrows; every other format exact  |
+/// | Saturation | 24 bits at their limits: `q31` of 0x7FFFFF80 and above is 24 bits' maximum                       |
+/// | Unused     | a 24-in-32 word's unused byte: the sign's extension (LSB-justified) or zero (MSB-justified)      |
+/// | Limits     | none                                                                                             |
 ///
-/// @req{CAT-PACK-002} A wire port is a `pack`'s output and nothing else's: a chain whose last
-/// stage writes one fills the bytes the caller passes, checked to hold its output frames.
+/// Its requirements, @reqref{CAT-PACK-001} and @reqref{CAT-PACK-002}, are in
+/// `requirements/pack.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

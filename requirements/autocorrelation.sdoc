@@ -1,0 +1,46 @@
+[DOCUMENT]
+TITLE: autocorrelation
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``autocorrelation`` (``include/catenae/autocorrelation.h``) promises: each channel's sums
+of x[n] x[n - k] for lags 0 to ``MaxLag``, over a window of whole hops, a result every hop.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AUTOCORRELATION-001
+TITLE: The window's lagged sums
+KIND: Promise
+WHEN: ``Hop`` frames have passed since reset or since the last result.
+THEN: >>>
+Each channel's r[k], for k from 0 to ``MaxLag``, is the sum over its last ``Window`` frames n of
+x[n] x[n - k], where x[n - k] may precede the window and frames before reset count as zero: each
+hop in frame order and the hops oldest first, in the format's own type when it floats and in 64
+bits when it is fixed, bit for bit; Q15's products exact, and a 32-bit format's each rounded half
+up by floor(log2 Window) bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AUTOCORRELATION-002
+TITLE: The normalized reading
+KIND: Promise
+WHEN: ``normalized`` is read of a result.
+THEN: >>>
+It is r[k] / r[0], and 0 where r[0] is 0; a sine's normalized r at its period is within 0.01
+of 1.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AUTOCORRELATION-003
+TITLE: Whole hops and a lag
+KIND: Promise
+WHEN: A window is not a whole number of hops, or ``MaxLag`` is 0.
+THEN: It does not compile; a ``MaxLag`` of 1 does.
+RATIONALE: >>>
+Lag 0 alone is ``rms_meter``.
+<<<

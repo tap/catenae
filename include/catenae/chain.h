@@ -1,20 +1,34 @@
 /// @file chain.h
-/// @brief A chain: stages composed by type with `a | b | c`, itself a stage (PLAN.md section 4).
+/// @brief A chain: stages composed by type with `a | b | c`, itself a stage.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Type       | `chain<Stages...>`, written by the caller (D13); `\|` always flattens        |
-/// | Joints     | proven when the type is formed: one message per way two ports differ        |
-/// | Memory     | configuration (the object), `state` (one instance), `workspace` (one thread) |
-/// | Entry      | `process`: the one boundary check, then a block at a time (64 frames, or     |
-/// |            | `with_block<N>`); fixed blocks are checked by the compiler and, through a   |
-/// |            | frame-synchronous chain, return nothing: their count is their type's        |
-/// | Arrival    | `input_group`, `max_shortfall`, `max_lead`, `output_quantum` composed (D35)  |
-/// | Latency    | each stage's carried to the output rate and summed; exact when every one is  |
-/// | Flush      | resumable; zero-pads the input by the composed tail                          |
-/// | Rationale  | D6, D13, D27, D35, D39, D50, D54                                             |
+/// The caller writes a chain as a type: `a | b | c` over configurations builds `chain<A, B, C>`,
+/// `|` flattening whichever side a chain is on, and each joint is proven when the type is formed.
+/// A chain holds its stages' configurations and nothing else, so it is a configuration too,
+/// trivially copyable when they are; it is itself a stage, so chains nest. Its memory is a `state`
+/// for one instance and a `workspace` for one thread, and `memory_of<Chain>` holds one of each.
+/// `process` makes the one check, where the caller's buffers enter, then runs the stages a block at
+/// a time, a run of in-place stages sharing one buffer; `run` is the same work unchecked, what an
+/// enclosing chain calls. Its arrival numbers, its latency and its tail are composed from its
+/// stages', and the residue it reports is the largest of its stages' own, each at its own output:
+/// it carries none through a later stage's gain. A flush is resumable, and writes what zero-padding
+/// the input by the composed tail would. It assumes that a state is reset before its first use,
+/// which the audit level checks.
 ///
-/// The requirements are on the chain contract's page, CAT-CHAIN-001 onwards.
+/// | Contract |                                                                                                 |
+/// |----------|-------------------------------------------------------------------------------------------------|
+/// | Type     | `chain<Stages...>`, written by the caller; `\|` always flattens                                 |
+/// | Joints   | proven when the type is formed: one message per way two ports differ                            |
+/// | Memory   | configuration (the object), `state` (one instance), `workspace` (one thread)                    |
+/// | Entry    | `process`: the one boundary check, then a block at a time (64 frames, or `with_block<N>`)       |
+/// | Fixed    | a fixed block is checked by the compiler, and through a frame-synchronous chain returns nothing |
+/// | Arrival  | `input_group`, `max_shortfall`, `max_lead`, `output_quantum` composed from the stages'          |
+/// | Latency  | each stage's carried to the output rate and summed; exact when every one is                     |
+/// | Tail     | composed backward, each stage's own plus what the stages after it need                          |
+/// | Residue  | the largest of the stages' own, compared without the floating-point unit                        |
+/// | Flush    | resumable; zero-pads the input by the composed tail                                             |
+///
+/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-020}, are in
+/// `requirements/chain.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -397,8 +411,8 @@ class chain_body {
 
     /// The smallest n for which the frames reaching every stage are whole groups of it.
     static constexpr std::size_t input_group    = detail::composed_group(plan::k_leaves.data(), k_leaf_count);
-    static constexpr ratio       max_shortfall  = k_pace.shortfall; ///< composed (D35)
-    static constexpr ratio       max_lead       = k_pace.lead;      ///< composed (D35)
+    static constexpr ratio       max_shortfall  = k_pace.shortfall; ///< composed
+    static constexpr ratio       max_lead       = k_pace.lead;      ///< composed
     static constexpr std::size_t output_quantum = k_pace.quantum;   ///< the q leaving the last stage
 
     /// n frames in always write exactly n L/M: derived from input_group, never declared.
@@ -541,9 +555,9 @@ class chain_body {
     }
 
     /// The largest of the stages' own residues, each at its own output: a chain does not
-    /// carry one through later stages' gains (PLAN.md section 4). The residues that are their
-    /// stages' types' are compared in a constant expression and the rest by their bits, so the
-    /// answer is the same whatever the thread's flush-to-zero bits (CAT-CHAIN-018).
+    /// carry one through later stages' gains. The residues that are their stages' types' are
+    /// compared in a constant expression and the rest by their bits, so the answer is the same
+    /// whatever the thread's flush-to-zero bits (CAT-CHAIN-018).
     float flush_residue() const noexcept {
         return residue_from<0>(k_largest_typed_residue);
     }
@@ -575,24 +589,23 @@ class chain_body {
     }
 
     /// The caller's entry for planar audio in its own containers: Ch channels in a
-    /// `std::array`, or a class derived from one, each channel a container a span views. Its
-    /// views are made and then checked as the entry above checks them (CAT-CHAIN-019).
-    template <typename In, typename Out, typename P = input_port,
-              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
-    [[nodiscard]] std::size_t process(state& st, workspace& ws, const std::array<In, P::channels>& in,
-                                      std::array<Out, output_port::channels>& out) const noexcept {
-        static_assert(std::is_constructible<span<const in_value>, const In&>::value
-                          && std::is_constructible<span<out_value>, Out&>::value,
-                      "catenae: a planar entry's channels are each a container a span of the port's values views");
-        return process(st, ws, in_views::in_of_channels(in), out_views::out_of_channels(out));
+    /// `std::array`, or a class derived from one, each channel a container a span views. It
+    /// is chosen only where the entry above cannot take the arguments, and its views are
+    /// made and then checked as that entry checks them. An output that is const or a
+    /// temporary holds views, since nothing is written through a const container
+    /// (CAT-CHAIN-019).
+    template <typename In, typename Out,
+              std::enable_if_t<detail::k_takes_channels<input_port, output_port, const In&, Out&&>, int> = 0>
+    [[nodiscard]] std::size_t process(state& st, workspace& ws, const In& in, Out&& out) const noexcept {
+        detail::out_channels_t<Out>& channels = out;
+        return process(st, ws, in_views::in_of_channels(in), out_views::out_of_channels(channels));
     }
 
     /// The same, over one instance's memory.
-    template <typename In, typename Out, typename P = input_port,
-              std::enable_if_t<detail::k_is_planar<P> && detail::k_is_planar<output_port>, int> = 0>
-    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const std::array<In, P::channels>& in,
-                                      std::array<Out, output_port::channels>& out) const noexcept {
-        return process(m.state, m.workspace, in, out);
+    template <typename In, typename Out,
+              std::enable_if_t<detail::k_takes_channels<input_port, output_port, const In&, Out&&>, int> = 0>
+    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const In& in, Out&& out) const noexcept {
+        return process(m.state, m.workspace, in, std::forward<Out>(out));
     }
 
     /// The caller's entry for fixed blocks: every size checked by the compiler. Through a
@@ -694,6 +707,21 @@ class chain_body {
         static_assert(M >= max_outputs_for(1) * output_port::values_per_frame,
                       "catenae: a flush's output holds at least one burst, max_outputs_for(1) frames");
         return drain(st, ws, out_view_t(out), which);
+    }
+
+    /// The end of the stream into planar channels in the caller's own containers, taken as
+    /// process takes them (CAT-CHAIN-019).
+    template <typename Out, std::enable_if_t<detail::k_flushes_into_channels<output_port, Out&&>, int> = 0>
+    [[nodiscard]] std::size_t flush(state& st, workspace& ws, Out&& out, tail which = tail::practical) const noexcept {
+        detail::out_channels_t<Out>& channels = out;
+        return flush(st, ws, out_views::out_of_channels(channels), which);
+    }
+
+    /// The same, over one instance's memory.
+    template <typename Out, std::enable_if_t<detail::k_flushes_into_channels<output_port, Out&&>, int> = 0>
+    [[nodiscard]] std::size_t flush(memory<state, workspace>& m, Out&& out,
+                                    tail which = tail::practical) const noexcept {
+        return flush(m.state, m.workspace, std::forward<Out>(out), which);
     }
 
     /// Zero frames still to feed before the flush is finished.
@@ -878,7 +906,7 @@ class chain_body {
         }
     }
 
-    detail::pack<Stages...> m_stages; // the configurations: all a chain object holds (D54)
+    detail::pack<Stages...> m_stages; // the configurations: all a chain object holds
 };
 
 

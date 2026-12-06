@@ -1,0 +1,52 @@
+[DOCUMENT]
+TITLE: oversample
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``oversample`` (``include/catenae/oversample.h``) promises: up by ``Factor``, a stage at the
+inner rate, down by ``Factor``, with the delay that makes the latency a whole number of frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OVERSAMPLE-001
+TITLE: Its parts and its delay
+KIND: Promise
+WHEN: ``oversample<Factor, Stage>`` runs a 1:1, frame-synchronous stage at 2 or 4 times.
+THEN: >>>
+It is its parts in order with its delay, the fewest frames at an inner rate that make the latency
+whole, from the parts' exact latencies (the stage's taken as 0 when it has none): none at 2 times
+around a stage whose latency is even, one frame at the doubled rate at 4 times around one of
+none, where the bare chain is 47/2 frames. It is 1:1, frame-synchronous, its exact latency whole
+(19 frames at 2 times and 24 at 4 around a stage of no latency), and its output the same bits for
+any chunking.
+<<<
+RATIONALE: >>>
+The half-bands' latencies are fractions of a frame at the port's rate, so the bare chain's can
+fall between two frames; a delay at an inner rate brings it to the next whole frame, by which a
+dry signal beside it is aligned.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OVERSAMPLE-002
+TITLE: A symmetric impulse
+KIND: Promise
+WHEN: An impulse passes through an oversampler around a linear stage.
+THEN: >>>
+Its response is symmetric about its latency, so a ``parallel`` dry arm aligned by type lines up
+with it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-OVERSAMPLE-003
+TITLE: What it runs
+KIND: Promise
+WHEN: >>>
+The factor is other than 2 or 4, the stage changes the rate or is not frame-synchronous, or no
+inner delay makes the latency whole.
+<<<
+THEN: The oversampler does not compile.

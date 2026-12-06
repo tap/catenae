@@ -1,45 +1,24 @@
 /// @file noise.h
-/// @brief `noise`: white noise, uniform within an amplitude, each channel its own sequence; a
-/// generator (D55).
+/// @brief `noise`: white noise, uniform within an amplitude, each channel its own sequence; a generator.
 ///
-/// | Contract   |                                                                                |
-/// |------------|--------------------------------------------------------------------------------|
-/// | Port       | `port<S, Ch>` out                                                              |
-/// | Signal     | per sample one draw, uniform over the 2^24 odd multiples of 2^-24 inside       |
-/// |            | (-1, 1), times the amplitude: mean exactly 0, RMS amplitude / sqrt(3), a       |
-/// |            | crest factor of 4.77 dB, white to the Nyquist frequency                        |
-/// | Configured | a `noise_design<S>`, the amplitude (`set_design()` between calls, the          |
-/// |            | sequence carrying on), and a seed (noise's own default unless given)           |
-/// | Source     | xorshift32 (13, 17, 5; Marsaglia 2003), one sequence a channel; channel c      |
-/// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                   |
-/// | State      | a word a channel; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
-/// | Bound      | every sample is inside (-amplitude, amplitude)                                 |
-/// | Limits     | a channel repeats after 2^32 - 1 frames (24.9 hours at 48 kHz); xorshift32 is  |
-/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia).   |
-/// |            | Two generators given one seed draw one sequence, by design, so that a seed     |
-/// |            | reproduces: give each of two that must differ a seed of its own                |
-/// | Formats    | float and double, the same draws; a fixed format is reached through `convert`  |
-/// | Method     | xorshift (Marsaglia, "Xorshift RNGs", J. Stat. Softw. 8(14), 2003)             |
-/// | Rationale  | D55, D12                                                                       |
+/// `noise<S, Ch>` is a generator: it reads nothing, and writes per sample one draw, uniform over
+/// the 2^24 odd multiples of 2^-24 inside (-1, 1), times the amplitude, white to the Nyquist
+/// frequency. Its source is xorshift32 with the triple 13, 17, 5 (Marsaglia, "Xorshift RNGs", J.
+/// Stat. Softw. 8(14), 2003), one sequence a channel, each started at a word of its own from the
+/// seed, which is noise's own unless one is given. A design set between calls changes the amplitude
+/// of the draws that follow, and the sequence carries on.
 ///
-/// @req{CAT-NOISE-001} Every sample is an odd multiple of amplitude x 2^-24 inside (-amplitude,
-/// amplitude); over 2^20 samples the mean is 0 and the RMS amplitude / sqrt(3) within the
-/// statistical tolerance the test states, and the histogram is flat.
+/// | Contract   |                                                                                               |
+/// |------------|-----------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` out                                                                             |
+/// | Configured | a `noise_design<S>`, the amplitude, `set_design()` between calls; a seed                      |
+/// | Signal     | inside (-amplitude, amplitude): mean exactly 0, RMS amplitude / sqrt(3), crest factor 4.77 dB |
+/// | State      | a word a channel; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0)              |
+/// | Formats    | float and double, the same draws; a fixed format is reached through `convert`                 |
+/// | Limits     | a channel's period, a source that is not cryptographic, two generators given one seed         |
 ///
-/// @req{CAT-NOISE-002} The noise is a function of the seed alone: one seed gives one sequence
-/// after every reset, in any chunking, the same draws in `float` and `double`; channels run
-/// their own sequences, uncorrelated.
-///
-/// @req{CAT-NOISE-004} `noise`, `pink_noise` and `dither` each have a default seed of their own,
-/// and none of the first 64 channels of one starts at the word a channel of another starts at:
-/// default-constructed, a noise's and a pink noise's samples correlate within 5 / sqrt(n) of 0
-/// over 2^16 frames. Two generators given one seed draw one sequence.
-///
-/// @req{CAT-NOISE-005} `design()` is the amplitude as configured, and a design set between
-/// calls scales the draws that follow and leaves the sequence where it is.
-///
-/// @req{CAT-NOISE-003} The noise is white: over 2^20 samples its autocorrelation at every lag
-/// from 1 to 64, as a fraction of its variance, is within 5 / sqrt(n) of 0.
+/// Its requirements, @reqref{CAT-NOISE-001} to @reqref{CAT-NOISE-008}, are in
+/// `requirements/noise.sdoc`, its three limits @reqref{CAT-NOISE-006} to @reqref{CAT-NOISE-008}.
 //
 // Copyright 2026 Timothy Place
 
@@ -139,7 +118,7 @@ class noise {
 
   private:
     /// The seed a noise has unless it is given one: the fraction of the square root of 2,
-    /// and not `dither`'s or `pink_noise`'s (CAT-NOISE-004).
+    /// and not `dither`'s or `pink_noise`'s, so that default generators do not draw one sequence.
     static constexpr std::uint32_t k_default_seed = 0x6A09E667u;
 
     S             m_scale;  ///< the amplitude times 2^-24

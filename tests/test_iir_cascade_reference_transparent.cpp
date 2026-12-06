@@ -19,12 +19,12 @@ namespace {
     // variant (the [ floor ] lines print them); the residue's is the cycling stage's stated 8 times
     // double's smallest normal, measured at 9.31e-308, 4.2 times it.
 
-    // Verifies CAT-IIR-CASCADE-002.
+    // @relation(CAT-IIR-CASCADE-002, scope=function)
     TEST(iir_cascade_reference, NonlinearTransparentCascadesReproduceTheirPins) {
         r::check_profile_by3<iir_phase::nonlinear, catenae::transparent>(3, 4.74e-7);
     }
 
-    // Verifies CAT-IIR-CASCADE-002.
+    // @relation(CAT-IIR-CASCADE-002, scope=function)
     TEST(iir_cascade_reference, NearLinearTransparentCascadesReproduceTheirPins) {
         r::check_profile_by3<iir_phase::near_linear, catenae::transparent>(3, 5.92e-7);
     }

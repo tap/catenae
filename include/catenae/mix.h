@@ -1,60 +1,36 @@
 /// @file mix.h
-/// @brief `mix`: a matrix from `In` channels to `Out`, each output a weighted sum of the
-/// inputs, ramped when the matrix changes (PLAN.md 2, 9.6).
+/// @brief `mix`: a matrix from `In` channels to `Out`, each output a weighted sum, ramped when the matrix changes.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, In>` in, `port<S, Out>` out                                         |
-/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place: every output reads every input |
-/// | Configured | a `mix_design<S, In, Out>`: the matrix, `Out` rows of `In` coefficients (row o |
-/// |            | makes output o), and a ramp length in frames; `set_design()` between calls   |
-/// | Held       | by value while the configuration fits its 512 bytes (8 x 8 in float is 256); |
-/// |            | a larger matrix by `table_view`, so the stage `holds_view` and a temporary   |
-/// |            | matrix does not convert (D54)                                                |
-/// | Sum        | output o is the sum over i ascending of m[o][i] x[i], in the format's own type |
-/// |            | (float in float, D36); in fixed point `sample_traits`' FIR datapath: q15's   |
-/// |            | Q1.14 coefficients and exact 64-bit sum, q31's and Q4.27's Q1.30 coefficients |
-/// |            | and products floored to 45 fraction bits, each rounded once, half up, and    |
-/// |            | saturated                                                                    |
-/// | Ramp       | as `gain`'s, per coefficient: frame k of R applies goal - step x (R - k), step |
-/// |            | = (goal - start) / R, so frame R applies the goal exactly; R = 0 jumps, and  |
-/// |            | so does a coefficient from one that is not finite; in fixed point the step in |
-/// |            | 64 bits, truncated toward zero                                               |
-/// | State      | the matrix applied now, the one it ramps to, the steps and the frames left;  |
-/// |            | at rest, the configured matrix with no ramp running (`reset`, not zero)      |
-/// | Workspace  | none                                                                         |
-/// | Latency    | exactly 0                                                                    |
-/// | Tail       | 0 frames                                                                     |
-/// | Formats    | float, double, q15 (Q1.14 coefficients), q31 and Q4.27 (Q1.30 coefficients)  |
-/// | Limits     | a coefficient that is not finite poisons its output until a finite one is set |
-/// |            | or the mix is reset                                                          |
-/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add can |
-/// |            | move a sum by an ULP                                                         |
-/// | Rationale  | D24, D36, D47, D54, PLAN.md 2 (two signals meet only as channels of one port) |
+/// `mix<S, In, Out>` makes each of `Out` outputs a weighted sum of its `In` inputs, through a
+/// matrix of `Out` rows of `In` coefficients, row o making output o: two signals meet only as
+/// channels of one port, and a mix is where they are summed. Output o is the sum over i ascending
+/// of m[o][i] x[i], in the format's own type, float in float; in fixed point it is `sample_traits`'
+/// FIR datapath, each output rounded once, half up, and saturated. A matrix set between calls is
+/// ramped to as `gain`'s level is, each coefficient on its own: frame k of R applies goal - step x
+/// (R - k), step = (goal - start) / R, so frame R applies the goal exactly, and R = 0 jumps, as
+/// does a coefficient set in place of one that is not finite, from which no ramp would be; in
+/// fixed point the step is in 64 bits, truncated toward zero. A matrix too large for a stage's
+/// configuration is the caller's, held by `table_view`, so the stage holds a view and a temporary
+/// matrix does not convert. It assumes that `in` and `out` do not overlap, and that a matrix it
+/// views outlives it.
 ///
-/// @req{CAT-MIX-001} From reset, output o of every frame is the sum over i ascending of
-/// m[o][i] x[i], in the format's own type: a stereo pair to mono at one half each, a mono
-/// input to two outputs, and a 3 x 2 matrix with every coefficient distinct.
+/// | Contract    |                                                                                                  |
+/// |-------------|--------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, In>` in, `port<S, Out>` out                                                             |
+/// | Ratio       | 1:1, input group 1 (frame-synchronous); not in place: every output reads every input             |
+/// | Configured  | a `mix_design<S, In, Out>`: the matrix and a ramp length in frames; `set_design()` between calls |
+/// | Held        | by value within a stage's 512 bytes (8 x 8 in float is 256); a larger matrix by `table_view`     |
+/// | State       | the matrix applied now, the one it ramps to, the steps and the frames left                       |
+/// | Rest        | the configured matrix with no ramp running, by `reset`, not zero                                 |
+/// | Workspace   | none                                                                                             |
+/// | Latency     | exactly 0                                                                                        |
+/// | Tail        | 0 frames                                                                                         |
+/// | Formats     | float, double, q15 (Q1.14 coefficients), q31 and Q4.27 (Q1.30 coefficients)                      |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a sum by an ULP         |
+/// | Limits      | a coefficient that is not finite                                                                 |
 ///
-/// @req{CAT-MIX-002} A matrix set between calls (`set_design()`) is reached over the ramp's R frames, every
-/// coefficient as `gain`'s level (CAT-GAIN-002): frame R applies the new matrix exactly, R = 0
-/// jumps, and the output is the same for any chunking, a ramp that spans calls included.
-///
-/// @req{CAT-MIX-003} A matrix whose configuration fits 512 bytes is held by value; a larger one
-/// is held by `table_view`, refused from a temporary, and the stage then holds a view.
-///
-/// @req{CAT-MIX-004} In q15 the coefficients are Q1.14, in q31 and Q4.27 Q1.30, and each output is
-/// `sample_traits`' dot product of its row and the frame, rounded once and saturated; the ramp is
-/// CAT-MIX-002's in integers, its step truncated toward zero.
-///
-/// @req{CAT-MIX-005} `design()` is the matrix and the ramp's length as configured, and a mix
-/// made from a design is the mix made from that matrix and length; a design of a matrix held
-/// by view holds a view too.
-///
-/// @req{CAT-MIX-006} In float and double, a coefficient set between calls while the one applied
-/// is not finite (a NaN or an infinity, or part way through a ramp to one) is applied from the
-/// next frame, whatever the ramp's length, as a ramp of 0 frames would apply it; the matrix's
-/// other coefficients ramp as before.
+/// Its requirements, @reqref{CAT-MIX-001} to @reqref{CAT-MIX-007}, are in `requirements/mix.sdoc`,
+/// its limit @reqref{CAT-MIX-007}.
 //
 // Copyright 2026 Timothy Place
 
@@ -81,7 +57,7 @@ namespace detail {
     using mix_step_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int64_t, storage_t<S>>;
 
     /// Whether a mix of these sizes holds its matrix by value: its configuration, the
-    /// matrix and the ramp's length, within the 512 bytes a stage may be (D54).
+    /// matrix and the ramp's length, within the 512 bytes a stage may be.
     template <typename S, std::size_t In, std::size_t Out>
     struct mix_by_value {
         struct probe {
@@ -103,7 +79,7 @@ struct mix_design {
     using coefficient_type = detail::mix_coefficient_t<S>;           ///< one weight
     using matrix_type      = std::array<coefficient_type, Out * In>; ///< row o, then column i
 
-    /// True when the matrix is held by value, false when by view (CAT-MIX-003).
+    /// True when the matrix is held by value, false when it is too large and held by view.
     static constexpr bool holds_by_value = detail::mix_by_value<S, In, Out>::k_value;
 
     /// What a design holds: the matrix, or a view of the caller's.
@@ -136,7 +112,7 @@ class mix : public one_to_one_immediate {
     using coefficient_type = typename design_type::coefficient_type; ///< one weight
     using matrix_type      = typename design_type::matrix_type;      ///< row o, then column i
 
-    /// True when the matrix is held by value, false when by view (CAT-MIX-003).
+    /// True when the matrix is held by value, false when it is too large and held by view.
     static constexpr bool holds_by_value = design_type::holds_by_value;
 
     /// What the configuration holds: the matrix, or a view of the caller's.

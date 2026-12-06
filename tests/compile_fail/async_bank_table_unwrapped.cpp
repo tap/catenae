@@ -2,7 +2,7 @@
 //
 // A constant bank from a table whose last row is not row 0 one input frame on: from_table's
 // check fails while the constant is evaluated, and check_failed is not constexpr.
-// Verifies CAT-ASYNC-BANK-004.
+// @relation(CAT-ASYNC-BANK-004, scope=line)
 // Expect: check_failed
 
 #include <array>

@@ -186,7 +186,7 @@ namespace {
     // Float's bounds are twice each profile's largest measured floor over its eight stages in a
     // variant, the run's frames as a fraction of their peak (the [ floor ] lines print them).
 
-    // Verifies CAT-IIR-THIRDBAND-004.
+    // @relation(CAT-IIR-THIRDBAND-004, scope=function)
     TEST(iir_thirdband_reference, StagesReproduceTheirPins) {
         check_profile<catenae::super_economy, iir_phase::nonlinear>(0, 3.22e-7);
         check_profile<catenae::economy, iir_phase::nonlinear>(1, 3.54e-7);
@@ -194,7 +194,7 @@ namespace {
         check_profile<catenae::transparent, iir_phase::nonlinear>(3, 4.46e-7);
     }
 
-    // Verifies CAT-IIR-THIRDBAND-004.
+    // @relation(CAT-IIR-THIRDBAND-004, scope=function)
     TEST(iir_thirdband_reference, NearLinearStagesReproduceTheirPins) {
         check_profile<catenae::super_economy, iir_phase::near_linear>(0, 2.5e-7);
         check_profile<catenae::economy, iir_phase::near_linear>(1, 2.56e-7);

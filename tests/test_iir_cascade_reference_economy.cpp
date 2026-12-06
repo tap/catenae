@@ -18,12 +18,12 @@ namespace {
     // Float's bounds are twice the profile's largest measured floor over its six cascades in each
     // variant (the [ floor ] lines print them).
 
-    // Verifies CAT-IIR-CASCADE-002.
+    // @relation(CAT-IIR-CASCADE-002, scope=function)
     TEST(iir_cascade_reference, NonlinearEconomyCascadesReproduceTheirPins) {
         r::check_profile_by3<iir_phase::nonlinear, catenae::economy>(1, 3.04e-7);
     }
 
-    // Verifies CAT-IIR-CASCADE-002.
+    // @relation(CAT-IIR-CASCADE-002, scope=function)
     TEST(iir_cascade_reference, NearLinearEconomyCascadesReproduceTheirPins) {
         r::check_profile_by3<iir_phase::near_linear, catenae::economy>(1, 4.34e-7);
     }

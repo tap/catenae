@@ -1,56 +1,35 @@
 /// @file fft_fir_design.h
-/// @brief The FFT FIR's design: the spectrum of an FIR design's taps, made in double into the
-/// caller's table, or a checked table in ROM (D37, PLAN.md 3.3).
+/// @brief The FFT FIR's design: its taps' spectrum, made in double into the caller's table, or a checked table.
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | A design    | `fft_fir_design<S, Taps, Block, Phase>`: Block + 1 bins of `complex<S>`, the |
-/// |             | spectrum of a `fir_design<S, Taps, Phase>`'s taps zero-padded to N = 2 Block |
-/// |             | samples, times 2/N in float and double, and unscaled in Q2.29 in q31 and    |
-/// |             | Q4.27 (each part below 4, +12 dB); made only by `make()` or `from_table()`, |
-/// |             | and always a view of the caller's table (`table_view`): past 512 bytes from |
-/// |             | Block = 64 in float, and a shorter FIR runs cheaper direct                   |
-/// | Block       | a power of two from 2 to 32,768 and at least Taps - 1, since overlap-save     |
-/// |             | keeps the last Block samples of each window of 2 Block; `fft_fir_block_for`  |
-/// |             | (Taps) is the smallest at least max(Taps - 1, 16), DspTap's default          |
-/// | Make        | `make(taps, table, workspace)`: the taps widened to double (from Q1.30 in   |
-/// |             | q31 and Q4.27), the double engine's forward over N, times 2/N (exact: N is a |
-/// |             | power of two) or in Q2.29, each part rounded once (half away from zero in   |
-/// |             | Q2.29) into `table`, which the design then views, through `workspace_size`  |
-/// |             | complex doubles of the caller's (the frame, and the double FFT's scratch on |
-/// |             | a back end); `status::out_of_range` when a bin does not                     |
-/// |             | fit: in Q2.29 a part of 4 or more. It needs the double FFT (`CATENAE_FFT_F64`) |
-/// | Table       | `from_table` checks in S: every part finite, and the DC and Nyquist bins    |
-/// |             | real, as a real filter's are. That a spectrum is of linear-phase taps is its |
-/// |             | generator's promise (`tools/tablegen`, checked by CTest): no check without   |
-/// |             | `libm` can see it. A failing table does not initialise a constant, and one  |
-/// |             | met at run time reaches `check::table_rejected`                              |
-/// | Latency     | the taps design's: (Taps - 1) / 2 frames at linear phase, else as it states |
-/// | Cost        | `make()` runs on the caller's stack, outside the audio path: one double      |
-/// |             | transform of N, software double on a single-precision FPU. Cortex-M33, worst |
-/// |             | call (Bench run 46028066821): 255 float taps in blocks of 256, 0.59 M        |
-/// |             | instructions and 872 B of stack                                              |
-/// | Formats     | float, double, q31 and Q4.27: one integer design, Q4.27 being q31's integers |
-/// |             | read 24 dB higher, its taps Q1.30 too (D47)                                  |
-/// | Rationale   | D24, D25, D37, D47, D54, PLAN.md 3.3                                         |
+/// An `fft_fir_design<S, Taps, Block, Phase>` is the Block + 1 bins an FFT FIR multiplies by: the
+/// spectrum of a `fir_design<S, Taps, Phase>`'s taps zero-padded to N = 2 Block samples, times 2/N
+/// in float and double and unscaled in Q2.29 in q31 and Q4.27, each part below 4 (+12 dB). Only
+/// `make()` and `from_table()` produce one, and it is always a view of the caller's table: its bins
+/// pass a configuration's 512 bytes from Block = 64 in float, and a shorter FIR runs cheaper direct.
+/// `make()` widens the taps to double (from Q1.30 in q31 and Q4.27), runs the double engine's
+/// forward over N, so it needs the double FFT (`CATENAE_FFT_F64`), scales by 2/N, exact since N is
+/// a power of two, or to Q2.29, and rounds each part once into the table, half away from zero in
+/// Q2.29, through `workspace_size` complex doubles of the caller's: the frame, and the double FFT's
+/// scratch on a back end. It runs on the caller's stack, software double on a single-precision FPU:
+/// on a Cortex-M33 (Bench run 46028066821), 255 float taps in blocks of 256 take 0.59 M
+/// instructions and 872 B of stack at worst. It assumes that the table outlives the design, and
+/// that a table given to a linear-phase design is of linear-phase taps, which no check without the
+/// maths library can see; `tools/tablegen`'s tables are, as CTest checks.
 ///
-/// @req{CAT-FFT-FIR-DESIGN-001} `make()` writes, for each bin k up to Block, the forward of the
-/// taps zero-padded to 2 Block in double, times 1 / Block in float and double and in Q2.29 in q31
-/// and Q4.27, each part rounded once to S, and the design views that table; its latency is the
-/// taps design's.
+/// | Contract |                                                                                                       |
+/// |----------|-------------------------------------------------------------------------------------------------------|
+/// | A design | `fft_fir_design<S, Taps, Block, Phase>`: Block + 1 bins of `complex<S>`, a view of a table            |
+/// | Spectrum | the taps' over N = 2 Block: times 2/N in float and double, in Q2.29 in q31 and Q4.27, below 4         |
+/// | Block    | a power of two from 2 to 32,768, at least Taps - 1; `fft_fir_block_for(taps)` the default             |
+/// | Make     | `make(taps, table, workspace)`: in double, into `table`; `status::out_of_range` if a bin does not fit |
+/// | Table    | `from_table`: every part finite, DC and Nyquist real; a constant does not compile, else the handler   |
+/// | Latency  | the taps design's: (Taps - 1)/2 frames at linear phase, else as it states                             |
+/// | Cost     | `make()`: one double transform of N, on the caller's stack, outside the audio path                    |
+/// | Formats  | float, double, q31 and Q4.27: one integer design, Q4.27 being q31's integers read 24 dB higher        |
+/// | Limits   | none                                                                                                  |
 ///
-/// @req{CAT-FFT-FIR-DESIGN-002} `from_table` accepts a table whose parts are finite and whose DC
-/// and Nyquist bins have zero imaginary parts, bit for bit, and refuses any other: in a constant
-/// it does not compile (`compile_fail/fft_fir_table_not_real.cpp`), at run time
-/// `check::table_rejected`.
-///
-/// @req{CAT-FFT-FIR-DESIGN-003} A block that is not a power of two from 2 to 32,768 at least
-/// Taps - 1 does not compile, and `fft_fir_block_for(taps)` is the smallest power of two at least
-/// max(taps - 1, 16).
-///
-/// @req{CAT-FFT-FIR-DESIGN-004} A design is float, double, q31 or Q4.27; in q31 and Q4.27 `make()`
-/// refuses a part of 4 or more with `status::out_of_range`, and a design in another format does
-/// not compile.
+/// Its requirements, @reqref{CAT-FFT-FIR-DESIGN-001} to @reqref{CAT-FFT-FIR-DESIGN-004}, are in
+/// `requirements/fft_fir_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

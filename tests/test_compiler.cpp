@@ -30,14 +30,14 @@ namespace {
     // start-up code. One that is not does not compile (tests/compile_fail/constinit_dynamic.cpp).
     CATENAE_CONSTINIT shared_words g_words{};
 
-    // Verifies CAT-COMPILER-001.
+    // @relation(CAT-COMPILER-001, scope=function)
     TEST(compiler, ConstinitAcceptsPlainStorage) {
         static_assert(std::is_trivially_default_constructible<shared_words>::value, "plain storage");
         EXPECT_EQ(g_words.published, 0u);
         EXPECT_EQ(g_words.payload[63], 0u);
     }
 
-    // Verifies CAT-COMPILER-002.
+    // @relation(CAT-COMPILER-002, scope=function)
     TEST(compiler, AtomicOperationsActOnAPlainWord) {
         using namespace catenae::detail;
         std::uint32_t word = 0;
@@ -51,7 +51,7 @@ namespace {
         EXPECT_EQ(word, 8u);
     }
 
-    // Verifies CAT-COMPILER-003.
+    // @relation(CAT-COMPILER-003, scope=function)
     TEST(compiler, LoadsAndStoresActOnAPlainFloat) {
         using namespace catenae::detail;
 
@@ -80,8 +80,9 @@ namespace {
     }
 
 #if defined(CATENAE_TEST_THREADS)
-    // Verifies CAT-COMPILER-002: release and acquire order the payload before the word, across
-    // two threads, under the thread sanitizer's leg as well as natively.
+    // Release and acquire order the payload before the word, across two threads, under the thread
+    // sanitizer's leg as well as natively.
+    // @relation(CAT-COMPILER-002, scope=function)
     TEST(compiler, ReleaseAndAcquirePublishAcrossThreads) {
         shared_words            words{};
         constexpr std::uint32_t rounds = 2000;
@@ -115,7 +116,7 @@ namespace {
         return v * 0.5f;
     }
 
-    // Verifies CAT-COMPILER-004.
+    // @relation(CAT-COMPILER-004, scope=function)
     TEST(compiler, TheFlushToZeroBitIsReadAndGovernsSubnormals) {
         const std::uint64_t before = catenae::detail::floating_point_control();
         EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>()); // the battery set the build's at start-up

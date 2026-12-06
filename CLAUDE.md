@@ -199,7 +199,7 @@ Its fifth part is written too: the cascades. `iir_up_by` and `iir_down_by` are
 `catenae/iir_cascade.h`'s, moved out of `iir_halfband.h` with their types unchanged (a source
 that names them includes that header: `iir_halfband.h` no longer brings them), and take 3,
 6, 12 and 24 beside 2 to 16: one stage by 3 at the high-rate end, first going down and last going
-up, at the divisor Factor / 3, and the half-bands below it (CAT-IIR-CASCADE-001 to 004). Their
+up, at the divisor Factor / 3, and the half-bands below it (CAT-IIR-CASCADE-001 to 006). Their
 battery is an image of its own, `catenae_tests_iir_cascade`: the chains they are, the stage
 contract, the latency against the response's delay, the 48 cascades by 6, 12 and 24 against their
 pins (`tests/support/iir_cascade_fingerprints.h`, the battery's "[ pin by3 ]" lines, checked by
@@ -207,7 +207,7 @@ pins (`tests/support/iir_cascade_fingerprints.h`, the battery's "[ pin by3 ]" li
 folds onto a passband frequency. Two limits are the card's: a near-linear round trip with a stage
 by 3 cancels a tone anywhere to the passband's edge to -55 dB where the half-bands alone hold -60
 (and to -106 dB at transparent), measured over 200 tones, and the folds' power sum stands up to
-3.2 dB above -A (findings B28 and B29). The guard band filter's card says it
+3.2 dB above -A (CAT-IIR-CASCADE-005 and 006; findings B28 and B29). The guard band filter's card says it
 serves both stages, its orders holding a stage by 3's two aliases as a power sum in either form
 (CAT-GUARD-BAND-007), and `tests/test_iir_composition.cpp` runs 8 to 48 kHz all recursive.
 Its sixth part is written too: the harness and the pages. The
@@ -224,7 +224,11 @@ for a single named return, the sanitizer job took a longer limit
 (`.github/workflows/ci.yml`) and Hexagon's clang 19.1.5 miscompiled one test's caller at -O3, whose
 body is out of line since (findings B32); the generator's coefficients for the nonlinear third-bands are
 compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole
-header on x86-64 Linux alone.
+header on x86-64 Linux alone. The requirements' move to StrictDoc reached main first, so CT made
+it in the merge on its pull request: its requirements are `requirements/iir_thirdband.sdoc` and
+`iir_cascade.sdoc`, with CAT-IIR-TABLES-002 and 003 in `iir_tables.sdoc`, its cards are in that
+form, and the limits those cards state are requirements of their own (CAT-IIR-THIRDBAND-010,
+CAT-IIR-CASCADE-005 and 006).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -284,10 +288,10 @@ And the layout of a file, the maintainer's choices of 2026-12-03 from his own ed
 (`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
 initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each
 definition at the left margin and the inside of the namespace macros; one stands inside a
-namespace's braces and above a `///` comment; a bare `///` stands above each `@req`; `@brief` is
-written under `@file` only, a declaration's comment opening with its summary sentence; and the
-banner is a bare `//`, the copyright line and a blank line (`scripts/check_layout.py`, which
-`--fix` makes, then `clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
+namespace's braces and above a `///` comment; `@brief` is written under `@file` only, a
+declaration's comment opening with its summary sentence; and the banner is a bare `//`, the
+copyright line and a blank line (`scripts/check_layout.py`, which `--fix` makes, then
+`clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
 lists. A generator writes its output in this layout itself: its raw strings are its own text,
 which the check does not read. `catenae/detail/convert.h` is gone: `k_never` is `chain.h`'s.
 And the words, the maintainer's choices the same day (PLAN.md 11.2, rule 6). The glossary
@@ -311,15 +315,18 @@ floating-point compare, which such a thread answers wrongly. A test that asks wh
 is stated reads its bits the same way, or the stage's type in a constant expression, and makes
 no subnormal by arithmetic on the thread.
 And the requirements, the maintainer's choice of 2026-12-04 (D32 and PLAN.md 11.2, rules 2 and
-3), piloted on `handoff` and `gain` before the other headers move. A moved stage's requirements
-are a StrictDoc document, `requirements/<stage>.sdoc` (grammar `catenae.sgra`, configuration
-`strictdoc_config.py`, StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and
-a THEN with its reason in words; its tests cite them with `// @relation(CAT-..., scope=function)`
-above the test; and its header opens with a paragraph of words, the card's table without
-`Method` or `Rationale`, and a line of `@reqref{...}` links. No moved header names a decision,
-a section of the plan or an assumption by number; a `DEV-nnn` stays beside the construct it
-excuses. The site carries the requirements' pages at `/requirements/`, with the results of the
-tests that cite them. Every other header keeps `@req` and `// Verifies` until it moves.
+3), piloted on `handoff` and `gain` and then carried to every header and contract page. A
+header's requirements are a StrictDoc document, `requirements/<stem>.sdoc`, and a contract
+page's `requirements/<page>.sdoc` (grammar `catenae.sgra`, configuration `strictdoc_config.py`,
+StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and a THEN with its reason
+in words, and each limit on a card a requirement of kind Limit that a test pins; the tests cite
+them with `// @relation(CAT-..., scope=function)` above the test, `scope=line` in a
+compile-fail case's or a link probe's opening comment; and a header opens with a paragraph of
+words, the card's table without `Method` or `Rationale`, one row to a line, and a line of
+`@reqref{...}` links. No header names a decision, a section of the plan or an assumption by
+number; a `DEV-nnn` stays beside the construct it excuses. The site carries the requirements'
+pages at `/requirements/`, with the results of the tests that cite them. The earlier form,
+`@req` in a header and `// Verifies` above a test, is retired, and the trace refuses it.
 And one that takes a keyword away, the maintainer's choice the same day (PLAN.md 3.3, "A stage
 of a chain without `template`"). `catenae::stage<I>(chain)` and `catenae::stage<T>(chain)` give
 the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
@@ -328,6 +335,13 @@ the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
 chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
 code, a test, the bench or an example in that position calls the function. The members stay
 for a chain whose type is known.
+And one for a host whose buffers are planar, the maintainer's choices of 2026-12-04 and the day
+after (PLAN.md 3.3, "A planar chain's channels in the caller's own containers"). A chain whose
+input and output ports are planar takes its channels in the caller's own containers, `Ch` of
+them in a `std::array` or a class derived from one, each a container a span views, and `flush`
+takes a planar output's the same way (CAT-CHAIN-019, `chain.h` and `detail/views.h`). The entry
+takes part only where the entry over spans cannot take the arguments, and an output that is
+const or a temporary holds views.
 
 ## How to work here
 
@@ -418,10 +432,10 @@ python3 scripts/check_umbrella.py                            # catenae/catenae.h
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
 python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
-python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and @req
+python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
-CATENAE_TESTS=build/tests/catenae_tests scripts/build_site.sh   # the requirements with their tests' results
+CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
@@ -456,7 +470,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
+| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 (a pull request: 17) | CMake and waf, Release | both |
 | macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
@@ -471,6 +485,17 @@ and the header checks each time; the measurements are of the shipping level, `bo
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
+A pull request builds C++17 alone on the Linux and Windows legs too (the maintainer's choice of
+2026-12-05); a push to main and a run on demand build C++20 and 23 beside it. The account runs
+20 jobs at once, and those six legs were a third of a pull request's CI. D2 is then checked on
+main after each merge, and by `bench.yml`, whose workloads compile at all three on every run.
+A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
+2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
+`CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and
+`docs.yml` still run, and check and build the ones they read (the guide's pages,
+`docs/contracts/`, `docs/assumptions.md`, `docs/deviations.md`); no workflow reads the rest.
+`README.md` and the guide's figures are not in the list: a build compiles the first and a CTest
+check reads the second. `bench/README.md` is not either, by choice: it is the harness's record.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the
@@ -515,7 +540,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
-`requirements/` the StrictDoc documents of the stages that have moved,
+`requirements/` the StrictDoc documents of the requirements,
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

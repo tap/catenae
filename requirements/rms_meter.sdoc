@@ -1,0 +1,70 @@
+[DOCUMENT]
+TITLE: rms_meter
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``rms_meter`` (``include/catenae/rms_meter.h``) promises: each channel's energy, the sum of
+its squares, over a window of whole hops, a result every hop, read as the RMS level.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RMS-METER-001
+TITLE: The window's energy
+KIND: Promise
+WHEN: ``Hop`` frames have passed since reset or since the last result.
+THEN: >>>
+Each channel's result is the sum of its last ``Window`` frames' squares, frames before reset
+counting as zero: each hop summed in frame order and the hops oldest first, in the format's own
+type, bit for bit.
+<<<
+RATIONALE: >>>
+The order of summation is part of the numeric design, fixed so that a result's bits can be
+pinned; and a float meter sums in float, so it never leaves a single-precision unit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RMS-METER-002
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27.
+THEN: >>>
+The squares sum in 64 bits: Q15's exactly, a 32-bit format's each rounded half up by
+s = floor(log2 Window) bits, and a window of the most negative value does not overflow: in q31,
+a window of 8,192 frames at s = 13 and one of 8,191, the largest s = 12 admits.
+<<<
+RATIONALE: >>>
+A 32-bit format's square reaches 2^62 and Q15's 2^30, so 64 bits hold any window of Q15's
+squares, and a window of a 32-bit format's once each is shifted by floor(log2 Window) bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RMS-METER-003
+TITLE: The reading
+KIND: Promise
+WHEN: ``dbfs`` is read of a window's energy.
+THEN: >>>
+It is 10 log10 of the window's mean square over full scale squared: a full-scale sine reads
+-3.01 dB in every format, and silence minus infinity.
+<<<
+
+[REQUIREMENT]
+UID: CAT-RMS-METER-004
+TITLE: Whole hops
+KIND: Promise
+WHEN: A meter's window is not a whole number of its hops: 100 frames over hops of 64.
+THEN: It does not compile; a window of 128 frames over hops of 64 does.
+
+[REQUIREMENT]
+UID: CAT-RMS-METER-005
+TITLE: A sample that is not finite
+KIND: Limit
+WHEN: A floating format's sample is a NaN or an infinity of either sign.
+THEN: >>>
+Its channel's result is not finite, a NaN for a NaN and an infinity for an infinity, until the
+window has passed it.
+<<<

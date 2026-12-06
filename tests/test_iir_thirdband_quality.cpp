@@ -133,7 +133,7 @@ namespace {
                     m::profile_name<Profile>, worst);
     }
 
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // @relation(CAT-IIR-THIRDBAND-006, scope=function)
     TEST(iir_thirdband_quality, EveryStageMeetsItsSpecAtEveryProfileAndDivisor) {
         profile_meets_its_spec<catenae::super_economy, iir_phase::nonlinear>();
         profile_meets_its_spec<catenae::economy, iir_phase::nonlinear>();
@@ -143,7 +143,7 @@ namespace {
 
     // A delay and two allpasses are three allpass paths still, so the near-linear stage is power
     // complementary as the nonlinear one is, and its passband as flat.
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // @relation(CAT-IIR-THIRDBAND-006, scope=function)
     TEST(iir_thirdband_quality, EveryNearLinearStageMeetsItsSpecAtEveryProfileAndDivisor) {
         profile_meets_its_spec<catenae::super_economy, iir_phase::near_linear>();
         profile_meets_its_spec<catenae::economy, iir_phase::near_linear>();
@@ -229,7 +229,7 @@ namespace {
                     phase_name<Phase>, m::profile_name<Profile>, d1, d2, d4, d8);
     }
 
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // @relation(CAT-IIR-THIRDBAND-006, scope=function)
     TEST(iir_thirdband_quality, AliasingAndImagingMeasuredBySineFits) {
         profile_aliases_and_images_are_a_down<catenae::super_economy, iir_phase::nonlinear>();
         profile_aliases_and_images_are_a_down<catenae::economy, iir_phase::nonlinear>();
@@ -237,7 +237,7 @@ namespace {
         profile_aliases_and_images_are_a_down<catenae::transparent, iir_phase::nonlinear>();
     }
 
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // @relation(CAT-IIR-THIRDBAND-006, scope=function)
     TEST(iir_thirdband_quality, NearLinearAliasingAndImagingMeasuredBySineFits) {
         profile_aliases_and_images_are_a_down<catenae::super_economy, iir_phase::near_linear>();
         profile_aliases_and_images_are_a_down<catenae::economy, iir_phase::near_linear>();
@@ -305,7 +305,7 @@ namespace {
     // whole only within its deviation, so a subtraction would measure the phase and not the level.
     // Down by 3 and up again at each divisor, a tone of the passband comes back at its own level,
     // and what the trip adds is its two images, A down.
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // @relation(CAT-IIR-THIRDBAND-006, scope=function)
     TEST(iir_thirdband_quality, RoundTripKeepsAPassbandToneAndLeavesItsImagesADown) {
         round_trips_keep_a_passband_tone<iir_phase::nonlinear>();
         round_trips_keep_a_passband_tone<iir_phase::near_linear>();
@@ -357,7 +357,7 @@ namespace {
                     m::profile_name<Profile>, d1, d2, d4, d8);
     }
 
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TEST(iir_thirdband_quality, ANearLinearDelayStaysWithinItsDeviationOverThePassband) {
         profile_delays_are_within_their_deviations<catenae::super_economy>();
         profile_delays_are_within_their_deviations<catenae::economy>();
@@ -395,7 +395,7 @@ namespace {
              profile_limits_error<catenae::balanced, Phase>(), profile_limits_error<catenae::transparent, Phase>()});
     }
 
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // @relation(CAT-IIR-THIRDBAND-010, scope=function)
     TEST(iir_thirdband_quality, TheMagnitudeIsTwoThirdsAtASixthAndAThirdAtNyquist) {
         const double worst = std::max(limits_error_of_every_design<iir_phase::nonlinear>(),
                                       limits_error_of_every_design<iir_phase::near_linear>());
@@ -410,7 +410,7 @@ namespace {
     // stopband, the second above it. Neither is A down: both fold onto 7/16 decimating, and both
     // are its images interpolating, 34 dB down and not 70. The three levels are one identity, the
     // powers summing to 1.
-    // Verifies CAT-IIR-THIRDBAND-006.
+    // @relation(CAT-IIR-THIRDBAND-010, scope=function)
     TEST(iir_thirdband_quality, OutsideTheStopbandAnAliasOrAnImageIsNotADown) {
         using profile                     = catenae::economy;
         const double              a       = static_cast<double>(profile::attenuation_db);
@@ -512,7 +512,7 @@ namespace {
     // D56 reuses the guard band filter with no new kind, the rule for a stage that folds two
     // frequencies the power sum of the two at or below -A/2. Its orders, chosen behind the
     // half-bands, hold it behind the stage by 3 in either variant, in either form.
-    // Verifies CAT-IIR-THIRDBAND-006 and CAT-GUARD-BAND-007.
+    // @relation(CAT-GUARD-BAND-007, scope=function)
     TEST(iir_thirdband_quality, TheGuardBandFiltersOrdersHoldBehindTheStageBy3) {
         guard_band_orders_hold<catenae::super_economy>();
         guard_band_orders_hold<catenae::economy>();

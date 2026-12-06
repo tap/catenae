@@ -1,52 +1,36 @@
 /// @file iir_cascade.h
-/// @brief `iir_up_by` and `iir_down_by`: the recursive stages by 2 and by 3 cascaded by 2, 4, 8
-/// or 16 and by 3, 6, 12 or 24, each stage designed at its own rate.
+/// @brief `iir_up_by` and `iir_down_by`: the recursive stages by 2 and by 3 in cascade.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Type       | a `chain<>` of `iir_halfband.h`'s and `iir_thirdband.h`'s stages and nothing |
-/// |            | of its own: its ports, arrival, latency, tail and memory are the chain's     |
-/// | Factors    | 2, 4, 8 and 16, half-bands alone; 3, 6, 12 and 24, one stage by 3 and the    |
-/// |            | half-bands by Factor / 3. Another factor does not compile                    |
-/// | Order      | the stage by 3 at the high-rate end, first going down and last going up      |
-/// | Divisors   | each stage's design divisor is its lower rate over the cascade's: down by 12 |
-/// |            | is `iir_down3` at 4, `iir_down2` at 2 and at 1; up by 12 is `iir_up2` at 1   |
-/// |            | and at 2, `iir_up3` at 4. So every stage holds A on what folds onto, or      |
-/// |            | images from, the band to p of the cascade's lower rate                       |
-/// | Phase      | one `iir_phase` for every stage                                              |
-/// | Latency    | the stages' summed, in frames of the output; near-linear, down by Factor and |
-/// |            | up again delays a whole count of frames of the higher rate, and a passband   |
-/// |            | tone less that delay cancels to -55 dB with a stage by 3 (the half-bands     |
-/// |            | alone: -60) and to -106 dB at transparent, anywhere to the passband's edge   |
-/// | Residue    | a stage's own, carried through the stages after it: a flush leaves what the  |
-/// |            | stage at divisor 1 leaves (the floating near-linear one at transparent)      |
-/// | Guard band | `guard_band.h`'s filter at the cascade's lower rate, its `Kind` the phase's  |
-/// | Limits     | a passband frequency takes one fold from each half-band and two from the     |
-/// |            | stage by 3, each A down; their power sum is not held to A: five folds by 24  |
-/// |            | could reach 7 dB above it, and the designs' reach 3.2 dB                     |
-/// | Formats    | float, double, q15, q31, Q4.27                                               |
-/// | Method     | the half-bands' cascades are SampleRateTap's rational/iir_chain.h at 4496888 |
-/// |            | (NOTICE.md); with a stage by 3 the order is the cheapest measured on the M4F |
-/// |            | in five of six, and up by 12 the same order by choice                        |
-/// | Rationale  | D56, D24, D29, D42, PLAN.md 3.3                                              |
+/// A cascade is a `chain<>` of `iir_halfband.h`'s and `iir_thirdband.h`'s stages and nothing of its own: its
+/// ports, arrival, latency, tail and memory are the chain's. By 2, 4, 8 and 16 it is half-bands alone; by 3,
+/// 6, 12 and 24, one stage by 3 at the high-rate end, first going down and last going up, and the half-bands
+/// by Factor / 3. Each stage's design divisor is its lower rate over the cascade's: down by 12 is `iir_down3`
+/// at 4, then `iir_down2` at 2 and at 1; up by 12 is `iir_up2` at 1 and at 2, then `iir_up3` at 4. So every
+/// stage holds A on what folds onto, or images from, the band to p of the cascade's lower rate. The
+/// half-bands' cascades are SampleRateTap's rational/iir_chain.h at 4496888 (NOTICE.md); with a stage by 3
+/// the order is the cheapest measured on the Cortex-M4F in five cases of six, and up by 12 the same order by
+/// choice. It assumes what its stages assume of their caller.
 ///
-/// @req{CAT-IIR-CASCADE-001} A cascade compiles by 2, 4, 8, 16, 3, 6, 12 or 24 alone, a refusal
-/// naming its reason, and is the chain its card writes: the half-bands' by 2 to 16 are the types
-/// they were before the stage by 3.
+/// | Contract   |                                                                                                     |
+/// |------------|-----------------------------------------------------------------------------------------------------|
+/// | Type       | a `chain<>` of the stages: its ports, ratio, arrival, state and tail are the chain's                |
+/// | Factors    | 2, 4, 8 and 16, half-bands alone; 3, 6, 12 and 24, with one stage by 3; no other compiles           |
+/// | Order      | the stage by 3 at the high-rate end, first going down and last going up                             |
+/// | Divisors   | each stage's design divisor is its lower rate over the cascade's                                    |
+/// | Configured | by its type: one `Profile` and one `iir_phase` for every stage                                      |
+/// | Latency    | the stages' summed, in output frames; near-linear, down and up again is whole high-rate frames      |
+/// | Residue    | a stage's own, carried through the stages after it: a flush leaves what the stage at divisor 1 does |
+/// | Guard band | `guard_band.h`'s filter at the cascade's lower rate, its `Kind` the phase's                         |
+/// | Formats    | float, double, q15, q31, Q4.27                                                                      |
+/// | Limits     | a near-linear round trip with a stage by 3 cancels to -55 dB; the folds' power sum is not held to A |
 ///
-/// @req{CAT-IIR-CASCADE-002} Every cascade by 6, 12 and 24, both variants and directions, at every
-/// profile, reproduces its pin through a run and a flush a stage at a time: double, Q15 and Q31
-/// bit for bit, Q4.27 Q31's words, float within its floor of double; its own flush, zero padding,
-/// gives the same frames but within the residue of a stage that cycles.
+/// A passband tone less its near-linear round trip, delayed, cancels to -55 dB with a stage by 3, where the
+/// half-bands alone hold -60, and to -106 dB at transparent, anywhere to the passband's edge. A passband
+/// frequency takes one fold from each half-band and two from the stage by 3, each A down; their power sum
+/// could reach 7 dB above -A by 24, and the designs' reaches 3.2 dB.
 ///
-/// @req{CAT-IIR-CASCADE-003} A cascade by 3, 6, 12 or 24 meets the stage contract in every
-/// format, its latency its stages' summed and its response's delay; the near-linear ones, down
-/// and up again, delay a whole count of frames and remove any tone to the passband's edge to -55 dB
-/// at the 70 dB profiles and -106 dB at transparent.
-///
-/// @req{CAT-IIR-CASCADE-004} Through a cascade by 6, 12 or 24, either variant, each tone that
-/// folds onto a passband frequency, and each image of a passband tone, is A down; their power sum
-/// is within 3.2 dB of A.
+/// Its requirements, @reqref{CAT-IIR-CASCADE-001} to @reqref{CAT-IIR-CASCADE-006}, are in
+/// `requirements/iir_cascade.sdoc`, its limits @reqref{CAT-IIR-CASCADE-005} and @reqref{CAT-IIR-CASCADE-006}.
 //
 // Copyright 2026 Timothy Place
 

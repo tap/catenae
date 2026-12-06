@@ -2,7 +2,7 @@
 //
 // A recursive third-band by 2: the three-path structure converts by 3. By 2 is the two-path
 // stage, iir_halfband.
-// Verifies CAT-IIR-THIRDBAND-003.
+// @relation(CAT-IIR-THIRDBAND-003, scope=line)
 // Expect: a recursive third-band converts by 3
 
 #include "catenae/iir_thirdband.h"

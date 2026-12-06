@@ -1,18 +1,26 @@
 /// @file junction_traits.h
-/// @brief What a junction declares, read and checked: `junction_traits<T>`, `is_junction<T>` (D19).
+/// @brief What a junction declares, read and checked: `junction_traits<T>` and `is_junction<T>`.
 ///
-/// | Contract  |                                                                                  |
-/// |-----------|----------------------------------------------------------------------------------|
-/// | Members   | the table of PLAN.md section 6.1; the junction contract page                     |
-/// | Sides     | `push` on exactly one thread, `pull` on exactly one other; `report` on any       |
-/// | State     | a plain aggregate whose rest is all zero, its shared words plain 32-bit words    |
-/// | Serves    | `serves(largest_pull, quantum)`: `static constexpr`, what `fed_by` asserts (D51) |
-/// | Capacity  | `capacity_frames`, a power of two                                                |
-/// | Push      | `largest_push`, the most frames one push may hold: what `feeding` asserts        |
-/// | Clocks    | `clocks::shared` or `clocks::independent`; only an independent one has a tolerance |
-/// | Rationale | D19, D42, D51, D52                                                               |
+/// A junction is where two call sites meet: one thread pushes, one other thread pulls, their
+/// clocks shared or independent. Like a stage it is a configuration and a state, but it is never
+/// inside a chain: `feeding` and `fed_by` join a chain to one. `junction_traits<T>` reads the
+/// members of the junction contract, which its page documents once, and checks each when it is
+/// instantiated, with one `static_assert` for each that is missing or ill-typed. A junction opts in
+/// by specialising `is_junction<T>`. It assumes exactly one thread on each side, and a state that
+/// is not copied, or reset, while either side runs.
 ///
-/// The requirements are on the junction contract's page, CAT-JUNCTION-001 onwards.
+/// | Contract |                                                                                    |
+/// |----------|------------------------------------------------------------------------------------|
+/// | Members  | the junction contract's table, on its page (`docs/contracts/junction.md`)          |
+/// | Sides    | `push` on exactly one thread, `pull` on exactly one other; `report` on any         |
+/// | State    | a plain aggregate whose rest is all zero, its shared words plain 32-bit words      |
+/// | Serves   | `serves(largest_pull, quantum)`: `static constexpr`, what `fed_by` asserts         |
+/// | Capacity | `capacity_frames`, a power of two                                                  |
+/// | Push     | `largest_push`, the most frames one push may hold: what `feeding` asserts          |
+/// | Clocks   | `clocks::shared` or `clocks::independent`; only an independent one has a tolerance |
+///
+/// Its requirements, @reqref{CAT-JUNCTION-001} to @reqref{CAT-JUNCTION-006}, are in
+/// `requirements/junction.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

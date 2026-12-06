@@ -22,7 +22,7 @@ namespace {
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(delay_formats, formats, ); // the empty name generator: Clang asks for the third argument
 
-    // Verifies CAT-DELAY-001.
+    // @relation(CAT-DELAY-001, scope=function)
     TYPED_TEST(delay_formats, OutputIsTheInputFramesLater) {
         using d_t        = catenae::delay<TypeParam, 3, 7>;
         using value_type = catenae::storage_t<TypeParam>;
@@ -55,7 +55,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(d));
     }
 
-    // Verifies CAT-DELAY-002.
+    // @relation(CAT-DELAY-002, scope=function)
     TEST(delay, LatencyAndTailAreItsFrames) {
         using d_t = catenae::delay<float, 2, 48>;
         static_assert(catenae::stage_traits<d_t>::has_exact_latency

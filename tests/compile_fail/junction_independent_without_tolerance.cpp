@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A junction of independent clocks that states no tolerance.
-// Verifies CAT-JUNCTION-003.
+// @relation(CAT-JUNCTION-003, scope=line)
 // Expect: catenae: a junction of independent clocks declares float tolerance_ppm
 
 #ifndef CATENAE_CF_CONTROL

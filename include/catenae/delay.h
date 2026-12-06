@@ -1,26 +1,26 @@
 /// @file delay.h
-/// @brief `delay`: a fixed delay of exactly `Frames` frames, as a 1:1 stage (PLAN.md 4, 9.7).
+/// @brief `delay`: a fixed delay of exactly `Frames` frames, as a 1:1 stage.
 ///
-/// | Contract   |                                                                       |
-/// |------------|-----------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                              |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)   |
-/// | Configured | by `Frames`, a template argument: there is nothing else to configure  |
+/// A `delay<S, Ch, Frames>` writes each frame `Frames` frames after it arrives, and silence before
+/// the first, through a circular line of `Frames` frames, one frame read and written for each
+/// frame in. It is a copy, so every format is delayed bit for bit, and its latency is exact and a
+/// constant of its type: a caller places one in an arm of a `parallel` aligned by hand, and
+/// `oversample` places one to make its latency whole. `Frames` is from 1 to 2^32 - 1.
+///
+/// | Contract   |                                                                            |
+/// |------------|----------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                                   |
+/// | Ratio      | 1:1, in place, input group 1                                               |
+/// | Configured | by `Frames`, a template argument: there is nothing else to configure       |
 /// | State      | `Frames x Ch` values and a write index; at rest all zero (`rests_at_zero`) |
-/// | Workspace  | none                                                                  |
-/// | Latency    | exactly `Frames` frames, a constant of the type                       |
-/// | Tail       | `Frames` frames, exactly; no residue                                  |
-/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                   |
-/// | Limits     | `Frames` from 1 to 2^32 - 1                                           |
-/// | Method     | a circular line, one frame read and written per input frame           |
-/// | Rationale  | D22, D43, D47                                                         |
+/// | Workspace  | none                                                                       |
+/// | Latency    | exactly `Frames` frames, a constant of the type                            |
+/// | Tail       | `Frames` frames, exactly; no residue                                       |
+/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                        |
+/// | Limits     | `Frames` from 1 to 2^32 - 1                                                |
 ///
-/// @req{CAT-DELAY-001} Output frame n is input frame n - Frames, bit for bit in every format,
-/// and silence (all zero) for n < Frames after reset; in place it writes the same.
-///
-/// @req{CAT-DELAY-002} `exact_latency` is Frames/1, `latency()` is {Frames, 0}, and after
-/// Frames zero frames the output is silence: `tail_frames()` and `practical_tail_frames()`
-/// are Frames, `flush_residue()` 0.
+/// Its requirements, @reqref{CAT-DELAY-001} to @reqref{CAT-DELAY-003}, are in
+/// `requirements/delay.sdoc`, its limit @reqref{CAT-DELAY-003}.
 //
 // Copyright 2026 Timothy Place
 

@@ -174,14 +174,14 @@ namespace {
     // measured and in double (66 where the emulated legs put the burst, at frame 1,000).
     // SampleRateTap's BurstClearsAfterOneWindowUp. It follows from the card's formula, each output a
     // sum over its own window and nothing else, which is the requirement cited.
-    // Verifies CAT-BRIDGE-011.
+    // @relation(CAT-BRIDGE-011, scope=function)
     TYPED_TEST(bridge_non_finite_formats, ABurstGoingUpClearsAfterOneWindow) {
         a_burst_clears_after_one_window<TypeParam, bd::up>();
     }
 
     // Going down at economy (T = 58), 75 outputs over a span of 75 against a bound of 77.
     // SampleRateTap's BurstClearsAfterOneWindowDown.
-    // Verifies CAT-BRIDGE-011.
+    // @relation(CAT-BRIDGE-011, scope=function)
     TYPED_TEST(bridge_non_finite_formats, ABurstGoingDownClearsAfterOneWindow) {
         a_burst_clears_after_one_window<TypeParam, bd::down>();
     }

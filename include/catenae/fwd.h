@@ -1,14 +1,18 @@
 /// @file fwd.h
-/// @brief How a consumer forward-declares a catenae type (PLAN.md section 3.4).
+/// @brief How a consumer forward-declares a catenae type.
 ///
-/// Every name of catenae is declared in an inline namespace that carries the build's
-/// check level (catenae/namespace.h), so a declaration written as `namespace catenae {
-/// class span; }` would name another entity. Include this header instead. It is also the one
-/// place that gives each template its default arguments; the defining headers include it.
+/// Every name of catenae is declared in an inline namespace that carries the build's check level
+/// (`catenae/namespace.h`), so a declaration written as `namespace catenae { class span; }` would
+/// name another entity. A consumer includes this header instead. It is also the one place that
+/// gives each template its default arguments; the defining headers include it.
 ///
-/// @req{CAT-FWD-001} Every type this header declares is the type its defining header defines,
-/// so a translation unit that includes only this header can name it, and one that includes both
-/// sees one entity.
+/// | Contract |                                                                                          |
+/// |----------|------------------------------------------------------------------------------------------|
+/// | Declares | the vocabulary, the ports, the traits, the chain, `steady`, `parallel` and the junctions |
+/// | Defaults | each template's default arguments, given here once                                       |
+/// | Defines  | `dynamic_extent`, and the enums `layout` and `align`, which those defaults name          |
+///
+/// Its requirement, @reqref{CAT-FWD-001}, is in `requirements/fwd.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -48,7 +52,7 @@ template <typename T>
 struct complex;
 
 
-/// How an audio port's channels lie in memory (D5, D7).
+/// How an audio port's channels lie in memory.
 enum class layout : std::uint8_t {
     interleaved, ///< one frame after another, each Ch samples
     planar,      ///< Ch spans, one per channel
@@ -97,7 +101,7 @@ template <typename Config>
 class steady;
 
 
-/// How parallel<> aligns its two arms' latencies (D43).
+/// How parallel<> aligns its two arms' latencies.
 enum class align : std::uint8_t {
     by_type,   ///< a delay the types size, in the arm that is ahead
     by_caller, ///< none: the caller places a delay in an arm

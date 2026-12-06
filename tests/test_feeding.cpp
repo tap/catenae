@@ -96,7 +96,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-FEEDING-001.
+    // @relation(CAT-FEEDING-001, scope=function)
     TEST(feeding, PushesWhatTheChainWrites) {
         constexpr auto chain = catenae::gain<float, 2>{0.5f, 0} | catenae::delay<float, 2, 3>{};
         using chain_t        = decltype(chain);
@@ -150,7 +150,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-FED-BY-001.
+    // @relation(CAT-FED-BY-001, scope=function)
     TEST(fed_by, DeliversExactlyWhatWasAsked) {
         constexpr auto                        up4   = up2_toy<1>{} | up2_toy<1>{};
         const auto                            in    = ramp_input(1000);
@@ -162,7 +162,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(out, owed));
     }
 
-    // Verifies CAT-FED-BY-002.
+    // @relation(CAT-FED-BY-002, scope=function)
     TEST(fed_by, MakesAtMostOnePullARequest) {
         std::vector<std::vector<std::size_t>> pulls;
         static_cast<void>(
@@ -177,7 +177,7 @@ namespace {
         EXPECT_EQ(pulls, up_by_four);
     }
 
-    // Verifies CAT-FED-BY-003.
+    // @relation(CAT-FED-BY-003, scope=function)
     TEST(fed_by, TheLargestPullStarvedAndTheBoundary) {
         constexpr auto block = catenae::chain(block_stage<1, 128>{});
         constexpr auto up4   = up2_toy<1>{} | up2_toy<1>{};
@@ -218,8 +218,9 @@ namespace {
             static_cast<void>(catenae::fed_by(link, *link_state, level, *st, *ws, catenae::span<float>(too_many))));
     }
 
-    // Verifies CAT-FED-BY-004: requests that leave frames in the holdover and a chain with a
-    // tail, then a flush in calls that each hold a burst and no more than the rest.
+    // Requests that leave frames in the holdover and a chain with a tail, then a flush in calls
+    // that each hold a burst and no more than the rest.
+    // @relation(CAT-FED-BY-004, scope=function)
     TEST(fed_by, AFlushEndsTheStreamWithoutPulling) {
         constexpr auto c = catenae::chain(block_stage<1, 48>{}) | catenae::delay<float, 1, 5>{};
         using chain_t    = decltype(c);

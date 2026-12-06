@@ -111,7 +111,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-TRUE-PEAK-001.
+    // @relation(CAT-TRUE-PEAK-001, scope=function)
     TYPED_TEST(true_peak, PeakIsTheWindowsLargestInterpolatedMagnitude) {
         using format  = TypeParam;
         using meter_t = catenae::true_peak_meter<format, k_ch, k_hop, k_window>;
@@ -228,7 +228,10 @@ namespace {
         return y;
     }
 
-    // Verifies CAT-TRUE-PEAK-002: the card's numbers, each within the Tech's +0.2/-0.4 dB.
+    // EBU Tech 3341's signals read the numbers of the Annex's filter as published, each within the
+    // Tech's +0.2/-0.4 dB, 15's peak on a sample read below it; a fixed-point format reads what
+    // double reads of its quantized values.
+    // @relation(CAT-TRUE-PEAK-002, CAT-TRUE-PEAK-005, CAT-TRUE-PEAK-007, scope=function)
     TYPED_TEST(true_peak, Tech3341SignalsReadTheCardsNumbers) {
         using format = TypeParam;
         if constexpr (!catenae::format_traits<format>::is_fixed_point) {
@@ -278,13 +281,44 @@ namespace {
         }
     }
 
+    // The Annex's phases pass a steady level at +0.014 dB (the first and the last, 8205 / 8192) and
+    // -0.238 dB (the second and the third, 7971 / 8192), so a steady half of full scale reads
+    // 0.014 dB above itself, in every format.
+    // @relation(CAT-TRUE-PEAK-006, scope=function)
+    TYPED_TEST(true_peak, ASteadyLevelReadsThePhasesDcGain) {
+        using format  = TypeParam;
+        using value   = catenae::storage_t<format>;
+        using meter_t = catenae::true_peak_meter<format, 1, 12>;
+        const std::array<double, 4> gain_db{0.014, -0.238, -0.238, 0.014};
+        for (std::size_t k = 0; k < 4; ++k) {
+            double sum = 0.0;
+            for (std::size_t m = 0; m < 12; ++m) {
+                sum += k_annex[k][m];
+            }
+            EXPECT_NEAR(20.0 * std::log10(sum), gain_db[k], 0.0005) << "row " << k;
+        }
+        value half{};
+        if constexpr (catenae::format_traits<format>::is_fixed_point) {
+            half = static_cast<value>(std::ldexp(1.0, catenae::format_traits<format>::fraction_bits - 1));
+        }
+        else {
+            half = value{0.5};
+        }
+        const std::vector<value> in(36, half);
+        const auto               got = analyzer_test::results_of(meter_t{}, in, 12, 1);
+        ASSERT_EQ(got.size(), 3u);
+        // The second hop's frames each hold 12 frames of the level: the first phase's gain is the largest.
+        EXPECT_NEAR(static_cast<double>(meter_t::dbtp(got[1][0])), 20.0 * std::log10(0.5) + 0.0138, 1e-3);
+    }
+
     template <typename S>
     class true_peak_fixed : public ::testing::Test {};
 
     using fixed_formats = ::testing::Types<catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(true_peak_fixed, fixed_formats, );
 
-    // Verifies CAT-TRUE-PEAK-002: the largest sums are exact and cannot overflow.
+    // The largest sums are exact and cannot overflow.
+    // @relation(CAT-TRUE-PEAK-002, scope=function)
     TYPED_TEST(true_peak_fixed, ExtremesAreExact) {
         using format = TypeParam;
         using value  = catenae::storage_t<format>;
@@ -320,7 +354,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-TRUE-PEAK-003.
+    // @relation(CAT-TRUE-PEAK-003, scope=function)
     TYPED_TEST(true_peak, DbtpIsDecibelsOfFullScale) {
         using format  = TypeParam;
         using meter_t = catenae::true_peak_meter<format, 1, 8>;
@@ -338,7 +372,8 @@ namespace {
         EXPECT_TRUE(std::isinf(meter_t::dbtp(peak{})) && meter_t::dbtp(peak{}) < 0);
     }
 
-    // Verifies CAT-TRUE-PEAK-002: a NaN is the channel's result while it is in the window.
+    // A NaN is the channel's result while it is in the window.
+    // @relation(CAT-TRUE-PEAK-008, scope=function)
     TEST(true_peak, NaNIsThePeakWhileInTheWindow) {
         using meter_t = catenae::true_peak_meter<float, 1, 8, 16>;
         std::vector<float> in(64, 0.25f);

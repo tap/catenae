@@ -3,7 +3,7 @@
 // A constant float biquad design from a table with a gain shift: only a fixed-point design's
 // output is its last joint times 2^k, so from_table's check fails while the constant is
 // evaluated, and check_failed is not constexpr.
-// Verifies CAT-BIQUAD-DESIGN-009.
+// @relation(CAT-BIQUAD-DESIGN-009, scope=line)
 // Expect: check_failed
 
 #include "catenae/biquad_design.h"

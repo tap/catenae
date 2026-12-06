@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A call whose expected is ignored: a warning, so an error under catenae's sets.
-// Verifies CAT-EXPECTED-004.
+// @relation(CAT-EXPECTED-004, scope=line)
 // Expect: ignoring return(ed)? value|discarding return value
 
 #include "catenae/expected.h"

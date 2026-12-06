@@ -167,7 +167,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-BRIDGE-CHAIN-002.
+    // @relation(CAT-BRIDGE-CHAIN-002, scope=function)
     TEST(bridge_matrix, EveryRowThroughBridgeReproducesItsPins) {
         static_assert(row_count == 90, "the matrix's rows through bridge");
         std::size_t flagged = 0;
@@ -200,7 +200,7 @@ namespace {
         EXPECT_EQ(flagged, 38u);
     }
 
-    // Verifies CAT-BRIDGE-CHAIN-001.
+    // @relation(CAT-BRIDGE-CHAIN-001, scope=function)
     TEST(bridge_matrix, EachRationalStageIsDesignedAtItsOwnRate) {
         // 48 to 44.1 to 88.2 kHz: the up2 runs at 44.1 kHz under the 48 kHz end, 147/160.
         constexpr auto a = catenae::detail::bridge_chain_rates<ratio_t<147, 160>, ratio_t<2, 1>>::divisors();

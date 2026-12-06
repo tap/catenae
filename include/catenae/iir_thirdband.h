@@ -1,73 +1,44 @@
 /// @file iir_thirdband.h
-/// @brief `iir_up3` and `iir_down3`: a recursive three-path third-band by 3 at a profile's numbers.
+/// @brief `iir_up3` and `iir_down3`: a recursive three-path third-band by 3.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out; up 3/1, down 1/3                                   |
-/// | Structure  | H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)] (Renfors and Saramaki     |
-/// |            | 1987). `nonlinear`: each A_k first-order allpass sections. `near_linear`: A0 |
-/// |            | = z^-3K, A1 and A2 second-order sections behind 0 or more frames of delay    |
-/// | Machines   | down: y[k] = (A0(x[3k]) + A1(x[3k - 1]) + A2(x[3k - 2])) / 3, x[< 0] = 0,    |
-/// |            | output k as input 3k arrives, the two before it in latches. up: y[3n + k] =  |
-/// |            | A_k(x[n]) (the gain of 3 included)                                           |
-/// | Designs    | `iir_tables.h`, keyed by the profile and a design divisor of 1, 2, 4 or 8;   |
-/// |            | another does not compile. Coefficients per format at compile time            |
-/// | Stopband   | A, in double with 1 dB to spare, on 1/3 +- p / (3 d) of the higher rate: a   |
-/// |            | passband tone's two aliases, or its two images                               |
-/// | Limits     | the magnitude is 2/3 at 1/6 of the higher rate and 1/3 at its Nyquist, at    |
-/// |            | every design: what lies between the passband and the stopband, and above the |
-/// |            | stopband, is not held to A; it folds onto, or images from, the lower rate's  |
-/// |            | band above p / d of that rate                                                |
-/// | Arithmetic | `detail/iir_allpass.h` at three guard bits. Floating in S, the mean the sum  |
-/// |            | times S's 1/3. Q15 on Q3.28 states, Q31 and Q4.27 on Q3.59: no joint reaches |
-/// |            | 8 full scales, the mean is exact, round half up, an output saturates         |
-/// | State      | per channel the joints, a decimator's two latches and phase, a near-linear   |
-/// |            | stage's three delays as rings and their positions; rests at zero             |
-/// | Arrival    | input group M, no shortfall, a lead of (M - 1) / M, output quantum L when M  |
-/// |            | = 1 else 1; n frames from rest write ceil(n L / M)                           |
-/// | Latency    | not exact: nonlinear, the group delay at DC and its largest stray over the   |
-/// |            | passband; near-linear, K down or 3K up and the design's deviation            |
-/// | Tail       | the window to an exactly zero state under flush-to-zero (floating: the       |
-/// |            | format's largest value to its smallest normal through the largest pole       |
-/// |            | radius, a frame a section; fixed: the word's decay), with the latches and    |
-/// |            | path 0's ring; practical: 120 dB through that radius                         |
-/// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, a     |
-/// |            | zero-input cycle under flush-to-zero within 8 times S's smallest normal;     |
-/// |            | without flush-to-zero, 16 of S's smallest subnormals                         |
-/// | Method     | `iir_halfband.h`'s machines for three paths; designs by `tools/tablegen`,    |
-/// |            | the near-linear ones rows that `tools/reference` writes                      |
-/// | Rationale  | D56, D24, D29, D35, D37, D47, D54, PLAN.md 3.3                               |
+/// A recursive third-band is H(z) = 1/3 [A0(z^3) + z^-1 A1(z^3) + z^-2 A2(z^3)], three allpass paths (Renfors
+/// and Saramaki 1987), at a profile's numbers and a design divisor. `iir_phase::nonlinear` makes each A_k a
+/// cascade of first-order allpass sections: the fewest multiplies, its delay rising to the band edge.
+/// `iir_phase::near_linear` makes A0 = z^-3K, and A1 and A2 second-order sections behind 0 or more frames of
+/// delay, so the passband is delayed by 3K high-rate frames within a deviation. Down, y[k] = (A0(x[3k]) +
+/// A1(x[3k - 1]) + A2(x[3k - 2])) / 3 with x[< 0] = 0: output k is written as input 3k arrives, the two
+/// inputs before it held in latches. Up, y[3n + k] = A_k(x[n]), the gain of 3 included. The designs are
+/// `iir_tables.h`'s, keyed by the profile and the divisor, their coefficients built per format at compile
+/// time. The sections are `detail/iir_allpass.h`'s at three guard bits: they run in S when it is floating,
+/// the mean the sum times S's 1/3, and on Q3.28 states in Q15 and Q3.59 in Q31 and Q4.27, where the mean of
+/// three is exact, round half up and saturating. The machines are `iir_halfband.h`'s for three paths; the
+/// designs are catenae's own, the nonlinear ones the table generator's and the near-linear ones rows that
+/// `tools/reference` writes. It assumes that `in` and `out` do not overlap, and that the host's flush-to-zero
+/// setting is the one the build states.
 ///
-/// @req{CAT-IIR-THIRDBAND-001} Each machine is the formula its card writes, every channel alike,
-/// and the same bits for any chunking, in every format; in Q15 and Q31 its error against the
-/// formula in double is the output's rounding, and the coefficients' as the format holds them.
+/// | Contract   |                                                                                                  |
+/// |------------|--------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                                                         |
+/// | Ratio      | 3/1 or 1/3, not in place; input group M, no shortfall, a lead of (M - 1) / M                     |
+/// | Output     | a quantum of L when M = 1, else 1; n frames from rest write ceil(n L / M)                        |
+/// | Configured | by its type: the design of `Profile` at a divisor of 1, 2, 4 or 8, in `Phase`                    |
+/// | State      | per channel the joints, two latches (down) and the rings; the positions and phase; rests at zero |
+/// | Workspace  | none                                                                                             |
+/// | Latency    | not exact: the group delay at DC (nonlinear) or K down and 3K up (near-linear), with a deviation |
+/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, 120 dB of decay              |
+/// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, and without flush-to-zero |
+/// | Stopband   | A, in double with 1 dB to spare, on 1/3 +- p / (3 d) of the higher rate                          |
+/// | Fixed      | no joint reaches 8 full scales; the output alone saturates, to the rail                          |
+/// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                              |
+/// | Limits     | a NaN or an infinity in a floating recursion stays until reset; outside the stopband, not A      |
 ///
-/// @req{CAT-IIR-THIRDBAND-002} The arrival numbers, the counts from any state and from rest, the
-/// latency, the tails and the residue are the card's; after its tail a driven state is all zero,
-/// within the residue.
+/// Outside the stopband the magnitude is 2/3 at 1/6 of the higher rate and 1/3 at its Nyquist, at every
+/// design: what lies between the passband and the stopband, and above the stopband, folds onto, or images
+/// from, the lower rate's band above p / d of that rate, which `guard_band.h`'s filter attenuates.
 ///
-/// @req{CAT-IIR-THIRDBAND-003} Only a ratio of 3/1 or 1/3, a profile and a design divisor of 1, 2,
-/// 4 or 8 compile; each refusal names its reason.
-///
-/// @req{CAT-IIR-THIRDBAND-004} At every profile and divisor both variants and both directions
-/// reproduce their pins through a run and the tail: double, Q15 and Q31 bit for bit, Q4.27 Q31's
-/// words, float within its measured floor of double; their latency and tail are the pinned numbers.
-///
-/// @req{CAT-IIR-THIRDBAND-005} Each stage is scipy's direct form of its transfer function, float and
-/// double within measured floors; its latency and deviation hold scipy's group delay at DC and at
-/// the passband edge.
-///
-/// @req{CAT-IIR-THIRDBAND-006} Each stage holds the card's stopband, so a passband tone's aliases
-/// or images are A down, and has the card's two limits.
-///
-/// @req{CAT-IIR-THIRDBAND-007} A NaN or infinity in a floating stage's recursion stays until reset.
-///
-/// @req{CAT-IIR-THIRDBAND-008} In Q15 and Q31 a full-scale drive keeps every joint below 8 full
-/// scales; an output past full scale is the rail, full-scale DC settles within 1 LSB, and after
-/// its tail no section cycles.
-///
-/// @req{CAT-IIR-THIRDBAND-009} In Q15 and Q31 the mean of three is exact: the joints' sum over 3 and
-/// the state's scale, rounded half up and saturated, for any three words.
+/// Its requirements, @reqref{CAT-IIR-THIRDBAND-001} to @reqref{CAT-IIR-THIRDBAND-010}, are in
+/// `requirements/iir_thirdband.sdoc`, its limits @reqref{CAT-IIR-THIRDBAND-007} and
+/// @reqref{CAT-IIR-THIRDBAND-010}.
 //
 // Copyright 2026 Timothy Place
 

@@ -1,64 +1,38 @@
 /// @file async_servo.h
-/// @brief The asynchronous converter's clock servo: a type-2 PI loop on the backlog, in three
-/// stages, made from Hz and seconds into per-frame gains and run in float (PLAN.md 12).
+/// @brief The asynchronous converter's clock servo: a type-2 PI loop on the backlog, in three stages, in float.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Plant      | the backlog, an integrator: d(backlog)/dt = rate (eps - eps_hat), eps the   |
-/// |            | deviation f_in / f_out - 1 and eps_hat the estimate it applies               |
-/// | Loop       | eps_hat = Kp e + Ki sum(e n), e the smoothed backlog less the target, in    |
-/// |            | frames, n a pull's frames; Kp = 2 zeta w / rate, Ki = (w / rate)^2 a frame   |
-/// | Stages     | acquire (10 Hz, its error through one pole at 50 Hz), track (1 Hz, 5 Hz),   |
-/// |            | quiet (0.05 Hz, through three poles at 0.5 Hz, which always run)            |
-/// | Promotion  | each when the quiet cascade's error stays within `lock_threshold_frames`   |
-/// |            | for its hold (0.5 s, 2 s); the narrower stage's integrator then takes the   |
-/// |            | estimate's mean over the hold                                               |
-/// | Demotion   | track to acquire when its own error passes `unlock_threshold_frames` and   |
-/// |            | half the largest push, quiet to track when the cascade's does              |
-/// | Poles      | made in double: a pole of f Hz is exp(-2 pi f / rate) a frame, held in float |
-/// |            | and raised to a pull's n by squaring; no libm, so `make` is constexpr       |
-/// | Clamp      | the estimate and the integrator within 1.5 `max_deviation_ppm`             |
-/// | State      | plain storage; the junction seeds it when it starts paying out              |
-/// | Numbers    | float throughout `update`, compiled once (src/async_servo.cpp)              |
-/// | Method     | SampleRateTap's pi_servo at 4496888 (its loop, three stages, smoothers,     |
-/// |            | holds and hand-offs), NOTICE.md; the promotions judged on the quiet         |
-/// |            | cascade, the hold's plain mean, the demotions' half push, float and         |
-/// |            | per-frame poles are new                                                     |
-/// | Rationale  | D21, D36, D37, PLAN.md 12, CF finding F1                                     |
+/// The plant is the backlog, an integrator: d(backlog)/dt = rate (eps - eps_hat), eps the deviation
+/// f_in / f_out - 1 and eps_hat the estimate the servo applies. The loop is
+/// eps_hat = Kp e + Ki sum(e n), e the smoothed backlog less the target, in frames, and n a pull's
+/// frames, with Kp = 2 zeta w / rate and Ki = (w / rate)^2 a frame. It runs in three stages:
+/// acquire (10 Hz, its error through one pole at 50 Hz), track (1 Hz, 5 Hz) and quiet (0.05 Hz,
+/// through three poles at 0.5 Hz, which always run). Each is promoted when the quiet cascade's
+/// error stays within `lock_threshold_frames` for its hold (0.5 s, 2 s), and the narrower stage's
+/// integrator then takes the estimate's mean over the hold; track falls back to acquire when its
+/// own error passes `unlock_threshold_frames` and half the largest push, and quiet to track when
+/// the cascade's does. The promotions are judged on the quiet cascade, which removes the ripple
+/// that whole pushes against pulls leave in the backlog a pull sees. The poles are made in double,
+/// a pole of f Hz being exp(-2 pi f / rate) a frame, with no libm, so `make` is a constant
+/// expression; they are held in float and raised to a pull's n by squaring.
 ///
-/// Why the promotions are judged on the quiet cascade: the backlog a pull sees carries the
-/// pattern of whole pushes against pulls, a sawtooth of up to a push repeating every
-/// lcm(pull, push) frames (25-frame pulls beside 32-frame pushes: 420 Hz, about 10 frames).
-/// Judged on the 50 Hz smoother alone, as the servo this one was ported from judged it, that ripple
-/// never stays within a frame, and the loop never left acquisition (F1). The cascade removes it;
-/// the loop keeps its single poles, whose phase margin a deeper prefilter would spend.
+/// It is SampleRateTap's `pi_servo` at 4496888 (`NOTICE.md`): its loop, three stages, smoothers,
+/// holds and hand-offs. The promotions judged on the quiet cascade, the hold's plain mean, the
+/// demotions' half push, float and per-frame poles are new.
 ///
-/// @req{CAT-ASYNC-SERVO-001} `make` rejects a rate or a number that is not finite and positive,
-/// a damping that is not positive, an unlock threshold not above the lock threshold, and a
-/// deviation outside (0, 100000] ppm with `status::invalid_argument`; a corner at or above half
-/// the rate, and a hold that rounds to no frame at the rate or is above 4e9 frames, with
-/// `status::out_of_range`; its gains are the card's, Kp, Ki and each pole within float's
-/// rounding of the double formula.
+/// | Contract  |                                                                                              |
+/// |-----------|----------------------------------------------------------------------------------------------|
+/// | Plant     | the backlog, an integrator: d(backlog)/dt = rate (eps - eps_hat)                             |
+/// | Loop      | eps_hat = Kp e + Ki sum(e n); Kp = 2 zeta w / rate, Ki = (w / rate)^2 a frame                |
+/// | Stages    | acquire (10 Hz, a pole at 50 Hz), track (1 Hz, 5 Hz), quiet (0.05 Hz, three poles at 0.5 Hz) |
+/// | Promotion | the quiet cascade's error within `lock_threshold_frames` for a hold: 0.5 s, then 2 s         |
+/// | Demotion  | track to acquire past `unlock_threshold_frames` and half the largest push; quiet to track    |
+/// | Poles     | exp(-2 pi f / rate) a frame, made in double without libm, held in float                      |
+/// | Clamp     | the estimate and the integrator within 1.5 `max_deviation_ppm`                               |
+/// | State     | plain storage; the junction seeds it when it starts paying out                               |
+/// | Numbers   | float throughout `update`, compiled once (`src/async_servo.cpp`)                             |
 ///
-/// @req{CAT-ASYNC-SERVO-002} At a constant backlog error the estimate moves by Kp and Ki as the
-/// card states; it never leaves the clamp; a pull of n frames moves each smoother as n pulls of
-/// one, within float's rounding.
-///
-/// @req{CAT-ASYNC-SERVO-003} The stages advance and fall back as the card states: acquire to
-/// track after the hold with the cascade's error within the threshold, track to quiet after its
-/// own, and back on an error past the unlock threshold.
-///
-/// @req{CAT-ASYNC-SERVO-004} At 16 kHz, its corners scaled by 16/48 and its holds by 48/16, the
-/// converter keeps a sine at +200 ppm over 132, 117, 110 and 102 dB at 333, 2,000, 4,000 and
-/// 6,500 Hz, in float and double.
-///
-/// @req{CAT-ASYNC-SERVO-005} Against its plant in 32-frame pulls at 48 kHz: at +300 ppm it locks
-/// within 1.5 s, and after 30 s the backlog is within 0.05 of a frame and the estimate 1 ppm; a
-/// drift of 1 ppm a second it follows within a frame, ending within 2 ppm; and from a lock at
-/// +200 ppm through the promotion the backlog stays within the lock threshold.
-///
-/// @req{CAT-ASYNC-SERVO-006} Through the converter a clock drifting from 0 to +300 ppm in 30 s
-/// is followed without leaving lock, an underrun or a resync, and it ends within 5 ppm.
+/// Its requirements, @reqref{CAT-ASYNC-SERVO-001} to @reqref{CAT-ASYNC-SERVO-006}, are in
+/// `requirements/async_servo.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

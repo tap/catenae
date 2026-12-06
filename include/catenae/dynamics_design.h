@@ -1,63 +1,51 @@
 /// @file dynamics_design.h
-/// @brief Dynamics designs: a compressor's, a look-ahead limiter's and an expander's numbers,
-/// made from a spec in dB and frames, or checked from a table (D37, PLAN.md 2).
+/// @brief Dynamics designs: a compressor's, a look-ahead limiter's and an expander's numbers, made from a spec.
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | A design    | `compressor_design<S>`, `limiter_design<S>`, `expander_design<S>`: the numbers |
-/// |             | its stage runs, in S; made only by `make()` or `from_table()`                |
-/// | Levels      | in nepers, the natural logarithm of an amplitude: dB x ln 10 / 20 (1 Np is    |
-/// |             | 8.686 dB), so the per-frame path takes one `log` and one `exp` in S           |
-/// | Compressor  | threshold T, ratio R from 1 to infinity, knee W >= 0 (dB), attack and release |
-/// |             | time constants (frames), make-up gain M (dB): Giannoulis, Massberg and Reiss,  |
-/// |             | "Digital Dynamic Range Compressor Design: A Tutorial and Analysis", JAES 60(6), |
-/// |             | 2012, its gain computer and smooth decoupled peak detector                     |
-/// | Limiter     | threshold T (dB), the ceiling no sample exceeds, and a release (frames); the   |
-/// |             | look-ahead is its stage's type                                                 |
-/// | Expander    | threshold T, ratio R from 1 to infinity (infinity: a gate), knee W, range      |
-/// |             | (the most it cuts, dB, above 0), attack, hold (whole frames) and release:     |
-/// |             | Reiss and McPherson, "Audio Effects: Theory, Implementation and Application",  |
-/// |             | CRC Press, 2014, ch. 6, its downward expander and gate                        |
-/// | Times       | frames, as a time constant tau >= 0: a one-pole of coefficient exp(-1 / tau),  |
-/// |             | its complement -expm1(-1 / tau), both made in double; tau = 0 is instant       |
-/// | Rejects     | `status::invalid_argument`: a NaN, an infinite threshold, gain, knee, range or |
-/// |             | time, a ratio below 1, a negative knee or time, a range not above 0;          |
-/// |             | `status::out_of_range`: a threshold, make-up gain, knee or range beyond 200 dB |
-/// |             | in magnitude, or a time constant whose coefficient rounds to 1 in S; in fixed |
-/// |             | point also a make-up gain of 4 bits (+24.08 dB) or more, which Q4.27 cannot   |
-/// |             | apply, and a limiter's ceiling below the sample's LSB                         |
-/// | Table       | `from_table(numbers)` checks the numbers' ranges and finiteness in S: a table |
-/// |             | that fails does not initialise a constant, and at run time reaches             |
-/// |             | `check::table_rejected`                                                       |
-/// | Cost        | `make()` runs on the caller's stack, outside the audio path: a few `exp` and   |
-/// |             | `expm1` in double. Cortex-M33, worst call (Bench run 46001165800): the         |
-/// |             | compressor's 11,225 instructions, the limiter's 6,617, the expander's 11,262;  |
-/// |             | 452, 300 and 476 B of stack; in q31 (Bench run 46196851470) 14,103, 12,204     |
-/// |             | and 14,193 instructions and 484, 380 and 508 B                                 |
-/// | Fixed point | q15, q31 and Q4.27 hold their numbers in int32s: levels, knees and make-up in |
-/// |             | bits as Q8.24 (the integer log domain, `detail/log_domain.h`), the compressor's |
-/// |             | slope 1 - 1/R in Q1.30, the expander's R - 1 in Q16.16 (32,768 or more, or an |
-/// |             | infinite ratio, a gate), each knee's 1 / (2W) as a 31-bit mantissa and a shift, |
-/// |             | each time constant's coefficient in Q0.31 with its complement 2^31 less it,  |
-/// |             | and the limiter's ceiling in the sample's own units, rounded down; levels are |
-/// |             | read against full scale, 1.0, in every format                                |
-/// | Formats     | float, double, q15, q31 and Q4.27                                              |
-/// | Rationale   | D12, D24, D37, D47, D54, PLAN.md 2                                             |
+/// Each design holds the numbers its stage runs, in S, made only by `make()` from a spec in dB and
+/// frames, or by `from_table()` from numbers it checks. Levels are in nepers, the natural logarithm
+/// of an amplitude, dB x ln 10 / 20 (1 Np is 8.686 dB), so the per-frame path takes one `log` and
+/// one `exp` in S. A time is a time constant tau >= 0, in frames: a one-pole of coefficient
+/// exp(-1 / tau) and complement -expm1(-1 / tau), both made in double; tau = 0 is instant. A
+/// compressor's spec is a threshold T, a ratio R from 1 to infinity, a knee W >= 0 (dB), attack and
+/// release time constants and a make-up gain M (dB), for the gain computer and smooth decoupled
+/// peak detector of Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor Design: A
+/// Tutorial and Analysis", JAES 60(6), 2012. A limiter's is a threshold T (dB), the ceiling no
+/// sample exceeds, and a release; its look-ahead is its stage's type. A compressor's knee begins,
+/// and a limiter's threshold lies, at -192 dB or above, so that silence, whose level is 2^-32
+/// (-192.66 dB), is never reduced. An expander's is a threshold
+/// T, a ratio R from 1 to infinity (infinity: a gate), a knee W, a range (the most it cuts, dB,
+/// above 0), an attack, a hold (whole frames) and a release, for the downward expander and gate of
+/// Reiss and McPherson, "Audio Effects: Theory, Implementation and Application", CRC Press, 2014,
+/// ch. 6.
 ///
-/// @req{CAT-DYNAMICS-DESIGN-001} Each design's numbers are its spec's: the threshold, knee,
-/// gains and range in nepers, the knee's half width and quadratic scale, the ratio's slopes,
-/// and each time constant's coefficient and complement, within rounding to S.
+/// `make()` runs on the caller's stack, outside the audio path: a few `exp` and `expm1` in double.
+/// On the Cortex-M33 its worst call (Bench run 46001165800) is the compressor's 11,225
+/// instructions, the limiter's 6,617 and the expander's 11,262, with 452, 300 and 476 B of stack;
+/// in q31 (Bench run 46196851470), 14,103, 12,204 and 14,193 instructions, with 484, 380 and 508 B.
 ///
-/// @req{CAT-DYNAMICS-DESIGN-002} `make()` rejects what its card names with the status it names,
-/// and accepts the bounds.
+/// In q15, q31 and Q4.27 the numbers are int32s: levels, knees and make-up in bits as Q8.24 (the
+/// integer log domain, `detail/log_domain.h`), the compressor's slope 1 - 1/R in Q1.30, the
+/// expander's R - 1 in Q16.16 (32,768 or more, or an infinite ratio, a gate), each knee's 1 / (2W)
+/// as a 31-bit mantissa and a shift, each time constant's coefficient in Q0.31 with its complement
+/// 2^31 less it, and the limiter's ceiling in the sample's own units, rounded down. Levels are read
+/// against full scale, 1.0, in every format.
 ///
-/// @req{CAT-DYNAMICS-DESIGN-003} `from_table` accepts a design's own numbers bit for bit and
-/// refuses one out of its range: in a constant it does not compile
-/// (`compile_fail/dynamics_table_out_of_range.cpp`), at run time `check::table_rejected`.
+/// | Contract    |                                                                                                  |
+/// |-------------|--------------------------------------------------------------------------------------------------|
+/// | Designs     | `compressor_design<S>`, `limiter_design<S>`, `expander_design<S>`, by `make()` or `from_table()` |
+/// | Levels      | nepers: dB x ln 10 / 20                                                                          |
+/// | Compressor  | T, R from 1 to infinity, knee W >= 0, attack, release, make-up M                                 |
+/// | Limiter     | T, the ceiling, a release; the look-ahead is the stage's type                                    |
+/// | Expander    | T, R from 1 to infinity (infinity a gate), knee W, range above 0, attack, hold, release          |
+/// | Times       | frames, as a time constant tau >= 0: a one-pole of coefficient exp(-1 / tau); 0 is instant       |
+/// | Rejects     | with `status::invalid_argument` or `status::out_of_range`, as its requirements name              |
+/// | Table       | `from_table()` checks ranges and finiteness in S: no constant, or `check::table_rejected`        |
+/// | Cost        | `make()`: a few `exp` and `expm1` in double, on the caller's stack, outside the audio path       |
+/// | Fixed point | int32s: levels in bits as Q8.24, slopes in Q1.30 and Q16.16, coefficients in Q0.31               |
+/// | Formats     | float, double, q15, q31 and Q4.27                                                                |
 ///
-/// @req{CAT-DYNAMICS-DESIGN-004} In q15, q31 and Q4.27 each design's numbers are its double
-/// design's in the card's fixed-point formats, rounded half away from zero, and `make()` refuses
-/// a make-up gain of 4 bits or more and a ceiling below an LSB.
+/// Its requirements, @reqref{CAT-DYNAMICS-DESIGN-001} to @reqref{CAT-DYNAMICS-DESIGN-004}, are in
+/// `requirements/dynamics_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -269,7 +257,7 @@ namespace detail {
     template <typename S>
     using dynamics_value_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
 
-    /// 200 dB in bits, Q8.24 (10 log2 10 bits): the card's largest level.
+    /// 200 dB in bits, Q8.24 (10 log2 10 bits): the largest level a design is made for.
     inline constexpr std::int32_t k_dynamics_fixed_bound = 557327052;
 
     /// 100 dB in Q8.24: the largest half knee.
@@ -281,8 +269,18 @@ namespace detail {
     /// A gate's slope: R - 1 at its largest.
     inline constexpr std::int32_t k_dynamics_gate = 2147483647;
 
-    // The compiled designers (src/dynamics_design.cpp): design-time arithmetic in double,
-    // the spec's checks of the card. `make()` rounds to S and checks what rounding can break.
+    /// -192 dB in bits, Q8.24: the lowest a compressor's knee or a limiter's threshold reaches,
+    /// above silence's level of -32 bits (-192.66 dB) by more than rounding moves either.
+    inline constexpr std::int32_t k_dynamics_fixed_lowest = -535033970;
+
+    /// -192 dB in nepers: the lowest a compressor's knee or a limiter's threshold reaches, above
+    /// the level of silence, 2^-32 (-192.66 dB), by more than rounding moves either.
+    template <typename T>
+    inline constexpr T k_dynamics_lowest = T(-22.104816892742838566572717964969896);
+
+    // The compiled designers (src/dynamics_design.cpp): design-time arithmetic in double, and
+    // the checks of a spec its requirements name. `make()` rounds to S and checks what rounding
+    // can break.
 
     /// A compressor's numbers in double, or why there are none.
     expected<compressor_numbers<double>, status> compressor_numbers_of(const compressor_spec& spec) noexcept;
@@ -327,13 +325,14 @@ namespace detail {
     constexpr bool valid_numbers(const compressor_numbers<T>& n) noexcept {
         return dynamics_finite(n.threshold) && dynamics_finite(n.half_knee) && n.half_knee >= T{0} && n.above >= T{0}
                && n.above <= T{1} && dynamics_finite(n.knee_scale) && n.knee_scale >= T{0} && dynamics_finite(n.makeup)
-               && one_pole(n.attack, n.attack_complement) && one_pole(n.release, n.release_complement);
+               && n.threshold - n.half_knee >= k_dynamics_lowest<T> && one_pole(n.attack, n.attack_complement)
+               && one_pole(n.release, n.release_complement);
     }
 
     template <typename T>
     constexpr bool valid_numbers(const limiter_numbers<T>& n) noexcept {
-        return dynamics_finite(n.threshold) && dynamics_finite(n.ceiling) && n.ceiling > T{0}
-               && one_pole(n.release, n.release_complement);
+        return dynamics_finite(n.threshold) && n.threshold >= k_dynamics_lowest<T> && dynamics_finite(n.ceiling)
+               && n.ceiling > T{0} && one_pole(n.release, n.release_complement);
     }
 
     template <typename T>
@@ -344,7 +343,7 @@ namespace detail {
                && one_pole(n.release, n.release_complement);
     }
 
-    /// Whether a level in Q8.24 is within the card's 200 dB.
+    /// Whether a level in Q8.24 is within 200 dB, the largest a design is made for.
     constexpr bool fixed_level(std::int32_t x) noexcept {
         return x >= -k_dynamics_fixed_bound && x <= k_dynamics_fixed_bound;
     }
@@ -363,13 +362,15 @@ namespace detail {
     }
 
     constexpr bool valid_fixed(const compressor_numbers<std::int32_t>& n, std::int32_t) noexcept {
-        return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift) && n.above >= 0
-               && n.above <= k_log_one * 64 && n.makeup >= -k_dynamics_fixed_bound && n.makeup < k_dynamics_fixed_makeup
-               && fixed_pole(n.attack) && fixed_pole(n.release);
+        return fixed_level(n.threshold) && fixed_knee(n.half_knee, n.knee_inverse, n.knee_shift)
+               && n.threshold - n.half_knee >= k_dynamics_fixed_lowest && n.above >= 0 && n.above <= k_log_one * 64
+               && n.makeup >= -k_dynamics_fixed_bound && n.makeup < k_dynamics_fixed_makeup && fixed_pole(n.attack)
+               && fixed_pole(n.release);
     }
 
     constexpr bool valid_fixed(const limiter_numbers<std::int32_t>& n, std::int32_t largest) noexcept {
-        return fixed_level(n.threshold) && n.ceiling >= 1 && n.ceiling <= largest && fixed_pole(n.release);
+        return fixed_level(n.threshold) && n.threshold >= k_dynamics_fixed_lowest && n.ceiling >= 1
+               && n.ceiling <= largest && fixed_pole(n.release);
     }
 
     constexpr bool valid_fixed(const expander_numbers<std::int32_t>& n, std::int32_t) noexcept {
@@ -420,7 +421,7 @@ namespace detail {
         using numbers_type = Numbers<value_type>; ///< the numbers
         using spec_type    = Spec;                ///< what make() takes
 
-        /// The design for `spec` (the card's statuses). Outside the audio path.
+        /// The design for `spec`, or the status its requirements name. Outside the audio path.
         static expected<dynamics_design, status> make(const spec_type& spec) noexcept {
             const expected<Numbers<double>, status> exact = Of(spec);
             if (!exact) {

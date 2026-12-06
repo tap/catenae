@@ -1,59 +1,43 @@
 /// @file expander.h
-/// @brief `expander`: a downward expander, at a ratio of infinity a gate, with a range and a
-/// hold, its channels linked by their largest level, from a design (PLAN.md 2).
+/// @brief `expander`: a downward expander, at a ratio of infinity a gate, with a range and a hold.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                     |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                             |
-/// | Configured | an `expander_design<S>` by value (40 bytes in float); `set_design()` between |
-/// |            | calls                                                                        |
-/// | State      | the detector's y1 and y, nepers of reduction, and the frames of hold left    |
-/// | Rest       | closed: y1 and y at the design's range, no hold (`reset`, not zero)          |
-/// | Workspace  | none                                                                         |
-/// | Level      | per frame, the log of the largest magnitude of its channels, at least 2^-32  |
-/// |            | (-192.7 dB): one level, so every channel takes the same gain                 |
-/// | Gain       | the reduction r(x) of the gain computer (`expander_design`'s card), at most  |
-/// |            | the range, then the mirror of the smooth decoupled detector: a fall in r     |
-/// |            | sets y1 = r and restarts the hold; a rise waits out the hold, then           |
-/// |            | y1 = aR y1 + (1 - aR) r; y = aA y + (1 - aA) y1; each value below 2^-64      |
-/// |            | nepers taken as 0; the frame times exp(-y) (Reiss and McPherson, "Audio      |
-/// |            | Effects", 2014, ch. 6; Giannoulis, Massberg and Reiss, JAES 60(6), 2012)     |
-/// | Arithmetic | in S, with the runtime's `log` and `exp` for S; the stage's own float sums   |
-/// |            | stay in float, and where the FPU has single precision only (M4F, M33)        |
-/// |            | newlib's `logf` and `expf` do too; where it has double (the M55) they take   |
-/// |            | the double path in hardware; no image links a software double                |
-/// | Latency    | exactly 0: the gain acts on the frame its level is taken from                |
-/// | Tail       | 0 frames: silence in is silence out                                          |
-/// | Limits     | a NaN sample is passed through and not read as a level; open, the output is  |
-/// |            | the input bit for bit once y has come to rest at 0; at a ratio of infinity   |
-/// |            | the static curve steps from 0 to the range at T + W/2, and a level within    |
-/// |            | rounding of the step may fall on either side                                 |
-/// | Fixed point| q15, q31 and Q4.27 run the same equations in integers, as `compressor`'s card |
-/// |            | states: levels in bits as Q8.24, one-poles floored toward less reduction, the |
-/// |            | gain 2^-y exp2's Q4.27; open, at rest, the output is the input bit for bit   |
-/// | Formats    | float, double, q15, q31 and Q4.27                                            |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, where a fused multiply-add moves the detector's last bits             |
-/// | Rationale  | D12, D24, D37, D47, D49, PLAN.md 2                                           |
+/// An `expander_design<S>` holds a gain computer and a detector in nepers, after Reiss and
+/// McPherson ("Audio Effects", 2014, ch. 6) and Giannoulis, Massberg and Reiss (JAES 60(6), 2012).
+/// Each frame's level x is the log of the largest magnitude of its channels, at least 2^-32
+/// (-192.7 dB), so every channel takes the same gain. The gain computer takes x to a reduction r,
+/// at most the range: 0 above the knee, (R - 1) (T - x) below it and the quadratic across it; at a
+/// ratio of infinity, the range wherever x is below the knee's top. The detector is the mirror of
+/// the compressor's smooth decoupled peak detector: a fall in r sets y1 = r and restarts the hold;
+/// a rise waits out the hold, then y1 = aR y1 + (1 - aR) r; y = aA y + (1 - aA) y1; each value
+/// below 2^-64 nepers is taken as 0; and the frame is multiplied by exp(-y). From reset it is
+/// closed, y1 and y at the range. Floating, it works in S with the runtime's `log` and `exp` for S:
+/// the stage's own float sums stay in float, and so do newlib's `logf` and `expf` where the FPU has
+/// single precision only (the M4F, the M33); where it has double (the M55) they take the double
+/// path in hardware, and no image links a software double.
 ///
-/// @req{CAT-EXPANDER-001} From reset each frame is multiplied by exp(-y), y the detector's value
-/// after the frame's reduction, by the card's equations in order; every channel takes the same
-/// gain, in place or not, and the output is the same bits for any chunking.
+/// In q15, q31 and Q4.27 the same equations run in integers, as in `compressor`: levels in bits as
+/// Q8.24, one-poles floored toward less reduction, and the gain 2^-y the integer log domain's
+/// Q4.27; open and at rest, the output is the input bit for bit. It assumes a finite input: a
+/// caller who cannot vouch for its input puts `sanitize` before it.
 ///
-/// @req{CAT-EXPANDER-002} Settled on a steady level, its output level is the gain computer's
-/// static curve: unity above the knee, the ratio below it, the quadratic across it, never cut
-/// by more than the range; at a ratio of infinity it is a gate, cutting by the range below.
+/// | Contract    |                                                                                                |
+/// |-------------|------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                       |
+/// | Ratio       | 1:1, in place, input group 1 (frame-synchronous)                                               |
+/// | Configured  | an `expander_design<S>` by value (40 bytes in float); `set_design()` between calls             |
+/// | Level       | the log of a frame's largest magnitude, at least 2^-32: one gain for every channel             |
+/// | State       | the detector's y1 and y, nepers of reduction, and the frames of hold left                      |
+/// | Rest        | closed: y1 and y at the design's range, no hold (`reset`, not zero)                            |
+/// | Workspace   | none                                                                                           |
+/// | Latency     | exactly 0: the gain acts on the frame its level is taken from                                  |
+/// | Tail        | 0 frames: silence in is silence out; residue 0                                                 |
+/// | Formats     | float, double, q15, q31 and Q4.27                                                              |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves the detector's last bits |
+/// | Limits      | a NaN sample; open, the input bit for bit only once at rest; a gate's step, within rounding    |
 ///
-/// @req{CAT-EXPANDER-003} After the level falls, the reduction does not rise for the hold's
-/// frames; from reset the stage is closed; its exact latency is 0 and its tail 0.
-///
-/// @req{CAT-EXPANDER-004} A design set between calls applies from the next call to the state as
-/// it stands.
-///
-/// @req{CAT-EXPANDER-005} The float stage follows the double one within the bound its battery
-/// states; in q15, q31 and Q4.27 the stage runs the card's integer equations, and follows the
-/// double stage within the bounds its battery states.
+/// Its requirements, @reqref{CAT-EXPANDER-001} to @reqref{CAT-EXPANDER-008}, are in
+/// `requirements/expander.sdoc`, its three limits @reqref{CAT-EXPANDER-006} to
+/// @reqref{CAT-EXPANDER-008}.
 //
 // Copyright 2026 Timothy Place
 

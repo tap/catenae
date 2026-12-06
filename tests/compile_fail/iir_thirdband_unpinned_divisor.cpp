@@ -2,7 +2,7 @@
 //
 // A recursive third-band at a design divisor the generated designs do not cover (1, 2, 4 and 8):
 // the stage does not exist.
-// Verifies CAT-IIR-THIRDBAND-003.
+// @relation(CAT-IIR-THIRDBAND-003, scope=line)
 // Expect: a recursive third-band's design divisor is 1, 2, 4 or 8
 
 #include "catenae/iir_thirdband.h"

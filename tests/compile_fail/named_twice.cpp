@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // Two stages of a chain with one name: a name is asked for one stage.
-// Verifies CAT-NAMED-002.
+// @relation(CAT-NAMED-002, scope=line)
 // Expect: catenae: stage<T>\(\): this chain has more than one stage of type T
 
 #include "catenae/chain.h"

@@ -87,7 +87,7 @@ namespace {
         return !(a < b) && !(a > b);
     }
 
-    // Verifies CAT-STAGE-014.
+    // @relation(CAT-STAGE-014, scope=function)
     TEST(designs, AStageWithParametersHasTheOneSurface) {
         static_assert(!has_design_surface<plain>::value && !has_design_surface<read_only>::value, "the controls");
         // The stages whose design is a few numbers.
@@ -120,8 +120,9 @@ namespace {
         EXPECT_EQ(pilot.frequency(), 0.25);
     }
 
-    // Verifies CAT-STAGE-015. Each spec written by its setters is the spec written by position,
-    // as a constant, and a setter leaves the spec it is called on alone.
+    // Each spec written by its setters is the spec written by position, as a constant, and a
+    // setter leaves the spec it is called on alone.
+    // @relation(CAT-STAGE-015, scope=function)
     TEST(designs, ASpecIsWrittenByName) {
         constexpr catenae::compressor_spec c = catenae::compressor_spec{}
                                                    .with_threshold_db(-18.0)
@@ -292,7 +293,7 @@ namespace {
         EXPECT_EQ(none.error(), refused.error());
     }
 
-    // Verifies CAT-STAGE-017.
+    // @relation(CAT-STAGE-017, scope=function)
     TEST(designs, AStageIsMadeAsItsDesignIs) {
         const double               nan = std::numeric_limits<double>::quiet_NaN();
         const catenae::biquad_spec peak{catenae::biquad_response::peaking, 0.05, 0.9, 6.0};

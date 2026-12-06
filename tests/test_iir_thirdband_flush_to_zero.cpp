@@ -77,7 +77,7 @@ namespace {
         EXPECT_TRUE(catenae::detail::flush_to_zero_as_stated<float>());
     }
 
-    // Verifies CAT-BIQUAD-004.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TEST(iir_thirdband_flush_to_zero, AtAuditAFloatingThirdBandChecksTheSetting) {
         checks_the_setting<catenae::iir_down3<float, 1>>();
         checks_the_setting<catenae::iir_up3<double, 1>>();
@@ -275,7 +275,7 @@ namespace {
     // The card's residue, in the format's own units, where test_iir_thirdband.cpp holds the state
     // to the float `flush_residue()` states: under the build's setting, and where a bit governs the
     // format and the level does not audit it, under the other one too, so each tree measures both.
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TYPED_TEST(iir_thirdband_residue, AfterANearLinearTailNoneOrItsCycleOrSixteenSubnormals) {
         using near   = catenae::iir_up3<TypeParam, 1, catenae::transparent, 2, catenae::iir_phase::near_linear>;
         using cycles = catenae::iir_up3<TypeParam, 1, catenae::transparent, 1, catenae::iir_phase::near_linear>;
@@ -295,7 +295,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TYPED_TEST(iir_thirdband_residue, AfterItsTailNoneOrSixteenSubnormalsAtMost) {
         using stage                = catenae::iir_up3<TypeParam, 1, catenae::transparent>;
         constexpr bool   flushed   = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<TypeParam>;

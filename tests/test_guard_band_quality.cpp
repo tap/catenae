@@ -122,7 +122,7 @@ namespace {
     // response at every setting, the stopband from the stated edge at -A dB or below, the passband
     // within 0.01 dB to p (the Chebyshev II monotone from 0 dB down to -0.01 dB at p, the FIR 0.01
     // dB peak to peak), and the zero at Nyquist.
-    // Verifies CAT-GUARD-BAND-006.
+    // @relation(CAT-GUARD-BAND-006, scope=function)
     TEST(guard_band_quality, EachFormMeetsItsSpec) {
         m::for_each_guard_setting([](auto s) {
             using setting           = decltype(s);
@@ -184,7 +184,7 @@ namespace {
     // for bit, and it is the first section; the FIR's taps are symmetric, so their alternating sum
     // is exactly zero. Through the filter: a 0.9 full-scale Nyquist tone leaves an exact zero in
     // fixed point and a floating residue at the format's rounding.
-    // Verifies CAT-GUARD-BAND-006.
+    // @relation(CAT-GUARD-BAND-006, scope=function)
     TYPED_TEST(guard_band_quality_formats, TheZeroAtNyquistIsExactInEveryFormat) {
         m::for_each_guard_setting([](auto s) {
             using setting           = decltype(s);
@@ -278,7 +278,7 @@ namespace {
     // card names two orders for a profile, the lower one does not hold the rule behind the
     // near-linear and the FIR half-band. (SampleRateTap also tries orders 3 to 11 at every profile,
     // through DspTap's designer; catenae carries the six designs.)
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(guard_band_quality, EachOrderLeavesTheGuardBandsAliasesAtHalfA) {
         using k                                          = half_band_kind;
         const std::array<std::array<double, 3>, 4> worst = {
@@ -416,7 +416,7 @@ namespace {
     }
 
     // SampleRateTap's guard_band.AliasesLandOnlyAboveThePassbandEdge.
-    // Verifies CAT-GUARD-BAND-007.
+    // @relation(CAT-GUARD-BAND-007, scope=function)
     TEST(guard_band_quality, AliasesLandOnlyAboveThePassbandEdge) {
         aliases_land_above_the_passband_edge<catenae::super_economy>();
         aliases_land_above_the_passband_edge<catenae::economy>();
@@ -430,7 +430,7 @@ namespace {
     // II's group delay from its impulse response at 0, 0.3, 0.7 and 1 of the passband is within
     // the stated deviation of the nominal, the nominal the delay at DC and the deviation the
     // edge's stray; economy's numbers as SampleRateTap states them.
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(guard_band_quality, TheChebyshevsGroupDelayIsWithinTheDeviation) {
         m::for_each_guard_setting([](auto s) {
             using setting                    = decltype(s);
@@ -460,7 +460,7 @@ namespace {
 
     // SampleRateTap's guard_band.TheLinearLatencyIsExact: (N - 1) / 2 frames, exact; the impulse
     // response delays every passband frequency by it.
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(guard_band_quality, TheLinearFormDelaysEveryFrequencyByItsExactLatency) {
         m::for_each_guard_setting([](auto s) {
             using setting               = decltype(s);
@@ -479,7 +479,7 @@ namespace {
     // form's N at the six settings, DspTap's double rows in float, double and Q31, and in Q15 its
     // Q15 rows at the 70 dB settings (longer where Q1.14 needs the margin) and the double rows at
     // transparent; the latency (N - 1) / 2 and the tail N - 1 follow it.
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TYPED_TEST(guard_band_quality_formats, TheLinearFormsLengthLatencyAndTailArePerFormat) {
         constexpr std::array<std::size_t, 6> taps     = {30, 38, 50, 58, 72, 102};
         constexpr std::array<std::size_t, 6> taps_q15 = {32, 40, 50, 60, 72, 102};
@@ -540,7 +540,7 @@ namespace {
     // own rounding (-101 dB RMS for uniform rounding), the recursion adding little; the FIR's adds
     // its Q1.14 taps' quantization, at the 70 dB settings (the Q15 rows) and at transparent (the
     // double rows) apart.
-    // Verifies CAT-GUARD-BAND-005.
+    // @relation(CAT-GUARD-BAND-005, scope=function)
     TEST(guard_band_quality, Q15FloorsAgainstDouble) {
         double worst_nl    = -400.0;
         double worst_li    = -400.0;
@@ -566,7 +566,7 @@ namespace {
     // linear form's quantized taps, from the stop edge and over the passband: in Q31 (Q1.30 taps)
     // the design's stopband and ripple; in Q15 (Q1.14 taps) the 70 dB settings attain the tier,
     // pinned as SampleRateTap measured them, and transparent, with no Q15 row, the format's limit.
-    // Verifies CAT-GUARD-BAND-004.
+    // @relation(CAT-GUARD-BAND-004, CAT-GUARD-BAND-010, scope=function)
     TYPED_TEST(guard_band_quality_fixed_formats, QuantizedLinearTablesAttainTheirStatedStopbands) {
         constexpr std::array<double, 6> q15_stopband = {-89.2, -70.35, -72.3, -70.6, -70.85, -69.15};
         constexpr std::array<double, 6> q15_ripple   = {0.0090, 0.0099, 0.0097, 0.0097, 0.0126, 0.0149};

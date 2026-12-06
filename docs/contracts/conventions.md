@@ -30,9 +30,7 @@ the fields its contract needs. A card states the present, in words: what the cod
 is the changelog's, and why it is so is its requirements' RATIONALE. It names no decision, no
 section of the plan and no assumption by number; a deviation's number stays beside the
 construct it excuses (below). A run of `///` lines is at most 60 lines of text, a bare `///`
-not counted (`scripts/check_budgets.py`). `handoff.h` and `gain.h` have this card; a header
-not moved yet keeps the earlier one, with a `Method` row, a `Rationale` row naming decisions
-by number, and its requirements as `@req` below the table (next section).
+not counted (`scripts/check_budgets.py`). `include/catenae/gain.h` is the pattern.
 
 `@brief` is the card's alone, under `@file`. A declaration's comment opens with its summary
 sentence, which the reference takes as its brief, and a blank line stands above it unless it
@@ -44,46 +42,35 @@ A requirement is one promise, or one limit, with one identifier, `CAT-<AREA>-<nn
 its classes of input and its boundary values: "512 compiles, 516 does not", not "at most about
 512". An identifier is never reused: a promise withdrawn leaves a gap.
 
-A stage's requirements are a StrictDoc document, `requirements/<stage>.sdoc`, whose grammar
-is `requirements/catenae.sgra`: each `[REQUIREMENT]` has its `UID`, a `TITLE`, a `KIND`
+A header's requirements are a StrictDoc document, `requirements/<stem>.sdoc` (a contract
+page's are `requirements/<page>.sdoc`, and the measuring instruments' `measure.sdoc`), whose
+grammar is `requirements/catenae.sgra`: each `[REQUIREMENT]` has its `UID`, a `TITLE`, a `KIND`
 (`Promise` or `Limit`), a `WHEN` and a `THEN`, and a `RATIONALE` in words where the reason is
 not plain. A test cites the requirements it pins with a marker on the comment lines directly
 above it, `// @relation(CAT-GAIN-002, scope=function)`, any prose above the marker; a
-compile-fail case or a link probe uses `scope=file` in its opening comment. StrictDoc reads the
-markers, lists each requirement with the tests that cite it, and on the site with their
-results (`scripts/build_site.sh`); `@reqref{CAT-GAIN-002}` in a header links to its entry.
+compile-fail case or a link probe uses `scope=line` in its opening comment, since StrictDoc
+reads a `scope=file` marker only from a file's first comment line, the banner's. StrictDoc reads
+the markers, lists each requirement with the tests that cite it, and on the site with their
+results (`scripts/build_site.sh`); `@reqref{CAT-GAIN-002}` in a header or on a page links to
+its entry.
 
-A header not moved yet, or a contract's page (`docs/contracts/`), declares a requirement as
-`@req{CAT-<AREA>-<nnn>}` in a `///` comment, with a bare `///` above it, and Doxygen collects
-it onto the requirements page; a test cites it on the comment line directly above it,
-`// Verifies CAT-SPAN-004.`, and a compile-fail case or a link probe in its opening comment.
-
-`scripts/check_requirements.py` reads both and fails the build when an identifier is declared
-twice, when one is cited by nothing, when a test cites none, when a citation names an
-identifier nothing declares, when a document's requirement has no WHEN or THEN or is cited in
-words rather than by its marker, and when a marker or an `@reqref` names an identifier no
-document declares.
+`scripts/check_requirements.py` fails the build when an identifier is declared twice, when one
+is cited by no test, when a test cites none, when a requirement has no WHEN or THEN, when a
+test names one in words rather than by its marker, when a marker, a test's words or an
+`@reqref` name an identifier no document declares, and when `@req{...}`, the form the
+requirements were written in before these documents, is left in a header or on a page.
 
 ## Measured numbers
 
 A quality a card states of a stage's own output (its SNR on a tone, its imaging and aliasing
 products, its program-weighted SNR) is measured by the battery's instruments,
 `tests/support/catenae_test/analysis.h`: a least-squares sine fit at a fixed or a tracked
-frequency, and the joint fit of a comb of tones. They are DspTap's, carried (`NOTICE.md`), and
-have a battery of their own, `tests/test_analysis.cpp`: an instrument that could not measure a
-clean signal cleanly would weaken every bound stated with it.
-
-@req{CAT-MEASURE-001} The sine fit recovers an exact tone in float to its storage's
-quantisation, above 100 dB, and, tracked, a tone 5 ppm from its guess to within 1e-10 of a
-cycle a frame, where the fit at the guess is below 80 dB.
-
-@req{CAT-MEASURE-002} An integer range is read as its Q0.15 or Q0.31 fractions, exactly: its
-fit is the double instrument's on those fractions bit for bit, a quantised sine's residual is
-1/sqrt(12) of an LSB within a factor of 2, and an exponent e reports the fit of x 2^e.
-
-@req{CAT-MEASURE-003} A comb's value is within the sum of its amplitudes, and the joint fit
-reaches the quantisation floor: above 90 dB on exact tones in float, and within 1 dB of
-83.86 dB in Q15 and of 180.15 dB in Q31 on a quantised comb of 12 tones.
+frequency (@reqref{CAT-MEASURE-001}), and the joint fit of a comb of tones
+(@reqref{CAT-MEASURE-003}), each reading an integer range as its Q0.15 or Q0.31 fractions
+(@reqref{CAT-MEASURE-002}). They are DspTap's, carried (`NOTICE.md`), and have a battery of
+their own, `tests/test_analysis.cpp`, and requirements of their own, in
+`requirements/measure.sdoc`: an instrument that could not measure a clean signal cleanly would
+weaken every bound stated with it.
 
 ## Pins
 

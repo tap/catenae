@@ -115,25 +115,25 @@ namespace example {
 
     // ANCHOR: card
     /// Each bin of each channel passed when its power reaches a threshold and attenuated to
-    /// a floor when it does not, the gain moving between the two over frames.
+    /// a floor when it does not, the gain moving between the two over frames: the noise gate
+    /// per bin (Zolzer, DAFX, 2nd ed., chapter 7). Each frame a bin's openness o rises by the
+    /// attack step where |X|^2 reaches the threshold and falls by the release step where it does
+    /// not, clamped to 0 and 1, and the bin comes out X (floor + (1 - floor) o) at o's new value.
+    /// A NaN bin comes out NaN and counts as below the threshold; channels and bins are gated
+    /// each alone, so a tone's bins near the threshold may part.
     ///
-    /// | Contract   |                                                                         |
-    /// |------------|-------------------------------------------------------------------------|
-    /// | Ports      | `spectrum<float, Ch, Bins>` in and out                                  |
-    /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)     |
-    /// | Configured | by a `gate_design`, made by `hann_gate`; `set_design()` between calls   |
-    /// | State      | each bin's openness o, 0 to 1; at rest all zero, every bin closed       |
-    /// | Workspace  | none                                                                    |
-    /// | Gain       | per frame, o rises by the attack step if |X|^2 reaches the threshold and |
-    /// |            | falls by the release step if not, clamped to 0 and 1; X times floor +   |
-    /// |            | (1 - floor) o, its new value                                            |
-    /// | Latency    | exactly 0 frames                                                        |
-    /// | Tail       | none: a zero bin comes out zero at any gain                             |
-    /// | Formats    | `float`                                                                 |
-    /// | Limits     | a NaN bin comes out NaN and counts as below the threshold; channels and |
-    /// |            | bins are gated each alone, so a tone's bins near the threshold may part |
-    /// | Method     | the noise gate per bin (Zolzer, DAFX, 2nd ed., chapter 7)               |
-    /// | Rationale  | D25, D34, D35, D49                                                      |
+    /// | Contract   |                                                                                       |
+    /// |------------|---------------------------------------------------------------------------------------|
+    /// | Ports      | `spectrum<float, Ch, Bins>` in and out                                                |
+    /// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)                   |
+    /// | Configured | by a `gate_design`, made by `hann_gate`; `set_design()` between calls                 |
+    /// | State      | each bin's openness o, 0 to 1; at rest all zero, every bin closed                     |
+    /// | Workspace  | none                                                                                  |
+    /// | Gain       | X (floor + (1 - floor) o), o stepping toward 1 at the threshold and toward 0 below    |
+    /// | Latency    | exactly 0 frames                                                                      |
+    /// | Tail       | none: a zero bin comes out zero at any gain                                           |
+    /// | Formats    | `float`                                                                               |
+    /// | Limits     | a NaN bin comes out NaN, below the threshold; bins near it may part, each gated alone |
     // ANCHOR_END: card
     // ANCHOR: stage
     template <std::size_t Bins, std::size_t Ch>

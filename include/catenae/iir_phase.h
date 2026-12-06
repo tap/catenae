@@ -1,17 +1,20 @@
 /// @file iir_phase.h
-/// @brief What the recursive stages by 2 and by 3 share: the phase variant a stage is named in,
-/// where a format's numbers sit in a generated design, and the bound a residue is stated as.
+/// @brief What the recursive stages by 2 and by 3 share: the phase variant, the format index, the residue bound.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | For        | `iir_halfband.h` and `iir_thirdband.h`, which include it; a caller names     |
-/// |            | `iir_phase` through either                                                   |
-/// | `iir_phase`| `nonlinear`: every path a cascade of allpass sections, the fewest multiplies,|
-/// |            | the delay rising to the band edge. `near_linear`: one path a pure delay, the |
-/// |            | passband delayed by it within a deviation                                    |
-/// | Formats    | a design's per-format arrays hold float, double, Q15 and Q31 in that order;  |
-/// |            | Q4.27 reads Q31's                                                            |
-/// | Rationale  | D56 (one home for what the two stages share), D37                            |
+/// `iir_halfband.h` and `iir_thirdband.h` include this header, and a caller names `iir_phase` through either.
+/// A stage is named in one of two phase variants. `iir_phase::nonlinear` makes every path a cascade of
+/// allpass sections: the fewest multiplies, the delay rising to the band edge. `iir_phase::near_linear` makes
+/// one path a pure delay, so the passband is delayed by it within a deviation (Renfors and Saramaki 1987). A
+/// generated design holds its numbers once per format, and a stage states its residue as a float: a count of
+/// its format's smallest values, or float's smallest positive value where that rounds to zero. It has no
+/// requirements of its own: what it holds is pinned through the two stages'.
+///
+/// | Contract    |                                                                                                 |
+/// |-------------|-------------------------------------------------------------------------------------------------|
+/// | For         | `iir_halfband.h` and `iir_thirdband.h`, which include it                                        |
+/// | `iir_phase` | `nonlinear`, every path allpass sections; `near_linear`, one path a pure delay                  |
+/// | Formats     | a design's per-format arrays hold float, double, Q15 and Q31 in that order; Q4.27 reads Q31's   |
+/// | Residue     | a factor times a format's value, as a float; float's smallest positive value where that is zero |
 //
 // Copyright 2026 Timothy Place
 

@@ -81,7 +81,7 @@ namespace {
         each_non_finite_value_poisons<down<S, Profile, Divisor>>(4);
     }
 
-    // Verifies CAT-IIR-THIRDBAND-007.
+    // @relation(CAT-IIR-THIRDBAND-007, scope=function)
     TYPED_TEST(iir_thirdband_non_finite, NonFiniteInputPoisonsTheStateUntilReset) {
         every_shape_is_poisoned<TypeParam, catenae::super_economy, 1>();
         every_shape_is_poisoned<TypeParam, catenae::economy, 1>();
@@ -91,7 +91,7 @@ namespace {
     }
 
     // In a chain the first stage's poison reaches the output and stays.
-    // Verifies CAT-IIR-THIRDBAND-007.
+    // @relation(CAT-IIR-THIRDBAND-007, scope=function)
     TYPED_TEST(iir_thirdband_non_finite, AChainIsPoisonedUntilReset) {
         using s = TypeParam;
         each_non_finite_value_poisons<catenae::chain<catenae::iir_down3<s, 1>, catenae::iir_up3<s, 1>>>(3);
@@ -141,7 +141,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-THIRDBAND-007.
+    // @relation(CAT-IIR-THIRDBAND-007, scope=function)
     TYPED_TEST(iir_thirdband_non_finite, ADecimatorsPathWithNoSectionClearsItself) {
         a_frame_of_the_bare_path_leaves_with_its_output<TypeParam, catenae::super_economy>();
         a_frame_of_the_bare_path_leaves_with_its_output<TypeParam, catenae::economy>();
@@ -160,7 +160,7 @@ namespace {
         each_non_finite_value_poisons<down<S, Profile, Divisor, iir_phase::near_linear>>(4);
     }
 
-    // Verifies CAT-IIR-THIRDBAND-007.
+    // @relation(CAT-IIR-THIRDBAND-007, scope=function)
     TYPED_TEST(iir_thirdband_non_finite, NonFiniteInputPoisonsANearLinearRecursionUntilReset) {
         every_near_linear_recursion_is_poisoned<TypeParam, catenae::super_economy, 1>();
         every_near_linear_recursion_is_poisoned<TypeParam, catenae::economy, 1>();
@@ -206,7 +206,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-THIRDBAND-007.
+    // @relation(CAT-IIR-THIRDBAND-007, scope=function)
     TYPED_TEST(iir_thirdband_non_finite, ANearLinearDelayPathClearsItself) {
         a_frame_of_the_delay_path_leaves_after_its_delay<TypeParam, catenae::super_economy, 1>();
         a_frame_of_the_delay_path_leaves_after_its_delay<TypeParam, catenae::economy, 1>();

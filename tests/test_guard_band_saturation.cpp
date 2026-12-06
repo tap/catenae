@@ -73,7 +73,7 @@ namespace {
     // within 1 LSB. The FIR passes DC at its taps' sum (within the 0.01 dB ripple), so a full-scale
     // DC comes out at the sum times it, saturated at the rail where the sum is above 1, never
     // wrapped.
-    // Verifies CAT-GUARD-BAND-008.
+    // @relation(CAT-GUARD-BAND-008, scope=function)
     TYPED_TEST(guard_band_saturation, DcGainIsTheDesignsAndSaturatesAtTheOutput) {
         m::for_each_guard_setting([](auto s) {
             using setting   = decltype(s);
@@ -110,7 +110,7 @@ namespace {
     // filter clamped to the format. The FIR: every output the exact sum of its quantized taps'
     // products rounded once and clamped, within half an LSB in Q15 and one LSB in Q31. Past full
     // scale both saturate at the output, never wrap.
-    // Verifies CAT-GUARD-BAND-008.
+    // @relation(CAT-GUARD-BAND-008, scope=function)
     TYPED_TEST(guard_band_saturation, FullScaleDriveNeverWrapsInside) {
         using v              = catenae::storage_t<TypeParam>;
         double       largest = 0.0;
@@ -178,7 +178,7 @@ namespace {
     // SampleRateTap's guard_band_fixed_test.FixedPointSilenceIsExactlyZeroAfterTheWindow, at the
     // six settings catenae carries: after a full-scale drive, zeros leave the Chebyshev II's state
     // exactly zero within its tail (magnitude truncation leaves no limit cycle).
-    // Verifies CAT-GUARD-BAND-002.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TYPED_TEST(guard_band_saturation, AfterFullScaleDriveTheChebyshevIsZeroWithinItsTail) {
         using v            = catenae::storage_t<TypeParam>;
         std::size_t margin = std::numeric_limits<std::size_t>::max();

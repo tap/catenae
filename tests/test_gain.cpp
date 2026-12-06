@@ -214,9 +214,9 @@ namespace {
     }
 
     // A level that is not finite, a NaN or an infinity, leaves no output finite from the change
-    // on, nor through a ramp to it, until a finite level is set or the gain is reset.
+    // on, nor through a ramp to it, until a finite level is set; a reset restores it.
     // @relation(CAT-GAIN-007, scope=function)
-    TYPED_TEST(gain_formats, ALevelThatIsNotFiniteLastsUntilAFiniteOneOrAReset) {
+    TYPED_TEST(gain_formats, ALevelThatIsNotFiniteLastsUntilAFiniteOne) {
         using g_t    = catenae::gain<TypeParam, 1>;
         using limits = std::numeric_limits<TypeParam>;
         typename g_t::workspace      ws{};
@@ -242,19 +242,16 @@ namespace {
                 run(g, st);
                 EXPECT_TRUE(none_finite()) << level << " over " << ramp;
             }
-            // A reset ends it at the configured level, finite again.
+            // A reset does not end it: it restores the configured level, the one not finite.
             g_t                 g{TypeParam{1}, 8};
             typename g_t::state st{};
             g.reset(st);
             g.set_design(g.design().with_level(level));
             run(g, st);
             EXPECT_TRUE(none_finite()) << level;
-            g.set_design(g.design().with_level(static_cast<TypeParam>(0.5)));
             g.reset(st);
             run(g, st);
-            for (const TypeParam v : out) {
-                EXPECT_EQ(v, static_cast<TypeParam>(0.5)) << level;
-            }
+            EXPECT_TRUE(none_finite()) << level << " after a reset";
         }
     }
 

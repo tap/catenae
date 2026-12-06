@@ -35,7 +35,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-UNPACK-001.
+    // @relation(CAT-UNPACK-001, scope=function)
     TEST(unpack, EverySampleIsItsFormatsValue) {
         using u_t = catenae::unpack<wire::s24le_packed, 2>;
         static_assert(std::is_same<u_t::input_port, catenae::wire_port<wire::s24le_packed, 2>>::value, "bytes in");
@@ -59,7 +59,8 @@ namespace {
         EXPECT_EQ(static_cast<std::uint32_t>(out[5]), bits << 8);
     }
 
-    // Verifies CAT-UNPACK-001: the generic tests, in three formats.
+    // The generic tests, in three formats.
+    // @relation(CAT-UNPACK-001, scope=function)
     TEST(unpack, PassesTheGenericTests) {
         const catenae::unpack<wire::s24le_packed, 2>   packed{};
         const catenae::unpack<wire::s16be, 1>          mono{};
@@ -73,7 +74,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(words));
     }
 
-    // Verifies CAT-UNPACK-002.
+    // @relation(CAT-UNPACK-002, scope=function)
     TEST(unpack, AChainBeginsWithTheCallersBytes) {
         constexpr auto chain =
             catenae::chain(catenae::unpack<wire::s16le, 2>{}) | catenae::convert<catenae::q15, float, 2>{};

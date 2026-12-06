@@ -4,7 +4,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// Verifies CAT-CHECK-006.
+// @relation(CAT-CHECK-006, scope=line)
 
 #include <cstdio>
 

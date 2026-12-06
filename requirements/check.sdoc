@@ -1,0 +1,89 @@
+[DOCUMENT]
+TITLE: check
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the checks (``include/catenae/check.h``) promise: a code for each, one handler that the
+integrator defines, and two levels, boundary and audit, that a build's name carries.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHECK-001
+TITLE: A failed check
+KIND: Promise
+WHEN: A check fails.
+THEN: >>>
+It calls ``check_failed`` with its code, and what follows the check does not run. The library
+defines no handler, so an image without one does not link.
+<<<
+RATIONALE: >>>
+The handler is where the integrator's system enters its safe state, so it is theirs to define,
+and an image that has not defined one is refused when it is linked.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHECK-002
+TITLE: The two levels
+KIND: Promise
+WHEN: A boundary check or an audit check is built at either level.
+THEN: >>>
+A boundary check runs in every build; an audit check runs only when the build's level is audit,
+and costs nothing otherwise.
+<<<
+RATIONALE: >>>
+A boundary check stands where a caller's buffers enter the library. An audit check is of the
+library's own promises and the host's, which a build checks by choice, so a build that does not
+pays nothing for them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHECK-003
+TITLE: A failed check in a constant
+KIND: Promise
+WHEN: A check fails while a constant is evaluated.
+THEN: The constant does not compile.
+RATIONALE: ``check_failed`` is not ``constexpr``, so an evaluation that reaches it is no constant.
+
+[REQUIREMENT]
+UID: CAT-CHECK-004
+TITLE: The level in the handler's name
+KIND: Promise
+WHEN: >>>
+A file built at one level that holds a run-time check is linked against a handler built at the
+other.
+<<<
+THEN: It does not link: the handler's name carries the level (``catenae/namespace.h``).
+
+[REQUIREMENT]
+UID: CAT-CHECK-005
+TITLE: The codes
+KIND: Promise
+WHEN: A code is stored, or read as a number.
+THEN: >>>
+It is one byte and keeps its number: boundary codes from 1, the vocabulary's from 32, audit codes
+from 64. A code is added with a new number.
+<<<
+RATIONALE: >>>
+An integrator's handler switches on the numbers, and a code in place of a message keeps no
+strings in ROM.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CHECK-006
+TITLE: A handler that returns
+KIND: Promise
+WHEN: The handler returns from a failed check, at either level.
+THEN: >>>
+It is stopped: the check traps behind its call to ``check_failed``, and nothing after the check
+runs.
+<<<
+RATIONALE: >>>
+The handler must not return, and the library cannot see that it does not. It is not declared
+``[[noreturn]]``, a promise a compiler builds on; the trap behind its call stops a handler that
+returns there, instead of letting the program run on.
+<<<

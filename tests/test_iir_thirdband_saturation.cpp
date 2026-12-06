@@ -235,7 +235,7 @@ namespace {
     // The check is the definition's own inequality, in sums split at bit 32, so it shares neither
     // the shift nor the reciprocal with what it checks. Three guard bits are the stage's; two are
     // the arithmetic's other count, which no stage runs the mean at.
-    // Verifies CAT-IIR-THIRDBAND-009.
+    // @relation(CAT-IIR-THIRDBAND-009, scope=function)
     TEST(iir_thirdband_mean, TheMeanOfThreeIsExactRoundHalfUpAndSaturating) {
         EXPECT_EQ((every_mean_is_exact<std::int16_t, 3>()), 0u) << "Q15 on Q3.28";
         EXPECT_EQ((every_mean_is_exact<std::int32_t, 3>()), 0u) << "Q31 on Q3.59";
@@ -305,12 +305,12 @@ namespace {
                     k_phase<Phase>, k_format<S>, static_cast<int>(worst));
     }
 
-    // Verifies CAT-IIR-THIRDBAND-008.
+    // @relation(CAT-IIR-THIRDBAND-008, scope=function)
     TYPED_TEST(iir_thirdband_saturation, FullScaleDcSettlesWithinOneLsb) {
         dc_settles_at_every_profile<TypeParam, iir_phase::nonlinear>();
     }
 
-    // Verifies CAT-IIR-THIRDBAND-008.
+    // @relation(CAT-IIR-THIRDBAND-008, scope=function)
     TYPED_TEST(iir_thirdband_saturation, NearLinearFullScaleDcSettlesWithinOneLsb) {
         dc_settles_at_every_profile<TypeParam, iir_phase::near_linear>();
     }
@@ -378,12 +378,12 @@ namespace {
         EXPECT_GT(seen.clipped, 0u) << "the drives reach the output's saturation";
     }
 
-    // Verifies CAT-IIR-THIRDBAND-008.
+    // @relation(CAT-IIR-THIRDBAND-008, scope=function)
     TYPED_TEST(iir_thirdband_saturation, FullScaleDriveNeverWrapsInside) {
         drives_never_wrap<TypeParam, iir_phase::nonlinear>();
     }
 
-    // Verifies CAT-IIR-THIRDBAND-008.
+    // @relation(CAT-IIR-THIRDBAND-008, scope=function)
     TYPED_TEST(iir_thirdband_saturation, NearLinearFullScaleDriveNeverWrapsInside) {
         drives_never_wrap<TypeParam, iir_phase::near_linear>();
     }
@@ -532,7 +532,7 @@ namespace {
 
     // The headroom judged by each joint's own worst input, not by a drive chosen beforehand: the
     // largest any joint can be made is the sum of its response's magnitudes.
-    // Verifies CAT-IIR-THIRDBAND-008.
+    // @relation(CAT-IIR-THIRDBAND-008, scope=function)
     TYPED_TEST(iir_thirdband_saturation, EveryJointHoldsItsWorstCaseBelowEightFullScales) {
         const double tr = every_profile_holds_its_worst_cases<TypeParam, iir_phase::nonlinear>();
         EXPECT_GT(tr, 4.0) << "transparent's worst joint passes two guard bits: the third is needed";
@@ -540,7 +540,7 @@ namespace {
 
     // A near-linear path's joints are its second-order sections' inputs and outputs, one and two
     // path frames ago.
-    // Verifies CAT-IIR-THIRDBAND-008.
+    // @relation(CAT-IIR-THIRDBAND-008, scope=function)
     TYPED_TEST(iir_thirdband_saturation, EveryNearLinearJointHoldsItsWorstCaseBelowEightFullScales) {
         static_cast<void>(every_profile_holds_its_worst_cases<TypeParam, iir_phase::near_linear>());
     }
@@ -589,7 +589,7 @@ namespace {
     // The nonlinear stage's error against the double stage is the output's own rounding (uniform
     // rounding is -101.1 dB RMS re full scale in Q15 and -197.4 dB in Q31), the recursion and its
     // third guard bit adding nothing measurable.
-    // Verifies CAT-IIR-THIRDBAND-001.
+    // @relation(CAT-IIR-THIRDBAND-001, scope=function)
     TYPED_TEST(iir_thirdband_saturation, TheFloorIsTheOutputsOwnRounding) {
         the_floor_is_the_outputs_rounding<TypeParam, iir_phase::nonlinear>();
     }
@@ -678,7 +678,7 @@ namespace {
     // exact: the sections and their third guard bit add nothing measurable. Over the design's own
     // coefficients Q31 shows their Q2.30 rounding at the longest design, transparent's at divisor
     // 1 (orders 19 and 18), about 13 dB above its rounding; Q15's rounding hides it.
-    // Verifies CAT-IIR-THIRDBAND-001.
+    // @relation(CAT-IIR-THIRDBAND-001, scope=function)
     TYPED_TEST(iir_thirdband_saturation, ANearLinearFloorIsTheOutputsRoundingAndItsCoefficients) {
         using s                           = TypeParam;
         const bool              wide      = sizeof(catenae::storage_t<s>) == 4;
@@ -759,7 +759,7 @@ namespace {
                     k_phase<Phase>, k_format<S>, slack);
     }
 
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TYPED_TEST(iir_thirdband_saturation, AfterFullScaleDriveTheStateIsZeroWithinTheTail) {
         every_state_is_zero_within_its_tail<TypeParam, iir_phase::nonlinear>();
     }
@@ -768,7 +768,7 @@ namespace {
     // zero-input limit cycle. At these designs and three guard bits none does, after any drive
     // of the battery here and, in EveryNearLinearJointHoldsItsWorstCaseBelowEightFullScales, after
     // each joint's own worst one.
-    // Verifies CAT-IIR-THIRDBAND-008.
+    // @relation(CAT-IIR-THIRDBAND-008, scope=function)
     TYPED_TEST(iir_thirdband_saturation, NoNearLinearSectionCyclesAfterFullScaleDrive) {
         every_state_is_zero_within_its_tail<TypeParam, iir_phase::near_linear>();
     }

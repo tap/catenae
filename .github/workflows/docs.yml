@@ -33,12 +33,12 @@ jobs:
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
-      - name: Build the battery, whose results the requirements' pages list
+      - name: Build the battery's images, whose results the requirements' pages list
         env:
           CXX: g++-13
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_EXAMPLES=OFF
-          cmake --build build --target catenae_tests -j 4
+          cmake --build build --target catenae_test_images -j 4
 
       - name: Install Doxygen
         run: scripts/apt_install.sh --no-install-recommends doxygen
@@ -65,9 +65,7 @@ jobs:
           strictdoc version
 
       - name: Build the site (warnings are errors, links checked)
-        env:
-          CATENAE_TESTS: build/tests/catenae_tests
-        run: scripts/build_site.sh
+        run: CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh
 
       - name: Upload the site for Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

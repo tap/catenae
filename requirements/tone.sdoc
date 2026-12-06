@@ -1,0 +1,95 @@
+[DOCUMENT]
+TITLE: tone
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``tone`` (``include/catenae/tone.h``) promises: a sine of a set frequency, amplitude and
+starting phase on every channel.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TONE-001
+TITLE: The sine
+KIND: Promise
+WHEN: At every frame from reset, on every channel.
+THEN: >>>
+Frame n is amplitude x sin(2 pi (n f + phase)) to 2.5e-7 of the amplitude in ``float`` and 1e-15
+in ``double``, on every channel alike.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TONE-002
+TITLE: No drift
+KIND: Promise
+WHEN: A tone runs for 2^32 / step frames from reset, or for 10^7 frames.
+THEN: >>>
+The phase does not drift: 2^32 / step frames after reset the output repeats bit for bit, and a
+tone run for 10^7 frames matches the formula as closely as its first frames do.
+<<<
+RATIONALE: >>>
+The phase is a 32-bit integer that wraps, so after any number of frames it is where n f puts it,
+and the period is exact where f is a multiple of 2^-32.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TONE-003
+TITLE: The bound
+KIND: Promise
+WHEN: At any frequency and phase.
+THEN: No sample exceeds the amplitude in magnitude.
+
+[REQUIREMENT]
+UID: CAT-TONE-004
+TITLE: A frequency modulo 1
+KIND: Promise
+WHEN: >>>
+A frequency is given: any of magnitude below 1e9, 0.75 among them, or one that is not finite.
+<<<
+THEN: >>>
+It is taken modulo 1 and ``frequency()`` is the one realised: 0.75 gives the samples of -0.25's
+sine, and a frequency that is not finite gives silence at phase 0.
+<<<
+RATIONALE: >>>
+A frequency is realised to a step of 2^-32 of the rate, 11 uHz at 48 kHz, so one above 1/2 is its
+alias.
+<<<
+
+[REQUIREMENT]
+UID: CAT-TONE-005
+TITLE: Purity
+KIND: Promise
+WHEN: Fitted by least squares over 2^16 frames.
+THEN: What is not the tone is at least 140 dB below it in ``float`` and 220 dB in ``double``.
+RATIONALE: In ``double``, 220 dB is the floor of the least-squares fit that measures it.
+
+[REQUIREMENT]
+UID: CAT-TONE-006
+TITLE: The design
+KIND: Promise
+WHEN: ``design()`` is read, or a design is set between calls.
+THEN: >>>
+``design()`` is the frequency and phase realised and the amplitude, and a tone given its own
+design again is the same tone, bit for bit. A design set between calls changes the frequency and
+the amplitude from the next frame and leaves the running phase where it is; its phase is where the
+next reset starts.
+<<<
+RATIONALE: Leaving the running phase alone keeps the tone continuous through a change.
+
+[REQUIREMENT]
+UID: CAT-TONE-007
+TITLE: A count of 1e9 or more
+KIND: Limit
+WHEN: A frequency or a phase of 1e9 or more in magnitude is given.
+THEN: >>>
+It is taken as 0, not modulo 1: at such a frequency the tone is silent and ``frequency()`` is 0,
+and at such a phase it starts at phase 0.
+<<<
+RATIONALE: >>>
+No tone means such a count, and there a double holds a fraction of a cycle to no finer than
+2^-23, short of the 2^-32 the phase is realised to.
+<<<

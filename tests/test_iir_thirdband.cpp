@@ -193,7 +193,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-THIRDBAND-001.
+    // @relation(CAT-IIR-THIRDBAND-001, scope=function)
     TEST(iir_thirdband, EachMachineIsTheCardsFormula) {
         machine_is_the_formula<3, catenae::economy, 1>();
         machine_is_the_formula<1, catenae::economy, 1>();
@@ -234,7 +234,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-THIRDBAND-001.
+    // @relation(CAT-IIR-THIRDBAND-001, scope=function)
     TYPED_TEST(iir_thirdband_formats, EveryChannelIsAlike) {
         channels_are_alike<TypeParam, 3, catenae::economy, 1>();
         channels_are_alike<TypeParam, 1, catenae::balanced, 2>();
@@ -257,8 +257,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-IIR-THIRDBAND-001.
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-001, CAT-IIR-THIRDBAND-002, scope=function)
     TYPED_TEST(iir_thirdband_formats, ItKeepsTheStageContract) {
         the_generic_tests_pass<thirdband<TypeParam, 2, 3, catenae::economy, 1>>();
         the_generic_tests_pass<thirdband<TypeParam, 2, 1, catenae::economy, 1>>();
@@ -293,7 +292,7 @@ namespace {
                       "near-linear at divisor 1: 9, 12, 15 and 37; 2 at economy's divisor 8");
     }
 
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TEST(iir_thirdband, ADecimatorsCountsFollowItsPhase) {
         using stage = catenae::iir_down3<double, 1>;
         const stage           s{};
@@ -384,7 +383,7 @@ namespace {
         EXPECT_EQ(h[3 * up::design::delay], 1.0) << "and then writes the impulse";
     }
 
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TEST(iir_thirdband, ANearLinearLatencyIsPathZerosDelay) {
         latency_is_path_zeros_delay<catenae::super_economy, 1>();
         latency_is_path_zeros_delay<catenae::economy, 1>();
@@ -395,7 +394,7 @@ namespace {
         latency_is_path_zeros_delay<catenae::balanced, 8>();
     }
 
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TEST(iir_thirdband, TheLatencyIsTheDelayAtDc) {
         latency_is_the_dc_delay<catenae::super_economy, 1>();
         latency_is_the_dc_delay<catenae::economy, 1>();
@@ -469,7 +468,7 @@ namespace {
         silent_after_the_tail<S, 1, Profile, 8, Phase>();
     }
 
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TYPED_TEST(iir_thirdband_formats, AfterItsTailTheStateIsZero) {
         using stage  = catenae::iir_up3<TypeParam, 1, catenae::transparent>;
         using near   = thirdband<TypeParam, 1, 3, catenae::transparent, 2, k_near>;
@@ -536,7 +535,7 @@ namespace {
     // row), and not a level: a drive at a path's own resonance leaves the nonlinear interpolator up
     // to 5.2 dB more than that count removes. So what is left is held to the level measured, 114 dB
     // down, in both directions at every divisor; every near-linear design is 120 dB down.
-    // Verifies CAT-IIR-THIRDBAND-002.
+    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
     TEST(iir_thirdband, AfterThePracticalTailAResonantDriveIsAtItsMeasuredLevel) {
         const double nonlinear[4] = {
             profile_left_after_the_practical_tail_db<catenae::super_economy, iir_phase::nonlinear>(),

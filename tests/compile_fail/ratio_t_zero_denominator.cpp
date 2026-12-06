@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A ratio as a type with a denominator of 0.
-// Verifies CAT-RATIO-004.
+// @relation(CAT-RATIO-004, scope=line)
 // Expect: catenae: a ratio_t's denominator is never 0
 
 #include "catenae/ratio.h"

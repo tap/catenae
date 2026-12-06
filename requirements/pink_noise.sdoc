@@ -1,0 +1,101 @@
+[DOCUMENT]
+TITLE: pink_noise
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``pink_noise`` (``include/catenae/pink_noise.h``) promises: noise of equal power in every
+octave, at a set RMS level and a set crest factor from 3 to 12 dB, each channel its own sequence.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-001
+TITLE: The sections' response
+KIND: Promise
+WHEN: At every section count from 3 to 10.
+THEN: >>>
+The sections' response is 1 / sqrt(f) from ``low_edge`` to the Nyquist frequency within 0.07 dB
+peak to peak; the stored poles are exp(-2 pi f) at 0.326566 x 4^-k of the rate to the last bit
+and each zero its pole's square.
+<<<
+RATIONALE: >>>
+Each zero, its pole's square, lies halfway to the next pole up, the poles a factor of 4 apart; the
+two sections above the ladder are fitted with it so that the slope holds to the Nyquist frequency.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-002
+TITLE: Draws through the sections, scaled and clipped
+KIND: Promise
+WHEN: On every channel, in calls of any sizes, after every reset.
+THEN: >>>
+The output is the channel's white draws through those sections, times the design's gain, clipped
+at ``peak()``: a reference recursion in the test reproduces it to 2e-4 of the RMS in ``float`` and
+1e-12 in ``double``, and one seed gives one sequence after every reset.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-003
+TITLE: The level and the crest factor
+KIND: Promise
+WHEN: A design of 12, 9, 6 or 3 dB, measured over 2^22 frames or over 2^18.
+THEN: >>>
+Over 2^22 frames the RMS is the design's within 0.1 dB and the crest factor the design's within
+0.1 dB; over 2^18 frames both are within 0.3 dB; no sample exceeds ``peak()``, and the largest is
+``peak()``.
+<<<
+RATIONALE: >>>
+2^22 frames are 87 s at 48 kHz; a shorter stretch varies as noise does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-004
+TITLE: What make() refuses
+KIND: Promise
+WHEN: ``make()`` is given an RMS and a crest factor.
+THEN: >>>
+It refuses an RMS that is not finite or not above 0 (``invalid_argument``) and a crest factor below
+3 dB, above 12 dB or not finite (``out_of_range``); the default design is ``make({0.1, 12.0})``'s.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-005
+TITLE: Equal power in every octave
+KIND: Promise
+WHEN: Over 2^22 frames at 12 dB.
+THEN: >>>
+The power in each of the nine octaves below a quarter of the rate is their mean's within 0.2 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-006
+TITLE: A clip's tilt
+KIND: Limit
+WHEN: Over 2^22 frames at 9, 6 or 3 dB, against the same noise at 12 dB.
+THEN: >>>
+A clip tilts the spectrum up: the power in each of the ten octaves below the Nyquist frequency
+moves by at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB, and +1.1 and -0.5 dB at 3 dB, the
+top octave most.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-007
+TITLE: A filter after the clip
+KIND: Limit
+WHEN: A filter follows the generator, after the clip that holds its crest factor down.
+THEN: >>>
+The filter's output is not held: its crest factor rises above the design's again. So shape the
+spectrum first and clip last.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PINK-008
+TITLE: One seed, one sequence
+KIND: Limit
+WHEN: Two generators are given one seed.
+THEN: They draw one sequence: give each of two that must differ a seed of its own.
+RATIONALE: By design, so that a seed reproduces.

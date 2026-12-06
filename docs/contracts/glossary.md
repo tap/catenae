@@ -44,8 +44,8 @@ and @ref mailbox_contract.
 | **frame-synchronous** | Of a stage or a chain whose input group is 1: every call writes all the output its input gives, so at 1:1 n frames in are n frames out. |
 | **shortfall** | How far a stage's output trails the input times its ratio, at most `max_shortfall`. |
 | **lead** | How far it runs ahead, at most `max_lead`. |
-| **tail** | The frames of silent input after which a stage's own output is silence within its residue. |
-| **residue** | The largest magnitude an output sample of a stage can take, on any channel and in every frame after its tail, whatever input within full scale came before: linear, full scale being 1, under the build's flush-to-zero setting, and `flush_residue()` reports it. It is 0 where that output is exactly silent, as for every finite impulse response and every fixed-point recursion; otherwise it bounds what rounding keeps alive, subnormals that decay or a limit cycle that never does. It is one stage's, at its own output: a chain reports the largest of its stages' and carries none through a later gain. |
+| **tail** | The frames of silent input after which a stage's own output is silence within its residue, for a stage whose output responds to its input. |
+| **residue** | The largest magnitude an output sample of a stage whose output responds to its input can take, on any channel and in every frame after its tail, whatever input within full scale came before: linear, full scale being 1, under the build's flush-to-zero setting, at the designs its battery tries. `flush_residue()` states it or, where it is below what a float holds, that there is one. It is 0 where that output is exactly silent, as for a finite impulse response and the fixed-point recursions the battery tries; otherwise it bounds what rounding keeps alive, subnormals that decay or a limit cycle that never does. Where a design that `make()` accepts leaves more, its stage states it as a limit. It is one stage's, at its own output: a chain reports the largest of its stages' and carries none through a later gain. |
 
 ## A chain, and what stands beside one
 

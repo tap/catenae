@@ -1274,7 +1274,7 @@ In this order, each step compiling and tested before the next:
 3. `src/svf_design.cpp`: the designer for `float` and `double` (rows, the damping, latency, tails,
    the residue), found by CMake's, waf's and the amalgamation's globs.
 4. **The gated image, before anything is built on a `float` designer** (choice B):
-   `bench/probe/svf_float_designer_main.cpp`, which links `svf_design<float, 4>::make()` and a
+   `bench/probe/svf_float_designer_probe.cpp`, which links `svf_design<float, 4>::make()` and a
    `float` stage's ramp and nothing else; `link_gate.SvfFloatDesignerHasNoSoftwareDouble`;
    `scripts/link_gate.py`'s rule, which today puts any image that links a designer outside the
    gate, extended to admit a designer in `float`; its entries in `scripts/ceilings.py`'s `PROBES`
@@ -1318,6 +1318,20 @@ Exit: 11.1's 001 to 025 and 11.2's 001 to 021 each cited by a passing test in `f
 `double`; the gated image green on the four bare-metal legs; the measured
 `svf_min_frequency<float>`; `make()`'s instruction count and stack on the design's card, from
 the run that measured them.
+
+**As built.** The figures the battery prints are the library's own, and its requirements quote
+them; where one differs from the model's quoted above, the model's stays this document's evidence
+and the library's is what the card states. The words' damping is within 1.73 % of the row's over
+the battery's 8,982 `float` designs (the model's 1.6 %, over its own set); the deviation is under
+a dense search by at most 1.92 % and over it by at most 0.47 %, over 597 designs (the model's
+1.42 % over); a band-pass of Q 10 at 1e-3 of the rate deviates by 1,692.1 frames (the model's
+1,665); and with noise as input and a design in turn every 7 frames the largest state is 15.6
+(the model's 16.9). The damping is checked as `1 - a1 - g a2` against `k a2`, the factor 2 of
+both sides dropped. On the hosted Linux leg:
+
+```sh
+build/tests/catenae_tests_svf
+```
 
 ### 14.2 Fixed point
 

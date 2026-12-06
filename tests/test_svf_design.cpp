@@ -1088,11 +1088,16 @@ namespace {
         EXPECT_LE(most_exact, is_double<S> ? 1.3 : 1.1);
     }
 
-    // The exact tail holds with the thread's flush-to-zero on and with it off.
+    // The exact tail holds with the thread's flush-to-zero on and with it off. At audit the
+    // stage checks the build's setting, so it runs under the other one in the boundary build only.
     //
     // @relation(CAT-SVF-DESIGN-019, scope=function)
     TEST(svf_design, ATailHoldsWithFlushToZeroOnAndOff) {
         for (const bool on : {true, false}) {
+            if (catenae::detail::k_audit_level
+                && catenae::detail::k_subnormal_control<float> && on != (CATENAE_FLUSH_TO_ZERO != 0)) {
+                continue;
+            }
             const catenae_test::flush_to_zero_scope scope(on);
             for (const double f : {0.01, 0.2501, 0.4999}) {
                 for (const double q : {0.0625, butter, 20.0}) {

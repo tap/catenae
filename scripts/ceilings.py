@@ -71,7 +71,7 @@ PROBES = {"version": ["version"], "strip": ["reset", "process"], "strip_object":
           "fir": ["reset", "process"], "overdrive": ["reset", "process"],
           "designers": ["cookbook", "butterworth_2", "butterworth_4", "butterworth_8", "butterworth_16", "fir_63",
                         "fir_q15_255", "fir_1023", "compressor", "limiter", "expander", "fft_fir_255", "ppm",
-                        "k_weighting"],
+                        "k_weighting", "svf", "svf_double"],
           "dynamics": ["reset", "process"], "fft_fir": ["reset", "process"], "meters": ["reset", "process"],
           "loudness": ["reset", "process"], "denoise": ["reset", "process"], "async": ["push", "pull"],
           "rational": ["reset", "up2", "two_thirds", "up_by4"], "iir": ["reset", "process"],

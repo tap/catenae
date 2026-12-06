@@ -14,7 +14,7 @@ record is where its origin lives.
 | SampleRateTap (`tap/SampleRateTap`) | `4496888e187dfe094e3e02537bc4a8dcb5ecb028` (origin/main, 2026-11-24) | MIT, below |
 | DspTap (`tap/DspTap`), SampleRateTap's submodule pin | `4b30a02a15c25568b9931ab6385012fa147dc835` (2026-11-23) | MIT, below |
 | DspTap's spike branch (`tap/DspTap`, `ccr-ef01ff18-nxz8n4`) | `ec9b248072b5381aec2d724533186de6b50e7d2f` (2026-11-21), `include/tap/dsp/fft_fir.h` alone (PLAN.md section 12) | MIT, below |
-| TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial alone (`trial/`, PLAN.md section 10, CG) | MIT, below |
+| TapTools (`tap/TapTools`) | `a2b22609cc8e4787c00c34d06cf6423d6c12e0a0` (origin/main, 2026-11-25), for the trial (`trial/`, PLAN.md section 10, CG) and two ideas of the state-variable filter (CS) | MIT, below |
 
 Some of DspTap's files came to it from MuTap and SampleRateTap under the same license; their
 own records (DspTap's `platform/README.md` and file headers) give that chain.
@@ -117,12 +117,20 @@ own records (DspTap's `platform/README.md` and file headers) give that chain.
 
 ## Carried from TapTools at `a2b2260`
 
-Throwaway: nothing under `include/` or `src/` includes them.
+Two choices of the state-variable filter are carried as ideas, not as code: nothing of TapTools'
+`svf.h` is in the library, whose filter is written from the literature its design document cites
+(`docs/design/svf.md`; the exact product is Dekker's, a published method).
+
+| Here | There | What is carried |
+|---|---|---|
+| `src/svf_design.cpp` (two or four sections) | `include/taptools/svf.h` (`butterworth_q`, `update_shape`) | That two or four sections take the Butterworth Qs of their order, the sharpest last, and the resonance moves the last section's `k` alone, to `k (1 - resonance)` with a floor of 1/100; here a bell or a shelf at more than one section is refused, where TapTools runs it at one (`docs/design/svf.md` 3.2) |
+| `src/svf_design.cpp` (the morph) | `include/taptools/svf.h` (`morph_mix`) | That one position walks five stops, low-pass, band-pass, high-pass, notch and low-pass again, blending two neighbours linearly; here the walk is the designer's, made once into the design's mixes and never on the audio path (`docs/design/svf.md` 3.3) |
+
+The trial's files below are throwaway: nothing under `include/` or `src/` includes them.
 
 | Here | There | What changed |
 |---|---|---|
 | `trial/taptools/ramp.h` | `include/taptools/svf.h` (`ramp`, `ramp_to`, `tick_ramps`), `delay.h` (`ramp`) | The ramp as a plain state and three functions over it; the target is the design's, so a stage's `run` starts a ramp where the two differ; `==` written as two comparisons for `-Wfloat-equal` |
-| `trial/taptools/svf.h` | `include/taptools/svf.h` (`svf_filter`: `update_shape`, `update_cutoff`, `morph_mix`, `core`, `butterworth_q`, `clamp_param`) | The clean circuit as a catenae stage over `Ch` channels, its targets a design made by `make(params, rate)`, its ramps and coefficients a plain state, a signal-rate cutoff as one more input channel; the arithmetic unchanged (TapTools' output bit for bit in `double`); the driven circuit and its oversampling left out |
 | `trial/taptools/delay_line.h` | `include/taptools/delay.h` (`delay_buffer`, `line`) | The line as a catenae stage, its longest delay a template argument and its buffer in the state; the arithmetic unchanged (bit for bit in `double`); `multitap` left out |
 | `trial/taptools/vco.h` | `include/taptools/vco.h` (`vco_osc`: `step`, the waveforms, drift, jitter and vibrato, `compute_tolerances`, `clamp_param`) | The oscillator as a generator and as a stage whose input carries FM and sync, over one kernel; the arithmetic unchanged, the frequency read before the ramps move as TapTools reads it (bit for bit in `double`); the presets and `process_at` left out |
 

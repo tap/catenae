@@ -87,8 +87,9 @@ namespace {
         }
 
         std::vector<S> run(const std::vector<S>& in) {
-            std::vector<S> out;
-            run(in, 0, in.size() / Ch, out);
+            std::vector<S>    out(in.size());
+            const std::size_t wrote = stage.run(st, ws, catenae::span<const S>(in), catenae::span<S>(out));
+            EXPECT_EQ(wrote, in.size() / Ch);
             return out;
         }
     };
@@ -904,7 +905,8 @@ namespace {
     }
 
     // After its exact tail of zero input a steady stage's output is within its residue, with
-    // the thread's flush-to-zero on and with it off.
+    // the thread's flush-to-zero on and with it off. At audit the stage checks the build's
+    // setting, so it runs under the other one in the boundary build only.
     //
     // @relation(CAT-SVF-016, scope=function)
     TYPED_TEST(svf_formats, AfterItsTailTheOutputIsWithinTheResidue) {
@@ -915,6 +917,10 @@ namespace {
         const std::vector<double> corners = {0.005, 0.05, 0.25, 0.45};
 #endif
         for (const bool on : {true, false}) {
+            if (catenae::detail::k_audit_level
+                && catenae::detail::k_subnormal_control<S> && on != (CATENAE_FLUSH_TO_ZERO != 0)) {
+                continue;
+            }
             const catenae_test::flush_to_zero_scope scope(on);
             for (const double f : corners) {
                 EXPECT_LE(after_its_tail(made<S>(spec<S>(svf_response::lowpass, f))), 1.0) << f;

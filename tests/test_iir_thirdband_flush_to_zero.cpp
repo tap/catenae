@@ -2,7 +2,8 @@
 /// @brief The recursive third-band and flush-to-zero (include/catenae/iir_thirdband.h): at the
 /// audit level a floating run checks the thread's setting is the build's, and what the tail leaves
 /// is the card's residue, nothing under flush-to-zero and at most 16 of the format's smallest
-/// subnormals without it, measured at every design in both directions.
+/// subnormals without it, measured at every design in both directions after the largest drive that
+/// holds it; past that drive, more.
 //
 // Copyright 2026 Timothy Place
 //
@@ -14,11 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
 #include <limits>
-#include <memory>
-#include <type_traits>
-#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -92,68 +89,6 @@ namespace {
 
     // ---- The residue ---------------------------------------------------------------------------
 
-    /// `x` through one channel of a stage from the state as it stands; what it writes.
-    template <typename Stage>
-    std::vector<typename Stage::input_port::value_type>
-    feed(const Stage& stage, typename Stage::state& st, const std::vector<typename Stage::input_port::value_type>& x) {
-        using v = typename Stage::input_port::value_type;
-        typename Stage::workspace ws{};
-        std::vector<v>            y(Stage::outputs_for(st, x.size()));
-        const std::size_t made = stage.run(st, ws, catenae::span<const v>(x.data(), x.size()), catenae::span<v>(y));
-        EXPECT_EQ(made, y.size());
-        return y;
-    }
-
-    /// |x| in units of V's smallest subnormal, read from its bits: under flush-to-zero the
-    /// processor reads a subnormal operand as zero, and a measurement of what is left must not.
-    template <typename V>
-    double in_subnormals(V x) {
-        using bits             = std::conditional_t<sizeof(V) == sizeof(std::uint32_t), std::uint32_t, std::uint64_t>;
-        constexpr int digits   = std::numeric_limits<V>::digits; // 24 or 53: the fraction is one fewer
-        constexpr int exponent = static_cast<int>(8 * sizeof(V)) - digits;
-        bits          b        = 0;
-        std::memcpy(&b, &x, sizeof(V));
-        const bits fraction = b & ((bits{1} << (digits - 1)) - 1);
-        const int  biased   = static_cast<int>((b >> (digits - 1)) & ((bits{1} << exponent) - 1));
-        if (biased == 0) {
-            return static_cast<double>(fraction);
-        }
-        return std::ldexp(static_cast<double>(fraction | (bits{1} << (digits - 1))), biased - 1);
-    }
-
-    /// What a tail leaves, in units of the format's smallest subnormal.
-    struct residue {
-        double joints = 0.0; ///< the largest joint
-        double output = 0.0; ///< the largest of the next 96 frames' outputs
-    };
-
-    /// A full-scale step of 401 frames, the stage's tail of zeros a block at a time (a double
-    /// recursion's runs to tens of thousands of frames, more than a target's heap), then 96 frames
-    /// more: the largest joint at either end of them and the largest value they write.
-    template <typename Stage>
-    residue after_the_tail() {
-        using v                     = typename Stage::input_port::value_type;
-        constexpr std::size_t block = 768;
-        const Stage           stage{};
-        const auto            st = std::make_unique<typename Stage::state>();
-        catenae::stage_traits<Stage>::reset(stage, *st);
-        static_cast<void>(feed(stage, *st, std::vector<v>(401, v{1})));
-        for (std::size_t at = 0; at < Stage::tail_frames(); at += block) {
-            static_cast<void>(feed(stage, *st, std::vector<v>(std::min(block, Stage::tail_frames() - at), v{0})));
-        }
-        residue r;
-        for (const v j : st->joints) {
-            r.joints = std::max(r.joints, in_subnormals(j));
-        }
-        for (const v e : feed(stage, *st, std::vector<v>(96, v{0}))) {
-            r.output = std::max(r.output, in_subnormals(e));
-        }
-        for (const v j : st->joints) {
-            r.joints = std::max(r.joints, in_subnormals(j));
-        }
-        return r;
-    }
-
     /// What a design's sections can hold for ever on a silent input where nothing flushes to
     /// zero, in units of the smallest subnormal. A first-order section's output is then -a y1
     /// rounded to a whole number of them, so |y| = k stays while a k rounds to k: k <= 1 / (2 (1 -
@@ -183,17 +118,17 @@ namespace {
         double held   = 0.0; ///< the sections' cycles at most
     };
 
-    /// One design in both directions under the thread's setting as it stands: nothing where it
-    /// flushes S's subnormals to zero; else no more than the sections' cycles, which are within
-    /// the card's 16.
+    /// One design in both directions under the thread's setting as it stands, after the largest drive
+    /// that holds the card's residue: nothing where it flushes S's subnormals to zero; else no more
+    /// than the sections' cycles, which are within the card's 16.
     template <typename S, typename Profile, std::uint32_t Divisor>
     design_residue residue_is_the_cards() {
-        using up_stage     = catenae::iir_up3<S, 1, Profile, Divisor>;
-        using down_stage   = catenae::iir_down3<S, 1, Profile, Divisor>;
-        const residue up   = after_the_tail<up_stage>();
-        const residue down = after_the_tail<down_stage>();
-        const double  held = cycle_bound<S, typename up_stage::design>();
-        const double  left = std::max({up.joints, up.output, down.joints, down.output});
+        using up_stage        = catenae::iir_up3<S, 1, Profile, Divisor>;
+        using down_stage      = catenae::iir_down3<S, 1, Profile, Divisor>;
+        const m::residue up   = m::after_the_tail<up_stage>(m::largest_held_drive<S>());
+        const m::residue down = m::after_the_tail<down_stage>(m::largest_held_drive<S>());
+        const double     held = cycle_bound<S, typename up_stage::design>();
+        const double     left = std::max({up.joints, up.output, down.joints, down.output});
         if (catenae::detail::subnormals_flushed<S>()) {
             EXPECT_EQ(left, 0.0) << m::profile_name<Profile> << " d" << Divisor;
         }
@@ -228,18 +163,18 @@ namespace {
         profile_residue_is_the_cards<S, catenae::transparent>();
     }
 
-    /// One near-linear design in both directions under the thread's setting as it stands. Where it
-    /// flushes S's subnormals to zero, nothing; but at transparent and divisor 1 a zero-input cycle
-    /// within 8 of S's smallest normals, each 2^(digits - 1) subnormals. Else within the card's 16
-    /// subnormals. Returns the largest left, in subnormals.
+    /// One near-linear design in both directions under the thread's setting as it stands, after the
+    /// largest drive that holds the card's residue. Where it flushes S's subnormals to zero, nothing; but at
+    /// transparent and divisor 1 a zero-input cycle within 8 of S's smallest normals, each 2^(digits - 1) subnormals.
+    /// Else within the card's 16 subnormals. Returns the largest left, in subnormals.
     template <typename S, typename Profile, std::uint32_t Divisor>
     double near_linear_residue_is_the_cards() {
-        using up_stage      = catenae::iir_up3<S, 1, Profile, Divisor, catenae::iir_phase::near_linear>;
-        using down_stage    = catenae::iir_down3<S, 1, Profile, Divisor, catenae::iir_phase::near_linear>;
-        const residue up    = after_the_tail<up_stage>();
-        const residue down  = after_the_tail<down_stage>();
-        const double  left  = std::max({up.joints, up.output, down.joints, down.output});
-        const bool    cycle = Profile::attenuation_db == 120 && Divisor == 1;
+        using up_stage         = catenae::iir_up3<S, 1, Profile, Divisor, catenae::iir_phase::near_linear>;
+        using down_stage       = catenae::iir_down3<S, 1, Profile, Divisor, catenae::iir_phase::near_linear>;
+        const m::residue up    = m::after_the_tail<up_stage>(m::largest_held_drive<S>());
+        const m::residue down  = m::after_the_tail<down_stage>(m::largest_held_drive<S>());
+        const double     left  = std::max({up.joints, up.output, down.joints, down.output});
+        const bool       cycle = Profile::attenuation_db == 120 && Divisor == 1;
         if (catenae::detail::subnormals_flushed<S>()) {
             EXPECT_LE(left, cycle ? 8.0 * std::ldexp(1.0, std::numeric_limits<S>::digits - 1) : 0.0)
                 << m::profile_name<Profile> << " d" << Divisor;
@@ -275,7 +210,8 @@ namespace {
     // The card's residue, in the format's own units, where test_iir_thirdband.cpp holds the state
     // to the float `flush_residue()` states: under the build's setting, and where a bit governs the
     // format and the level does not audit it, under the other one too, so each tree measures both.
-    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
+    // The drive is the largest that holds it, 10^30 full scales in float and 10^290 in double.
+    // @relation(CAT-IIR-THIRDBAND-002, CAT-IIR-THIRDBAND-011, scope=function)
     TYPED_TEST(iir_thirdband_residue, AfterANearLinearTailNoneOrItsCycleOrSixteenSubnormals) {
         using near   = catenae::iir_up3<TypeParam, 1, catenae::transparent, 2, catenae::iir_phase::near_linear>;
         using cycles = catenae::iir_up3<TypeParam, 1, catenae::transparent, 1, catenae::iir_phase::near_linear>;
@@ -295,7 +231,7 @@ namespace {
         }
     }
 
-    // @relation(CAT-IIR-THIRDBAND-002, scope=function)
+    // @relation(CAT-IIR-THIRDBAND-002, CAT-IIR-THIRDBAND-011, scope=function)
     TYPED_TEST(iir_thirdband_residue, AfterItsTailNoneOrSixteenSubnormalsAtMost) {
         using stage                = catenae::iir_up3<TypeParam, 1, catenae::transparent>;
         constexpr bool   flushed   = CATENAE_FLUSH_TO_ZERO != 0 && catenae::detail::k_subnormal_control<TypeParam>;
@@ -307,6 +243,48 @@ namespace {
         if constexpr (catenae::detail::k_subnormal_control<TypeParam> && !catenae::detail::k_audit_level) {
             const catenae_test::flush_to_zero_scope other(CATENAE_FLUSH_TO_ZERO == 0);
             every_residue_is_the_cards<TypeParam>();
+        }
+    }
+
+    /// What a drive past the largest that holds the card's residue leaves after the tail, in units of
+    /// S's smallest subnormal: the most of either direction at super_economy and divisor 8, the
+    /// design that leaves the most.
+    template <typename S>
+    double left_past_the_largest_held_drive() {
+        using up           = catenae::iir_up3<S, 1, catenae::super_economy, 8>;
+        using down         = catenae::iir_down3<S, 1, catenae::super_economy, 8>;
+        const m::residue u = m::after_the_tail<up>(m::drive_past_the_limit<S>());
+        const m::residue d = m::after_the_tail<down>(m::drive_past_the_limit<S>());
+        return std::max({u.joints, u.output, d.joints, d.output});
+    }
+
+    /// Where the thread keeps S's subnormals, what a drive past the limit leaves is more than 16.
+    template <typename S>
+    void past_the_limit_where_nothing_flushes() {
+        const char* name = sizeof(S) == sizeof(float) ? "float" : "double";
+        if (catenae::detail::subnormals_flushed<S>()) {
+            std::printf("[ not measured ] %s: the thread flushes subnormals to zero, and the level audits it\n", name);
+            return;
+        }
+        const double left = left_past_the_largest_held_drive<S>();
+        std::printf("[ measured ] %s, nothing flushing to zero: after a drive of %g full scales the tail at "
+                    "super_economy and divisor 8 leaves %.0f of the smallest subnormal\n",
+                    name, static_cast<double>(m::drive_past_the_limit<S>()), left);
+        EXPECT_GT(left, 16.0);
+    }
+
+    // The tests above drive at the largest level that holds the card's residue. Past it, near the
+    // format's largest value, a tail can leave more where nothing flushes to zero: measured under
+    // the other setting where a bit governs the format and the level does not audit it, and where
+    // no bit does and the target keeps subnormals.
+    // @relation(CAT-IIR-THIRDBAND-011, scope=function)
+    TYPED_TEST(iir_thirdband_residue, PastTheLargestHeldDriveATailCanLeaveMore) {
+        if constexpr (catenae::detail::k_subnormal_control<TypeParam> && !catenae::detail::k_audit_level) {
+            const catenae_test::flush_to_zero_scope off(false);
+            past_the_limit_where_nothing_flushes<TypeParam>();
+        }
+        else {
+            past_the_limit_where_nothing_flushes<TypeParam>();
         }
     }
 

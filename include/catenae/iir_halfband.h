@@ -29,10 +29,12 @@
 /// | Tail       | the window to an exactly zero state under flush-to-zero; practical, any drive 120 dB down           |
 /// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, and without flush-to-zero    |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                                 |
-/// | Limits     | a NaN or an infinity in a floating recursion, which stays until reset                               |
+/// | Limits     | a NaN or an infinity in a floating recursion, which stays until reset; without flush-to-zero,       |
+/// |            | a drive past 10^30 full scales (10^290 in double), which can leave more than the residue            |
 ///
-/// Its requirements, @reqref{CAT-IIR-HALFBAND-001} to @reqref{CAT-IIR-HALFBAND-009}, are in
-/// `requirements/iir_halfband.sdoc`, its limit @reqref{CAT-IIR-HALFBAND-009}.
+/// Its requirements, @reqref{CAT-IIR-HALFBAND-001} to @reqref{CAT-IIR-HALFBAND-010}, are in
+/// `requirements/iir_halfband.sdoc`, its limits @reqref{CAT-IIR-HALFBAND-009} and
+/// @reqref{CAT-IIR-HALFBAND-010}.
 //
 // Copyright 2026 Timothy Place
 

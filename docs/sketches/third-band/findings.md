@@ -659,3 +659,18 @@ battery's 1268 at audit, which the leg had not reached (the leg's two commands i
 `.github/workflows/ci.yml`, with `qemu-hexagon` 8.2.2). The library's code is not changed, and no library code has
 been seen miscompiled: the stage did what its caller's span told it. Whether the pinned toolchain
 moves is the maintainer's.
+
+
+**B33. Without flush-to-zero the residue holds to a drive of 10^30 full scales in `float` and 10^290
+in `double`.** A recursive stage's tail is counted from the format's largest value down to its
+smallest normal. Where nothing flushes to zero the subnormals take more decay still, and a drive
+within full scale has the range above full scale to spare for it; a drive near the largest value
+does not. The maintainer chose to state it as a limit (`findings_response.md`), now
+CAT-IIR-HALFBAND-010 and CAT-IIR-THIRDBAND-011. The battery drives every design of both stages, both
+directions and both phases, at the largest level the limit allows, where the card's 16 hold (the
+half-band's tails leave 7 of the smallest subnormal at most in either format), and past it, at 10^34
+in `float` and 10^296 in `double`, the design at super_economy and divisor 8 leaves 145 and 1568
+(half-band) and 32 and 438 (the stage by 3) (`ctest --test-dir build -R
+'iir_flush_to_zero|iir_thirdband_residue'`, its "[ measured ]" lines, where nothing flushes to
+zero). Under flush-to-zero the tail leaves nothing, whatever the drive. The guard band filter's
+Chebyshev II was not measured for this.

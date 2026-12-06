@@ -171,3 +171,23 @@ At both frequencies z^3 = -1, where every first-order section is -1 whatever its
 second-order one 1 and a frame of delay -1: the three paths are signs there, and no design moves
 them. The guard band filter, at the lower rate, attenuates the band they fold onto.
 <<<
+
+[REQUIREMENT]
+UID: CAT-IIR-THIRDBAND-011
+TITLE: A drive near the format's largest value
+KIND: Limit
+WHEN: >>>
+Nothing flushes subnormals to zero, and a floating stage is driven past 10^30 full scales in float
+or 10^290 in double.
+<<<
+THEN: >>>
+What its tail leaves can be more than the 16 of S's smallest subnormals of the residue. Up to those
+drives every design leaves 16 at most in both directions; past them, at 10^34 full scales in float
+and 10^296 in double, the stage at super_economy and divisor 8 leaves more.
+<<<
+RATIONALE: >>>
+The tail is counted from S's largest value down to its smallest normal, below which flush-to-zero
+leaves nothing whatever the drive. Where nothing flushes, the subnormals take more decay still,
+and a drive within full scale has it to spare, the range between S's largest value and full scale;
+a drive within about 2^20 of S's largest value, 2^50 in double, does not.
+<<<

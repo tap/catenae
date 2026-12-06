@@ -31,14 +31,15 @@
 /// | Fixed      | no joint reaches 8 full scales; the output alone saturates, to the rail                          |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                              |
 /// | Limits     | a NaN or an infinity in a floating recursion stays until reset; outside the stopband, not A      |
+/// |            | without flush-to-zero, a drive past 10^30 full scales (10^290 in double) can leave more residue  |
 ///
 /// Outside the stopband the magnitude is 2/3 at 1/6 of the higher rate and 1/3 at its Nyquist, at every
 /// design: what lies between the passband and the stopband, and above the stopband, folds onto, or images
 /// from, the lower rate's band above p / d of that rate, which `guard_band.h`'s filter attenuates.
 ///
-/// Its requirements, @reqref{CAT-IIR-THIRDBAND-001} to @reqref{CAT-IIR-THIRDBAND-010}, are in
-/// `requirements/iir_thirdband.sdoc`, its limits @reqref{CAT-IIR-THIRDBAND-007} and
-/// @reqref{CAT-IIR-THIRDBAND-010}.
+/// Its requirements, @reqref{CAT-IIR-THIRDBAND-001} to @reqref{CAT-IIR-THIRDBAND-011}, are in
+/// `requirements/iir_thirdband.sdoc`, its limits @reqref{CAT-IIR-THIRDBAND-007},
+/// @reqref{CAT-IIR-THIRDBAND-010} and @reqref{CAT-IIR-THIRDBAND-011}.
 //
 // Copyright 2026 Timothy Place
 

@@ -1,8 +1,10 @@
 # A fixed-point redesign that ramps: an exploration
 
 **Status: explored 2026-12-06. The maintainer chose the ramp the same day (section 5.1) and asked
-whether the arithmetic should be able to saturate. R9 to R12 answer that, and section 5.2 proposes
-a shape for it. Nothing in the library changed. Everything in this directory is throwaway
+whether the arithmetic should be able to saturate. R9 to R12 answer that, and he chose the shape
+of section 5.2 as `biquad_overflow { unchecked, saturates }`, both in one pull request. The
+library has them since (D56 as it now reads); its battery measures their limits on its own
+output, and its numbers, not these, are the pins. Everything in this directory is throwaway
 evidence, as `docs/sketches/third-band/` is: nothing is copied from it unread.** `findings.md`
 holds what was measured (R1 to R12).
 
@@ -128,7 +130,10 @@ count and the gain shift it runs at.
 Not taken: the crossfade from rest (R6), saturating only while the rows move (R5), and the
 crossfade from the old state (R8).
 
-### 5.2 Proposed: the arithmetic as a template parameter
+### 5.2 Chosen: the arithmetic as a template parameter (the maintainer, 2026-12-06)
+
+The maintainer chose the enumeration below, spelled `{ unchecked, saturates }`, and one pull request
+for it and the ramp. What follows is the proposal as it was made.
 
 The maintainer asked whether a template parameter should choose between wrapping and saturating,
 or a class passed in, as `agc`'s weighting is. R9 to R12 say what saturation buys and costs:
@@ -174,10 +179,10 @@ written `biquad<q15, 2, 2, biquad_overflow::saturates>`.
 
 ## 6. The work
 
-It would be two pull requests, the arithmetic first, since the ramped stage's fixed-point path runs
-on it:
+As proposed it would be two pull requests; the maintainer chose one. The arithmetic comes first in
+it, since the ramped stage's fixed-point path runs on it:
 
-1. **`biquad_overflow`** (if accepted):
+1. **`biquad_overflow`**:
    - The parameter on `biquad`, `butterworth` and their designs' card.
    - The saturating ladders in `detail/iir_fixed.h`: R12's sections, written for the library, with
      their five terms written out as the wrapping sections' are and every signed shift

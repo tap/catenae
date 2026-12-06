@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
-// A recursive half-band by 3: the two-path structure converts by 2, and SampleRateTap ships
-// neither the three-path stage nor the four-path one.
+// A recursive half-band by 3: the two-path structure converts by 2. By 3 is the three-path stage,
+// iir_thirdband; the four-path one catenae does not have.
 // @relation(CAT-IIR-HALFBAND-003, scope=line)
 // Expect: a recursive half-band converts by 2
 

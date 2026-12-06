@@ -1,0 +1,5232 @@
+{
+ "note": "Written by near_linear.py --design. sections: per path, (c1, c2) per second-order section by pole radius, then c of the first-order one when the order is odd; (c2 + c1 w^-1 + w^-2) / (1 + c1 w^-1 + c2 w^-2) and (c + w^-1) / (1 + c w^-1). Path 0 is a delay of `delay` path samples; path i's allpass is its sections behind pads[i - 1] more. `measured` is near_linear.py's own output.",
+ "half_band": [
+  {
+   "paths": 2,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 1,
+   "f_pass": 0.16666666666666666,
+   "delay": 5,
+   "orders": [
+    5
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.35563902918216445,
+     0.04648079270486698,
+     0.1244642197148303,
+     0.06650040422093158,
+     0.709486544864423
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -75.47015196761856,
+    "lower_bound_db": -75.52444012516814,
+    "others_at_this_cost": [
+     [
+      [
+       5
+      ],
+      [
+       1
+      ],
+      6,
+      -75.47,
+      false
+     ],
+     [
+      [
+       5
+      ],
+      [
+       2
+      ],
+      7,
+      -75.47,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 8,
+    "one_multiply_fewer": [
+     -64.203,
+     [
+      4
+     ],
+     [
+      0
+     ],
+     4
+    ],
+    "seconds": 1.0
+   },
+   "measured": {
+    "stopband_db": -75.46996524864858,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -75.46996524864392,
+    "stopband_points_50_digits": 506,
+    "delay_deviation": 0.015648237517570607,
+    "delay_deviation_50_digits": 0.01564823751757192,
+    "delay_at_dc": 9.998034260620333,
+    "delay_deviation_from_dc": 0.01761397689723765,
+    "passband_ripple_db": 1.2324583505656187e-07,
+    "nyquist": 1.1102256345790989e-16,
+    "sixth": 0.9999999858392852,
+    "pole_radius": 0.709486544864423,
+    "joints_l1": [
+     [
+      1.6792172956925926,
+      1.4991804672410822,
+      2.398366360082626
+     ]
+    ],
+    "worst_joint": 2.398366360082626,
+    "worst_difference": 3.4199200428678314
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 2,
+   "f_pass": 0.08333333333333333,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.41383306874358927,
+     -0.035262610797349145
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -73.89290475276157,
+    "lower_bound_db": -73.94666156950896,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -73.892,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -73.892,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -46.341,
+     [
+      1
+     ],
+     [
+      2
+     ],
+     3
+    ],
+    "seconds": 0.3
+   },
+   "measured": {
+    "stopband_db": -73.89249243729051,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -73.89249243728901,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.00960348593653304,
+    "delay_deviation_50_digits": 0.009603485936532244,
+    "delay_at_dc": 4.001936451386978,
+    "delay_deviation_from_dc": 0.007667034549554863,
+    "passband_ripple_db": 1.772285226521028e-07,
+    "nyquist": 5.551165778168954e-17,
+    "sixth": 0.9970910102671257,
+    "pole_radius": 0.48633926607732936,
+    "joints_l1": [
+     [
+      1.9273770279582323
+     ]
+    ],
+    "worst_joint": 1.9273770279582323,
+    "worst_difference": 2.9273770279582325
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 4,
+   "f_pass": 0.041666666666666664,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.4034358812960656,
+     -0.030087219311910267
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -104.77762339503249,
+    "lower_bound_db": -104.83160947861472,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -104.777,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       0
+      ],
+      3,
+      -85.694,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -104.777,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -64.874,
+     [
+      1
+     ],
+     [
+      1
+     ],
+     2
+    ],
+    "seconds": 0.6
+   },
+   "measured": {
+    "stopband_db": -104.7774549925274,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -104.77745499264098,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.0005499965687745245,
+    "delay_deviation_50_digits": 0.0005499965687759914,
+    "delay_at_dc": 4.0001102747261355,
+    "delay_deviation_from_dc": 0.00043972184263907366,
+    "passband_ripple_db": 1.4455653755500976e-10,
+    "nyquist": 1.1102230328387546e-16,
+    "sixth": 0.9958506042522356,
+    "pole_radius": 0.46775806335735937,
+    "joints_l1": [
+     [
+      1.8913227288936487
+     ]
+    ],
+    "worst_joint": 1.8913227288936487,
+    "worst_difference": 2.891322728893649
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 8,
+   "f_pass": 0.020833333333333332,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.3347668639287409
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -83.04933866997891,
+    "lower_bound_db": -83.43025801494286,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -83.049,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -83.049,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -83.04932355766837,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -83.04932355766903,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.004853772494976649,
+    "delay_deviation_50_digits": 0.004853772494976896,
+    "delay_at_dc": 1.9983890101326143,
+    "delay_deviation_from_dc": 0.006464762362362375,
+    "passband_ripple_db": 2.1520479753392744e-08,
+    "nyquist": 1.972893584552727e-19,
+    "sixth": 0.9822809964671747,
+    "pole_radius": 0.3347668639287409,
+    "joints_l1": [
+     [
+      1.669533727857482
+     ]
+    ],
+    "worst_joint": 1.669533727857482,
+    "worst_difference": 2.669533727857482
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 3,
+   "f_pass": 0.05555555555555555,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.406119634939961,
+     -0.03133428694648854
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -92.08562975387339,
+    "lower_bound_db": -92.13953989992875,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -92.085,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       0
+      ],
+      3,
+      -73.006,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -92.085,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -57.259,
+     [
+      1
+     ],
+     [
+      1
+     ],
+     2
+    ],
+    "seconds": 0.6
+   },
+   "measured": {
+    "stopband_db": -92.08538174143413,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -92.08538174143915,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.0017766729014914162,
+    "delay_deviation_50_digits": 0.0017766729014914316,
+    "delay_at_dc": 4.000356820723675,
+    "delay_deviation_from_dc": 0.001419852177816594,
+    "passband_ripple_db": 2.686861950415094e-09,
+    "nyquist": 4.369793571176225e-20,
+    "sixth": 0.9961877516721869,
+    "pole_radius": 0.4724435148561259,
+    "joints_l1": [
+     [
+      1.900358782124523
+     ]
+    ],
+    "worst_joint": 1.900358782124523,
+    "worst_difference": 2.900358782124523
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 6,
+   "f_pass": 0.027777777777777776,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.3358896715411804
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -75.52392113415894,
+    "lower_bound_db": -75.90478553182857,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -75.524,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -75.524,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.1
+   },
+   "measured": {
+    "stopband_db": -75.52387321693561,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -75.5238732169358,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.008677398963860217,
+    "delay_deviation_50_digits": 0.008677398963860074,
+    "delay_at_dc": 1.9971296227574342,
+    "delay_deviation_from_dc": 0.011547776206425997,
+    "passband_ripple_db": 1.2172982208754444e-07,
+    "nyquist": 3.5151983024536027e-19,
+    "sixth": 0.98251473233175,
+    "pole_radius": 0.3358896715411804,
+    "joints_l1": [
+     [
+      1.6717793430823606
+     ]
+    ],
+    "worst_joint": 1.6717793430823606,
+    "worst_difference": 2.6717793430823606
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 12,
+   "f_pass": 0.013888888888888888,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.33396906601087645
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -93.6355338647588,
+    "lower_bound_db": -94.01648108375326,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -93.636,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       0
+      ],
+      2,
+      -79.656,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -93.636,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.1
+   },
+   "measured": {
+    "stopband_db": -93.63553086963536,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -93.63553086963486,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.0021486537663273353,
+    "delay_deviation_50_digits": 0.002148653766327834,
+    "delay_at_dc": 1.9992851415819062,
+    "delay_deviation_from_dc": 0.0028635121844211575,
+    "passband_ripple_db": 1.88031636089368e-09,
+    "nyquist": 8.754490735621545e-20,
+    "sixth": 0.9821140518302824,
+    "pole_radius": 0.33396906601087645,
+    "joints_l1": [
+     [
+      1.667938132021753
+     ]
+    ],
+    "worst_joint": 1.667938132021753,
+    "worst_difference": 2.667938132021753
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 1,
+   "f_pass": 0.1875,
+   "delay": 7,
+   "orders": [
+    7
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.5447692511977698,
+     0.09033954118906172,
+     -0.16509899435778963,
+     0.09972945077146088,
+     0.42108209412260417,
+     0.13527238751112336,
+     0.7768518407978497
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -77.48231272338157,
+    "lower_bound_db": -77.53648574978315,
+    "others_at_this_cost": [
+     [
+      [
+       7
+      ],
+      [
+       1
+      ],
+      8,
+      -77.482,
+      false
+     ],
+     [
+      [
+       7
+      ],
+      [
+       2
+      ],
+      9,
+      -77.482,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 17,
+    "one_multiply_fewer": [
+     -69.273,
+     [
+      6
+     ],
+     [
+      2
+     ],
+     8
+    ],
+    "seconds": 1.7
+   },
+   "measured": {
+    "stopband_db": -77.48188745222423,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -77.48188745221842,
+    "stopband_points_50_digits": 508,
+    "delay_deviation": 0.017487239849391045,
+    "delay_deviation_50_digits": 0.017487239849391163,
+    "delay_at_dc": 13.997996049959243,
+    "delay_deviation_from_dc": 0.01949118989014842,
+    "passband_ripple_db": 7.754908139559132e-08,
+    "nyquist": 2.454131003058844e-19,
+    "sixth": 0.9999999914852895,
+    "pole_radius": 0.7768518407978497,
+    "joints_l1": [
+     [
+      1.9916404582249088,
+      2.182522799520421,
+      1.6733786987867951,
+      2.5934712162308036
+     ]
+    ],
+    "worst_joint": 2.5934712162308036,
+    "worst_difference": 3.774515187907639
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 2,
+   "f_pass": 0.09375,
+   "delay": 3,
+   "orders": [
+    3
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.12190907337555297,
+     0.012003650204048403,
+     0.5628383810636574
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -92.2139617931873,
+    "lower_bound_db": -92.26802900233085,
+    "others_at_this_cost": [
+     [
+      [
+       3
+      ],
+      [
+       1
+      ],
+      4,
+      -92.214,
+      false
+     ],
+     [
+      [
+       3
+      ],
+      [
+       2
+      ],
+      5,
+      -92.214,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 3,
+    "one_multiply_fewer": [
+     -68.488,
+     [
+      2
+     ],
+     [
+      2
+     ],
+     4
+    ],
+    "seconds": 0.6
+   },
+   "measured": {
+    "stopband_db": -92.21378691835679,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -92.21378691836675,
+    "stopband_points_50_digits": 504,
+    "delay_deviation": 0.0019696375672761945,
+    "delay_deviation_50_digits": 0.001969637567276106,
+    "delay_at_dc": 5.999703465966943,
+    "delay_deviation_from_dc": 0.0022661716003335997,
+    "passband_ripple_db": 2.60858876286325e-09,
+    "nyquist": 3.631494544220179e-20,
+    "sixth": 0.9993134085591449,
+    "pole_radius": 0.5628383810636574,
+    "joints_l1": [
+     [
+      1.2434335893446238,
+      2.0678669704967687
+     ]
+    ],
+    "worst_joint": 2.0678669704967687,
+    "worst_difference": 3.060016176142483
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 4,
+   "f_pass": 0.046875,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.4043513643844705,
+     -0.03050619084897365
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -99.59504846244477,
+    "lower_bound_db": -99.64901087833042,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -99.595,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       0
+      ],
+      3,
+      -80.513,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -99.595,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -61.765,
+     [
+      1
+     ],
+     [
+      1
+     ],
+     2
+    ],
+    "seconds": 0.6
+   },
+   "measured": {
+    "stopband_db": -99.59485389149594,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -99.59485389143744,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.0008875363842628659,
+    "delay_deviation_50_digits": 0.0008875363842637461,
+    "delay_at_dc": 4.000178056013453,
+    "delay_deviation_from_dc": 0.0007094803708094233,
+    "passband_ripple_db": 4.767570404139324e-10,
+    "nyquist": 2.180557269444816e-20,
+    "sixth": 0.9959669099056611,
+    "pole_radius": 0.46934828056053607,
+    "joints_l1": [
+     [
+      1.8943855502507994
+     ]
+    ],
+    "worst_joint": 1.8943855502507994,
+    "worst_difference": 2.8943855502507994
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 8,
+   "f_pass": 0.0234375,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.3351495473661897
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -79.97026271575875,
+    "lower_bound_db": -80.35116539717187,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -79.97,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -79.97,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -79.97023849087458,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -79.97023849087371,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.006154799965872648,
+    "delay_deviation_50_digits": 0.006154799965872622,
+    "delay_at_dc": 1.9979595386489408,
+    "delay_deviation_from_dc": 0.008195261316931823,
+    "passband_ripple_db": 4.37280681780903e-08,
+    "nyquist": 5.551171365807443e-17,
+    "sixth": 0.9823608202862222,
+    "pole_radius": 0.3351495473661897,
+    "joints_l1": [
+     [
+      1.6702990947323795
+     ]
+    ],
+    "worst_joint": 1.6702990947323795,
+    "worst_difference": 2.6702990947323793
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 3,
+   "f_pass": 0.0625,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.40775348224908853,
+     -0.032122270295384774
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -86.84859050539188,
+    "lower_bound_db": -86.90245094175707,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -86.848,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -86.848,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -54.116,
+     [
+      1
+     ],
+     [
+      2
+     ],
+     3
+    ],
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -86.84829051169504,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -86.84829051168853,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.0028846635856165648,
+    "delay_deviation_50_digits": 0.002884663585617146,
+    "delay_at_dc": 4.000579895725891,
+    "delay_deviation_from_dc": 0.002304767859725665,
+    "passband_ripple_db": 8.973360395261406e-09,
+    "nyquist": 7.10167444551396e-20,
+    "sixth": 0.9963873048513453,
+    "pole_radius": 0.4753320705379658,
+    "joints_l1": [
+     [
+      1.9059474402303258
+     ]
+    ],
+    "worst_joint": 1.9059474402303258,
+    "worst_difference": 2.905947440230326
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 6,
+   "f_pass": 0.03125,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.3365747547278488
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -72.4370223461598,
+    "lower_bound_db": -72.81787869619076,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -72.437,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -72.437,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -72.43697986263551,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -72.43697986263601,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.011019892241575846,
+    "delay_deviation_50_digits": 0.011019892241575839,
+    "delay_at_dc": 1.9963622445549158,
+    "delay_deviation_from_dc": 0.014657647686660003,
+    "passband_ripple_db": 2.477913221194607e-07,
+    "nyquist": 4.454965561903302e-19,
+    "sixth": 0.9826566452152705,
+    "pole_radius": 0.3365747547278488,
+    "joints_l1": [
+     [
+      1.6731495094556974
+     ]
+    ],
+    "worst_joint": 1.6731495094556974,
+    "worst_difference": 2.6731495094556976
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 12,
+   "f_pass": 0.015625,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.33413830619420104
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -90.56198385105591,
+    "lower_bound_db": -90.94292593212876,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -90.562,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       0
+      ],
+      2,
+      -76.583,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -90.562,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -90.56197906278817,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -90.5619790627874,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.002721690324373416,
+    "delay_deviation_50_digits": 0.002721690324373439,
+    "delay_at_dc": 1.999094951935871,
+    "delay_deviation_from_dc": 0.0036267383885024707,
+    "passband_ripple_db": 3.81580526968568e-09,
+    "nyquist": 1.108364214810188e-19,
+    "sixth": 0.9821495265635254,
+    "pole_radius": 0.33413830619420104,
+    "joints_l1": [
+     [
+      1.668276612388402
+     ]
+    ],
+    "worst_joint": 1.668276612388402,
+    "worst_difference": 2.6682766123884023
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 1,
+   "f_pass": 0.19791666666666666,
+   "delay": 8,
+   "orders": [
+    8
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.5104072523072093,
+     0.1271335752896605,
+     -0.022823513576410766,
+     0.13939897954902772,
+     0.5709569931837208,
+     0.18067406157040614,
+     0.45357761605628627,
+     -0.28393513633604817
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -74.64418200401325,
+    "lower_bound_db": -74.6987190964582,
+    "others_at_this_cost": [
+     [
+      [
+       8
+      ],
+      [
+       1
+      ],
+      9,
+      -74.644,
+      false
+     ],
+     [
+      [
+       8
+      ],
+      [
+       2
+      ],
+      10,
+      -74.644,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 24,
+    "one_multiply_fewer": [
+     -67.813,
+     [
+      7
+     ],
+     [
+      2
+     ],
+     9
+    ],
+    "seconds": 1.5
+   },
+   "measured": {
+    "stopband_db": -74.64406279018975,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -74.64406279018208,
+    "stopband_points_50_digits": 508,
+    "delay_deviation": 0.026801432491751598,
+    "delay_deviation_50_digits": 0.026801432491748163,
+    "delay_at_dc": 16.003077524104768,
+    "delay_deviation_from_dc": 0.023723908386983794,
+    "passband_ripple_db": 1.490594817315506e-07,
+    "nyquist": 5.551243064023997e-17,
+    "sixth": 0.9999999995338733,
+    "pole_radius": 0.805898728322101,
+    "joints_l1": [
+     [
+      1.9328120241689974,
+      2.062256341416234,
+      1.426193528279469,
+      2.6940919984226257
+     ]
+    ],
+    "worst_joint": 2.6940919984226257,
+    "worst_difference": 4.043994518065889
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 2,
+   "f_pass": 0.09895833333333333,
+   "delay": 3,
+   "orders": [
+    3
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.12411280364716348,
+     0.012568724206049764,
+     0.5664464064927256
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -88.70474767705812,
+    "lower_bound_db": -88.75895871335202,
+    "others_at_this_cost": [
+     [
+      [
+       3
+      ],
+      [
+       1
+      ],
+      4,
+      -88.705,
+      false
+     ],
+     [
+      [
+       3
+      ],
+      [
+       2
+      ],
+      5,
+      -88.705,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 3,
+    "one_multiply_fewer": [
+     -65.98,
+     [
+      2
+     ],
+     [
+      0
+     ],
+     2
+    ],
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -88.70471038299193,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -88.70471038298977,
+    "stopband_points_50_digits": 504,
+    "delay_deviation": 0.0027842882611155417,
+    "delay_deviation_50_digits": 0.0027842882611160322,
+    "delay_at_dc": 5.999578322844643,
+    "delay_deviation_from_dc": 0.003205965416472445,
+    "passband_ripple_db": 5.852084269800065e-09,
+    "nyquist": 5.1640557857998573e-20,
+    "sixth": 0.9993849436130277,
+    "pole_radius": 0.5664464064927256,
+    "joints_l1": [
+     [
+      1.2478611434492208,
+      2.075357591785613
+     ]
+    ],
+    "worst_joint": 2.075357591785613,
+    "worst_difference": 3.067372608543434
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 4,
+   "f_pass": 0.049479166666666664,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.40484996751759444,
+     -0.030737149113166603
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -97.21016204391675,
+    "lower_bound_db": -97.26410918828475,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -97.21,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       0
+      ],
+      3,
+      -78.129,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -97.21,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -60.334,
+     [
+      1
+     ],
+     [
+      2
+     ],
+     3
+    ],
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -97.20995277643739,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -97.20995277642992,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.0011062965457755425,
+    "delay_deviation_50_digits": 0.0011062965457754143,
+    "delay_at_dc": 4.000222012789348,
+    "delay_deviation_from_dc": 0.0008842837564273509,
+    "passband_ripple_db": 8.256336118373661e-10,
+    "nyquist": 1.1102230579169704e-16,
+    "sixth": 0.996029690277527,
+    "pole_radius": 0.4702178573811472,
+    "joints_l1": [
+     [
+      1.89606210090162
+     ]
+    ],
+    "worst_joint": 1.89606210090162,
+    "worst_difference": 2.89606210090162
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 8,
+   "f_pass": 0.024739583333333332,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.33535810954237466
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -78.55599189779632,
+    "lower_bound_db": -78.93688459887444,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -78.556,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -78.556,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.1
+   },
+   "measured": {
+    "stopband_db": -78.55596180601064,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -78.55596180601138,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.006864802459669583,
+    "delay_deviation_50_digits": 0.006864802459669685,
+    "delay_at_dc": 1.997725580657459,
+    "delay_deviation_from_dc": 0.009139221802210606,
+    "passband_ripple_db": 6.056027448793798e-08,
+    "nyquist": 2.7853603677614213e-19,
+    "sixth": 0.9824042544554126,
+    "pole_radius": 0.33535810954237466,
+    "joints_l1": [
+     [
+      1.6707162190847493
+     ]
+    ],
+    "worst_joint": 1.6707162190847493,
+    "worst_difference": 2.670716219084749
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 3,
+   "f_pass": 0.06597222222222222,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.4086437903366511,
+     -0.03256120956983048
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -84.43372629110362,
+    "lower_bound_db": -84.4875589495028,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -84.433,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -84.433,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -52.667,
+     [
+      1
+     ],
+     [
+      1
+     ],
+     2
+    ],
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -84.43339727086163,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -84.43339727085713,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.003607903971171389,
+    "delay_deviation_50_digits": 0.0036079039711704765,
+    "delay_at_dc": 4.00072564539613,
+    "delay_deviation_from_dc": 0.0028822585750409857,
+    "passband_ripple_db": 1.564748589237353e-08,
+    "nyquist": 5.551122236244938e-17,
+    "sixth": 0.99649420669751,
+    "pole_radius": 0.47691801842580456,
+    "joints_l1": [
+     [
+      1.9090218720060863
+     ]
+    ],
+    "worst_joint": 1.9090218720060863,
+    "worst_difference": 2.909021872006086
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 6,
+   "f_pass": 0.03298611111111111,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.33694859980752323
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -71.01846000008614,
+    "lower_bound_db": -71.3993332546572,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -71.018,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -71.018,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -71.01844179320284,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -71.01844179320297,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.012301219327938817,
+    "delay_deviation_50_digits": 0.012301219327938581,
+    "delay_at_dc": 1.995943823336166,
+    "delay_deviation_from_dc": 0.016357395991772883,
+    "passband_ripple_db": 3.435105208083736e-07,
+    "nyquist": 4.967383768140436e-19,
+    "sixth": 0.9827338615358149,
+    "pole_radius": 0.33694859980752323,
+    "joints_l1": [
+     [
+      1.6738971996150465
+     ]
+    ],
+    "worst_joint": 1.6738971996150465,
+    "worst_difference": 2.6738971996150465
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 12,
+   "f_pass": 0.016493055555555556,
+   "delay": 1,
+   "orders": [
+    1
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.33423045883306446
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -89.15072374206623,
+    "lower_bound_db": -89.53166285124105,
+    "others_at_this_cost": [
+     [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      2,
+      -89.151,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       0
+      ],
+      2,
+      -75.171,
+      false
+     ],
+     [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      3,
+      -89.151,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -89.15071780138179,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -89.15071780138243,
+    "stopband_points_50_digits": 502,
+    "delay_deviation": 0.0030338969646153124,
+    "delay_deviation_50_digits": 0.003033896964614956,
+    "delay_at_dc": 1.99899141243502,
+    "delay_deviation_from_dc": 0.004042484529595214,
+    "passband_ripple_db": 5.28095411796515e-09,
+    "nyquist": 1.2351635331126825e-19,
+    "sixth": 0.9821688292422862,
+    "pole_radius": 0.33423045883306446,
+    "joints_l1": [
+     [
+      1.6684609176661291
+     ]
+    ],
+    "worst_joint": 1.6684609176661291,
+    "worst_difference": 2.668460917666129
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 1,
+   "f_pass": 0.20833333333333334,
+   "delay": 19,
+   "orders": [
+    19
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.9615617012545883,
+     0.23736699083657498,
+     -0.8623848422147933,
+     0.2381635080868276,
+     -0.6743930826179916,
+     0.23990580013457802,
+     -0.41687063576619054,
+     0.24295068766371866,
+     -0.11518510899207131,
+     0.2480165374916998,
+     0.20344220635768157,
+     0.25655059405657016,
+     0.515828557654263,
+     0.27166515338949,
+     0.8117755479108107,
+     0.3009517721108622,
+     1.1142250051770464,
+     0.36864487572553,
+     0.8819790421199291
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -121.21257536208022,
+    "lower_bound_db": -121.28681586004734,
+    "others_at_this_cost": [
+     [
+      [
+       19
+      ],
+      [
+       1
+      ],
+      20,
+      -121.208,
+      false
+     ],
+     [
+      [
+       19
+      ],
+      [
+       2
+      ],
+      21,
+      -121.208,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 138,
+    "one_multiply_fewer": [
+     -116.168,
+     [
+      18
+     ],
+     [
+      2
+     ],
+     20
+    ],
+    "seconds": 3.6
+   },
+   "measured": {
+    "stopband_db": -121.20826803630518,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -121.20826803544581,
+    "stopband_points_50_digits": 520,
+    "delay_deviation": 0.0004561130356819376,
+    "delay_deviation_50_digits": 0.0004561130356805862,
+    "delay_at_dc": 37.99996619472083,
+    "delay_deviation_from_dc": 0.0004899183148552311,
+    "passband_ripple_db": 3.2879922250940745e-12,
+    "nyquist": 4.139952694027156e-21,
+    "sixth": 0.999999999999645,
+    "pole_radius": 0.8819790421199291,
+    "joints_l1": [
+     [
+      2.466640024223467,
+      3.0445487897054524,
+      3.3930021388809335,
+      3.5328742901888215,
+      3.581611152002589,
+      3.3889226584746712,
+      3.3071235325698285,
+      2.8848620212119815,
+      2.102192684968745,
+      3.033469497776122
+     ]
+    ],
+    "worst_joint": 3.581611152002589,
+    "worst_difference": 5.058037871017927
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 2,
+   "f_pass": 0.10416666666666667,
+   "delay": 5,
+   "orders": [
+    5
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.23509019255856173,
+     0.01912562516051697,
+     0.050932620700987835,
+     0.03292989397849409,
+     0.6482799712132985
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -126.87240017791152,
+    "lower_bound_db": -126.92968459798429,
+    "others_at_this_cost": [
+     [
+      [
+       5
+      ],
+      [
+       1
+      ],
+      6,
+      -126.872,
+      false
+     ],
+     [
+      [
+       5
+      ],
+      [
+       2
+      ],
+      7,
+      -126.872,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 7,
+    "one_multiply_fewer": [
+     -106.338,
+     [
+      4
+     ],
+     [
+      1
+     ],
+     5
+    ],
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -126.87174093981062,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -126.87174094221328,
+    "stopband_points_50_digits": 509,
+    "delay_deviation": 7.740506118381063e-05,
+    "delay_deviation_50_digits": 7.740506118522706e-05,
+    "delay_at_dc": 9.999992079666255,
+    "delay_deviation_from_dc": 8.53253949291144e-05,
+    "passband_ripple_db": 8.924884842879981e-13,
+    "nyquist": 9.699611369872947e-22,
+    "sixth": 0.9999469557055596,
+    "pole_radius": 0.6482799712132985,
+    "joints_l1": [
+     [
+      1.4612406691004374,
+      1.3821758771047514,
+      2.2444267215044604
+     ]
+    ],
+    "worst_joint": 2.2444267215044604,
+    "worst_difference": 3.25138617104608
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 4,
+   "f_pass": 0.052083333333333336,
+   "delay": 3,
+   "orders": [
+    3
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.10956271229098938,
+     0.00914137339565906,
+     0.5419567926407975
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -129.24275488349204,
+    "lower_bound_db": -129.29970707094918,
+    "others_at_this_cost": [
+     [
+      [
+       3
+      ],
+      [
+       1
+      ],
+      4,
+      -129.243,
+      false
+     ],
+     [
+      [
+       3
+      ],
+      [
+       2
+      ],
+      5,
+      -129.243,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 2,
+    "one_multiply_fewer": [
+     -94.943,
+     [
+      2
+     ],
+     [
+      0
+     ],
+     2
+    ],
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -129.24269722520333,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -129.24269722478064,
+    "stopband_points_50_digits": 506,
+    "delay_deviation": 5.110023471655012e-05,
+    "delay_deviation_50_digits": 5.110023471641793e-05,
+    "delay_at_dc": 5.999992579810405,
+    "delay_deviation_from_dc": 5.8520424311758745e-05,
+    "passband_ripple_db": 5.170279756796552e-13,
+    "nyquist": 1.1102230246623452e-16,
+    "sixth": 0.998791629576769,
+    "pole_radius": 0.5419567926407975,
+    "joints_l1": [
+     [
+      1.2186877601677941,
+      2.0252493069066104
+     ]
+    ],
+    "worst_joint": 2.0252493069066104,
+    "worst_difference": 3.0182131556307663
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 8,
+   "f_pass": 0.026041666666666668,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.4013400736902529,
+     -0.029152224036797254
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -125.34276398693173,
+    "lower_bound_db": -125.39680018954647,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -125.343,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -125.343,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": null,
+    "seconds": 0.1
+   },
+   "measured": {
+    "stopband_db": -125.34265032346181,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -125.34265032353406,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 8.252806368602705e-05,
+    "delay_deviation_50_digits": 8.252806368577832e-05,
+    "delay_at_dc": 4.000016523680353,
+    "delay_deviation_from_dc": 6.60043833331514e-05,
+    "passband_ripple_db": 1.2691682137046574e-12,
+    "nyquist": 2.023567225346371e-21,
+    "sixth": 0.9955793405073352,
+    "pole_radius": 0.46414809612942753,
+    "joints_l1": [
+     [
+      1.8843845069404264
+     ]
+    ],
+    "worst_joint": 1.8843845069404264,
+    "worst_difference": 2.8843845069404264
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 3,
+   "f_pass": 0.06944444444444445,
+   "delay": 4,
+   "orders": [
+    4
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.041219707640566414,
+     0.017477253649643597,
+     0.4909271247059158,
+     -0.06230205052097026
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -139.70851926625096,
+    "lower_bound_db": -139.76479219520934,
+    "others_at_this_cost": [
+     [
+      [
+       4
+      ],
+      [
+       1
+      ],
+      5,
+      -139.708,
+      false
+     ],
+     [
+      [
+       4
+      ],
+      [
+       2
+      ],
+      6,
+      -139.708,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 5,
+    "one_multiply_fewer": [
+     -111.313,
+     [
+      3
+     ],
+     [
+      0
+     ],
+     3
+    ],
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -139.70851900036652,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -139.70851900211034,
+    "stopband_points_50_digits": 516,
+    "delay_deviation": 1.8660335008746642e-05,
+    "delay_deviation_50_digits": 1.8660335009456595e-05,
+    "delay_at_dc": 8.000002163102797,
+    "delay_deviation_from_dc": 1.6497232211420965e-05,
+    "passband_ripple_db": 4.644410551521317e-14,
+    "nyquist": 1.110223024628317e-16,
+    "sixth": 0.9996567838997414,
+    "pole_radius": 0.5955412836720597,
+    "joints_l1": [
+     [
+      1.115199036250186,
+      2.130424447983337
+     ]
+    ],
+    "worst_joint": 2.130424447983337,
+    "worst_difference": 3.1904750763549936
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 6,
+   "f_pass": 0.034722222222222224,
+   "delay": 3,
+   "orders": [
+    3
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     -0.10674351460240496,
+     0.008557151284094806,
+     0.5370144876354848
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -154.2034224068863,
+    "lower_bound_db": -154.26069637000552,
+    "others_at_this_cost": [
+     [
+      [
+       3
+      ],
+      [
+       1
+      ],
+      4,
+      -154.203,
+      false
+     ],
+     [
+      [
+       3
+      ],
+      [
+       0
+      ],
+      4,
+      -131.925,
+      false
+     ],
+     [
+      [
+       3
+      ],
+      [
+       2
+      ],
+      5,
+      -154.203,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 3,
+    "one_multiply_fewer": [
+     -112.773,
+     [
+      2
+     ],
+     [
+      1
+     ],
+     3
+    ],
+    "seconds": 0.4
+   },
+   "measured": {
+    "stopband_db": -154.20288999978197,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -154.2028900471734,
+    "stopband_points_50_digits": 568,
+    "delay_deviation": 4.355874785311187e-06,
+    "delay_deviation_50_digits": 4.355874783663712e-06,
+    "delay_at_dc": 5.999999373131198,
+    "delay_deviation_from_dc": 4.982743587511607e-06,
+    "passband_ripple_db": 1.6500405532950487e-15,
+    "nyquist": 5.551115123131091e-17,
+    "sixth": 0.9986389293275372,
+    "pole_radius": 0.5370144876354848,
+    "joints_l1": [
+     [
+      1.2130490267392817,
+      2.0153329349975864
+     ]
+    ],
+    "worst_joint": 2.0153329349975864,
+    "worst_difference": 3.0084967128156066
+   }
+  },
+  {
+   "paths": 2,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 12,
+   "f_pass": 0.017361111111111112,
+   "delay": 2,
+   "orders": [
+    2
+   ],
+   "pads": [
+    0
+   ],
+   "sections": [
+    [
+     0.40059525083744696,
+     -0.028827807136262002
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -143.00599250096968,
+    "lower_bound_db": -143.06004928464975,
+    "others_at_this_cost": [
+     [
+      [
+       2
+      ],
+      [
+       1
+      ],
+      3,
+      -143.006,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       0
+      ],
+      3,
+      -123.921,
+      false
+     ],
+     [
+      [
+       2
+      ],
+      [
+       2
+      ],
+      4,
+      -143.006,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -87.812,
+     [
+      1
+     ],
+     [
+      0
+     ],
+     1
+    ],
+    "seconds": 0.4
+   },
+   "measured": {
+    "stopband_db": -143.00589613292746,
+    "stopband_points": 1000001,
+    "stopband_db_50_digits": -143.00589613577517,
+    "stopband_points_50_digits": 510,
+    "delay_deviation": 1.620609969865683e-05,
+    "delay_deviation_50_digits": 1.6206099699010248e-05,
+    "delay_at_dc": 4.000003243057536,
+    "delay_deviation_from_dc": 1.296304216236166e-05,
+    "passband_ripple_db": 2.1736754303878152e-14,
+    "nyquist": 3.9716000309695464e-22,
+    "sixth": 0.9954812721970228,
+    "pole_radius": 0.4628751299476554,
+    "joints_l1": [
+     [
+      1.881942681209107
+     ]
+    ],
+    "worst_joint": 1.881942681209107,
+    "worst_difference": 2.881942681209107
+   }
+  }
+ ],
+ "third_band": [
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 1,
+   "f_pass": 0.1111111111111111,
+   "delay": 5,
+   "orders": [
+    5,
+    4
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.3685122385155606,
+     0.047305623911105515,
+     0.08699585638500297,
+     0.07011714059145391,
+     0.5958746370977531
+    ],
+    [
+     0.016121277475356435,
+     0.036984786937450664,
+     0.6262878388779497,
+     -0.1289820725925646
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -72.96965026835282,
+    "lower_bound_db": -73.0233245799515,
+    "others_at_this_cost": [
+     [
+      [
+       5,
+       4
+      ],
+      [
+       1,
+       2
+      ],
+      6,
+      -72.969,
+      false
+     ],
+     [
+      [
+       5,
+       4
+      ],
+      [
+       2,
+       3
+      ],
+      7,
+      -72.969,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 23,
+    "one_multiply_fewer": [
+     -67.221,
+     [
+      4,
+      4
+     ],
+     [
+      0,
+      0
+     ],
+     4
+    ],
+    "seconds": 9.0
+   },
+   "measured": {
+    "stopband_db": -72.96930929289375,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -72.96930929289196,
+    "stopband_points_50_digits": 509,
+    "delay_deviation": 0.046717534681997464,
+    "delay_deviation_50_digits": 0.046717534681997054,
+    "delay_at_dc": 15.004423417427258,
+    "delay_deviation_from_dc": 0.042294117254739305,
+    "passband_ripple_db": 4.383135732864742e-07,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666674,
+    "pole_radius": 0.7896323105611174,
+    "joints_l1": [
+     [
+      1.7028060861320844,
+      1.5758334918319394,
+      1.970032695645771
+     ],
+     [
+      1.1068807041559412,
+      2.6680822973532305
+     ]
+    ],
+    "worst_joint": 2.6680822973532305,
+    "worst_difference": 3.741104246228219
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 2,
+   "f_pass": 0.05555555555555555,
+   "delay": 2,
+   "orders": [
+    2,
+    2
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.2615485771239061,
+     -0.028699681041103757
+    ],
+    [
+     0.5845932869999804,
+     -0.0344688590076575
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -77.70301051122192,
+    "lower_bound_db": -77.75661060322935,
+    "others_at_this_cost": [
+     [
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       1
+      ],
+      3,
+      -77.702,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      4,
+      -77.702,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -53.148,
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      1
+     ],
+     2
+    ],
+    "seconds": 1.1
+   },
+   "measured": {
+    "stopband_db": -77.70212135459897,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -77.70212135460373,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.017258810173053085,
+    "delay_deviation_50_digits": 0.017258810173052138,
+    "delay_at_dc": 6.003508518441082,
+    "delay_deviation_from_dc": 0.013750291731970954,
+    "passband_ripple_db": 1.4741801944759002e-07,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666672,
+    "pole_radius": 0.63857137086111,
+    "joints_l1": [
+     [
+      1.595509237810441
+     ],
+     [
+      2.2784248191881264
+     ]
+    ],
+    "worst_joint": 2.2784248191881264,
+    "worst_difference": 3.2784248191881264
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 4,
+   "f_pass": 0.027777777777777776,
+   "delay": 2,
+   "orders": [
+    2,
+    1
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     0.2333345142076511,
+     -0.014314834042362284
+    ],
+    [
+     0.5057895166634533
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -71.68927953670878,
+    "lower_bound_db": -71.74433729366397,
+    "others_at_this_cost": [
+     [
+      [
+       2,
+       1
+      ],
+      [
+       1,
+       2
+      ],
+      3,
+      -71.689,
+      false
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       0,
+       2
+      ],
+      3,
+      -71.689,
+      true
+     ],
+     [
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      4,
+      -71.689,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 2,
+    "one_multiply_fewer": [
+     -69.259,
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      0
+     ],
+     1
+    ],
+    "seconds": 1.5
+   },
+   "measured": {
+    "stopband_db": -71.68925682934952,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -71.68925682934922,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.023866485735883458,
+    "delay_deviation_50_digits": 0.02386648573588308,
+    "delay_at_dc": 5.9923552973231375,
+    "delay_deviation_from_dc": 0.031511188412745916,
+    "passband_ripple_db": 5.88539467567349e-07,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666669,
+    "pole_radius": 0.5057895166634533,
+    "joints_l1": [
+     [
+      1.5019789861945023
+     ],
+     [
+      2.0115790333269064
+     ]
+    ],
+    "worst_joint": 2.0115790333269064,
+    "worst_difference": 3.011579033326907
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 8,
+   "f_pass": 0.013888888888888888,
+   "delay": 1,
+   "orders": [
+    1,
+    1
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.20114748302494337
+    ],
+    [
+     0.501433108121519
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -87.43497434026024,
+    "lower_bound_db": -87.48886281876554,
+    "others_at_this_cost": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      2,
+      -87.435,
+      false
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       0
+      ],
+      2,
+      -76.018,
+      false
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      3,
+      -87.435,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.4
+   },
+   "measured": {
+    "stopband_db": -87.43480000961804,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -87.43480000961976,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.0086257585084355,
+    "delay_deviation_50_digits": 0.008625758508435432,
+    "delay_at_dc": 2.997135138117456,
+    "delay_deviation_from_dc": 0.0114906203909797,
+    "passband_ripple_db": 1.5679215858614396e-08,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.501433108121519,
+    "joints_l1": [
+     [
+      1.4022949660498867
+     ],
+     [
+      2.0028662162430377
+     ]
+    ],
+    "worst_joint": 2.0028662162430377,
+    "worst_difference": 3.0028662162430377
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 1,
+   "f_pass": 0.125,
+   "delay": 6,
+   "orders": [
+    6,
+    6
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     -0.334702161397814,
+     0.09615010525992375,
+     0.2929278696536155,
+     0.12448961871996951,
+     0.3633285623042147,
+     -0.2000056447933688
+    ],
+    [
+     -0.2609292929825328,
+     0.06908051155548042,
+     0.32174517522367735,
+     0.09709546782853602,
+     0.5933585467299166,
+     -0.21363019963639876
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -71.81398280590092,
+    "lower_bound_db": -71.86900003132132,
+    "others_at_this_cost": [
+     [
+      [
+       6,
+       6
+      ],
+      [
+       1,
+       1
+      ],
+      7,
+      -71.814,
+      false
+     ],
+     [
+      [
+       6,
+       6
+      ],
+      [
+       2,
+       2
+      ],
+      8,
+      -71.814,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 49,
+    "one_multiply_fewer": [
+     -69.226,
+     [
+      6,
+      5
+     ],
+     [
+      0,
+      1
+     ],
+     6
+    ],
+    "seconds": 12.1
+   },
+   "measured": {
+    "stopband_db": -71.81351747071724,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -71.8135174707209,
+    "stopband_points_50_digits": 513,
+    "delay_deviation": 0.06541061817168625,
+    "delay_deviation_50_digits": 0.06541061817168677,
+    "delay_at_dc": 18.008246023691093,
+    "delay_deviation_from_dc": 0.05716459448059297,
+    "passband_ripple_db": 5.719091905014473e-07,
+    "nyquist": 0.3333333333333335,
+    "sixth": 0.6666666666666676,
+    "pole_radius": 0.8459049017552933,
+    "joints_l1": [
+     [
+      1.6745225601213094,
+      1.3421439467695013,
+      2.098159534088944
+     ],
+     [
+      1.5294017843458485,
+      1.2960029079395634,
+      2.869659064539268
+     ]
+    ],
+    "worst_joint": 2.869659064539268,
+    "worst_difference": 4.074432130904693
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 2,
+   "f_pass": 0.0625,
+   "delay": 2,
+   "orders": [
+    2,
+    2
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.26464915922475535,
+     -0.030587919778096585
+    ],
+    [
+     0.5881168324979834,
+     -0.03629468249869041
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -72.29990126812338,
+    "lower_bound_db": -72.35393782720459,
+    "others_at_this_cost": [
+     [
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       1
+      ],
+      3,
+      -72.299,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      4,
+      -72.299,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -49.9,
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      3
+     ],
+     4
+    ],
+    "seconds": 1.0
+   },
+   "measured": {
+    "stopband_db": -72.29901230249213,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -72.29901230249247,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.028533388358971123,
+    "delay_deviation_50_digits": 0.028533388358970346,
+    "delay_at_dc": 6.0058222309985805,
+    "delay_deviation_from_dc": 0.022711157360390644,
+    "passband_ripple_db": 5.114681460171561e-07,
+    "nyquist": 0.33333333333333337,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.6444368326298464,
+    "joints_l1": [
+     [
+      1.606664292509119
+     ],
+     [
+      2.291514057408647
+     ]
+    ],
+    "worst_joint": 2.291514057408647,
+    "worst_difference": 3.291514057408647
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 4,
+   "f_pass": 0.03125,
+   "delay": 2,
+   "orders": [
+    2,
+    2
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.2536283514419376,
+     -0.02444253535675055
+    ],
+    [
+     0.575571811500457,
+     -0.030286670801906692
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -103.40298621160947,
+    "lower_bound_db": -103.4568859802936,
+    "others_at_this_cost": [
+     [
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       1
+      ],
+      3,
+      -103.403,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       0
+      ],
+      3,
+      -88.791,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       0,
+       0
+      ],
+      3,
+      -80.355,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       0,
+       1
+      ],
+      3,
+      -79.145,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      4,
+      -103.403,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 4,
+    "one_multiply_fewer": [
+     -68.579,
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     3
+    ],
+    "seconds": 2.2
+   },
+   "measured": {
+    "stopband_db": -103.40288818782889,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -103.40288818789357,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.0016004990546925058,
+    "delay_deviation_50_digits": 0.0016004990546916653,
+    "delay_at_dc": 6.000321909712479,
+    "delay_deviation_from_dc": 0.0012785893422133654,
+    "passband_ripple_db": 3.967540326662783e-10,
+    "nyquist": 0.33333333333333326,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.624100339502909,
+    "joints_l1": [
+     [
+      1.5685404134925642
+     ],
+     [
+      2.2465812725602703
+     ]
+    ],
+    "worst_joint": 2.2465812725602703,
+    "worst_difference": 3.2465812725602703
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 8,
+   "f_pass": 0.015625,
+   "delay": 1,
+   "orders": [
+    1,
+    1
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.20145398823410457
+    ],
+    [
+     0.5018154870379199
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -84.35582031870294,
+    "lower_bound_db": -84.40977094937165,
+    "others_at_this_cost": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      2,
+      -84.356,
+      false
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       0
+      ],
+      2,
+      -72.939,
+      false
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      3,
+      -84.356,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -84.35566629208299,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -84.35566629207491,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.010936874360912174,
+    "delay_deviation_50_digits": 0.010936874360913435,
+    "delay_at_dc": 2.9963712003539276,
+    "delay_deviation_from_dc": 0.014565674006984608,
+    "passband_ripple_db": 3.1859099406454176e-08,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.5018154870379199,
+    "joints_l1": [
+     [
+      1.4029079764682089
+     ],
+     [
+      2.00363097407584
+     ]
+    ],
+    "worst_joint": 2.00363097407584,
+    "worst_difference": 3.0036309740758393
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 1,
+   "f_pass": 0.13194444444444445,
+   "delay": 8,
+   "orders": [
+    8,
+    7
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.5345566057316689,
+     0.13091108219877423,
+     -0.05796865033451227,
+     0.14743699911630867,
+     0.5494835225615191,
+     0.1882700049533241,
+     0.36872863151588053,
+     -0.2549964462616565
+    ],
+    [
+     -0.5547720546648657,
+     0.09528960688885389,
+     -0.1356547191422448,
+     0.10430561946312332,
+     0.4797291466647099,
+     0.13964458165479096,
+     0.8684829732205287
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -75.43686817645411,
+    "lower_bound_db": -75.49138502587222,
+    "others_at_this_cost": [
+     [
+      [
+       8,
+       7
+      ],
+      [
+       1,
+       2
+      ],
+      9,
+      -75.436,
+      false
+     ],
+     [
+      [
+       8,
+       7
+      ],
+      [
+       2,
+       3
+      ],
+      10,
+      -75.436,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 102,
+    "one_multiply_fewer": [
+     -70.216,
+     [
+      7,
+      7
+     ],
+     [
+      2,
+      2
+     ],
+     9
+    ],
+    "seconds": 15.6
+   },
+   "measured": {
+    "stopband_db": -75.43647887915124,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -75.43647887914771,
+    "stopband_points_50_digits": 517,
+    "delay_deviation": 0.06542315687533318,
+    "delay_deviation_50_digits": 0.06542315687533148,
+    "delay_at_dc": 23.997578322085133,
+    "delay_deviation_from_dc": 0.06784483479020054,
+    "passband_ripple_db": 2.48389950539516e-07,
+    "nyquist": 0.33333333333333326,
+    "sixth": 0.6666666666666681,
+    "pole_radius": 0.8684829732205287,
+    "joints_l1": [
+     [
+      1.9684228366924053,
+      2.1431347137350993,
+      1.4720805263388104,
+      2.2183011104141275
+     ],
+     [
+      2.0046128844052804,
+      2.163213400790634,
+      1.5445247370640687,
+      2.9686197447002995
+     ]
+    ],
+    "worst_joint": 2.9686197447002995,
+    "worst_difference": 4.069968295176974
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 2,
+   "f_pass": 0.06597222222222222,
+   "delay": 3,
+   "orders": [
+    3,
+    2
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.13154168653756174,
+     0.010841853871874045,
+     0.41041881871647723
+    ],
+    [
+     0.5900015236632229,
+     -0.037318114708342676
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -73.81609954734743,
+    "lower_bound_db": -73.8707038207657,
+    "others_at_this_cost": [
+     [
+      [
+       3,
+       2
+      ],
+      [
+       1,
+       2
+      ],
+      4,
+      -73.816,
+      false
+     ],
+     [
+      [
+       3,
+       2
+      ],
+      [
+       2,
+       3
+      ],
+      5,
+      -73.816,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 5,
+    "one_multiply_fewer": [
+     -69.792,
+     [
+      2,
+      2
+     ],
+     [
+      0,
+      0
+     ],
+     2
+    ],
+    "seconds": 3.1
+   },
+   "measured": {
+    "stopband_db": -73.81589257607624,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -73.81589257607952,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.023025585743695842,
+    "delay_deviation_50_digits": 0.023025585743694392,
+    "delay_at_dc": 9.004056239033696,
+    "delay_deviation_from_dc": 0.018969346709999613,
+    "passband_ripple_db": 3.6069091275942714e-07,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666671,
+    "pole_radius": 0.6476245899963766,
+    "joints_l1": [
+     [
+      1.2616598199456504,
+      1.6805667527453871
+     ],
+     [
+      2.2986747658194537
+     ]
+    ],
+    "worst_joint": 2.2986747658194537,
+    "worst_difference": 3.2986747658194537
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 4,
+   "f_pass": 0.03298611111111111,
+   "delay": 2,
+   "orders": [
+    2,
+    2
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.25404437435815963,
+     -0.02464796564413612
+    ],
+    [
+     0.5760464402292884,
+     -0.03049083602144656
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -101.01814876348502,
+    "lower_bound_db": -101.07203653597155,
+    "others_at_this_cost": [
+     [
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       1
+      ],
+      3,
+      -101.018,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       0
+      ],
+      3,
+      -86.407,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       0,
+       0
+      ],
+      3,
+      -77.971,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       0,
+       1
+      ],
+      3,
+      -76.762,
+      true
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      4,
+      -101.018,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": [
+     -67.148,
+     [
+      2,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     3
+    ],
+    "seconds": 1.4
+   },
+   "measured": {
+    "stopband_db": -101.01802969400515,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -101.01802969404096,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.0019946500975276393,
+    "delay_deviation_50_digits": 0.0019946500975288935,
+    "delay_at_dc": 6.000401425856836,
+    "delay_deviation_from_dc": 0.0015932242406915265,
+    "passband_ripple_db": 6.870790713236191e-10,
+    "nyquist": 0.33333333333333337,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.624843960786378,
+    "joints_l1": [
+     [
+      1.5699080340271232
+     ],
+     [
+      2.248202827601008
+     ]
+    ],
+    "worst_joint": 2.248202827601008,
+    "worst_difference": 3.248202827601008
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 8,
+   "f_pass": 0.016493055555555556,
+   "delay": 1,
+   "orders": [
+    1,
+    1
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.20162106563908141
+    ],
+    [
+     0.5020238493470262
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -82.94150480761846,
+    "lower_bound_db": -82.9954907561334,
+    "others_at_this_cost": [
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       1
+      ],
+      2,
+      -82.941,
+      false
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       1,
+       0
+      ],
+      2,
+      -71.524,
+      false
+     ],
+     [
+      [
+       1,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      3,
+      -82.941,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 0,
+    "one_multiply_fewer": null,
+    "seconds": 0.2
+   },
+   "measured": {
+    "stopband_db": -82.94136131991705,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -82.94136131991768,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.012197934593842774,
+    "delay_deviation_50_digits": 0.01219793459384298,
+    "delay_at_dc": 2.995955004111364,
+    "delay_deviation_from_dc": 0.016242930482478712,
+    "passband_ripple_db": 4.412263523121182e-08,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.5020238493470262,
+    "joints_l1": [
+     [
+      1.4032421312781629
+     ],
+     [
+      2.0040476986940523
+     ]
+    ],
+    "worst_joint": 2.0040476986940523,
+    "worst_difference": 3.004047698694052
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 1,
+   "f_pass": 0.1388888888888889,
+   "delay": 19,
+   "orders": [
+    19,
+    18
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.9710340781119318,
+     0.2418102937976238,
+     -0.8762340349392691,
+     0.2435342853138745,
+     -0.6935016657497012,
+     0.24672553292974828,
+     -0.4383964177967636,
+     0.2512348865868244,
+     -0.13485677086769365,
+     0.2574234375747041,
+     0.18894478533097198,
+     0.2665650898997943,
+     0.5076268659588176,
+     0.28168287276089393,
+     0.8084656792967368,
+     0.31013748056371465,
+     1.110820262648501,
+     0.3745651353170961,
+     0.828716862331943
+    ],
+    [
+     -0.8706975931198715,
+     0.21413237261777332,
+     -0.7156053994022101,
+     0.2156047335934564,
+     -0.4771064788939402,
+     0.21839851605403038,
+     -0.1817512143536526,
+     0.22318308207061613,
+     0.1400759441656525,
+     0.2313409012352388,
+     0.46102871972376747,
+     0.24588717309768787,
+     0.7669795033691578,
+     0.2742953334567396,
+     1.0790914111588779,
+     0.3412313480587481,
+     0.46168003113247047,
+     -0.42708169974582866
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -121.89547901039239,
+    "lower_bound_db": -121.95845488594294,
+    "others_at_this_cost": [
+     [
+      [
+       19,
+       18
+      ],
+      [
+       1,
+       2
+      ],
+      20,
+      -121.892,
+      false
+     ],
+     [
+      [
+       20,
+       17
+      ],
+      [
+       0,
+       3
+      ],
+      20,
+      -121.564,
+      false
+     ],
+     [
+      [
+       19,
+       18
+      ],
+      [
+       2,
+       3
+      ],
+      21,
+      -121.892,
+      false
+     ],
+     [
+      [
+       20,
+       17
+      ],
+      [
+       1,
+       4
+      ],
+      21,
+      -121.564,
+      false
+     ],
+     [
+      [
+       20,
+       17
+      ],
+      [
+       2,
+       5
+      ],
+      22,
+      -121.564,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 804,
+    "one_multiply_fewer": [
+     -120.333,
+     [
+      19,
+      17
+     ],
+     [
+      1,
+      3
+     ],
+     20
+    ],
+    "seconds": 106.0
+   },
+   "measured": {
+    "stopband_db": -121.892051405978,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -121.89205140910539,
+    "stopband_points_50_digits": 539,
+    "delay_deviation": 0.0010957189324969363,
+    "delay_deviation_50_digits": 0.0010957189324947783,
+    "delay_at_dc": 57.00000183290891,
+    "delay_deviation_from_dc": 0.0010938860235896186,
+    "passband_ripple_db": 5.6180105176343405e-12,
+    "nyquist": 0.3333333333333332,
+    "sixth": 0.6666666666666693,
+    "pole_radius": 0.9239264550039494,
+    "joints_l1": [
+     [
+      2.4724585449283394,
+      3.0599417309277186,
+      3.3900026172618545,
+      3.54433130236813,
+      3.537728553489263,
+      3.490701751385406,
+      3.3625719443502144,
+      2.9272205041568364,
+      2.254766492889303,
+      2.5060170975030505
+     ],
+     [
+      2.371197020879247,
+      2.8711683268916985,
+      3.0648554137236284,
+      3.214119191140538,
+      3.08970087859884,
+      3.035708498788448,
+      2.6267763406876217,
+      1.8959731338446686,
+      3.2974914913392506
+     ]
+    ],
+    "worst_joint": 3.54433130236813,
+    "worst_difference": 5.088700091810656
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 2,
+   "f_pass": 0.06944444444444445,
+   "delay": 5,
+   "orders": [
+    5,
+    5
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     -0.2544662100424159,
+     0.02190808266116484,
+     0.030502319080476254,
+     0.036113576781962184,
+     0.5263486477220451
+    ],
+    [
+     -0.20534789215753718,
+     0.015073081499909699,
+     0.07409436197629585,
+     0.026964146781665137,
+     0.7650231316706979
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -129.48700035662955,
+    "lower_bound_db": -129.5410665800675,
+    "others_at_this_cost": [
+     [
+      [
+       5,
+       5
+      ],
+      [
+       1,
+       1
+      ],
+      6,
+      -129.487,
+      false
+     ],
+     [
+      [
+       5,
+       5
+      ],
+      [
+       2,
+       2
+      ],
+      7,
+      -129.487,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 19,
+    "one_multiply_fewer": [
+     -115.185,
+     [
+      5,
+      4
+     ],
+     [
+      1,
+      2
+     ],
+     6
+    ],
+    "seconds": 7.4
+   },
+   "measured": {
+    "stopband_db": -129.48698595060503,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -129.48698595445939,
+    "stopband_points_50_digits": 518,
+    "delay_deviation": 0.0001452378254072073,
+    "delay_deviation_50_digits": 0.00014523782540735305,
+    "delay_at_dc": 14.99998507820481,
+    "delay_deviation_from_dc": 0.00016015962059690025,
+    "passband_ripple_db": 9.774684348786765e-13,
+    "nyquist": 0.33333333333333337,
+    "sixth": 0.6666666666666675,
+    "pole_radius": 0.7650231316706979,
+    "joints_l1": [
+     [
+      1.4978265455423492,
+      1.4479109116202005,
+      1.846091774449912
+     ],
+     [
+      1.404548570920054,
+      1.2841048063561744,
+      2.5923307107953235
+     ]
+    ],
+    "worst_joint": 2.5923307107953235,
+    "worst_difference": 3.609765723211692
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 4,
+   "f_pass": 0.034722222222222224,
+   "delay": 3,
+   "orders": [
+    3,
+    3
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     -0.1289922044111351,
+     0.010891184289727702,
+     0.4049641690385399
+    ],
+    [
+     -0.08013140016090634,
+     0.006380927796221668,
+     0.6836985489477327
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -132.5649715329465,
+    "lower_bound_db": -132.61939203021893,
+    "others_at_this_cost": [
+     [
+      [
+       3,
+       3
+      ],
+      [
+       1,
+       1
+      ],
+      4,
+      -132.564,
+      false
+     ],
+     [
+      [
+       3,
+       3
+      ],
+      [
+       2,
+       2
+      ],
+      5,
+      -132.564,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 2,
+    "one_multiply_fewer": [
+     -102.783,
+     [
+      3,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     4
+    ],
+    "seconds": 2.0
+   },
+   "measured": {
+    "stopband_db": -132.56402949135918,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -132.56402949231924,
+    "stopband_points_50_digits": 519,
+    "delay_deviation": 9.361810731967068e-05,
+    "delay_deviation_50_digits": 9.361810732058117e-05,
+    "delay_at_dc": 8.999986369684095,
+    "delay_deviation_from_dc": 0.00010724842322495931,
+    "passband_ripple_db": 4.812897399211361e-13,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666671,
+    "pole_radius": 0.6836985489477327,
+    "joints_l1": [
+     [
+      1.2567806834155884,
+      1.6697486801854002
+     ],
+     [
+      1.1603318605877508,
+      2.3799674161172466
+     ]
+    ],
+    "worst_joint": 2.3799674161172466,
+    "worst_difference": 3.3788779886701716
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 8,
+   "f_pass": 0.017361111111111112,
+   "delay": 2,
+   "orders": [
+    2,
+    2
+   ],
+   "pads": [
+    0,
+    0
+   ],
+   "sections": [
+    [
+     0.25111695882023355,
+     -0.02324109234521083
+    ],
+    [
+     0.5727047641663047,
+     -0.029087279214697042
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -129.15052092827412,
+    "lower_bound_db": -129.20515409679956,
+    "others_at_this_cost": [
+     [
+      [
+       2,
+       2
+      ],
+      [
+       1,
+       1
+      ],
+      3,
+      -129.151,
+      false
+     ],
+     [
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       2
+      ],
+      4,
+      -129.15,
+      false
+     ]
+    ],
+    "unstable_candidates_met_by_least_squares": 1,
+    "one_multiply_fewer": null,
+    "seconds": 0.5
+   },
+   "measured": {
+    "stopband_db": -129.15050691459132,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -129.1505069178116,
+    "stopband_points_50_digits": 517,
+    "delay_deviation": 0.0001489734777608831,
+    "delay_deviation_50_digits": 0.00014897347776042706,
+    "delay_at_dc": 6.000029852575475,
+    "delay_deviation_from_dc": 0.00011912090228616279,
+    "passband_ripple_db": 1.056239234150447e-12,
+    "nyquist": 0.33333333333333337,
+    "sixth": 0.6666666666666671,
+    "pole_radius": 0.6196464953515879,
+    "joints_l1": [
+     [
+      1.5603885671896678
+     ],
+     [
+      2.2369009335277887
+     ]
+    ],
+    "worst_joint": 2.2369009335277887,
+    "worst_difference": 3.2369009335277887
+   }
+  }
+ ],
+ "third_band_deviation_matched": [
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 1,
+   "f_pass": 0.1111111111111111,
+   "delay": 6,
+   "orders": [
+    6,
+    5
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.2875891159107743,
+     0.05980699440634113,
+     0.209517335096031,
+     0.088328118969054,
+     0.3951826156301638,
+     -0.1432831004192863
+    ],
+    [
+     -0.30902974331154953,
+     0.03620198489732089,
+     0.14603934420708417,
+     0.054136459126264955,
+     0.8097383954055805
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -84.47568312424373,
+    "lower_bound_db": -84.6261990069055,
+    "seconds": 12.7
+   },
+   "measured": {
+    "stopband_db": -84.47562089904142,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -84.47562089904605,
+    "stopband_points_50_digits": 513,
+    "delay_deviation": 0.01781736257677835,
+    "delay_deviation_50_digits": 0.017817362576773396,
+    "delay_at_dc": 17.998575109709236,
+    "delay_deviation_from_dc": 0.01924225286754222,
+    "passband_ripple_db": 3.098960205090482e-08,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666675,
+    "pole_radius": 0.8097383954055805,
+    "joints_l1": [
+     [
+      1.5693222769404902,
+      1.3320905581115634,
+      2.0170985437017364
+     ],
+     [
+      1.5962947899955306,
+      1.371563086374507,
+      2.7341506940237363
+     ]
+    ],
+    "worst_joint": 2.7341506940237363,
+    "worst_difference": 3.7707769352384033
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 2,
+   "f_pass": 0.05555555555555555,
+   "delay": 3,
+   "orders": [
+    3,
+    2
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.1242521518153608,
+     0.009483813286520974,
+     0.3991746256339507
+    ],
+    [
+     0.5845750488494493,
+     -0.03445855638534486
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -81.73067200834792,
+    "lower_bound_db": -81.78485371306803,
+    "seconds": 2.1
+   },
+   "measured": {
+    "stopband_db": -81.73054264877406,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -81.73054264878438,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.010743897310485195,
+    "delay_deviation_50_digits": 0.010743897310486285,
+    "delay_at_dc": 9.001967932928055,
+    "delay_deviation_from_dc": 0.00877596438242989,
+    "passband_ripple_db": 5.830745916441977e-08,
+    "nyquist": 0.33333333333333326,
+    "sixth": 0.6666666666666671,
+    "pole_radius": 0.6385396772262327,
+    "joints_l1": [
+     [
+      1.2472361734183046,
+      1.6626596132777578
+     ],
+     [
+      2.2783544350340774
+     ]
+    ],
+    "worst_joint": 2.2783544350340774,
+    "worst_difference": 3.278354435034077
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 4,
+   "f_pass": 0.027777777777777776,
+   "delay": 3,
+   "orders": [
+    3,
+    2
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.11237184623044676,
+     0.0074911386267663554,
+     0.38016390506020115
+    ],
+    [
+     0.5746990799107893,
+     -0.029915470997712346
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -112.61747067982245,
+    "lower_bound_db": -112.67143001791977,
+    "seconds": 5.6
+   },
+   "measured": {
+    "stopband_db": -112.61745223430977,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -112.61745223421258,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.0005884517205068107,
+    "delay_deviation_50_digits": 0.0005884517205061586,
+    "delay_at_dc": 9.000115234704992,
+    "delay_deviation_from_dc": 0.0004732170155143933,
+    "passband_ripple_db": 4.75407735320128e-11,
+    "nyquist": 0.3333333333333335,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.622737716715234,
+    "joints_l1": [
+     [
+      1.2237208453146649,
+      1.632739245724699
+     ],
+     [
+      2.2436138891319697
+     ]
+    ],
+    "worst_joint": 2.2436138891319697,
+    "worst_difference": 3.24361388913197
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "super_economy",
+   "attenuation_db": 70,
+   "pass_num": 1,
+   "pass_den": 3,
+   "divisor": 8,
+   "f_pass": 0.013888888888888888,
+   "delay": 2,
+   "orders": [
+    2,
+    1
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     0.23062078230555141,
+     -0.013708289704184478
+    ],
+    [
+     0.5014328254137068
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -89.86525895721135,
+    "lower_bound_db": -89.91924154178659,
+    "seconds": 1.1
+   },
+   "measured": {
+    "stopband_db": -89.86513828048871,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -89.86513828049166,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.005773944269149567,
+    "delay_deviation_50_digits": 0.005773944269150305,
+    "delay_at_dc": 5.9980940976039445,
+    "delay_deviation_from_dc": 0.007679846665205048,
+    "passband_ripple_db": 8.959550504320802e-09,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666669,
+    "pole_radius": 0.5014328254137068,
+    "joints_l1": [
+     [
+      1.494980977010772
+     ],
+     [
+      2.0028656508274136
+     ]
+    ],
+    "worst_joint": 2.0028656508274136,
+    "worst_difference": 3.002865650827413
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 1,
+   "f_pass": 0.125,
+   "delay": 8,
+   "orders": [
+    8,
+    7
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.4815718474224235,
+     0.10398747176217585,
+     -0.06917420499008348,
+     0.11955900305325196,
+     0.4880184087967909,
+     0.16011901529837497,
+     0.3867169286699735,
+     -0.22021584682703071
+    ],
+    [
+     -0.4936200115999173,
+     0.07487315971394924,
+     -0.13371756806076843,
+     0.08371928909058367,
+     0.42653708160360465,
+     0.11769259439993505,
+     0.8565998353089346
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -85.74615755370192,
+    "lower_bound_db": -85.8004906977309,
+    "seconds": 21.5
+   },
+   "measured": {
+    "stopband_db": -85.74442762089511,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -85.74442762088334,
+    "stopband_points_50_digits": 517,
+    "delay_deviation": 0.0224964408900874,
+    "delay_deviation_50_digits": 0.022496440890090383,
+    "delay_at_dc": 23.999021783754465,
+    "delay_deviation_from_dc": 0.02347465713562258,
+    "passband_ripple_db": 2.3140220903170127e-08,
+    "nyquist": 0.3333333333333335,
+    "sixth": 0.6666666666666681,
+    "pole_radius": 0.8565998353089346,
+    "joints_l1": [
+     [
+      1.8858859838553237,
+      2.0599132584893165,
+      1.453011015197553,
+      2.167775321985478
+     ],
+     [
+      1.913630949472013,
+      2.0886620819172017,
+      1.505089524409542,
+      2.9147085247592264
+     ]
+    ],
+    "worst_joint": 2.9147085247592264,
+    "worst_difference": 4.000435945751597
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 2,
+   "f_pass": 0.0625,
+   "delay": 4,
+   "orders": [
+    4,
+    3
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.06468335941813926,
+     0.019637719453870477,
+     0.35574074655512106,
+     -0.05183766571256027
+    ],
+    [
+     -0.08878153713956509,
+     0.008326730993569932,
+     0.7003010809824839
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -100.64449749382189,
+    "lower_bound_db": -100.69838201892418,
+    "seconds": 7.7
+   },
+   "measured": {
+    "stopband_db": -100.64438545755083,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -100.64438545760387,
+    "stopband_points_50_digits": 507,
+    "delay_deviation": 0.002080803776703277,
+    "delay_deviation_50_digits": 0.0020808037767047452,
+    "delay_at_dc": 11.999720695293249,
+    "delay_deviation_from_dc": 0.0023601084834545816,
+    "passband_ripple_db": 7.488037172296743e-10,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666672,
+    "pole_radius": 0.7003010809824839,
+    "joints_l1": [
+     [
+      1.1619940462675302,
+      1.7573143554952022
+     ],
+     [
+      1.1785133209766794,
+      2.4203737908043492
+     ]
+    ],
+    "worst_joint": 2.4203737908043492,
+    "worst_difference": 3.4197110359280263
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 4,
+   "f_pass": 0.03125,
+   "delay": 3,
+   "orders": [
+    3,
+    2
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.11335583238298473,
+     0.007645967492064125,
+     0.38177242489862195
+    ],
+    [
+     0.5755698962753286,
+     -0.03028582115791065
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -107.43481122903829,
+    "lower_bound_db": -107.48876952382247,
+    "seconds": 4.0
+   },
+   "measured": {
+    "stopband_db": -107.43478317635325,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -107.43478317649767,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.0009534590333046822,
+    "delay_deviation_50_digits": 0.000953459033303281,
+    "delay_at_dc": 9.000185645510408,
+    "delay_deviation_from_dc": 0.0007678135228967875,
+    "passband_ripple_db": 1.567953387299956e-10,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.6240972992824131,
+    "joints_l1": [
+     [
+      1.2256690409074755,
+      1.635254658100144
+     ],
+     [
+      2.246574648751422
+     ]
+    ],
+    "worst_joint": 2.246574648751422,
+    "worst_difference": 3.246574648751422
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "economy",
+   "attenuation_db": 70,
+   "pass_num": 3,
+   "pass_den": 8,
+   "divisor": 8,
+   "f_pass": 0.015625,
+   "delay": 2,
+   "orders": [
+    2,
+    1
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     0.23085859523604366,
+     -0.013760636079844698
+    ],
+    [
+     0.5018150332769501
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -86.78607811652272,
+    "lower_bound_db": -86.84014814650877,
+    "seconds": 1.2
+   },
+   "measured": {
+    "stopband_db": -86.78598590786467,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -86.78598590786626,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.0073288568417737565,
+    "delay_deviation_50_digits": 0.007328856841775063,
+    "delay_at_dc": 5.997587232837395,
+    "delay_deviation_from_dc": 0.009741624004378835,
+    "passband_ripple_db": 1.820521502956095e-08,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666669,
+    "pole_radius": 0.5018150332769501,
+    "joints_l1": [
+     [
+      1.4955919848616712
+     ],
+     [
+      2.0036300665539
+     ]
+    ],
+    "worst_joint": 2.0036300665539,
+    "worst_difference": 3.0036300665539004
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 1,
+   "f_pass": 0.13194444444444445,
+   "delay": 9,
+   "orders": [
+    9,
+    8
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.6973508518046743,
+     0.13561305022407946,
+     -0.4164449053428292,
+     0.14455022197623427,
+     0.07366311613666011,
+     0.1621873020653731,
+     0.630608528449226,
+     0.20660128161543584,
+     0.7359454076814128
+    ],
+    [
+     -0.4633536056388918,
+     0.10788506700627007,
+     0.00028594942283045334,
+     0.11981753987853068,
+     0.5695111561560775,
+     0.16033001040706826,
+     0.5523224963707665,
+     -0.2839024599327361
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -82.15009037365157,
+    "lower_bound_db": -82.20477672506345,
+    "seconds": 23.9
+   },
+   "measured": {
+    "stopband_db": -82.14996705636011,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -82.1499670563432,
+    "stopband_points_50_digits": 519,
+    "delay_deviation": 0.036656695995343824,
+    "delay_deviation_50_digits": 0.03665669599534626,
+    "delay_at_dc": 27.001151459901735,
+    "delay_deviation_from_dc": 0.03550523609360923,
+    "passband_ripple_db": 5.293770250727014e-08,
+    "nyquist": 0.33333333333333337,
+    "sixth": 0.6666666666666681,
+    "pole_radius": 0.8763008110639231,
+    "joints_l1": [
+     [
+      2.2057612324087614,
+      2.4285046692794223,
+      2.4197862311234597,
+      1.92453089956605,
+      2.2486215212033365
+     ],
+     [
+      1.857685091936726,
+      1.9382508673649035,
+      1.4735318301176896,
+      3.0062571024395774
+     ]
+    ],
+    "worst_joint": 3.0062571024395774,
+    "worst_difference": 4.363258278610979
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 2,
+   "f_pass": 0.06597222222222222,
+   "delay": 4,
+   "orders": [
+    4,
+    3
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.06476952693621059,
+     0.020530725223590264,
+     0.35685708890780204,
+     -0.05362293168455709
+    ],
+    [
+     -0.09032386551932257,
+     0.008710185569442199,
+     0.7031506798559861
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -97.13426381858437,
+    "lower_bound_db": -97.18809346978871,
+    "seconds": 8.9
+   },
+   "measured": {
+    "stopband_db": -97.13408863834735,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -97.13408863827658,
+    "stopband_points_50_digits": 507,
+    "delay_deviation": 0.0029646387853095035,
+    "delay_deviation_50_digits": 0.0029646387853089835,
+    "delay_at_dc": 11.999605151611549,
+    "delay_deviation_from_dc": 0.003359487173760556,
+    "passband_ripple_db": 1.6803486490952326e-09,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666672,
+    "pole_radius": 0.7031506798559861,
+    "joints_l1": [
+     [
+      1.1640332293555393,
+      1.7636929192591984
+     ],
+     [
+      1.1818299551424203,
+      2.427450268133968
+     ]
+    ],
+    "worst_joint": 2.427450268133968,
+    "worst_difference": 3.426885645144078
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 4,
+   "f_pass": 0.03298611111111111,
+   "delay": 3,
+   "orders": [
+    3,
+    2
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.11389644695232737,
+     0.007731809812881651,
+     0.382653473793045
+    ],
+    [
+     0.5760440674748011,
+     -0.03048977056149714
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -105.04986772890959,
+    "lower_bound_db": -105.10382785143042,
+    "seconds": 2.6
+   },
+   "measured": {
+    "stopband_db": -105.04983561956635,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -105.04983561952622,
+    "stopband_points_50_digits": 505,
+    "delay_deviation": 0.0011910878229013377,
+    "delay_deviation_50_digits": 0.0011910878229020312,
+    "delay_at_dc": 9.000231188241651,
+    "delay_deviation_from_dc": 0.0009598995812503119,
+    "passband_ripple_db": 2.7153616159548363e-10,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.6248401782601168,
+    "joints_l1": [
+     [
+      1.226739356401035,
+      1.6366336645214792
+     ],
+     [
+      2.2481945789738327
+     ]
+    ],
+    "worst_joint": 2.2481945789738327,
+    "worst_difference": 3.248194578973833
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "balanced",
+   "attenuation_db": 70,
+   "pass_num": 19,
+   "pass_den": 48,
+   "divisor": 8,
+   "f_pass": 0.016493055555555556,
+   "delay": 2,
+   "orders": [
+    2,
+    1
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     0.2309881930633417,
+     -0.013789227243177597
+    ],
+    [
+     0.5020232854104558
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -85.37174807869599,
+    "lower_bound_db": -85.42586692738814,
+    "seconds": 1.0
+   },
+   "measured": {
+    "stopband_db": -85.37166977047684,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -85.37166977047859,
+    "stopband_points_50_digits": 503,
+    "delay_deviation": 0.008178686218050402,
+    "delay_deviation_50_digits": 0.008178686218051243,
+    "delay_at_dc": 5.997311332937156,
+    "delay_deviation_from_dc": 0.010867353280894498,
+    "passband_ripple_db": 2.5212965246643915e-08,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666669,
+    "pole_radius": 0.5020232854104558,
+    "joints_l1": [
+     [
+      1.4959251379823215
+     ],
+     [
+      2.0040465708209116
+     ]
+    ],
+    "worst_joint": 2.0040465708209116,
+    "worst_difference": 3.0040465708209116
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 1,
+   "f_pass": 0.1388888888888889,
+   "delay": 20,
+   "orders": [
+    20,
+    19
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.9475261390224191,
+     0.24636959204322192,
+     -0.8193876971667949,
+     0.24856192714032052,
+     -0.6159292262360929,
+     0.25196842298010375,
+     -0.3537171995927369,
+     0.25660587548809455,
+     -0.055259525060440844,
+     0.2629999368632172,
+     0.25502037226901436,
+     0.2725449254907361,
+     0.5566862327666144,
+     0.2883535435990567,
+     0.8416676726451405,
+     0.31785061229661843,
+     1.1319876081585054,
+     0.3835642447151172,
+     0.3371375487983279,
+     -0.4126768322743777
+    ],
+    [
+     -0.9221529143862613,
+     0.2183873033213316,
+     -0.8259460734956651,
+     0.21922378929742808,
+     -0.6436014394913016,
+     0.22104749620886963,
+     -0.39382775179018276,
+     0.22421784055018845,
+     -0.101156899297568,
+     0.22945621393408022,
+     0.20824745027655653,
+     0.23820963614149313,
+     0.5123942830641028,
+     0.25357685551167963,
+     0.8022221476036506,
+     0.2831184402385234,
+     1.101817346079176,
+     0.35141364624241145,
+     0.9258445082231537
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -126.85600635652536,
+    "lower_bound_db": -126.91029023914757,
+    "seconds": 148.7
+   },
+   "measured": {
+    "stopband_db": -126.85559345508733,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -126.8555934471186,
+    "stopband_points_50_digits": 541,
+    "delay_deviation": 0.0006746680193288057,
+    "delay_deviation_50_digits": 0.0006746680193303223,
+    "delay_at_dc": 59.999999519033395,
+    "delay_deviation_from_dc": 0.0006751489859340154,
+    "passband_ripple_db": 1.7916024808340178e-12,
+    "nyquist": 0.3333333333333337,
+    "sixth": 0.6666666666666692,
+    "pole_radius": 0.9258445082231537,
+    "joints_l1": [
+     [
+      2.4301144465598847,
+      2.907569370632202,
+      3.218643875477513,
+      3.348994945125242,
+      3.389124546077019,
+      3.275009993399717,
+      3.0917166659966497,
+      2.7256958705694423,
+      1.8409997447178972,
+      2.5195499643215187
+     ],
+     [
+      2.4415342029539904,
+      2.980239622746539,
+      3.3543258174758144,
+      3.4188479609023776,
+      3.551223606956848,
+      3.273477333872013,
+      3.1182032778373925,
+      2.788795212558087,
+      1.839595364201266,
+      3.3124785646361765
+     ]
+    ],
+    "worst_joint": 3.551223606956848,
+    "worst_difference": 5.09390212931732
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 2,
+   "f_pass": 0.06944444444444445,
+   "delay": 6,
+   "orders": [
+    6,
+    5
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.20216222792747882,
+     0.02454304096211587,
+     0.10081320681364299,
+     0.04409902257609831,
+     0.4073695941289678,
+     -0.0790062714873764
+    ],
+    [
+     -0.2053763033809415,
+     0.01507765747093368,
+     0.0741142841533989,
+     0.026970090717949896,
+     0.7650356256987271
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -136.04340222841637,
+    "lower_bound_db": -136.09695139753757,
+    "seconds": 9.5
+   },
+   "measured": {
+    "stopband_db": -136.0430225249434,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -136.04302251979936,
+    "stopband_points_50_digits": 538,
+    "delay_deviation": 7.54623177385838e-05,
+    "delay_deviation_50_digits": 7.546231773582703e-05,
+    "delay_at_dc": 17.999993181870046,
+    "delay_deviation_from_dc": 8.228044769253984e-05,
+    "passband_ripple_db": 2.1602628189693495e-13,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666674,
+    "pole_radius": 0.7650356256987271,
+    "joints_l1": [
+     [
+      1.3990831882794181,
+      1.2856709886801727,
+      1.88279046640039
+     ],
+     [
+      1.4046027027263424,
+      1.2841267436480135,
+      2.5923672780898
+     ]
+    ],
+    "worst_joint": 2.5923672780898,
+    "worst_difference": 3.6098065547823825
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 4,
+   "f_pass": 0.034722222222222224,
+   "delay": 4,
+   "orders": [
+    4,
+    3
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.06370914275131796,
+     0.015127214827233594,
+     0.34855324651371355,
+     -0.042472982664649245
+    ],
+    [
+     -0.08013063123321716,
+     0.006380766921615386,
+     0.6836970376205977
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -137.67878122614277,
+    "lower_bound_db": -137.73154057015924,
+    "seconds": 4.2
+   },
+   "measured": {
+    "stopband_db": -137.67755808065675,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -137.67755808421057,
+    "stopband_points_50_digits": 540,
+    "delay_deviation": 5.141309975265074e-05,
+    "delay_deviation_50_digits": 5.141309975109037e-05,
+    "delay_at_dc": 11.999992787921418,
+    "delay_deviation_from_dc": 5.8625178334992256e-05,
+    "passband_ripple_db": 1.4827146009788794e-13,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.6666666666666672,
+    "pole_radius": 0.6836970376205977,
+    "joints_l1": [
+     [
+      1.150758559894157,
+      1.721503858529133
+     ],
+     [
+      1.1603303135363487,
+      2.3799638000000254
+     ]
+    ],
+    "worst_joint": 2.3799638000000254,
+    "worst_difference": 3.3788743388685667
+   }
+  },
+  {
+   "paths": 3,
+   "profile": "transparent",
+   "attenuation_db": 120,
+   "pass_num": 5,
+   "pass_den": 12,
+   "divisor": 8,
+   "f_pass": 0.017361111111111112,
+   "delay": 3,
+   "orders": [
+    3,
+    2
+   ],
+   "pads": [
+    0,
+    1
+   ],
+   "sections": [
+    [
+     -0.11016025436018387,
+     0.007149788225115935,
+     0.3765252587246058
+    ],
+    [
+     0.5727045809181128,
+     -0.029087203568323595
+    ]
+   ],
+   "search": {
+    "design_grid_peak_db": -133.18271406187282,
+    "lower_bound_db": -133.23806291854797,
+    "seconds": 1.6
+   },
+   "measured": {
+    "stopband_db": -133.18271046134234,
+    "stopband_points": 2000001,
+    "stopband_db_50_digits": -133.18271046545655,
+    "stopband_points_50_digits": 529,
+    "delay_deviation": 8.747098314820789e-05,
+    "delay_deviation_50_digits": 8.747098315003023e-05,
+    "delay_at_dc": 9.000017354132014,
+    "delay_deviation_from_dc": 7.011685113411659e-05,
+    "passband_ripple_db": 4.1739061781854486e-13,
+    "nyquist": 0.3333333333333333,
+    "sixth": 0.666666666666667,
+    "pole_radius": 0.6196462115249399,
+    "joints_l1": [
+     [
+      1.2193416797930878,
+      1.627059537914258
+     ],
+     [
+      2.2369003184322263
+     ]
+    ],
+    "worst_joint": 2.2369003184322263,
+    "worst_difference": 3.236900318432226
+   }
+  }
+ ]
+}

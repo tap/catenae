@@ -4,18 +4,17 @@
 
 Name the ratio as a type, and the stage's design is a constant chosen when it compiles.
 Use a rational FIR stage or chain when the phase must stay linear and the latency exact.
-Use a recursive half-band, with its guard band filter at the low rate, where delay
-matters more than phase. This page is about 48 kHz and three rates of its family: 96, 32
-and 192 kHz.
+Use a recursive stage, by 2 or by 3, with its guard band filter at the low rate, where
+delay matters more than phase. This page is about 48 kHz and five rates of its family:
+96, 32, 192, 16 and 8 kHz.
 
 ## What you would naturally write
 
 You would design the filter when the program starts: a Kaiser-windowed sinc, in double,
-for the ratio you have, into a table you allocate. One function then serves every ratio
-and every quality.
+into a table you allocate. One function serves every ratio and every quality.
 
-For a monitor path, where a player hears the delay, you would shorten that filter to cut
-its delay, and lose its rejection.
+For a monitor path, where a player hears the delay, you would shorten that filter, and
+lose its rejection.
 
 ## What it costs on the target
 
@@ -29,15 +28,15 @@ the link-stage gate exists to catch.
 
 **An FIR half-band is paid for on every call.** At economy, over 1000 calls of 64 stereo
 frames, `up2_f32` is 27,050,511 instructions on the M33, 105.7 a sample written, and
-`down2_f32` is 15,498,006, 242.2 a sample written
+`down2_f32` is 15,498,006, 242.2
 ([Bench run 45922339828](https://github.com/tap/catenae/actions/runs/45922339828)).
 
 **Its delay is half its length.** The half-band up is 39 taps and 19 frames late at
 96 kHz. The half-band down is 9.5 frames late at 48 kHz. A shorter filter is sooner and
 rejects less; a linear-phase filter cannot be both.
 
-These reproduce the M33's counts and then its sizes, and
-[Measuring](measuring.md) explains them:
+These reproduce the M33's counts, then its sizes; [Measuring](measuring.md) explains
+them:
 
 ```sh
 cmake -S . -B build-17 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
@@ -56,7 +55,9 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 ## What catenae does instead
 
 The counts and sizes below are from
-[Bench run 46637913972](https://github.com/tap/catenae/actions/runs/46637913972); the
+[Bench run 46637913972](https://github.com/tap/catenae/actions/runs/46637913972), the
+stage by 3's from
+[Bench run 47521691455](https://github.com/tap/catenae/actions/runs/47521691455); the
 responses are the notebook's. Each workload is one stage at economy, stereo, 1000 calls
 of 64 frames in.
 
@@ -80,7 +81,7 @@ A fixed ratio into fixed blocks needs no queue:
 ```
 
 On the M33 the chain by 4's state is 1,304 bytes. A call's stack, static worst path, is
-104 bytes for the half-band up and for the 2/3 stage and 176 for the chain by 4; their
+104 bytes for the half-band up and the 2/3 stage and 176 for the chain by 4; their
 code is 962, 990 and 1,354 bytes.
 
 ### The quality profile is a type
@@ -90,10 +91,10 @@ code is 962, 990 and 1,354 bytes.
 ```
 
 Three profiles reject 70 dB and differ in how far the passband reaches: 1/3, 3/8 and
-19/48 of the input rate, which is 16, 18 and 19 kHz at 48 kHz. `transparent` rejects
+19/48 of the input rate, or 16, 18 and 19 kHz at 48 kHz. `transparent` rejects
 120 dB and passes to 5/12, 20 kHz. The half-band up, its output at 96 kHz:
 
-| Profile | Taps | Latency, frames at 96 kHz | Rejection from the stop edge, dB | Ripple to the passband edge, dB |
+| Profile | Taps | Latency, frames | Stopband rejection, dB | Passband ripple, dB |
 |---|--:|--:|--:|--:|
 | `super_economy` | 31 | 15 | 72.44 | 0.0021 |
 | `economy` | 39 | 19 | 73.05 | 0.0019 |
@@ -111,64 +112,93 @@ transition band folds onto the top of the low rate's band, its aliases strongest
 half that rate. The guard band filter removes that band at the low rate. At economy it
 is flat to 3/8 of its rate within 0.0100 dB, and its design in `double` is 70 dB down from
 its stop edge, 0.4530 of its rate (`ctest -R guard_band_quality.EachForm -V`). Each lobe
-of that stopband comes back to the 70 dB. In `float`, rounding leaves the lobes just short
-of it, so the notebook, which looks for where the `float` filter's response last rises
-past 70 dB, reads 0.471.
+of that stopband returns to 70 dB; `float`'s rounding leaves them just short, so the
+notebook, which finds where the `float` response last rises past 70 dB, reads 0.471.
 
 In frames at 48 kHz, the monitor path is 1.73 late at DC and 7.52 at 3/8. The FIR
-half-band down is 9.50 at every frequency. That is the trade: a recursion delays each
-frequency its own way, so the type has no `exact_latency`, and the
-`parallel` of [Rate and latency](rate_and_latency.md) does not align a dry path to it by
-type.
+half-band down is 9.50 at every frequency. A recursion delays each frequency its own way,
+so the type has no `exact_latency`, and the `parallel` of
+[Rate and latency](rate_and_latency.md) does not align a dry path to it by type.
 
 The recursive half-band up, at the four profiles in the table's order, rejects 89.96,
 77.55, 71.31 and 125.40 dB: the notebook's numbers, from a click through the `float`
 stage. The designs in `double` attain 89.97, 77.56, 71.31 and 127.89
 (`ctest -R iir_quality.EveryStage -V`), so `float`'s rounding shows at transparent alone.
 The stage's group delay at DC is 2.53, 2.40, 2.31 and 4.16 frames at 96 kHz, rising to
-4.21, 4.96, 5.54 and 11.92 at the passband edge. A near-linear variant
-sits between the two kinds: at economy, 14.00 frames, departing by at most 0.02 over the
-passband, with 77.48 dB.
+4.21, 4.96, 5.54 and 11.92 at the passband edge. A near-linear variant sits between the
+two kinds: at economy, 14.00 frames, within 0.02 over the passband, with 77.48 dB.
 
-On the M33 the monitor path's state is 148 bytes, its coefficients 96 bytes of
-`.rodata`, a call's stack 216 bytes and its code 850 bytes
-(`link_gate.IirImageHasNoSoftwareDouble` passes too).
+### By 3 and by 6, for a codec
+
+```cpp
+{{#include ../../examples/rate_within_a_family.h:by3}}
+```
+
+`iir_down3` is the half-band's structure with three allpass paths: 48 kHz to 16 kHz in
+one stage. `iir_down_by<float, 2, 6>` is a chain to 8 kHz: that stage at design divisor
+2, then a half-band, each holding its rejection on what folds onto the passband at 8 kHz.
+
+In frames at 16 kHz, the first path is 1.96 late at DC and 7.81 at 3/8, flat to 3/8
+within 0.0100 dB; the FIR stage down by 3 is 9.67 at every frequency. The path to 8 kHz
+is 2.25 and 8.11, in frames at 8 kHz, flat within 0.0095 dB.
+
+The stage holds its profile's rejection on one band, where a passband tone's two aliases
+come from: 1/3 of the higher rate, p/3 either side, for a passband to p of the lower. At
+economy and 48 kHz that is 10 to 22 kHz. The stage up by 3 rejects 76.73, 72.70, 81.29
+and 125.69 dB there at the four profiles. Its group delay at DC is 3.94, 4.27, 4.64 and
+7.38 frames at 48 kHz, rising to 6.35, 8.34, 10.52 and 19.91 at the passband edge. The
+near-linear variant at economy is 18.01 frames, within 0.06, and rejects 71.81 dB.
+
+Outside that band the stage promises nothing. At every design its magnitude is 2/3 at
+1/6 of the higher rate and 1/3 at its Nyquist: -3.52 and -9.54 dB. What folds from there
+lands in the guard band, above the low rate's passband edge, so the path needs its
+filter. Behind the stage it leaves the power sum of that band's two aliases half the
+profile's rejection down, in dB (`ctest -R iir_thirdband_quality.TheGuardBand -V`).
 
 ### What each costs
 
 Float; instructions, or packets on Hexagon:
 
-| Key | `two_thirds_f32` | `up_by4_f32` | `iir_up2_f32` | `iir_down2_f32` | `guard_band_f32` |
-|---|--:|--:|--:|--:|--:|
-| `m4-softfp` | 218,050,400 | 587,863,135 | 90,902,756 | 58,760,403 | 194,324,704 |
-| `m4f` | 18,255,521 | 70,637,385 | 3,864,095 | 3,456,867 | 6,786,984 |
-| `m33` | 18,393,701 | 71,019,313 | 3,864,100 | 3,456,872 | 6,915,021 |
-| `m55` | 24,627,738 | 94,630,345 | 3,741,109 | 3,202,875 | 8,925,023 |
-| `hexagon` | 10,661,369 | 32,716,340 | 975,324 | 1,313,695 | 2,271,111 |
-| `host` | 14,311,101 | 67,839,689 | 5,844,276 | 3,954,174 | 10,058,162 |
+| Key | `two_thirds_f32` | `up_by4_f32` | `iir_up2_f32` | `iir_down2_f32` | `guard_band_f32` | `iir_up3_f32` | `iir_down3_f32` |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| `m4-softfp` | 218,050,400 | 587,863,135 | 90,902,756 | 58,760,403 | 194,324,704 | 146,753,119 | 66,068,289 |
+| `m4f` | 18,255,521 | 70,637,385 | 3,864,095 | 3,456,867 | 6,786,984 | 5,983,279 | 3,607,647 |
+| `m33` | 18,393,701 | 71,019,313 | 3,864,100 | 3,456,872 | 6,915,021 | 5,791,281 | 4,036,349 |
+| `m55` | 24,627,738 | 94,630,345 | 3,741,109 | 3,202,875 | 8,925,023 | 5,664,295 | 3,782,352 |
+| `hexagon` | 10,661,369 | 32,716,340 | 975,324 | 1,313,695 | 2,271,111 | 3,138,695 | 1,353,153 |
+| `host` | 14,311,101 | 67,839,689 | 5,844,276 | 3,954,174 | 10,058,162 | 8,356,376 | 4,317,248 |
 
 On the M33, a sample written costs 215.6 instructions through the 2/3 stage and 138.7
 through the chain by 4. The recursive half-band up is 15.1 against the FIR's 105.7, a
-ratio of 7.0; down it is 54.0 against 242.2, a ratio of 4.5. The guard band filter is
-54.0. The worst single call of 64 frames in is 17,225 instructions for the 2/3 stage and
-2,211 for the recursive half-band down.
+ratio of 7.0; down, 54.0 against 242.2, a ratio of 4.5. The stage up by 3 is 15.1 too;
+down it is 94.6, or 31.5 a sample read, where the recursive half-band down is 27.0.
+The guard band filter is 54.0. The worst call of 64 frames in is 17,225 instructions for
+the 2/3 stage and 2,211 for the recursive half-band down.
+
+On the M33 the monitor path's state is 148 bytes, its coefficients 96 bytes of
+`.rodata`, a call's stack 216 bytes and its code 850 bytes; `to_16k`'s are 196, 108, 192
+and 1,006 (`link_gate.IirImageHasNoSoftwareDouble` and
+`link_gate.IirThirdbandImageHasNoSoftwareDouble` pass).
 
 Fixed point on the M33, as a multiple of float:
 
-| Stage | Q15 | Q31 |
+| Workload | Q15 | Q31 |
 |---|--:|--:|
-| The 2/3 stage | 1.07 | 1.71 |
-| The chain by 4 | 1.03 | 1.33 |
-| Recursive half-band up | 3.02 | 4.35 |
-| Recursive half-band down | 1.77 | 2.95 |
-| Guard band filter | 2.09 | 7.69 |
+| `two_thirds` | 1.07 | 1.71 |
+| `up_by4` | 1.03 | 1.33 |
+| `iir_up2` | 3.02 | 4.35 |
+| `iir_down2` | 1.77 | 2.95 |
+| `guard_band` | 2.09 | 7.69 |
+| `iir_up3` | 3.12 | 4.89 |
+| `iir_down3` | 1.74 | 2.77 |
 
 Each format's floor against double fed the same rounded input, at economy, the largest
 difference over the peak: for the FIR half-band up, float -134.7 dB, Q15 -87.8 and Q31
--186.7; for the recursive one, -137.6, -93.8 and -187.8. `double` and the fixed formats
-give the same bits on every target CI runs, and the battery holds each stage to a pin.
-`float` adds in `float`, as [What arithmetic costs](what_arithmetic_costs.md) explains,
-and is held to `double` within its floor.
+-186.7; for the recursive one, -137.6, -93.8 and -187.8; for the stage up by 3, -133.7,
+-93.8 and -185.5. `double` and the fixed formats give the same bits on every target CI
+runs, and the battery holds each stage to a pin. `float` adds in `float`, as
+[What arithmetic costs](what_arithmetic_costs.md) explains, and is held to `double`
+within its floor.
 
 The example runs on every CI leg:
 
@@ -184,23 +214,30 @@ Among its lines:
 48 -> 96 kHz: a click peaks at output frame 19; exact latency 19 frames
 48 -> 32 kHz: 96 frames in, 64 out; 48 -> 192 kHz: 64 in, 256 out
 96 -> 48 kHz: the recursive monitor path 1.73 frames, the FIR half-band 9.50; DC 0.500000
+48 -> 16 kHz: the recursive path 1.96 frames, the FIR down by 3 9.67; 768 frames in, 256 out; DC 0.500000
+48 -> 8 kHz: the recursive cascade by 6 and its filter 2.25 frames; 768 frames in, 128 out; DC 0.500000
 ```
 
 ### What was given up
 
-There are four quality profiles and no custom design. The recursive half-band changes the
-rate by 2 only (`iir_up_by` and `iir_down_by` cascade it by 4, 8 and 16), at design
-divisors 1, 2, 4 and 8. Its latency is nominal, and its delay rises over the passband. The
-guard band filter in Q31 costs 7.69 times float on the M33: its sections run on 64-bit
-joints, Q2.60.
+There are four quality profiles and no custom design. The recursive stages change the
+rate by 2 and by 3, at design divisors 1, 2, 4 and 8. `iir_up_by` and `iir_down_by`
+cascade them by 2, 4, 8 and 16 and by 3, 6, 12 and 24; no other ratio, 2/3 among them,
+is recursive. Their latency is nominal, and their delay rises over the passband. A
+cascade's folds onto a passband frequency are each the profile's rejection down; their
+power sum is not, by up to 3.2 dB (`ctest -R iir_cascade.EachFold -V`). The guard band
+filter in Q31 costs 7.69 times float on the M33: its sections run on 64-bit joints,
+Q2.60.
 
 A stage such as the 2/3 one does not return n frames for n:
 [Bursts and buffering](bursts_and_buffering.md) is about that. A rate outside the family
 is [Between 44.1 and 48 kHz](between_44k1_and_48k.md).
 
-The cards are on the pages of [`resample.h`](api/resample_8h.html),
+The cards are in [`resample.h`](api/resample_8h.html),
 [`rational_chain.h`](api/rational__chain_8h.html),
-[`iir_halfband.h`](api/iir__halfband_8h.html), [`guard_band.h`](api/guard__band_8h.html)
+[`iir_halfband.h`](api/iir__halfband_8h.html),
+[`iir_thirdband.h`](api/iir__thirdband_8h.html),
+[`iir_cascade.h`](api/iir__cascade_8h.html), [`guard_band.h`](api/guard__band_8h.html)
 and [`profile.h`](api/profile_8h.html).
 
 [Its notebook](https://github.com/tap/catenae/blob/main/notebooks/rate_within_a_family.ipynb) measures this page's numbers again, on the shipping code.

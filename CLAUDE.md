@@ -155,7 +155,10 @@ tails are closed forms, not `biquad_design`'s searches), and a design set betwee
 to, `g`, `k` and the mixes moving linearly, with no maths library on the audio path. It is written
 from the literature, not ported from the trial, whose `svf` goes when it lands. Its design document is `docs/design/svf.md`, the detail it is written from, over a numpy model
 (`docs/sketches/svf/model.py`, throwaway evidence) that prints each number the document quotes; the
-document's section 15 lists what is still the maintainer's to choose. Its row in `PLAN.md`
+document's section 15 lists what is still the maintainer's to choose. It was audited on 2026-12-06
+(`docs/audits/2026-12-06-svf-design.md`, 18 major findings; the lead's checks are
+`docs/sketches/svf/audit_checks.py`) and is not yet corrected: ten choices of that record are the
+maintainer's first. Its row in `PLAN.md`
 lists its four pull requests: the stage in `float` and `double`; fixed point (q15, q31 and Q4.27,
 part of this work by the maintainer's word); the harness and the pages; and a signal-rate cutoff,
 which waits on the control input of section 13.

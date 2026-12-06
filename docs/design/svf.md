@@ -8,6 +8,14 @@ are; this document says how: every formula, every type, every file, every test, 
 the maintainer's to choose (section 15). Where the two disagree, `PLAN.md` is right and this
 document is wrong.
 
+**Audited 2026-12-06** (`docs/audits/2026-12-06-svf-design.md`): 53 findings, 18 of them major.
+The filter's shape and its formulas held. What did not: the tails, the stability claim and the
+residue are stated for the ideal row and fail for the rounded words a stage holds (sections 2.2,
+7); the latency deviation's points miss what they measure (section 6); section 8.4's figure
+measures no sweep; and section 10's q15 column cannot keep its promises. This document is as it
+was audited and is not yet corrected: those sections are not to be built from until it is, after
+the ten choices the record leaves to the maintainer.
+
 It is a working document. When a pull request lands, what it settled moves to where the library
 keeps such things (the cards, the requirements, the contract pages) and this document says so
 beside it; when CS is done the document is evidence, as `docs/fit.md` is.

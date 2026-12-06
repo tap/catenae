@@ -357,8 +357,10 @@ jobs:
     name: ${{ matrix.name }} with CMSIS-DSP (QEMU)
     runs-on: ubuntu-24.04
     # With the converters' quality images the M33 took 33 minutes (run 47267253268), and the job
-    # has half as much again.
-    timeout-minutes: 50
+    # had half as much again. Main alone then took 47 of the 50 (run 47607643322), and with the
+    # recursive stages by 3, on a slower runner, the M33's boundary level took 27 and the job ran
+    # out of 50 in the audit level (run 47614002239): it has 80.
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:

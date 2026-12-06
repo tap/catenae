@@ -221,7 +221,7 @@ stage they stand in for), the C ABI's section for the page eleven rows, its note
 and a row of floors, and the guide's page a section. The six scenarios' baselines, the probe's
 ceilings, their tables in `bench/README.md` and the page's counts are Bench run 47521691455's,
 copied from its artifacts. CI ran CT's batteries first on its pull request, where AppleClang 21 asked one test
-for a single named return, the sanitizer and Hexagon jobs took longer limits
+for a single named return, the sanitizer, Hexagon and CMSIS-DSP jobs took longer limits
 (`.github/workflows/ci.yml`) and Hexagon's clang 19.1.5 miscompiled one test's caller at -O3, whose
 body is out of line since (findings B32); the generator's coefficients for the nonlinear third-bands are
 compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole

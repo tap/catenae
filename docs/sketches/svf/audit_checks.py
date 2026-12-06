@@ -16,7 +16,7 @@ from fractions import Fraction
 
 import numpy as np
 
-import model as M
+import model_as_audited as M
 
 
 def design():

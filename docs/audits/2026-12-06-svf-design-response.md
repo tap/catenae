@@ -30,8 +30,9 @@ file.
 
 ## What the revision found that the audit did not have
 
-Three things, each done as the choice it falls under intends; the design's section 15 sets them
-out for the maintainer, who has not read them.
+Three things, each done as the choice it falls under intends. The maintainer read them the same
+day and kept each as it is here, and decided the three questions the design still had open; the
+design's section 15 has both.
 
 - **The level of choice D.** The audit's estimate of where the states stop, the smallest normal
   value times `1 / a1 + 1 / a2`, is not a bound: a low-pass of Q 1/16 at 0.01 stops at 10.3 times

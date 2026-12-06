@@ -156,7 +156,7 @@ searches), and a design set between calls is ramped
 to, `g`, `k` and the mixes moving linearly, with no maths library on the audio path. It is written
 from the literature, not ported from the trial, whose `svf` goes when it lands. Its design document is `docs/design/svf.md`, the detail it is written from, over a numpy model
 (`docs/sketches/svf/model.py`, throwaway evidence) that prints each number the document quotes; the
-document's section 15 lists what is still the maintainer's to choose. It was audited on 2026-12-06
+document's section 15 lists what the maintainer chose of it. It was audited on 2026-12-06
 (`docs/audits/2026-12-06-svf-design.md`, 18 major findings; the lead's checks are
 `docs/sketches/svf/audit_checks.py`, over the model as it was audited, `model_as_audited.py`),
 the maintainer agreed to that record's ten choices the same day, and the document is revised by

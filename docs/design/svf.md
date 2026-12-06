@@ -4,8 +4,8 @@
 
 This is the design of `svf<S, Ch, Sections>`, the stage of milestone CS, in the detail it is to be
 written from. `PLAN.md` says what is decided (D56) and what CS's four pull requests
-are; this document says how: every formula, every type, every file, every test, and what is still
-the maintainer's to choose (section 15). Where the two disagree, `PLAN.md` is right and this
+are; this document says how: every formula, every type, every file, every test, and what the
+maintainer chose of it (section 15). Where the two disagree, `PLAN.md` is right and this
 document is wrong.
 
 **Revised 2026-12-06, after its audit** (`docs/audits/2026-12-06-svf-design.md`, 53 findings, 18
@@ -1402,29 +1402,33 @@ record recommended it, and where this document carries it:
 | J | A cascade's sharpest section last, the noise it costs stated. | 3.2 |
 
 **Three things the revision found that the record did not have**, each done as the choice it
-falls under intends and set out here because the maintainer has not read it:
+falls under intends. The maintainer read them on 2026-12-06 and kept each as it is here:
 
 1. *The level of choice D.* The record's estimate of where the states stop, the smallest normal
    value times `1 / a1 + 1 / a2`, is exceeded tenfold at Q 1/16 and for a time near half the
    rate. 7.3's level is a bound with a proof instead; it is larger (by 30 at a low corner), so
    the exact tail is a few per cent shorter and the residue larger, 1e-33 where it was to be
-   1e-35.
+   1e-35. *Kept: the proven bound.*
 2. *The cost of choice H.* The record put the count at about `45 Q / (pi f)` frames a section and
    it is that: 4.5 million frames at the lowest corner and Q 100. 10.5 says what it means for a
    design made on a core without a floating-point unit, and 10.8 measures it. A closed form that
-   would avoid it was tried and is too loose for a cascade to be the rule.
+   would avoid it was tried and is too loose for a cascade to be the rule. *Kept: `make()`
+   counts, and pull request 2 measures the cost before anything is fixed.*
 3. *What the limits leave near half the rate.* The accepted Q falls above a quarter of the rate,
    to 20 at 0.45 and 4 at 0.49 (10.5's table). That is the filter: `ic2` there carries `g` times
    the band-pass node. More bits above the format's range would widen the table at the cost of
-   bits below the sample, of which q31 has 24; it is left at 8 above.
+   bits below the sample, of which q31 has 24. *Kept: 8 bits above, the table a limit on the
+   card.*
 
-**Still open**, each with what this document assumes until he says otherwise:
+**Decided by the maintainer, 2026-12-06**, the three questions that were still open:
 
-| | Question | Assumed here |
+| | Question | Decided |
 |---|---|---|
-| O2 | `q` and `resonance` in one spec, each read at the section counts it applies to. | As written (4.1, 3.2). The alternative is that two and four sections read `q` as the last section's Q and there is no `resonance`. |
-| O8 | The model when CS is done: kept as a sketch or removed. | Kept until pull request 2 has used it, then his choice. |
-| O9 | The control input (`PLAN.md` section 13), which pull request 4 waits on. | Nothing; the first three do not depend on it. |
+| O2 | `q` and `resonance` in one spec, each read at the section counts it applies to. | Both, as written (4.1, 3.2): `q` at one section, `resonance` at two and four. |
+| O8 | The model when CS is done: kept as a sketch or removed. | Kept until pull request 2 has used it; his choice then. |
+| O9 | The control input (`PLAN.md` section 13), which pull request 4 waits on. | Worked after pull request 3. The first three do not depend on it. |
+
+Nothing of this document is open now but what its pull requests are to measure (section 16).
 
 
 ## 16. What would stop the work

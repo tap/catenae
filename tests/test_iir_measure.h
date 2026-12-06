@@ -199,6 +199,36 @@ namespace catenae_test {
             return c.run(x);
         }
 
+        /// The most a drive within full scale leaves after a mono double stage's practical tail: at
+        /// each output past it, the sum of the magnitudes of what each frame of the drive adds,
+        /// which a drive of their signs attains. The drive is two tails long, so what an older
+        /// frame would add is a millionth of what the tail leaves, and its frames' contributions
+        /// are the stage's responses to an impulse at each frame of a cycle (`Cycle` inputs, which
+        /// write `Outputs` frames), a later cycle's delayed by whole cycles.
+        template <typename Stage, std::size_t Cycle, std::size_t Outputs>
+        double worst_after_the_practical_tail() {
+            using chain                            = catenae::chain<Stage>;
+            const std::size_t                tail  = Stage::practical_tail_frames();
+            const std::size_t                drive = (2 * tail + Cycle - 1) / Cycle * Cycle;
+            const std::size_t                from  = Stage::outputs_from_rest(drive + tail);
+            std::vector<std::vector<double>> response;
+            for (std::size_t p = 0; p < Cycle; ++p) {
+                instance<chain>     c;
+                std::vector<double> x(drive + tail + 64 * Cycle, 0.0);
+                x[p] = 1.0;
+                response.push_back(c.run(x));
+            }
+            double worst = 0.0;
+            for (std::size_t j = from; j < response.front().size(); ++j) {
+                double sum = 0.0;
+                for (std::size_t i = 0; i < drive; ++i) {
+                    sum += std::fabs(response[i % Cycle][j - i / Cycle * Outputs]);
+                }
+                worst = std::max(worst, sum);
+            }
+            return worst;
+        }
+
         /// The DTFT of a sequence at f, cycles per frame.
         inline std::complex<double> dtft(const std::vector<double>& h, double f) {
             std::complex<double>       acc{0.0, 0.0};

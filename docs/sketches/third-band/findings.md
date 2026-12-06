@@ -605,6 +605,20 @@ contract words a practical tail as "the frames to -120 dB re full scale"
 (`docs/contracts/stage.md`): whether the count grows or the wording changes is the maintainer's.
 The test pins what is measured, -114 and -120 dB.
 
+The maintainer chose the count (`findings_response.md`), and it is now a level in both stages:
+the table generator counts the path frames after which what is left of each path's impulse
+response sums to at most 10^-6, which bounds what any drive within full scale leaves. The test
+drives each stage with the worst drive there is, the signs of what each frame adds to one output,
+read from the stage's own responses. With the counts as they were the half-band's worst was
+-121.97, -119.18, -119.20 and -115.20 dB (nonlinear) and the stage by 3's -120.31, -117.70, -117.54
+and -114.81; with the new counts the half-band's is -124.07, -122.77, -122.42 and -121.08 dB and
+-125.57, -122.39, -122.94 and -121.81 (near-linear), and the stage by 3's -121.59, -120.91, -120.97
+and -120.54 and -122.96, -122.13, -121.78 and -121.35
+(`ctest --test-dir build -R 'AfterThePracticalTailAnyDriveIs120DbDown'`, its "[ measured ]" lines).
+Of the 64 counts 8 grow, the nonlinear designs at divisor 1, by up to 20 path frames (the stage by
+3 at transparent, 434 to 454); 32 shrink by 1 to 8, the frame a section the old rule added being
+more than those designs need; and 24 stay as they were.
+
 
 **B32. Hexagon's clang 19.1.5 miscompiled one test at -O3, and the test's body is now out of
 line.** On the pull request's Hexagon leg (CI run 47545252804) one test of 1268 failed, with a

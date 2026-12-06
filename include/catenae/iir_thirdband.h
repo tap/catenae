@@ -25,7 +25,7 @@
 /// | State      | per channel the joints, two latches (down) and the rings; the positions and phase; rests at zero |
 /// | Workspace  | none                                                                                             |
 /// | Latency    | not exact: the group delay at DC (nonlinear) or K down and 3K up (near-linear), with a deviation |
-/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, 120 dB of decay              |
+/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, any drive 120 dB down        |
 /// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, and without flush-to-zero |
 /// | Stopband   | A, in double with 1 dB to spare, on 1/3 +- p / (3 d) of the higher rate                          |
 /// | Fixed      | no joint reaches 8 full scales; the output alone saturates, to the rail                          |
@@ -278,7 +278,8 @@ class iir_thirdband {
         return input_frames(design::flush_path[k_format]);
     }
 
-    /// Zero frames in which the largest pole radius decays by 120 dB: the card's practical tail.
+    /// Zero frames after which any drive within full scale leaves 120 dB below it: the card's
+    /// practical tail.
     static constexpr std::size_t practical_tail_frames() noexcept {
         return input_frames(design::practical_path);
     }

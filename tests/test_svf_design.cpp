@@ -242,7 +242,10 @@ namespace {
         const catenae::biquad<S, 1, 1>           stage(*b);
         typename catenae::biquad<S, 1, 1>::state st{};
         catenae::no_workspace                    ws{};
-        std::vector<S>                           x(in.begin(), in.end());
+        std::vector<S>                           x(in.size());
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            x[n] = static_cast<S>(in[n]);
+        }
         static_cast<void>(stage.run(st, ws, catenae::span<const S>(x), catenae::span<S>(x)));
         double signal = 0.0;
         double error  = 0.0;

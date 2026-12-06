@@ -1,22 +1,23 @@
 /// @file guard_band.h
 /// @brief `guard_band`: the 1:1 guard band filter a chain runs at its lowest rate, beside a half-band.
 ///
-/// A half-band's transition band folds onto the guard band (p, 1/2) of the low rate, its aliases strongest
-/// near Nyquist; this filter, run after a decimator or before an interpolator, removes that band whole. Its
-/// order is the Chebyshev II's, the lowest odd order that leaves every guard band alias at -A/2 behind the
-/// half-band `Kind` names (SampleRateTap's table), and it sets both forms' stop edge. `guard_phase::nonlinear`
-/// is the odd-order Chebyshev II, (n - 1) / 2 biquads and a first-order section (b2 = a2 = 0), each at unity
-/// DC gain, flat to the passband within 0.01 dB and A down from its stop edge. The biquad kernels run it, in
-/// transposed direct form II in S when it is floating, and in direct form I on Q2.29 or Q2.60 joints with
-/// Q2.30 rows in fixed point, five multiplies a section. `guard_phase::linear` is the even-length symmetric
-/// (type II) FIR, flat within 0.01 dB peak to peak and A down from the same stop edge, summed as `resample`
-/// sums: the traits' multiply-accumulate chain in double and fixed point, four partial sums in float. In a
-/// fixed format its taps are the first half quantised with its sum preserved, then mirrored, so they are
-/// symmetric bit for bit and keep the zero at Nyquist; in Q15 at 70 dB they are DspTap's Q15 rows, longer at
-/// super_economy and balanced. The forms, the windows and the Q15 rows are SampleRateTap's
-/// rational/guard_band.h at 4496888, over DspTap's designs and rows at 4b30a02 (NOTICE.md); the designs are
-/// `iir_tables.h`'s. It assumes that `in` and `out` are one buffer or do not overlap, and that the host's
-/// flush-to-zero setting is the one the build states.
+/// A half-band's or a stage by 3's transition band folds onto the guard band (p, 1/2) of the low rate, its
+/// aliases strongest near Nyquist; this filter, run after a decimator or before an interpolator, removes that
+/// band whole. Its order is the Chebyshev II's, the lowest odd order that leaves every guard band alias at
+/// -A/2 behind the half-band `Kind` names (SampleRateTap's table), and it sets both forms' stop edge; behind
+/// a stage by 3 the same orders hold the power sum of the guard band's two aliases at -A/2.
+/// `guard_phase::nonlinear` is the odd-order Chebyshev II, (n - 1) / 2 biquads and a first-order section (b2
+/// = a2 = 0), each at unity DC gain, flat to the passband within 0.01 dB and A down from its stop edge. The
+/// biquad kernels run it, in transposed direct form II in S when it is floating, and in direct form I on
+/// Q2.29 or Q2.60 joints with Q2.30 rows in fixed point, five multiplies a section. `guard_phase::linear` is
+/// the even-length symmetric (type II) FIR, flat within 0.01 dB peak to peak and A down from the same stop
+/// edge, summed as `resample` sums: the traits' multiply-accumulate chain in double and fixed point, four
+/// partial sums in float. In a fixed format its taps are the first half quantised with its sum preserved,
+/// then mirrored, so they are symmetric bit for bit and keep the zero at Nyquist; in Q15 at 70 dB they are
+/// DspTap's Q15 rows, longer at super_economy and balanced. The forms, the windows and the Q15 rows are
+/// SampleRateTap's rational/guard_band.h at 4496888, over DspTap's designs and rows at 4b30a02 (NOTICE.md);
+/// the designs are `iir_tables.h`'s. It assumes that `in` and `out` are one buffer or do not overlap, and
+/// that the host's flush-to-zero setting is the one the build states.
 ///
 /// | Contract   |                                                                                                     |
 /// |------------|-----------------------------------------------------------------------------------------------------|

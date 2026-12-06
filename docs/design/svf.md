@@ -3,7 +3,7 @@
 # The state-variable filter: its design
 
 This is the design of `svf<S, Ch, Sections>`, the stage of milestone CS, in the detail it is to be
-written from. `PLAN.md` says what is decided (D57) and what CS's four pull requests
+written from. `PLAN.md` says what is decided (D58) and what CS's four pull requests
 are; this document says how: every formula, every type, every file, every test, and what the
 maintainer chose of it (section 15). Where the two disagree, `PLAN.md` is right and this
 document is wrong.
@@ -964,7 +964,7 @@ the rate to `g` of 32 and `k` from 1/100 to 16 it is within 1.0007 LSB of Q1.30 
 quotient and never above it, and the words' damping is within an eighth of `2 k a2` in every one
 (`fixed`). `a2 = rnd(g a1, 26)`.
 
-**Followed through a ramp** without a divide a frame, as D57 asks: where this frame's `d` is
+**Followed through a ramp** without a divide a frame, as D58 asks: where this frame's `d` is
 within `d >> 8` of the frame before's, two Newton steps from the frame before's `a1`; otherwise
 the first way. The test is made every frame, on the two `d`s, and costs a subtraction and a
 comparison. Through 300 random ramps of 1 to 16,384 frames between random ends, 452,492 frames
@@ -998,7 +998,7 @@ lowest corners, it is not something to do between two blocks. The card states th
 formula (the practical tail's frames times the sections), pull request 2 measures it on the
 soft-float M4, and a design that must be made cheaply there is made ahead and kept as a table,
 which `from_table()` takes without counting (4.2). This is the one place a design of this stage
-is not a few thousand operations, and D57's sentence on the designer's cost says so.
+is not a few thousand operations, and D58's sentence on the designer's cost says so.
 
 **The accepted set**, on the card as these tables (`fixed`). One section, any response but a
 bell or a shelf (the states do not depend on the mixes): the largest Q of 1, 2, 4, 6, 8, 10, 15,
@@ -1394,14 +1394,14 @@ ramp frame's work, so this design leaves room for it and promises nothing of it.
 ## 15. What was decided, and what is open
 
 **Decided by the maintainer, 2026-12-05**, five choices (O1, O3, O4, O6, O7) and one wording
-(O5), and D57's words:
+(O5), and D58's words:
 
 | | Question | Decided |
 |---|---|---|
 | O1 | The responses' names: Simper's, or `biquad_response`'s where the response is the same. | Simper's (`bandpass`, `bell`, `peak`), ten responses; the card's table says which cookbook response each is. |
 | O3 | A bell or a shelf at two or four sections. | `make()` returns `unsupported`. |
 | O4 | The type a fixed-point design is made in. | `float` (10.6). |
-| O5 | D57's "closed forms". | Reworded then, and again after the audit: the nominal latency a closed form, the deviation at the points of section 6, the tails a recurrence from the stored words. |
+| O5 | D58's "closed forms". | Reworded then, and again after the audit: the nominal latency a closed form, the deviation at the points of section 6, the tails a recurrence from the stored words. |
 | O6 | `svf_spec<S>` a template in the designer's type, where `biquad_spec` is one type in `double`. | A template (4.1). |
 | O7 | Whether the design holds `a1` and `a2` beside the five. | It holds seven; `from_table()` takes five and derives two (4.2). |
 
@@ -1410,7 +1410,7 @@ record recommended it, and where this document carries it:
 
 | | Choice | Here |
 |---|---|---|
-| A | The tails' oracle is the stage's own kernel run in `S`, not `biquad_design`'s search. | 7, 12; D57 and the CS row reworded |
+| A | The tails' oracle is the stage's own kernel run in `S`, not `biquad_design`'s search. | 7, 12; D58 and the CS row reworded |
 | B | A gated image that links the `float` designer, in the first pull request; D36 extended to a designer in `float`. | 9, 14.1 step 4 |
 | C | `k` at least 1/100 at every section count; `make()` and `from_table()` refuse words whose damping is not the row's within a stated fraction. | 2.2, 5.2, 7.1: an eighth |
 | D | The decay from the stored words, by `log1p` and never through a pole radius; the exact tail counted to the level the design implies; the residue that level through the mixes. | 7.1 to 7.3 |
@@ -1458,7 +1458,7 @@ Each is a place to stop and report, not to redesign in passing.
 - **`float` does not hold in C++ what it holds in the model**: a design inside the bounds whose
   words fail the damping check, a settled gain off by more than the table's, a dead band wider
   than 2.2's. Then `svf_min_frequency<float>` is where it does hold, section 13's answer is
-  that, and D57's premise for a float designer is weaker than stated.
+  that, and D58's premise for a float designer is weaker than stated.
 - **A tail is shorter than the stage's own decay** for some design the model's grid missed, in
   either type. A tail shorter than the truth breaks a chain's flush. The battery's grid is wider
   than the model's; a failure there is fixed in the bound's derivation, not by a margin. The
@@ -1477,4 +1477,4 @@ Each is a place to stop and report, not to redesign in passing.
   saturated stage does not come back. Either changes 10.3, and section 10 is rewritten before
   the code goes on.
 - **The seeded reciprocal is taken on too few frames to be worth its code.** Then a ramp frame
-  divides, D57's "without a divide a frame" holds only where 10.8 says, and its sentence says so.
+  divides, D58's "without a divide a frame" holds only where 10.8 says, and its sentence says so.

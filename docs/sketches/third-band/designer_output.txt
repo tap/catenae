@@ -1,0 +1,97 @@
+super_economy d=1  n= 6 (2, 2, 2)  stopband -0x1.32e97facb3bc9p+6 (-76.73 dB)  one fewer -59.09 dB  delay at DC 0x1.5042b61fb869bp+0 (1.314)  stray 0x1.9a83f3c7ce126p-1 (0.802)  largest 0.86303  inside (0, 1)
+    0x1.4c00b538626f9p-5
+    0x1.bfbf2040e2c28p-2
+    0x1.e54e2853e3cccp-4
+    0x1.5b99ca99ee692p-1
+    0x1.1525102912c05p-2
+    0x1.b9de8d4c03f39p-1
+super_economy d=2  n= 4 (2, 1, 1)  stopband -0x1.5dfa6735203cdp+6 (-87.49 dB)  one fewer -56.27 dB  delay at DC 0x1.0b7a65ed8571dp+0 (1.045)  stray 0x1.9ff848f53defp-4 (0.102)  largest 0.72653  inside (0, 1)
+    0x1.ed92083e0c732p-5
+    0x1.73fb1c5a5cd5p-1
+    0x1.599cabe4c0119p-3
+    0x1.cd9fe7ce6d459p-2
+super_economy d=4  n= 3 (1, 1, 1)  stopband -0x1.2b5b900bb2e37p+6 (-74.84 dB)  one fewer -69.26 dB  delay at DC 0x1.b62bdf0dfc6cbp-1 (0.856)  stray 0x1.2ec1fbd2f362p-6 (0.018)  largest 0.67998  inside (0, 1)
+    0x1.3caafe5ed7f4p-4
+    0x1.42f964205dd69p-2
+    0x1.5c25fd0f32c7fp-1
+super_economy d=8  n= 2 (1, 1, 0)  stopband -0x1.5dbe66fb88b61p+6 (-87.44 dB)  one fewer 0.00 dB  delay at DC 0x1.54d82daff9c3bp-1 (0.666)  stray 0x1.f6086ed6a9cp-9 (0.004)  largest 0.50143  inside (0, 1)
+    0x1.9bf32ceb090c7p-3
+    0x1.00bbcf9c4b648p-1
+economy       d=1  n= 7 (3, 2, 2)  stopband -0x1.22cd24d750fbdp+6 (-72.70 dB)  one fewer -66.95 dB  delay at DC 0x1.6c8609479321cp+0 (1.424)  stray 0x1.5ade886e26f5ep+0 (1.355)  largest 0.91173  inside (0, 1)
+    0x1.ef32a6ba12711p-6
+    0x1.90de9bb3d15fep-2
+    0x1.d2ce45b3b292p-1
+    0x1.a4bfb4cf96aedp-4
+    0x1.229f686d9b704p-1
+    0x1.d866562321dafp-3
+    0x1.885cfaaf47feep-1
+economy       d=2  n= 4 (2, 1, 1)  stopband -0x1.484596adab44dp+6 (-82.07 dB)  one fewer -53.02 dB  delay at DC 0x1.09b08a76e0c3cp+0 (1.038)  stray 0x1.0e5bf8e3ab9d8p-3 (0.132)  largest 0.73141  inside (0, 1)
+    0x1.fefdbf87a1c5ep-5
+    0x1.767bd9a8ca92p-1
+    0x1.63ae2fc7599e7p-3
+    0x1.d4edce3e4d8b1p-2
+economy       d=4  n= 3 (1, 1, 1)  stopband -0x1.1ee9406aa47d5p+6 (-71.73 dB)  one fewer -66.14 dB  delay at DC 0x1.b589fa0a5939p-1 (0.855)  stray 0x1.818d40c197f2p-6 (0.024)  largest 0.68120  inside (0, 1)
+    0x1.3f32d6910e7bfp-4
+    0x1.448d520c357d3p-2
+    0x1.5cc59fa4ff8e8p-1
+economy       d=8  n= 2 (1, 1, 0)  stopband -0x1.516d6b9bd3b08p+6 (-84.36 dB)  one fewer 0.00 dB  delay at DC 0x1.54b6ce18485c9p-1 (0.665)  stray 0x1.3e312aa07d4p-8 (0.005)  largest 0.50182  inside (0, 1)
+    0x1.9c93db08bafc8p-3
+    0x1.00edecbb1ea43p-1
+balanced      d=1  n= 8 (3, 3, 2)  stopband -0x1.4527051f25f63p+6 (-81.29 dB)  one fewer -67.70 dB  delay at DC 0x1.8c115179c11f9p+0 (1.547)  stray 0x1.f5dd16c3a2841p+0 (1.960)  largest 0.92415  inside (0, 1)
+    0x1.e7033120acdaep-6
+    0x1.56aa1ace61dd8p-2
+    0x1.9d61a7dee2733p-1
+    0x1.76a5e29c6de9cp-4
+    0x1.f6a96e7461083p-2
+    0x1.d92a54cffa163p-1
+    0x1.a44bed21d9b2cp-3
+    0x1.4674ae4ae4c67p-1
+balanced      d=2  n= 4 (2, 1, 1)  stopband -0x1.3e3261a2b3c77p+6 (-79.55 dB)  one fewer -51.51 dB  delay at DC 0x1.08a997fc70834p+0 (1.034)  stray 0x1.31c7c4a3fa0f8p-3 (0.149)  largest 0.73419  inside (0, 1)
+    0x1.04994e103e6p-4
+    0x1.77e8104e400dap-1
+    0x1.6987cc32fbd1cp-3
+    0x1.d91f9d904bdd6p-2
+balanced      d=4  n= 4 (2, 1, 1)  stopband -0x1.bb5d2ac35bdf4p+6 (-110.84 dB)  one fewer -70.29 dB  delay at DC 0x1.0f9b570938929p+0 (1.061)  stray 0x1.13b8a5827384p-5 (0.034)  largest 0.71518  inside (0, 1)
+    0x1.c661aea96b3bbp-5
+    0x1.6e2c57fb9cb2fp-1
+    0x1.42ec3f646da34p-3
+    0x1.bccb4909c9389p-2
+balanced      d=8  n= 2 (1, 1, 0)  stopband -0x1.4bc5363ec84ddp+6 (-82.94 dB)  one fewer 0.00 dB  delay at DC 0x1.54a49f848b497p-1 (0.665)  stray 0x1.62d510cbaf48p-8 (0.005)  largest 0.50202  inside (0, 1)
+    0x1.9ceb708c29bb4p-3
+    0x1.01093bc7fbdf6p-1
+transparent   d=1  n=14 (5, 5, 4)  stopband -0x1.f8593066f11ap+6 (-126.09 dB)  one fewer -116.12 dB  delay at DC 0x1.3acd64b2b54cbp+1 (2.459)  stray 0x1.0b6cc6a5ddfeep+2 (4.179)  largest 0.96760  inside (0, 1)
+    0x1.24e01cca8b2b4p-7
+    0x1.0d82a7dd92e9dp-3
+    0x1.829f4aa1090d6p-2
+    0x1.4d8e0cac63091p-1
+    0x1.d2335d0c0efe5p-1
+    0x1.faa16ef64977p-6
+    0x1.a4475cde3c94ep-3
+    0x1.e034c21ca089ap-2
+    0x1.7b8325027a518p-1
+    0x1.ef69697e44c0fp-1
+    0x1.2d84333100e79p-4
+    0x1.26b88cf6c045dp-2
+    0x1.1f8934350cc88p-1
+    0x1.a63a9507d1c57p-1
+transparent   d=2  n= 8 (3, 3, 2)  stopband -0x1.18611663679a6p+7 (-140.19 dB)  one fewer -103.19 dB  delay at DC 0x1.d2708525fa387p+0 (1.822)  stray 0x1.2a5efacdd6b24p-2 (0.291)  largest 0.87472  inside (0, 1)
+    0x1.cde7d7f8a9981p-7
+    0x1.92441a6f252f3p-3
+    0x1.652400c69ad55p-1
+    0x1.72066cbcc1422p-5
+    0x1.4dd09a2e647b9p-2
+    0x1.bfdbd64b68db5p-1
+    0x1.c09feccd5a013p-4
+    0x1.e9e76a22e1bbbp-2
+transparent   d=4  n= 6 (2, 2, 2)  stopband -0x1.30344b89edc2ep+7 (-152.10 dB)  one fewer -114.02 dB  delay at DC 0x1.772adb747c0b3p+0 (1.465)  stray 0x1.a2869cb82cb2p-5 (0.051)  largest 0.81140  inside (0, 1)
+    0x1.7d743c63bf4a8p-6
+    0x1.4b6436dcffa7ep-2
+    0x1.24ac6483f385cp-4
+    0x1.2923ecf86bba5p-1
+    0x1.70ee5156d96b8p-3
+    0x1.9f6f7301ecf47p-1
+transparent   d=8  n= 4 (2, 1, 1)  stopband -0x1.15f6910fcfdf7p+7 (-138.98 dB)  one fewer -87.18 dB  delay at DC 0x1.11273ab972e25p+0 (1.067)  stray 0x1.2a88e020e02p-7 (0.009)  largest 0.71088  inside (0, 1)
+    0x1.b82b1858c1663p-5
+    0x1.6bf8cb25c1717p-1
+    0x1.3a9e908c9bc4bp-3
+    0x1.b6801d335699fp-2

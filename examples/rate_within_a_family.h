@@ -1,7 +1,8 @@
 /// @file rate_within_a_family.h
 /// @brief Rate changes inside one family of rates, each a type: rational's FIR stages and a chain
-/// for a recording path, and a recursive half-band with its guard band filter for a monitor path
-/// (guide: Changing the rate within a family).
+/// for a recording path, a recursive half-band with its guard band filter for a monitor path, and
+/// the recursive stage by 3 and a cascade by 6 for a codec's (guide: Changing the rate within a
+/// family).
 //
 // Copyright 2026 Timothy Place
 
@@ -11,7 +12,9 @@
 
 #include "catenae/chain.h"
 #include "catenae/guard_band.h"
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
+#include "catenae/iir_thirdband.h"
 #include "catenae/profile.h"
 #include "catenae/ratio.h"
 #include "catenae/rational_chain.h"
@@ -63,6 +66,24 @@ namespace example {
     inline constexpr auto fir_monitor = catenae::chain(catenae::down2<float, 2>{});
     using fir_monitor_t               = decltype(fir_monitor);
     static_assert(fir_monitor_t::exact_latency == catenae::ratio{19, 2});
+
+    // ANCHOR: by3
+    // To a codec at 16 kHz and at 8 kHz from the same 48 kHz: the recursive stage by 3, and the
+    // cascade by 6, which is that stage designed for the higher rate and a half-band after it.
+    // Each has the guard band filter at its low rate.
+    using codec_guard = catenae::guard_band<float, 2, catenae::half_band_kind::nonlinear>;
+
+    inline constexpr auto to_16k = catenae::iir_down3<float, 2>{} | codec_guard{};
+    inline constexpr auto to_8k  = catenae::iir_down_by<float, 2, 6>{} | codec_guard{};
+    using to_16k_t               = decltype(to_16k);
+    using to_8k_t                = decltype(to_8k);
+
+    static_assert(to_16k_t::input_group == 3 && to_8k_t::input_group == 6);
+    // ANCHOR_END: by3
+
+    /// The FIR path the first stands in for: down by 3 at economy.
+    inline constexpr auto fir_to_16k = catenae::chain(catenae::down3<float, 2>{});
+    using fir_to_16k_t               = decltype(fir_to_16k);
 
 } // namespace example
 

@@ -7,7 +7,7 @@ of three kernels, each chosen because it forces a design catenae had left open: 
 signal-rate control, many parameters), `delay` (a length set at run time) and `vco` (a
 source). Two are here, `delay` and `vco`, as throwaway skeletons in the manner of CF's
 (`docs/fit.md`). The `svf` was removed when the library's own state-variable filter landed
-(D57, `docs/design/svf.md`), written from the literature and not from it; what it found is kept
+(D58, `docs/design/svf.md`), written from the literature and not from it; what it found is kept
 below. Nothing under `include/` or `src/` includes the trial. Built only with `-DCATENAE_BUILD_TRIAL=ON` (which needs
 the battery), into one GoogleTest target labelled `trial`:
 
@@ -116,7 +116,7 @@ For the maintainer to decide. None was worked around by changing a contract.
   contract. It is small to write, and the host picks between them, as it picks a channel count.
 - **T4. A run-time order fits.** The filter's order is a number of the design and the state is
   sized for the largest, four sections. A change of order is a `set_design`, not a new type.
-  The library's `svf` (D57) took the other way: its sections are a count of its type, as
+  The library's `svf` (D58) took the other way: its sections are a count of its type, as
   `biquad`'s are.
 - **T5. The delay's longest time is a template argument, and the first effect ported needs it
   not to be.** TapTools buys the line at `prepare(sr, max_ms)`. Here it is `MaxFrames`: the
@@ -142,7 +142,7 @@ For the maintainer to decide. None was worked around by changing a contract.
   `double` stage joins nothing: `convert` is among `float` and the fixed formats (the audit's
   finding 39). On catenae's targets these kernels want designing again, with an integer phase
   and coefficients computed at a control rate, more than they want porting. The filter was
-  (D57): a designer makes its coefficients between calls in the stage's own type, the stage
+  (D58): a designer makes its coefficients between calls in the stage's own type, the stage
   ramps to them, and nothing on the audio path calls the maths library.
 - **T9. Writing the stages was uneventful.** Each met the contract at the first build, and the
   harness found nothing. The friction was small: the contract's members were about 25 lines a

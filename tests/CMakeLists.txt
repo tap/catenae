@@ -325,6 +325,35 @@ catenae_add_gtest_executable(catenae_tests_iir_quality
         test_iir_saturation.cpp)
 target_include_directories(catenae_tests_iir_quality PRIVATE support fixtures)
 
+# CT: the recursive stage by 3, its contract, its pins and its references, and what it does with
+# a signal. An image of its own, as the half-band's are, for the M55's code and ITCM.
+catenae_add_gtest_executable(catenae_tests_iir_thirdband
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_iir_thirdband.cpp
+        test_iir_thirdband_flush_to_zero.cpp
+        test_iir_thirdband_non_finite.cpp
+        test_iir_thirdband_quality.cpp
+        test_iir_thirdband_reference.cpp
+        test_iir_thirdband_saturation.cpp
+        test_iir_thirdband_scipy.cpp)
+target_include_directories(catenae_tests_iir_thirdband PRIVATE support fixtures)
+
+# CT: the recursive cascades with a stage by 3 (iir_cascade.h): the chains they are, the 48 by 6,
+# 12 and 24 against their pins in five formats, and what folds onto a passband. An image of its
+# own, as the stage's is, for the M55's code and ITCM.
+catenae_add_gtest_executable(catenae_tests_iir_cascade
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_iir_cascade.cpp
+        test_iir_cascade_reference_balanced.cpp
+        test_iir_cascade_reference_economy.cpp
+        test_iir_cascade_reference_super_economy.cpp
+        test_iir_cascade_reference_transparent.cpp)
+target_include_directories(catenae_tests_iir_cascade PRIVATE support fixtures)
+
 # bridge (C7's fourth part): the stage, its contracts and its references, and the coverage
 # matrix's chains through it. Two images of their own, as the references are: the 360 chains in
 # five formats are 1.7 MB of the M55's code alone, so the chains at balanced and transparent run
@@ -437,16 +466,25 @@ if(NOT CMAKE_CROSSCOMPILING AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/detail/log_domain_tables.h"
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_log_domain.cmake")
     # The recursive designs: DspTap's closed forms over its libm-free math (carried) and its
-    # committed rows; beside them the numbers glibc computes (the delays, the windows, the tails),
-    # the Chebyshev II's practical tail by the library's own search (catenae/detail/recursive_tail.h).
+    # committed rows, and the third-bands' designer over the same math (D57), which is most of
+    # the generator's run; beside them the numbers glibc computes (the delays, the windows, the
+    # tails), the Chebyshev II's practical tail by the library's own search
+    # (catenae/detail/recursive_tail.h).
     add_executable(catenae_tablegen_iir "${PROJECT_SOURCE_DIR}/tools/tablegen/iir_tables.cpp")
     target_link_libraries(catenae_tablegen_iir PRIVATE catenae::catenae catenae_test_warnings catenae_contraction)
-    # Its delays and deviations are glibc's x86-64 libm's last bits, where the header was written; on
-    # another processor the generator runs but is not compared.
+    # Its delays and deviations are glibc's x86-64 libm's last bits, where the header was written, so
+    # the whole header is compared there. On another processor the comparison is of the nonlinear
+    # third-bands less their deviations: the designer's own numbers, which use no libm and are to be
+    # the same bits on every host (measured so on AArch64; docs/sketches/third-band/findings.md, B30).
     if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     add_test(NAME tablegen.IirTablesAreTheGeneratorsOutput
              COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_iir>
                      "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h"
+                     "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
+    else()
+    add_test(NAME tablegen.IirThirdbandDesignsAreTheDesignersOutput
+             COMMAND "${CMAKE_COMMAND}" -DGENERATOR=$<TARGET_FILE:catenae_tablegen_iir>
+                     "-DCOMMITTED=${PROJECT_SOURCE_DIR}/include/catenae/iir_tables.h" -DDESIGNER_ONLY=ON
                      "-DWORK=${CMAKE_CURRENT_BINARY_DIR}" -P "${PROJECT_SOURCE_DIR}/tools/tablegen/check_iir.cmake")
     endif()
     # bridge's designs: SampleRateTap's prototype over DspTap's Kaiser designer, glibc's sine as

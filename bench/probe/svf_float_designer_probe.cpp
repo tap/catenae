@@ -1,5 +1,5 @@
 /// @file svf_float_designer_probe.cpp
-/// @brief The link-stage gate's probe image for a designer that works in float (D36, D57,
+/// @brief The link-stage gate's probe image for a designer that works in float (D36, D58,
 /// PLAN.md 7.3): `svf_design<float, 4>::make()` and a float `svf` ramping to what it made.
 //
 // Copyright 2026 Timothy Place

@@ -26,7 +26,9 @@
 #include "catenae/gain.h"
 #include "catenae/guard_band.h"
 #include "catenae/handoff.h"
+#include "catenae/iir_cascade.h"
 #include "catenae/iir_halfband.h"
+#include "catenae/iir_thirdband.h"
 #include "catenae/interleave.h"
 #include "catenae/junction_traits.h"
 #include "catenae/limiter.h"
@@ -105,6 +107,12 @@ namespace {
         contract<catenae::iir_down2<catenae::q31, 2, catenae::transparent, 8, catenae::iir_phase::near_linear>>(),
         "a near-linear recursive half-band down in q31, relaxed");
     static_assert(contract<catenae::iir_down_by<catenae::q4_27, 2, 16>>(), "a recursive cascade in Q4.27");
+    static_assert(contract<catenae::iir_up_by<catenae::q31, 2, 24>>(), "a recursive cascade with a stage by 3 in q31");
+    static_assert(contract<catenae::iir_up3<catenae::q31, 2>>(), "a recursive third-band up in q31");
+    static_assert(contract<catenae::iir_down3<catenae::q4_27, 2, catenae::transparent, 8>>(),
+                  "a recursive third-band down in Q4.27, relaxed");
+    static_assert(contract<catenae::iir_up3<catenae::q31, 2, catenae::balanced, 1, catenae::iir_phase::near_linear>>(),
+                  "a near-linear recursive third-band up in q31");
     static_assert(contract<catenae::guard_band<catenae::q31, 2, catenae::half_band_kind::nonlinear>>(),
                   "the Chebyshev II guard band filter in q31");
     static_assert(contract<catenae::guard_band<catenae::q31, 2, catenae::half_band_kind::fir, catenae::transparent,

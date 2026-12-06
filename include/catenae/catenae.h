@@ -82,6 +82,7 @@
 #include "catenae/ppm_design.h"
 #include "catenae/ppm_meter.h"
 #include "catenae/profile.h"
+#include "catenae/ramped_biquad.h"
 #include "catenae/ratio.h"
 #include "catenae/rational_chain.h"
 #include "catenae/resample.h"

@@ -10,14 +10,14 @@
 /// are q31's, with Q2.30 coefficients, each section truncated toward zero and the output, the
 /// last joint times 2^k, rounded once (Jackson 1969, 1970). A design set between calls applies
 /// to the state as it stands: under a live signal the change is a small transient, which this
-/// stage does not smooth. A recursion delays each frequency its own way, so the latency is not
-/// exact. In fixed point a joint past its word, 4 full scales in q15 and 8 in q31, wraps:
-/// `make()` scales the sections so that no full-scale sine in the steady state takes one past 4,
-/// but a sine's onset at a low Q near +12 dB, a square wave or an input matched to a resonance
-/// can. It assumes that `in` and `out` are one buffer or do not overlap and, in float and double,
-/// that the host's flush-to-zero setting is the one the build states, `CATENAE_FLUSH_TO_ZERO`, on
-/// by default, which the audit level checks where a control bit governs S; with it off, the state
-/// decays to a residue of a few subnormals.
+/// stage does not smooth; `ramped_biquad` ramps to it, in float and double. A recursion delays
+/// each frequency its own way, so the latency is not exact. In fixed point a joint past its word,
+/// 4 full scales in q15 and 8 in q31, wraps: `make()` scales the sections so that no full-scale
+/// sine in the steady state takes one past 4, but a sine's onset at a low Q near +12 dB, a square
+/// wave or an input matched to a resonance can. It assumes that `in` and `out` are one buffer or
+/// do not overlap and, in float and double, that the host's flush-to-zero setting is the one the
+/// build states, `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks where a
+/// control bit governs S; with it off, the state decays to a residue of a few subnormals.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|

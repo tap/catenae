@@ -578,13 +578,22 @@ namespace {
         }
     }
 
-    // Until their kernel is written a fixed-point design is unsupported, whatever is asked.
+    // A fixed-point design is made in float and held in int32 words; make() refuses a corner past
+    // 0.49 and a design whose counted sums pass their limits with out_of_range.
     //
     // @relation(CAT-SVF-DESIGN-009, scope=function)
-    TEST(svf_design, AFixedPointDesignIsUnsupported) {
-        EXPECT_EQ(refused(1, spec<catenae::q15>(svf_response::lowpass, 0.1)), status::unsupported);
-        EXPECT_EQ(refused(2, spec<catenae::q31>(svf_response::lowpass, 0.1)), status::unsupported);
-        EXPECT_EQ(refused(4, spec<catenae::q4_27>(svf_response::highpass, 0.1)), status::unsupported);
+    TEST(svf_design, AFixedPointDesignIsMadeInFloat) {
+        EXPECT_EQ(catenae::svf_design<catenae::q31>::make(spec<catenae::q31>(svf_response::lowpass, 0.495)).error(),
+                  status::out_of_range);
+        EXPECT_EQ(
+            catenae::svf_design<catenae::q15>::make(spec<catenae::q15>(svf_response::lowpass, 0.49, 100.0)).error(),
+            status::out_of_range);
+        EXPECT_TRUE(
+            (catenae::svf_design<catenae::q15, 1>::make(spec<catenae::q15>(svf_response::lowpass, 0.1)).has_value()));
+        EXPECT_TRUE(
+            (catenae::svf_design<catenae::q31, 2>::make(spec<catenae::q31>(svf_response::lowpass, 0.1)).has_value()));
+        EXPECT_TRUE((catenae::svf_design<catenae::q4_27, 4>::make(spec<catenae::q4_27>(svf_response::highpass, 0.1))
+                         .has_value()));
         static_assert(std::is_same<catenae::svf_spec<catenae::q31>::real, float>::value, "made in float");
         static_assert(std::is_same<catenae::svf_design<catenae::q15>::word_type, std::int32_t>::value, "an int32");
     }

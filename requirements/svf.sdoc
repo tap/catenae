@@ -220,10 +220,50 @@ returns the stage of the design its designer makes, or the designer's status.
 
 [REQUIREMENT]
 UID: CAT-SVF-021
-TITLE: Fixed point, before its kernel
+TITLE: Fixed point's shape
 KIND: Promise
 WHEN: The format is q15, q31 or Q4.27.
 THEN: >>>
-The stage has its type and the stage contract's shape; its ``make()`` returns
-``status::unsupported``, and its ``run()`` does not compile, saying why.
+The stage has its type and the stage contract's shape: two 64-bit states a section a channel and
+a row of int32 words, and its ``make()`` makes it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-024
+TITLE: A step, in fixed point
+KIND: Promise
+WHEN: >>>
+A low-pass in q15, q31 or Q4.27, of one section at Q 0.5 to 20 or of four, at a corner from 1e-4
+to 0.45 of the rate, is given a step.
+<<<
+THEN: >>>
+After its tail its output is the input's own value, bit for bit, at any level: full scale either
+way, the last bit either way and any other. Its gain at DC is 1 in the words whatever ``g``
+rounds to, and the states' 40 bits below a q15 sample's last, 24 below a q31's, hold what the
+roundings leave below the sample.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-025
+TITLE: Zero input, in fixed point
+KIND: Promise
+WHEN: A stage in q15, q31 or Q4.27 of a design ``make()`` gave is given zero input after any history.
+THEN: >>>
+After the design's tail its output is within ``flush_residue()`` and stays there; from full-scale
+noise, at corners from 1e-4 to 0.49 and Q to 64, it is 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-027
+TITLE: Back from saturation
+KIND: Promise
+WHEN: >>>
+A stage in q15, q31 or Q4.27 is driven into saturation, by full-scale noise or a full-scale square
+at its corner, or its states are set anywhere within their limit, its words a table ``make()``
+may refuse, at corners to 0.49 and Q to 100.
+<<<
+THEN: >>>
+On zero input its output returns to 0 and stays there, within the frames its poles take to decay
+from the limit to a state's last bit: with zero input the kernel never raises ``ic1^2 + ic2^2``,
+and a clamp never raises the magnitude it clamps, so no oscillation is held at the limit.
 <<<

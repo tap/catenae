@@ -1,6 +1,7 @@
 /// @file svf_main.cpp
-/// @brief The state-variable filter in the ratchet: svf<float, 2, Sections> at one, two and four
-/// sections, steady and ramping, beside the recursive family's biquads (recursive_main.cpp).
+/// @brief The state-variable filter in the ratchet: svf<S, 2, Sections> at one, two and four
+/// sections, steady and ramping, in float, q15, q31 and Q4.27, beside the recursive family's
+/// biquads (recursive_main.cpp).
 //
 // Copyright 2026 Timothy Place
 //
@@ -12,9 +13,18 @@
 //   catenae_icount_svf_ramp_<N>   CATENAE_SVF_RAMP=1: the same, the design set to the low-pass at
 //                                 0.05 and at 0.1 by turns before each block, over a ramp of 128
 //                                 frames, so every frame ramps
+//   catenae_icount_svf_<T>_<N>, catenae_icount_svf_ramp_<T>_<N>
+//                                 CATENAE_SVF_T=q15, q31 or q4_27: the same in that format, its
+//                                 input half its full scale
+//   catenae_icount_svf_jump_q31_<N>
+//                                 CATENAE_SVF_RAMP=2: the ramp in q31 between the low-pass at 0.02
+//                                 and at 0.2, whose divisor moves by more than 2^-8 of itself a
+//                                 frame, so every frame's a1 is a quotient and one Newton step
+//                                 where the ramp's are two steps from the frame before's
 //
-// The rows are make()'s at those corners in float; the numbers beside them are its too, and
-// nothing here reads them. Each prints a checksum of the samples written.
+// The rows are make()'s at those corners in float, and the words of q31's make(), which are any
+// fixed format's; the numbers beside them are make()'s too, and nothing here reads them. Each
+// prints a checksum of the samples written.
 
 #include <array>
 #include <cinttypes>
@@ -22,6 +32,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 
 #include "call_marker.h"
 #include "catenae/chain.h"
@@ -34,6 +45,12 @@
 #ifndef CATENAE_SVF_RAMP
 #define CATENAE_SVF_RAMP 0
 #endif
+#ifndef CATENAE_SVF_T
+#define CATENAE_SVF_T float
+#endif
+#ifndef CATENAE_SVF_FIXED
+#define CATENAE_SVF_FIXED 0 // 1 where CATENAE_SVF_T names a fixed-point format
+#endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
@@ -45,9 +62,19 @@ namespace {
     constexpr std::uint64_t k_fnv_prime = 1099511628211ull;
     constexpr std::uint32_t k_ramp      = 128;
 
-    using design = catenae::svf_design<float, CATENAE_SVF_SECTIONS>;
+    using sample     = CATENAE_SVF_T;
+    using value_type = catenae::storage_t<sample>;
+    using design     = catenae::svf_design<sample, CATENAE_SVF_SECTIONS>;
+
+#if CATENAE_SVF_RAMP == 2
+    static_assert(catenae::format_traits<sample>::is_fixed_point, "a jump is a fixed-point ramp's");
+#endif
+    static_assert((CATENAE_SVF_FIXED != 0) == catenae::format_traits<sample>::is_fixed_point,
+                  "CATENAE_SVF_FIXED: 1 where CATENAE_SVF_T is a fixed-point format");
 
     // The low-pass at 0.1 of the rate and at 0.05; the steady scenarios read the first alone.
+    // A jump's are at 0.2 and 0.02.
+#if !CATENAE_SVF_FIXED
 #if CATENAE_SVF_SECTIONS == 1
     constexpr design                  k_at_0_1 = design::from_table({{{0.324919701f, 1.41421354f, 0.0f, 0.0f, 1.0f}}},
                                                                     {2.1762507f, 0.573101759f, 394, 37, 2.09049337e-36f}, k_ramp);
@@ -76,25 +103,68 @@ namespace {
 #else
 #error "CATENAE_SVF_SECTIONS: 1, 2 or 4"
 #endif
+#else
+    /// A Butterworth low-pass's words at the corner whose `g` word is given, its Q's `k` words.
+    constexpr design::table_type lowpass(std::int32_t g) noexcept {
+#if CATENAE_SVF_SECTIONS == 1
+        return {{{g, 94906264, 0, 0, 67108864}}};
+#elif CATENAE_SVF_SECTIONS == 2
+        return {{{g, 124001008, 0, 0, 67108864}, {g, 51362900, 0, 0, 67108864}}};
+#elif CATENAE_SVF_SECTIONS == 4
+        return {{{g, 131638768, 0, 0, 67108864},
+                 {g, 111597960, 0, 0, 67108864},
+                 {g, 74567376, 0, 0, 67108864},
+                 {g, 26184578, 0, 0, 67108864}}};
+#else
+#error "CATENAE_SVF_SECTIONS: 1, 2 or 4"
+#endif
+    }
 
-    auto s_path  = catenae::chain(catenae::svf<float, 2, CATENAE_SVF_SECTIONS>{k_at_0_1});
+    // make()'s numbers in q31 at one section, which nothing here reads.
+#if CATENAE_SVF_RAMP == 2
+    constexpr design k_at_0_1 = design::from_table(lowpass(48757448), {0.97f, 0.55f, 55, 21, 0.0f}, k_ramp);
+    [[maybe_unused]] constexpr design k_at_0_05 =
+        design::from_table(lowpass(4222132), {11.2f, 2.35f, 462, 172, 0.0f}, k_ramp);
+#else
+    constexpr design k_at_0_1 = design::from_table(lowpass(21804992), {2.18f, 0.57f, 98, 37, 0.0f}, k_ramp);
+    [[maybe_unused]] constexpr design k_at_0_05 =
+        design::from_table(lowpass(10629000), {4.46f, 0.98f, 190, 70, 0.0f}, k_ramp);
+#endif
+#endif
+
+    auto s_path  = catenae::chain(catenae::svf<sample, 2, CATENAE_SVF_SECTIONS>{k_at_0_1});
     using path_t = decltype(s_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
+
+    /// A sample half its format's full scale at most, from the generator's word: a template, so
+    /// that only its own format's branch is compiled.
+    template <typename V>
+    V input_of(std::uint32_t seed) noexcept {
+        if constexpr (std::is_same<V, float>::value) {
+            return static_cast<float>(seed / 256u) / 16777216.0f - 0.5f;
+        }
+        else if constexpr (std::is_same<V, std::int16_t>::value) {
+            return static_cast<std::int16_t>(static_cast<std::int32_t>(seed / 131072u) - 16384);
+        }
+        else {
+            return static_cast<std::int32_t>(static_cast<std::int64_t>(seed / 2u) - 1073741824);
+        }
+    }
 
 } // namespace
 
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
-    std::array<float, 64 * 2> in{};
-    std::array<float, 64 * 2> out{};
-    std::uint64_t             hash = k_fnv_basis;
-    std::uint32_t             seed = 1;
+    std::array<value_type, 64 * 2> in{};
+    std::array<value_type, 64 * 2> out{};
+    std::uint64_t                  hash = k_fnv_basis;
+    std::uint32_t                  seed = 1;
     for (int block = 0; block < k_blocks; ++block) {
-        for (float& v : in) {
+        for (value_type& v : in) {
             seed = seed * 1664525u + 1013904223u;
-            v    = static_cast<float>(seed / 256u) / 16777216.0f - 0.5f;
+            v    = input_of<value_type>(seed);
         }
 #if CATENAE_SVF_RAMP
         catenae::apply_design<0>(s_path, block % 2 == 0 ? k_at_0_05 : k_at_0_1);
@@ -102,7 +172,7 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
         s_path.process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             std::uint32_t bits = 0;
-            std::memcpy(&bits, &out[at], sizeof bits);
+            std::memcpy(&bits, &out[at], sizeof(value_type));
             hash ^= bits;
             hash *= k_fnv_prime;
         }

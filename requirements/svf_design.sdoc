@@ -114,9 +114,9 @@ WHEN: ``make()`` is given a spec the card refuses.
 THEN: >>>
 It returns the card's status: ``invalid_argument`` for an unknown response, a member the response
 reads that is not finite, or a Q not above 0; ``out_of_range`` for a frequency, Q, resonance,
-position, gain or ramp outside its bounds, and a row's ``g`` or ``k`` outside its own;
-``unsupported`` for a bell or a shelf at two or four sections, and, until their kernel is written,
-for q15, q31 and Q4.27.
+position, gain or ramp outside its bounds, and a row's ``g`` or ``k`` outside its own, and in q15,
+q31 and Q4.27 a design whose counted sums pass their limits (CAT-SVF-DESIGN-027); ``unsupported``
+for a bell or a shelf at two or four sections.
 <<<
 
 [REQUIREMENT]
@@ -285,4 +285,36 @@ THEN: >>>
 It settles on a step of 0, -40 and -80 dBFS within 0.00051 dB in float and is -3.01 dB at its
 corner, the tone's SNR 122.1 dB at 1e-4 of the rate and 75.4 dB at 0.4999; in double at 1e-5 and
 0.49999, -3.0103 dB with an SNR of 274.3 and 182.3 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-027
+TITLE: What a fixed-point make() counts
+KIND: Promise
+WHEN: ``make()`` is asked for a design in q15, q31 or Q4.27.
+THEN: >>>
+It runs the cascade's impulse response in ``float`` from the words over the practical tail and
+refuses, with ``out_of_range``, a design in which a state's summed magnitudes times ``1 + 2^-10``
+pass 180 full scales or a joint's pass 64. So no design it accepts saturates a state on an input
+within full scale: driven by its own worst input, the sign of each state's impulse response
+reversed, a one-section design at the edge of the accepted set reaches at most 176.2 full scales,
+0.979 of the limit (a low-pass at 0.3 of the rate and Q 80).
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-028
+TITLE: The accepted set
+KIND: Limit
+WHEN: A fixed-point design is made at one section, at two or at four.
+THEN: >>>
+At one section, any response but a bell or a shelf, the largest Q of 1, 2, 4, 6, 8, 10, 15, 20,
+25, 30, 40, 50, 60, 70, 80, 90 and 100 it accepts is 100 at corners of 0.01, 0.1 and 0.2 of the
+rate, 80 at 0.25 and 0.3, 60 at 0.35, 40 at 0.4, 20 at 0.45, 8 at 0.48 and 4 at 0.49; a bell of
++24 dB is accepted to Q 25 at 0.01 and 0.1, 20 at 0.25 and 10 at 0.4, a low shelf of +24 dB to Q
+100 at 0.01, 0.1 and 0.25 and 70 at 0.4, a high shelf of +24 dB to Q 100 at 0.01 and 0.1, 60 at
+0.25 and 20 at 0.4. At two and four sections the largest resonance of 0, 0.5, 0.7, 0.8, 0.85, 0.9,
+0.92, 0.94, 0.95, 0.96, 0.97, 0.98 and 1 it accepts, at corners of 0.01, 0.1, 0.25 and 0.4: 1, 1,
+1, 0.98 and 1, 1, 1, 1 for a low-pass, a high-pass and a band-pass; 1 for a notch; 1, 1, 0.98,
+0.96 and 1, 1, 0.97, 0.92 for an all-pass; 1, 1, 0.98, 0.96 and 0.95, 0.95, 0.92, 0.85 for a peak.
+A state's sum grows with Q, and above a quarter of the rate with ``g``.
 <<<

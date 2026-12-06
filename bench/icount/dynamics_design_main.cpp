@@ -11,11 +11,14 @@
 //   catenae_icount_callmax_design_compressor   CATENAE_DYNAMICS_DESIGN=0
 //   catenae_icount_callmax_design_limiter      CATENAE_DYNAMICS_DESIGN=1
 //   catenae_icount_callmax_design_expander     CATENAE_DYNAMICS_DESIGN=2
+//   catenae_icount_callmax_design_agc          CATENAE_DYNAMICS_DESIGN=3: a stereo leveler's, at the
+//                                              levels of examples/leveling_tables.h's programme
 //
 // Each makes four float designs, their time constants from 1 to 48,000 frames; the numbers go
 // through an FNV-1a-64 fold, so the checksum is a bit-exact fingerprint of what make() returned.
 // In the format CATENAE_DYNAMICS_T names: catenae_icount_callmax_design_q31_<design> make the
-// same designs in q31, their conversion to the fixed-point numbers included.
+// same designs in q31, their conversion to the fixed-point numbers included (not the leveler's,
+// whose fixed point is still to come).
 
 #include <array>
 #include <cinttypes>
@@ -25,6 +28,7 @@
 #include <cstring>
 
 #include "call_marker.h"
+#include "catenae/agc_design.h"
 #include "catenae/dynamics_design.h"
 
 #ifndef CATENAE_DYNAMICS_DESIGN
@@ -69,8 +73,19 @@ extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept 
 #elif CATENAE_DYNAMICS_DESIGN == 2
         const auto d =
             catenae::expander_design<CATENAE_DYNAMICS_T>::make({-50.0, 4.0, 6.0, 40.0, frames, 2400, 2.0 * frames});
+#elif CATENAE_DYNAMICS_DESIGN == 3
+        const auto d = catenae::agc_design<CATENAE_DYNAMICS_T, 2>::make(catenae::agc_spec{}
+                                                                            .with_target_db(-23.0)
+                                                                            .with_reference_db(-0.691)
+                                                                            .with_max_gain_db(12.0)
+                                                                            .with_min_gain_db(-12.0)
+                                                                            .with_gate_db(-50.0)
+                                                                            .with_integration_frames(8.0 * frames)
+                                                                            .with_gate_frames(frames)
+                                                                            .with_attack_frames(2.0 * frames)
+                                                                            .with_release_frames(6.0 * frames));
 #else
-#error "CATENAE_DYNAMICS_DESIGN: 0 compressor, 1 limiter or 2 expander"
+#error "CATENAE_DYNAMICS_DESIGN: 0 compressor, 1 limiter, 2 expander or 3 agc"
 #endif
         catenae_call_end();
         hash = d ? fold(hash, d->numbers()) : hash;

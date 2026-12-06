@@ -1,6 +1,7 @@
-# Findings of the exploration (R1 to R8)
+# Findings of the exploration (R1 to R12)
 
-What `README.md` section 1 asks, measured on 2026-12-06 against the library at `3db42b2`.
+What `README.md` section 1 asks, measured on 2026-12-06 against the library at `3db42b2`; R9 to
+R12 answer the maintainer's question of the same day, whether the arithmetic should saturate.
 Everything here is throwaway evidence: no library file changed. Each finding names the program
 that prints its numbers; the commands are in `README.md` section 4. A full scale (FS) is the
 output's; a joint holds 4 of them in q15 and 8 in q31 and Q4.27 (Q4.27 runs q31's integers and
@@ -101,3 +102,70 @@ the way has unity gain at DC. (`asks`)
 A crossfade whose new cascade starts from the old one's joints carries the jump's transient into
 the cascade it ends on. It wraps in 72 of 168 runs in q15 and 54 in q31, and 66 and 42 stay
 wrong. Where the gain shift falls it asks for up to 164.5 FS. (`asks`, `recovery`)
+
+## R9. A saturating section gives the same bits wherever nothing overflows
+
+A saturating section clamps each section's exact value to its joint's word, so inside the word it
+is the wrapping section. The run confirms it: half-scale noise was put through 106 designs
+(peaking sections at four frequencies, three Qs and -12 to +9 dB, and Butterworths of order 4 and
+8 at five cutoffs). That is 2,120,000 frames in each format, no run overflows, and no frame
+differs. (`saturating_throughout`)
+
+## R10. In `biquad`'s three overload limits, saturation removes the wrong sign
+
+The three cases are the ones `biquad`'s requirements state a wrap for, in one section of q15.
+Each shows the frames of the wrong sign, and the largest error where the design's own output is
+inside full scale:
+
+| Case | Wraps | Saturates |
+|---|---|---|
+| A square at a resonance (CAT-BIQUAD-010) | 725 frames, 1.91 FS | 0 frames, 1.29 FS |
+| A sine switched on (CAT-BIQUAD-017), the last 4,000 of 20,000 frames | 400 frames, 0.86 FS | 0 frames, 0.000006 FS |
+| The matched input (CAT-BIQUAD-013), four times over | 1,544 frames, 0.25 FS | 0 frames, 0.73 FS |
+
+Where a wrapping section inverts, a saturating one clips. Only the switched-on sine comes back to
+the design. In the other two the clipped state drives the recursion, so the error inside full
+scale is not always smaller. None of the three overflows q31's word. (`saturating_throughout`)
+
+## R11. After a redesign, saturation leaves fewer runs wrong, not none
+
+Runs still wrong 18,000 frames after the change, with the section wrapping or saturating
+throughout:
+
+| | q15 wraps | q15 saturates | q31 wraps | q31 saturates |
+|---|---|---|---|---|
+| The jump between unlike sections, of 56 pairs | 22 | 7 | 11 | 5 |
+| The ramp between unlike sections, of 168 runs | 12 | 6 | 8 | 3 |
+| The jump between the Butterworths, of 2 | 1 | 0 | 1 | 0 |
+| The ramp between the Butterworths, of 6 | 4 | 0 | 3 | 0 |
+
+(This program shifts the last joint to the new gain shift at the ramp's end by saturating, so its
+wrapping ramp leaves 12 runs wrong where R4's leaves 13.)
+
+Every input left wrong under saturation is a full-scale sine between 0.04 and 0.4 of the rate,
+through a new design whose own output there peaks at 0.95 FS or more. The output stays 1.94 to
+2.00 FS from that design's, which is the sine inverted. A saturating section driven near its limit
+by a periodic input has a second steady state, and the redesign's transient puts it there.
+(`saturating_throughout --list`)
+
+## R12. A saturating section costs 1.9 times q15's wrapping one and 1.15 times q31's
+
+These are instructions per section call on the Cortex-M4 under QEMU's counting plugin, less a
+call that returns its input, over 10,000 frames of half-scale noise through a +6 dB peak of Q 2
+at 0.05:
+
+| | `-Os` (MinSizeRel) | `-O2` |
+|---|---|---|
+| q15, wraps (the library's) | 29 | 25.5 |
+| q15, saturates | 54 | 46.5 |
+| q31, wraps (the library's) | 155 | 122 |
+| q31, saturates | 179 | 153.5 |
+
+Each saturating section first sums a coarse product of the top bits of each coefficient and each
+joint in 32 bits: (c >> 18)(v >> 18) in q15 and (c >> 18)(v >> 50) in q31. That sum is within
+2^53 (2^85) of the exact sum's scale. At 2^26 or more in size it says the value is past the word,
+and the section saturates by its sign. Below that, the exact sum cannot have wrapped, and is read
+and clamped. A first version that counted each 64-bit sum's overflow cost 100 and 275 at `-Os`.
+Both versions are exact against the section in 128 bits over 20,000,000 cases, half of which
+saturate, and the wrapping and saturating images print the same checksum. (`saturating_cost`,
+`saturating_cost_m4`)

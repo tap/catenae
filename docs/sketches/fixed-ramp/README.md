@@ -1,8 +1,10 @@
 # A fixed-point redesign that ramps: an exploration
 
-**Status: explored 2026-12-06, for the maintainer's choice (section 5). Nothing in the library
-changed. Everything in this directory is throwaway evidence, as `docs/sketches/third-band/`
-is: nothing is copied from it unread.** `findings.md` holds what was measured (R1 to R8).
+**Status: explored 2026-12-06. The maintainer chose the ramp the same day (section 5.1) and asked
+whether the arithmetic should be able to saturate. R9 to R12 answer that, and section 5.2 proposes
+a shape for it. Nothing in the library changed. Everything in this directory is throwaway
+evidence, as `docs/sketches/third-band/` is: nothing is copied from it unread.** `findings.md`
+holds what was measured (R1 to R12).
 
 ## 1. The question
 
@@ -40,6 +42,9 @@ with no word, shows what each way asks of the joints. (`fixed_ramp.h`)
   one alone. The new one starts from the old one's joints, its last joint shifted to its own gain
   shift.
 - **fade_cold**: the same, with the new cascade started from rest.
+- **saturating throughout**: the jump and the ramp, with every section's value clamped to its
+  joint's word on every frame, in place of the ladder's wrap (`saturating_throughout.cpp`). Its
+  cost is measured on two portable sections the library could hold (`saturating_cost.cpp`).
 
 ## 3. The cases
 
@@ -65,21 +70,45 @@ CAT-RAMPED-BIQUAD-011, at a level of 0.5.
 The programs build against the library at the boundary level, with GCC or Clang:
 
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target catenae
-    for p in asks recovery saturating; do
+    for p in asks recovery saturating saturating_throughout; do
       g++ -std=c++17 -O2 -Iinclude -Ibuild/generated/include docs/sketches/fixed-ramp/$p.cpp \
           build/libcatenae.a src/handler/trap.cpp -o /tmp/$p && /tmp/$p
     done
+    /tmp/saturating_throughout --list      # R11: each saturating run still wrong
+    g++ -std=c++17 -O2 -DHOST_CHECK -Iinclude -Ibuild/generated/include \
+        docs/sketches/fixed-ramp/saturating_cost.cpp -o /tmp/saturating_cost && /tmp/saturating_cost
 
-`asks` takes about 30 seconds, `recovery` 20 and `saturating` 5, in q15 and then q31.
+`asks` takes about 30 seconds, `recovery` 20, `saturating_throughout` 6 and the rest a few, in q15
+and then q31. R12's counts are taken on the Cortex-M4 under QEMU with the counting plugin, built
+as `bench.yml` builds it (the header's URL and SHA-256 are there):
 
-## 5. What is proposed
+    gcc -shared -fPIC $(pkg-config --cflags glib-2.0) -I<dir of qemu-plugin.h> \
+        -o /tmp/libinsn.so tools/qemu_insn_plugin/insn_count.c
+    for f in none15:j15:14 wrap15:j15:14 sat15e:j15:14 none31:j31:29 wrap31:j31:29 sat31e:j31:29; do
+      IFS=: read F J SH <<< "$f"
+      arm-none-eabi-g++ -std=c++17 -Os -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -ffunction-sections \
+          -fdata-sections -fno-exceptions -fno-rtti -Iinclude -Ibuild/generated/include \
+          -DF=$F -DJOINT=$J -DSHIFT=$SH docs/sketches/fixed-ramp/saturating_cost_m4.cpp \
+          docs/sketches/fixed-ramp/saturating_cost.cpp --specs=rdimon.specs -nostartfiles \
+          -Wl,--gc-sections -Tplatform/mps2_an386.ld -x c platform/cortexm_startup.c -x none -o /tmp/$F.elf
+      qemu-system-arm -M mps2-an386 -nographic -semihosting -d plugin -plugin /tmp/libinsn.so \
+          -kernel /tmp/$F.elf 2>&1 | grep -E 'checksum|CATENAE_INSN_COUNT'
+    done
 
-**Recommended: carry the float stage's ramp to q15, q31 and Q4.27.** `ramped_biquad<S, Ch,
-Sections>` would come in every format `biquad` has, as one stage with one design type:
+A section's count per call is its image's count less `none`'s, divided by 10,000. The same with
+`-O2` gives the table's other column, and `sat15` and `sat31` give the first versions.
+
+## 5. What is chosen, and what is proposed
+
+### 5.1 Chosen: the ramp (the maintainer, 2026-12-06)
+
+`ramped_biquad<S, Ch, Sections>` comes in every format `biquad` has, as one stage with one design
+type, carrying the float stage's ramp:
 
 - At rest it is `biquad` of its filter, bit for bit, as in float.
 - A ramp's rows are computed from the goal each frame, at the larger of the two designs' gain
-  shifts. The last joint's history is shifted to that gain shift where the ramp starts and to the
+  shifts: the other design's last numerator is shifted right to it, rounded half up, for the ramp
+  alone. The last joint's history is shifted to that gain shift where the ramp starts and to the
   new design's where it ends. At a length of 0 that shift is all there is, so its jump does not
   scale the output's history (R2).
 - The restart rule, latency, residue and tail are float's.
@@ -87,52 +116,84 @@ Sections>` would come in every format `biquad` has, as one stage with one design
   - For adjustments the battery's rows ask the joints no more than the filters do, and nothing
     wraps (R3).
   - A constant is left alone (R7).
-  - Between unlike filters a joint can pass its word, wrap, and stay wrong until the stage is
-    reset (R4). `biquad`'s own redesign does the same between single sections, in more pairs
-    (R1).
+  - Between unlike filters a joint can pass its word and leave the stage wrong until it is reset
+    (R4). `biquad`'s own redesign does the same between single sections, in more pairs (R1).
   - Through the Butterworths' sweep between 0.01 and 0.4 the ramp wraps in both directions, where
     the jump wraps in one (R4).
-  - Saturation does not bound it (R5).
 
-The case for it is that it keeps one contract in every format, at float's order of cost. Its end
-is exactly the new filter, and the battery finds it no worse than the jump except in the
-Butterworths' sweep. The cost: each ramp frame takes, per coefficient, a 32-by-32 multiply into
-64 bits and a shift, from a step held with extra fraction bits and computed once a ramp, where
-float takes a multiply and a subtraction. The state gains the goal, the steps, the count and the
-gain shift it runs at.
+Each ramp frame takes, per coefficient, a 32-by-32 multiply into 64 bits and a shift, from a step
+held with extra fraction bits and computed once a ramp. The state gains the goal, the steps, the
+count and the gain shift it runs at.
 
-**The alternative: a crossfade from rest** (`fade_cold`, R6). It is bounded wherever each design
-switched on from rest is, and nothing in the battery wraps. It costs a second cascade's state,
-held always, and twice the sections while it fades. A fade shorter than the new filter's settling
-shows its onset, more is left after the change than after a jump, and while it fades the output
-is a sum of two filters. It is not the float stage's mechanism, so it would be a stage of its own
-name, or one name would mean two things in two formats.
+Not taken: the crossfade from rest (R6), saturating only while the rows move (R5), and the
+crossfade from the old state (R8).
 
-**Not recommended:** saturating while the rows move (R5), which moves the wrap past the ramp's end
-and buys no bound; and a crossfade from the old state (R8), which is the jump at twice the cost.
+### 5.2 Proposed: the arithmetic as a template parameter
 
-**Raised for `biquad`, whichever is chosen.** `biquad.h`'s card owns these, so they are only
-raised here:
+The maintainer asked whether a template parameter should choose between wrapping and saturating,
+or a class passed in, as `agc`'s weighting is. R9 to R12 say what saturation buys and costs:
 
-- R1: a requirement of kind Limit on the card, stating that a fixed-point redesign under a live
-  signal can wrap the last joint and leave the stage wrong until it is reset, with a case the
-  battery pins.
-- R2: whether `biquad` should keep in its state the gain shift it last ran at, and shift the last
-  joint's history when a design's shift differs. That is a byte of state and a compare a call. If
-  the ramp is chosen, a caller who wants this has it from the ramped stage at a length of 0.
+- **It is a pure option.** Wherever nothing overflows it gives the wrapping section's bits (R9), so
+  choosing it changes nothing for a signal that stays inside the word.
+- **Under overload it clips where wrapping inverts.** In `biquad`'s three overload limits no frame
+  has the wrong sign, and the switched-on sine comes back to the design. The other two cases stay
+  away from it, at an error that is not always smaller (R10).
+- **After a redesign fewer runs stay wrong, but not none.** The table is R11's. Every run left
+  wrong is a full-scale sine through a new design that peaks within 5 % of full scale, held
+  inverted in a second steady state. So saturation is not the answer to R1 by itself: the ramp
+  and its scope (adjustments) still are.
+- **Its cost is 1.9 times q15's section and 1.15 times q31's** on the Cortex-M4 (R12).
 
-## 6. The work, if the ramp is chosen
+The proposed shape is a scoped enumeration as a value template parameter, defaulted to today's
+arithmetic:
 
-It would be one pull request, in the order float's took (D56):
+    enum class biquad_overflow : std::uint8_t { wraps, saturates };
 
-1. D56's sentence "`float` and `double` first" changed, section 13's entry removed, and
-   `CLAUDE.md`'s paragraph updated.
-2. `ramped_biquad.h`'s fixed-point path. Its rows come from the goal in integers, exact at the
-   ramp's end, with the gain shift at both ends. The compile-fail case
-   `ramped_biquad_fixed_format.cpp` goes, and CAT-RAMPED-BIQUAD-014 with it.
-3. Its requirements in every format where they hold, each pinned by a test: bit for bit at rest
-   against `biquad` in q15, q31 and Q4.27, the ramp's end exact, the restart rule and the tail. R3,
-   R4 and R7 become Limits, also pinned by tests.
-4. The ratchet's `ramped_biquad_rest` and `ramped_biquad_ramp` in Q15 and Q31, with their
-   baselines from the run that measures them, and the page that names the stage
-   (`guide/src/audio_callback.md`) written by a Fable agent (D53).
+    biquad<S, Ch, Sections = 1, Overflow = biquad_overflow::wraps>
+    butterworth<S, Ch, Order, Overflow = biquad_overflow::wraps>
+    ramped_biquad<S, Ch, Sections, Overflow = biquad_overflow::wraps>
+
+It is declared in `biquad.h` beside `biquad`, as `biquad_response` is beside the designer, and
+written `biquad<q15, 2, 2, biquad_overflow::saturates>`.
+
+- **An enumeration and not a class.** A closed set of a stage's variants is a scoped enumeration
+  in the library already: `iir_phase`, `fir_phase`, `layout` and `tail`. `agc`'s weighting is
+  another kind of argument. It is a stage the caller may write, an open set that does work of its
+  own, behind a contract a caller can meet. How a section overflows is a closed set of two, done
+  inside the ladder (`detail/iir_fixed.h`). A class the caller wrote could only choose it if the
+  ladder's sums became a public contract. A tag type (`biquad<q15, 2, 2, saturating>`) would read as
+  well. The enumeration follows the precedent.
+- **The default is `wraps`.** No one's bits or counts move: not the ratchet's rows, the K-weighting,
+  the loudness meter or the PPM, which keep the ladder they have.
+- **In float and double only the default compiles.** A float section has no word, and a
+  `static_assert` says that the parameter is fixed point's. If a float type that names `wraps` reads
+  wrongly, the default could instead be spelled for both, as `{ unchecked, saturates }`.
+- **The requirements.** CAT-BIQUAD-010, 013 and 017 state each arithmetic, and R1 becomes a limit of
+  both, with R11's second steady state as a limit of `saturates`. The card's cost row gives R12's
+  counts, and the glossary gains *wrap* beside *rail*.
+
+## 6. The work
+
+It would be two pull requests, the arithmetic first, since the ramped stage's fixed-point path runs
+on it:
+
+1. **`biquad_overflow`** (if accepted):
+   - The parameter on `biquad`, `butterworth` and their designs' card.
+   - The saturating ladders in `detail/iir_fixed.h`: R12's sections, written for the library, with
+     their five terms written out as the wrapping sections' are and every signed shift
+     `shift_right`.
+   - The requirements of section 5.2, each pinned by a test, with R9's same-bits test among them.
+   - The ratchet's rows for a saturating biquad in Q15 and Q31, their baselines from the run that
+     measures them.
+2. **The ramp in fixed point** (section 5.1):
+   - D56's sentence "`float` and `double` first" changed, section 13's entry removed, and
+     `CLAUDE.md`'s paragraph updated.
+   - `ramped_biquad.h`'s fixed-point path, in both arithmetics. Its rows come from the goal in
+     integers, exact at the ramp's end, with the gain shift at both ends.
+   - The compile-fail case `ramped_biquad_fixed_format.cpp` goes, and CAT-RAMPED-BIQUAD-014 with
+     it.
+   - Its requirements in every format where they hold, each pinned by a test: bit for bit at rest
+     against `biquad` in q15, q31 and Q4.27, the ramp's end exact, the restart rule and the tail.
+     R3, R4 and R7 become Limits, also pinned by tests.
+   - The ratchet's `ramped_biquad_rest` and `ramped_biquad_ramp` in Q15 and Q31.
+   - The page that names the stage (`guide/src/audio_callback.md`), written by a Fable agent (D53).

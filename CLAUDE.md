@@ -258,6 +258,17 @@ compile until the second: fixed point (q15, q31 and Q4.27, one 64-bit kernel who
 saturate and whose `make()` counts what it accepts, part of this work by the maintainer's word).
 Then the harness and the pages, and a signal-rate cutoff, which waits on the control input of
 section 13.
+**Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
+and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
+CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
+(`catenae/agc_design.h`: `agc_spec`, `agc_numbers` and `agc_design`, its designer in
+`src/dynamics_design.cpp`) and the stage (`catenae/agc.h`: `agc<S, Ch, Weighting, Block>` in
+`float` and `double`, its level taken of the input or of a weighting stage's copy of it, such as
+K-weighting), its requirements in `requirements/agc.sdoc` and its battery in an image of its own,
+`catenae_tests_agc`; in q15, q31 and Q4.27 its contract is declared and it does not run. A stage
+with a `design_type` that holds another is constructible from its design together with that
+stage (CAT-STAGE-014). Not yet done: the example, the guide's page, the C ABI section, the
+notebook and the harness's rows (the second), and the fixed-point arithmetic (the third).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -591,4 +602,8 @@ a stage is written from (`svf.md`),
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
-quotes.
+quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
+leveler of D59, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
+in `docs/audits/` and the model its numbers come from in `docs/sketches/agc/` (`measure.sh`),
+throwaway as the other sketch is. The design and the sketch go when the stage's last pull
+request lands.

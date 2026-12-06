@@ -1,0 +1,168 @@
+
+[pause] a square wave at the level for 60 s, then 10 s of white noise at -60 dB: the gain's rise, dB
+ numbers    passage            A            B            C
+ audited     -10 dB      +4.2452      +0.0467      +0.0467
+ audited     -20 dB      +2.3986      +0.0265      +0.0265
+ audited     -30 dB      +1.0376      +0.0120      +0.0120
+ audited     -40 dB      +0.1884      +0.0031      +0.0031
+proposed     -10 dB      +9.6770      +0.0299      +0.0299
+proposed     -20 dB      +5.6150      +0.0169      +0.0169
+proposed     -30 dB      +2.4913      +0.0077      +0.0077
+proposed     -40 dB      +0.4644      +0.0020      +0.0020
+the same passages, then silence, proposed numbers: what moves while the envelope falls to the gate
+       B  -10 dB: the gain's step taken on  4420 frames of silence, the gain +0.0292 dB, the mean -217.147 dB
+       B  -20 dB: the gain's step taken on  3315 frames of silence, the gain +0.0165 dB, the mean -217.147 dB
+       C  -10 dB: the gain's step taken on  4420 frames of silence, the gain +0.0292 dB, the mean   -2.000 dB
+       C  -20 dB: the gain's step taken on  3315 frames of silence, the gain +0.0165 dB, the mean   -1.500 dB
+
+[gate] B, proposed numbers, the passage at -20 dB: the gain's rise in the pause by the envelope's time, dB
+  gate time    2 ms:  +0.0007
+  gate time    5 ms:  +0.0043
+  gate time   10 ms:  +0.0169
+  gate time   20 ms:  +0.0673
+  gate time   50 ms:  +0.4114
+
+[speech] 120 s of speech-like bursts over white room noise at -56 dB, the last 90 s measured; target -20 dB, gate -50 dB
+the syllables' levels spread by 0 dB
+audited  A  talker  -12 noise  -56: syllables out  -20.63 dB, P.56 level out  -21.48 dB, rise a pause  2.06 mean  3.68 max, movement within a sentence  4.91 dB
+proposed B  talker  -12 noise  -56: syllables out  -20.15 dB, P.56 level out  -20.99 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  0.79 dB
+proposed C  talker  -12 noise  -56: syllables out  -20.56 dB, P.56 level out  -21.41 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  0.31 dB
+audited  A  talker  -26 noise  -56: syllables out  -21.10 dB, P.56 level out  -21.96 dB, rise a pause  0.27 mean  1.21 max, movement within a sentence  2.65 dB
+proposed B  talker  -26 noise  -56: syllables out  -20.22 dB, P.56 level out  -21.08 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  0.65 dB
+proposed C  talker  -26 noise  -56: syllables out  -20.74 dB, P.56 level out  -21.60 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  0.25 dB
+audited  A  talker  -40 noise  -56: syllables out  -21.81 dB, P.56 level out  -24.26 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  0.89 dB
+proposed B  talker  -40 noise  -56: syllables out  -20.42 dB, P.56 level out  -21.41 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  0.41 dB
+proposed C  talker  -40 noise  -56: syllables out  -21.54 dB, P.56 level out  -22.53 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  0.13 dB
+the syllables' levels spread by 5 dB
+proposed B  talker  -12 noise  -56: syllables out  -20.28 dB, P.56 level out  -21.04 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.78 dB
+proposed C  talker  -12 noise  -56: syllables out  -20.90 dB, P.56 level out  -21.68 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.33 dB
+proposed B  talker  -26 noise  -56: syllables out  -20.86 dB, P.56 level out  -21.64 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  4.15 dB
+proposed C  talker  -26 noise  -56: syllables out  -21.69 dB, P.56 level out  -22.47 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.66 dB
+proposed B  talker  -40 noise  -56: syllables out  -21.79 dB, P.56 level out  -23.41 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  2.96 dB
+proposed C  talker  -40 noise  -56: syllables out  -23.05 dB, P.56 level out  -24.87 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  2.69 dB
+
+[window] the gate at -50 dB, proposed numbers but a most gain of 60 dB so the limit is out of reach; spread 5 dB
+the talker falls toward the gate, white noise at -76 dB
+wide     B  talker  -20 noise  -76: syllables out  -20.72 dB, P.56 level out  -21.47 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  4.33 dB
+wide     C  talker  -20 noise  -76: syllables out  -21.45 dB, P.56 level out  -22.22 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.89 dB
+wide     B  talker  -30 noise  -76: syllables out  -21.03 dB, P.56 level out  -21.80 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.94 dB
+wide     C  talker  -30 noise  -76: syllables out  -22.08 dB, P.56 level out  -22.85 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.34 dB
+wide     B  talker  -36 noise  -76: syllables out  -21.33 dB, P.56 level out  -22.09 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.54 dB
+wide     C  talker  -36 noise  -76: syllables out  -22.70 dB, P.56 level out  -23.46 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  2.94 dB
+wide     B  talker  -40 noise  -76: syllables out  -21.70 dB, P.56 level out  -22.47 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  3.12 dB
+wide     C  talker  -40 noise  -76: syllables out  -23.31 dB, P.56 level out  -24.07 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  2.61 dB
+wide     B  talker  -44 noise  -76: syllables out  -22.53 dB, P.56 level out  -23.31 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  2.37 dB
+wide     C  talker  -44 noise  -76: syllables out  -24.17 dB, P.56 level out  -24.96 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  2.04 dB
+wide     B  talker  -48 noise  -76: syllables out  -24.68 dB, P.56 level out  -25.46 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  1.13 dB
+wide     C  talker  -48 noise  -76: syllables out  -25.53 dB, P.56 level out  -26.32 dB, rise a pause  0.00 mean  0.00 max, movement within a sentence  1.28 dB
+the room rises toward the gate, the talker at -26 dB, proposed numbers: the gain's rise across a pause, mean and max, dB
+    room    level |               B |               C
+   white   -62 dB |   0.00   0.00   |   0.00   0.00
+   white   -58 dB |   0.00   0.00   |   0.00   0.00
+   white   -56 dB |   0.00   0.00   |   0.00   0.00
+   white   -54 dB |   0.00   0.00   |   0.00   0.00
+   white   -52 dB |   0.00   0.00   |   0.00   0.00
+   white   -50 dB |   4.87   7.14   |   4.42   6.63
+    pink   -62 dB |   0.00   0.00   |   0.00   0.00
+    pink   -58 dB |   0.00   0.00   |   0.00   0.00
+    pink   -56 dB |   0.00   0.00   |   0.00   0.00
+    pink   -54 dB |   0.03   0.18   |   0.01   0.03
+    pink   -52 dB |   0.32   0.74   |   0.18   0.52
+    pink   -50 dB |   3.82   5.49   |   3.19   5.36
+  babble   -62 dB |   0.00   0.01   |   0.00   0.00
+  babble   -58 dB |   0.02   0.23   |   0.03   0.15
+  babble   -56 dB |   0.06   0.37   |   0.07   0.24
+  babble   -54 dB |   0.42   0.76   |   0.32   1.05
+  babble   -52 dB |   1.42   2.65   |   1.15   2.28
+  babble   -50 dB |   3.24   4.87   |   2.62   4.35
+
+[bias] B, proposed numbers: noise at -30 dB, steady and fully modulated; the output's level over the last 60 of 120 s, target -20 dB
+  steady     0 Hz:  -20.04 dB
+  AM at    1 Hz:  -21.69 dB
+  AM at    2 Hz:  -21.19 dB
+  AM at    4 Hz:  -20.69 dB
+  AM at    8 Hz:  -20.36 dB
+
+[onset] B, proposed numbers: noise settled at -46 dB, then a step up: the output over the target, and the time to within 3 and 1 dB
+  -46 to  -26 dB: held +24.00 dB,  18.0 dB over at the onset, within 3 dB after   564 ms, 1 dB after   857 ms
+  -46 to   -6 dB: held +24.00 dB,  38.0 dB over at the onset, within 3 dB after   918 ms, never within 1 dB (the least gain leaves it 2.0 dB over)
+
+[start] from reset, proposed numbers: the time until the gain is within 3 and 1 dB of the gain the level asks for
+  B  steady noise at  -36 dB: within 3 dB after   5.2 s, 1 dB after   8.6 s; the gain's step taken on 1.00 of the frames
+  B  speech       at  -36 dB: within 3 dB after   9.8 s, 1 dB after  12.8 s; the gain's step taken on 0.43 of the frames
+  B  steady noise at  -44 dB: within 3 dB after   6.6 s, 1 dB after  10.0 s; the gain's step taken on 1.00 of the frames
+  B  speech       at  -44 dB: within 3 dB after  29.4 s, not within 1 dB in 120 s; the gain's step taken on 0.25 of the frames
+  C  steady noise at  -36 dB: within 3 dB after   5.2 s, 1 dB after   8.5 s; the gain's step taken on 1.00 of the frames
+  C  speech       at  -36 dB: within 3 dB after  12.3 s, 1 dB after  17.0 s; the gain's step taken on 0.43 of the frames
+  C  steady noise at  -44 dB: within 3 dB after   6.5 s, 1 dB after  10.0 s; the gain's step taken on 1.00 of the frames
+  C  speech       at  -44 dB: within 3 dB after  28.4 s, not within 1 dB in 120 s; the gain's step taken on 0.29 of the frames
+
+[cough] a talker at -36 dB over noise at -76 dB, and 150 ms of noise at -6 dB half a second into a long pause; proposed numbers
+  B: the talker resumes 2.22 s after the burst; the gain before it +15.67 dB, at its end  +4.87, lowest  -0.15 (0.25 s after the burst),  +6.16 and  +7.79 at 2 and 6 s after the talker resumes
+  C: the talker resumes 2.22 s after the burst; the gain before it +14.75 dB, at its end  +4.35, lowest  -3.93 (2.54 s after the burst),  +0.02 and  +2.18 at 2 and 6 s after the talker resumes
+
+[rise] B: a square wave at -8 dB (the least gain asked for), then at -44 dB (the most): the largest rise in any one second
+ audited  release  96000 frames: from -12.00 dB, 13.18 dB in a second; the release alone gives 14.16
+proposed  release 150000 frames: from -12.00 dB,  7.80 dB in a second; the release alone gives  9.86
+
+[times] B, release 150000: a talker at -26 dB over noise at -56 dB, spread 5 dB; and noise stepping from -46 to -26 dB
+ integration   attack |  syllables out P.56 level out movement in a sentence |  within 3 dB after
+       50 ms   100 ms |      -23.31 dB      -24.09 dB                5.69 dB |             208 ms
+       50 ms   250 ms |      -21.85 dB      -22.64 dB                4.56 dB |             473 ms
+       50 ms   500 ms |      -20.56 dB      -21.35 dB                3.61 dB |             915 ms
+       50 ms  3125 ms |      -16.64 dB      -17.42 dB                1.74 dB |            5623 ms
+      200 ms   100 ms |      -21.71 dB      -22.49 dB                4.81 dB |             303 ms
+      200 ms   250 ms |      -20.86 dB      -21.64 dB                4.15 dB |             564 ms
+      200 ms   500 ms |      -20.05 dB      -20.83 dB                3.50 dB |             993 ms
+      200 ms  3125 ms |      -17.38 dB      -18.17 dB                1.75 dB |            5684 ms
+      400 ms   100 ms |      -20.79 dB      -21.56 dB                4.19 dB |             423 ms
+      400 ms   250 ms |      -20.17 dB      -20.94 dB                3.75 dB |             689 ms
+      400 ms   500 ms |      -19.56 dB      -20.34 dB                3.22 dB |            1121 ms
+      400 ms  3125 ms |      -17.48 dB      -18.27 dB                1.66 dB |            5769 ms
+
+[materials] B: four materials fed at one gated loudness: the output's gated loudness less the target of -23 dB
+   limits +-12 dB, gate -50 dB, integration 400 ms, gate time 10 ms; the last 120 of 180 s
+fed at   attack   release |     steady   dialogue      music    effects |   spread
+ -30 dB    0.1 s     2.0 s |   -0.03 dB   -1.15 dB   -0.64 dB   +0.05 dB |  1.19 dB
+ -30 dB    0.5 s     3.0 s |   -0.02 dB   -0.41 dB   -0.44 dB   +0.28 dB |  0.72 dB
+ -30 dB    1.0 s     3.0 s |   -0.01 dB   +0.25 dB   -0.26 dB   +0.50 dB |  0.76 dB
+ -30 dB    3.0 s     3.0 s |   -0.00 dB   +1.42 dB   +0.13 dB   +0.92 dB |  1.42 dB
+ -30 dB   10.0 s    10.0 s |   -0.00 dB   +1.29 dB   +0.21 dB   -0.14 dB |  1.43 dB
+ -23 dB    1.0 s     3.0 s |   -0.01 dB   +0.71 dB   -0.26 dB   +0.93 dB |  1.19 dB
+ -16 dB    1.0 s     3.0 s |   -0.01 dB   +3.76 dB   -0.26 dB   +2.00 dB |  4.02 dB
+
+[not finite] 0.1 s at -40 dB, then 40 s of NaN frames
+the envelope unchanged, the mean unchanged, the gain unchanged
+
+[settle] the design's steps on a constant power for 60 release times and 60 integration times, release 150000 frames
+ float  integration    9600, power  -30 dB: the gain +0.002427207 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration    9600, power  -30 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration   19200, power  -30 dB: the gain +0.004856347 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration   19200, power  -30 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration  131072, power  -30 dB: the gain +0.033260502 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration  131072, power  -30 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration    9600, power  -40 dB: the gain +0.001516160 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration    9600, power  -40 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration   19200, power  -40 dB: the gain +0.003036184 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration   19200, power  -40 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration  131072, power  -40 dB: the gain +0.020758753 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration  131072, power  -40 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration    9600, power  -10 dB: the gain +0.001553019 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration    9600, power  -10 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration   19200, power  -10 dB: the gain +0.003107213 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration   19200, power  -10 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+ float  integration  131072, power  -10 dB: the gain +0.021257418 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+double  integration  131072, power  -10 dB: the gain +0.000000000 dB from the gain the power asks for, exactly the gain its own mean asks for, then the same bits for 1000 frames
+
+[stall] float: the worst distance from the gain asked for after 60 time constants, over gains to +-24 dB
+   release s at 48k |    a*g + c*d  g + c*(d-g)    compensated  compensated and bounded
+      4800      0.1 |    0.0076 dB    0.0050 dB    0.000000 dB              0.000000 dB
+     24000      0.5 |    0.0175 dB    0.0249 dB    0.000000 dB              0.000000 dB
+     48000      1.0 |    0.1262 dB    0.0497 dB    0.000000 dB              0.000000 dB
+     96000      2.0 |    0.0766 dB    0.0994 dB    0.000000 dB              0.000000 dB
+    144000      3.0 |    0.3922 dB    0.1491 dB    0.000000 dB              0.000000 dB
+    240000      5.0 |    0.4240 dB    0.2485 dB    0.000000 dB              0.000000 dB
+    480000     10.0 |    0.6722 dB    0.4970 dB    0.000000 dB              0.000000 dB
+    960000     20.0 |    0.7734 dB    0.9940 dB    0.000000 dB              0.000000 dB
+   1440000     30.0 |    2.2853 dB    1.4910 dB    0.000000 dB              0.000000 dB
+   2880000     60.0 |    3.7329 dB    2.9821 dB    0.000000 dB              0.000000 dB

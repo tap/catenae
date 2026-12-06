@@ -1,0 +1,552 @@
+[DOCUMENT]
+TITLE: agc
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``agc`` (``include/catenae/agc.h``) and its design (``include/catenae/agc_design.h``)
+promise: a leveler, which brings a signal's level toward a target slowly and holds its gain while
+there is no signal. "The microphone's times" are an integration of 9600 frames, a gate time of 480,
+an attack of 12000 and a release of 150000, with a target of -20 dB, a gate of -50 dB and limits of
++24 and -12 dB. "The equations' times" are an integration of 96 frames, a gate time of 16, an
+attack of 192 and a release of 1920, with the same levels.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-001
+TITLE: A frame's power
+KIND: Promise
+WHEN: A frame is taken.
+THEN: >>>
+Its power p is the sum over the channels, in ascending order, of weight[c] x (w[c] x w[c]), w the
+weighting's frame, or the input frame when there is no weighting, accumulated in S.
+<<<
+RATIONALE: >>>
+The channels' powers add as ITU-R BS.1770-4's equation 2 adds them, so that the level of a
+programme is one number and every channel takes one gain.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-002
+TITLE: The envelope
+KIND: Promise
+WHEN: A frame's power is finite.
+THEN: >>>
+The envelope q becomes q + gate_step x (p - q), gate_step = -expm1(-1 / gate_frames), 1 for a
+time of 0; under 2^-64 it is 0.
+<<<
+RATIONALE: >>>
+The envelope is a fast mean of the power that answers one question, whether there is signal now.
+Its rest at 2^-64, the dynamics family's, brings it to exactly 0 after silence, so that it holds no
+subnormal whatever the host flushes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-003
+TITLE: The mean
+KIND: Promise
+WHEN: A frame's power is finite.
+THEN: >>>
+The mean m becomes m + mean_step x (p - m), mean_step = -expm1(-1 / integration_frames), 1 for a
+time of 0; under 2^-64 it is 0.
+<<<
+RATIONALE: >>>
+The mean is the level the gain answers: Giannoulis, Massberg and Reiss's RMS detector (2012, their
+equation 10) and, K-weighted over 19200 frames at 48 kHz, ITU-R BS.1771-1's momentary loudness.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-004
+TITLE: When the gain moves
+KIND: Promise
+WHEN: >>>
+A frame's power is finite and, after the envelope and the mean have taken it, both are at or above
+the gate, 10^((gate_db - reference_db) / 10) as a mean square.
+<<<
+THEN: The gain takes its step. With either exactly at the gate it does.
+RATIONALE: >>>
+The envelope falls under the gate within milliseconds of a signal's end, and from then the gain
+holds, so that it does not rise through a pause toward the room's noise. The mean is tested too so
+that an onset after silence does not move the gain before there is a level to move it by.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-005
+TITLE: The gain asked for
+KIND: Promise
+WHEN: The gain moves.
+THEN: >>>
+The gain asked for, d, is (target_db - reference_db) in nepers less half the natural logarithm of
+the mean, no more than max_gain and no less than min_gain.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-006
+TITLE: The gain's step
+KIND: Promise
+WHEN: The gain moves.
+THEN: >>>
+With c the attack's step when d < g and the release's otherwise, y = c x (d - g) - e and t = g + y.
+If t is between g and d, either included, the carry e becomes (t - g) - y and g becomes t.
+Otherwise e becomes 0, and g becomes d if t is beyond d and keeps its value if not. Then, if g is
+under 2^-64 in magnitude, g and e are 0, and the gain applied becomes exp(g).
+<<<
+RATIONALE: >>>
+The step is the smooth branching form of Giannoulis, Massberg and Reiss (2012, their equation
+16), one time when the gain falls and another when it rises, written with the step alone so that a
+coefficient and its complement cannot round apart. The carry is Kahan's compensated sum (1965):
+without it a float gain stops once its step is under half an ulp of itself, 0.10 dB short at a
+release of 96000 frames and 3.0 dB short at 2.88 million. A step the carry would take past d, or
+the wrong way, is not taken, so a gain that has arrived stays.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-007
+TITLE: Toward, and never past
+KIND: Promise
+WHEN: The gain has taken a step.
+THEN: >>>
+It lies between the gain before the step and d, either included, or is 0 where one of those is
+within 2^-64 of 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-008
+TITLE: A frame on which the gain does not move
+KIND: Promise
+WHEN: A frame's envelope or mean is below the gate, or its power is not finite.
+THEN: >>>
+The gain, its carry and the gain applied keep their bits. When the power is not finite the
+envelope and the mean keep theirs too.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-009
+TITLE: The output
+KIND: Promise
+WHEN: A frame is taken.
+THEN: >>>
+Each of its samples is multiplied by the gain applied, exp(g), g as the frame's own step left it,
+every channel by the same value.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-010
+TITLE: Unity
+KIND: Promise
+WHEN: The gain is 0 nepers.
+THEN: The output is the input bit for bit.
+
+[REQUIREMENT]
+UID: CAT-AGC-011
+TITLE: Any division into calls
+KIND: Promise
+WHEN: >>>
+One input is cut into calls of any sizes, 0 included, at any ``Block``, in place or not, with a
+weighting or without.
+<<<
+THEN: The output is the same bits.
+
+[REQUIREMENT]
+UID: CAT-AGC-012
+TITLE: When a signal stops
+KIND: Promise
+WHEN: Digital silence follows a passage that left the envelope at q, above the gate.
+THEN: >>>
+The output is silence at once. The gain moves on at most gate_frames x ln(q / gate) frames, rounded
+up, and keeps its bits on every later one. The envelope and the mean are each exactly 0 after at
+most tau x (44.5 + ln v) frames, tau its time constant and v its value when the silence began.
+<<<
+RATIONALE: >>>
+There is no hold time: the envelope falls under the gate in a few of its time constants, the gain
+holds from then, and the mean falls on to its rest at 2^-64, which is e^-44.36.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-013
+TITLE: Rest
+KIND: Promise
+WHEN: ``reset`` has run over any bytes.
+THEN: >>>
+The envelope, the mean, the gain and the carry are 0, the gain applied is 1, and the weighting's
+state is its own reset's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-014
+TITLE: Settled
+KIND: Promise
+WHEN: >>>
+In double, a signal of constant power P, at least 1 dB above the gate, has run for 60 times the
+longest of the design's four times.
+<<<
+THEN: >>>
+The gain is exactly the gain its mean asks for and within 1e-9 dB of the gain P asks for,
+clamp(target - ln(P) / 2, min_gain, max_gain); each later frame leaves the gain's and the mean's
+bits unchanged.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-015
+TITLE: The times of the gain
+KIND: Promise
+WHEN: >>>
+The mean's and the envelope's steps are 1, and from rest the power steps to a constant above the
+gate.
+<<<
+THEN: >>>
+N frames later the gain has covered 1 - exp(-N / attack_frames) of the distance to the gain asked
+for when that is below it, and 1 - exp(-N / release_frames) when it is above, each within 1e-6 of
+the distance. With a time of 0 the gain is within an ulp of the gain asked for after one frame.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-016
+TITLE: The times of the means
+KIND: Promise
+WHEN: The power steps from 0 to a constant P.
+THEN: >>>
+N frames later the mean is P x (1 - exp(-N / integration_frames)) and the envelope
+P x (1 - exp(-N / gate_frames)), each within 1e-12 of P in double and 1e-5 of P in float.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-017
+TITLE: The rate of rise
+KIND: Promise
+WHEN: The gain is within its design's limits.
+THEN: >>>
+Over any R frames it rises by no more than (max_gain_db - min_gain_db) x
+(1 - exp(-R / release_frames)), within 1e-5 dB: 9.86 dB in a second at the microphone's times,
+where from its least gain toward its most it rises 7.80 dB in its fastest second.
+<<<
+RATIONALE: >>>
+ITU-T G.169 (clause 7.1.2) counts a leveler's rate as its largest rise in one second. The release
+alone sets the bound; the integration ahead of the gain makes the rise slower still.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-018
+TITLE: The weighting is the detector's alone
+KIND: Promise
+WHEN: The stage has a weighting.
+THEN: >>>
+The level is taken of what a stage of the weighting's configuration writes, from its own reset,
+over the input; the output is the input times the gain, with nothing of the weighting's response
+or delay in it.
+<<<
+RATIONALE: >>>
+A weighting such as K-weighting shapes what the level is, not what is heard. Its delay moves the
+level, which is slow, and never the audio, so a recursive filter is as good a weighting as any.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-019
+TITLE: A design set between calls
+KIND: Promise
+WHEN: ``set_design()`` is called between calls.
+THEN: The next call runs the new design over the state as it stands.
+
+[REQUIREMENT]
+UID: CAT-AGC-020
+TITLE: A gain outside new limits
+KIND: Promise
+WHEN: A design is set whose limits exclude the gain as it stands.
+THEN: >>>
+The gain moves inside them by the attack or the release over the frames on which it moves, and
+keeps its bits over the others.
+<<<
+RATIONALE: >>>
+The limits bound where the gain goes, not where it is: a new design does not jump the gain, which
+would click.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-021
+TITLE: float beside double
+KIND: Promise
+WHEN: >>>
+The float stage and the double one read the same input at the equations' times, bursts of noise
+none of which rests within 0.1 dB of the gate.
+<<<
+THEN: Their gains agree within 1e-5 dB on every frame.
+
+[REQUIREMENT]
+UID: CAT-AGC-022
+TITLE: A steady programme at its target
+KIND: Promise
+WHEN: >>>
+The weighting is the K-weighting sections at 48 kHz, the weights BS.1770-4's, the target -23 dB,
+the reference -0.691 dB, the gate -50 dB, the limits +12 and -12 dB, the integration 19200 frames,
+the gate time 480, the attack 48000 and the release 144000, and the input a 997 Hz tone 10 dB
+under the target in both channels.
+<<<
+THEN: >>>
+After 30 s the momentary loudness ``loudness_meter`` reads on the output is the target within
+0.05 LU.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-023
+TITLE: The audit level
+KIND: Promise
+WHEN: The build checks at the audit level.
+THEN: >>>
+``run`` checks that ``out`` holds as many values as ``in`` (``check::index_out_of_range``), that
+the two are one buffer or do not overlap (``check::buffers_overlap``), and that the weighting
+wrote as many frames as it read (``check::invariant``).
+<<<
+RATIONALE: >>>
+Its loops index raw pointers, which the span's own check no longer sees; and a weighting that
+broke its own count would leave frames of the copy unwritten, which the level would then read.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-024
+TITLE: What it holds
+KIND: Promise
+WHEN: The stage's types are measured.
+THEN: >>>
+Unweighted in float with two channels: 40 bytes of configuration, 20 of state, and no workspace.
+With a weighting, the design's bytes and the weighting's configuration, the five values and the
+weighting's state, and a workspace of ``Block`` x ``Ch`` samples and the weighting's own: with a
+``biquad<float, 2, 2>``, 112, 52 and 516 bytes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-025
+TITLE: The weighting's own type
+KIND: Promise
+WHEN: ``Weighting`` is const or volatile.
+THEN: The type does not compile, with the message that a stage another holds is named by its own type.
+
+[REQUIREMENT]
+UID: CAT-AGC-026
+TITLE: A weighting is a stage
+KIND: Promise
+WHEN: ``Weighting`` is neither ``unweighted`` nor a stage.
+THEN: The type does not compile, with the one message that says so.
+
+[REQUIREMENT]
+UID: CAT-AGC-027
+TITLE: The weighting's ports
+KIND: Promise
+WHEN: ``Weighting``'s input port, or its output port, is not the stage's ``detector_port``.
+THEN: The type does not compile, with a message for each.
+
+[REQUIREMENT]
+UID: CAT-AGC-028
+TITLE: The weighting's frames
+KIND: Promise
+WHEN: ``Weighting``'s ratio is not 1:1, or it is not frame-synchronous.
+THEN: The type does not compile, with a message for each.
+
+[REQUIREMENT]
+UID: CAT-AGC-029
+TITLE: The block
+KIND: Promise
+WHEN: ``Block`` is 0.
+THEN: The type does not compile, with the stage's message. A ``Ch`` of 0 is refused by the port's own.
+
+[REQUIREMENT]
+UID: CAT-AGC-030
+TITLE: Each form's own make()
+KIND: Promise
+WHEN: >>>
+``make()`` is called without a weighting on a stage that has one, or with one on a stage that has
+none.
+<<<
+THEN: The call does not compile, with one message that names both forms.
+
+[REQUIREMENT]
+UID: CAT-AGC-031
+TITLE: Fixed point, until it runs
+KIND: Promise
+WHEN: S is q15, q31 or Q4.27.
+THEN: >>>
+The stage's contract is instantiated, its detector reading ``port<q4_27, Ch>``; ``reset``, ``run``,
+``make()`` and ``from_table()`` do not compile, with one message, and the design has no numbers.
+<<<
+RATIONALE: >>>
+The integer arithmetic is designed with a model of its own and audited before it is built; until
+then nothing that arithmetic may contradict is fixed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-032
+TITLE: What the stage passes on
+KIND: Promise
+WHEN: The stage's traits are read.
+THEN: ``holds_view`` and ``is_chain`` are the weighting's, and false when it is unweighted.
+RATIONALE: >>>
+A view the weighting holds must outlive the stage as it must outlive the weighting; and around a
+chain the stage is exempt from the 512 bytes of a configuration, as the chain is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-033
+TITLE: Noise above the gate
+KIND: Limit
+WHEN: Noise of steady power at or above the gate, and no other signal.
+THEN: >>>
+It is brought to the target as any signal is: white noise 10 dB above the gate, at the
+microphone's times, leaves at -20.02 dB.
+<<<
+RATIONALE: >>>
+The gate tests a level and does not move; it does not tell noise from signal. It must stand above
+the room's noise.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-034
+TITLE: Near the gate
+KIND: Limit
+WHEN: >>>
+Speech-like bursts of noise, four syllables a second, their levels spread by 5 dB, at the
+microphone's times but a most gain of 60 dB, 10 dB and 2 dB above the gate.
+<<<
+THEN: They settle under where the same bursts 30 dB above the gate settle, by 0.9 and 3.6 dB.
+RATIONALE: >>>
+Near the gate only the louder syllables open it: the gain moves while the mean is high, toward
+less gain, and holds through the quieter syllables that would raise it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-035
+TITLE: A fluctuating signal
+KIND: Limit
+WHEN: Noise fully modulated at 1 Hz and at 8 Hz, and steady tones, at the microphone's times.
+THEN: >>>
+The noise settles under the target, by 1.7 dB at 1 Hz and 0.4 dB at 8 Hz; a tone at 50 Hz by
+0.023 dB, at 100 Hz by 0.012 dB and at 1 kHz by 0.001 dB.
+<<<
+RATIONALE: >>>
+The gain falls faster than it rises, so a mean that fluctuates biases it down. The stage levels
+toward a loudness and does not normalize to one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-036
+TITLE: An onset
+KIND: Limit
+WHEN: The level steps up by 20 dB while the gain rests at its most, at the microphone's times.
+THEN: >>>
+At the step's first frame the output is over the target by the gain held less the gain the new
+level asks for before the limits stop it, 18 dB here, and it is within 3 dB after 26781 frames
+(558 ms at 48 kHz).
+<<<
+RATIONALE: Nothing looks ahead: the integration and the attack both stand between a level and its gain.
+
+[REQUIREMENT]
+UID: CAT-AGC-037
+TITLE: The times count the frames on which the gain moves
+KIND: Limit
+WHEN: >>>
+From reset, at the microphone's times, the same level, 14 dB above the gate, is fed as steady noise
+and as speech-like bursts with pauses.
+<<<
+THEN: >>>
+The gain is within 3 dB of the gain asked for after 247244 frames of the noise (5.2 s at 48 kHz)
+and only after 428531 of the bursts (8.9 s), the gain having moved on 0.42 of their frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-038
+TITLE: The channels' powers add
+KIND: Limit
+WHEN: One signal is fed to both channels of a stereo stage and to a mono stage of the same numbers.
+THEN: The stereo stage's gain settles 3.01 dB lower, within 0.01 dB.
+RATIONALE: >>>
+The target and the gate are levels of the sum. A caller who wants the mean of the channels gives
+each a weight of 1 / Ch.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-039
+TITLE: A frame that is not finite
+KIND: Limit
+WHEN: A frame holds a NaN or an infinity, or a float sample whose square is infinite.
+THEN: >>>
+Its samples are multiplied by the gain applied and nothing else moves. With a weighting whose
+state it poisons, the gain keeps its bits on every later frame until ``reset``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-040
+TITLE: Settled in float
+KIND: Limit
+WHEN: >>>
+In float, a signal of constant power P, at least 1 dB above the gate, has run for 60 times the
+longest of the design's four times, the integration T frames and no more than 131072.
+<<<
+THEN: >>>
+The gain is exactly the gain its mean asks for, within 3e-7 x T + 1e-5 dB of the gain P asks for,
+and each later frame leaves the gain's and the mean's bits unchanged: 0.0019 dB at 9600 frames and
+0.027 dB at 131072.
+<<<
+RATIONALE: >>>
+The mean's step is not compensated: a real signal's power differs from the mean in every frame and
+the rounding averages out, but on a constant power the float mean stops where its step is under
+half an ulp, short of P by about 2e-7 dB for each frame of the integration.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-DESIGN-001
+TITLE: The numbers of a spec
+KIND: Promise
+WHEN: ``make()`` is given a spec and weights it accepts.
+THEN: >>>
+The numbers are: the target less the reference and the two limits in nepers; the gate less the
+reference as a mean square; each step -expm1(-1 / frames), 1 for a time of 0; and the weights,
+every one 1 when none are given; each made in double and rounded once to S.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-DESIGN-002
+TITLE: What is not a design
+KIND: Promise
+WHEN: >>>
+``make()`` is given a NaN; an infinite target, gate, reference or limit; a ``max_gain_db`` below 0
+or a ``min_gain_db`` above 0; a negative or infinite time; a negative or non-finite weight; or
+weights all 0.
+<<<
+THEN: It returns ``invalid_argument``, before any ``out_of_range``.
+RATIONALE: >>>
+The limits straddle 0 dB because the gain rests at unity: a design whose limits excluded it would
+start outside them.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-DESIGN-003
+TITLE: What is out of range
+KIND: Promise
+WHEN: >>>
+``make()`` is given a target less the reference or a limit beyond 200 dB in magnitude; a gate less
+the reference above 200 dB or below -190 dB; a weight that is infinite, or weights all 0, once
+rounded to S; or a time whose step is 0 or subnormal in S.
+<<<
+THEN: It returns ``out_of_range``, and accepts each bound itself.
+RATIONALE: >>>
+Under -190 dB the envelope's rest at 2^-64 (-192.7 dB) would decide, not the gate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-AGC-DESIGN-004
+TITLE: A table that is a design's
+KIND: Promise
+WHEN: ``from_table()`` is given a design's own numbers.
+THEN: The design it returns has the same bits.
+
+[REQUIREMENT]
+UID: CAT-AGC-DESIGN-005
+TITLE: A table that is not
+KIND: Promise
+WHEN: >>>
+``from_table()`` is given numbers that are not finite, a gate not above 0, a limit on the wrong side
+of 0, a step outside (0, 1] or subnormal, a negative weight or weights all 0.
+<<<
+THEN: A constant is not initialised; at run time it reaches ``check::table_rejected``.

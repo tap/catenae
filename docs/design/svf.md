@@ -913,9 +913,23 @@ out   = saturate to the sample (rnd(acc, 26 + u))     # the last section
 
 Two roundings a section a frame and one more at its output, each of a full-width sum, half up.
 Every shift of a signed value is `shift_right` (DEV-007). The sums are exact in limbs, with no
-128-bit type: `detail/iir_fixed.h`'s `wide_accumulator` is the form, but it truncates toward
-zero and shifts by 1 to 32, so pull request 2 gives it what this kernel needs, rounding half up
-and shifts to 66, as a `constexpr` addition its present users do not see.
+128-bit type. `detail/iir_fixed.h`'s `wide_accumulator` was to be extended for them; pull request
+2 found its limbs the wrong shape, since every product here is an int32 word times an int64
+state, and wrote the kernel's own, `svf_sum` in `detail/svf_kernel.h`: a sum `high 2^32 + low`
+of two int64, each product formed from two of int32 x int32 (the state's high word, read from
+the unsigned word so that a 32-bit target keeps each product 32 x 32, and its low word read as
+signed, with the one correction that makes exact), `low` carried into `high` after two products,
+rounded half up at any shift from 1 to 66. `wide_accumulator` and the biquad's kernel are
+unchanged. The kernel's outputs, states, `a1` and `a2` are the model's bit for bit over 180 runs
+of every format, noise and square drives, saturated and random states among them.
+
+**The output's sum is exact only if it fits.** With the input within 64 full scales, `v1` within
+242 and `v2` within 256, `m0 v0 + m1 v1 + m2 v2` is below 2^95 only where `64 |m0| + 242 |m1| +
+256 |m2|` is below 2^14 full scales; mixes each just under 32, which 10.5's bounds allow, pass it.
+So `make()` and `from_table()` also refuse, with `out_of_range` and `check::table_rejected`, mixes
+whose weighted sum is 2^40 or more in the words, and a mix of -32, whose magnitude no word holds.
+No response within its bounds reaches it: the heaviest, a high shelf of +24 dB whose `m1` is near
+32, weighs under 12,600 full scales. The refusal is for a table's words.
 
 **The two states saturate** (choice G), at 180 full scales, and the joint at 64. Those two
 limits are what keep every node in its word with no further check:
@@ -983,7 +997,9 @@ own bound over-states a resonant cascade of four by two orders. So `make()` coun
 
 - it runs the cascade's impulse response in the designer's `float`, from the words, over the
   frames of the design's practical tail, summing the magnitudes of each section's two states and
-  of each joint;
+  of each joint, a block of 4,096 frames at a time into the totals; a state that falls below
+  2^-100 is set to 0, which no sum can feel, so that a thread that does not flush to zero computes
+  no subnormal through the long tails, which pull request 2 found many times slower on the host;
 - it refuses, with `out_of_range`, a design in which a state's sum times `1 + 2^-10` passes 180
   or a joint's passes 64.
 
@@ -1027,6 +1043,13 @@ Two and four sections: the largest resonance of 0, 0.5, 0.7, 0.8, 0.85, 0.9, 0.9
 At resonance 0 nothing is near a limit: the largest state of any of them is 26.2 full scales (a
 `peak` of four sections at 0.4) and the largest joint 5.7.
 
+The stage's own `make()`, which counts in `float` where the model counted in double, gives every
+entry of these tables, and at 0.4 of the rate accepts a bell of +24 dB to Q 10, a low shelf to 70
+and a high shelf to 20 (`svf_fixed.TheAcceptedSetIsItsTables`). Each one-section design at the
+set's edge, driven in the stage by its own worst input, keeps its states within the limit: at
+most 176.2 full scales, 0.979 of it, a low-pass at 0.3 and Q 80, and 127.4 at 0.01 and Q 100
+(`svf_fixed.NoAcceptedDesignSaturatesOnItsWorstInput`).
+
 **What acceptance does not cover.** A design is accepted at rest. While it ramps, and after a
 jump, no bound on the states is proven (8.4), and an input past full scale, which Q4.27 can
 carry, is past the premise. In each case the states saturate and the filter comes back (10.3):
@@ -1053,7 +1076,8 @@ two roundings, each at most half the state's last bit, so the frame is the exact
 of those bits added to `ic1` and `g + 1` to `ic2`, and the same sums give a bound on where the
 states rest and on what the output can then be. The exact tail is 7.2's for the nepers from the
 limit, 180 full scales, down to that level. `flush_residue()` is 0 where the output's bound is under
-half the sample's last bit, and the bound, in full scales, where it is not. Over 114 designs (four
+half the sample's last bit, and the bound, in the format's own units, where it is not: a q15's or
+a q31's full scale, and Q4.27's 1, which is a sixteenth of its range. Over 114 designs (four
 responses at five corners from 1e-4 to 0.4 and Qs from 0.5 to 100, cascades of four, low shelves of
 +24 dB) it is 0 for all 114 in q15, whose states have 40 bits below the sample, and for 107 in q31
 and in Q4.27, the largest of the other seven being 7.9 of the sample's last bit (`fixed`). Measured,
@@ -1344,8 +1368,9 @@ run 47618714793, whose figures `bench/README.md` tabulates on every key).
 1. 10.8's measurements, each a test or a bench scenario that prints its table, and this
    document's section 10 corrected where one differs, the maintainer reading it before the rest
    (it is where D47's "new design" is spent, and where choice F's condition is met or not).
-2. `detail/svf_kernel.h`: the integer kernel and the reciprocal, over `detail/shift.h` and
-   `detail/iir_fixed.h`'s `wide_accumulator`, extended as 10.3 says.
+2. `detail/svf_kernel.h`: the integer kernel and the reciprocal, over `detail/shift.h`, its sums
+   in an accumulator of its own (10.3: `wide_accumulator`'s limbs are not the shape its products
+   take).
 3. `svf_design.h` and `src/svf_design.cpp`: the words, the rounding, the count, the refusals,
    the fixed tails and residue. `svf.h`: the integer ramp. `svf_fixed_run.cpp` removed and
    `make()`'s `unsupported` with it.

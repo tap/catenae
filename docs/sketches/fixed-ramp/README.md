@@ -6,7 +6,7 @@ of section 5.2 as `biquad_overflow { unchecked, saturates }`, both in one pull r
 library has them since (D56 as it now reads); its battery measures their limits on its own
 output, and its numbers, not these, are the pins. Everything in this directory is throwaway
 evidence, as `docs/sketches/third-band/` is: nothing is copied from it unread.** `findings.md`
-holds what was measured (R1 to R12).
+holds what was measured (R1 to R12), and R13 what the pull request's Hexagon leg found.
 
 ## 1. The question
 

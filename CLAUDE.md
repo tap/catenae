@@ -387,7 +387,7 @@ than the format's largest value, whose ramp is not finite. Its ratchet rows are
 `ramped_biquad_rest`, whose output is `recursive`'s, and `ramped_biquad_ramp`, a new filter before
 every block.
 Then the maintainer's choices of 2026-12-06, on an exploration whose findings are
-`docs/sketches/fixed-ramp/` (R1 to R12, throwaway evidence as the third band's are), in one pull
+`docs/sketches/fixed-ramp/` (R1 to R13, throwaway evidence as the third band's are), in one pull
 request. `ramped_biquad` is in every format `biquad` is: in q15, q31 and Q4.27 a ramp runs at the
 larger of the two filters' gain shifts, its rows integers computed from the goal with steps of
 Q2.60, and every channel's last joint and its previous value are taken to the shift of the rows
@@ -404,7 +404,9 @@ either arithmetic wrong until a reset; the fixed-point ramp leaves a constant al
 the battery's adjustments inside the word, and between unlike filters can take a joint past it.
 Its battery is `tests/test_ramped_biquad_fixed.cpp`, in an image of its own with the float one,
 `catenae_tests_ramped_biquad`: with it the main image passed the M55's 2 MB of code at the audit
-level.
+level. Hexagon's clang 19.1.5 miscompiled the ramp's start inlined into one of its tests at -O3,
+its post-RA scheduler renaming a register into a pair whose other half was live, and that test's
+helper is out of line since (findings R13; whether the toolchain moves is the maintainer's).
 
 ## How to work here
 

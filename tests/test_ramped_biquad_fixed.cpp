@@ -17,6 +17,7 @@
 #include <gtest/gtest.h>
 
 #include "catenae/biquad.h"
+#include "catenae/compiler.h"
 #include "catenae/ramped_biquad.h"
 #include "catenae_test/harness.h"
 
@@ -713,9 +714,15 @@ namespace {
     /// Whether a ramp from `a` to `b` leaves every joint in its word under `in`: the unchecked and
     /// the saturating stage give the same bits (CAT-BIQUAD-018); and the largest joint, in full
     /// scales of the format.
+    //
+    // Out of line. Inlined into its caller, Hexagon's clang 19.1.5 at -O3 gave a value of the
+    // ramp's rows at another gain shift the register pair whose low half held the caller's own,
+    // and one q31 ramp then compared unequal (CI run 47682650390). Its post-RA scheduler's
+    // anti-dependence breaker renames the pair; with -mllvm -break-anti-dependencies=none the same
+    // source passes (docs/sketches/fixed-ramp/findings.md, R13).
     template <typename S, std::size_t K>
-    bool stays_inside(const catenae::biquad_design<S, K>& a, const catenae::biquad_design<S, K>& b,
-                      std::uint32_t length, const std::vector<raw_t<S>>& in, double& largest) {
+    CATENAE_NOINLINE bool stays_inside(const catenae::biquad_design<S, K>& a, const catenae::biquad_design<S, K>& b,
+                                       std::uint32_t length, const std::vector<raw_t<S>>& in, double& largest) {
         using wraps_t                 = catenae::ramped_biquad<S, 1, K, biquad_overflow::unchecked>;
         using clamp_t                 = catenae::ramped_biquad<S, 1, K, biquad_overflow::saturates>;
         const double            scale = std::ldexp(1.0, cd::iir_ladder<raw_t<S>>::k_joint_frac_bits);

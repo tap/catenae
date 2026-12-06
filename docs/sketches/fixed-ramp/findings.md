@@ -1,4 +1,4 @@
-# Findings of the exploration (R1 to R12)
+# Findings of the exploration (R1 to R13)
 
 What `README.md` section 1 asks, measured on 2026-12-06 against the library at `3db42b2`; R9 to
 R12 answer the maintainer's question of the same day, whether the arithmetic should saturate.
@@ -169,3 +169,48 @@ and clamped. A first version that counted each 64-bit sum's overflow cost 100 an
 Both versions are exact against the section in 128 bits over 20,000,000 cases, half of which
 saturate, and the wrapping and saturating images print the same checksum. (`saturating_cost`,
 `saturating_cost_m4`)
+
+## R13. Hexagon's clang 19.1.5 miscompiled the ramp's start inlined into one test at -O3
+
+This one is from the pull request, after the exploration. On its Hexagon leg (CI run 47682650390)
+one test of 1484 failed: `ramped_biquad_fixed.AnAdjustmentKeepsEveryJointInItsWord` counted one
+q31 ramp whose joint leaves its word, where every other leg, and the host under ASan and UBSan,
+counts none. At `ce4b88e`:
+
+```sh
+cmake -S . -B build-hexagon -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/hexagon-linux-musl.cmake
+cmake --build build-hexagon --target catenae_tests_ramped_biquad
+ctest --test-dir build-hexagon -R ramped_biquad_fixed.AnAdjustmentKeepsEveryJointInItsWord --output-on-failure
+```
+
+`tests/test_ramped_biquad_fixed.cpp` compiled again by the build's own command with one option
+added, and the image linked again:
+
+| Added | The test |
+|---|---|
+| nothing (`-O3`) | 1 q31 ramp counted as leaving its word |
+| `-O2` | passes |
+| `-mllvm -hexagon-noopt` | passes |
+| `-mllvm -disable-hsdr`, `-mllvm -rdf-opt=0` or `-mllvm -hexagon-bit=0`, each alone | passes |
+| `-mllvm -break-anti-dependencies=none` | passes |
+| `-mllvm -post-RA-scheduler=false` | passes |
+
+With `-mllvm -opt-bisect-limit=N` added instead, 206779 passes and 206780 fails, and step 206780
+is the post-RA top-down list latency scheduler on the test's lambda for a pair of q31 designs of
+one section, `adjustments<q31>`'s, into which the ramp's helper and the stage are inlined. The
+function's disassembly at the two steps (`llvm-objdump -d --mcpu=hexagonv68`) differs in two
+blocks, the two branches of the ramp's start where the two filters' gain shifts differ: each
+shifts a numerator to the other's gain shift, rounded half up. Before the step each adds a word
+read from the stack to a 64-bit rounding term with `add(Rss,Rtt):raw:hi`, which reads one half of
+the pair `Rss`. After it, one branch writes the sum to `r3:2` and the other loads the word into
+`r2`, while `r2` holds the low half of a 64-bit value of the test's own, live until
+`r21:20 = combine(r3,r2)` before the next call. That is the anti-dependence breaker renaming a
+register into a pair whose other half is live, and `-break-anti-dependencies=none` turns it off.
+
+Unlike B32 (`docs/sketches/third-band/findings.md`), the instructions moved are the library's,
+`ramped_biquad`'s start inlined; the value they overwrote was its caller's, so the stage's rows
+were right and the test's count went wrong. Inlined into another caller the same code could
+overwrite that caller's. The helper the test calls for each ramp, `stays_inside`, is now held out
+of line, and the image's 76 tests pass at `-O3` at boundary and at audit (`qemu-hexagon` 8.2.2).
+Whether the pinned toolchain moves, or the leg's builds take `-mllvm -break-anti-dependencies=none`,
+is the maintainer's.

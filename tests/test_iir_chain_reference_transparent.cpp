@@ -18,12 +18,12 @@ namespace {
     // variant (the [ floor ] lines print them); the residue's is the cycling stage's stated 8 times
     // double's smallest normal, measured at 9.15e-308, 4.1 times it.
 
-    // Verifies CAT-IIR-HALFBAND-005.
+    // @relation(CAT-IIR-HALFBAND-005, scope=function)
     TEST(iir_chain_reference, NonlinearTransparentCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::nonlinear, catenae::transparent>(3, 4.76e-7);
     }
 
-    // Verifies CAT-IIR-HALFBAND-005.
+    // @relation(CAT-IIR-HALFBAND-005, scope=function)
     TEST(iir_chain_reference, NearLinearTransparentCascadesReproduceTheirPins) {
         r::check_profile<iir_phase::near_linear, catenae::transparent>(3, 5.72e-7);
     }

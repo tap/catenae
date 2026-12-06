@@ -1,0 +1,78 @@
+[DOCUMENT]
+TITLE: fft_fir_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``fft_fir_design`` (``include/catenae/fft_fir_design.h``) promises: the spectrum an FFT FIR
+multiplies by, the transform of an FIR design's taps made in double into the caller's table, or a
+checked table in ROM.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-FIR-DESIGN-001
+TITLE: The spectrum
+KIND: Promise
+WHEN: ``make()`` is given an FIR design's taps, a table and a workspace.
+THEN: >>>
+It writes, for each bin k up to Block, the forward of the taps zero-padded to 2 Block in double,
+times 1 / Block in float and double and in Q2.29 in q31 and Q4.27, each part rounded once to S
+(half away from zero in Q2.29), and the design views that table; its latency is the taps design's.
+The taps are widened to double, from Q1.30 in q31 and Q4.27. A bin that does not fit S is
+``status::out_of_range``.
+<<<
+RATIONALE: >>>
+1 / Block is 2/N, which undoes the N/2 a forward then an inverse multiply by, so the stage's gain
+is its taps'; and it is a power of two, so the scaling is exact.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-FIR-DESIGN-002
+TITLE: A table
+KIND: Promise
+WHEN: ``from_table`` is given a spectrum, as a constant or at run time.
+THEN: >>>
+It accepts a table whose parts are finite and whose DC and Nyquist bins have zero imaginary parts,
+bit for bit, and refuses any other: in a constant it does not compile, at run time
+``check::table_rejected``.
+<<<
+RATIONALE: >>>
+A real filter's DC and Nyquist bins are real. That a spectrum is of linear-phase taps is its
+generator's promise (``tools/tablegen``'s, checked by CTest): no check without the maths library
+can see it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-FIR-DESIGN-003
+TITLE: The block
+KIND: Promise
+WHEN: A design's block is chosen for its taps.
+THEN: >>>
+A block that is not a power of two from 2 to 32,768 at least Taps - 1 does not compile (33 taps in
+blocks of 32 compile, 34 do not), and ``fft_fir_block_for(taps)`` is the smallest power of two at
+least max(taps - 1, 16).
+<<<
+RATIONALE: >>>
+Overlap-save keeps the last Block samples of each segment of 2 Block, which are the linear
+convolution only while Block is at least Taps - 1. A block of 32,768 is transformed at 65536, the
+longest length with constant tables.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-FIR-DESIGN-004
+TITLE: The formats
+KIND: Promise
+WHEN: A design is made in a format.
+THEN: >>>
+A design is float, double, q31 or Q4.27; in q31 and Q4.27 ``make()`` refuses a part of 4 or more
+with ``status::out_of_range``, and a design in another format does not compile (q15 does not, q31
+does).
+<<<
+RATIONALE: >>>
+Q2.29 holds a part below 4, +12 dB. Q4.27 is q31's integers read 24 dB higher, its taps Q1.30 too,
+so the two formats share one integer design.
+<<<

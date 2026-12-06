@@ -1,0 +1,63 @@
+[DOCUMENT]
+TITLE: narrow
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``narrow``, ``round_sat`` and ``clamp_sat`` (``include/catenae/narrow.h``) promise: the
+three deliberate conversions to an integer type, each at a place a reviewer can find.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CONVERT-001
+TITLE: An integer as another integer type
+KIND: Promise
+WHEN: ``narrow<To>(v)`` is called, at run time or in a constant expression.
+THEN: >>>
+It is ``v`` as a ``To`` for every ``v`` that ``To`` holds; at the audit level a ``v`` that ``To``
+cannot hold is a check (``check::invariant``).
+<<<
+RATIONALE: >>>
+A conversion between fixed-width integers and ``int``, ``long`` or ``size_t`` goes through one
+named helper, so each is deliberate under warning sets that report any other. It is the identity
+when the two types are one, so no cast is useless where, say, ``std::int32_t`` is ``int``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-NARROW-001
+TITLE: Rounding and saturating
+KIND: Promise
+WHEN: >>>
+``round_sat<I>(x)`` is called with a ``double`` that is not a NaN, other than
++-0.49999999999999994 and the odd integers of magnitude between 2^52 and 2^53, where x +- 0.5
+itself rounds; or ``clamp_sat<I>(a)`` with a 64-bit accumulator. ``I`` is a signed integer type,
+at run time or in a constant expression.
+<<<
+THEN: >>>
+``round_sat<I>(x)`` is ``x`` rounded half away from zero, or ``I``'s least or greatest value
+where that is outside ``I``; ``clamp_sat<I>(a)`` is ``a``, or the nearer of ``I``'s limits. Both
+are reached as ``catenae::``.
+<<<
+RATIONALE: >>>
+``round_sat`` is how a coefficient or a level becomes a fixed-point word, and ``clamp_sat`` the
+last step of a sum of products, after its one rounding. A sample format's own rounding is
+``sample_traits<S>::finalize``, round half up, not these.
+<<<
+
+[REQUIREMENT]
+UID: CAT-NARROW-002
+TITLE: A NaN
+KIND: Limit
+WHEN: ``round_sat<I>(x)`` is called with a NaN.
+THEN: >>>
+Its result is not defined: no value is promised, and evaluated in a constant expression it does
+not compile on GCC and Clang.
+<<<
+RATIONALE: >>>
+A NaN fails both comparisons with ``I``'s limits, so it reaches the conversion to ``I``, which
+C++ leaves undefined for a value that ``I`` cannot represent.
+<<<

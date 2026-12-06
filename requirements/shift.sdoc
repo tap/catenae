@@ -1,0 +1,32 @@
+[DOCUMENT]
+TITLE: shift
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the shifts (``include/catenae/detail/shift.h``) promise: the one helper every shift of a
+signed value goes through, defined on every compiler.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SHIFT-001
+TITLE: Shifts of a signed value
+KIND: Promise
+WHEN: >>>
+``shift_right(v, b)`` or ``shift_left(v, b)`` is called with a value of a signed type, negative
+ones included, and ``b`` from 0 to the type's width less 2.
+<<<
+THEN: >>>
+``shift_right(v, b)`` is floor(v / 2^b), and ``shift_left(v, b)`` is v x 2^b where the product
+fits; both can be evaluated in a constant expression.
+<<<
+RATIONALE: >>>
+In C++17 a right shift of a negative value is implementation-defined and a left shift of one is
+undefined. These define both on every compiler, ``shift_right`` as the arithmetic shift two's
+complement hardware performs, and a script rejects a raw shift of a signed value anywhere else in
+the library.
+<<<

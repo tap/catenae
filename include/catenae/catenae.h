@@ -1,16 +1,19 @@
 /// @file catenae.h
 /// @brief Everything: every public header of the library in one include.
 ///
-/// | Contract  |                                                                                |
-/// |-----------|--------------------------------------------------------------------------------|
-/// | For       | a program that uses the library: one include in place of a list               |
-/// | Brings    | every header of `include/catenae/`, this one apart; `scripts/check_umbrella.py` |
-/// |           | fails the build when one is missing or one is named that is not there         |
-/// | Costs     | about a third of a second a translation unit over `chain.h` alone (GCC 13,    |
-/// |           | `-fsyntax-only`: 0.57 s against 0.25 s); a table is in the image only where   |
-/// |           | a stage that reads it is used                                                  |
-/// | Not       | `catenae/detail/`, which is the library's own                                  |
-/// | Rationale | PLAN.md section 11.2; the audit of 2026-12-01's review of ergonomics          |
+/// One include in place of a list, for a program that uses the library: every header of
+/// `include/catenae/`, this one apart, and none of `catenae/detail/`, which is the library's own.
+/// `scripts/check_umbrella.py` fails the build when one is missing or one is named that is not
+/// there. It costs about a third of a second a translation unit over `chain.h` alone (GCC 13,
+/// `-fsyntax-only`: 0.57 s against 0.25 s); a table is in the image only where a stage that reads
+/// it is used.
+///
+/// | Contract |                                                                                             |
+/// |----------|---------------------------------------------------------------------------------------------|
+/// | For      | a program that uses the library: one include in place of a list                             |
+/// | Brings   | every header of `include/catenae/` but this one, kept whole by `scripts/check_umbrella.py`  |
+/// | Costs    | about a third of a second a translation unit over `chain.h` alone (GCC 13, `-fsyntax-only`) |
+/// | Not      | `catenae/detail/`, which is the library's own                                               |
 //
 // Copyright 2026 Timothy Place
 

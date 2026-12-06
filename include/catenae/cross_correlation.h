@@ -1,43 +1,35 @@
 /// @file cross_correlation.h
-/// @brief `cross_correlation`: two channels' sums of a x b at lags from -`MaxLag` to `MaxLag`, with
-/// each channel's energy, over a window of whole hops, a result every hop; computed directly
-/// (C5, D11; PLAN.md 2: two signals meet as channels of one port).
+/// @brief `cross_correlation`: two channels' sums of a x b at lags from -`MaxLag` to `MaxLag`, with their energies.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Reads      | channels `A` and `B` of a `port<S, Ch>`; an analyzer, put in a chain by      |
-/// |            | `tap<Ch, cross_correlation<S, ...>>`                                         |
-/// | Results    | every `Hop` frames, over the last `Window` frames n: for each k from 0 to    |
-/// |            | `MaxLag`, r[k] = sum of a[n - k] b[n] (b later than a by k) and r[-k] = sum  |
-/// |            | of a[n] b[n - k]; and the energies, sums of a[n]^2 and of b[n]^2. A lagged   |
-/// |            | sample may precede the window; frames before reset count as silence          |
-/// | Sum        | as `rms_meter`'s: each hop in frame order, the hops oldest first, in the     |
-/// |            | format's own type; a fixed-point format in 64 bits, Q15 exactly, a 32-bit    |
-/// |            | format's products each rounded half up by s = floor(log2 Window) bits        |
-/// | Result     | `cross_sums<sum, MaxLag>`: `lags[MaxLag + k]` is r[k], and `energy_a`,       |
-/// |            | `energy_b`: raw sums                                                         |
-/// | Reading    | `normalized(r, k)`: r[k] / sqrt(energy_a energy_b), in [-1, 1] for the lags' |
-/// |            | windows as for one (Pearson's coefficient at lag 0); 0 where an energy is 0; |
-/// |            | off the audio path                                                           |
-/// | State      | `MaxLag` past frames of each channel (written twice, so a lag reads one      |
-/// |            | span), each hop's sums, the hop so far and the latest result; at rest all    |
-/// |            | zero (`rests_at_zero`)                                                       |
-/// | Formats    | float, double, q15, q31, Q4.27 (D47)                                         |
-/// | Cost       | per frame 2 `MaxLag` + 3 products; per hop `Window / Hop` adds a sum         |
-/// | Contraction| pinned at contraction off; under the caller's flags a fused multiply-add can |
-/// |            | move a float sum by an ULP                                                   |
-/// | Rationale  | D11, D24, D36, D47, D49, PLAN.md 2                                           |
+/// A cross-correlation reads two signals as channels `A` and `B` of one port, a and b, and sums,
+/// for each lag k from 0 to `MaxLag`, a[n - k] b[n] (b later than a by k) as r[k] and a[n] b[n - k]
+/// as r[-k] over the last `Window` frames n, a whole number of its `Hop`-frame hops, with each
+/// channel's energy, the sums of a[n]^2 and of b[n]^2; it gives them every hop. It computes them
+/// directly: a lagged sample may precede the window, and frames before reset count as silence. It
+/// sums as `rms_meter` does, each hop in frame order and the window's hops oldest first, in the
+/// format's own type; a fixed-point format sums in 64 bits, Q15's products exactly and a 32-bit
+/// format's each rounded half up by s = floor(log2 Window) bits. It keeps `MaxLag` past frames of
+/// each channel, each written twice, so a lag reads one span. `normalized(r, k)` reads r[k] /
+/// sqrt(energy_a energy_b), and 0 where an energy is 0, off the audio path: in [-1, 1] at lag 0,
+/// Pearson's coefficient, and at another lag within about [-1, 1] while the levels are steady, but
+/// unbounded across a change of level, since a lag's products reach past the window whose energies
+/// divide them. It is an analyzer:
+/// `tap<Ch, cross_correlation<S, ...>>` puts it in a chain.
 ///
-/// @req{CAT-CROSS-CORRELATION-001} After every `Hop` frames from reset, r[k] for k from -`MaxLag`
-/// to `MaxLag` and both energies are the card's sums over the last `Window` frames, frames before
-/// reset counting as zero, each hop in frame order and the hops oldest first, in the format's
-/// own type, bit for bit; in a 32-bit format each product rounded half up by floor(log2 Window).
+/// | Contract    |                                                                                                   |
+/// |-------------|---------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in, channels `A` and `B` read; none out                                             |
+/// | Configured  | its template arguments: `A` and `B` below `Ch`, apart; `MaxLag` above 0; `Window` of whole `Hop`s |
+/// | Results     | every `Hop` frames, r[k] for k from -`MaxLag` to `MaxLag` and both energies, over `Window` frames |
+/// | Result      | `cross_sums<sum, MaxLag>`: `lags[MaxLag + k]` is r[k], and `energy_a`, `energy_b`: raw sums       |
+/// | Reading     | `normalized(r, k)`: r[k] / sqrt(energy_a energy_b), in [-1, 1] at lag 0; 0 where an energy is 0   |
+/// | State       | `MaxLag` past frames of each channel, each hop's sums, the hop so far, the latest; rests at zero  |
+/// | Formats     | float, double, q15, q31, Q4.27                                                                    |
+/// | Cost        | per frame 2 `MaxLag` + 3 products; per hop `Window / Hop` adds a sum                              |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a float sum by an ULP    |
 ///
-/// @req{CAT-CROSS-CORRELATION-002} `normalized` is r[k] / sqrt(energy_a energy_b), 0 where an
-/// energy is 0: b as a delayed by d frames reads 1 at k = d, within rounding, and -b reads -1.
-///
-/// @req{CAT-CROSS-CORRELATION-003} A channel `A` or `B` not below `Ch`, `A` equal to `B`, a
-/// `MaxLag` of 0 or a window that is not a whole number of hops does not compile.
+/// Its requirements, @reqref{CAT-CROSS-CORRELATION-001} to @reqref{CAT-CROSS-CORRELATION-003}, are
+/// in `requirements/cross_correlation.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

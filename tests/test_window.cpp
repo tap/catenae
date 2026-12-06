@@ -120,7 +120,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-WINDOW-001, CAT-WINDOW-003.
+    // @relation(CAT-WINDOW-001, CAT-WINDOW-003, scope=function)
     TYPED_TEST(window, NamedWindowsAreTheirFormulas) {
         using sample = TypeParam;
         expect_tables<sample, 16>();
@@ -155,7 +155,7 @@ namespace {
         return sum;
     }
 
-    // Verifies CAT-WINDOW-001, CAT-WINDOW-002.
+    // @relation(CAT-WINDOW-001, CAT-WINDOW-002, scope=function)
     TYPED_TEST(window, KaiserIsItsFormulaAndMakeRejects) {
         using sample = TypeParam;
         using d      = catenae::window_design<sample, 512>;
@@ -180,7 +180,7 @@ namespace {
                   catenae::status::out_of_range);
     }
 
-    // Verifies CAT-WINDOW-002.
+    // @relation(CAT-WINDOW-002, scope=function)
     TYPED_TEST(window, FromTableChecksItsValues) {
         using sample = TypeParam;
         using d      = catenae::window_design<sample, 16>;
@@ -235,9 +235,10 @@ namespace {
         return held;
     }
 
-    // Verifies CAT-WINDOW-001, CAT-WINDOW-003: in q15 and q31 each named window is its double
+    // In q15 and q31 each named window is its double
     // value rounded half away from zero, 1.0 at the largest value, a value past w[0] below one
     // LSB held at one; make() writes the constants' bits.
+    // @relation(CAT-WINDOW-001, CAT-WINDOW-003, scope=function)
     TEST(window_fixed, NamedWindowsAreTheirRoundedValues) {
         EXPECT_EQ((expect_fixed_tables<catenae::q15, 16>()), 0u);
         EXPECT_EQ((expect_fixed_tables<catenae::q31, 16>()), 0u);
@@ -271,8 +272,9 @@ namespace {
         EXPECT_EQ(h31[384], 1073741824);
     }
 
-    // Verifies CAT-WINDOW-001, CAT-WINDOW-002: Kaiser's window in q15 and q31 is its double rounded
+    // Kaiser's window in q15 and q31 is its double rounded
     // by the same rule, a large beta's tails held at one LSB; make() rejects the same betas.
+    // @relation(CAT-WINDOW-001, CAT-WINDOW-002, scope=function)
     TEST(window_fixed, KaiserIsItsRoundedValueAndMakeRejects) {
         std::array<double, 257>       golden{};
         std::array<std::int16_t, 257> t15{};
@@ -300,8 +302,9 @@ namespace {
         EXPECT_EQ(above.error(), catenae::status::out_of_range);
     }
 
-    // Verifies CAT-WINDOW-002 in q31: from_table takes w[0] at 0 and refuses a zero past it or a
+    // In q31 from_table takes w[0] at 0 and refuses a zero past it or a
     // negative value.
+    // @relation(CAT-WINDOW-002, scope=function)
     TEST(window_fixed, FromTableChecksItsValues) {
         using d = catenae::window_design<catenae::q31, 16>;
         std::array<std::int32_t, 9> half{};

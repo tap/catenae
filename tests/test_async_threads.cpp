@@ -62,11 +62,12 @@ namespace {
         std::uint32_t m_events = 0;
     };
 
-    // Verifies CAT-ASYNC-005: two million stereo frames of a ramp, the right channel the left's
-    // negative, pushed by one thread and pulled by another, a third reading the report. In double,
-    // through a bank whose rows sum to 1 within 1e-15, a frame that is torn has unequal halves, and
-    // one out of order or skipped breaks the ramp's slope: each frame out is the ramp delayed, so it
-    // rises by 1 + the estimate, never by less than a half or more than one and a half.
+    // Two million stereo frames of a ramp, the right channel the left's negative, pushed by one
+    // thread and pulled by another, a third reading the report. In double, through a bank whose
+    // rows sum to 1 within 1e-15, a frame that is torn has unequal halves, and one out of order or
+    // skipped breaks the ramp's slope: each frame out is the ramp delayed, so it rises by 1 + the
+    // estimate, never by less than a half or more than one and a half.
+    // @relation(CAT-ASYNC-005, scope=function)
     TEST(async_threads, TwoThreadsMoveEveryFrameUntornAndInOrder) {
         using link = catenae::async<double, 2, 1024, 200, 64>;
         const link                  j{};

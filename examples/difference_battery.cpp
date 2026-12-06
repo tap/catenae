@@ -17,7 +17,7 @@
 namespace {
 
     // ANCHOR: battery
-    // Verifies CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011 and CAT-STAGE-012.
+    // @relation(CAT-STAGE-009, CAT-STAGE-010, CAT-STAGE-011, CAT-STAGE-012, scope=function)
     TEST(difference, PassesTheGenericTests) {
         constexpr example::difference<2> stage{};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(stage));

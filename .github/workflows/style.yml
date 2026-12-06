@@ -97,11 +97,11 @@ jobs:
       - name: Suppressions counted against the deviation log (D31)
         if: ${{ !cancelled() }}
         run: python3 scripts/check_suppressions.py
-      - name: The @req trace
+      - name: The requirements trace
         if: ${{ !cancelled() }}
         run: |
           python3 scripts/check_requirements.py --trace trace.md
-          { echo "### The @req trace"; echo; cat trace.md; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### The requirements trace"; echo; cat trace.md; } >> "$GITHUB_STEP_SUMMARY"
       - name: The length budgets
         if: ${{ !cancelled() }}
         run: python3 scripts/check_budgets.py

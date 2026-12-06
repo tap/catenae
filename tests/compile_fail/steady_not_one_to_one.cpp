@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // steady<> around a configuration that doubles the rate: it evens out frames, not rates.
-// Verifies CAT-STEADY-001.
+// @relation(CAT-STEADY-001, scope=line)
 // Expect: catenae: steady<> wraps a 1:1 configuration
 
 #include "catenae/steady.h"

@@ -74,7 +74,7 @@ namespace {
     }
 
     // SampleRateTap's iir_float_test.NonFiniteInputPoisonsTheStateUntilReset.
-    // Verifies CAT-IIR-HALFBAND-009.
+    // @relation(CAT-IIR-HALFBAND-009, scope=function)
     TYPED_TEST(iir_non_finite, NonFiniteInputPoisonsTheStateUntilReset) {
         every_shape_is_poisoned<TypeParam, catenae::super_economy, 1>();
         every_shape_is_poisoned<TypeParam, catenae::economy, 1>();
@@ -85,7 +85,7 @@ namespace {
 
     // The cascades are chains of the same stages: the first stage's poison reaches the output and
     // stays.
-    // Verifies CAT-IIR-HALFBAND-009.
+    // @relation(CAT-IIR-HALFBAND-009, scope=function)
     TYPED_TEST(iir_non_finite, ACascadeIsPoisonedUntilReset) {
         using s = TypeParam;
         each_non_finite_value_poisons<catenae::iir_down_by<s, 1, 4>>(3);
@@ -119,7 +119,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-IIR-HALFBAND-009.
+    // @relation(CAT-IIR-HALFBAND-009, scope=function)
     TYPED_TEST(iir_non_finite, TheNearLinearDecimatorsDelayPathClearsItself) {
         an_even_frame_leaves_with_the_ring<TypeParam, catenae::economy>();
         an_even_frame_leaves_with_the_ring<TypeParam, catenae::transparent>();

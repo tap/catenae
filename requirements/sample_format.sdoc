@@ -1,0 +1,51 @@
+[DOCUMENT]
+TITLE: sample_format
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the sample formats (``include/catenae/sample_format.h``) promise: ``float``, ``double``,
+and ``fixed<Storage, F>`` tags over raw integers, each with its storage and its kernel's traits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FORMAT-001
+TITLE: The sample formats
+KIND: Promise
+WHEN: A type is asked whether it is a sample format (``is_sample_format``).
+THEN: >>>
+``float``, ``double`` and ``fixed<S, F>`` over ``std::int16_t`` (F 0 to 15) or ``std::int32_t``
+(F 0 to 31) are sample formats; nothing else is, raw integers included.
+<<<
+RATIONALE: >>>
+A port names its fixed-point format in its type, a tag over a raw integer and never a wrapper
+class, so a raw integer, which does not say where its binary point is, is not one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FORMAT-002
+TITLE: A fixed format's traits
+KIND: Promise
+WHEN: ``format_traits`` of a ``fixed<S, F>`` format is read.
+THEN: >>>
+Its storage is ``S``, its kernel traits are ``sample_traits<S>`` whatever ``F`` is, and it has F
+fraction bits and width - 1 - F integer bits.
+<<<
+RATIONALE: >>>
+A tag is stripped to its storage before a kernel is called, so the formats of one storage share
+one copy of the kernel's arithmetic.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FORMAT-003
+TITLE: A complex value
+KIND: Promise
+WHEN: ``complex<T>`` is formed.
+THEN: >>>
+It is a plain aggregate ``{T re; T im;}``: standard layout, trivially copyable, two ``T`` with no
+padding between.
+<<<

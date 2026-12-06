@@ -1,38 +1,28 @@
 /// @file planar_section.h
-/// @brief `planar_section<Ch, Stages...>`: mono stages run over each channel of an interleaved
-/// port, the channels de-interleaved once a piece and re-interleaved after (D7, D42).
+/// @brief `planar_section<Ch, Stages...>`: mono stages run over each channel of an interleaved port.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in, `port<S', Ch>` out: the mono chain's formats at Ch channels |
-/// | Stages     | a chain of mono stages, `chain<Stages...>`: one channel in and one out, time- |
-/// |            | domain audio; any ratio, any input group (a rate changer, a block stage)    |
-/// | Arrival    | the mono chain's: ratio, input group, shortfall, lead, quantum; in place    |
-/// |            | when the mono chain is                                                       |
-/// | Configured | the mono chain, one configuration for every channel; `mono()` reaches it;   |
-/// |            | a chain of stages, so exempt from 512 bytes as a chain is (D54)              |
-/// | State      | Ch states of the mono chain, each reset by it                               |
-/// | Workspace  | the mono chain's, shared by the channels in turn; a piece of `block` frames |
-/// |            | of each channel's input and of its output                                    |
-/// | Method     | in pieces of `block` (64) frames: each channel's samples copied out, the    |
-/// |            | mono chain run over them on that channel's state, its output copied back    |
-/// |            | interleaved; every channel writes the same count, as one configuration from |
-/// |            | the same reset does                                                          |
-/// | Latency    | the mono chain's; exact when it is                                           |
-/// | Tail       | the mono chain's, and its residue                                            |
-/// | Formats    | the mono chain's                                                             |
-/// | Rationale  | D7, D35, D42, D49, D50, D54, PLAN.md 4                                       |
+/// A `planar_section` runs one chain of mono stages, `chain<Stages...>`, over each of the `Ch`
+/// channels of an interleaved port, every channel from its own state and with one configuration.
+/// It works in pieces of `block` (64) frames: each channel's samples are copied out, the mono
+/// chain runs over them on that channel's state, and its output is copied back interleaved, so
+/// the channels are de-interleaved once a piece and re-interleaved after. Every channel writes the
+/// same count, as one configuration from the same reset does. A mono stage is one channel of
+/// time-domain audio in and one out, at any ratio and input group: a rate changer, a block stage.
 ///
-/// @req{CAT-PLANAR-001} Each channel's output is the mono chain's output over that channel alone,
-/// from its own reset, bit for bit, in place or not, for any chunking; with stages whose kernels
-/// do not depend on the channel count it is the Ch-channel stage's output bit for bit.
+/// | Contract   |                                                                                                  |
+/// |------------|--------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in, `port<S', Ch>` out: the mono chain's formats at `Ch` channels                  |
+/// | Ratio      | the mono chain's ratio, input group, shortfall, lead and quantum; in place when it is            |
+/// | Configured | the mono chain, one for every channel, which `mono()` reaches                                    |
+/// | Size       | a chain's, so not held to a stage's 512 bytes                                                    |
+/// | State      | `Ch` states of the mono chain, each reset by it                                                  |
+/// | Workspace  | the mono chain's, shared by the channels in turn, and a piece of each channel's input and output |
+/// | Latency    | the mono chain's; exact when it is                                                               |
+/// | Tail       | the mono chain's, and its residue                                                                |
+/// | Formats    | the mono chain's                                                                                 |
 ///
-/// @req{CAT-PLANAR-002} Its ratio, input group, shortfall, lead, quantum, latency and tails are
-/// the mono chain's, rate changers and block stages included, and it is in place exactly when the
-/// mono chain is.
-///
-/// @req{CAT-PLANAR-003} A stage of more than one channel, or a port that is not time-domain
-/// audio, does not compile as a mono stage.
+/// Its requirements, @reqref{CAT-PLANAR-001} to @reqref{CAT-PLANAR-003}, are in
+/// `requirements/planar_section.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -217,7 +207,7 @@ constexpr planar_section<Ch, Stages...> planar(const chain<Stages...>& mono) noe
 template <std::size_t Ch, typename... Stages>
 struct is_stage<planar_section<Ch, Stages...>> : std::true_type {};
 
-/// It holds a chain of stages, and is sized as one (D54).
+/// It holds a chain of stages, and is sized as one: not held to a stage's 512 bytes.
 template <std::size_t Ch, typename... Stages>
 struct is_chain<planar_section<Ch, Stages...>> : std::true_type {};
 

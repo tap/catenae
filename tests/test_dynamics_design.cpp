@@ -38,7 +38,7 @@ namespace {
         return {t, r, w, range, a, h, rel};
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-001.
+    // @relation(CAT-DYNAMICS-DESIGN-001, scope=function)
     TEST(dynamics_design, TheNumbersAreTheSpecsInNepers) {
         const auto c = catenae::compressor_design<double>::make(comp(-20.0, 4.0, 6.0, 10.0, 1000.0, 3.0));
         ASSERT_TRUE(c.has_value());
@@ -81,7 +81,7 @@ namespace {
         EXPECT_EQ(gate->numbers().below, k_inf);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-001.
+    // @relation(CAT-DYNAMICS-DESIGN-001, scope=function)
     TEST(dynamics_design, FloatIsDoubleRounded) {
         const catenae::compressor_spec cs = comp(-18.0, 3.0, 8.0, 25.0, 4000.0, 2.0);
         const auto                     cd = catenae::compressor_design<double>::make(cs);
@@ -103,7 +103,7 @@ namespace {
                && b <= std::nextafter(a, std::numeric_limits<float>::infinity());
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TEST(dynamics_design, ATableDesignIsWhatMakeGives) {
         // examples/dynamics_tables.h, constants: from make() on the hosted Linux leg, bit for bit;
         // within a float ulp of make() wherever another libm rounds the double design otherwise.
@@ -141,7 +141,7 @@ namespace {
         EXPECT_EQ(et.hold, e->numbers().hold);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-002.
+    // @relation(CAT-DYNAMICS-DESIGN-002, scope=function)
     TYPED_TEST(dynamics_design_formats, MakeRejectsWhatItsCardNames) {
         using cd             = catenae::compressor_design<TypeParam>;
         using ld             = catenae::limiter_design<TypeParam>;
@@ -165,15 +165,22 @@ namespace {
         // A time constant whose coefficient rounds to 1 in S.
         const double too_long = std::is_same<TypeParam, float>::value ? 1e9 : 1e17;
         EXPECT_EQ(status_of(cd::make(comp(-10.0, 2.0, 0.0, too_long, 1.0, 0.0))), range);
+        // A knee that reaches below -192 dB, where silence's level of -192.66 dB would be reduced.
+        EXPECT_EQ(status_of(cd::make(comp(-192.01, 2.0, 0.0, 1.0, 1.0, 0.0))), range);
+        EXPECT_EQ(status_of(cd::make(comp(-100.0, 2.0, 184.02, 1.0, 1.0, 0.0))), range);
         // The bounds are accepted.
-        EXPECT_EQ(status_of(cd::make(comp(-200.0, 1.0, 200.0, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::make(comp(-191.99, 1.0, 0.0, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::make(comp(-100.0, 1.0, 183.98, 0.0, 0.0, 200.0))), 0);
+        EXPECT_EQ(status_of(cd::make(comp(100.0, 1.0, 200.0, 0.0, 0.0, 200.0))), 0);
         EXPECT_EQ(status_of(cd::make(comp(200.0, k_inf, 0.0, 1e6, 1e6, -200.0))), 0);
         // The limiter's.
         EXPECT_EQ(status_of(ld::make({k_nan, 1.0})), invalid);
         EXPECT_EQ(status_of(ld::make({-1.0, -1.0})), invalid);
         EXPECT_EQ(status_of(ld::make({-1.0, k_nan})), invalid);
         EXPECT_EQ(status_of(ld::make({200.5, 1.0})), range);
-        EXPECT_EQ(status_of(ld::make({-200.0, 0.0})), 0);
+        EXPECT_EQ(status_of(ld::make({-192.01, 1.0})), range);
+        EXPECT_EQ(status_of(ld::make({-191.99, 0.0})), 0);
+        EXPECT_EQ(status_of(ld::make({200.0, 0.0})), 0);
         // The expander's.
         EXPECT_EQ(status_of(ed::make(expd(-50.0, 0.9, 0.0, 40.0, 1.0, 0, 1.0))), invalid);
         EXPECT_EQ(status_of(ed::make(expd(-50.0, 2.0, 0.0, 0.0, 1.0, 0, 1.0))), invalid);
@@ -184,7 +191,7 @@ namespace {
         EXPECT_EQ(status_of(ed::make(expd(-50.0, k_inf, 6.0, 200.0, 0.0, 0xFFFFFFFFu, 0.0))), 0);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_design_formats, FromTableAcceptsItsOwnNumbersBitForBit) {
         using cd     = catenae::compressor_design<TypeParam>;
         const auto c = cd::make(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0));
@@ -213,7 +220,7 @@ namespace {
         EXPECT_EQ(a.hold, b.hold);
     }
 
-    // Verifies CAT-DYNAMICS-DESIGN-003.
+    // @relation(CAT-DYNAMICS-DESIGN-003, scope=function)
     TYPED_TEST(dynamics_design_formats, FromTableRefusesNumbersOutOfRange) {
         using cd = catenae::compressor_design<TypeParam>;
         auto n   = cd::make(comp(-24.0, 2.5, 10.0, 3.0, 300.0, 6.0))->numbers();
@@ -225,9 +232,18 @@ namespace {
         n.above     = TypeParam{0.5};
         n.half_knee = -TypeParam{1};
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(cd::from_table(n)));
+        // A knee whose foot is below -192 dB, -22.1048 nepers.
+        n.half_knee = TypeParam{10.5};
+        n.threshold = static_cast<TypeParam>(-11.7);
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(cd::from_table(n)));
+        n.threshold = TypeParam{-11.5};
+        static_cast<void>(cd::from_table(n));
         using ld  = catenae::limiter_design<TypeParam>;
         auto l    = ld::make({-1.0, 64.0})->numbers();
         l.ceiling = TypeParam{0};
+        CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ld::from_table(l)));
+        l.ceiling   = TypeParam{1};
+        l.threshold = static_cast<TypeParam>(-22.2);
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(ld::from_table(l)));
         using ed = catenae::expander_design<TypeParam>;
         auto e   = ed::make(expd(-45.0, 2.0, 0.0, 70.0, 2.0, 100, 900.0))->numbers();

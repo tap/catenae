@@ -1,6 +1,6 @@
 /// @file fir_design.cpp
-/// @brief The FIR designer: a Kaiser-windowed ideal response, in double (PLAN.md 7.1:
-/// design-time arithmetic, compiled once).
+/// @brief The FIR designer: a Kaiser-windowed ideal response, in double (design-time arithmetic,
+/// compiled once).
 //
 // Copyright 2026 Timothy Place
 //

@@ -1,0 +1,174 @@
+[DOCUMENT]
+TITLE: fft
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the real FFT (``include/catenae/fft.h``) promises: plans of a power-of-two length N that
+transform N real samples in place into their N/2 + 1 bins and back, over constant tables or a
+caller's storage, on catenae's own engines or on the back end a build chooses for a format.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-001
+TITLE: The forward
+KIND: Promise
+WHEN: A forward transforms N real samples, on the own engines or on a back end.
+THEN: >>>
+It writes the N/2 + 1 bins of sum x[n] exp(-i 2 pi k n / N) x 2^-``fft_forward_exponent<S>(N)``,
+DC to Nyquist, with the imaginary parts of DC and Nyquist zero, within the floor its battery pins
+against a double-length reference (in q15 and q31, the samples and the bins read as fractions of
+full scale), and on a back end within the tolerance its parity battery pins against the double
+one.
+<<<
+RATIONALE: >>>
+Every bin is stored, the zero imaginary parts of DC and Nyquist included, so a stage that works on
+a spectrum runs one uniform loop over its bins. The own engines are the reference: a back end
+re-presents their contract, measured against the double engine on the leg that has it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-002
+TITLE: The inverse and its exponent
+KIND: Promise
+WHEN: An inverse is given the N/2 + 1 bins of a spectrum.
+THEN: >>>
+It returns e, and the frame it writes times 2^e is sum X[k] exp(+i 2 pi k n / N) over the full
+spectrum: a forward then an inverse gives N x 2^-e = (N/2) x in float and double, where e is 1 at
+every length. The own q31 inverse is block floating, e from 1 to log2 N + 2, the larger the louder
+the spectrum; CMSIS-DSP's is fixed, e log2 N, or log2 N + 1 built for Helium; a forward then an
+inverse gives x 2^-(e + 1).
+<<<
+RATIONALE: >>>
+Block floating scales the q31 inverse down only as far as the spectrum's values need, so a quiet
+spectrum keeps the low bits a fixed scaling at every stage would drop, and the exponent says how
+far, so the caller can restore the level. CMSIS-DSP has no block-floating inverse.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-003
+TITLE: The own engines' bits
+KIND: Promise
+WHEN: The own engines transform, in float, double, q15 or q31.
+THEN: >>>
+Their output bits are a function of the input and the length alone, pinned per length from 4 to
+2^20.
+<<<
+RATIONALE: >>>
+The own engines are the reference the back ends are measured against. Their tables are computed
+in integer arithmetic, not from a maths library, and their transforms are compiled once in the
+core with floating-point contraction off, so neither a target's libraries nor a caller's flags
+move a bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-004
+TITLE: The lengths
+KIND: Promise
+WHEN: >>>
+A plan is asked for at a length: n at run time by ``make()``, or N as a constant by
+``of<N>()``.
+<<<
+THEN: >>>
+``make()`` accepts a length exactly when ``fft_accepts<S>(n)`` and returns ``status::out_of_range``
+otherwise and ``status::size_mismatch`` for a workspace below ``fft_workspace_size<S>(n)``;
+``of<N>()`` compiles exactly when ``fft_accepts_constant<S>(N)``. ``fft_accepts<S>(n)`` is a power
+of two from 4 to 2^20 on the own engines, from 4 to 65536 on vDSP, and on CMSIS-DSP from 32 to
+4096 in float and to 8192 in q15 and q31; ``fft_accepts_constant<S>(N)`` the same, to 65536 on the
+own engines.
+<<<
+RATIONALE: >>>
+There is no silent fallback: a length outside the engine's range is refused where it is chosen,
+when the program compiles for a template argument and by a status at run time, rather than run on
+another engine. The own engines' constant tables end at 65536; a plan made at run time goes on to
+2^20.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-005
+TITLE: A plan made at run time
+KIND: Promise
+WHEN: An own engine's plan is made at run time, by ``make()``, at a length N.
+THEN: >>>
+It holds the same tables, bit for bit, as ``fft_tables<S, N>``, and transforms to the same bits.
+<<<
+RATIONALE: >>>
+An image that cannot hold a length's constant tables in its flash makes the plan into RAM instead,
+and keeps the pinned bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-006
+TITLE: A shared plan
+KIND: Promise
+WHEN: >>>
+A plan is copied, or used by any number of threads at once, each transform given its own frame
+and scratch.
+<<<
+THEN: >>>
+A plan is a trivially copyable constant: a view of its tables and its length. A transform writes
+only the frame and the scratch it is given, so plans and tables are shared by any number of
+threads at once.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-007
+TITLE: The forward's growth
+KIND: Promise
+WHEN: A forward of length n transforms any input.
+THEN: >>>
+The fixed-point formats' forward grows the output by a constant of the length:
+``fft_forward_exponent<q15>(n)`` is log2 n, ``<q31>`` log2 n + 1, and 0 for float and double. Its
+bound: no forward saturates, whatever its input.
+<<<
+RATIONALE: >>>
+With the forward's scaling a constant of the format and the length, a spectrum's format is its
+type: no exponent travels with a frame, and a stage that reads one knows its scale when it
+compiles.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-008
+TITLE: A plan of a constant length
+KIND: Promise
+WHEN: A plan comes from ``of<N>()``.
+THEN: >>>
+It has N in its type: a frame of static extent other than N/2 + 1, as a span, a ``std::array`` or
+an array, does not compile, and it converts explicitly to the ``fft_plan<S>`` of the same length
+and tables.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-009
+TITLE: A frame of another size
+KIND: Promise
+WHEN: A transform is given a frame of dynamic extent other than N/2 + 1, in any build.
+THEN: >>>
+It fails the boundary check ``check::fft_frame_size`` before it writes anything.
+<<<
+RATIONALE: >>>
+The frame is where a caller's buffer enters, so it is checked at the boundary level, which every
+build keeps.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-010
+TITLE: The scratch
+KIND: Promise
+WHEN: >>>
+The engine takes scratch (the own engines' q15 forward and every back end), or an inverse is asked
+for in q15.
+<<<
+THEN: >>>
+A transform takes ``fft_scratch_size<S>(n)`` entries; scratch of another size fails
+``check::fft_scratch_size`` before anything is written, the form without scratch does not compile,
+and neither does a q15 inverse.
+<<<
+RATIONALE: >>>
+A plan is a constant shared by threads, so no transform has a buffer of its own: what it needs
+beside the frame is the caller's. A q15 spectrum is for analysis only, so it has no inverse.
+<<<

@@ -181,7 +181,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-002, CAT-TRAITS-002.
+    // @relation(CAT-RESAMPLE-002, CAT-TRAITS-002, scope=function)
     TYPED_TEST(rational_fixed_rounding, AnImpulsesTiesRoundHalfUp) {
         using eco = catenae::economy;
         ties_round_half_up<TypeParam, r<2, 1>, eco>();
@@ -224,7 +224,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-003.
+    // @relation(CAT-RESAMPLE-003, scope=function)
     TEST(rational_latency, AStagesImpulsePeaksOnItsExactLatency) {
         q::for_each_profile([]([[maybe_unused]] auto p) {
             using profile = typename decltype(p)::type;
@@ -261,7 +261,7 @@ namespace {
     // SampleRateTap's case of up 2, up 8, up 3 is not carried: its last stage is designed at
     // divisor 16, which catenae pins no design for (compile_fail/rational_chain_unpinned_divisor).
     //
-    // Verifies CAT-RATIONAL-CHAIN-002, CAT-RESAMPLE-003.
+    // @relation(CAT-RATIONAL-CHAIN-002, CAT-RESAMPLE-003, scope=function)
     TEST(rational_latency, AChainsImpulsePeaksOnTheExactSumOfItsStages) {
         using eco = catenae::economy;
         chain_latency_is_the_impulses<catenae::up3_up4_up4<float, 1>>(535, 1, "up 3, up 4, up 4");
@@ -310,7 +310,7 @@ namespace {
     // SampleRateTap's bounds: 1e-14 in double and 2e-7 in float for one stage, exact in fixed
     // point.
     //
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TYPED_TEST(rational_gain, AStagesDcGainIsExactlyOne) {
         stage_dc_gain_is_one<TypeParam, r<2, 1>>("up 2");
         stage_dc_gain_is_one<TypeParam, r<1, 3>>("down 3");
@@ -335,7 +335,7 @@ namespace {
     // A constant goes through every stage exactly in fixed point; in float and double within the
     // single stage's bound times the three stages (SampleRateTap's 3e-14 and 6e-7).
     //
-    // Verifies CAT-RATIONAL-CHAIN-007.
+    // @relation(CAT-RATIONAL-CHAIN-007, scope=function)
     TYPED_TEST(rational_gain, AChainsDcGainIsExactlyOne) {
         // A mixed ratio's rows at the gain 2 in Q15, between two decimators.
         chain_dc_gain_is_one<catenae::rational_chain<TypeParam, 1, catenae::economy, r<1, 3>, r<3, 4>, r<1, 2>>>(
@@ -374,7 +374,7 @@ namespace {
     // SampleRateTap's bound for this engine's stages: 3e-4 of the tone (0.0025 dB), the
     // half-, third- and sixth-band designs' ripple, with the latency exact to the frame.
     //
-    // Verifies CAT-RESAMPLE-003.
+    // @relation(CAT-RESAMPLE-003, scope=function)
     TEST(rational_latency, APassbandToneIsTheSineDelayedByTheLatency) {
         const std::array<double, 3> worst = {tone_follows_the_sine<2>(), tone_follows_the_sine<3>(),
                                              tone_follows_the_sine<6>()};

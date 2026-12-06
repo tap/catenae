@@ -1,0 +1,42 @@
+[DOCUMENT]
+TITLE: namespace
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What catenae's namespace (``include/catenae/namespace.h``) promises: every declaration in an
+inline namespace named for the check level, and the transforms in a second one named for the FFT
+back ends, so a file built for one configuration does not link against another.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ABI-001
+TITLE: The check level in every name
+KIND: Promise
+WHEN: A file built at one check level is linked against a core built at the other, or against none.
+THEN: >>>
+If it calls the compiled core it does not link; if its checks are all evaluated while it
+compiles, it links against either core, or against nothing.
+<<<
+RATIONALE: >>>
+A name that differs by level has a different mangled name at each, so a file and a core of
+different levels are refused when the image is linked, not found out when it runs; a file whose
+checks are all compile-time references nothing that differs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ABI-002
+TITLE: The FFT back ends in the transforms' names
+KIND: Promise
+WHEN: >>>
+A file that calls the compiled core's transforms is linked against a core built with another FFT
+choice for float, double, q15 or q31.
+<<<
+THEN: >>>
+It does not link: the transforms, and each class that holds one, are declared in a second inline
+namespace named for the FFT back end of each of the four (``fft_own_own_own_own``).
+<<<

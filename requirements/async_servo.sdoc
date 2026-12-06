@@ -1,0 +1,95 @@
+[DOCUMENT]
+TITLE: async_servo
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the asynchronous converter's clock servo (``include/catenae/async_servo.h``) promises: a
+type-2 PI loop on the backlog, in three stages, made from Hz and seconds into per-frame gains and
+run in float.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-SERVO-001
+TITLE: Its gains are made
+KIND: Promise
+WHEN: ``make`` is given a spec, a rate and a largest push.
+THEN: >>>
+It rejects a rate or a number that is not finite and positive, a damping that is not positive,
+an unlock threshold not above the lock threshold, and a deviation outside (0, 100000] ppm with
+``status::invalid_argument``; a corner at or above half the rate, and a hold that rounds to no
+frame at the rate or is above 4e9 frames, with ``status::out_of_range``; its gains are the
+card's, Kp, Ki and each pole within float's rounding of the double formula.
+<<<
+RATIONALE: >>>
+A hold of no frame has no mean for the narrower stage's integrator to take.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-SERVO-002
+TITLE: The loop
+KIND: Promise
+WHEN: At a constant backlog error, and at pulls of n frames.
+THEN: >>>
+The estimate moves by Kp and Ki as the card states; it never leaves the clamp; a pull of n frames
+moves each smoother as n pulls of one, within float's rounding.
+<<<
+RATIONALE: >>>
+The poles are per frame, raised to a pull's n by squaring, so the loop's numbers do not depend on
+how the frames are pulled.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-SERVO-003
+TITLE: The stages
+KIND: Promise
+WHEN: The quiet cascade's error, and each stage's own, stay within the thresholds or pass them.
+THEN: >>>
+The stages advance and fall back as the card states: acquire to track after the hold with the
+cascade's error within the threshold, track to quiet after its own, and back on an error past
+the unlock threshold.
+<<<
+RATIONALE: >>>
+The promotions are judged on the quiet cascade because the backlog a pull sees carries the
+pattern of whole pushes against pulls, a sawtooth of up to a push repeating every
+lcm(pull, push) frames (25-frame pulls beside 32-frame pushes: 420 Hz, about 10 frames). Judged
+on the 50 Hz smoother alone, that ripple never stays within a frame, and the loop never leaves
+acquisition. The cascade removes it; the loop keeps its single poles, whose phase margin a deeper
+prefilter would spend.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-SERVO-004
+TITLE: At 16 kHz
+KIND: Promise
+WHEN: >>>
+At 16 kHz, its corners scaled by 16/48 and its holds by 48/16, through the converter at
++200 ppm, in float and double.
+<<<
+THEN: >>>
+The converter keeps a sine over 132, 117, 110 and 102 dB at 333, 2,000, 4,000 and 6,500 Hz.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-SERVO-005
+TITLE: Against its plant
+KIND: Promise
+WHEN: Against its plant, the backlog, in 32-frame pulls at 48 kHz.
+THEN: >>>
+At +300 ppm it locks within 1.5 s, and after 30 s the backlog is within 0.05 of a frame and the
+estimate 1 ppm; a drift of 1 ppm a second it follows within a frame, ending within 2 ppm; and
+from a lock at +200 ppm through the promotion the backlog stays within the lock threshold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-ASYNC-SERVO-006
+TITLE: A drift through the converter
+KIND: Promise
+WHEN: Through the converter, a clock drifting from 0 to +300 ppm in 30 s.
+THEN: >>>
+It is followed without leaving lock, an underrun or a resync, and it ends within 5 ppm.
+<<<

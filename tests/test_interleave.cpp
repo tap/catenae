@@ -22,7 +22,7 @@ namespace {
     using formats = ::testing::Types<float, double, catenae::q15, catenae::q31, catenae::q4_27>;
     TYPED_TEST_SUITE(layout_formats, formats, ); // the empty name generator: Clang asks for the third argument
 
-    // Verifies CAT-LAYOUT-001.
+    // @relation(CAT-LAYOUT-001, scope=function)
     TYPED_TEST(layout_formats, ValueFTimesChPlusCIsChannelCsValueF) {
         using value_type = catenae::storage_t<TypeParam>;
         using split_t    = catenae::deinterleave<TypeParam, 4>;

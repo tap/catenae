@@ -37,7 +37,7 @@ namespace {
         EXPECT_EQ(std::memcmp(blocks.out.data(), chunk64.out.data(), bytes), 0);
     }
 
-    // Verifies CAT-ASYNC-RESAMPLER-002.
+    // @relation(CAT-ASYNC-RESAMPLER-002, scope=function)
     TEST(async_resampler, AnySplitAndChunkGiveTheSameFrames) {
         for (const double eps : ar::deviations) {
             expect_any_split_alike<float, 2>(eps);
@@ -83,7 +83,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-ASYNC-RESAMPLER-003.
+    // @relation(CAT-ASYNC-RESAMPLER-003, scope=function)
     TEST(async_resampler, AtRestEachFrameIsRowZero) {
         expect_row_zero_at_rest<float, 2>();
         expect_row_zero_at_rest<double, 1>();
@@ -127,7 +127,8 @@ namespace {
 
     // A deviation of 1/997 takes the phase through every row of the fast and balanced banks over
     // 1,024 frames. The ripple is the rows' sums' departure from 1 (CAT-ASYNC-BANK-002), measured
-    // on x86-64 (GCC 13, contraction off) and pinned at twice. Verifies CAT-ASYNC-RESAMPLER-003.
+    // on x86-64 (GCC 13, contraction off) and pinned at twice.
+    // @relation(CAT-ASYNC-BANK-002, CAT-ASYNC-RESAMPLER-003, scope=function)
     TEST(async_resampler, AConstantComesOutWithinTheRipple) {
         const double r[]   = {constant_ripple<catenae::async_fast, float>(0.5),
                               constant_ripple<catenae::async_fast, double>(0.5),

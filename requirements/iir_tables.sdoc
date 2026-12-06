@@ -1,0 +1,28 @@
+[DOCUMENT]
+TITLE: iir_tables
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``iir_tables.h`` (``include/catenae/iir_tables.h``) promises: the recursive designs the
+half-band stages and the guard band filter run, as constants the table generator writes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-TABLES-001
+TITLE: The generated designs
+KIND: Promise
+WHEN: The nonlinear half-bands and the Chebyshev II designs the generator wrote are read.
+THEN: >>>
+They reproduce their pins bit for bit: each design's FNV-1a-64 fingerprint, a byte at a time, is
+the one the battery holds for it.
+<<<
+RATIONALE: >>>
+The generator computes the designs on the host over libm-free math carried from DspTap, so their
+bits are a function of the source alone. The pins were first recorded from DspTap at 4b30a02, the
+library the designs were carried from, and are catenae's own.
+<<<

@@ -1,0 +1,37 @@
+[DOCUMENT]
+TITLE: unpack
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``unpack`` (``include/catenae/unpack.h``) promises: samples off the wire, in their format's
+byte order and packing, into the native format a chain carries.
+<<<
+
+[REQUIREMENT]
+UID: CAT-UNPACK-001
+TITLE: Every sample
+KIND: Promise
+WHEN: ``unpack<Format, Ch>`` is run over whole frames, in any wire format.
+THEN: >>>
+It writes, for every sample of every frame, the value ``wire.h`` gives its bytes (CAT-WIRE-001 to
+003), frame for frame, and it passes the generic tests a stage does.
+<<<
+
+[REQUIREMENT]
+UID: CAT-UNPACK-002
+TITLE: The start of a chain
+KIND: Promise
+WHEN: A chain's first stage reads a wire port.
+THEN: >>>
+A wire port is an ``unpack``'s input and nothing else's, and the chain begins with the bytes the
+caller passes, checked as whole frames of ``Ch * bytes_per_sample`` bytes.
+<<<
+RATIONALE: >>>
+Byte order and packing exist only at a chain's edges, so every stage inside it reads native
+samples.
+<<<

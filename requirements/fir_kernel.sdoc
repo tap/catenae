@@ -1,0 +1,40 @@
+[DOCUMENT]
+TITLE: fir_kernel
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the direct-form FIR kernel (``include/catenae/detail/fir_kernel.h``) promises: a dot product
+in a stated order, one frame at a time or over a block, the two the same bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-KERNEL-001
+TITLE: The sum in its order
+KIND: Promise
+WHEN: ``fir_dot`` runs, in float and double at contraction off, or in Q15 and Q31.
+THEN: >>>
+It is the sum the card states, in the card's order, bit for bit: in float and double the four
+partial sums combined as (s0 + s1) + (s2 + s3); in Q15 and Q31 ``sample_traits``' mac chain and
+its one rounding.
+<<<
+RATIONALE: >>>
+Four partial sums, each over every fourth tap, round less than one running sum: 11 dB quieter in
+float at 773 taps.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FIR-KERNEL-002
+TITLE: A block is its frames
+KIND: Promise
+WHEN: >>>
+Per channel, for any split of the frames into calls, in place or not, at every tap count from 1.
+<<<
+THEN: >>>
+``fir_block`` is the frame kernel frame after frame: the output and the history it leaves are bit
+for bit the same.
+<<<

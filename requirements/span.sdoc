@@ -1,0 +1,62 @@
+[DOCUMENT]
+TITLE: span
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``span`` (``include/catenae/span.h``) promises: a view of contiguous elements with
+``std::span``'s interface, in C++17, whose indices and subviews are checked at the audit level.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SPAN-001
+TITLE: The size
+KIND: Promise
+WHEN: A span has a static extent N, or a dynamic extent and the size it was made with.
+THEN: >>>
+Its size is N, or the size it was made with; ``size_bytes()`` is the size times the element's
+size.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SPAN-002
+TITLE: Subviews
+KIND: Promise
+WHEN: ``first``, ``last`` or ``subspan`` is taken of a span.
+THEN: >>>
+It views the elements ``std::span``'s does, with a static extent where its arguments are template
+arguments.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SPAN-003
+TITLE: Conversions
+KIND: Promise
+WHEN: A span is converted to a span of another element type or extent.
+THEN: >>>
+A span of ``T`` converts to a span of ``const T``, and one of static extent to one of dynamic
+extent, implicitly; a dynamic one converts to a static one only explicitly.
+<<<
+RATIONALE: >>>
+A conversion is implicit where nothing can go wrong. A dynamic extent is known only when the
+program runs, so a conversion that states it as a static one is written out.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SPAN-004
+TITLE: Outside the span
+KIND: Promise
+WHEN: An index or a subview outside the span is taken.
+THEN: >>>
+It is an audit check (``check::index_out_of_range``): a failed check when the build's level is
+audit.
+<<<
+RATIONALE: >>>
+A span is how the library reaches into buffers that have already entered it, where the boundary
+checks stand, so an index outside one is the library's own error: it is checked with the library's
+own promises, and costs nothing in a build that does not check them.
+<<<

@@ -1,30 +1,30 @@
 /// @file one_to_one.h
-/// @brief `one_to_one` and `one_to_one_immediate`: what a frame-by-frame stage declares about
-/// how its output arrives, written once and inherited by name.
+/// @brief `one_to_one` and `one_to_one_immediate`: what a frame-by-frame stage declares, written once.
 ///
-/// | Contract  |                                                                                |
-/// |-----------|--------------------------------------------------------------------------------|
-/// | For       | the author of a stage that writes one frame for each frame it reads, in the    |
-/// |           | call that reads it: `class gain : public one_to_one_immediate { ... };`        |
-/// | Declares  | `one_to_one`: `rate_ratio` 1/1, `input_group` 1, `max_shortfall` 0, `max_lead` |
-/// |           | 0, `output_quantum` 1, and the three counts, n frames out for n in             |
-/// |           | `one_to_one_immediate`: those, with no latency and no tail:                    |
-/// |           | `has_exact_latency`, `exact_latency` 0/1, `latency()` {0, 0}, `tail_frames()`  |
-/// |           | and `practical_tail_frames()` 0, `flush_residue()` 0                           |
-/// | Leaves    | to the stage: its ports, its state and workspace, `run`, how it rests          |
-/// |           | (`reset` or `rests_at_zero`), `is_in_place`, and `is_stage`'s specialisation;  |
-/// |           | and, under `one_to_one`, its latency and its tail                              |
-/// | Explicit  | a stage names the base, so its numbers are declared, not inferred (D35): one   |
-/// |           | that names neither declares each member itself, as before                      |
-/// | Size      | both are empty, and add no byte to a configuration that derives from one       |
-/// | Limits    | a stage whose first member is itself a stage that derives from one of these    |
-/// |           | (a wrapper) declares the members itself: two bases of one type cannot share an |
-/// |           | address, so deriving would cost the configuration its alignment in bytes       |
-/// | Rationale | D35, D10; the review of ergonomics, 2026-12-03                                 |
+/// Most stages write one frame for each frame they read, in the call that reads it, and would each
+/// declare the same numbers. `one_to_one` declares them once: `rate_ratio` 1/1, `input_group` 1,
+/// `max_shortfall` and `max_lead` 0, `output_quantum` 1, and the three counts, n frames out for n
+/// in. `one_to_one_immediate` adds no latency and no tail: `has_exact_latency`, `exact_latency`
+/// 0/1, `latency()` {0, 0}, `tail_frames()` and `practical_tail_frames()` 0, and `flush_residue()`
+/// 0. A stage names the base, `class gain : public one_to_one_immediate { ... };`, so its numbers
+/// are declared, not inferred, and writes the rest: its ports, its state and workspace, `run`, how
+/// it rests, `is_in_place` and `is_stage`'s specialisation, and under `one_to_one` its latency and
+/// its tail. A stage that names neither declares each member itself, and a member a stage declares
+/// is the one read. A wrapper whose first member is itself a stage that derives from one of these
+/// declares the members itself: two bases of one type cannot share an address, so deriving would
+/// cost its configuration the member's alignment in bytes.
 ///
-/// @req{CAT-STAGE-016} A stage that derives from `one_to_one` or `one_to_one_immediate` meets
-/// the stage contract with the members the base declares, read by `stage_traits` as its own; a
-/// member the stage declares itself is the one read; and the base adds no byte to it.
+/// | Contract  |                                                                                                  |
+/// |-----------|--------------------------------------------------------------------------------------------------|
+/// | For       | the author of a stage that writes one frame for each frame it reads, in the call that reads it   |
+/// | Declares  | `one_to_one`: ratio 1/1, input group 1, shortfall and lead 0, quantum 1, n frames out for n in   |
+/// | Immediate | `one_to_one_immediate`: those, and latency 0 exactly, tail 0 and residue 0                       |
+/// | Leaves    | its ports, state, workspace, `run`, rest and `is_in_place`; under `one_to_one`, latency and tail |
+/// | Size      | both are empty, and add no byte to a configuration that derives from one                         |
+/// | Limits    | a wrapper of such a stage that derives too: the base costs it the member's alignment             |
+///
+/// Its requirement, @reqref{CAT-STAGE-016}, and its limit, @reqref{CAT-STAGE-018}, are in
+/// `requirements/one_to_one.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

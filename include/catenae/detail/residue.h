@@ -5,11 +5,11 @@
 // Copyright 2026 Timothy Place
 //
 // A residue is a float. A double stage's does not fit one, and is stated as float's smallest
-// positive value, a subnormal. On a thread whose flush-to-zero bits are set (AOU-008) the
-// floating-point unit reads a subnormal operand as zero, so `own > largest` made there is false
-// for it, and what holds stages would report no residue where one is stated; whether the
-// compiler made the comparison first is its own choice, and differs between compilers. So what
-// holds stages never compares residues that way (CAT-CHAIN-018):
+// positive value, a subnormal. On a thread whose flush-to-zero bits are set the floating-point
+// unit reads a subnormal operand as zero, so `own > largest` made there is false for it, and
+// what holds stages would report no residue where one is stated; whether the compiler made the
+// comparison first is its own choice, and differs between compilers. So what holds stages never
+// compares residues that way (CAT-CHAIN-018):
 //
 //  - a residue that is the stage's type's, a static member a constant expression reads, is
 //    compared in a constant expression, which is IEEE's whatever the thread's bits;

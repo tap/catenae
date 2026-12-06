@@ -2,7 +2,7 @@
 //
 // ramped_biquad in q31: a fixed-point design's sections are scaled for that design alone, so a
 // ramp between two of them is not offered yet, and the stage says so.
-// @relation(CAT-RAMPED-BIQUAD-014, scope=file)
+// @relation(CAT-RAMPED-BIQUAD-014, scope=line)
 // Expect: catenae: ramped_biquad is float or double
 
 #include "catenae/ramped_biquad.h"

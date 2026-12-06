@@ -1,37 +1,27 @@
 /// @file tap.h
-/// @brief `tap<Ch, Analyzer>`: an analyzer in a chain, its input passed through unchanged
-/// (D11, PLAN.md 6.2).
+/// @brief `tap<Ch, Analyzer>`: an analyzer in a chain, its input passed through unchanged.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Ports      | the analyzer's input port, in and out: interleaved audio or a spectrum, with |
-/// |            | `Ch` channels                                                               |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous: no trail, no lead)          |
-/// | Configured | the analyzer, a trivially copyable constant; `analyzer()` reaches it         |
-/// | State      | the analyzer's, reached in a chain by `stage_state<I>(state)`; `reset` is    |
-/// |            | the analyzer's, or zero where the analyzer rests at zero                     |
-/// | Workspace  | none                                                                         |
-/// | Latency    | exactly 0                                                                    |
-/// | Tail       | 0 frames                                                                     |
-/// | Results    | `result(state)` and `results_ready(state)`, the analyzer's, read on the      |
-/// |            | chain's thread between calls; they leave it through a mailbox (D44)          |
-/// | Method     | each call's input is analyzed, then copied to `out` unless they are one      |
-/// |            | buffer, so the output is the input bit for bit                               |
-/// | Formats    | the analyzer's                                                               |
-/// | Rationale  | D11, D44, D49                                                                |
+/// A tap holds an analyzer, which reads a signal and writes none, and puts it in a chain: each
+/// call's input is analyzed, then copied to `out` unless the two are one buffer, so the output is
+/// the input bit for bit. Its state is its analyzer's, reached in a chain by
+/// `stage_state<I>(state)`, and it rests as its analyzer does: by the analyzer's `reset`, or at
+/// zero where the analyzer rests at zero. `tap{analyzer}` deduces `Ch` from the analyzer's port.
+/// It assumes its results are read on the chain's thread between calls; they leave that thread
+/// through a mailbox.
 ///
-/// @req{CAT-TAP-001} A tap's output is its input, bit for bit, in place or not, for any
-/// chunking; it is 1:1 with no latency and no tail.
+/// | Contract   |                                                                                        |
+/// |------------|----------------------------------------------------------------------------------------|
+/// | Ports      | the analyzer's input port, in and out: interleaved audio or a spectrum, `Ch` channels  |
+/// | Ratio      | 1:1, in place, input group 1                                                           |
+/// | Configured | the analyzer, a trivially copyable constant; `analyzer()` reaches it                   |
+/// | State      | the analyzer's; `reset` is the analyzer's, or zero where the analyzer rests at zero    |
+/// | Workspace  | none                                                                                   |
+/// | Latency    | exactly 0                                                                              |
+/// | Tail       | 0 frames                                                                               |
+/// | Results    | `result(state)` and `results_ready(state)`, the analyzer's                             |
+/// | Formats    | the analyzer's                                                                         |
 ///
-/// @req{CAT-TAP-002} A tap's results are its analyzer's over the same input, whatever the
-/// chunking: `result` and `results_ready` read the analyzer's from the tap's state, which its
-/// reset brings to the analyzer's rest.
-///
-/// @req{CAT-TAP-003} A tap whose channel count is not its analyzer's port's, or over a type that
-/// is not an analyzer, does not compile.
-///
-/// @req{CAT-TAP-004} `tap{analyzer}` deduces `Ch` from the analyzer's port, as `emit{generator}`
-/// does from its generator's.
+/// Its requirements, @reqref{CAT-TAP-001} to @reqref{CAT-TAP-004}, are in `requirements/tap.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

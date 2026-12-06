@@ -1,35 +1,26 @@
 /// @file expected.h
-/// @brief `status`, and `expected<T, E>`: a value, or why there is none (D21, PLAN.md 3.3).
+/// @brief `status`, and `expected<T, E>`: a value, or why there is none.
 ///
-/// | Contract  |                                                                                    |
-/// |-----------|------------------------------------------------------------------------------------|
-/// | Interface | `std::expected`'s: `has_value()`, `operator bool`, `operator*`, `operator->`,     |
-/// |           | `value()`, `error()`, `value_or()`, and `unexpected<E>`                           |
-/// | Differs   | an empty access is a check in every build, never a throw (D21) or undefined       |
-/// |           | an expected about to end gives a copy, not `T&&`, so nothing refers into it       |
-/// | Types     | `T` and `E` trivially destructible (a design, a status), so it is `constexpr`     |
-/// | Discard   | `expected` and `status` are `[[nodiscard]]`                                       |
-/// | Rationale | D21, D37                                                                           |
+/// The library has no exceptions: whatever can fail returns a `status` or an
+/// `expected<T, status>`, and only outside the audio path. `expected` has `std::expected`'s
+/// interface, which C++17 lacks, with two differences. An access to a value that is not there,
+/// or to an error that is not, is a check in every build, never a throw or undefined behaviour.
+/// And `value()`, `operator*` and `error()` of an expected about to end give a copy, not a `T&&`,
+/// so nothing refers into it once it has gone. It holds trivially destructible types, a design
+/// or a status, so it is usable in a constant expression; `expected` and `status` are
+/// `[[nodiscard]]`, so a result is not dropped unread. A status is one byte, and its codes keep
+/// their numbers: a code is added with a new one.
 ///
-/// @req{CAT-EXPECTED-001} An expected made from a value holds it: `has_value()` and `operator
-/// bool` are true and `value()`, `operator*` and `operator->` reach it.
+/// | Contract  |                                                                                         |
+/// |-----------|-----------------------------------------------------------------------------------------|
+/// | Interface | `std::expected`'s: `has_value()`, `bool`, `*`, `->`, `value()`, `error()`, `value_or()` |
+/// | Errors    | `unexpected<E>`; `status`, one byte, its codes numbered from 1                          |
+/// | Differs   | an empty access is a check in every build, never a throw; one about to end gives a copy |
+/// | Types     | `T` and `E` trivially destructible (a design, a status), so it is `constexpr`           |
+/// | Discard   | `expected` and `status` are `[[nodiscard]]`                                             |
 ///
-/// @req{CAT-EXPECTED-002} An expected made from `unexpected(e)` holds no value and its
-/// `error()` is `e`; `value_or(v)` is `v`.
-///
-/// @req{CAT-EXPECTED-003} `value()`, `operator*` or `operator->` of an expected with no value,
-/// and `error()` of one with a value, call `check_failed` in every build
-/// (`check::expected_empty`, `check::expected_not_error`).
-///
-/// @req{CAT-EXPECTED-004} An expected is usable in a constant expression, and ignoring an
-/// expected or a status that a call returns is a warning, so an error under catenae's sets.
-///
-/// @req{CAT-EXPECTED-005} A status is one byte, its codes the numbers listed here from 1: a
-/// code is added with a new number, never by renumbering one.
-///
-/// @req{CAT-EXPECTED-006} `value()`, `operator*` and `error()` of an expected about to end (an
-/// rvalue) return a copy, so `const auto& d = *make(...)` outlives the expected it came from;
-/// of one that lives on (an lvalue), a reference.
+/// Its requirements, @reqref{CAT-EXPECTED-001} to @reqref{CAT-EXPECTED-006}, are in
+/// `requirements/expected.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -54,7 +45,7 @@ enum class status : std::uint8_t { // [[nodiscard]], on its first declaration (c
     invalid_argument = 1,          ///< an argument no design can be made from
     out_of_range     = 2,          ///< an argument outside the range the design supports
     unsupported      = 3,          ///< a combination the build or the format does not provide
-    size_mismatch    = 4,          ///< storage of the wrong size or alignment (the C ABI, section 7.5)
+    size_mismatch    = 4,          ///< storage of the wrong size or alignment (the C ABI)
 };
 
 

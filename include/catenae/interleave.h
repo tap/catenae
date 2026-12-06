@@ -1,21 +1,23 @@
 /// @file interleave.h
-/// @brief `deinterleave` and `interleave`: the 1:1 stages between the two layouts (PLAN.md 5.1).
+/// @brief `deinterleave` and `interleave`: the 1:1 stages between the two layouts.
 ///
-/// | Contract   |                                                                             |
-/// |------------|-----------------------------------------------------------------------------|
+/// The native layout is interleaved, and a planar region inside a chain has one of these at each
+/// end. `deinterleave<S, Ch>` reads interleaved frames and writes `Ch` planes, and
+/// `interleave<S, Ch>` the reverse: interleaved value f x Ch + c is planar channel c's value f.
+/// Each is a copy, bit for bit in every format, and is configured by its template arguments alone.
+///
+/// | Contract   |                                                                                            |
+/// |------------|--------------------------------------------------------------------------------------------|
 /// | Ports      | deinterleave: `port<S, Ch>` in, `port<S, Ch, layout::planar>` out; interleave: the reverse |
-/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ  |
-/// | Configured | by nothing: the template arguments are all there is                         |
-/// | State      | none (`rests_at_zero`)                                                      |
-/// | Workspace  | none                                                                        |
-/// | Latency    | exactly 0                                                                   |
-/// | Tail       | 0 frames                                                                    |
-/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                         |
-/// | Method     | interleaved value f x Ch + c is planar channel c's value f                  |
-/// | Rationale  | D5, D7, D42, D47                                                            |
+/// | Ratio      | 1:1, input group 1; not in place, the two ports differ                                     |
+/// | Configured | by nothing: the template arguments are all there is                                        |
+/// | State      | none (`rests_at_zero`)                                                                     |
+/// | Workspace  | none                                                                                       |
+/// | Latency    | exactly 0                                                                                  |
+/// | Tail       | 0 frames                                                                                   |
+/// | Formats    | float, double, q15, q31, Q4.27: a copy, bit for bit                                        |
 ///
-/// @req{CAT-LAYOUT-001} deinterleave writes interleaved value f x Ch + c as channel c's value
-/// f, interleave the reverse, so one after the other gives back their input bit for bit.
+/// Its requirement, @reqref{CAT-LAYOUT-001}, is in `requirements/interleave.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

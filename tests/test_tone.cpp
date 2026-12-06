@@ -51,7 +51,7 @@ namespace {
         return worst / static_cast<double>(t.amplitude());
     }
 
-    // Verifies CAT-TONE-001.
+    // @relation(CAT-TONE-001, scope=function)
     TYPED_TEST(tone, EveryFrameIsTheSine) {
         using sample = TypeParam;
         for (const double f : {0.01, 0.123456789, 0.25, 0.4999, 1.0 / 48.0, 997.0 / 48000.0}) {
@@ -65,7 +65,7 @@ namespace {
         EXPECT_EQ(generator_test::run(crest, 1)[0], sample{0.5});
     }
 
-    // Verifies CAT-TONE-002.
+    // @relation(CAT-TONE-002, scope=function)
     TYPED_TEST(tone, ThePhaseNeverDrifts) {
         using sample = TypeParam;
         // 3 cycles in 1024 frames: the step is a multiple of 2^22, so 1024 frames repeat bit for bit.
@@ -97,7 +97,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-TONE-003.
+    // @relation(CAT-TONE-003, scope=function)
     TYPED_TEST(tone, NoSampleExceedsTheAmplitude) {
         using sample = TypeParam;
         for (const double f : {0.25, 0.1, 1.0 / 3.0, 0.4999, 0.000123, 7.0 / 64.0}) {
@@ -110,7 +110,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-TONE-004.
+    // @relation(CAT-TONE-004, scope=function)
     TYPED_TEST(tone, AFrequencyIsTakenModuloOne) {
         using sample = TypeParam;
         const catenae::tone<sample, 1> alias{0.75, sample{0.5}};
@@ -122,18 +122,41 @@ namespace {
         const catenae::tone<sample, 1> t{997.0 / 48000.0};
         EXPECT_NEAR(t.frequency(), 997.0 / 48000.0, 1.0 / 8589934592.0);
         EXPECT_EQ(t.frequency() * 4294967296.0, std::floor(t.frequency() * 4294967296.0));
-        // Not finite, or too large to have a fraction: silence, at phase 0.
-        for (const double bad :
-             {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), 1.0e9, -2.0e12}) {
+        // Not finite: silence, at phase 0.
+        for (const double bad : {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+                                 -std::numeric_limits<double>::infinity()}) {
             const catenae::tone<sample, 1> silent{bad, sample{0.5}};
             EXPECT_EQ(silent.frequency(), 0.0);
             for (const sample v : generator_test::run(silent, 16)) {
                 ASSERT_EQ(v, sample{0});
             }
         }
+        // Just below 1e9 in magnitude, a count with a fraction is still taken modulo 1.
+        const catenae::tone<sample, 1> below{999999999.25, sample{0.5}};
+        EXPECT_EQ(below.frequency(), 0.25);
+        EXPECT_EQ(generator_test::run(below, 16), generator_test::run(catenae::tone<sample, 1>{0.25, sample{0.5}}, 16));
     }
 
-    // Verifies CAT-TONE-006.
+    // A frequency or a phase of 1e9 or more in magnitude is 0, its fraction and all: a silent tone,
+    // or one that starts at phase 0.
+    // @relation(CAT-TONE-007, scope=function)
+    TYPED_TEST(tone, ACountOf1e9OrMoreIsTakenAs0) {
+        using sample = TypeParam;
+        for (const double big : {1.0e9, 1000000000.25, -1000000000.25, 123456789012.75, -2.0e12}) {
+            const catenae::tone<sample, 1> silent{big, sample{0.5}};
+            EXPECT_EQ(silent.frequency(), 0.0) << big;
+            for (const sample v : generator_test::run(silent, 16)) {
+                ASSERT_EQ(v, sample{0}) << big;
+            }
+            const catenae::tone<sample, 1> started{0.125, sample{0.5}, big};
+            EXPECT_EQ(started.design().phase, 0.0) << big;
+            EXPECT_EQ(generator_test::run(started, 16),
+                      generator_test::run(catenae::tone<sample, 1>{0.125, sample{0.5}, 0.0}, 16))
+                << big;
+        }
+    }
+
+    // @relation(CAT-TONE-006, scope=function)
     TYPED_TEST(tone, ADesignSetBetweenCallsKeepsThePhase) {
         using sample = TypeParam;
         using tone_t = catenae::tone<sample, 1>;
@@ -168,7 +191,7 @@ namespace {
         EXPECT_EQ(restarted, generator_test::run(tone_t{0.125, sample{0.25}, 0.5}, rest.size()));
     }
 
-    // Verifies CAT-TONE-005.
+    // @relation(CAT-TONE-005, scope=function)
     TYPED_TEST(tone, WhatIsNotTheToneIsFarBelowIt) {
         using sample          = TypeParam;
         const double floor_db = sizeof(sample) == sizeof(float) ? 140.0 : 220.0;

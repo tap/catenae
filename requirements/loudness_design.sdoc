@@ -1,0 +1,54 @@
+[DOCUMENT]
+TITLE: loudness_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``k_weighting_design`` (``include/catenae/loudness_design.h``) promises: ITU-R BS.1770-4's
+K-weighting at any rate, its two-stage pre-filter carried from the standard's 48 kHz
+coefficients, as a ``biquad_design`` of two sections.
+<<<
+
+[REQUIREMENT]
+UID: CAT-K-WEIGHTING-001
+TITLE: The tables, carried to the rate
+KIND: Promise
+WHEN: ``make()`` makes the K-weighting at a rate.
+THEN: >>>
+At 48 kHz it gives BS.1770-4's Tables 1 and 2 within rounding to S. At another rate its largest
+departure from the 48 kHz response from 20 Hz to 20 kHz (to 0.45 of the rate where that is
+lower), near 2.7 kHz where the shelf turns, is in dB 0.287 at 8 kHz, 0.066 at 16, 0.031 at
+22.05, 0.0104 at 32, 0.0016 at 44.1, 0.0063 at 96, 0.0078 at 192 and 0.0082 at 384 kHz; float
+adds its coefficients' rounding, largest at 20 Hz: 0.0049 at 44.1, 0.028 at 96 and 0.015 at
+192 kHz. The shelf's f0 is 1681.974 Hz, its Q 0.70718, Vh 1.58486, Vb 1.25872 and Vl 1; the
+high-pass's f0 38.13547 Hz, its Q 0.50033 and Vh 1.00499.
+<<<
+RATIONALE: >>>
+Each table's section is the bilinear transform of an analog section, pre-warped at its f0; the
+transform is inverted exactly from the 48 kHz coefficients, and the section made again at the
+rate, pre-warped at the same f0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-K-WEIGHTING-002
+TITLE: What make() rejects, and fixed point
+KIND: Promise
+WHEN: ``make()`` is given a rate, in any format.
+THEN: >>>
+It returns ``status::invalid_argument`` for a rate that is a NaN, infinite or not above 0, and
+``status::out_of_range`` for a rate at which the high-pass's f0 is below ``min_frequency<S>``
+cycles per sample (above 381,354 Hz in float, q31 and Q4.27, 3,813,547 in double and 38,135 in
+q15), or the shelf's f0 within it of 1/2 (below 3,365 Hz in float), or whose coefficients in S
+are not stable. In q15, q31 and Q4.27 it scales the sections by ``biquad_design``'s L-infinity
+rule with a gain shift of 1 at 44.1, 48 and 96 kHz, the response within 0.0012 dB at 44.1,
+0.0015 at 48 and 0.0057 at 96 kHz of the double design's, at 20 Hz; and the examples' q31 table
+is its own.
+<<<
+RATIONALE: >>>
+The shelf's b1, -2.69 at 48 kHz, is past Q2.30, and the high-pass carries the shelf's +4 dB, so
+the high-pass's numerator takes a gain shift of 1.
+<<<

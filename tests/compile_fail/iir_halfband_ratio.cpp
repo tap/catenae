@@ -2,7 +2,7 @@
 //
 // A recursive half-band by 3: the two-path structure converts by 2, and SampleRateTap ships
 // neither the three-path stage nor the four-path one.
-// Verifies CAT-IIR-HALFBAND-003.
+// @relation(CAT-IIR-HALFBAND-003, scope=line)
 // Expect: a recursive half-band converts by 2
 
 #include "catenae/iir_halfband.h"

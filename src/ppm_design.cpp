@@ -1,6 +1,6 @@
 /// @file ppm_design.cpp
 /// @brief The peak programme meter's designer: an integration time and a return rate to the
-/// attack and release its meter runs, in double (PLAN.md 7.1: design-time arithmetic).
+/// attack and release its meter runs, in double (design-time arithmetic).
 //
 // Copyright 2026 Timothy Place
 //

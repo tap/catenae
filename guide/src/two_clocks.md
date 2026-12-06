@@ -138,9 +138,10 @@ in float, 158.2 in double, 76.1 in q15 and 158.1 in q31 (`ctest -R ConverterQual
   150 (`async.WholeBlocksThatBeatSlowlyMoveTheEstimate`). Frame-sized or fast-beating
   pushes and pulls do not have it.
 - **A lock in every case.** It may stay in acquisition, still served, where pulls and
-  pushes repeat only every few thousand frames (31 beside 32), at 500 ppm or more with
-  block pushes, or behind a block larger than its request. Wrap that block in
-  `steady<>`.
+  pushes repeat only every few thousand frames (31 beside 32), or behind a block larger
+  than its request. Wrap that block in `steady<>`. A far clock alone does not keep it
+  there: 32 beside 32 at 1,000 ppm fast or slow locks within 5 s
+  (`async.ASlowBeatKeepsItAcquiringAndAFarClockLocks`).
 - **A fixed latency.** Nominally it is the target plus the bank's group delay. Once
   locked it is within a push and 8 frames of that.
 - **A copy's price.** The counts and the bank above, against a ring's copy.

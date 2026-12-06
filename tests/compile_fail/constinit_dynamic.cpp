@@ -2,8 +2,8 @@
 //
 // A CATENAE_CONSTINIT static that start-up code would build: its constructor is not constexpr.
 // On MSVC the macro is empty and GCC and Clang carry the check (DEV-001).
-// Verifies CAT-COMPILER-001.
 // Compilers: GNU Clang AppleClang
+// @relation(CAT-COMPILER-001, scope=line)
 // Expect: does not have a constant initializer
 
 #include "catenae/compiler.h"

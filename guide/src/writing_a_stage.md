@@ -109,33 +109,42 @@ frame, and nothing from the gain. The details are on
 
 ## The card
 
-The compiler reads the members. A person reads the card: a table of fixed fields at the
-top of the header, always in the same order, each one line.
+The compiler reads the members. A person reads the card at the top of the header: a
+paragraph, then a table of fixed fields in a fixed order, each row one line.
 
 ```cpp
 {{#include ../../examples/difference.h:card}}
 ```
 
-The fields follow the groups above: the ports and the ratio, what configures the stage,
-its state and workspace, latency and tail. Four more say what the members cannot.
-`Formats` lists the sample formats the stage is written for. `Method` cites the published
-method. `Limits` lists each known failure mode, and each is pinned by a test. The first
-difference has two: at the Nyquist frequency a full-scale input comes out at twice full
-scale, and a NaN or an infinity spoils its own frame and the next. `Rationale` names the
-decisions the stage rests on, by number. A card states the present.
+The paragraph says what the stage does, the method it uses, cited where it is published,
+and what it assumes of its caller: here, nothing beyond the stage contract.
+
+The table's fields follow the groups above: the ports and the ratio, what configures the
+stage, its state and workspace, latency and tail. Two more say what the members cannot.
+`Formats` lists the sample formats the stage is written for. `Limits` lists each known
+failure mode. The first difference has two: at the Nyquist frequency a full-scale input
+comes out at twice full scale, and a NaN or an infinity spoils its own frame and the next.
+A card states the present.
 [The conventions page](api/conventions.html) lists the fields and their order.
 
-Below a library stage's card come its requirements. A requirement is one promise with one
-identifier, written `@req{CAT-<AREA>-<nnn>}`, and it names its boundary values rather than
-approximating them. Each library test cites the requirements it pins on the comment line
-above it, and a script fails the build when a requirement is cited by no test, or a test
-cites none.
+A library stage's promises are its requirements, a StrictDoc document:
+`requirements/gain.sdoc` for `gain.h`. A requirement is one promise with one identifier,
+a title, a kind, a `WHEN` and a `THEN`, which name their boundary values, and a
+`RATIONALE` where the reason is not plain. Its kind is `Promise`, or `Limit`: each limit
+on a card is such a requirement, pinned by a test. The card's last line links them, each
+as `@reqref{CAT-GAIN-002}`.
 
-The example declares no requirements of its own and, being outside the library, is not
-read by that script. Its generic test cites the stage contract's `CAT-STAGE-009` to `012`,
-the promises those four functions check. The tests after it are named for the promise on
-the card they pin, as every test is: `PeaksAtTwiceItsInputAtNyquist`,
-`NonFiniteInputSpoilsTwoFrames`.
+A library test cites what it pins with a marker on the comment line directly
+above it, `// @relation(CAT-GAIN-002, scope=function)`, any prose above the marker. A
+compile-fail case writes `scope=line` in its opening comment. A script fails the build
+when a requirement is cited by no test, or a test cites none. StrictDoc lists each
+requirement with its tests, and on the site with their results.
+
+The example declares no requirements, so its card ends at the table, and, being outside
+the library, it is not read by that script. Its generic test's marker cites the stage
+contract's `CAT-STAGE-009` to `012`, which those four functions check. The tests
+after it are named for the promise on the card they pin, as every test is:
+`PeaksAtTwiceItsInputAtNyquist`, `NonFiniteInputSpoilsTwoFrames`.
 
 ## The battery
 

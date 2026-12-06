@@ -1,39 +1,27 @@
 /// @file wire.h
-/// @brief The wire formats `unpack` reads and `pack` writes, and the compiled loops that move
-/// them (D8, D29, PLAN.md 7.1).
+/// @brief The wire formats `unpack` reads and `pack` writes, and the compiled loops that move them.
 ///
-/// | Contract  |                                                                                  |
-/// |-----------|----------------------------------------------------------------------------------|
-/// | Formats   | signed two's complement, in either byte order: 16-bit; 24-bit packed in three   |
-/// |           | bytes; 24 bits in a 32-bit word, at its least or its most significant end; 32-bit |
-/// | Native    | 16-bit is `q15`; 24- and 32-bit are `q31`, 24 bits at its top (D29)             |
-/// | Unused    | the byte of a 24-in-32 word that holds no sample bits is ignored when read; written |
-/// |           | as the sign's extension (LSB-justified) or as zero (MSB-justified)              |
-/// | Narrowing | `q31` to 24 bits once, half up (add 2^7, floor), saturated at 24 bits' limits, as |
-/// |           | `convert` narrows (CAT-CONVERT-005); every other direction is exact             |
-/// | Compiled  | one loop per format and direction, explicitly instantiated in `src/wire.cpp`; a |
-/// |           | linked image keeps only the ones it calls (`-ffunction-sections`, `--gc-sections`) |
-/// | Host      | any byte order: a sample is assembled from its bytes, never read as a word       |
-/// | Rationale | D4, D8, D29, D47, PLAN.md 7.1 and 12 (written new)                               |
+/// Byte order and packing exist only at a chain's edges: `unpack` reads a wire format into its
+/// native sample format, `pack` writes one back, and inside a chain every sample is native. A wire
+/// format is signed two's complement, in either byte order: 16-bit; 24-bit packed in three bytes;
+/// 24 bits in a 32-bit word, at its least or its most significant end; or 32-bit. 16-bit is
+/// native in `q15`, and 24- and 32-bit in `q31`, 24 bits at its top. A sample is assembled from
+/// its bytes, never read as a word, so the host's byte order does not matter. The one direction
+/// that rounds is `q31` into 24 bits, which narrows as `convert` narrows (CAT-CONVERT-005). Each
+/// format and direction is one loop, explicitly instantiated in `src/wire.cpp`, and a linked
+/// image keeps only the ones it calls (`-ffunction-sections`, `--gc-sections`).
 ///
-/// @req{CAT-WIRE-001} Every value of every format unpacks to the native value with the same
-/// bits at the top and zeros below them, and packs back to the bytes it came from, in either
-/// byte order: each 16-bit and 24-bit value, and 32-bit values at every bit position.
+/// | Contract  |                                                                                              |
+/// |-----------|----------------------------------------------------------------------------------------------|
+/// | Formats   | 16-bit; 24-bit packed; 24 in a 32-bit word, at either end; 32-bit; each in either byte order |
+/// | Native    | 16-bit is `q15`; 24- and 32-bit are `q31`, 24 bits at its top                                |
+/// | Unused    | a 24-in-32 word's free byte: ignored when read; the sign's extension or zero when written    |
+/// | Narrowing | `q31` to 24 bits once, half up (add 2^7, floor), saturated; every other direction is exact   |
+/// | Compiled  | one loop per format and direction, in `src/wire.cpp`; an image keeps only those it calls     |
+/// | Host      | any byte order: a sample is assembled from its bytes, never read as a word                   |
 ///
-/// @req{CAT-WIRE-002} The bytes of a sample are in the format's order whatever the host's: the
-/// value 0x123456 is the bytes 56 34 12 packed little-endian and 12 34 56 big-endian.
-///
-/// @req{CAT-WIRE-003} A 24-in-32 word's unused byte is ignored when it is read, and written as
-/// the sign's extension at the most significant end of an LSB-justified word and as zero at the
-/// least significant end of an MSB-justified one.
-///
-/// @req{CAT-WIRE-004} `q31` packs into a 24-bit format rounded once, half up, and saturated:
-/// k x 2^8 + 2^7 gives k + 1 and k x 2^8 + 2^7 - 1 gives k, and `q31`'s maximum gives 24 bits'
-/// maximum.
-///
-/// @req{CAT-WIRE-005} A wire format is 16-bit, 24-bit packed, 24 bits in 32 justified either
-/// way, or 32-bit, in either byte order; any other does not compile, and `unpack` and `pack`
-/// take nothing that is not a wire format.
+/// Its requirements, @reqref{CAT-WIRE-001} to @reqref{CAT-WIRE-005}, are in
+/// `requirements/wire.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -79,7 +67,7 @@ namespace wire {
         static constexpr order       byte_order       = Order;   ///< the order of its bytes
         static constexpr justify     justification    = Justify; ///< where a narrow sample sits
 
-        /// The format it unpacks to and packs from (D29).
+        /// The format it unpacks to and packs from.
         using native = std::conditional_t<Bits == 16, q15, q31>;
     };
 
@@ -123,11 +111,11 @@ namespace detail {
     using wire_native_t = storage_t<typename Format::native>;
 
     /// `count` samples read from the wire into their native format. Compiled: one
-    /// definition per format, in src/wire.cpp (CAT-WIRE-001 to 003).
+    /// definition per format, in src/wire.cpp.
     template <typename Format>
     void wire_unpack(const std::byte* in, wire_native_t<Format>* out, std::size_t count) noexcept;
 
-    /// `count` native samples written to the wire (CAT-WIRE-001 to 004).
+    /// `count` native samples written to the wire.
     template <typename Format>
     void wire_pack(const wire_native_t<Format>* in, std::byte* out, std::size_t count) noexcept;
 

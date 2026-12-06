@@ -1,0 +1,80 @@
+[DOCUMENT]
+TITLE: junction
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the junction contract (``docs/contracts/junction.md``, read by ``junction_traits`` in
+``include/catenae/junction_traits.h``) promises: the members a junction declares, where one
+thread pushes and one other thread pulls, are read and checked when its type is.
+<<<
+
+[REQUIREMENT]
+UID: CAT-JUNCTION-001
+TITLE: The members read and checked
+KIND: Promise
+WHEN: ``junction_traits<T>`` is instantiated for a junction ``T``.
+THEN: >>>
+It reads each member of the junction contract's table, and a member that is missing or of the
+wrong type fails to compile with one ``static_assert`` whose message names it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-JUNCTION-002
+TITLE: Plain storage, at rest when zero
+KIND: Promise
+WHEN: A junction declares its state.
+THEN: >>>
+It is plain storage, at rest when all zero, so a static one is ready as it stands; one with a
+default member initialiser fails to compile.
+<<<
+RATIONALE: >>>
+The words the two sides share are plain 32-bit words under the atomic operations of
+``catenae/compiler.h``: a ``std::atomic`` member would give the state a constructor from C++20
+on.
+<<<
+
+[REQUIREMENT]
+UID: CAT-JUNCTION-003
+TITLE: A tolerance for independent clocks
+KIND: Promise
+WHEN: A junction's ``clocking`` is ``clocks::independent``, or ``clocks::shared``.
+THEN: >>>
+A junction of independent clocks declares ``float tolerance_ppm() const``, and one without it
+fails to compile; one of shared clocks need not.
+<<<
+
+[REQUIREMENT]
+UID: CAT-JUNCTION-004
+TITLE: Its capacity, and what it serves
+KIND: Promise
+WHEN: A junction declares ``capacity_frames`` and ``serves``.
+THEN: >>>
+``capacity_frames`` is a power of two (8 compiles, 12 does not), and
+``junction_traits<T>::serves`` is the junction's own, a constant expression.
+<<<
+
+[REQUIREMENT]
+UID: CAT-JUNCTION-005
+TITLE: The calls
+KIND: Promise
+WHEN: A junction declares ``push``, ``pull``, ``reset`` and ``restart``.
+THEN: >>>
+``push`` and ``pull`` are ``noexcept`` and return the frames they took and gave; ``reset`` and
+``restart`` are ``noexcept`` and return nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-JUNCTION-006
+TITLE: The largest push
+KIND: Promise
+WHEN: A junction declares ``largest_push``.
+THEN: >>>
+It is the most frames one push may hold, a constant that is not zero, and
+``junction_traits<T>::largest_push`` is the junction's own.
+<<<
+RATIONALE: ``feeding`` asserts that one block of its chain writes no more.

@@ -270,7 +270,7 @@ namespace {
 
     // ---- The compressor. ----
 
-    // Verifies CAT-COMPRESSOR-001.
+    // @relation(CAT-COMPRESSOR-001, scope=function)
     TYPED_TEST(dynamics_formats, TheCompressorIsItsCardsEquations) {
         const auto                   d   = compressor_of<TypeParam>(-24.0, 4.0, 6.0, 5.0, 400.0, 6.0);
         const std::vector<TypeParam> in  = bursts<TypeParam>(6000, 700, 11);
@@ -302,7 +302,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-COMPRESSOR-002.
+    // @relation(CAT-COMPRESSOR-002, scope=function)
     TEST(compressor, SettledItIsThePapersStaticCurve) {
         for (const double r : {1.0, 2.0, 4.0, k_inf}) {
             for (const double w : {0.0, 6.0, 12.0}) {
@@ -323,7 +323,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-COMPRESSOR-002.
+    // @relation(CAT-COMPRESSOR-002, scope=function)
     TEST(compressor, ItsTimeConstantsAreFramesToOneOverE) {
         // From reset, a step to a steady level 12 dB over a hard-knee threshold at a ratio of
         // infinity: the reduction wanted is 12 dB, and the attack reaches 1 - 1/e of it in tau.
@@ -348,7 +348,7 @@ namespace {
         EXPECT_NEAR(st.reduced, 12.0 * k_np * std::exp(-1.0), 1e-12);
     }
 
-    // Verifies CAT-COMPRESSOR-003.
+    // @relation(CAT-COMPRESSOR-003, scope=function)
     TYPED_TEST(dynamics_formats, TheCompressorComesToRestExactly) {
         using comp_t = catenae::compressor<TypeParam, 2>;
         static_assert(catenae::stage_traits<comp_t>::has_exact_latency
@@ -378,7 +378,7 @@ namespace {
         EXPECT_EQ(st.reduced, TypeParam{0});
     }
 
-    // Verifies CAT-COMPRESSOR-004.
+    // @relation(CAT-COMPRESSOR-004, scope=function)
     TYPED_TEST(dynamics_formats, ANewCompressorDesignAppliesToTheStateAsItStands) {
         const auto                        a  = compressor_of<TypeParam>(-24.0, 4.0, 6.0, 5.0, 400.0, 0.0);
         const auto                        b  = compressor_of<TypeParam>(-12.0, 2.0, 0.0, 1.0, 50.0, 3.0);
@@ -400,7 +400,7 @@ namespace {
         EXPECT_EQ(std::memcmp(want.data(), out.data() + 2000, 2000 * sizeof(TypeParam)), 0);
     }
 
-    // Verifies CAT-COMPRESSOR-005.
+    // @relation(CAT-COMPRESSOR-005, scope=function)
     TEST(compressor, FloatFollowsTheDoubleCompressor) {
         const std::vector<double> ind = bursts<double>(20000, 1500, 21);
         const std::vector<float>  inf = narrowed(ind);
@@ -415,7 +415,9 @@ namespace {
         EXPECT_LT(worst, 1.6e-5) << worst;
     }
 
-    // Verifies CAT-COMPRESSOR-001.
+    // The two limits: a NaN is passed through and not read as a level, and an infinity
+    // holds the gain at 0, a thousand frames later still, until the state is reset.
+    // @relation(CAT-COMPRESSOR-006, CAT-COMPRESSOR-007, scope=function)
     TEST(compressor, ANaNPassesAndAnInfinityHoldsTheGainAtZero) {
         const catenae::compressor<float, 2> stage(compressor_of<float>(-24.0, 4.0, 0.0, 5.0, 400.0, 0.0));
         std::vector<float>                  in(2 * 10, 0.5f);
@@ -434,11 +436,56 @@ namespace {
         for (std::size_t f = 4; f < 10; ++f) {
             EXPECT_EQ(out[2 * f], 0.0f) << f;
         }
+        catenae::compressor<float, 2>::state st{};
+        catenae::no_workspace                ws{};
+        static_cast<void>(stage.run(st, ws, catenae::span<const float>(in), catenae::span<float>(out)));
+        const std::vector<float> later(2 * 1000, 0.5f);
+        const std::vector<float> fresh = run_once(stage, later);
+        std::vector<float>       held(later.size());
+        static_cast<void>(stage.run(st, ws, catenae::span<const float>(later), catenae::span<float>(held)));
+        EXPECT_EQ(held.back(), 0.0f) << "held at 0";
+        catenae::stage_traits<catenae::compressor<float, 2>>::reset(stage, st);
+        static_cast<void>(stage.run(st, ws, catenae::span<const float>(later), catenae::span<float>(held)));
+        EXPECT_TRUE(same_bits(held, fresh)) << "until the state is reset";
+    }
+
+    // An infinity meets no product 0 x infinity: at an attack or a release of 0, and at an infinite
+    // ratio, the gain holds at 0 as it does at any other times, the infinite sample a NaN and every
+    // later one 0; where both times are 0 the gain is 0 for that frame alone, and at a ratio of 1 it
+    // stays 1, the infinity out as itself.
+    // @relation(CAT-COMPRESSOR-007, scope=function)
+    TYPED_TEST(dynamics_formats, AnInfinityAtATimeOf0OrARatioOf1IsNoNaNAfterIt) {
+        struct design {
+            double ratio;
+            double attack;
+            double release;
+            bool   held;
+        };
+        for (const design d :
+             {design{4.0, 5.0, 400.0, true}, design{4.0, 0.0, 400.0, true}, design{4.0, 5.0, 0.0, true},
+              design{k_inf, 0.0, 400.0, true}, design{4.0, 0.0, 0.0, false}, design{1.0, 5.0, 400.0, false}}) {
+            const catenae::compressor<TypeParam, 2> stage(
+                compressor_of<TypeParam>(-24.0, d.ratio, 0.0, d.attack, d.release, 0.0));
+            std::vector<TypeParam> in(2 * 2000, TypeParam(0.25));
+            in[2 * 5]                         = std::numeric_limits<TypeParam>::infinity();
+            const std::vector<TypeParam> out  = run_once(stage, in);
+            const std::vector<TypeParam> none = run_once(stage, std::vector<TypeParam>(2 * 2000, TypeParam(0.25)));
+            if (!(d.ratio > 1.0)) {
+                EXPECT_EQ(out[2 * 5], std::numeric_limits<TypeParam>::infinity());
+            }
+            else {
+                EXPECT_TRUE(std::isnan(out[2 * 5])) << d.attack << ", " << d.release << ": infinity times 0";
+            }
+            for (std::size_t i = 2 * 6; i < out.size(); ++i) {
+                ASSERT_FALSE(std::isnan(out[i])) << d.ratio << ", " << d.attack << ", " << d.release << " at " << i;
+                EXPECT_EQ(out[i], d.held ? TypeParam(0) : none[i]) << d.ratio << ", " << d.attack << " at " << i;
+            }
+        }
     }
 
     // ---- The expander. ----
 
-    // Verifies CAT-EXPANDER-001.
+    // @relation(CAT-EXPANDER-001, scope=function)
     TYPED_TEST(dynamics_formats, TheExpanderIsItsCardsEquations) {
         for (const double r : {2.0, k_inf}) {
             const auto                   d   = expander_of<TypeParam>(-40.0, r, 6.0, 50.0, 3.0, 50, 300.0);
@@ -453,7 +500,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-EXPANDER-002.
+    // Open and at rest, the output is the input bit for bit: a limit's pin.
+    // @relation(CAT-EXPANDER-002, CAT-EXPANDER-007, scope=function)
     TEST(expander, SettledItIsTheStaticCurveWithinItsRange) {
         for (const double r : {1.5, 3.0, k_inf}) {
             for (const double w : {0.0, 10.0}) {
@@ -480,7 +528,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-EXPANDER-003.
+    // @relation(CAT-EXPANDER-003, scope=function)
     TEST(expander, ItHoldsBeforeItClosesAndStartsClosed) {
         constexpr std::uint32_t hold = 100;
         const auto              d    = expander_of<double>(-40.0, 4.0, 0.0, 40.0, 0.0, hold, 50.0);
@@ -505,7 +553,7 @@ namespace {
                   0u);
     }
 
-    // Verifies CAT-EXPANDER-004.
+    // @relation(CAT-EXPANDER-004, scope=function)
     TYPED_TEST(dynamics_formats, ANewExpanderDesignAppliesToTheStateAsItStands) {
         const auto                      a  = expander_of<TypeParam>(-40.0, 2.0, 0.0, 50.0, 3.0, 20, 300.0);
         const auto                      b  = expander_of<TypeParam>(-30.0, k_inf, 0.0, 80.0, 1.0, 0, 100.0);
@@ -528,7 +576,7 @@ namespace {
         EXPECT_EQ(std::memcmp(want.data(), out.data() + 2000, 2000 * sizeof(TypeParam)), 0);
     }
 
-    // Verifies CAT-EXPANDER-005.
+    // @relation(CAT-EXPANDER-005, scope=function)
     TEST(expander, FloatFollowsTheDoubleExpander) {
         const std::vector<double> ind = bursts<double>(20000, 1500, 23, 0.5, 0.002);
         const std::vector<float>  inf = narrowed(ind);
@@ -542,9 +590,64 @@ namespace {
         EXPECT_LT(worst, 1e-5) << worst;
     }
 
+    // A NaN is passed through and not read as a level: its frame's level is the right channel's,
+    // and every other sample is what it is without the NaN. No hold: a hold would keep the gain
+    // through the frame whatever level the detector read there.
+    // @relation(CAT-EXPANDER-006, scope=function)
+    TEST(expander, ANaNPassesAndIsNotReadAsALevel) {
+        const catenae::expander<float, 2> stage(expander_of<float>(-40.0, 4.0, 0.0, 40.0, 5.0, 0, 400.0));
+        std::vector<float>                in(2 * 10, 0.5f);
+        in[2 * 3]                         = std::numeric_limits<float>::quiet_NaN();
+        const std::vector<float> out      = run_once(stage, in);
+        std::vector<float>       clean_in = in;
+        clean_in[2 * 3]                   = 0.5f;
+        const std::vector<float> clean    = run_once(stage, clean_in);
+        EXPECT_TRUE(std::isnan(out[2 * 3]));
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            if (i != 2 * 3) {
+                EXPECT_EQ(out[i], clean[i]) << i;
+            }
+        }
+    }
+
+    /// A gate in S at T = -40 dB, range 30 dB, hard and with a knee of 10 dB: 16 of S's ulps either
+    /// side of the step's magnitude, each settles on one side; 0.01 dB clear of it, on its own.
+    template <typename S>
+    void a_gates_step_falls_on_either_side() {
+        const double tolerance = std::is_same<S, float>::value ? 1e-5 : 1e-9; // dB
+        for (const double w : {0.0, 10.0}) {
+            const catenae::expander<S, 2> stage(expander_of<S>(-40.0, k_inf, w, 30.0, 1.0, 0, 1.0));
+            const auto                    settled_at = [&](S amp) {
+                return settled_gain_db<decltype(stage), S>(stage, static_cast<double>(amp));
+            };
+            const double step = -40.0 + w / 2.0;
+            S            amp  = static_cast<S>(std::pow(10.0, step / 20.0));
+            for (int k = 0; k < 16; ++k) {
+                amp = std::nextafter(amp, S(0)); // 16 ulps below the step
+            }
+            for (int k = 0; k < 32; ++k) { // to 16 above it
+                const double g = settled_at(amp);
+                EXPECT_TRUE(std::fabs(g) < tolerance || std::fabs(g + 30.0) < tolerance)
+                    << "at " << amp << " (W " << w << "): " << g << " dB";
+                amp = std::nextafter(amp, S(1));
+            }
+            EXPECT_NEAR(settled_at(static_cast<S>(std::pow(10.0, (step + 0.01) / 20.0))), 0.0, tolerance);
+            EXPECT_NEAR(settled_at(static_cast<S>(std::pow(10.0, (step - 0.01) / 20.0))), -30.0, tolerance);
+        }
+    }
+
+    // At a ratio of infinity the static curve steps from 0 to the range at T + W/2: a level within
+    // rounding of the step settles on one side or the other, never between, and one clear of it on
+    // its own side. In float and in double; the fixed formats' are in test_dynamics_fixed.cpp.
+    // @relation(CAT-EXPANDER-008, scope=function)
+    TEST(expander, AGatesStepFallsOnEitherSideWithinRounding) {
+        a_gates_step_falls_on_either_side<float>();
+        a_gates_step_falls_on_either_side<double>();
+    }
+
     // ---- The limiter. ----
 
-    // Verifies CAT-LIMITER-001.
+    // @relation(CAT-LIMITER-001, scope=function)
     TYPED_TEST(dynamics_formats, TheLimiterIsItsCardsEquations) {
         const auto                   d  = limiter_of<TypeParam>(-6.0, 200.0);
         const std::vector<TypeParam> in = bursts<TypeParam>(5000, 333, 17, 4.0, 0.2);
@@ -616,7 +719,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-LIMITER-002.
+    // @relation(CAT-LIMITER-002, scope=function)
     TYPED_TEST(dynamics_formats, NoSampleExceedsTheCeiling) {
         int worst = 0;
         the_ceiling_holds<TypeParam, 1>(worst);
@@ -626,7 +729,7 @@ namespace {
         EXPECT_LE(worst, 4) << worst;
     }
 
-    // Verifies CAT-LIMITER-003.
+    // @relation(CAT-LIMITER-003, scope=function)
     TYPED_TEST(dynamics_formats, BelowTheThresholdItIsADelay) {
         using lim_t = catenae::limiter<TypeParam, 2, 32>;
         static_assert(catenae::stage_traits<lim_t>::exact_latency == (catenae::ratio{32, 1})
@@ -645,7 +748,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-LIMITER-004.
+    // @relation(CAT-LIMITER-004, scope=function)
     TYPED_TEST(dynamics_formats, ANewLimiterDesignAppliesToTheStateAsItStands) {
         using lim_t                     = catenae::limiter<TypeParam, 2, 16>;
         const auto                   a  = limiter_of<TypeParam>(-6.0, 200.0);
@@ -668,7 +771,7 @@ namespace {
         EXPECT_EQ(std::memcmp(want.data(), out.data() + 2000, 2000 * sizeof(TypeParam)), 0);
     }
 
-    // Verifies CAT-LIMITER-005.
+    // @relation(CAT-LIMITER-005, scope=function)
     TEST(limiter, FloatFollowsTheDoubleLimiter) {
         const std::vector<double> ind = bursts<double>(20000, 1500, 29, 4.0, 0.2);
         const std::vector<float>  inf = narrowed(ind);
@@ -681,7 +784,7 @@ namespace {
         EXPECT_LT(worst, 4e-6) << worst;
     }
 
-    // Verifies CAT-LIMITER-001.
+    // @relation(CAT-LIMITER-006, scope=function)
     TEST(limiter, ANonFiniteSampleIsItsOwnOutputAlone) {
         const catenae::limiter<float, 2, 8> stage(limiter_of<float>(-1.0, 50.0));
         std::vector<float>                  in(2 * 4000, 0.25f);
@@ -709,9 +812,64 @@ namespace {
         EXPECT_EQ(o2[2 * 3999], 0.25f) << "and the release recovers";
     }
 
+    // A double sample 230 nepers above full scale: the reduction is taken as 128 nepers, which
+    // leaves it far above the ceiling, and the last step alone holds it there, either sign.
+    // @relation(CAT-LIMITER-007, scope=function)
+    TEST(limiter, ADoubleBeyond128NepersIsHeldAtTheCeilingByTheLastStep) {
+        const auto                           d = limiter_of<double>(-1.0, 50.0);
+        const catenae::limiter<double, 2, 8> stage(d);
+        const double                         ceiling = d.numbers().ceiling;
+        std::vector<double>                  in(2 * 400, 0.25);
+        in[2 * 100]    = 1e100;
+        in[2 * 200]    = -1e100;
+        const auto out = run_once(stage, in);
+        ASSERT_GT(1e100 * std::exp(-128.0), ceiling) << "what the gain leaves";
+        EXPECT_EQ(out[2 * 108], ceiling);
+        EXPECT_EQ(out[2 * 208], -ceiling);
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            ASSERT_LE(std::fabs(out[i]), ceiling) << i;
+        }
+    }
+
+    // After a lower threshold is set, the window still holds the old design's reductions (none,
+    // here) and its mean reaches the new one's only once it has filled: until then the last step
+    // holds each frame at the new ceiling exactly, and from then the gain keeps it below.
+    // @relation(CAT-LIMITER-008, scope=function)
+    TYPED_TEST(dynamics_formats, AfterANewDesignTheLastStepHoldsTheNewCeiling) {
+        constexpr std::size_t look = 16;
+        using lim_t                = catenae::limiter<TypeParam, 2, look>;
+        const auto             a   = limiter_of<TypeParam>(-1.0, 200.0);
+        const auto             b   = limiter_of<TypeParam>(-20.0, 200.0);
+        std::vector<TypeParam> in(2 * 400);
+        for (std::size_t f = 0; f < 400; ++f) { // a square wave at -6 dB: under a, 14 dB over b
+            in[2 * f]     = static_cast<TypeParam>(f % 2 == 0 ? 0.5 : -0.5);
+            in[2 * f + 1] = in[2 * f];
+        }
+        lim_t                  stage(a);
+        typename lim_t::state  st{};
+        catenae::no_workspace  ws{};
+        std::vector<TypeParam> out(in.size());
+        static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(in.data(), 2 * 200),
+                                    catenae::span<TypeParam>(out.data(), 2 * 200)));
+        for (std::size_t i = 2 * look; i < 2 * 200; ++i) {
+            ASSERT_EQ(out[i], in[i - 2 * look]) << "a cuts nothing, at " << i;
+        }
+        stage.set_design(b);
+        static_cast<void>(stage.run(st, ws, catenae::span<const TypeParam>(in.data() + 2 * 200, 2 * 200),
+                                    catenae::span<TypeParam>(out.data() + 2 * 200, 2 * 200)));
+        const TypeParam ceiling = b.numbers().ceiling;
+        for (std::size_t f = 200; f < 200 + look; ++f) {
+            EXPECT_EQ(std::fabs(out[2 * f]), ceiling) << "held at " << f;
+            EXPECT_EQ(std::fabs(out[2 * f + 1]), ceiling) << "held at " << f;
+        }
+        for (std::size_t i = 2 * (200 + look); i < out.size(); ++i) {
+            EXPECT_LT(std::fabs(out[i]), ceiling) << "within it by the gain, at " << i;
+        }
+    }
+
     // ---- In a chain, and beside a dry arm. ----
 
-    // Verifies CAT-LIMITER-003.
+    // @relation(CAT-LIMITER-003, scope=function)
     TEST(dynamics, TheyChainAndTheLimiterAlignsADryArm) {
         using strip =
             catenae::chain<catenae::expander<float, 2>, catenae::compressor<float, 2>, catenae::limiter<float, 2, 32>>;

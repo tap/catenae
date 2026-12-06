@@ -1,39 +1,29 @@
 /// @file convert.h
-/// @brief `convert`: one sample format to another, with its numeric contract (D29, PLAN.md 12).
+/// @brief `convert`: one sample format to another, with its numeric contract.
 ///
-/// | Contract   |                                                                            |
-/// |------------|----------------------------------------------------------------------------|
-/// | Ports      | `port<From, Ch>` in, `port<To, Ch>` out                                    |
-/// | Ratio      | 1:1, input group 1 (frame-synchronous); not in place, the two ports differ |
-/// | Configured | by nothing: the formats are its type                                      |
-/// | State      | none (`rests_at_zero`)                                                     |
-/// | Workspace  | none                                                                       |
-/// | Latency    | exactly 0                                                                  |
-/// | Tail       | 0 frames                                                                   |
-/// | Formats    | among float, q15, q31 and Q4.27, in either direction                       |
-/// | Scale      | x in [-1, 1) is x x 2^15 in q15, x 2^31 in q31; Q4.27 is x 2^27 over [-16, 16) |
-/// | Rounding   | once: into a fixed format half up (add half an LSB, floor); into float as the |
-/// |            | target's integer conversion does, to nearest, ties to even                 |
-/// | Saturation | at the format's limits: +1.0 and above to the maximum of q15 and q31, -1.0 |
-/// |            | and below to the minimum; Q4.27 at +16 and -16; NaN to 0                  |
-/// | Method     | `std::transform` with one converter per pair of formats                    |
-/// | Rationale  | D29, D47, PLAN.md section 12 (written new)                                 |
+/// A `convert<From, To, Ch>` writes every value of a `port<From, Ch>` in format `To`, among float,
+/// q15, q31 and Q4.27, by `std::transform` with one converter for each pair of formats. A value is
+/// rounded once: into a fixed format half up, by adding half an LSB and taking the floor, and into
+/// float by the target's integer conversion, to nearest with ties to even. Between fixed formats a
+/// wider fraction is an exact shift and a narrower one rounds half up. Every conversion into a
+/// fixed format saturates at its limits, and NaN converts to 0, so no input is undefined.
 ///
-/// @req{CAT-CONVERT-002} float to a fixed format is round half up of x x 2^F, saturated at
-/// the format's limits, every value of the range exactly: k + 1/2 LSB gives k + 1, k - 1/2
-/// gives k, and q15's or q31's maximum at x of 1.0 and above.
+/// | Contract   |                                                                                        |
+/// |------------|----------------------------------------------------------------------------------------|
+/// | Ports      | `port<From, Ch>` in, `port<To, Ch>` out                                                |
+/// | Ratio      | 1:1, input group 1; not in place, the two ports differ                                 |
+/// | Configured | by nothing: the formats are its type                                                   |
+/// | State      | none (`rests_at_zero`)                                                                 |
+/// | Workspace  | none                                                                                   |
+/// | Latency    | exactly 0                                                                              |
+/// | Tail       | 0 frames                                                                               |
+/// | Formats    | among float, q15, q31 and Q4.27, in either direction                                   |
+/// | Scale      | x in [-1, 1) is x x 2^15 in q15 and x x 2^31 in q31; Q4.27 is x x 2^27 over [-16, 16)  |
+/// | Rounding   | once: half up into a fixed format (add half an LSB, floor); to nearest even into float |
+/// | Saturation | at the format's limits: q15 and q31 at +1.0 and -1.0, Q4.27 at +16 and -16; NaN to 0   |
 ///
-/// @req{CAT-CONVERT-003} NaN converts to 0, +infinity to the maximum and -infinity to the
-/// minimum, so no input is undefined.
-///
-/// @req{CAT-CONVERT-004} A fixed format to float is its value times 2^-F, rounded once by the
-/// integer conversion: exact for q15 (and so a q15 round trip through float is the identity),
-/// to nearest even for q31 and Q4.27 (q31's maximum gives 1.0).
-///
-/// @req{CAT-CONVERT-005} Between fixed formats a wider fraction is an exact shift (q15 to q31
-/// is x x 2^16), a narrower one rounds half up, and both saturate: Q4.27 to q31 at +1.0.
-///
-/// @req{CAT-CONVERT-006} Only float, q15, q31 and Q4.27 convert, and never a format to itself.
+/// Its requirements, @reqref{CAT-CONVERT-002} to @reqref{CAT-CONVERT-006}, are in
+/// `requirements/convert.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -56,8 +46,8 @@ namespace detail {
     /// so the fraction is taken apart first (v less its truncation is exact). The
     /// truncation is to 32 bits, which hold it: a single-precision FPU converts float to
     /// and from int32 in one instruction each, where a 64-bit conversion is a libgcc
-    /// routine that runs in software double on the Cortex-M (D36; the link-stage gate's
-    /// C1 probe refused it).
+    /// routine that runs in software double on the Cortex-M, where the float profile stays on
+    /// the single-precision FPU (the link-stage gate's C1 probe refused it).
     inline std::int64_t round_half_up(float v) noexcept {
         const auto  whole = static_cast<std::int32_t>(v); // truncates toward zero
         const float frac  = v - static_cast<float>(whole);

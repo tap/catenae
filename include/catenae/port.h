@@ -1,23 +1,26 @@
 /// @file port.h
-/// @brief Ports: the types a stage reads and writes, and the joint that proves two meet (D6, D17).
+/// @brief Ports: the types a stage reads and writes, and the joint that proves two meet.
 ///
-/// | Contract  |                                                                                      |
-/// |-----------|--------------------------------------------------------------------------------------|
-/// | Audio     | `port<S, Ch>` interleaved, `port<S, Ch, layout::planar>` as `Ch` spans               |
-/// | Spectrum  | `spectrum<S, Ch, Bins>`: `Ch * Bins` values of `complex<storage>`, channels end to end |
-/// | Wire      | `wire_port<Format, Ch>`: bytes; the formats are in namespace `wire` (from C2)        |
-/// | Views     | `input_view`, `output_view`: what a stage's `run` takes for the port                 |
-/// | Joint     | `joint<Index, Out, In>`: one fixed message per way two ports can differ             |
-/// | Rationale | D5, D6, D7, D8, D17, D25, D42                                                        |
+/// A stage declares what it reads and what it writes as port types, and two stages join when
+/// one's output port is the next one's input port. A port has a signal kind, each its own
+/// template: time-domain audio, `port<S, Ch, L>`, interleaved (the native layout) or planar as
+/// `Ch` spans; frames of transform coefficients, `spectrum<S, Ch, Bins>`, the channels end to
+/// end; and wire bytes, `wire_port<Format, Ch>`, which only `unpack` reads and only `pack` writes,
+/// at a chain's edges. The sample format and the channel count are compile-time numbers in every
+/// kind. A `joint<Index, Out, In>` stands between each two stages of a chain: forming it proves
+/// the two ports are one type, or fails with a fixed message for the way they differ, so a chain
+/// whose ports do not meet does not compile.
 ///
-/// @req{CAT-PORT-001} A port's value type is its format's storage; a frame is `Ch` values of an
-/// audio port, `Ch * Bins` of a spectrum and `Ch * bytes_per_sample` bytes of a wire port.
+/// | Contract |                                                                                        |
+/// |----------|----------------------------------------------------------------------------------------|
+/// | Audio    | `port<S, Ch>` interleaved, `port<S, Ch, layout::planar>` as `Ch` spans                 |
+/// | Spectrum | `spectrum<S, Ch, Bins>`: `Ch * Bins` values of `complex<storage>`, channels end to end |
+/// | Wire     | `wire_port<Format, Ch>`: bytes; the formats are in namespace `wire` (`catenae/wire.h`) |
+/// | Views    | `input_view`, `output_view`: what a stage's `run` takes for the port                   |
+/// | Joint    | `joint<Index, Out, In>`: one fixed message per way two ports can differ                |
 ///
-/// @req{CAT-PORT-002} An interleaved audio port is viewed as one span, a planar one as an array
-/// of `Ch` spans, a spectrum as one span of complex values and a wire port as one span of bytes.
-///
-/// @req{CAT-PORT-003} Two ports join only when they are the same type; each way they can differ
-/// (kind, sample format, channel count, layout, bins) fails with its own fixed message.
+/// Its requirements, @reqref{CAT-PORT-001} to @reqref{CAT-PORT-003}, are in
+/// `requirements/port.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -37,11 +40,11 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// What a port carries (D17).
+/// What a port carries: each kind is its own template.
 enum class signal_kind : std::uint8_t {
     audio,    ///< time-domain samples
     spectrum, ///< frames of transform coefficients
-    wire,     ///< packed bytes, only at a chain's edges (D8)
+    wire,     ///< packed bytes, only at a chain's edges
 };
 
 
@@ -54,7 +57,7 @@ struct port {
     using format                                  = S;                  ///< the sample format
     using value_type                              = storage_t<S>;       ///< what the port's spans hold
     static constexpr signal_kind kind             = signal_kind::audio; ///< what it carries
-    static constexpr std::size_t channels         = Ch;                 ///< channels, a constant (D42)
+    static constexpr std::size_t channels         = Ch;                 ///< channels, a compile-time constant
     static constexpr layout      arrangement      = L;                  ///< interleaved or planar
     static constexpr std::size_t values_per_frame = Ch;                 ///< values in one frame
 
@@ -68,7 +71,7 @@ struct port {
 };
 
 
-/// Frames of `Bins` transform coefficients per channel, channels end to end (D25).
+/// Frames of `Bins` transform coefficients per channel, channels end to end.
 template <typename S, std::size_t Ch, std::size_t Bins>
 struct spectrum {
     static_assert(is_sample_format<S>::value, "catenae: a spectrum carries a sample format");
@@ -84,11 +87,11 @@ struct spectrum {
 };
 
 
-/// The wire formats, written with unpack and pack at C2 (D8).
+/// The wire formats (catenae/wire.h): what unpack reads and pack writes.
 namespace wire {}
 
 
-/// Packed bytes in a wire format: the outer port of `unpack` and `pack` only (D8).
+/// Packed bytes in a wire format: the outer port of `unpack` and `pack` only.
 template <typename Format, std::size_t Ch>
 struct wire_port {
     static_assert(Ch >= 1, "catenae: a wire port has at least one channel");

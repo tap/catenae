@@ -66,7 +66,7 @@ namespace {
     }
 
     // SampleRateTap's IirStageDebug.ThePreconditionFiresWithoutFlushToZero.
-    // Verifies CAT-BIQUAD-004.
+    // @relation(CAT-IIR-HALFBAND-002, scope=function)
     TEST(iir_flush_to_zero, AtAuditAFloatingHalfBandChecksTheSetting) {
         checks_the_setting<catenae::iir_down2<float, 1>>(true);
         checks_the_setting<catenae::iir_up2<double, 1>>(true);
@@ -77,7 +77,7 @@ namespace {
     }
 
     // SampleRateTap's GuardBandDebug.ThePreconditionFiresWithoutFlushToZeroInTheChebyshevOnly.
-    // Verifies CAT-BIQUAD-004.
+    // @relation(CAT-GUARD-BAND-002, scope=function)
     TEST(iir_flush_to_zero, AtAuditAFloatingChebyshevChecksTheSettingAndTheLinearFormDoesNot) {
         using k = half_band_kind;
         checks_the_setting<catenae::guard_band<float, 1, k::fir, catenae::economy, guard_phase::nonlinear>>(true);

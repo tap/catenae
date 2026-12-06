@@ -1,0 +1,111 @@
+[DOCUMENT]
+TITLE: stft
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``stft`` and ``istft`` (``include/catenae/stft.h``) promise: a time-domain port into a frame
+of spectra each ``Hop`` frames, each the transform of a windowed segment of N frames, and back by
+the least-squares overlap-add, so that the pair gives back its input N - Hop frames later.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STFT-001
+TITLE: The analysis
+KIND: Promise
+WHEN: ``stft`` runs from reset, its input cut into calls of any sizes.
+THEN: >>>
+Each Hop frames it writes every channel's forward of its last N samples times the window (samples
+before reset 0), bit for bit for any chunking: input group Hop, shortfall (Hop - 1)/Hop, no lead,
+exact latency (N - Hop)/Hop frames.
+<<<
+RATIONALE: >>>
+A frame of the spectrum is stamped by its segment's first frame, so its latency is the segment
+less the hop that completes it, counted in the spectrum's frames.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STFT-002
+TITLE: The synthesis
+KIND: Promise
+WHEN: ``istft`` is given frames of spectra, in calls of any sizes.
+THEN: >>>
+For each frame it writes Hop samples per channel: the overlap-add of each inverse times the
+window, each sample divided by its sum of squared windows, bit for bit for any chunking, exact
+latency 0.
+<<<
+RATIONALE: >>>
+Dividing by the sum of squared windows makes the output the least-squares signal of a modified
+spectrum, and the input itself of an unmodified one. A segment's first Hop frames are complete
+when its spectrum arrives, so they are written then.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STFT-003
+TITLE: The pair
+KIND: Promise
+WHEN: ``stft | istft`` runs over any input, under every window, in float and in double.
+THEN: >>>
+It reproduces its input N - Hop frames later within the floor its battery states, and its tails
+are exact with no residue. On the own engines that floor is 6e-7 of full scale in float and
+1.2e-15 in double, over noise within [-1, 1], at the battery's geometries: N = 16 by a hop of 8,
+and N = 512 by hops of 256, 128 and 64.
+<<<
+RATIONALE: >>>
+The tails are exact because zeros in transform to zeros: after them, every segment still to be
+written holds only zeros. The floors are measured at those geometries; a longer segment sums more
+rounding into each frame, and its floor is its own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STFT-004
+TITLE: The geometry
+KIND: Promise
+WHEN: A geometry's hop does not divide N, or is above N/2; or an ``istft`` is in q15.
+THEN: >>>
+It does not compile: at N = 512 a hop of 100 does not and one of 128 does, and an ``istft`` of hop
+512 does not and one of 256 does.
+<<<
+RATIONALE: >>>
+A hop that divides N and is at most N/2 puts every frame in two segments at least, so a window
+that is 0 at n = 0 leaves no phase a zero sum of squares to divide by. A q15 spectrum is for
+analysis only.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STFT-005
+TITLE: The fixed-point profiles
+KIND: Promise
+WHEN: The format is q15, for ``stft`` alone, or q31.
+THEN: >>>
+``stft`` writes each frame's forward of its segment's samples times the window, each product
+rounded once, half up; ``istft`` in q31 writes the overlap-add of each block-floating inverse,
+shifted by its exponent before the sum and divided by the sum of squared windows, bit for bit for
+any chunking and within the floor its battery states. The exponent is applied as a shift of the
+product with the window, rounded once, into an overlap-add in Q(g).(31 - g), g = log2(N / Hop),
+and each sample times its divisor is rounded once and saturated.
+<<<
+RATIONALE: >>>
+``istft`` consumes the inverse's exponent itself, so none leaves the pair and no stage between
+them sees one. The overlap-add's g guard bits hold the sum of the N / Hop frames that overlap.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STFT-006
+TITLE: A phase of tiny windows
+KIND: Limit
+WHEN: >>>
+In q31, the squared windows of one of the Hop phases sum below 2^(g - 31), g = log2(N / Hop),
+which only a caller's table can make.
+<<<
+THEN: >>>
+That phase is not reconstructed: its samples come out zero, or at full scale where the overlap-add
+holds anything.
+<<<
+RATIONALE: >>>
+The phase's divisor, 2^g over that sum, is a gain of 2^31 or more, which saturates.
+<<<

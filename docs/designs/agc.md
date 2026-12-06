@@ -11,7 +11,8 @@ This is its third form. The first was audited on 2026-12-05 and the second on 20
 `docs/audits/` holds both audits and the response to each. The second audit found the
 arithmetic sound and the surface buildable, and found that the one step the second form had
 added past the first audit's remedy made the stage worse. This form takes that step back.
-Nothing is built until the maintainer has decided section 13.
+On 2026-12-06 the maintainer decided the eight things section 13 put to him, each as proposed.
+Nothing is built yet.
 
 ## 1. Where it stands
 
@@ -20,7 +21,8 @@ Nothing is built until the maintainer has decided section 13.
 | Accepted, 2026-12-05 | The shape: one gain for all channels, the level a mean square, the powers of the channels added. `Weighting` as a stage type. The charter's "dynamics without a side chain" read as allowing a filter inside the detector. Mean square only, no peak detector. The name `agc`. |
 | Accepted, 2026-12-06, after the first audit | The gate tested on a fast mean as well as the slow one, a frame that is not finite moving nothing, and the limits stated as numbers. A programme is leveled toward a loudness, with what each kind of material comes out at stated; the stage does not claim one loudness. The citations as section 14 has them. In fixed point the detector's copy is Q4.27 and `Weighting` is a stage over that port. |
 | After the second audit | The gate is the one accepted above, and no more. The numbers of section 5 are measured on speech-like signals whose syllables differ in level, by ITU-T P.56's measure beside the plain one. What needed no decision is fixed (the response lists it). |
-| Open, his to decide (section 13) | D-A, the gain's step in `float`. D-C, what "constructible from its design" asks of a stage that holds a stage. D-D, where the gain rests. D-E, whether the gate may stand as the stage's own. D-F, what `float` refuses. D-G, the 512 bytes of a stage that holds a stage. D-H, the example's times. D-I, the names, and the microphone's weighting. |
+| Accepted, 2026-12-06, after the second audit (section 13) | D-A: the gain's step carries its rounding. D-C: a stage is constructible from its design, together with the stage it holds where it holds one. D-D: the gain rests at unity. D-E: the gate stands as the stage's own, named so. D-F: `float` refuses no time for being long. D-G: the 512 bytes follow the weighting's. D-H: the example's times. D-I: the names, and a microphone's high-pass in the audio, ahead of the stage. No third audit of the whole. |
+| Open | Nothing. |
 | Built | Nothing. `docs/sketches/agc/` is a model of section 4, throwaway evidence. |
 
 ## 2. What it is, and what it is not
@@ -165,11 +167,12 @@ detector's own, not nested declarations. The sample type is first and always wri
 `Block` on the unweighted stage changes nothing but the type's name.
 
 `holds_view` and `is_chain` follow the weighting's, as `named`'s follow its stage's. What
-that means for the 512 bytes of a configuration is D-G.
+that means for the 512 bytes of a configuration: around a chain the stage is exempt, around
+one stage the two together are held to 512 bytes (D-G).
 
 A stage that names a `design_type` is "constructible from one" (CAT-STAGE-014). The
 unweighted stage is. The weighted stage is constructible from its design and its weighting
-and from no less: D-C.
+and from no less, and the contract's sentence is changed to say so (D-C).
 
 As it is used:
 
@@ -202,11 +205,11 @@ const auto leveled = agc<float, 2, biquad<float, 2, 2>>::make(
     biquad<float, 2, 2>{*k});
 ```
 
-These are the numbers section 5 measures; whether they are the example's is D-H. The first
+These are the numbers section 5 measures, and the example's (D-H). The first
 design's microphone weighted its detector with a high-pass, which was the maintainer's own
 example of a weighting. The first audit showed that the rumble it kept out of the level was
 still in the audio and was raised 19 dB, so here the microphone's high-pass is a stage ahead
-of the `agc`, in the audio, and the stage is unweighted: D-I asks whether that stands. The
+of the `agc`, in the audio, and the stage is unweighted (D-I). The
 example that ships pins its own numbers and the guide's page says where each came from.
 
 ## 4. The method, frame by frame
@@ -552,7 +555,7 @@ a constant power it stalls short, to first order within 4.34 x 2^-24 x
 2.5e-7 dB a frame at 9600, 19200 and 131,072 frames; the second audit measured 2.61e-7 at
 262,144, just past the first-order figure. The card states the number the battery prints,
 with room for the `float` logarithm's own 1e-5 dB at short times. Whether `make()` refuses
-a long time in `float` over this is D-F; this document is written with no refusal.
+a long time in `float` over this was D-F: it does not.
 
 ## 7. The weighting
 
@@ -880,7 +883,7 @@ say what is done.
 | `docs/assumptions.md` | the row for a compiler that reassociates (section 8) |
 | `docs/contracts/glossary.md` | rows for *weighting*, *leveler*, *envelope*, *carry* and *gain asked for*; *gate* gets the row that tells this sense (a level below which the gain does not move) from the library's others (BS.1770's gating, the expander as a gate, the spectral gate, the harness's gates). The guide's Glossary page prints them |
 | `README.md` | the stage in its list, within its budget: it is at 1000 of 1000 words (`python3 scripts/check_budgets.py`), so the sentence that names the dynamics stages gains the name and gives up as many words |
-| `docs/contracts/stage.md`, `tests/test_designs.cpp` | CAT-STAGE-014's sentence and its trait, if D-C is decided as proposed |
+| `docs/contracts/stage.md`, `tests/test_designs.cpp` | CAT-STAGE-014's sentence and its trait, as D-C was decided |
 | `PLAN.md`, `CLAUDE.md` | what is done |
 
 **Second: what a reader meets.** In this order, since the page quotes numbers a CI run
@@ -913,7 +916,10 @@ there. The audits and their responses stay in `docs/audits/`.
 
 ## 13. Decisions
 
-### Open, the maintainer's
+### Decided 2026-12-06, each as proposed
+
+The maintainer accepted all eight proposals below. Each is kept as it was put, with its
+alternatives, so the record shows what was chosen against what.
 
 **D-A. The gain's step in `float`.** In `float` a one-pole written the plain way stops short
 of the gain asked for, by about 1 dB for each million frames of release (section 5,
@@ -922,8 +928,7 @@ of the gain asked for, by about 1 dB for each million frames of release (section
 - **(a) Carry the rounding**, as step 5 does: Kahan's compensated sum, kept between the gain
   and the gain asked for. One more `float` of state, three more additions and two
   comparisons on a frame on which the gain moves. No release is refused, and the gain
-  arrives exactly. It depends on the compiler not reassociating (section 8). **Proposed, and
-  what this document is written with.**
+  arrives exactly. It depends on the compiler not reassociating (section 8). **Chosen.**
 - **(b) Refuse long releases in `float`.** At a bound of 0.1 dB, releases above 96000 frames
   are refused: 2 s at 48 kHz, 1 s at 96 kHz. The example's own release is past it.
 - **(c) Keep the gain in `double` in the `float` stage.** It arrives, but on an FPU of single
@@ -938,7 +943,7 @@ in `tests/test_designs.cpp` asks for `(design, weighting_type)` of a type whose
 `weighting_type` is a stage, and for `(design)` of every other. The alternatives are a
 weighted `agc` that names no `design_type`, which loses `set_design()` for it, and a design
 that carries the weighting, which makes the design a template over a stage. This is a
-contract's sentence and so his.
+contract's sentence and so his. **The sentence as proposed is chosen.**
 
 **D-D. Where the gain rests.** At unity, so the limits straddle 0 dB. G.169's clause 7.1.2
 supports it for its own devices: the gain "should ideally be reset to unity gain at the
@@ -948,7 +953,7 @@ call is particularly important", and a low level under too little gain "could re
 first few seconds of speech virtually inaudible". Section 5's "From rest" is that cost here:
 10 to 30 s before a quiet talker is within 3 dB. The alternative is a `rest_gain_db` in the
 spec, for a device that should start where it usually settles; a caller can also feed the
-stage the first seconds twice. **Unity is proposed**, with the times on the card as limit 5.
+stage the first seconds twice. **Unity is chosen**, with the times on the card as limit 5.
 The member can be added later without changing what the others mean, and a start that is
 fast only at first, which the appendix goes on to suggest, is a different stage.
 
@@ -962,8 +967,8 @@ Zölzer; and Mansbridge, Finn and Reiss (2012), a "hysteresis loudness gate". Tw
 
 - **(a) Accept these as the stage's own**, on the evidence of the model and the battery,
   named as its own on the card. The compressor's knee and the limiter's look-ahead have
-  sources; the gate here would be the family's first mechanism without one. **Proposed**,
-  because the mechanism is small, was measured by two audits, and its limits are stated.
+  sources; the gate here would be the family's first mechanism without one. **Chosen**:
+  the mechanism is small, was measured by two audits, and its limits are stated.
 - **(b) Read the four first**, and take a published gate if one fits. It costs a day or
   two and may change section 4, which would then want its numbers measured again.
 
@@ -974,7 +979,7 @@ mean stops short of a constant power, by 0.03 dB at an integration of 131,072 fr
 measurement). Two ways:
 
 - **(a) Refuse nothing**, and state both on the card (limit 8, and a sentence). `make()`
-  still refuses a step that is 0 or subnormal in S. **Proposed**: neither error is audible,
+  still refuses a step that is 0 or subnormal in S. **Chosen**: neither error is audible,
   and a refusal is one more status for a caller to meet.
 - **(b) Refuse in `float`** an integration or gate time above 2^17 frames and an attack or
   release above 2^24, with `out_of_range`. The second form was written this way at 2^18,
@@ -985,7 +990,7 @@ unless it is a chain. An `agc` holds its weighting by value. As drafted its `is_
 follows the weighting's, as `named`'s does: around a chain it is exempt, around one stage
 the two together are held to 512 bytes. That refuses weightings the library accepts
 elsewhere: `mix<float, 11, 11>` is 488 bytes and an `agc` around it 564. `oversample` and
-`planar_section` are exempt whatever they hold. **Following the weighting's is proposed**:
+`planar_section` are exempt whatever they hold. **Following the weighting's is chosen**:
 a weighting that large is a chain in all but name and can be written as `chain(mix)`, and
 the rule then says what it says of every other stage.
 
@@ -993,7 +998,7 @@ the rule then says what it says of every other stage.
 250 ms of attack the microphone comes out nearest its target, the gain moves 4 dB within a
 sentence, and an onset is over for half a second. At 400 ms and 500 ms it moves 3.2 dB and
 an onset lasts 1.1 s. Under 2 dB of movement needs an attack of seconds, and then an onset
-is over for more than 5 s and the syllables settle 2.6 dB over the target. **The first is proposed**
+is over for more than 5 s and the syllables settle 2.6 dB over the target. **The first is chosen**
 (section 3's numbers), with the movement stated on the guide's page: for a microphone ahead
 of a limiter the onset matters more. The release of 150000 frames is just past the 3.07 s
 at which the gain rises no more than G.169's 10 dB in a second from its least.
@@ -1005,7 +1010,7 @@ stage that does nothing (a gate at 0 dB, both limits 0, every time instant); the
 other specs are not usable at zero either. And D56's row once gave "a high-pass `biquad`
 for a microphone" as the example of a weighting, which was his. The first audit measured
 that example raising the rumble it kept out of the level by 19 dB, since the weighting is
-not in the audio. The row now gives K-weighting alone. **Proposed**: the microphone
+not in the audio. The row now gives K-weighting alone. **Chosen**: the names as drafted; the microphone
 high-passes its audio ahead of the stage, and the guide says in one sentence why a
 weighting is not the place for it.
 
@@ -1041,7 +1046,7 @@ by whoever puts it on the card.
 | Kahan, "Further remarks on reducing truncation errors", Comm. ACM 8(1), 1965, p. 40 | The compensated sum of step 5 (D-A). | Its use inside a recursion, and the bound: the stage's own. |
 | ANSI S3.22, as Moore's review quotes it (Trends in Amplification 12(2), 2008, pp. 103 to 112) | The battery's measure of an onset: the time to within 3 dB after a step up. | The standard itself was not read. |
 
-This stage's own, with no source (D-E): continuing the line below a threshold and stopping
+This stage's own, with no source, and named so on its card (D-E): continuing the line below a threshold and stopping
 it at two limits; the minimum gain; holding the gain while a fast mean or the slow one is
 under a fixed gate; a mean in the linear domain ahead of a branching smoother in the log
 domain; the compensated step and its bound between the gain and the gain asked for.

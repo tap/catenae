@@ -27,11 +27,12 @@ seen it.
   existed. The design now does the same, and keeps the first audit's finding 16 by giving
   the fixed-point design no public numbers until the third pull request.
 
-## What is put to the maintainer
+## What was put to the maintainer, and what he decided
 
-Each is in the design's section 13 with the alternatives and a proposal.
+Each is in the design's section 13 with the alternatives and a proposal. On 2026-12-06 he
+accepted all eight as proposed, and with them that no third audit of the whole is owed.
 
-| | The question | Proposed | From |
+| | The question | Proposed, and decided | From |
 |---|---|---|---|
 | D-A | The gain's step in `float` | Kahan's compensated sum, bounded | the first audit's proposal 4; unchanged |
 | D-C | What CAT-STAGE-014 asks of a stage that holds a stage | "together with the stage it holds", the trait keyed on a weighting that is a stage | finding 23 corrects the trait |
@@ -91,8 +92,7 @@ file; "model" is `docs/sketches/agc/`.
 
 ## Not done
 
-- The decisions above.
-- The four sources of finding 16, unless D-E asks for them.
+- The four sources of finding 16: D-E was decided without them.
 - The integer arithmetic: its own model and audit, with the third pull request.
 - Anything the audit listed as not checked: listening, more recordings, 5.1 end to end, the
   audit level and the other compilers for a prototype.

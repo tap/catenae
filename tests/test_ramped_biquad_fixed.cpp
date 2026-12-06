@@ -644,8 +644,7 @@ namespace {
 
     // The tail covers a ramp whose length is set again while it runs: shorter than what is left,
     // which gives its rest that length, or longer, which leaves it as it is.
-    // @relation(CAT-RAMPED-BIQUAD-006, scope=function)
-    // @relation(CAT-RAMPED-BIQUAD-009, scope=function)
+    // @relation(CAT-RAMPED-BIQUAD-006, CAT-RAMPED-BIQUAD-009, scope=function)
     TYPED_TEST(ramped_fixed, AFlushAfterTheLengthIsChangedInsideARampIsCovered) {
         using format_t = TypeParam;
         for (const std::uint32_t then : {0u, 1u, 16u, 4700u, 4800u, 48000u}) {

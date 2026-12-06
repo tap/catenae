@@ -20,3 +20,20 @@ it and `README.md` differ, `README.md` is right.
 
 One answer went against the recommendation: near-linear is in without the further
 measurements, so its pull request carries the risk section 6 of `README.md` names.
+
+## After the pull request
+
+The pull request (#46) brought eight more questions back, from its parts, from `findings.md` (B31
+and B32) and from main. The maintainer answered them on 2026-12-06, after it merged, in a second
+interview, taking each recommendation.
+
+| | The question | Decided | Set aside |
+|---|---|---|---|
+| The practical tail (B31) | After the count, a drive at the stage's resonance is up to 5.2 dB above -120 dB, in the half-band's rule too | The count grows in both stages until a drive within full scale is at -120 dB | Rewording `docs/contracts/stage.md`; leaving both |
+| Hexagon's compiler (B32) | clang 19.1.5 miscompiled one test's caller at -O3 | 19.1.5 kept, the test's body out of line | A newer release; a report upstream |
+| The decisions' numbers | #51 and #52 claimed D56, which main holds for the ramped biquad, and CT is D57 | Each takes the next free number when it lands: D58, then D59 | Fixed now, by the pull requests' order or by the decisions' |
+| CI's limits | Four jobs passed two thirds of their limits | Raised now to half as much again over the longest measured, in a pull request of their own | Raising one when it runs out; splitting the slow jobs |
+| The floating flush window | A frame per coefficient of the whole design, where a frame per section of the longest path would do | Kept per coefficient, the half-band's rule | The longest path in both stages, or in the stage by 3 alone |
+| The designer's search | Every count from 2, about 15 seconds of the generator's run | Kept from 2 | A lower bound; the committed count |
+| The residue past full scale | Without flush-to-zero, a drive of 1e36 in `float` left far more of the smallest subnormals than the card's 16, in a scratch run not kept | Stated as a limit, measured in both stages and pinned by a test | A bound for any input; leaving it |
+| The scipy bound at transparent | 2.44e-10 at divisor 1, the direct form's own rounding, against at most 2.4e-13 elsewhere | Kept | A reference in higher precision; a reference by sections |

@@ -229,7 +229,8 @@ jobs:
     # 60 twice (runs 47317860605 and 47336517302) and took 77 of 90 (run 47375432042): 21
     # natively and 56 under TSan. The arm runners' speed varies by up to four times on one
     # test, so the two are jobs of their own since 2026-12-04, each with half as much again or
-    # more.
+    # more. With the recursive stages by 3 the job under TSan took 65 of 90 (run 47571717897),
+    # and it has 100.
     timeout-minutes: ${{ matrix.minutes }}
     strategy:
       fail-fast: false
@@ -240,7 +241,7 @@ jobs:
             minutes: 45
           - name: TSan
             tree: tsan
-            minutes: 90
+            minutes: 100
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -288,8 +289,10 @@ jobs:
     # part, and C7's recursive stages add an image that runs about two minutes there a level.
     # With bridge's two images (C7's fourth part) the M33 took 22 to 39 minutes at one commit
     # on different runners (runs 46530555519 and 46538849170). With the converters' quality
-    # images the M4 with soft float took 46 (run 47267253268), and the job has half as much again.
-    timeout-minutes: 75
+    # images the M4 with soft float took 46 (run 47267253268), and the job had half as much again.
+    # With the recursive stages by 3 it took 58 (run 47605933346) and, on a slower runner, 66 of
+    # the 75 (run 47621932115): it has 100.
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -530,8 +533,9 @@ jobs:
     # With bridge's two images (C7's fourth part) the battery's two builds took 13.5 and 19.3
     # minutes on two runners at the same commit (runs 46502404703 and 46530555519), the second
     # out of 20. With the converters' quality images the job took 29 (run 47267253268), and it
-    # has half as much again.
-    timeout-minutes: 45
+    # had half as much again. With the recursive stages by 3 it took 35 of the 45 (run
+    # 47614002239): it has 55.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -628,8 +632,9 @@ jobs:
     name: Coverage (Clang 18, Release)
     runs-on: ubuntu-24.04
     # With the converters' quality images the job took 17 minutes (run 47267253268), and on a
-    # slower runner the build alone took 16 and it ran out of 20 (run 47358415482): it has 30.
-    timeout-minutes: 30
+    # slower runner the build alone took 16 and it ran out of 20 (run 47358415482): it had 30.
+    # With the recursive stages by 3 it took 23 of them (run 47571717897): it has 35.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 

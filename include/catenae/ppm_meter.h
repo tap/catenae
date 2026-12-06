@@ -1,49 +1,38 @@
 /// @file ppm_meter.h
-/// @brief `ppm_meter`: a peak programme meter, each channel's quasi-peak reading at every hop,
-/// with the ballistics of its design (C5, D11, IEC 60268-10).
+/// @brief `ppm_meter`: a peak programme meter, each channel's quasi-peak reading at every hop.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, ppm_meter<S, ...>>`      |
-/// | Detector   | per channel and frame, y += attack (\|x\| - y) where \|x\| > y, else y x     |
-/// |            | release (Zolzer, "Digital Audio Signal Processing", 2008, ch. 7); a y below  |
-/// |            | S's smallest normal value is set to 0, so silence holds no subnormal. In     |
-/// |            | fixed point y += floor(attack (\|x\| - y) / 2^31), else y = floor(y release /  |
-/// |            | 2^31), \|x\| saturated, so a level always drains: Q0.31 numbers, y in Q0.31  |
-/// |            | for q15 (widened) and q31, in Q4.27's own integers for Q4.27                 |
-/// | Configured | a `ppm_design<S>`: `ppm_design<S>::make(ebu_ppm(rate))` for the EBU's Type   |
-/// |            | IIb meter, or a caller's times; `set_design()` between calls                 |
-/// | Results    | every `Hop` frames, each channel's y at the hop's last frame; `window_frames` |
-/// |            | is `Hop`, the ballistics' memory being their own                             |
-/// | Result     | `std::array<S, Ch>`, or of int32 levels in fixed point                       |
-/// | Reading    | `dbfs(y)`: 20 log10 y over full scale, off the audio path; silence reads     |
-/// |            | minus infinity                                                               |
-/// | State      | y per channel and the latest result; at rest all zero (`rests_at_zero`)      |
-/// | Formats    | float, double, q15, q31 and Q4.27 (D47)                                      |
-/// | Limits     | Zolzer's detector meets EBU Tech 3205-E's burst table (its Table 2) at 100,  |
-/// |            | 10 and 5 ms, and reads low for shorter bursts: at 48 kHz a 1.5 ms burst      |
-/// |            | reads -11.1 dB (the table: -9 +- 1) and 0.5 ms -19.3 (-17 +- 2); a test pins |
-/// |            | the five rows. A steady sine reads below its peak by the ripple between its  |
-/// |            | peaks: 0.21 dB for 1 kHz at 48 kHz. A NaN holds its channel's y until reset. |
-/// |            | In fixed point, below 1 / (1 - release) LSB, 48,641 at 48 kHz (-92.9 dBFS in |
-/// |            | q15 and q31, -68.8 in Q4.27), the release is under an LSB and y falls one a  |
-/// |            | frame; and each floor makes a fall a little fast: 24 dB in 2.8 s reads       |
-/// |            | 0.0014 dB more in q15 and q31, 0.024 in Q4.27                                |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, and a fused multiply-add there can move y by an ULP                   |
-/// | Rationale  | D11, D12, D24, D47, D49                                                      |
+/// A peak programme meter (IEC 60268-10) follows each channel's level y with the ballistics of its
+/// design and gives each channel's y at the last frame of every hop; `window_frames` is `Hop`, the
+/// ballistics' memory being their own. Its detector is Zolzer's ("Digital Audio Signal Processing",
+/// 2008, ch. 7): per channel and frame, y += attack (|x| - y) where |x| > y, else y x release. A y
+/// below S's smallest normal value is set to 0, so silence holds no subnormal. In fixed point y +=
+/// floor(attack (|x| - y) / 2^31), else y = floor(y release / 2^31), |x| saturated, so a level
+/// always drains: the numbers are Q0.31, y is Q0.31 for q15 (widened) and q31, and in Q4.27's own
+/// integers for Q4.27. `ppm_design<S>::make(ebu_ppm(rate))` gives the EBU's Type IIb meter, or a
+/// caller gives its own times. Its reading, `dbfs(y)`, is 20 log10 y over full scale, off the audio
+/// path; silence reads minus infinity. It is an analyzer: `tap<Ch, ppm_meter<S, ...>>` puts it in a
+/// chain.
 ///
-/// @req{CAT-PPM-001} From reset each channel's y follows the card's detector frame by frame,
-/// bit for bit, and after every `Hop` frames the result is each channel's y.
+/// Against EBU Tech 3205-E's burst table (its Table 2) the detector meets the rows of 100, 10 and
+/// 5 ms and reads low for shorter bursts; a steady sine reads below its peak by the ripple between
+/// its peaks; and in fixed point, where the release is under an LSB, y falls an LSB a frame, and
+/// each frame's floor makes a fall a little fast. A NaN holds its channel's y until reset, and an
+/// infinity holds it at plus infinity.
 ///
-/// @req{CAT-PPM-002} With `ebu_ppm` at 48 kHz, isolated 5 kHz bursts of 100, 10, 5, 1.5 and
-/// 0.5 ms read the card's numbers below the steady reading, within 0.05 dB, a steady 1 kHz sine
-/// reads 0.21 dB below its peak, and a steady tone removed falls 24 dB in 2.8 s; a y below the
-/// smallest normal value is 0; a NaN holds.
+/// | Contract    |                                                                                                |
+/// |-------------|------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in, none out                                                                     |
+/// | Configured  | a `ppm_design<S>`; `set_design()` between calls                                                |
+/// | Results     | every `Hop` frames, each channel's y at the hop's last frame                                   |
+/// | Result      | `std::array<S, Ch>`, or of int32 levels in fixed point                                         |
+/// | Reading     | `dbfs(y)`: 20 log10 y over full scale, off the audio path                                      |
+/// | State       | y per channel and the latest result; at rest all zero (`rests_at_zero`)                        |
+/// | Formats     | float, double, q15, q31 and Q4.27                                                              |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move y by an ULP           |
+/// | Limits      | short bursts, a steady sine's ripple, a NaN; in fixed point the last LSB, a fall a little fast |
 ///
-/// @req{CAT-PPM-003} In q15, q31 and Q4.27 each channel's y follows the card's fixed detector
-/// frame by frame, bit for bit; the EBU bursts read the float detector's numbers within 0.05 dB,
-/// the fall reads as the card says, and below the release's LSB y falls an LSB a frame to 0.
+/// Its requirements, @reqref{CAT-PPM-001} to @reqref{CAT-PPM-008}, are in
+/// `requirements/ppm_meter.sdoc`, its five limits @reqref{CAT-PPM-004} to @reqref{CAT-PPM-008}.
 //
 // Copyright 2026 Timothy Place
 

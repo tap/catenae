@@ -15,17 +15,17 @@ namespace {
     // The tolerances: float row sums from 1, and the float and double resampler from the pinned float
     // output, measured on x86-64 (GCC 13, the battery's contraction off) and pinned at twice.
 
-    // Verifies CAT-ASYNC-BANK-001.
+    // @relation(CAT-ASYNC-BANK-001, scope=function)
     TEST(async_reference, TransparentTablesReproduceTheirPins) {
         catenae_test::async_reference::check_tables<catenae::async_transparent>(3);
     }
 
-    // Verifies CAT-ASYNC-BANK-002.
+    // @relation(CAT-ASYNC-BANK-002, scope=function)
     TEST(async_reference, TransparentRowsKeepTheirSums) {
         catenae_test::async_reference::check_row_sums<catenae::async_transparent>(1.2e-7);
     }
 
-    // Verifies CAT-ASYNC-RESAMPLER-001.
+    // @relation(CAT-ASYNC-RESAMPLER-001, scope=function)
     TEST(async_reference, TransparentResamplerReproducesItsPins) {
         catenae_test::async_reference::check_resampler<catenae::async_transparent>(3, 1.8e-7, 8.4e-8);
     }
@@ -36,7 +36,7 @@ namespace {
     // off; `ctest -R TransparentConverterQuality -V`), in float, double, q15, q31 and Q4.27; and against
     // the reference recorded for that scenario. The arithmetic is every target's, so the emulated
     // legs, where 40 s of a frame at a time takes minutes, leave it to the hosted ones.
-    // Verifies CAT-ASYNC-006.
+    // @relation(CAT-ASYNC-006, scope=function)
     TEST(async_reference, TransparentConverterQuality) {
         catenae_test::async_quality::check<catenae::async_transparent>(3, {140.1, 171.3, 75.3, 167.0, 167.0});
     }

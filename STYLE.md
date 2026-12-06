@@ -70,9 +70,9 @@ warnings enforce it (PLAN.md section 7.3).
 
   #ifndef CATENAE_VERSION_H
   ```
-- **Doc comments:** `///` with `@`-style commands (`@param`, `@return`, `@pre`, `@req`).
+- **Doc comments:** `///` with `@`-style commands (`@param`, `@return`, `@pre`, `@reqref`).
   `@brief` is written under `@file` only: a declaration's comment opens with its summary
-  sentence, which the reference takes as the brief. A bare `///` stands above each `@req`.
+  sentence, which the reference takes as the brief.
 - **Include ordering:** the file's own header (in a `.cpp`), the C++ standard library,
   third-party headers, then catenae's, a blank line between groups.
 

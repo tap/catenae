@@ -85,7 +85,7 @@ namespace {
         std::vector<std::uint32_t> m_seen;
     };
 
-    // Verifies CAT-JUNCTION-001 for handoff.
+    // @relation(CAT-JUNCTION-001, scope=function)
     TEST(handoff, MeetsTheJunctionContract) {
         using traits = catenae::junction_traits<link_t>;
         static_assert(traits::opted_in && traits::clocking == catenae::clocks::shared, "a junction of one clock");

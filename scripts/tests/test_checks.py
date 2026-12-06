@@ -167,34 +167,6 @@ class Suppressions(Tree):
 
 
 class Requirements(Tree):
-    HEADER = "/// @req{CAT-AREA-001} one.\n/// @req{CAT-AREA-002} two.\nint f();\n"
-
-    def test_a_complete_trace_passes(self):
-        write(self.root, {"include/catenae/r.h": self.HEADER,
-                          "tests/t.cpp": "// Verifies CAT-AREA-001 and CAT-AREA-002.\nTEST(r, Both) {}\n"})
-        self.assertPasses(run("check_requirements.py", "--root", str(self.root)))
-
-    def test_every_break_in_the_trace_is_refused(self):
-        write(self.root, {"include/catenae/r.h": self.HEADER + "/// @req{CAT-AREA-001} again.\n",
-                          "tests/t.cpp": "// Verifies CAT-AREA-001.\nTEST(r, One) {}\n\nTEST(r, None) {}\n"
-                                         "// Verifies CAT-AREA-009.\nTYPED_TEST(r, Dangling) {}\n"})
-        self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
-                           "CAT-AREA-001 is declared again", "CAT-AREA-002 is cited by no test",
-                           "r.None cites no requirement", "r.Dangling cites CAT-AREA-009, which nothing declares")
-
-
-    def test_contract_pages_declare_and_whole_files_cite(self):
-        write(self.root, {"include/catenae/r.h": "/// @req{CAT-AREA-001} one.\nint f();\n",
-                          "docs/contracts/area.md": "# Area\n\n@req{CAT-AREA-002} two.\n",
-                          "tests/t.cpp": "// Verifies CAT-AREA-001.\nTEST(r, One) {}\n",
-                          "tests/compile_fail/two.cpp": "// A case.\n// Verifies CAT-AREA-002.\n#include \"x.h\"\n",
-                          "tests/compile_fail/cf.h": "// A template, not a case.\n"})
-        self.assertPasses(run("check_requirements.py", "--root", str(self.root)))
-        write(self.root, {"tests/link/probe.cpp": "// A probe.\nint main() {}\n// Verifies CAT-AREA-001.\n"})
-        self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
-                           "link.probe cites no requirement", "1 finding(s)")
-
-
     SDOC = """
         [DOCUMENT]
         TITLE: area
@@ -221,37 +193,51 @@ class Requirements(Tree):
         THEN: It does not.
         """
 
-    def test_documents_and_markers_trace_beside_req(self):
+    def test_a_complete_trace_passes(self):
         write(self.root, {"requirements/area.sdoc": self.SDOC,
-                          "include/catenae/r.h": "/// See @reqref{CAT-DOC-001}.\n/// @req{CAT-AREA-001} one.\nint f();\n",
-                          "tests/t.cpp": "// Two lines of prose.\n// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
-                                         "TYPED_TEST(r, Both) {}\n// Verifies CAT-AREA-001.\nTEST(r, Old) {}\n",
-                          "tests/link/probe.cpp": "// A probe.\n// @relation(CAT-DOC-002, scope=file)\nint main() {}\n"})
+                          "include/catenae/r.h": "/// Its requirements, @reqref{CAT-DOC-001} and @reqref{CAT-DOC-002}.\n"
+                                                 "int f();\n",
+                          "docs/contracts/area.md": "# Area\n\nOne holds (@reqref{CAT-DOC-001}).\n",
+                          "tests/t.cpp": "// Two lines of prose, which name CAT-DOC-001.\n"
+                                         "// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
+                                         "TYPED_TEST(r, Both) {}\n",
+                          "tests/compile_fail/two.cpp": "// A case.\n// @relation(CAT-DOC-002, scope=line)\n"
+                                                        "// Expect: no\n#include \"x.h\"\n",
+                          "tests/compile_fail/cf.h": "// A template, not a case.\n",
+                          "tests/link/probe.cpp": "// A probe.\n// @relation(CAT-DOC-002, scope=line)\nint main() {}\n"})
         self.assertPasses(run("check_requirements.py", "--root", str(self.root)))
         proc = run("check_requirements.py", "--root", str(self.root), "--gtest-filter")
         self.assertPasses(proc)
         self.assertEqual(proc.stdout.strip(), "r/*.Both")
 
-    def test_every_break_with_documents_is_refused(self):
+    def test_every_break_in_the_trace_is_refused(self):
         write(self.root, {"requirements/area.sdoc": self.SDOC.replace("        THEN: It does not.\n", "")
-                          + "\n        [REQUIREMENT]\n        UID: CAT-AREA-001\n        WHEN: x.\n        THEN: y.\n"
+                          + "\n        [REQUIREMENT]\n        UID: CAT-DOC-001\n        WHEN: x.\n        THEN: y.\n"
                           + "\n        [REQUIREMENT]\n        UID: CAT-DOC-003\n        WHEN: x.\n        THEN: y.\n",
-                          "include/catenae/r.h": "/// @reqref{CAT-DOC-009}\n/// @req{CAT-AREA-001} one.\n"
-                                                 "/// @req{CAT-AREA-002} two.\nint f();\n",
+                          "include/catenae/r.h": "/// @reqref{CAT-DOC-009}\n///\n/// @req{CAT-AREA-001} one.\nint f();\n",
+                          "docs/contracts/area.md": "# Area\n\n@req{CAT-AREA-002} two.\n",
                           "tests/t.cpp": "// Verifies CAT-DOC-001.\nTEST(r, Prose) {}\n"
-                                         "// @relation(CAT-AREA-002, scope=function)\nTEST(r, OldByMarker) {}\n"
-                                         "// @relation(CAT-DOC-007, scope=file)\nTEST(r, Unknown) {}\n"
-                                         "void g() {\n    // @relation(CAT-DOC-001, scope=function)\n    h();\n}\n"})
+                                         "// @relation(CAT-DOC-007, scope=line)\nTEST(r, Unknown) {}\n"
+                                         "TEST(r, None) {}\n"
+                                         "// Verifies CAT-AREA-009.\nTYPED_TEST(r, Dangling) {}\n"
+                                         "void g() {\n    // @relation(CAT-DOC-001, scope=function)\n    h();\n}\n",
+                          "tests/link/probe.cpp": "// A probe.\nint main() {}\n// @relation(CAT-DOC-001, scope=line)\n",
+                          "tests/compile_fail/old.cpp": "// A case.\n// @relation(CAT-DOC-001, scope=file)\n"})
         self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
-                           "CAT-DOC-002 has no THEN", "CAT-AREA-001 is declared again",
+                           "CAT-DOC-002 has no THEN", "CAT-DOC-001 is declared again",
                            "r.Prose names CAT-DOC-001 in its comment but not by a marker",
-                           "r.OldByMarker has a marker for CAT-AREA-002, which no requirements/*.sdoc declares "
-                           "(it is an @req: cite it in words)",
-                           "r.Unknown has a marker of scope 'file', where its scope is 'function'",
+                           "r.Unknown has a marker of scope 'line', where its scope is 'function'",
                            "r.Unknown has a marker for CAT-DOC-007, which no requirements/*.sdoc declares",
-                           "tests/t.cpp:8: an @relation marker that stands above no test",
+                           "r.None cites no requirement",
+                           "r.Dangling names CAT-AREA-009, which no requirements/*.sdoc declares",
+                           "link.probe cites no requirement",
+                           "compile_fail.old has a marker of scope 'file', where its scope is 'line'",
+                           "tests/t.cpp:9: an @relation marker that stands above no test",
+                           "tests/link/probe.cpp:3: an @relation marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
-                           "CAT-DOC-003 is cited by no test", "CAT-AREA-002 is cited by no test")
+                           "include/catenae/r.h:3: @req{CAT-AREA-001} is retired",
+                           "docs/contracts/area.md:3: @req{CAT-AREA-002} is retired",
+                           "CAT-DOC-003 is cited by no test")
 
 
 class Links(Tree):
@@ -284,9 +270,9 @@ class Layout(Tree):
         /// @file good.h
         /// @brief A header as STYLE.md section 2 lays it out.
         ///
-        /// @req{CAT-GOOD-001} The first.
+        /// A paragraph of words.
         ///
-        /// @req{CAT-GOOD-002} The second.
+        /// Its requirements, @reqref{CAT-GOOD-001} and @reqref{CAT-GOOD-002}, are in a document.
         //
         // Copyright 2026 Timothy Place
 
@@ -334,7 +320,7 @@ class Layout(Tree):
     BAD = """
         /// @file bad.h
         /// @brief Every rule broken once.
-        /// @req{CAT-BAD-001} No bare line above it.
+        /// A paragraph that needs no bare line above it.
         // Copyright 2026 Timothy Place and others
         #ifndef CATENAE_BAD_H
         #define CATENAE_BAD_H
@@ -371,7 +357,7 @@ class Layout(Tree):
 
         const char* const k_head = R"(/// @file made.h
         /// @brief A header.
-        /// @req{CAT-MADE-001} As the generator writes it.
+        /// As the generator writes it.
         // Copyright 2026 Timothy Place
         namespace detail {
         /// @brief A constant.
@@ -387,7 +373,7 @@ class Layout(Tree):
     def test_each_rule_is_refused_and_fix_makes_the_layout(self):
         write(self.root, {"include/catenae/bad.h": self.BAD})
         self.assertRefuses(run("check_layout.py", "--root", str(self.root)),
-                           "bad.h:4: the banner", "bad.h:3: a bare `///` stands above each @req",
+                           "bad.h:4: the banner",
                            "bad.h:17: @brief is written under @file only",
                            "bad.h:13: a blank line stands above a `///` comment",
                            "bad.h:11: a blank line follows a namespace's opening brace",

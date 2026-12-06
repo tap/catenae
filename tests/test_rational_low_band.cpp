@@ -367,7 +367,7 @@ namespace {
         });
     }
 
-    // Verifies CAT-RATIONAL-CHAIN-005.
+    // @relation(CAT-RATIONAL-CHAIN-005, scope=function)
     TEST(rational_low_band, AChangeOfZeroIsTheInputDelayedBitForBit) {
         identity_is_bit_for_bit<float, 4>();
         identity_is_bit_for_bit<float, 16>();
@@ -398,7 +398,7 @@ namespace {
     // 47 by 4, 91 / 8 and 91 by 8, 189 / 16 and 189 by 16) and by 16 at transparent (455 / 16 and
     // 455). The transform pair adds its N - Hop = 3072 low-rate frames, D times at the full rate.
     //
-    // Verifies CAT-RATIONAL-CHAIN-005, CAT-RATIONAL-CHAIN-002.
+    // @relation(CAT-RATIONAL-CHAIN-005, CAT-RATIONAL-CHAIN-002, scope=function)
     TEST(rational_low_band, TheRoundTripsDelayIsTheExactSumOfItsStages) {
         using catenae::economy;
         static_assert(
@@ -452,7 +452,7 @@ namespace {
                     q::printable(D), sizeof(S) == 8 ? "double" : "float", record.worst_70, record.worst_120);
     }
 
-    // Verifies CAT-RATIONAL-CHAIN-005.
+    // @relation(CAT-RATIONAL-CHAIN-005, scope=function)
     TEST(rational_low_band, ARemovalNeedsTheExactDelay) {
         removal_needs_the_exact_delay<float, 16>();
 #if !defined(CATENAE_TEST_EMULATED)
@@ -563,7 +563,7 @@ namespace {
         EXPECT_LE(one, 0.0) << "one peak at 48 kHz: no dip between two";
     }
 
-    // Verifies CAT-RATIONAL-CHAIN-005.
+    // @relation(CAT-RATIONAL-CHAIN-005, scope=function)
     TEST(rational_low_band, ItResolvesTonesFiveHertzApartAfterDown16) {
         resolves_after_down16<float>();
 #if !defined(CATENAE_TEST_EMULATED)
@@ -594,7 +594,7 @@ namespace {
         });
     }
 
-    // Verifies CAT-RATIONAL-CHAIN-005.
+    // @relation(CAT-RATIONAL-CHAIN-005, scope=function)
     TEST(rational_low_band, RemovingOneToneLeavesTheOthers) {
         the_others_are_left<float, 8>();
 #if !defined(CATENAE_TEST_EMULATED)

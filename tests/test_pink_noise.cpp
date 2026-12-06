@@ -75,7 +75,7 @@ namespace {
         return energy;
     }
 
-    // Verifies CAT-PINK-001.
+    // @relation(CAT-PINK-001, scope=function)
     TEST(pink_noise_design, TheSectionsFallThreeDecibelsAnOctave) {
         EXPECT_LE(ripple_db<3>(), 0.07);
         EXPECT_LE(ripple_db<4>(), 0.07);
@@ -107,7 +107,7 @@ namespace {
         EXPECT_NEAR(3.0 * sigma_7 * sigma_7, summed_energy<7>(100000), 1e-9);
     }
 
-    // Verifies CAT-PINK-002.
+    // @relation(CAT-PINK-002, scope=function)
     TYPED_TEST(pink_noise, TheDrawsThroughTheSectionsScaledAndClipped) {
         using sample           = TypeParam;
         using generator        = catenae::pink_noise<sample, 2, 7>;
@@ -151,7 +151,7 @@ namespace {
     }
 
 #if !defined(CATENAE_TEST_EMULATED)
-    // Verifies CAT-PINK-003.
+    // @relation(CAT-PINK-003, scope=function)
     TYPED_TEST(pink_noise, ItsLevelAndCrestFactorAreItsDesigns) {
         using sample = TypeParam;
         for (const double crest : {12.0, 9.0, 6.0, 3.0}) {
@@ -175,7 +175,7 @@ namespace {
     }
 #endif
 
-    // Verifies CAT-PINK-004.
+    // @relation(CAT-PINK-004, scope=function)
     TYPED_TEST(pink_noise, MakeRefusesWhatItsCardNames) {
         using sample     = TypeParam;
         using design     = catenae::pink_noise_design<sample>;
@@ -248,7 +248,7 @@ namespace {
         return powers;
     }
 
-    // Verifies CAT-PINK-005.
+    // @relation(CAT-PINK-005, CAT-PINK-006, scope=function)
     TEST(pink_noise_spectrum, EqualPowerInEveryOctaveAndAClipsTilt) {
         constexpr std::size_t     levels = 10;
         const std::vector<double> at_12  = octave_powers(12.0, levels);
@@ -261,13 +261,18 @@ namespace {
         for (std::size_t k = 1; k < levels; ++k) {
             EXPECT_NEAR(10.0 * std::log10(at_12[k]), mean_db, 0.2) << "octave " << k;
         }
-        // A clip's effect on each of the ten octaves, against the same noise at 12 dB.
+        // A clip's effect on each of the ten octaves, against the same noise at 12 dB: the top octave
+        // moves most.
         const auto moves = [&](double crest, double most, double least) {
             const std::vector<double> clipped = octave_powers(crest, levels);
+            const double              top     = 10.0 * std::log10(clipped[0] / at_12[0]);
             for (std::size_t k = 0; k < levels; ++k) {
                 const double change = 10.0 * std::log10(clipped[k] / at_12[k]);
                 EXPECT_LE(change, most) << crest << " dB, octave " << k;
                 EXPECT_GE(change, least) << crest << " dB, octave " << k;
+                if (k > 0) {
+                    EXPECT_LT(std::fabs(change), top) << crest << " dB, octave " << k << ": the top octave moves most";
+                }
             }
         };
         moves(9.0, 0.03, 0.0);
@@ -275,5 +280,41 @@ namespace {
         moves(3.0, 1.1, -0.5);
     }
 #endif
+
+    /// The crest factor of a run, in dB: 20 log10 of its largest magnitude over its RMS.
+    double crest_db(const std::vector<double>& run) {
+        double squares = 0.0;
+        double peak    = 0.0;
+        for (const double v : run) {
+            squares += v * v;
+            peak = std::fmax(peak, std::fabs(v));
+        }
+        return 20.0 * std::log10(peak / std::sqrt(squares / static_cast<double>(run.size())));
+    }
+
+    // A filter after the clip raises the crest factor again: pink noise at 3 and at 6 dB, over 2^14
+    // frames, through a one-pole low-pass, y = (x + y1) / 2, and through a difference of one frame,
+    // x - x1, has a crest factor more than 0.5 dB above its design's.
+    // @relation(CAT-PINK-007, scope=function)
+    TEST(pink_noise_crest, AFilterAfterTheClipRaisesItAgain) {
+        constexpr std::size_t frames = std::size_t{1} << 14;
+        for (const double crest : {3.0, 6.0}) {
+            const auto made = catenae::pink_noise_design<double>::make({0.1, crest});
+            ASSERT_TRUE(made.has_value());
+            const std::vector<double> x = generator_test::run(catenae::pink_noise<double, 1>{*made}, frames);
+            std::vector<double>       low(frames);
+            std::vector<double>       difference(frames);
+            double                    x1 = 0.0;
+            double                    y1 = 0.0;
+            for (std::size_t n = 0; n < frames; ++n) {
+                y1            = 0.5 * (x[n] + y1);
+                low[n]        = y1;
+                difference[n] = x[n] - x1;
+                x1            = x[n];
+            }
+            EXPECT_GT(crest_db(low), crest + 0.5) << crest << " dB, low-passed";
+            EXPECT_GT(crest_db(difference), crest + 0.5) << crest << " dB, differenced";
+        }
+    }
 
 } // namespace

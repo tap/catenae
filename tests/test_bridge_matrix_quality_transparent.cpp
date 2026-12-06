@@ -17,7 +17,7 @@ namespace {
     // In float, then in double: every image and alias at or below -120 dB, the passband within
     // 0.0001 dB a stage.
     //
-    // Verifies CAT-BRIDGE-CHAIN-004.
+    // @relation(CAT-BRIDGE-CHAIN-004, scope=function)
     TEST(bridge_matrix_quality, EveryRowMeetsTransparent) {
         catenae_test::bridge_matrix_quality::every_row_meets<float, catenae::transparent>();
         catenae_test::bridge_matrix_quality::every_row_meets<double, catenae::transparent>();
@@ -26,7 +26,7 @@ namespace {
     // Each row's chain at the 120 dB tier counts exactly, peaks within half a frame of the row's
     // latency, and is silent once flushed.
     //
-    // Verifies CAT-BRIDGE-CHAIN-002.
+    // @relation(CAT-BRIDGE-CHAIN-002, scope=function)
     TEST(bridge_matrix_quality, EveryRowStreamsExactlyAndPeaksAtItsLatencyAtTheOneHundredAndTwentyDecibelTier) {
         catenae_test::bridge_matrix_quality::every_row_streams<catenae::transparent>();
     }

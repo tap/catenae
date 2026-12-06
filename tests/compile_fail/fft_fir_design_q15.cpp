@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // An FFT FIR design in q15, against one in q31: the FFT FIR is float, double, q31 or Q4.27.
-// Verifies CAT-FFT-FIR-DESIGN-004.
+// @relation(CAT-FFT-FIR-DESIGN-004, scope=line)
 // Expect: catenae: an FFT FIR design is float, double, q31 or q4_27
 
 #include <cstddef>

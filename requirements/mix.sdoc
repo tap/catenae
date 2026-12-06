@@ -1,0 +1,119 @@
+[DOCUMENT]
+TITLE: mix
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``mix`` (``include/catenae/mix.h``) promises: a matrix from ``In`` channels to ``Out``, each
+output a weighted sum of the inputs, ramped when the matrix changes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIX-001
+TITLE: The weighted sums
+KIND: Promise
+WHEN: >>>
+From reset: a stereo pair to mono at one half each, a mono input to two outputs, and a 3 x 2
+matrix with every coefficient distinct.
+<<<
+THEN: Output o of every frame is the sum over i ascending of m[o][i] x[i], in the format's own type.
+RATIONALE: >>>
+The ``float`` profile sums in ``float``, so it never leaves a single-precision unit, and the order
+of the sum is part of the numeric design.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIX-002
+TITLE: A new matrix
+KIND: Promise
+WHEN: >>>
+A matrix is set between calls (``set_design()``) with a ramp of R frames, the input in calls of
+any sizes, a ramp that spans calls included.
+<<<
+THEN: >>>
+It is reached over the ramp's R frames, every coefficient as ``gain``'s level (CAT-GAIN-002):
+frame R applies the new matrix exactly, R = 0 jumps, and the output is the same for any chunking.
+<<<
+RATIONALE: >>>
+A matrix that jumps puts a step into its outputs, which is heard as a click; a ramp spreads the
+change over R frames, each frame's coefficients computed from the goal so that the ramp ends on it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIX-003
+TITLE: A large matrix
+KIND: Promise
+WHEN: >>>
+A mix's configuration, its matrix and the ramp's length, fits 512 bytes (an 8 x 8 matrix in float
+is 256), or does not.
+<<<
+THEN: >>>
+A matrix whose configuration fits is held by value; a larger one is held by ``table_view``,
+refused from a temporary, and the stage then holds a view.
+<<<
+RATIONALE: >>>
+A stage's configuration is at most 512 bytes, small enough to copy and to post through a mailbox;
+a larger matrix stays in the caller's storage, and a temporary's would not outlive the mix.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIX-004
+TITLE: Fixed point
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27.
+THEN: >>>
+The coefficients are Q1.14 in q15 and Q1.30 in q31 and Q4.27, and each output is
+``sample_traits``' dot product of its row and the frame, rounded once and saturated; the ramp is
+CAT-MIX-002's in integers, its step truncated toward zero.
+<<<
+RATIONALE: >>>
+The dot product is the FIR datapath's: q15's products summed exactly in 64 bits, q31's and
+Q4.27's floored to 45 fraction bits, and each output rounded once, half up.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIX-005
+TITLE: The design
+KIND: Promise
+WHEN: ``design()`` is read, or a mix is made from a design.
+THEN: >>>
+``design()`` is the matrix and the ramp's length as configured, a mix made from a design is the
+mix made from that matrix and length, and a design of a matrix held by view holds a view too.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIX-006
+TITLE: After a coefficient that is not finite
+KIND: Promise
+WHEN: >>>
+A float or double mix is set a finite coefficient while the one applied in its place is not
+finite, after a NaN or an infinity or part way through a ramp to one.
+<<<
+THEN: >>>
+The finite coefficient is applied from the next frame on, whatever the ramp's length, as with
+R = 0, while the matrix's other coefficients ramp as before.
+<<<
+RATIONALE: >>>
+A ramp starts from the coefficient applied now, and a ramp from one that is not finite is not
+finite at any frame, the last included, where the step times no frames is not a number; the
+output would stay poisoned until a reset. Jumping instead makes a finite coefficient end it, as
+it does for `gain`'s level.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MIX-007
+TITLE: A coefficient that is not finite
+KIND: Limit
+WHEN: >>>
+A float or double mix is given a coefficient that is not finite, a NaN or an infinity, at once or
+over a ramp.
+<<<
+THEN: >>>
+The output whose row holds it is not finite from the change on, through any ramp to it, until a
+finite coefficient is set in its place. A reset does not end it: it restores the configured
+matrix, which holds the coefficient that is not finite.
+<<<

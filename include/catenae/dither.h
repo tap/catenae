@@ -1,48 +1,31 @@
 /// @file dither.h
-/// @brief `dither`: triangular (TPDF) noise of one LSB at a target word length, added before
-/// the stage that quantizes to it, so the quantization's error is independent of the signal.
+/// @brief `dither`: triangular (TPDF) noise of one LSB, so a quantization's error is independent of the signal.
 ///
-/// | Contract   |                                                                                |
-/// |------------|--------------------------------------------------------------------------------|
-/// | Ports      | `port<S, Ch>` in and out                                                       |
-/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                               |
-/// | Configured | `Bits`, the word length the next quantization rounds to, is the type; a seed   |
-/// |            | (dither's own default unless given) is the configuration                       |
-/// | Noise      | per sample the difference of two independent uniform draws of [0, 1) LSB at    |
-/// |            | `Bits`, an LSB being 2^-(Bits - 1) of full scale (2^(F - Bits + 1) raw units in a |
-/// |            | fixed format with F fraction bits): triangular over (-1, 1) LSB, mean 0,       |
-/// |            | variance 1/6 LSB^2                                                             |
-/// | Adds only  | the rounding is the next stage's (`convert` or `pack`): one rounding point     |
-/// | Source     | xorshift32 (13, 17, 5; Marsaglia 2003), one generator per channel; channel c   |
-/// |            | starts at seed + c x 0x9E3779B9 (0x9E3779B9 where that is 0)                   |
-/// | State      | the generators; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0) |
-/// | Workspace  | none                                                                           |
-/// | Latency    | exactly 0                                                                      |
-/// | Tail       | 0 frames                                                                       |
-/// | Formats    | float and double (`Bits` from 2 to 24), with the noise exact to 2^-24 LSB; q31 |
-/// |            | and Q4.27 (`Bits` from 2 to F), exact, the sum saturated at the format's limits |
-/// | Limits     | a channel repeats after 2^32 - 1 frames (24.9 hours at 48 kHz); xorshift32 is  |
-/// |            | not a cryptographic source and fails some statistical batteries (Marsaglia),   |
-/// |            | which TPDF's two moments do not need. Two dithers given one seed draw one      |
-/// |            | sequence, by design, so that a seed reproduces: give each its own              |
-/// | Method     | TPDF dither (Lipshitz, Wannamaker and Vanderkooy, "Quantization and Dither: A  |
-/// |            | Theoretical Survey", JAES 40(5), 1992); xorshift (Marsaglia, "Xorshift RNGs",  |
-/// |            | J. Stat. Softw. 8(14), 2003)                                                   |
-/// | Rationale  | D12, D29, D47, PLAN.md 12 (written new)                                        |
+/// `dither<S, Ch, Bits>` adds triangular (TPDF) noise of one LSB at a target word length of `Bits`
+/// to every sample, before the stage that quantizes to it, so that the quantization's error is
+/// independent of the signal (Lipshitz, Wannamaker and Vanderkooy, "Quantization and Dither: A
+/// Theoretical Survey", JAES 40(5), 1992). Each value is the difference of two independent uniform
+/// draws of [0, 1) LSB, an LSB being 2^-(Bits - 1) of full scale, 2^(F - Bits + 1) raw units in a
+/// fixed format with F fraction bits. It adds only: the rounding is the next stage's, `convert`'s
+/// or `pack`'s, so there is one rounding point. Its draws are xorshift32's, with the triple 13, 17,
+/// 5 (Marsaglia, "Xorshift RNGs", J. Stat. Softw. 8(14), 2003), one generator a channel, each
+/// started at a word of its own from the seed, which is dither's own unless one is given.
 ///
-/// @req{CAT-DITHER-001} The noise is triangular over (-1, 1) LSB at `Bits`: every value within
-/// it, its mean 0 and its variance 1/6 LSB^2 over 2^20 samples, and its histogram the
-/// triangle's within the statistical tolerance the test states.
+/// | Contract   |                                                                                                   |
+/// |------------|---------------------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` in and out                                                                          |
+/// | Ratio      | 1:1, in place, input group 1 (frame-synchronous)                                                  |
+/// | Configured | `Bits`, the word length the next quantization rounds to, is the type; a seed the configuration    |
+/// | Noise      | triangular over (-1, 1) LSB at `Bits`: mean 0, variance 1/6 LSB^2                                 |
+/// | State      | the generators; at rest, seeded (`reset`, not zero: xorshift cannot rest at 0)                    |
+/// | Workspace  | none                                                                                              |
+/// | Latency    | exactly 0                                                                                         |
+/// | Tail       | 0 frames                                                                                          |
+/// | Formats    | float, double (`Bits` 2 to 24), exact to 2^-24 LSB; q31, Q4.27 (`Bits` 2 to F), exact, saturating |
+/// | Limits     | a channel's period, a source that is not cryptographic, two dithers given one seed                |
 ///
-/// @req{CAT-DITHER-002} Quantized after it, the output's mean follows the input below one LSB
-/// (0.3 LSB in gives 0.3 LSB out on average, where without dither it gives 0), and the total
-/// error's variance is 1/4 LSB^2 whatever the input.
-///
-/// @req{CAT-DITHER-003} The noise is a function of the seed alone: one seed gives one sequence
-/// after every reset, in any chunking; channels run their own generators, uncorrelated.
-///
-/// @req{CAT-DITHER-004} In a fixed format the noise is whole raw units within
-/// (-2^(F - Bits + 1), 2^(F - Bits + 1)) and the sum saturates at the format's limits.
+/// Its requirements, @reqref{CAT-DITHER-001} to @reqref{CAT-DITHER-007}, are in
+/// `requirements/dither.sdoc`, its three limits @reqref{CAT-DITHER-005} to @reqref{CAT-DITHER-007}.
 //
 // Copyright 2026 Timothy Place
 
@@ -57,7 +40,7 @@ CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
 
-    /// The formats dither's battery pins (D29).
+    /// The formats dither's battery pins: a stage accepts no other.
     template <typename S>
     inline constexpr bool k_dithers = std::is_same<S, float>::value || std::is_same<S, double>::value
                                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value;
@@ -116,7 +99,7 @@ class dither : public one_to_one_immediate {
 
   private:
     /// The seed a dither has unless it is given one: its own, so that a default dither and
-    /// a default `noise` or `pink_noise` do not draw one sequence (CAT-NOISE-004).
+    /// a default `noise` or `pink_noise` do not draw one sequence.
     static constexpr std::uint32_t k_default_seed = 0x2545F491u;
 
     /// The spacing of the channels' starting words: 2^32 over the golden ratio.

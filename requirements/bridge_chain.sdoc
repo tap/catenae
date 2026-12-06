@@ -1,0 +1,61 @@
+[DOCUMENT]
+TITLE: bridge_chain
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``bridge_chain`` (``include/catenae/bridge_chain.h``) promises: a chain across the two rate
+families, one ``bridge`` stage among ``rational``'s, each rational stage designed at its own rate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-CHAIN-001
+TITLE: Each stage's design divisor
+KIND: Promise
+WHEN: A chain through ``bridge`` is formed from its ratios.
+THEN: >>>
+Each rational stage's design divisor is the coverage rule's: its lower rate over the lower of
+the chain's ends, rounded down to 2^a 3^b at or above 1 and 147/160 below; a chain without
+exactly one bridge, or whose divisor the profiles do not pin, does not compile, with the reason.
+<<<
+RATIONALE: >>>
+A rational stage is designed for the rate it runs at, relative to the lower of the chain's ends,
+where the chain's passband is the profile's: exactly within a family, as a relaxation across the
+two. A stage at bridge's 44.1 kHz side under a 48 kHz end runs at 147/160, the one fraction
+below 1 the profiles pin.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-CHAIN-002
+TITLE: The coverage matrix's rows
+KIND: Promise
+WHEN: Each row of the coverage matrix through ``bridge``, at each tier.
+THEN: >>>
+It is a chain of this form, and its ratio, divisors, MACs per output and latency at every
+profile are the matrix's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-CHAIN-003
+TITLE: The rows' pins
+KIND: Promise
+WHEN: The rows' chains at every profile, from rest.
+THEN: >>>
+They reproduce their pins: double, Q15 and Q31 bit for bit, the flush a prefix of the
+zero-padded run, Q4.27 Q31's words, and float within its measured floor of double.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BRIDGE-CHAIN-004
+TITLE: Tones through every row
+KIND: Promise
+WHEN: Tones through the chain of every row through ``bridge`` at every profile, in float and double.
+THEN: >>>
+Every image and alias of a passband tone, and each of a stopband tone that lands in the passband,
+is at or below -A beside a passband tone at unity, A the profile's 70 or 120 dB, and a passband
+tone's gain is within 0.01 dB a stage of unity, 0.0001 dB a stage at transparent.
+<<<

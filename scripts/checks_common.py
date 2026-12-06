@@ -2,7 +2,7 @@
 """What the check scripts share: the files they read and the clang-query runner.
 
 The checks of PLAN.md section 7.3 that a compiler cannot make (D30's prefixes, D40's guards,
-raw signed shifts, the suppression count, the @req trace, the length budgets) are scripts in
+raw signed shifts, the suppression count, the requirements trace, the length budgets) are scripts in
 the tidy job. Each takes --root, the tree it checks (the repository by default), so its
 self-test (scripts/tests/) can point it at a fixture tree.
 """

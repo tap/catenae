@@ -1,0 +1,46 @@
+[DOCUMENT]
+TITLE: emit
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``emit`` (``include/catenae/emit.h``) promises: a generator in a chain, one generated frame
+for each frame that arrives.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EMIT-001
+TITLE: The generator's output
+KIND: Promise
+WHEN: Frames arrive at an ``emit``, whatever they hold, in place or not, in calls of any size.
+THEN: >>>
+Its output is its generator's, frame for frame; it is 1:1 with no latency and no tail.
+<<<
+RATIONALE: >>>
+The frames that arrive are the generator's clock: they are counted and never read, and the output
+is not a response to them, so a flush adds nothing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EMIT-002
+TITLE: Its channel count
+KIND: Promise
+WHEN: An ``emit`` is written over a generator, ``emit{generator}`` or ``emit<Ch, Generator>``.
+THEN: >>>
+``emit{generator}`` deduces ``Ch`` from the generator's port; an emit whose channel count is not
+its generator's port's, or over a type that is not a generator, does not compile.
+<<<
+
+[REQUIREMENT]
+UID: CAT-EMIT-003
+TITLE: Reset
+KIND: Promise
+WHEN: An ``emit`` is reset, and reset again.
+THEN: >>>
+Its state is its generator's and its reset brings it to the generator's rest: reset again, it
+writes the same frames again.
+<<<

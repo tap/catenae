@@ -1,26 +1,25 @@
 /// @file profile.h
-/// @brief The four quality profiles the converters share: a stopband and a passband edge as a
-/// fraction of a chain's lowest rate, each a type a stage's design is chosen by (PLAN.md 3.3).
+/// @brief The four quality profiles the converters share: types a stage's design is chosen by.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Profiles   | `super_economy`, `economy` (the default), `balanced`, `transparent`: types,  |
-/// |            | never run-time objects; a stage names one as a template argument (3.3, CF)   |
-/// | Numbers    | `attenuation_db`, the stopband A; `passband`, f_pass over the chain's lowest  |
-/// |            | rate r_min: 70 dB at 1/3, 3/8 and 19/48, and 120 dB at 5/12 (16, 18, 19 and  |
-/// |            | 20 kHz at 48 kHz)                                                            |
-/// | Transition | a stage's stopband starts at r - f_pass of its lower rate r: symmetric about |
-/// |            | its band edge, the Nyquist structure's                                        |
-/// | Pins       | each profile's designs by band and design divisor (`detail/rational_pins.h`): |
-/// |            | the shortest whose Kaiser window, beta for A + 4 dB, meets A with 1 dB spare  |
-/// |            | on a 16384-point grid                                                         |
-/// | Method     | SampleRateTap's profiles (rational/design.h at 4496888, NOTICE.md), the      |
-/// |            | family's four names at the same numbers                                      |
-/// | Rationale  | D16, D37, PLAN.md 3.3                                                         |
+/// A converter's quality profile is a stopband attenuation A and a passband edge f_pass, the
+/// edge a fraction of a chain's lowest rate r_min: `super_economy`, the voice and communications
+/// tier, 70 dB flat to 1/3; `economy`, the default, speed first, 70 dB to 3/8; `balanced`, 70 dB
+/// to 19/48; and `transparent`, 120 dB to 5/12 (16, 18, 19 and 20 kHz at 48 kHz). A profile is a
+/// type, never a run-time object, and a stage names one as a template argument. A stage's
+/// stopband starts at r - f_pass of its lower rate r, symmetric about its band edge, as the
+/// Nyquist structure is. Each profile's designs are pinned by band and design divisor
+/// (`detail/rational_pins.h`): the shortest whose Kaiser window, its beta chosen for A + 4 dB,
+/// meets A with 1 dB to spare on a 16384-point grid. The profiles and their numbers are carried
+/// from SampleRateTap's `rational/design.h` at `4496888` (NOTICE.md).
 ///
-/// @req{CAT-PROFILE-001} Each profile's attenuation and passband are the card's, and its pin at
-/// every design divisor within a family is the shortest design that meets its stopband with
-/// 1 dB to spare at the relaxed passband, as the table generator searches again.
+/// | Contract   |                                                                                               |
+/// |------------|-----------------------------------------------------------------------------------------------|
+/// | Profiles   | `super_economy`, `economy` (the default), `balanced`, `transparent`: types, never objects     |
+/// | Numbers    | `attenuation_db` A and `passband` f_pass / r_min: 70 dB at 1/3, 3/8 and 19/48; 120 dB at 5/12 |
+/// | Transition | a stage's stopband starts at r - f_pass of its lower rate r: symmetric about its band edge    |
+/// | Pins       | per band and design divisor (`detail/rational_pins.h`): the shortest that meets A, 1 dB spare |
+///
+/// Its requirement, @reqref{CAT-PROFILE-001}, is in `requirements/profile.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

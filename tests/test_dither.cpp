@@ -18,6 +18,7 @@
 #include "catenae/chain.h"
 #include "catenae/convert.h"
 #include "catenae/dither.h"
+#include "catenae_test/bit_matrix.h"
 #include "catenae_test/harness.h"
 
 namespace {
@@ -65,7 +66,7 @@ namespace {
 
     constexpr double k_lsb16 = 1.0 / 32768.0; // an LSB at 16 bits of full scale
 
-    // Verifies CAT-DITHER-001.
+    // @relation(CAT-DITHER-001, scope=function)
     TEST(dither, TheNoiseIsTriangularOverOneLsb) {
         const catenae::dither<float, 2, 16> d{};
         const std::vector<double>           e = noise_in_lsb(d, 0.0f, k_samples, 0, k_lsb16);
@@ -118,7 +119,7 @@ namespace {
         return {sum / static_cast<double>(k_samples), variance(error)};
     }
 
-    // Verifies CAT-DITHER-002.
+    // @relation(CAT-DITHER-002, scope=function)
     TEST(dither, AQuantizedMeanFollowsTheInputBelowAnLsb) {
         const double n = static_cast<double>(k_samples);
         EXPECT_EQ(quantized(static_cast<float>(0.3 * k_lsb16), false)[0], 0.0); // without dither: lost
@@ -131,7 +132,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-DITHER-003.
+    // @relation(CAT-DITHER-003, scope=function)
     TEST(dither, TheNoiseIsTheSeedsAlone) {
         const catenae::dither<float, 2, 16> d{};
         const catenae::dither<float, 2, 16> other{12345u};
@@ -159,7 +160,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(catenae::dither<double, 3, 24>{}));
     }
 
-    // Verifies CAT-DITHER-004.
+    // @relation(CAT-DITHER-004, scope=function)
     TEST(dither, InAFixedFormatTheNoiseIsWholeUnitsAndTheSumSaturates) {
         using d_t = catenae::dither<catenae::q31, 1, 24>; // an LSB at 24 bits is 2^8 raw units
         const d_t      d{};
@@ -212,6 +213,78 @@ namespace {
         }
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(d));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(d));
+    }
+
+    // A channel repeats after 2^32 - 1 frames, 24.9 hours at 48 kHz. A frame takes two steps of its
+    // generator, linear in the word's bits, so the frame's map is read from what it does to each bit:
+    // the map gives the dither's own word 100 frames on, raised to 2^32 - 1 it is the identity, and
+    // raised to 2^32 - 1 over each of its prime factors it is not.
+    // @relation(CAT-DITHER-005, scope=function)
+    TEST(dither, EachChannelRepeatsAfterTwoToThe32LessOneFrames) {
+        using d_t = catenae::dither<float, 1, 16>;
+        const d_t                      d{};
+        d_t::workspace                 ws{};
+        std::array<float, 1>           frame{};
+        const catenae_test::bit_matrix step = catenae_test::bit_matrix_of([&](std::uint32_t word) {
+            d_t::state one{};
+            one.generator[0] = word;
+            static_cast<void>(d.run(one, ws, catenae::span<const float>(frame), catenae::span<float>(frame)));
+            return one.generator[0];
+        });
+        d_t::state                     st{};
+        d.reset(st);
+        const std::uint32_t    start = st.generator[0];
+        std::array<float, 100> block{};
+        static_cast<void>(d.run(st, ws, catenae::span<const float>(block), catenae::span<float>(block)));
+        EXPECT_EQ(step.power(100).apply(start), st.generator[0]);
+        EXPECT_TRUE(step.power(catenae_test::k_full_period).is_identity());
+        for (const std::uint64_t p : catenae_test::k_full_period_factors) {
+            EXPECT_FALSE(step.power(catenae_test::k_full_period / p).is_identity()) << p;
+        }
+    }
+
+    // xorshift32 is no cryptographic source and fails some statistical batteries, which TPDF's two
+    // moments do not need: its step is shifts and exclusive ors, linear in the bits, so a channel's
+    // generator is linear in its seed. From seed a ^ b its word after each of 64 frames is those from
+    // a and from b, exclusive-ored.
+    // @relation(CAT-DITHER-006, scope=function)
+    TEST(dither, ItsGeneratorIsLinearInItsSeed) {
+        using d_t        = catenae::dither<float, 1, 16>;
+        const auto words = [](std::uint32_t seed) {
+            const d_t                  d{seed};
+            d_t::state                 st{};
+            d_t::workspace             ws{};
+            std::array<float, 1>       frame{};
+            std::vector<std::uint32_t> out;
+            d.reset(st);
+            for (std::size_t n = 0; n < 64; ++n) {
+                static_cast<void>(d.run(st, ws, catenae::span<const float>(frame), catenae::span<float>(frame)));
+                out.push_back(st.generator[0]);
+            }
+            return out;
+        };
+        constexpr std::uint32_t          a       = 0x12345678u;
+        constexpr std::uint32_t          b       = 0x0F0F1234u;
+        const std::vector<std::uint32_t> from_a  = words(a);
+        const std::vector<std::uint32_t> from_b  = words(b);
+        const std::vector<std::uint32_t> from_ab = words(a ^ b);
+        for (std::size_t i = 0; i < from_ab.size(); ++i) {
+            ASSERT_EQ(from_ab[i], from_a[i] ^ from_b[i]) << i;
+        }
+    }
+
+    // Two dithers given one seed add one sequence, by design, so that a seed reproduces: on each
+    // channel their noise is the same, value for value, and a dither given a seed of its own differs.
+    // @relation(CAT-DITHER-007, scope=function)
+    TEST(dither, TwoGivenOneSeedAddOneSequence) {
+        const catenae::dither<float, 2, 16> one{777u};
+        const catenae::dither<float, 2, 16> same{777u};
+        const catenae::dither<float, 2, 16> own{778u};
+        for (std::size_t c = 0; c < 2; ++c) {
+            const std::vector<double> added = noise_in_lsb(one, 0.0f, 4096, c, k_lsb16);
+            EXPECT_EQ(noise_in_lsb(same, 0.0f, 4096, c, k_lsb16), added) << c;
+            EXPECT_NE(noise_in_lsb(own, 0.0f, 4096, c, k_lsb16), added) << c;
+        }
     }
 
 } // namespace

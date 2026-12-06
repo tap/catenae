@@ -2,7 +2,7 @@
 //
 // A constant svf design from a table whose section has no damping (k = 0): from_table's check
 // fails while the constant is evaluated, and check_failed is not constexpr.
-// @relation(CAT-SVF-DESIGN-021, scope=file)
+// @relation(CAT-SVF-DESIGN-021, scope=line)
 // Expect: check_failed
 
 #include "catenae/svf_design.h"

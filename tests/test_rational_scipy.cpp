@@ -103,24 +103,24 @@ namespace {
 
     // The floors as a fraction of the block's peak, measured on x86-64 (GCC 13, the battery's
     // contraction off) and pinned at twice, in the vectors' order.
-    // Verifies CAT-RESAMPLE-006.
+    // @relation(CAT-RESAMPLE-006, scope=function)
     TEST(rational_scipy, FloatIsScipysWithinItsFloor) {
         check_all<float>({1.9e-07, 1.4e-07, 2.8e-07, 3.1e-07, 1.8e-07, 1.9e-07, 2.7e-07, 2.3e-07, 1.8e-07, 2.9e-07,
                           2.8e-07, 2.2e-07, 1.8e-07, 2.4e-07, 1.9e-07, 1.5e-07, 2.5e-07, 2.6e-07});
     }
 
-    // Verifies CAT-RESAMPLE-006.
+    // @relation(CAT-RESAMPLE-006, scope=function)
     TEST(rational_scipy, DoubleIsScipysWithinItsFloor) {
         check_all<double>({8.6e-08, 6.4e-08, 9.1e-08, 7.5e-08, 8.6e-08, 7.5e-08, 8.7e-08, 7.1e-08, 8.6e-08, 7.8e-08,
                            9.1e-08, 8.8e-08, 8.6e-08, 6e-08, 8.7e-08, 7.1e-08, 7.2e-08, 6.3e-08});
     }
 
-    // Verifies CAT-RATIONAL-CHAIN-003.
+    // @relation(CAT-RATIONAL-CHAIN-003, scope=function)
     TEST(rational_scipy, FloatChainsAreScipysWithinTheirFloors) {
         check_chains<float>({2.1e-07, 1.5e-07, 2e-07, 2.2e-07, 4.2e-07, 7e-08, 1.4e-07, 2.1e-07});
     }
 
-    // Verifies CAT-RATIONAL-CHAIN-003.
+    // @relation(CAT-RATIONAL-CHAIN-003, scope=function)
     TEST(rational_scipy, DoubleChainsAreScipysWithinTheirFloors) {
         check_chains<double>({1.1e-07, 7.1e-08, 6.9e-08, 1.1e-07, 1.1e-07, 3.4e-08, 6.7e-08, 1.1e-07});
     }

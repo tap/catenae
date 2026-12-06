@@ -37,7 +37,7 @@ namespace {
     static_assert(!std::is_default_constructible<design>::value && std::is_trivially_copyable<design>::value,
                   "a design: trivially copyable, with no default constructor");
 
-    // Verifies CAT-MAILBOX-001.
+    // @relation(CAT-MAILBOX-001, scope=function)
     TEST(mailbox, TheNewestWinsAndNobodyWaits) {
         catenae::mailbox<float> box;
         float                   got   = 0.0f;
@@ -65,7 +65,8 @@ namespace {
         EXPECT_EQ(got, 0.5f);
     }
 
-    // Verifies CAT-MAILBOX-001: every arrangement of the three slots, many times round.
+    // Every arrangement of the three slots, many times round.
+    // @relation(CAT-MAILBOX-001, scope=function)
     TEST(mailbox, EveryPostIsTakenOnceAndInTurn) {
         catenae::mailbox<std::uint32_t> box;
         std::uint32_t                   last = 0;
@@ -81,7 +82,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-MAILBOX-003: a value with no default constructor is posted and taken whole.
+    // A value with no default constructor is posted and taken whole.
+    // @relation(CAT-MAILBOX-003, scope=function)
     TEST(mailbox, APostConstructsTheValue) {
         catenae::mailbox<design> box;
         box.post(design{0.25f, 7});
@@ -95,14 +97,36 @@ namespace {
         EXPECT_EQ(generation, 7u);
     }
 
+    /// A value that refers to storage it does not own and does not say so: `holds_view` is
+    /// false for it, so a mailbox of it compiles.
+    struct pointing {
+        const float* level;
+    };
+
+    static_assert(!catenae::holds_view<pointing>::value, "it does not say it holds a view");
+
+    // What arrives is the pointer, not what it points to: a write to the storage after the post
+    // is what the take reads, and between two threads that is a race the compiler cannot see.
+    // @relation(CAT-MAILBOX-005, scope=function)
+    TEST(mailbox, AReferenceArrivesNotWhatItRefersTo) {
+        float                      storage = 0.25f;
+        catenae::mailbox<pointing> box;
+        box.post(pointing{&storage});
+        storage    = 0.5f; // after the post, before the take
+        float seen = 0.0f;
+        EXPECT_TRUE(box.take([&](const pointing& p) noexcept { seen = *p.level; }));
+        EXPECT_EQ(seen, 0.5f);
+    }
+
 #if defined(CATENAE_TEST_THREADS)
     /// 64 bytes, every word the same: a torn value has two different words.
     struct reading {
         std::array<std::uint32_t, 16> words;
     };
 
-    // Verifies CAT-MAILBOX-002: two million 64-byte values between two threads, none torn and
-    // none out of order, under the thread sanitizer's leg as well as natively.
+    // Two million 64-byte values between two threads, none torn and none out of order, under the
+    // thread sanitizer's leg as well as natively.
+    // @relation(CAT-MAILBOX-002, scope=function)
     TEST(mailbox, TwoThreadsNoneTornNoneOutOfOrder) {
         auto                    box   = std::make_unique<catenae::mailbox<reading>>();
         constexpr std::uint32_t posts = 2000000;

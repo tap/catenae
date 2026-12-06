@@ -2,7 +2,7 @@
 //
 // A float forward given scratch of another static extent, against one of `fft_scratch_size`: every
 // format's transform takes the scratch its engine needs, none on the own float engine.
-// Verifies CAT-FFT-010.
+// @relation(CAT-FFT-010, scope=line)
 // Expect: catenae: an FFT's scratch of length N holds fft_scratch_size<S>\(N\) entries
 
 #include <array>

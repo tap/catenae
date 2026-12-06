@@ -83,7 +83,7 @@ namespace {
         return std::memcmp(&a, &b, sizeof a) == 0;
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-001.
+    // @relation(CAT-FFT-FIR-DESIGN-001, scope=function)
     TYPED_TEST(fft_fir_design_formats, TheSpectrumIsTheTapsForwardTimesTwoOverN) {
         using v                    = catenae::storage_t<TypeParam>;
         constexpr std::size_t taps = 63;
@@ -117,7 +117,7 @@ namespace {
         EXPECT_TRUE(catenae::holds_view<d>::value);
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-001.
+    // @relation(CAT-FFT-FIR-DESIGN-001, scope=function)
     TEST(fft_fir_design, MakeRefusesASpectrumThatDoesNotFit) {
         // 17 taps at FLT_MAX in blocks of 16: DC is 17/16 of FLT_MAX, past float.
         using d = catenae::fft_fir_design<float, 17, 16>;
@@ -130,7 +130,7 @@ namespace {
         EXPECT_EQ(made.error(), catenae::status::out_of_range);
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-001.
+    // @relation(CAT-FFT-FIR-DESIGN-001, scope=function)
     TEST(fft_fir_design, ATableDesignIsWhatMakeGives) {
         // examples/fft_fir_tables.h, constants the generator printed from make() on the hosted
         // Linux leg: bit for bit there, and within a float ulp a tap, so within 2^-21 of the
@@ -157,7 +157,7 @@ namespace {
         EXPECT_FLOAT_EQ(example::long_lowpass_fft.latency().nominal, 127.0f);
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-002.
+    // @relation(CAT-FFT-FIR-DESIGN-002, scope=function)
     TEST(fft_fir_design, FromTableAcceptsItsOwnBitForBit) {
         using d            = catenae::fft_fir_design<float, 255, 256>;
         const d     again  = d::from_table(example::long_lowpass_spectrum);
@@ -167,7 +167,7 @@ namespace {
         static_assert(sizeof(d) == sizeof(void*), "a linear-phase design is its view alone");
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-002.
+    // @relation(CAT-FFT-FIR-DESIGN-002, scope=function)
     TEST(fft_fir_design, FromTableRefusesWhatIsNoRealFiltersSpectrum) {
         using d  = catenae::fft_fir_design<float, 3, 2>;
         using ad = catenae::fft_fir_any_design<float, 3, 2>;
@@ -191,7 +191,7 @@ namespace {
                              static_cast<void>(ad::from_table(t, {std::numeric_limits<float>::infinity(), 0.0f})));
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-003.
+    // @relation(CAT-FFT-FIR-DESIGN-003, scope=function)
     TEST(fft_fir_design, TheBlockIsAPowerOfTwoAtLeastTapsLessOne) {
         static_assert(catenae::fft_fir_block_for(1) == 16 && catenae::fft_fir_block_for(17) == 16, "at least 16");
         static_assert(catenae::fft_fir_block_for(18) == 32 && catenae::fft_fir_block_for(255) == 256, "taps - 1");
@@ -211,8 +211,9 @@ namespace {
 
     // ---- the fixed-point designs: q31 and Q4.27 ----
 
-    // Verifies CAT-FFT-FIR-DESIGN-001 in q31 and Q4.27: the spectrum is the taps' forward unscaled,
+    // In q31 and Q4.27 the spectrum is the taps' forward unscaled,
     // in Q2.29, each part the double rounded once, half away from zero; Q4.27's is q31's.
+    // @relation(CAT-FFT-FIR-DESIGN-001, scope=function)
     TEST(fft_fir_design_fixed, TheSpectrumIsTheTapsForwardInQ229) {
         constexpr std::size_t taps = 63;
         using d31                  = catenae::fft_fir_design<catenae::q31, taps, 64>;
@@ -248,7 +249,8 @@ namespace {
         EXPECT_NEAR(static_cast<double>(m31->table()[0].re), 536870912.0, 64.0);
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-004: in Q2.29 a part of 4 or more does not fit.
+    // In Q2.29 a part of 4 or more does not fit.
+    // @relation(CAT-FFT-FIR-DESIGN-004, scope=function)
     TEST(fft_fir_design_fixed, MakeRefusesAPartOfFourOrMore) {
         using d = catenae::fft_fir_design<catenae::q31, 5, 16>;
         // Five taps of 1.0 (Q1.30): DC is 5.
@@ -264,8 +266,9 @@ namespace {
         EXPECT_EQ(ok->table()[0].re, 1879048192); // 3.5 in Q2.29
     }
 
-    // Verifies CAT-FFT-FIR-DESIGN-002 in q31: from_table takes its own spectrum, bit for bit, and
+    // In q31 from_table takes its own spectrum, bit for bit, and
     // refuses an imaginary DC or Nyquist.
+    // @relation(CAT-FFT-FIR-DESIGN-002, scope=function)
     TEST(fft_fir_design_fixed, FromTableChecksDcAndNyquist) {
         using d = catenae::fft_fir_design<catenae::q31, 15, 16>;
         spectrum<d> store;

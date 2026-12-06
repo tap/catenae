@@ -1,6 +1,6 @@
 /// @file fft_backends.h
-/// @brief The FFT back ends' adapters (D28, PLAN.md 7.2): each re-presents the own engine's contract
-/// (include/catenae/fft.h) over CMSIS-DSP or vDSP.
+/// @brief The FFT back ends' adapters, chosen per format at build time: each re-presents the own
+/// engine's contract (include/catenae/fft.h) over CMSIS-DSP or vDSP.
 //
 // Copyright 2026 Timothy Place
 //

@@ -1,0 +1,23 @@
+[DOCUMENT]
+TITLE: map
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``map`` (``include/catenae/map.h``) promises: a function applied to every sample on its own,
+as a 1:1 stage.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MAP-001
+TITLE: Every value
+KIND: Promise
+WHEN: A ``map`` runs over a block, in place (input and output the same values) or not.
+THEN: >>>
+Every value of every frame is replaced by ``F`` of it, in order, and a map in place writes the
+same as one that is not.
+<<<

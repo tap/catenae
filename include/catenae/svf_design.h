@@ -3,55 +3,52 @@
 /// stage's own type, and a checked table.
 ///
 /// A design holds each section's row (`g`, `k` and three mixes) with the two numbers a frame
-/// derives from it, and the numbers its stage reports. It is made by a designer that works in
-/// the stage's type: a `float` design is made without one operation in `double`, so a sweep, a
-/// series of `make()` calls, costs single precision on a core that has no more. The filter is
-/// Simper's, by trapezoidal integration; eight of its responses are the cookbook's
-/// (Bristow-Johnson, "Cookbook formulae for audio EQ biquad filter coefficients"), and a cascade
-/// takes the Butterworth Qs of Oppenheim and Schafer ("Discrete-Time Signal Processing", 7.2).
-/// It assumes nothing of its caller but that `make()` is called outside the audio path.
+/// derives from it, and the numbers its stage reports. It is made by a designer that works in the
+/// stage's type: a `float` design is made without one operation in `double`, so a sweep, a series
+/// of `make()` calls, costs single precision on a core that has no more. The filter is Simper's, by
+/// trapezoidal integration; eight of its responses are the cookbook's (Bristow-Johnson, "Cookbook
+/// formulae for audio EQ biquad filter coefficients"): `lowpass`, `highpass`, `bandpass` (of skirt
+/// gain: its peak is Q), `notch`, `allpass`, `bell` (the peaking EQ), `low_shelf` and `high_shelf`
+/// (their Q form). `peak` is high-pass less low-pass, unity far from the corner and 2 Q at it.
+/// `morph` walks five stops a quarter apart, low-pass, band-pass, high-pass, notch and low-pass,
+/// and between two neighbours blends their mixes linearly: a blend of one section's outputs, whose
+/// level falls between stops. One section takes the spec's `q`; two or four take the Butterworth Qs
+/// of order 4 or 8 (Oppenheim and Schafer, "Discrete-Time Signal Processing", 7.2), the sharpest
+/// last, whose 1/Q the `resonance` scales by `1 - resonance` down to 1/100, so that a low-pass or a
+/// high-pass at resonance 0 is the Butterworth; a `bell` or a shelf there is `unsupported`. A spec
+/// is refused as `invalid_argument` where a member its response reads is not finite or `q` is not
+/// above 0, and as `out_of_range` where a frequency, `q` (1/16 to 100), `resonance` or `position`
+/// (0 to 1), `gain_db` (-24 to 24) or `ramp_frames` (2^24) is outside its bounds, where a row's `g`
+/// or `k` is outside its own (a bell's `k` is 1 / (Q A), a shelf's `g` its own), or where the words
+/// a stage would hold are not damped as the row asks. The nominal latency is the group delay at the
+/// response's reference: DC, Nyquist for `highpass`, the corner for `bandpass` and for a `morph` up
+/// to its high-pass stop, so a morph's steps there, at 1/2; a boost makes it negative. The
+/// deviation is its largest departure over 67 points about the corner, the points the design knows
+/// and the band's edges, the band within 3.08 dB of the largest gain. `from_table()` derives `a1`
+/// and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a failing table
+/// does not initialise a constant, and at run time reaches the handler. `make()` is compiled with
+/// contraction off; `from_table()` at run time derives `a1` under its caller's flags, where a fused
+/// multiply-add can move its last bit. It assumes nothing of its caller but that `make()` is called
+/// outside the audio path.
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4; made by `make()` or          |
-/// |             | `from_table()` only                                                         |
-/// | Responses   | `lowpass`, `highpass`, `bandpass` (of skirt gain: its peak is Q), `notch`,  |
-/// |             | `allpass`, `bell` (the cookbook's peaking EQ), `low_shelf`, `high_shelf`    |
-/// |             | (its Q form): the cookbook's. `peak`: high-pass less low-pass, unity far    |
-/// |             | from the corner and 2 Q at it. `morph`: five stops a quarter apart,         |
-/// |             | low-pass, band-pass, high-pass, notch, low-pass, and between two            |
-/// |             | neighbours the linear blend of their mixes, a blend of one section's        |
-/// |             | outputs whose level falls between stops                                     |
-/// | One section | takes the spec's `q`, 1/16 to 100; `resonance` is not read                  |
-/// | Two or four | the Butterworth Qs of order 4 or 8, sharpest last, the last section's 1/Q   |
-/// |             | times `1 - resonance` and at least 1/100; `q` is not read. A low-pass and a |
-/// |             | high-pass at resonance 0 are the Butterworth; a `bell` or a shelf is        |
-/// |             | `status::unsupported`                                                       |
-/// | Frequencies | cycles per sample, `svf_min_frequency<S>` to `svf_max_frequency<S>`: 1e-5   |
-/// |             | to 1/2 - 1e-5 in double, 1e-4 to 1/2 - 1e-4 in float                        |
-/// | Rejects     | `status::invalid_argument`: a member the response reads that is not finite, |
-/// |             | a `q` not above 0. `status::out_of_range`: a frequency, `q`, `resonance`,   |
-/// |             | `position` (0 to 1), `gain_db` (-24 to 24) or `ramp_frames` (2^24) outside  |
-/// |             | its bounds; a row's `g` or `k` outside its own (a bell's `k` is 1 / (Q A),  |
-/// |             | a shelf's `g` its own); words that are not damped as the row asks           |
-/// | Damping     | a stage runs `g` with an `a1` and an `a2` each rounded: both makers refuse  |
-/// |             | words whose `1 - a1 - g a2`, exactly, is not above 0 and within an eighth   |
-/// |             | of `k a2`                                                                   |
-/// | Latency     | the group delay at DC (Nyquist for `highpass`; the corner for `bandpass`    |
-/// |             | and for a `morph` up to its high-pass stop), which a boost makes negative;  |
-/// |             | its largest departure over 67 points about the corner, the points the       |
-/// |             | design knows and the band's edges, within 3.08 dB of the largest gain       |
-/// | Table       | `from_table(rows, numbers, ramp_frames)` derives `a1` and `a2` and checks   |
-/// |             | the words finite, `g` and `k` in bounds and the damping: a failing table    |
-/// |             | does not initialise a constant, and at run time `check::table_rejected`     |
-/// | Formats     | float and double; q15, q31 and Q4.27 are `status::unsupported` until their  |
-/// |             | kernel is written                                                           |
-/// | Contraction | `make()` is compiled with it off. `from_table()` at run time derives `a1`   |
-/// |             | under its caller's flags, where a fused multiply-add can move its last bit  |
-/// | Limits      | a morph's latency steps where its reference changes, at 1/2                 |
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | A design    | `svf_design<S, Sections>`, Sections 1, 2 or 4, made by `make()` or `from_table()` only             |
+/// | Responses   | ten: the cookbook's eight, `peak` and `morph`                                                      |
+/// | One section | the spec's `q`, 1/16 to 100; `resonance` is not read                                               |
+/// | Two or four | the Butterworth Qs of their order, sharpest last, the last 1/Q by `1 - resonance`; `q` not read    |
+/// | Frequencies | cycles per sample: 1e-5 to 1/2 - 1e-5 in double, 1e-4 to 1/2 - 1e-4 in float                       |
+/// | Rejects     | `invalid_argument`, `out_of_range`, and `unsupported` for a bell or a shelf at two or four         |
+/// | Damping     | both makers refuse words whose `1 - a1 - g a2`, exactly, is not above 0 and within 1/8 of `k a2`   |
+/// | Latency     | the group delay at the response's reference, and its largest departure over the card's points      |
+/// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `make()` checks; `check::table_rejected`      |
+/// | Formats     | float and double; q15, q31 and Q4.27 are `status::unsupported` until their kernel is written       |
+/// | Contraction | `make()` is compiled with it off; `from_table()` derives `a1` under its caller's flags             |
+/// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
 /// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-025}, are in
-/// `requirements/svf_design.sdoc`.
+/// `requirements/svf_design.sdoc`, its limits @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008},
+/// @reqref{CAT-SVF-DESIGN-016} and @reqref{CAT-SVF-DESIGN-022}.
 //
 // Copyright 2026 Timothy Place
 
@@ -220,22 +217,24 @@ namespace detail {
 
 /// `Sections` sections of the state-variable filter in S's words, with the numbers its stage
 /// reports and the ramp a stage takes to reach it. A class, not an aggregate: only `make()` and
-/// `from_table()` produce one.
+/// `from_table()` produce one. It holds seven words a section, the row and `a1`, `a2`, so a stage
+/// that is not ramping divides nothing. Its tails come from the words: each section's decay from
+/// its damping, never through a pole radius, and a bound on the cascade's states by a recurrence of
+/// at most 64 passes, plus two frames a section, `size_t`'s largest where that does not fit. The
+/// exact tail is the frames for anything S holds to fall to the level at which the host's
+/// flush-to-zero can hold the states, a bound proven from what a frame's flushed results can add;
+/// the practical tail is 120 dB. The residue is that level through the mixes, and a double's is
+/// float's smallest positive value. The tails are bounds, longer than the decay of the words'
+/// transition by up to 1.03 times over float's range, 1.17 over double's and 1.59 at 120 dB
+/// (@reqref{CAT-SVF-DESIGN-022}).
 ///
-/// | Numbers     |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | Words       | seven a section: the row and `a1`, `a2`, so a stage that is not ramping     |
-/// |             | divides nothing. 264 bytes at four sections in double                       |
-/// | Tails       | from the words: each section's decay from its damping, never through a pole |
-/// |             | radius, and a bound on the cascade's states by a recurrence of at most 64   |
-/// |             | passes, plus two frames a section; `size_t`'s largest where it does not fit |
-/// | Exact tail  | the frames for anything S holds to fall to the level at which the host's    |
-/// |             | flush-to-zero can hold the states, a bound proven from what a frame's       |
-/// |             | flushed results can add; practical, 120 dB                                  |
-/// | Residue     | that level through the mixes; a double's is float's smallest positive value |
-/// | Limits      | the tails are bounds: longer than the decay of the words' transition by up  |
-/// |             | to 1.03 times over float's range, 1.17 over double's and 1.59 at 120 dB     |
-/// |             | (@reqref{CAT-SVF-DESIGN-022})                                               |
+/// | Numbers     |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Words       | seven a section: the row, `a1` and `a2`; 264 bytes at four sections in double                      |
+/// | Tails       | from the words: each section's decay from its damping, and a recurrence of at most 64 passes       |
+/// | Exact tail  | to the level at which the host's flush-to-zero can hold the states; practical, 120 dB              |
+/// | Residue     | that level through the mixes; a double's is float's smallest positive value                        |
+/// | Limits      | bounds: up to 1.03 times the words' decay over float's range, 1.17 over double's, 1.59 at 120 dB   |
 template <typename S, std::size_t Sections = 1>
 class svf_design {
     static_assert(Sections == 1 || Sections == 2 || Sections == 4, "catenae: an svf design has 1, 2 or 4 sections");

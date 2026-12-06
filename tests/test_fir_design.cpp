@@ -125,7 +125,7 @@ namespace {
         return !(a < b) && !(a > b);
     }
 
-    // Verifies CAT-FIR-DESIGN-001.
+    // @relation(CAT-FIR-DESIGN-001, scope=function)
     TEST(fir_design, ALowpassIsUnityAtDcAndHalfAtItsCutoff) {
         const auto d = *design<double, 63>(fir_lowpass{0.1, 60.0});
         EXPECT_NEAR(gain(d, 0.0), 1.0, 1e-14);
@@ -150,7 +150,7 @@ namespace {
         EXPECT_LT(db(measure(even, 0.1, 0.1, true, false, false, 60.0, 0.75).worst_stop), -60.0);
     }
 
-    // Verifies CAT-FIR-DESIGN-001.
+    // @relation(CAT-FIR-DESIGN-001, scope=function)
     TEST(fir_design, AHighpassIsTheLowpassesComplement) {
         const auto hp = *design<double, 63>(fir_highpass{0.2, 60.0});
         const auto lp = *design<double, 63>(fir_lowpass{0.2, 60.0});
@@ -166,7 +166,7 @@ namespace {
         EXPECT_LT(b.worst_pass, 2e-3);
     }
 
-    // Verifies CAT-FIR-DESIGN-001.
+    // @relation(CAT-FIR-DESIGN-001, scope=function)
     TEST(fir_design, TheBandsSumTwoLowpassesRipples) {
         // A band-pass is LP(high) - LP(low), so its stopbands carry both ripples: within 6 dB of
         // the attenuation at the battery's designs, and so does the band-stop, delta - BP.
@@ -209,7 +209,7 @@ namespace {
         symmetric<S, 2>(fir_lowpass{0.1, 60.0});
     }
 
-    // Verifies CAT-FIR-DESIGN-002.
+    // @relation(CAT-FIR-DESIGN-002, scope=function)
     TEST(fir_design, EveryDesignIsSymmetricBitForBit) {
         every_design_is_symmetric<float>();
         every_design_is_symmetric<double>();
@@ -292,7 +292,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FIR-DESIGN-002.
+    // @relation(CAT-FIR-DESIGN-002, scope=function)
     TEST(fir_design, FixedTapsAreTheRowSumPreservingQuantization) {
         quantized_as_the_card_says<catenae::q15, 63>(fir_lowpass{0.1, 60.0});
         quantized_as_the_card_says<catenae::q15, 64>(fir_lowpass{0.13, 50.0});
@@ -323,7 +323,7 @@ namespace {
         return d.has_value() ? status{} : d.error();
     }
 
-    // Verifies CAT-FIR-DESIGN-002.
+    // @relation(CAT-FIR-DESIGN-002, scope=function)
     TEST(fir_design, MakeRejectsWhatItsCardNames) {
         constexpr double nan = std::numeric_limits<double>::quiet_NaN();
         constexpr double inf = std::numeric_limits<double>::infinity();
@@ -354,7 +354,7 @@ namespace {
     struct takes_a_temporary<D, std::void_t<decltype(D::from_table(std::declval<typename D::table_type>()))>>
     : std::true_type {};
 
-    // Verifies CAT-FIR-DESIGN-003.
+    // @relation(CAT-FIR-DESIGN-003, scope=function)
     TEST(fir_design, ALongDesignViewsTheCallersTable) {
         static_assert(catenae::fir_design<float, 128>::holds_by_value, "512 bytes of taps");
         static_assert(!catenae::fir_design<float, 129>::holds_by_value, "516");
@@ -396,7 +396,7 @@ namespace {
     constexpr std::array<float, 4> k_antisymmetric = {0.25f, -0.5f, 0.5f, -0.25f};
     constexpr std::array<float, 3> k_minimum_phase = {0.5f, 0.375f, 0.125f};
 
-    // Verifies CAT-FIR-DESIGN-004.
+    // @relation(CAT-FIR-DESIGN-004, scope=function)
     TEST(fir_design, FromTableAcceptsWhatItsCardAdmits) {
         constexpr auto sym  = catenae::fir_design<float, 5>::from_table(k_symmetric);
         constexpr auto anti = catenae::fir_design<float, 4>::from_table(k_antisymmetric);
@@ -411,7 +411,7 @@ namespace {
         static_cast<void>(catenae::fir_design<double, 3>::from_table(hilbert_like));
     }
 
-    // Verifies CAT-FIR-DESIGN-004.
+    // @relation(CAT-FIR-DESIGN-004, scope=function)
     TEST(fir_design, FromTableRefusesTheRestAtRunTime) {
         using d3               = catenae::fir_design<float, 3>;
         std::array<float, 3> t = {0.25f, 0.5f, 0.26f};
@@ -441,7 +441,7 @@ namespace {
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(any3::from_table(free, {0.75f, 0.0f})));
     }
 
-    // Verifies CAT-FIR-DESIGN-005.
+    // @relation(CAT-FIR-DESIGN-005, scope=function)
     TEST(fir_design, TheTapsEstimateIsTheCarriedFormula) {
         static_assert(catenae::fir_taps_estimate(60.0, 0.05) == 73, "52 / (2.285 2 pi 0.05) = 72.4, rounded up");
         static_assert(catenae::fir_taps_estimate(80.0, 0.0197) == 255, "the battery's long low-pass");

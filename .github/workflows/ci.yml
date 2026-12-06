@@ -11,10 +11,34 @@
 name: CI
 
 # A push runs for main only; a branch gets CI through its pull request (or on demand).
+#
+# A change to prose alone runs none of it: when every file a push or a pull request changes is
+# one of those listed, the workflow is skipped. No build and no test here reads them. Of them
+# style.yml checks the guide's pages, docs/contracts/ and docs/deviations.md (the budgets, the
+# trace, the deviations) and docs.yml builds the site from the guide and from what docs/Doxyfile
+# names under docs/; no workflow reads the rest, the plan among them.
+# README.md is not listed, its quick start being compiled (tests/CMakeLists.txt), nor is the
+# guide's figure, which a CTest check compares with what its example draws. A pull request is
+# judged by its whole diff, so one that also changes a source runs in full; bench.yml has the
+# same list.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - PLAN.md
+      - CLAUDE.md
+      - NOTICE.md
+      - STYLE.md
+      - docs/**
+      - guide/src/**/*.md
   pull_request:
+    paths-ignore:
+      - PLAN.md
+      - CLAUDE.md
+      - NOTICE.md
+      - STYLE.md
+      - docs/**
+      - guide/src/**/*.md
   workflow_dispatch:
 
 permissions:
@@ -39,6 +63,13 @@ jobs:
   # standards a job builds, one after another: one each. macOS built all three in one job until
   # 2026-12-04, when that job passed two hours: hosted macOS runners are scarce, and C++20 and
   # 23 are built by three other compilers, Clang among them (the maintainer's choice).
+  #
+  # A pull request builds C++17 alone on these legs too; a push to main and a run on demand build
+  # all three (the maintainer's choice of 2026-12-05). The account runs 20 jobs at once, and the
+  # six legs at C++20 and 23 were a third of a pull request's CI, some 340 of its 1,060
+  # runner-minutes (run 47541808874), MSVC at C++23 the longest job at 104. D2 is checked on
+  # main after each merge, and bench.yml still compiles its workloads at all three on a pull
+  # request.
   hosted:
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
@@ -55,7 +86,7 @@ jobs:
       fail-fast: false
       matrix:
         compiler: [gcc, clang, msvc]
-        std: ["17", "20", "23"]
+        std: ${{ fromJSON(github.event_name == 'pull_request' && '["17"]' || '["17", "20", "23"]') }}
         include:
           - compiler: gcc
             name: Linux GCC 13

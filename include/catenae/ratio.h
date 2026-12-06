@@ -1,25 +1,23 @@
 /// @file ratio.h
 /// @brief `ratio{up, down}`: a rate, a shortfall, a lead or a latency as an exact fraction.
 ///
-/// | Contract  |                                                                              |
-/// |-----------|------------------------------------------------------------------------------|
-/// | Fields    | `up`, `down`: unsigned 32-bit; `down` is never 0                             |
-/// | Reduced   | `reduce(r)` divides both by their gcd; a stage's `rate_ratio` is reduced   |
-/// | Arithmetic| `+`, `-` (never below zero), `*`, comparison, all `constexpr` and exact   |
-/// | As a type | `ratio_t<Up, Down>::value`, reduced: C++17 takes no class as a template argument |
-/// | Rationale | D2, D18, D35, D39                                                            |
+/// A stage's rate, how far its output can trail and run ahead of what it is owed, and an exact
+/// latency are fractions that a chain composes, so they are kept exact: two unsigned 32-bit
+/// terms, summed, subtracted, multiplied and compared in 64-bit intermediates and reduced back,
+/// all `constexpr`. A difference is never below zero; that it is not is checked at the audit
+/// level. C++17 takes no class as a template argument, so a template given a ratio, such as a
+/// stage's rate, is given a `ratio_t<Up, Down>`, which carries it as a type and, like
+/// `std::ratio`, reduces it.
 ///
-/// @req{CAT-RATIO-001} Two ratios are equal when they are the same fraction, reduced or not;
-/// `reduce` gives the form with gcd(up, down) = 1 and `is_reduced` says whether a ratio is.
+/// | Contract   |                                                                                  |
+/// |------------|----------------------------------------------------------------------------------|
+/// | Fields     | `up`, `down`: unsigned 32-bit; `down` is never 0                                 |
+/// | Reduced    | `reduce(r)` divides both by their gcd; a stage's `rate_ratio` is reduced         |
+/// | Arithmetic | `+`, `-` (never below zero), `*`, comparison, all `constexpr` and exact          |
+/// | As a type  | `ratio_t<Up, Down>::value`, reduced: C++17 takes no class as a template argument |
 ///
-/// @req{CAT-RATIO-002} Sums, differences, products and comparisons are exact and `constexpr`,
-/// in 64-bit intermediates reduced back to 32 bits.
-///
-/// @req{CAT-RATIO-003} A difference below zero is an audit check (`check::invariant`).
-///
-/// @req{CAT-RATIO-004} `ratio_t<Up, Down>` carries a ratio as a type: its `value` is Up/Down
-/// reduced, `up` and `down` are that value's terms, `type` is the reduced `ratio_t`, and a
-/// denominator of 0 does not compile.
+/// Its requirements, @reqref{CAT-RATIO-001} to @reqref{CAT-RATIO-004}, are in
+/// `requirements/ratio.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -134,10 +132,10 @@ constexpr ratio operator*(ratio a, ratio b) noexcept {
 }
 
 
-/// A ratio as a type, for a template argument: C++17 takes no class there (D2), so a
-/// template that is given a ratio, such as a stage's rate, is given a `ratio_t`. Like
-/// `std::ratio`, its value is reduced, and two spellings of one fraction are two types
-/// whose `type` is the same.
+/// A ratio as a type, for a template argument: C++17 takes no class there, so a template
+/// that is given a ratio, such as a stage's rate, is given a `ratio_t`. Like `std::ratio`,
+/// its value is reduced, and two spellings of one fraction are two types whose `type` is the
+/// same.
 template <std::uint32_t Up, std::uint32_t Down>
 struct ratio_t {
     static_assert(Down != 0, "catenae: a ratio_t's denominator is never 0");

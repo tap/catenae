@@ -119,7 +119,7 @@ namespace {
 #endif
     }
 
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TEST(nyquist_tables, TheShortDesignsAreNyquist) {
         is_a_nyquist_design<short_design<2>>();
         is_a_nyquist_design<short_design<3>>();
@@ -128,7 +128,7 @@ namespace {
         is_a_nyquist_design<short_design<8>>();
     }
 
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(profiles, TheirNumbersAreTheCards) {
         static_assert(catenae::super_economy::attenuation_db == 70
                           && catenae::super_economy::passband == catenae::ratio{1, 3},
@@ -150,7 +150,7 @@ namespace {
         static_assert(catenae::is_profile_v<catenae::economy> && !catenae::is_profile_v<float>, "the four alone");
     }
 
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(profiles, EveryPinMeetsItsStopband) {
         // 140 pins over 46 tables: each the profile's attenuation with 1 dB to spare at its
         // relaxed passband. That each is also the shortest that does is the table generator's
@@ -293,7 +293,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-001.
+    // @relation(CAT-RESAMPLE-001, scope=function)
     TYPED_TEST(resample_formats, EachMachineIsTheCardsFormula) {
         machine_is_the_formula<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
         machine_is_the_formula<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 2>>();
@@ -322,7 +322,7 @@ namespace {
         return sum;
     }
 
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TEST(resample, TheRowsAreTheCards) {
         using h1 = catenae::nyquist_at<catenae::economy, 2, 1>;
         // Going up the rows are the design's branches, tap-reversed.
@@ -390,7 +390,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TEST(resample, FixedPointDcIsExactAtFullScale) {
         full_scale_dc_is_full_scale<catenae::q15, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
         full_scale_dc_is_full_scale<catenae::q15, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>();
@@ -443,7 +443,7 @@ namespace {
         return worst;
     }
 
-    // Verifies CAT-RESAMPLE-001.
+    // @relation(CAT-RESAMPLE-001, scope=function)
     TEST(resample, DoubleIsUpfirdn) {
         // The rows' scaling is the formula's (h going up, h / M down, each mixed phase at unity),
         // so double meets scipy's upfirdn within its rounding wherever a phase sums to its gain.
@@ -480,7 +480,7 @@ namespace {
         return worst;
     }
 
-    // Verifies CAT-RESAMPLE-001.
+    // @relation(CAT-RESAMPLE-001, scope=function)
     TEST(resample, EachFormatFollowsDoubleWithinItsFloor) {
         // Measured on the hosted legs at contraction off, noise at -6 dBFS, at divisor 1: float
         // 7.5e-8 up and 3.2e-8 down; Q31 2.5 and 1.9 LSB; Q15 2.1 and 1.2 LSB, its taps' Q1.14
@@ -504,7 +504,7 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage)) << Ratio::up << "/" << Ratio::down;
     }
 
-    // Verifies CAT-RESAMPLE-003.
+    // @relation(CAT-RESAMPLE-003, scope=function)
     TYPED_TEST(resample_formats, ItKeepsTheStageContract) {
         the_generic_tests_pass<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
         the_generic_tests_pass<TypeParam, 2, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 2>>();
@@ -527,7 +527,7 @@ namespace {
                       "relaxed: N = 19");
     }
 
-    // Verifies CAT-RESAMPLE-003.
+    // @relation(CAT-RESAMPLE-003, scope=function)
     TEST(resample, AnImpulsePeaksOnTheLatency) {
         // up2 then down2 at divisor 1: 19/2 + 19/2 = 19 frames, whole, and the round trip's
         // impulse response is symmetric about it.
@@ -565,7 +565,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-003.
+    // @relation(CAT-RESAMPLE-003, scope=function)
     TYPED_TEST(resample_formats, AfterItsTailTheOutputIsSilence) {
         silent_after_the_tail<TypeParam, 2, r<2, 1>, catenae::nyquist_at<catenae::economy, 2, 1>>();
         silent_after_the_tail<TypeParam, 2, r<1, 2>, catenae::nyquist_at<catenae::economy, 2, 1>>();
@@ -601,7 +601,7 @@ namespace {
 
     // F14: SampleRateTap's 64 spare frames a line are the stage's Slack argument; any gives the
     // same bits.
-    // Verifies CAT-RESAMPLE-005.
+    // @relation(CAT-RESAMPLE-005, scope=function)
     TYPED_TEST(resample_formats, AnySlackGivesTheSameBits) {
         any_slack_is_the_same<TypeParam, 2, r<3, 1>, catenae::nyquist_at<catenae::economy, 3, 1>>();
         any_slack_is_the_same<TypeParam, 2, r<1, 3>, catenae::nyquist_at<catenae::economy, 3, 1>>();

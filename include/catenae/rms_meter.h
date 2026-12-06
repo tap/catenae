@@ -1,42 +1,30 @@
 /// @file rms_meter.h
-/// @brief `rms_meter`: each channel's energy, the sum of its squares, over a window of whole
-/// hops, a result every hop; its reading is the RMS level (C5, D11, PLAN.md 9.6).
+/// @brief `rms_meter`: each channel's energy over a window of whole hops, read as the RMS level.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Reads      | `port<S, Ch>`; an analyzer, put in a chain by `tap<Ch, rms_meter<S, ...>>`      |
-/// | Results    | every `Hop` frames, each channel's sum of x^2 over the last `Window` frames, |
-/// |            | `Window` a whole number of hops; frames before reset count as silence        |
-/// | Sum        | each hop summed in frame order, then the window's hops oldest first, in the  |
-/// |            | format's own type (float in float, D36); a fixed-point format sums in 64     |
-/// |            | bits: Q15's squares exactly, a 32-bit format's each rounded half up to s =   |
-/// |            | floor(log2 Window) fewer bits, so a window of full-scale squares fits        |
-/// | Result     | `std::array<sum, Ch>`: float, double, or `std::int64_t` in units of          |
-/// |            | 2^s raw^2                                                                    |
-/// | Reading    | `dbfs(energy)`: 10 log10 of the mean square over full scale squared, off the |
-/// |            | audio path; a full-scale sine reads -3.01 dBFS, silence minus infinity       |
-/// | State      | each hop's sums per channel, the hop so far, the latest result; at rest all  |
-/// |            | zero (`rests_at_zero`)                                                       |
-/// | Formats    | float, double, q15, q31, Q4.27 (D47)                                         |
-/// | Limits     | a non-finite sample is its channel's result until the window has passed it   |
-/// | Cost       | per frame and channel a square and an add; per hop `Window / Hop` adds a     |
-/// |            | channel                                                                      |
-/// | Contraction| pinned at contraction off; a header template, it compiles under the caller's |
-/// |            | flags, and a fused multiply-add there can move a float sum by an ULP         |
-/// | Rationale  | D11, D24, D36, D47, D49                                                      |
+/// An RMS meter sums each channel's squares over the last `Window` frames, a whole number of its
+/// `Hop`-frame hops, and gives that energy every hop; its reading is the RMS level. Each hop is
+/// summed in frame order, then the window's hops oldest first, in the format's own type, so float
+/// sums in float. A fixed-point format sums in 64 bits: Q15's squares exactly, a 32-bit format's
+/// each rounded half up to s = floor(log2 Window) fewer bits, so a window of full-scale squares
+/// fits. Frames before reset count as silence. Its reading, `dbfs(energy)`, is 10 log10 of the mean
+/// square over full scale squared, off the audio path: a full-scale sine reads -3.01 dBFS, silence
+/// minus infinity. It is an analyzer: `tap<Ch, rms_meter<S, ...>>` puts it in a chain.
 ///
-/// @req{CAT-RMS-METER-001} After every `Hop` frames from reset, each channel's result is the sum
-/// of its last `Window` frames' squares, frames before reset counting as zero: each hop summed
-/// in frame order and the hops oldest first, in the format's own type, bit for bit.
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in, none out                                                                         |
+/// | Configured  | by its template arguments: `Hop` and `Window`, a whole number of hops                              |
+/// | Results     | every `Hop` frames, each channel's sum of x^2 over the last `Window` frames                        |
+/// | Result      | `std::array<sum, Ch>`: float, double, or `std::int64_t` in units of 2^s raw^2                      |
+/// | Reading     | `dbfs(energy)`: 10 log10 of the mean square over full scale squared, off the audio path            |
+/// | State       | each hop's sums per channel, the hop so far, the latest result; at rest all zero (`rests_at_zero`) |
+/// | Formats     | float, double, q15, q31, Q4.27                                                                     |
+/// | Cost        | per frame and channel a square and an add; per hop `Window / Hop` adds a channel                   |
+/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add can move a float sum by an ULP     |
+/// | Limits      | a sample that is not finite                                                                        |
 ///
-/// @req{CAT-RMS-METER-002} In a fixed-point format the squares sum in 64 bits: Q15's exactly, a
-/// 32-bit format's each rounded half up by s = floor(log2 Window) bits, and a window of the most
-/// negative value does not overflow.
-///
-/// @req{CAT-RMS-METER-003} `dbfs` is 10 log10 of the window's mean square over full scale
-/// squared: a full-scale sine reads -3.01 dB in every format.
-///
-/// @req{CAT-RMS-METER-004} A window that is not a whole number of hops does not compile.
+/// Its requirements, @reqref{CAT-RMS-METER-001} to @reqref{CAT-RMS-METER-005}, are in
+/// `requirements/rms_meter.sdoc`, its limit @reqref{CAT-RMS-METER-005}.
 //
 // Copyright 2026 Timothy Place
 

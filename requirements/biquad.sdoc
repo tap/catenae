@@ -1,0 +1,279 @@
+[DOCUMENT]
+TITLE: biquad
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``biquad`` (``include/catenae/biquad.h``) promises: every channel through a cascade of
+biquad sections, a block at a time, from a design that cannot fail to apply; ``butterworth`` is
+the cascade of an even order.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-001
+TITLE: Each channel through its sections
+KIND: Promise
+WHEN: From reset, in place or not, the input cut into calls of any sizes.
+THEN: >>>
+Each channel's output is its input through the design's sections in order, by the kernel's
+difference equation; every channel alike, and the same bits for any chunking.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-002
+TITLE: A new design
+KIND: Promise
+WHEN: A design is set between calls (``set_design()``).
+THEN: >>>
+It applies from the next call to the state as it stands: the output is the same as a stage of the
+new design run from that state.
+<<<
+RATIONALE: >>>
+Setting a design cannot fail, and it keeps the history: under a live signal the change is a step,
+a small transient, and smoothing it is not this stage's.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-003
+TITLE: The design's numbers
+KIND: Promise
+WHEN: Its latency, its tails or its residue are read.
+THEN: >>>
+The stage reports its design's latency, exact and practical tails and residue, and has no exact
+latency.
+<<<
+RATIONALE: >>>
+A recursion delays each frequency its own way, so its latency is a nominal and a deviation, and a
+``parallel`` arm with it is aligned by its caller.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-004
+TITLE: The audit level
+KIND: Promise
+WHEN: >>>
+The build checks at the audit level, the format is float or double, and a control bit governs its
+arithmetic.
+<<<
+THEN: >>>
+``run`` checks that the calling thread's flush-to-zero setting is the build's
+(``check::flush_to_zero``).
+<<<
+RATIONALE: >>>
+A floating design's residue is stated under the build's setting, ``CATENAE_FLUSH_TO_ZERO``; the
+library never writes the control bits, so it reads them where the stage runs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-005
+TITLE: Float follows double
+KIND: Promise
+WHEN: The format is float.
+THEN: >>>
+The stage follows the double one within the bound its battery states, and a float Butterworth's
+output after its exact tail from full scale is within its residue under the battery's
+flush-to-zero setting.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-006
+TITLE: The fixed kernel
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27, in any chunking, in place or not.
+THEN: The output is the fixed kernel's, frame after frame; Q4.27's integers are q31's.
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-007
+TITLE: The fixed floors
+KIND: Promise
+WHEN: A fixed stage is measured against a double model of its design's own Q2.30 rows.
+THEN: >>>
+It follows the model within its floors: in q31 and Q4.27 the output's rounding, -197.4 dBFS rms;
+in q15, at half scale and Butterworth orders 2 and 16, below -100.5 and -100 dBFS at 0.01 of the
+rate, below -99.5 and -82.5 at 2e-3, and below -93 and -71 at 1e-3, q15's lowest frequency.
+<<<
+RATIONALE: >>>
+Q31's joints, Q2.60, leave the output's rounding alone. Q15's, Q2.29, add a noise that poles near
+z = 1 amplify, so its floor rises as the frequency falls and the order grows; at 1e-3 every order
+keeps at least 11 bits. Over the battery's 200,000 frames of noise the six measure -101.1 and
+-100.7, -100.1 and -83.8, and -93.6 and -71.2 dBFS (``biquad_fixed.Q15sFloorByOrderAndCutoffIsTheCards``
+prints them); the last moves by a few tenths of a dB with the noise.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-008
+TITLE: Silence after the tail
+KIND: Promise
+WHEN: >>>
+A fixed stage at a design its battery tries, a Butterworth of order 2 or 16 or a -6 dB peak of Q
+0.7071 or 10 from the format's lowest frequency to 0.45 of the rate, runs its exact tail of zero
+frames from half-scale noise or a full-scale square.
+<<<
+THEN: >>>
+Its output is zero, and so are its joints. A section whose pole is closer to the circle can hold
+a cycle in its joints after the tail (CAT-BIQUAD-014) and, in q15, at its output
+(CAT-BIQUAD-016).
+<<<
+RATIONALE: >>>
+Magnitude truncation in every section drains every joint to zero, and the exact tail is counted to
+a joint's LSB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-009
+TITLE: A sine stays inside
+KIND: Promise
+WHEN: >>>
+A full-scale sine at the peak of a section of +12 dB, in q15 or q31, in the steady state.
+<<<
+THEN: Every joint stays below 4 full scales.
+RATIONALE: >>>
+``make()`` scales the sections so that each inner joint peaks at 1 and refuses a design whose peak
+gain reaches 4, the joints' two guard bits, so no full-scale sine in the steady state takes a
+joint past 4. Switched on from rest, a sine can overshoot that state (CAT-BIQUAD-017).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-010
+TITLE: A square wave at a resonance
+KIND: Limit
+WHEN: >>>
+A full-scale square wave at the resonance of a low-pass of Q 3.9 at 0.05 of the rate, in q15 or
+q31.
+<<<
+THEN: >>>
+It wraps q15's last joint, 4.96 full scales asked for, its output of the wrong sign for over a
+tenth of the frames (725 of 4,000); q31's holds it.
+<<<
+RATIONALE: >>>
+The scaling bounds a sine's joints, but a square wave's fundamental is 4 / pi of its level, so at
+a resonance it takes the last joint past q15's word of 4 full scales, and not past q31's 8.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-011
+TITLE: A value that is not finite
+KIND: Limit
+WHEN: A float or double stage is given a NaN or an infinity.
+THEN: >>>
+Its state is not finite from that frame on, and neither is any output of that channel, until the
+stage is reset.
+<<<
+RATIONALE: >>>
+Content is not a precondition: any bytes are valid samples, and a recursion keeps such a value in
+its state. A caller who cannot vouch for its input puts ``sanitize`` before the stage.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-012
+TITLE: A cycle under flush-to-zero
+KIND: Limit
+WHEN: >>>
+A float stage runs past its exact tail of zero frames from a driven state, under flush-to-zero.
+<<<
+THEN: >>>
+Some designs do not fall silent: they hold a zero-input cycle of some tens of times float's
+smallest normal (51.5 for a Butterworth of order 16 at 0.45), within their residue at the designs
+the battery tries. Butterworths that ``make()`` accepts at cutoffs further out hold one above it
+(CAT-BIQUAD-015).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-013
+TITLE: An input matched to a resonance
+KIND: Limit
+WHEN: >>>
+The full-scale input matched to the impulse response of a +11 dB peak of Q 40, at 0.03 of the
+rate, whose L1 norm is 4.17 full scales, in q15 or q31.
+<<<
+THEN: It wraps q15's last joint, and not q31's.
+RATIONALE: >>>
+The scaling bounds a sine's joints by the peak gain, but the input matched to a resonance's
+impulse response takes the last joint to that response's L1 norm, past q15's word of 4 full
+scales and within q31's 8.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-014
+TITLE: A cycle in the joints
+KIND: Limit
+WHEN: >>>
+A q15 or q31 section whose pole is close to the circle runs its exact tail of zero frames: the
+battery's case is a q31 peaking section of +11 dB and Q 40 at 0.03 of the rate, from 20,000
+frames of half-scale noise drawn from ``std::mt19937`` of seed 5.
+<<<
+THEN: >>>
+Its joints can hold a zero-input cycle after the tail while its output is silent: in the
+battery's case, of up to 201 LSB of a Q2.60 joint. Other such sections that ``make()`` accepts
+hold one from some starts and not from others.
+<<<
+RATIONALE: >>>
+Magnitude truncation drains a section whose poles are well inside the circle, but close to it a
+truncated step can stand still. In q31 the cycle is far below the output's LSB, so the output's
+one rounding gives zero; in q15 it can reach the output (CAT-BIQUAD-016).
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-015
+TITLE: A cycle above the residue
+KIND: Limit
+WHEN: >>>
+A float Butterworth that ``make()`` accepts, of order 16 at 0.001 of the rate, of order 4 at
+0.0003 or of order 8 at 0.4999, runs past its exact tail of zero frames under flush-to-zero, from
+4,096 frames of a full-scale square of period 64.
+<<<
+THEN: >>>
+It holds a zero-input cycle above its residue of 256 times float's smallest normal: 1.85, 1.54
+and 7.55 times it in the 4,096 frames after the tail, and within 16 times it. Under gradual
+underflow the same designs decay within it.
+<<<
+RATIONALE: >>>
+Under flush-to-zero a product that would be subnormal is zero, so near its rest a section no longer
+runs its own recursion; how far from rest it stops depends on its poles. The residue holds at the
+cutoffs the battery's other tests try, from 0.005 to 0.45; these lie further out, where the poles
+are closer to the unit circle. The cycle stands: 60,000 frames on it is still there.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-016
+TITLE: A cycle at q15's output
+KIND: Limit
+WHEN: >>>
+A q15 peaking section that ``make()`` accepts, of +6 dB and Q 500 at 0.005 of the rate, runs its
+exact tail of 1,113,089 zero frames from 3,000 frames of a square of period 252 at plus and minus
+32,767.
+<<<
+THEN: >>>
+Its output holds a zero-input cycle of 1 and 2 LSB after the tail, 16,566 of the next 20,000
+samples not zero, where its residue is 0.
+<<<
+RATIONALE: >>>
+The cycle in the joints is about 1 / (1 - a2) of their LSBs, and one output LSB is 2^14 of them,
+so only a pole this close to the circle shows it at the output. It depends on the start: 9 of
+1,596 full-scale squares leave it. The q31 cycle of CAT-BIQUAD-014 stays far below its output's
+LSB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-017
+TITLE: A sine switched on
+KIND: Limit
+WHEN: >>>
+A q15 or q31 peaking section of +12 dB and Q 0.2 at 0.05 of the rate, which ``make()`` accepts
+with a gain shift of 0, takes a full-scale sine at its peak, switched on from rest at a phase of
+16 degrees.
+<<<
+THEN: >>>
+The onset asks the last joint for 4.167 full scales, past the steady state's 3.979. q15's joint
+wraps and does not come back: its output has the wrong sign on 400 of the last 4,000 of 20,000
+frames. q31's joint holds it.
+<<<
+RATIONALE: >>>
+A sine switched on carries the transient of the section's poles on top of its steady state. At a
+low Q near the designer's limit of +12.04 dB, the sum passes the 4 full scales of q15's word by
+about 5 %, and the wrapped joint is fed back as it is. q31's word is 8 full scales.
+<<<

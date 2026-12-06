@@ -92,7 +92,7 @@ namespace {
     // times, and 4 LSB for the rounding), where one wrapped frame would make it about 2.
     // SampleRateTap's FullScaleSineDoesNotWrapQ15 (0.99, going down), here in each fixed format and
     // each direction.
-    // Verifies CAT-BRIDGE-010.
+    // @relation(CAT-BRIDGE-010, scope=function)
     TYPED_TEST(bridge_saturation_formats, AFullScaleSineNeverWraps) {
         a_sine_does_not_wrap<TypeParam, bd::down>(0.99);
         a_sine_does_not_wrap<TypeParam, bd::up>(0.99);
@@ -202,7 +202,7 @@ namespace {
     // 1.3e-8 in Q31 (transparent going down, 5.0e-8), inside the 2e-3 and 1e-7 SampleRateTap held
     // its rational stages to. The bridge equivalent of its rational
     // FullScaleNoiseSaturatesNeverWraps, at that test's two profiles.
-    // Verifies CAT-BRIDGE-010.
+    // @relation(CAT-BRIDGE-010, scope=function)
     TYPED_TEST(bridge_saturation_formats, NoiseAtTheRailsSaturatesAndNeverWraps) {
         noise_at_the_rails_saturates<TypeParam, bd::down, catenae::economy>("down at economy");
         noise_at_the_rails_saturates<TypeParam, bd::up, catenae::economy>("up at economy");
@@ -240,7 +240,7 @@ namespace {
     // lose under T / 2^14 of an LSB together). SampleRateTap's DcEveryPhaseQ15Down, DcEveryPhaseQ15Up
     // and DcEveryPhaseQ31Down, which held the upper rail within 1.5 LSB at economy, and its rational
     // FullScaleDcIsExactFromEveryPhase, which has both rails exact.
-    // Verifies CAT-BRIDGE-002.
+    // @relation(CAT-BRIDGE-002, scope=function)
     TYPED_TEST(bridge_saturation_formats, DcAtEitherRailIsExactAtEveryPhase) {
         dc_at_either_rail_is_exact<TypeParam, catenae::super_economy>("super_economy");
         dc_at_either_rail_is_exact<TypeParam, catenae::economy>("economy");
@@ -298,7 +298,7 @@ namespace {
     // never land on one. It is also the stage's structure in the fixed formats: every output is one
     // stored coefficient's product, so the schedule, the rows, the history and their alignment are
     // each checked bit for bit. SampleRateTap's ImpulseTiesRoundHalfUp.
-    // Verifies CAT-BRIDGE-010.
+    // @relation(CAT-BRIDGE-010, scope=function)
     TYPED_TEST(bridge_saturation_formats, ATieAtTheOneRoundingRoundsUp) {
         using v                   = catenae::storage_t<TypeParam>;
         const v         amplitude = static_cast<v>(std::int64_t{1} << (std::numeric_limits<v>::digits - 2));

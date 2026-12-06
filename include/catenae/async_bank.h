@@ -1,66 +1,38 @@
 /// @file async_bank.h
-/// @brief The asynchronous converter's polyphase banks: four as tables in ROM, and any other made
-/// into the caller's storage (D37, PLAN.md 3.3).
+/// @brief The asynchronous converter's polyphase banks: four in ROM, and any other made into the caller's storage.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | A bank     | `Phases` + 1 rows of `Taps` coefficients in S's coefficient type, each row  |
-/// |            | tap-reversed (oldest input first); row p is branch p of a prototype of      |
-/// |            | `Phases` x `Taps` taps, and row `Phases` is row 0 one input frame on        |
-/// | Spec       | `async_bank_spec`: passband and stopband edges as exact fractions of the    |
-/// |            | rate, the stopband's attenuation, and whether to place image zeros           |
-/// | Prototype  | a Kaiser-windowed sinc cut off at (passband + stopband) of the rate, beta    |
-/// |            | from the attenuation, its gain `Phases` at DC; with image zeros, a cosine   |
-/// |            | series pre-compensating a rectangle of `Phases` samples whose zeros sit at  |
-/// |            | every multiple of the rate, using `Taps` - 1 of each branch's taps         |
-/// | ROM banks  | `async_fast` 128 x 32, 3/8 to 5/8, 96 dB, no image zeros; `async_balanced`    |
-/// |            | 256 x 48, 5/12 to 7/12, 120 dB; `async_program` 512 x 32, 3/8 to 5/8, 96 dB;  |
-/// |            | `async_transparent` 512 x 80, 5/12 to 13/24, 140 dB. Generated tables, in    |
-/// |            | the compiled core, one source a bank, linked only where named               |
-/// | Formats    | float and double round each tap once; q15 (Q1.14), q31 and Q4.27 (Q1.30)    |
-/// |            | quantize each row preserving its sum; the last row is copied from row 0     |
-/// |            | as quantized, so the wrap from phase `Phases` to 0 is exact. A float row    |
-/// |            | sums to 1 within 3.6e-6 (fast) and 6.5e-8 (the others), as printed by       |
-/// |            | `ctest -R async_reference` (its `[ measured ]` lines), x86-64, GCC 13       |
-/// | Latency    | `group_delay`: (Phases Taps - 1) / (2 Phases) input frames, exactly          |
-/// | Made       | `async_bank_design<S, Phases, Taps>::make(spec, table, workspace)`: into the |
-/// |            | caller's table, through `workspace_size` doubles; outside the audio path    |
-/// | Rejects    | `status::invalid_argument`: a ratio over 0, an attenuation not finite,      |
-/// |            | image zeros under 8 taps; `status::out_of_range`: a passband of 0, a        |
-/// |            | stopband not above it or above 1, their sum above 1, an attenuation         |
-/// |            | outside 0 to 200 dB                                                          |
-/// | Table      | `from_table` checks every tap finite and the last row row 0 one frame on   |
-/// | Method     | DspTap's design_prototype and design_prototype_compensated (kaiser.h) and   |
-/// |            | quantize_row_preserving_sum at 4b30a02; SampleRateTap's bank layout and     |
-/// |            | profiles (polyphase_filter.h at 4496888), NOTICE.md; Kaiser 1974            |
-/// | Rationale  | D16, D22, D24, D37, D54, PLAN.md 3.3 and 12                                  |
+/// A bank is `Phases` + 1 rows of `Taps` coefficients in S's coefficient type, each row
+/// tap-reversed (oldest input first): row p is branch p of a prototype of `Phases` x `Taps` taps,
+/// and row `Phases` is row 0 one input frame on. The prototype is a Kaiser-windowed sinc
+/// (Kaiser 1974) cut off at (passband + stopband) of the rate, its beta from the attenuation and
+/// its gain `Phases` at DC; with image zeros, a cosine series pre-compensates a rectangle of
+/// `Phases` samples whose zeros sit at every multiple of the rate, using `Taps` - 1 of each
+/// branch's taps. A fixed format quantizes each row preserving its sum, and the last row is copied
+/// from row 0 as quantized, so the wrap from phase `Phases` to 0 is exact. The four ROM banks are
+/// generated tables in the compiled core, one source a bank, linked only where named. Any other is
+/// made by `async_bank_design<S, Phases, Taps>::make(spec, table, workspace)` into the caller's
+/// table, through `workspace_size` doubles, outside the audio path; `from_table` checks a table. It
+/// is DspTap's `design_prototype`, `design_prototype_compensated` (`kaiser.h`) and
+/// `quantize_row_preserving_sum` at 4b30a02, in SampleRateTap's bank layout and profiles
+/// (`polyphase_filter.h` at 4496888), `NOTICE.md`. A made bank views the caller's table, which it
+/// assumes outlives it and is not written while it is in use.
 ///
-/// @req{CAT-ASYNC-BANK-001} Each ROM bank's tables reproduce their pins bit for bit: the float,
-/// Q1.14 and Q1.30 tables of its profile at 48 kHz, and the double table of its prototype in the
-/// same layout.
+/// | Contract    |                                                                                              |
+/// |-------------|----------------------------------------------------------------------------------------------|
+/// | A bank      | `Phases` + 1 rows of `Taps` coefficients, tap-reversed; row `Phases` is row 0 one frame on   |
+/// | Spec        | `async_bank_spec`: the band edges as exact fractions of the rate, attenuation, image zeros   |
+/// | Fast        | `async_fast`: 128 x 32, 3/8 to 5/8, 96 dB, no image zeros                                    |
+/// | Balanced    | `async_balanced`: 256 x 48, 5/12 to 7/12, 120 dB, image zeros; the default                   |
+/// | Program     | `async_program`: 512 x 32, 3/8 to 5/8, 96 dB, image zeros                                    |
+/// | Transparent | `async_transparent`: 512 x 80, 5/12 to 13/24, 140 dB, image zeros                            |
+/// | Formats     | float and double round each tap once; q15 (Q1.14), q31 and Q4.27 (Q1.30) keep each row's sum |
+/// | Latency     | `group_delay`: (Phases Taps - 1) / (2 Phases) input frames, exactly                          |
+/// | Made        | `make(spec, table, workspace)` into the caller's table, through `workspace_size` doubles     |
+/// | Rejects     | a spec out of range or not finite, image zeros under 8 taps: a `status`                      |
+/// | Table       | `from_table` checks every tap finite and the last row row 0 one frame on                     |
 ///
-/// @req{CAT-ASYNC-BANK-002} A bank's last row is row 0 one input frame on, exactly, in every
-/// format; in a fixed format every row sums to the scaled sum of its double row, rounded; every
-/// row of a float table sums to 1 within twice the card's measured departure.
-///
-/// @req{CAT-ASYNC-BANK-003} `async_bank_design::make` writes what the ROM bank of the same spec
-/// and geometry holds, bit for bit, and rejects what its card names with the status it names.
-///
-/// @req{CAT-ASYNC-BANK-004} `from_table` accepts a table that `make` wrote and refuses one whose
-/// last row is not row 0 one frame on, or with a tap not finite: in a constant it does not
-/// compile (`compile_fail/async_bank_table_unwrapped.cpp`), at run time `check::table_rejected`.
-///
-/// @req{CAT-ASYNC-BANK-005} A bank's phases, taps, phase bits, table size and group delay are
-/// its card's, constants of its type; a ROM bank holds nothing, and a made one views the caller's
-/// table and is one pointer.
-///
-/// @req{CAT-ASYNC-BANK-006} Each ROM bank's double prototype meets its spec: the passband within
-/// 0.01 dB of 1, the stopband under the attenuation less 1 dB to three times the rate, and, with
-/// image zeros, under -150 dB at each multiple of the rate, each branch's sum within 1e-9 of 1.
-///
-/// @req{CAT-ASYNC-BANK-007} Program-weighted (24 pink tones, 60 Hz to 16 kHz, at +200 ppm) the
-/// converter keeps over 128 dB on balanced and 125 dB on program, whose worst sine, at 19.5 kHz
-/// of 48 kHz, is between 70 and 96 dB, in float and double.
+/// Its requirements, @reqref{CAT-ASYNC-BANK-001} to @reqref{CAT-ASYNC-BANK-007}, are in
+/// `requirements/async_bank.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -131,8 +103,8 @@ namespace detail {
 
     // The compiled designer (src/async_bank_design.cpp): design-time arithmetic in double.
 
-    /// The request if a bank of `taps` taps a branch can be made from `spec`; the card's
-    /// statuses otherwise.
+    /// The request if a bank of `taps` taps a branch can be made from `spec`; otherwise the
+    /// status its requirements name (CAT-ASYNC-BANK-003).
     expected<async_bank_request, status> async_bank_checked(const async_bank_spec& spec, std::size_t taps) noexcept;
 
     /// The prototype, `phases` x taps doubles, into `h`, through `work`. Precondition: a

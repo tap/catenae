@@ -43,7 +43,7 @@ namespace {
     // One channel of five carries a 1 kHz sine at 0.4 and the others silence, each channel in
     // turn, 0.1 s in 8-frame blocks at +200 ppm: the tone comes out on its own channel and every
     // frame of the others is exactly zero, in float as in q15 (a sum of zeros has no rounding).
-    // Verifies CAT-ASYNC-RESAMPLER-008.
+    // @relation(CAT-ASYNC-RESAMPLER-008, scope=function)
     TYPED_TEST(async_channels, ASilentChannelStaysSilentBesideATone) {
         using format                   = TypeParam;
         constexpr std::size_t channels = 5;
@@ -166,14 +166,14 @@ namespace {
 
     // Twelve channels in float (7.1.4): each within 0.01 of its level, over 100 dB, and under
     // -100 dB of any other channel's tone (MultiChannel.Independence12chFloat).
-    // Verifies CAT-ASYNC-RESAMPLER-008.
+    // @relation(CAT-ASYNC-RESAMPLER-008, scope=function)
     TEST(async_channels_long, TwelveChannelsInFloatKeepTheirOwnTones) {
         expect_independent(measure<float, 12>(), 100.0, -100.0);
     }
 
     // Sixteen channels in q15: over 72 dB, the format's own floor, and under -72 dB of any other
     // channel's tone (MultiChannel.Independence16chQ15).
-    // Verifies CAT-ASYNC-RESAMPLER-008.
+    // @relation(CAT-ASYNC-RESAMPLER-008, scope=function)
     TEST(async_channels_long, SixteenChannelsInQ15KeepTheirOwnTones) {
         expect_independent(measure<catenae::q15, 16>(), 72.0, -72.0);
     }

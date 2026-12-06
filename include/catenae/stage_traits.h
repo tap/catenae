@@ -1,19 +1,27 @@
 /// @file stage_traits.h
-/// @brief What a stage declares, read and checked: `stage_traits<T>`, `is_stage<T>` (D10, D34, D35, D49).
+/// @brief What a stage declares, read and checked: `stage_traits<T>` and `is_stage<T>`.
 ///
-/// | Contract  |                                                                                     |
-/// |-----------|-------------------------------------------------------------------------------------|
-/// | Members   | the table of PLAN.md section 3.2; the stage contract page (docs/contracts/stage.md) |
-/// | Checks    | one static_assert, with one fixed message, per missing or ill-typed member          |
-/// | Rest      | `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one (D49)         |
-/// | Plain     | state and workspace: plain aggregates, no constructor, no default member initialiser |
-/// | Size      | a configuration is trivially copyable, and at most 512 bytes unless it is a chain (D54) |
-/// | Derived   | `is_frame_synchronous`, which a stage never declares (D35); `outputs_from_rest(n)`,  |
-/// |           | n L/M for a stage whose input_group is 1, declared by any other                     |
-/// | Opt-in    | `is_stage<T>`, specialised by the stage's author; the traits do not require it (D47) |
-/// | Rationale | D10, D34, D35, D39, D49, D50, D54                                                    |
+/// `stage_traits<T>` reads the members of the stage contract, which its page documents once, and
+/// checks each when it is instantiated: a member that is missing or ill-typed fails with one
+/// `static_assert` and one fixed message, so a stage's author reads what is wrong and not a cascade
+/// of template errors. A stage publishes how its output arrives, and nothing is inferred from a
+/// member it leaves out. The traits derive what a stage never declares: `is_frame_synchronous`,
+/// which is `input_group == 1`, and `outputs_from_rest(n)`, n L/M for a stage whose input group is
+/// 1 and the stage's own for any other. `stage_traits<T>::reset` brings a state to rest in place,
+/// zeroed when the stage rests at zero and by its `reset` otherwise, whatever the storage held. A
+/// stage opts in by specialising `is_stage<T>`, which a chain asks of each member.
 ///
-/// The requirements are on the stage contract's page, CAT-STAGE-001 onwards.
+/// | Contract |                                                                                              |
+/// |----------|----------------------------------------------------------------------------------------------|
+/// | Members  | the stage contract's table, on its page (`docs/contracts/stage.md`)                          |
+/// | Checks   | one `static_assert`, with one fixed message, per missing or ill-typed member                 |
+/// | Rest     | `reset(state&) const noexcept` or `rests_at_zero = true`, exactly one                        |
+/// | Plain    | state and workspace: plain aggregates, no constructor, no default member initialiser         |
+/// | Size     | a configuration is trivially copyable, and at most 512 bytes unless it is a chain            |
+/// | Derived  | `is_frame_synchronous`, never declared; `outputs_from_rest(n)`, n L/M at an input group of 1 |
+/// | Opt-in   | `is_stage<T>`, specialised by the stage's author; the traits do not require it               |
+///
+/// The stage contract's requirements, from @reqref{CAT-STAGE-001}, are in `requirements/stage.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -36,7 +44,7 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// Whether a type is a stage that may join a chain; its author specialises it (D10).
+/// Whether a type is a stage that may join a chain; its author specialises it.
 template <typename T>
 struct is_stage : std::false_type {};
 
@@ -44,8 +52,7 @@ struct is_stage : std::false_type {};
 template <typename T>
 struct is_stage<const T> : is_stage<T> {};
 
-/// Whether a type is a chain, which the configuration-size rule exempts (D54). Arrives with
-/// the chain at C1.
+/// Whether a type is a chain, which the limit of 512 bytes on a configuration exempts.
 template <typename T>
 struct is_chain : std::false_type {};
 
@@ -72,18 +79,18 @@ namespace detail {
 } // namespace detail
 
 
-/// The workspace of a stage that needs none (D50).
+/// The workspace of a stage that needs none.
 struct no_workspace {};
 
 
-/// A stage's latency in output frames: its nominal value and the deviation from it (D39).
+/// A stage's latency in output frames: its nominal value and the deviation from it.
 struct stage_latency {
     float nominal;   ///< the stored nominal latency
     float deviation; ///< how far the delay departs from it; 0 when exact
 };
 
 
-/// The largest configuration of a stage that is not a chain, in bytes (D54).
+/// The largest configuration of a stage that is not a chain, in bytes; a larger table is held by view.
 inline constexpr std::size_t max_configuration_bytes = 512;
 
 
@@ -142,7 +149,7 @@ namespace detail {
     template <typename T>
     using flush_residue_op = decltype(std::declval<const T&>().flush_residue());
 
-    /// Whether a type is a plain aggregate: what a state and a workspace are (D34, D50).
+    /// Whether a type is a plain aggregate: what a state and a workspace are.
     template <typename T>
     inline constexpr bool k_is_plain_storage =
         std::is_trivially_copyable<T>::value && std::is_standard_layout<T>::value
@@ -295,7 +302,7 @@ struct stage_traits {
                   "catenae: a stage declares static constexpr std::size_t output_quantum");
     static_assert(detail::output_quantum_of<T>::value >= 1, "catenae: a stage's output_quantum is at least 1");
     // A chain carries its own, derived from its composed input_group by the library and
-    // never written by hand (PLAN.md 9.4, 9.5); every other stage leaves it to the traits.
+    // never written by hand; every other stage leaves it to the traits.
     static_assert(!detail::k_is_detected<detail::is_frame_synchronous_op, T> || is_chain<T>::value,
                   "catenae: a stage never declares is_frame_synchronous: stage_traits derives it (D35)");
     static_assert(detail::k_is_detected_exact<const bool, detail::is_in_place_op, T>,
@@ -337,24 +344,24 @@ struct stage_traits {
                   "catenae: a stage's configuration is at most 512 bytes; a larger table is held by view (D54)");
 
     static constexpr ratio       rate_ratio        = detail::rate_ratio_of<T>();             ///< L/M, reduced
-    static constexpr std::size_t input_group       = detail::input_group_of<T>::value;       ///< D35
-    static constexpr ratio       max_shortfall     = detail::max_shortfall_of<T>();          ///< D35
-    static constexpr ratio       max_lead          = detail::max_lead_of<T>();               ///< D35
-    static constexpr std::size_t output_quantum    = detail::output_quantum_of<T>::value;    ///< D35
+    static constexpr std::size_t input_group       = detail::input_group_of<T>::value;       ///< as declared
+    static constexpr ratio       max_shortfall     = detail::max_shortfall_of<T>();          ///< as declared
+    static constexpr ratio       max_lead          = detail::max_lead_of<T>();               ///< as declared
+    static constexpr std::size_t output_quantum    = detail::output_quantum_of<T>::value;    ///< as declared
     static constexpr bool        is_in_place       = detail::is_in_place_of<T>::value;       ///< may run in place
-    static constexpr bool        has_exact_latency = detail::has_exact_latency_of<T>::value; ///< D39
-    static constexpr ratio       exact_latency     = detail::exact_latency_of<T>();          ///< D39, when exact
-    static constexpr bool        rests_at_zero     = k_declares_rest;                        ///< D49
+    static constexpr bool        has_exact_latency = detail::has_exact_latency_of<T>::value; ///< as declared
+    static constexpr ratio       exact_latency     = detail::exact_latency_of<T>();          ///< when exact
+    static constexpr bool        rests_at_zero     = k_declares_rest;                        ///< its rest is zero
 
-    /// Derived, never declared: every call of n frames writes exactly n L/M (D35).
+    /// Derived, never declared: every call of n frames writes exactly n L/M.
     static constexpr bool is_frame_synchronous = input_group == 1;
 
-    /// Whether the stage's author opted it in (D10); a format its battery does not pin is not.
+    /// Whether the stage's author opted it in; a format its battery does not pin is not.
     static constexpr bool opted_in = is_stage<T>::value;
 
     /// The frames the first n input frames write from rest, exactly: the stage's own when
-    /// it declares one (it must when its input_group is above 1, where D35's numbers only
-    /// bound the count), n L/M otherwise.
+    /// it declares one (it must when its input_group is above 1, where `max_shortfall` and
+    /// `max_lead` only bound the count), n L/M otherwise.
     static constexpr std::size_t outputs_from_rest(std::size_t n) noexcept {
         if constexpr (detail::k_is_detected<detail::outputs_from_rest_op, T>) {
             return T::outputs_from_rest(n);
@@ -364,7 +371,7 @@ struct stage_traits {
         }
     }
 
-    /// Brings a state to rest in place (D49): the stage's reset, or zero when it rests at zero.
+    /// Brings a state to rest in place: the stage's reset, or zero when it rests at zero.
     static void reset(const T& configuration, state& st) noexcept {
         if constexpr (k_declares_rest) {
             static_cast<void>(configuration);

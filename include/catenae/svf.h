@@ -4,50 +4,45 @@
 ///
 /// A design set between calls is ramped to. Each of a section's five numbers moves linearly from
 /// its value now to the new design's over that design's `ramp_frames`, computed from the goal and
-/// the frames left and never accumulated, so the ramp's last frame applies the new design
-/// exactly and the output does not depend on how the frames were cut into calls. A frame of a
-/// ramp derives its own `a1` and `a2`, one division a section; a stage that is not ramping
-/// divides nothing, and the audio path calls no function of the maths library. Smoothing a
-/// redesign is this stage's, as ramping a level is `gain`'s; `biquad` keeps its step. It is a
-/// smoother and not a sweep: a sweep is a series of designs its caller sets, each exact. It
+/// the frames left and never accumulated, so the ramp's last frame applies the new design exactly
+/// and the output does not depend on how the frames were cut into calls. A ramp starts in the first
+/// call of at least one frame after the design's rows changed, from the numbers the last frame
+/// applied; a ramp of 0 frames jumps, and so does a state whose numbers are not finite, and a
+/// design that differs only in its `ramp_frames` starts nothing. The law is linear in `g`, which is
+/// linear in frequency well below the rate and ahead of it toward half, and in 1/Q, not in Q: a
+/// bell part way between two bells is a bell, not the one at a gain between, and a shelf part way
+/// is not a shelf. A frame of a ramp derives its own `a1` and `a2`, one division a section; a stage
+/// that is not ramping divides nothing, and the audio path calls no function of the maths library.
+/// `biquad` steps to a new design and `ramped_biquad` ramps the direct form's coefficients; this
+/// stage ramps its own form's. It is a smoother and not a sweep: a sweep is a series of designs its
+/// caller sets, each exact. A float stage does not follow a signal far below a large one; a
+/// redesign has a transient, smaller over a longer ramp; with an input no bound on the states under
+/// a moving design is claimed; a stage flushed mid-ramp needs its ramp's frames more than its tail;
+/// and a non-finite input stays until `reset` (`sanitize` before the filter is the remedy). It
 /// assumes that `in` and `out` are one buffer or do not overlap, that `set_design()` is called
-/// between calls of `run`, and that the host's flush-to-zero setting is the one the build states.
+/// between calls of `run`, and that the host's flush-to-zero setting is the one the build states,
+/// `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks on each call; with it off,
+/// the states go down through the subnormals, slowly on some cores.
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | Ports       | `port<S, Ch>` in and out                                                    |
-/// | Ratio       | 1:1, in place, input group 1                                                |
-/// | Configured  | an `svf_design<S, Sections>`, held by value; `set_design()` between calls   |
-/// | State       | the design it is at or going to, a frame's change of each number, the lower |
-/// |             | end of `g` and `k`, `a1` and `a2` now, the frames of ramp left, and two     |
-/// |             | values a section a channel                                                  |
-/// | Rest        | at its design with no ramp running, by `reset`, not zero                    |
-/// | Workspace   | none                                                                        |
-/// | Ramp        | starts in the first call of at least one frame after the design's rows      |
-/// |             | changed, from the numbers the last frame applied; 0 frames jumps, and so    |
-/// |             | does a state whose numbers are not finite. A design that differs only in    |
-/// |             | its `ramp_frames` starts nothing                                            |
-/// | Its law     | linear in `g`, which is linear in frequency well below the rate and ahead   |
-/// |             | of it toward half; linear in 1/Q, not in Q. A bell part way between two     |
-/// |             | bells is a bell, not the one at a gain between; a shelf part way is not a   |
-/// |             | shelf. A change of response is a blend of the mixes                         |
-/// | Latency     | not exact: the design's `{nominal, deviation}`, the one it is going to      |
-/// | Tail        | the design's exact and practical tails and its residue                      |
-/// | Subnormals  | the host's, `CATENAE_FLUSH_TO_ZERO` on (the default) and checked at audit   |
-/// |             | on each call; off, the states go down through the subnormals, slowly on     |
-/// |             | some cores                                                                  |
-/// | Formats     | float and double; q15, q31 and Q4.27 have the type and no `run` yet         |
-/// | Contraction | pinned with it off; under a caller's flags a fused multiply-add moves a     |
-/// |             | frame's last bits, and a landed ramp still holds its design's own words     |
-/// | Limits      | a float stage does not follow a signal far below a large one;               |
-/// |             | a redesign has a transient; with an input no bound on the states under a    |
-/// |             | moving design is claimed; a stage flushed mid-ramp needs its ramp's frames  |
-/// |             | more than its tail; a non-finite input stays until `reset` (`sanitize`      |
-/// |             | before the filter is the remedy)                                            |
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Ports       | `port<S, Ch>` in and out                                                                           |
+/// | Ratio       | 1:1, in place, input group 1                                                                       |
+/// | Configured  | an `svf_design<S, Sections>`, held by value; `set_design()` between calls                          |
+/// | State       | the goal, the ramp's steps and floors, `a1` and `a2` now, the frames left; 2 values a section      |
+/// | Rest        | at its design with no ramp running, by `reset`, not zero                                           |
+/// | Workspace   | none                                                                                               |
+/// | Ramp        | linear, each word `goal - step x frames left`, from the words the last frame applied; 0 jumps      |
+/// | Latency     | not exact: the design's `{nominal, deviation}`, the one it is going to                             |
+/// | Tail        | the design's exact and practical tails and its residue                                             |
+/// | Subnormals  | the host's flush-to-zero setting as the build states it, checked at audit                          |
+/// | Formats     | float and double; q15, q31 and Q4.27 have the type and no `run` yet                                |
+/// | Contraction | pinned with it off; under a caller's flags an FMA moves a frame's last bits, not a landed word     |
+/// | Limits      | a float dead band; a redesign's transient; no bound with an input; flushed mid-ramp; not finite    |
 ///
 /// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-021}, are in `requirements/svf.sdoc`,
-/// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015} and
-/// @reqref{CAT-SVF-017}.
+/// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017}
+/// and @reqref{CAT-SVF-018}.
 //
 // Copyright 2026 Timothy Place
 

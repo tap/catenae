@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A check that fails while a constant is evaluated: check_failed is not constexpr.
-// Verifies CAT-CHECK-003.
+// @relation(CAT-CHECK-003, scope=line)
 // Expect: check_failed
 
 #include "catenae/check.h"

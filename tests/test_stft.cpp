@@ -85,7 +85,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-STFT-001.
+    // @relation(CAT-STFT-001, scope=function)
     TYPED_TEST(stft, FramesAreTheWindowsForward) {
         using sample             = TypeParam;
         constexpr std::size_t n  = 64;
@@ -146,7 +146,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-STFT-002.
+    // @relation(CAT-STFT-002, scope=function)
     TYPED_TEST(stft, SamplesAreTheLeastSquaresOverlapAdd) {
         using sample             = TypeParam;
         constexpr std::size_t n  = 64;
@@ -216,7 +216,7 @@ namespace {
         expect_reconstructs_by<T, N, Hop>(*k, "kaiser", floor);
     }
 
-    // Verifies CAT-STFT-003.
+    // @relation(CAT-STFT-003, scope=function)
     TYPED_TEST(stft, PairReproducesItsInput) {
         using sample = TypeParam;
 #if CATENAE_FFT_F64 == CATENAE_FFT_VDSP
@@ -334,8 +334,9 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage, 400));
     }
 
-    // Verifies CAT-STFT-001, CAT-STFT-005: in q15 and q31 each frame is the forward of its segment's
+    // In q15 and q31 each frame is the forward of its segment's
     // samples times w, each product rounded once, bit for bit in any chunking.
+    // @relation(CAT-STFT-001, CAT-STFT-005, scope=function)
     TEST(stft_fixed, FramesAreTheWindowsForward) {
         expect_fixed_frames<catenae::q15>();
         expect_fixed_frames<catenae::q31>();
@@ -353,7 +354,8 @@ namespace {
 #endif
     }
 
-    // Verifies CAT-STFT-002, CAT-STFT-005: istft in q31 is bit for bit in any chunking.
+    // In q31 istft is bit for bit in any chunking.
+    // @relation(CAT-STFT-002, CAT-STFT-005, scope=function)
     TEST(stft_fixed, Q31SamplesAreBitExactInAnyChunking) {
         constexpr std::size_t                        n  = 64;
         constexpr std::size_t                        hp = 16;
@@ -424,8 +426,9 @@ namespace {
         }
     }
 
-    // Verifies CAT-STFT-003, CAT-STFT-005: the q31 pair reproduces its input N - Hop frames later
+    // The q31 pair reproduces its input N - Hop frames later
     // within its floor per length, every window and hop alike.
+    // @relation(CAT-STFT-003, CAT-STFT-005, scope=function)
     TEST(stft_fixed, Q31PairFloorPerLength) {
 #if CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
         // The floor is the back end's (PLAN.md section 5.2): CMSIS-DSP has no block-floating
@@ -457,9 +460,10 @@ namespace {
     }
 
 #if CATENAE_FFT_Q31 != CATENAE_FFT_CMSIS // its frame of 16 is shorter than CMSIS-DSP's shortest FFT
-    // Verifies CAT-STFT-005 (the card's limit): a phase whose sum of squared windows is below
+    // A phase whose sum of squared windows is below
     // 2^(g - 31), which only a caller's table can make, is not reconstructed: its samples come out
     // zero, or at full scale where the overlap-add holds anything.
+    // @relation(CAT-STFT-006, scope=function)
     TEST(stft_fixed, Q31PhaseOfTinyWindowsSaturatesOrVanishes) {
         using d = catenae::window_design<catenae::q31, 16>;
         constexpr std::array<std::int32_t, 9> half{0,       1,       1 << 30, 1 << 30,   32768,

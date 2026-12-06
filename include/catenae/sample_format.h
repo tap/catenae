@@ -1,23 +1,24 @@
 /// @file sample_format.h
-/// @brief Sample formats: `float`, `double`, and `fixed<Storage, F>` tags over raw integers (D29).
+/// @brief Sample formats: `float`, `double`, and `fixed<Storage, F>` tags over raw integers.
 ///
-/// | Contract  |                                                                                    |
-/// |-----------|------------------------------------------------------------------------------------|
-/// | Formats   | `float`, `double`, `fixed<std::int16_t, F>`, `fixed<std::int32_t, F>`              |
-/// | Tags      | `q15` = fixed<int16_t, 15>, `q31` = fixed<int32_t, 31>, `q4_27` = fixed<int32_t, 27> |
-/// | Storage   | a fixed<> port's value type is its storage; the tag never reaches a kernel        |
-/// | Lookup    | `format_traits<S>`: storage, kernel traits, fraction and integer bits             |
-/// | Not       | a raw `std::int16_t` or `std::int32_t` is not a sample format                     |
-/// | Rationale | D24, D29, D36                                                                      |
+/// A port names its sample format in its type. `float` is the default profile and `double` the
+/// golden model. A fixed-point format is `fixed<Storage, F>`: signed two's complement in a raw
+/// `std::int16_t` or `std::int32_t` with `F` fraction bits, a tag and never a wrapper class. No
+/// value of a tag exists: a port of it carries its storage, and a kernel is called with the
+/// storage, so the formats of one storage share one copy of the arithmetic
+/// (`catenae/sample_traits.h`). A raw integer is not a sample format, so a port of fixed-point
+/// samples always says where their binary point is.
 ///
-/// @req{CAT-FORMAT-001} `float`, `double` and `fixed<S, F>` over `std::int16_t` (F 0 to 15) or
-/// `std::int32_t` (F 0 to 31) are sample formats; nothing else is, raw integers included.
+/// | Contract |                                                                                      |
+/// |----------|--------------------------------------------------------------------------------------|
+/// | Formats  | `float`, `double`, `fixed<std::int16_t, F>`, `fixed<std::int32_t, F>`                |
+/// | Tags     | `q15` = fixed<int16_t, 15>, `q31` = fixed<int32_t, 31>, `q4_27` = fixed<int32_t, 27> |
+/// | Storage  | a fixed<> port's value type is its storage; the tag never reaches a kernel           |
+/// | Lookup   | `format_traits<S>`: storage, kernel traits, fraction and integer bits                |
+/// | Not      | a raw `std::int16_t` or `std::int32_t` is not a sample format                        |
 ///
-/// @req{CAT-FORMAT-002} A `fixed<S, F>` format's storage is `S`, its kernel traits are
-/// `sample_traits<S>` whatever `F` is, and it has F fraction bits and width - 1 - F integer bits.
-///
-/// @req{CAT-FORMAT-003} `complex<T>` is a plain aggregate `{T re; T im;}`: standard layout,
-/// trivially copyable, two `T` with no padding between.
+/// Its requirements, @reqref{CAT-FORMAT-001} to @reqref{CAT-FORMAT-003}, are in
+/// `requirements/sample_format.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -115,7 +116,7 @@ template <typename S>
 using storage_t = typename format_traits<S>::storage;
 
 
-/// A complex value: a transform coefficient of a spectrum (PLAN.md section 5.2).
+/// A complex value: a transform coefficient of a spectrum.
 template <typename T>
 struct complex {
     T re; ///< the real part

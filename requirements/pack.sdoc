@@ -1,0 +1,38 @@
+[DOCUMENT]
+TITLE: pack
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``pack`` (``include/catenae/pack.h``) promises: the native format a chain carries, written to
+the wire in a format's byte order and packing.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PACK-001
+TITLE: Every sample
+KIND: Promise
+WHEN: ``pack<Format, Ch>`` is run over whole frames of its native format, in any wire format.
+THEN: >>>
+It writes, for every sample of every frame, the bytes ``wire.h`` gives its value (CAT-WIRE-001 to
+004), frame for frame, and it passes the generic tests a stage does; ``unpack`` after ``pack``
+gives back every 16- and 32-bit value, and every ``q31`` value with zero below its top 24 bits.
+<<<
+
+[REQUIREMENT]
+UID: CAT-PACK-002
+TITLE: The end of a chain
+KIND: Promise
+WHEN: A chain's last stage writes a wire port.
+THEN: >>>
+A wire port is a ``pack``'s output and nothing else's, and the chain fills the bytes the caller
+passes, checked to hold its output frames.
+<<<
+RATIONALE: >>>
+Byte order and packing exist only at a chain's edges, so every stage inside it writes native
+samples.
+<<<

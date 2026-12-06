@@ -35,7 +35,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-PACK-001.
+    // @relation(CAT-PACK-001, scope=function)
     TEST(pack, EverySampleIsWrittenInItsFormat) {
         using p_t = catenae::pack<wire::s24be_in32_lsb, 2>;
         static_assert(std::is_same<p_t::input_port, catenae::port<catenae::q31, 2>>::value, "q31 in (D29)");
@@ -71,8 +71,8 @@ namespace {
         return back;
     }
 
-    // Verifies CAT-PACK-001: unpack after pack gives back each 32-bit value, and each q31 value
-    // with zero below its top 24 bits.
+    // unpack after pack gives back each 32-bit value, and each q31 value with zero below its top 24 bits.
+    // @relation(CAT-PACK-001, scope=function)
     TEST(pack, UnpackAfterPackGivesTheValueBack) {
         const std::vector<std::int32_t> in = noise_q31(256 * 2);
         EXPECT_EQ(through_the_wire<wire::s32be>(in), in);
@@ -85,7 +85,8 @@ namespace {
         EXPECT_EQ(through_the_wire<wire::s24be_packed>(at24), at24);
     }
 
-    // Verifies CAT-PACK-001: the generic tests, in three formats.
+    // The generic tests, in three formats.
+    // @relation(CAT-PACK-001, scope=function)
     TEST(pack, PassesTheGenericTests) {
         const catenae::pack<wire::s24le_packed, 2>   packed{};
         const catenae::pack<wire::s16le, 1>          mono{};
@@ -99,8 +100,9 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(words));
     }
 
-    // Verifies CAT-PACK-002: wire to wire, little-endian packed in, big-endian packed out, and
-    // the caller's bytes checked to hold the output.
+    // Wire to wire, little-endian packed in, big-endian packed out, and the caller's bytes checked to
+    // hold the output.
+    // @relation(CAT-PACK-002, scope=function)
     TEST(pack, AChainEndsWithTheCallersBytes) {
         constexpr auto swap =
             catenae::chain(catenae::unpack<wire::s24le_packed, 1>{}) | catenae::pack<wire::s24be_packed, 1>{};

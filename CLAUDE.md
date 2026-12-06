@@ -145,7 +145,7 @@ stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
 `trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
 C ABI section and notebook, which CI measures and records.
-**CS**, the state-variable filter, is under way (D56, accepted 2026-12-05 with five choices of its
+**CS**, the state-variable filter, is under way (D57, accepted 2026-12-05 with five choices of its
 design document: Simper's names for the responses, a spec in the designer's type, a fixed-point
 design made in `float`, `a1` and `a2` held in the design, a bell or shelf refused at two or four
 sections). `svf<S, Ch, Sections>` is the filter whose design moves: its design holds each
@@ -232,10 +232,10 @@ And the layout of a file, the maintainer's choices of 2026-12-03 from his own ed
 (`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
 initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each
 definition at the left margin and the inside of the namespace macros; one stands inside a
-namespace's braces and above a `///` comment; a bare `///` stands above each `@req`; `@brief` is
-written under `@file` only, a declaration's comment opening with its summary sentence; and the
-banner is a bare `//`, the copyright line and a blank line (`scripts/check_layout.py`, which
-`--fix` makes, then `clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
+namespace's braces and above a `///` comment; `@brief` is written under `@file` only, a
+declaration's comment opening with its summary sentence; and the banner is a bare `//`, the
+copyright line and a blank line (`scripts/check_layout.py`, which `--fix` makes, then
+`clang-format`). The conversion is the one commit `.git-blame-ignore-revs`
 lists. A generator writes its output in this layout itself: its raw strings are its own text,
 which the check does not read. `catenae/detail/convert.h` is gone: `k_never` is `chain.h`'s.
 And the words, the maintainer's choices the same day (PLAN.md 11.2, rule 6). The glossary
@@ -259,15 +259,18 @@ floating-point compare, which such a thread answers wrongly. A test that asks wh
 is stated reads its bits the same way, or the stage's type in a constant expression, and makes
 no subnormal by arithmetic on the thread.
 And the requirements, the maintainer's choice of 2026-12-04 (D32 and PLAN.md 11.2, rules 2 and
-3), piloted on `handoff` and `gain` before the other headers move. A moved stage's requirements
-are a StrictDoc document, `requirements/<stage>.sdoc` (grammar `catenae.sgra`, configuration
-`strictdoc_config.py`, StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and
-a THEN with its reason in words; its tests cite them with `// @relation(CAT-..., scope=function)`
-above the test; and its header opens with a paragraph of words, the card's table without
-`Method` or `Rationale`, and a line of `@reqref{...}` links. No moved header names a decision,
-a section of the plan or an assumption by number; a `DEV-nnn` stays beside the construct it
-excuses. The site carries the requirements' pages at `/requirements/`, with the results of the
-tests that cite them. Every other header keeps `@req` and `// Verifies` until it moves.
+3), piloted on `handoff` and `gain` and then carried to every header and contract page. A
+header's requirements are a StrictDoc document, `requirements/<stem>.sdoc`, and a contract
+page's `requirements/<page>.sdoc` (grammar `catenae.sgra`, configuration `strictdoc_config.py`,
+StrictDoc pinned in `tools/strictdoc/requirements.txt`), each a WHEN and a THEN with its reason
+in words, and each limit on a card a requirement of kind Limit that a test pins; the tests cite
+them with `// @relation(CAT-..., scope=function)` above the test, `scope=line` in a
+compile-fail case's or a link probe's opening comment; and a header opens with a paragraph of
+words, the card's table without `Method` or `Rationale`, one row to a line, and a line of
+`@reqref{...}` links. No header names a decision, a section of the plan or an assumption by
+number; a `DEV-nnn` stays beside the construct it excuses. The site carries the requirements'
+pages at `/requirements/`, with the results of the tests that cite them. The earlier form,
+`@req` in a header and `// Verifies` above a test, is retired, and the trace refuses it.
 And one that takes a keyword away, the maintainer's choice the same day (PLAN.md 3.3, "A stage
 of a chain without `template`"). `catenae::stage<I>(chain)` and `catenae::stage<T>(chain)` give
 the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
@@ -276,6 +279,29 @@ the stage the members `chain.stage<I>()` and `chain.stage<T>()` give, and
 chain's type depends on a template parameter nothing writes `.template stage<...>()`: library
 code, a test, the bench or an example in that position calls the function. The members stay
 for a chain whose type is known.
+And one for a host whose buffers are planar, the maintainer's choices of 2026-12-04 and the day
+after (PLAN.md 3.3, "A planar chain's channels in the caller's own containers"). A chain whose
+input and output ports are planar takes its channels in the caller's own containers, `Ch` of
+them in a `std::array` or a class derived from one, each a container a span views, and `flush`
+takes a planar output's the same way (CAT-CHAIN-019, `chain.h` and `detail/views.h`). The entry
+takes part only where the entry over spans cannot take the arguments, and an output that is
+const or a temporary holds views.
+And a redesign that ramps (D56, the maintainer's choices of 2026-12-04, the row accepted the same
+day). `ramped_biquad<S, Ch, Sections>` (`catenae/ramped_biquad.h`, with
+`ramped_butterworth`) is `biquad` at rest, bit for bit, and ramps every coefficient linearly to a
+new filter over the length its design holds (`ramped_biquad_design`, a `biquad_design` and
+`ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
+`biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
+that length, so the tail the design reports covers any ramp that is running (the maintainer's
+choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). It is in `float` and `double`: a fixed-point
+redesign is still a step, in `biquad` (PLAN.md section 13). Its header was written in the moved
+form and its requirements
+are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
+pinned there (CAT-RAMPED-BIQUAD-011 to 015): a swell under a constant input that falls more slowly
+than the click, rows between two filters that are no design and can be louder than either,
+stability while they move, which is not proven, and coefficients further apart than the format's
+largest value, whose ramp is not finite. Its ratchet rows are `ramped_biquad_rest`, whose output
+is `recursive`'s, and `ramped_biquad_ramp`, a new filter before every block.
 
 ## How to work here
 
@@ -366,10 +392,10 @@ python3 scripts/check_umbrella.py                            # catenae/catenae.h
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
 python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
-python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and @req
+python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
-CATENAE_TESTS=build/tests/catenae_tests scripts/build_site.sh   # the requirements with their tests' results
+CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
@@ -403,7 +429,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 
 | Leg | Compiler | C++ | Build | Levels |
 |---|---|---|---|---|
-| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 | CMake and waf, Release | both |
+| Linux GCC 13, Linux Clang 18, Windows MSVC | each | 17, 20, 23 (a pull request: 17) | CMake and waf, Release | both |
 | macOS AppleClang | AppleClang | 17 | CMake and waf, Release | both |
 | ASan + UBSan; TSan | Clang 18 | 17 | CMake, RelWithDebInfo | both |
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
@@ -418,6 +444,17 @@ and the header checks each time; the measurements are of the shipping level, `bo
 macOS builds C++17 alone (the maintainer's choice of 2026-12-04): its three standards in one job
 had passed two hours, hosted macOS runners are scarce, and C++20 and 23 are built by GCC, Clang
 and MSVC.
+A pull request builds C++17 alone on the Linux and Windows legs too (the maintainer's choice of
+2026-12-05); a push to main and a run on demand build C++20 and 23 beside it. The account runs
+20 jobs at once, and those six legs were a third of a pull request's CI. D2 is then checked on
+main after each merge, and by `bench.yml`, whose workloads compile at all three on every run.
+A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
+2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
+`CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and
+`docs.yml` still run, and check and build the ones they read (the guide's pages,
+`docs/contracts/`, `docs/assumptions.md`, `docs/deviations.md`); no workflow reads the rest.
+`README.md` and the guide's figures are not in the list: a build compiles the first and a CTest
+check reads the second. `bench/README.md` is not either, by choice: it is the harness's record.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the
@@ -462,8 +499,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
-`requirements/` the StrictDoc documents of the stages that have moved, `docs/design/` the design
-documents a stage is written from (`svf.md`),
+`requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
+a stage is written from (`svf.md`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

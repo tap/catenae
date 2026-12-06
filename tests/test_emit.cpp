@@ -26,7 +26,7 @@ namespace {
     using ramp      = generator_test::ramp<float, 2>;
     using ramp_emit = catenae::emit<2, ramp>;
 
-    // Verifies CAT-EMIT-001.
+    // @relation(CAT-EMIT-001, scope=function)
     TEST(emit, ItsOutputIsItsGeneratorsWhateverArrives) {
         static_assert(std::is_same<ramp_emit::input_port, catenae::port<float, 2>>::value
                           && std::is_same<ramp_emit::output_port, catenae::port<float, 2>>::value,
@@ -58,7 +58,7 @@ namespace {
         EXPECT_EQ(e.practical_tail_frames(), 0u);
     }
 
-    // Verifies CAT-EMIT-002.
+    // @relation(CAT-EMIT-002, scope=function)
     TEST(emit, DeducesItsChannelCountFromItsGenerator) {
         constexpr auto e = catenae::emit{catenae::tone<float, 2>{0.01, 0.5f}};
         static_assert(std::is_same<std::remove_cv_t<decltype(e)>, catenae::emit<2, catenae::tone<float, 2>>>::value,
@@ -69,7 +69,7 @@ namespace {
         EXPECT_EQ(e.generator().amplitude(), 0.5f);
     }
 
-    // Verifies CAT-EMIT-003.
+    // @relation(CAT-EMIT-003, scope=function)
     TEST(emit, HeadsAChainRunInPlaceAndResetsAsItsGenerator) {
         // A tone at the head of a chain, then a gain: the chain is in place, so it runs over the
         // buffer it fills, and what the buffer held is never read.
@@ -91,7 +91,7 @@ namespace {
         EXPECT_EQ(again, buffer);
     }
 
-    // Verifies CAT-INJECT-001.
+    // @relation(CAT-INJECT-001, scope=function)
     TEST(inject, AddsItsGeneratorsFramesToItsInput) {
         using inject7 = catenae::inject<2, ramp, 7>;
         using traits  = catenae::stage_traits<inject7>;
@@ -123,7 +123,7 @@ namespace {
         EXPECT_EQ(j.tail_frames(), 0u);
     }
 
-    // Verifies CAT-INJECT-002.
+    // @relation(CAT-INJECT-002, scope=function)
     TEST(inject, SaturatesInAFixedFormat) {
         using q15_ramp                         = generator_test::ramp<catenae::q15, 1>;
         constexpr std::int16_t          top    = std::numeric_limits<std::int16_t>::max();

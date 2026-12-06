@@ -2,7 +2,7 @@
 //
 // An oversampler by 2 around a FIR of 4 taps, whose 3/2 frames at the inner rate leave the
 // latency a quarter of a base frame short of whole: no delay at an inner rate makes it whole.
-// Verifies CAT-OVERSAMPLE-003.
+// @relation(CAT-OVERSAMPLE-003, scope=line)
 // Expect: no delay at an inner rate makes this oversampler's latency whole
 
 #include "catenae/fir.h"

@@ -197,7 +197,7 @@ with states no larger than they were, and the design's tail holds.
 [REQUIREMENT]
 UID: CAT-SVF-018
 TITLE: A non-finite input
-KIND: Promise
+KIND: Limit
 WHEN: An input frame is not finite.
 THEN: The states stay not finite until ``reset()``.
 

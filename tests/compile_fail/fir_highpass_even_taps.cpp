@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A high-pass FIR of an even tap count: its zero at Nyquist would stop what it passes.
-// Verifies CAT-FIR-DESIGN-001.
+// @relation(CAT-FIR-DESIGN-001, scope=line)
 // Expect: passes Nyquist
 
 #include "catenae/fir_design.h"

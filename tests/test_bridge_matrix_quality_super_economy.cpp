@@ -16,7 +16,7 @@ namespace {
     // In float, then in double: every image and alias at or below -70 dB, the passband within
     // 0.01 dB a stage.
     //
-    // Verifies CAT-BRIDGE-CHAIN-004.
+    // @relation(CAT-BRIDGE-CHAIN-004, scope=function)
     TEST(bridge_matrix_quality, EveryRowMeetsSuperEconomy) {
         catenae_test::bridge_matrix_quality::every_row_meets<float, catenae::super_economy>();
         catenae_test::bridge_matrix_quality::every_row_meets<double, catenae::super_economy>();

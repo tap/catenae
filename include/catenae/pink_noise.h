@@ -1,59 +1,31 @@
 /// @file pink_noise.h
-/// @brief `pink_noise`: noise of equal power in every octave, at a set RMS level and a set
-/// crest factor from 3 to 12 dB, each channel its own sequence; a generator (D55).
+/// @brief `pink_noise`: noise of equal power in every octave, at a set RMS and crest factor; a generator.
 ///
-/// | Contract   |                                                                                |
-/// |------------|--------------------------------------------------------------------------------|
-/// | Port       | `port<S, Ch>` out                                                              |
-/// | Spectrum   | power falling 3.01 dB an octave from `low_edge` to the Nyquist frequency,      |
-/// |            | within 0.07 dB peak to peak; flat (white) well below `low_edge`                |
-/// | `low_edge` | 1.306264 x 4^-(Sections - 1) of the rate: at the default 7 sections 3.19e-4,   |
-/// |            | which is 15.3 Hz at 48 kHz; a section more is two octaves lower                |
-/// | Level      | the design's RMS, full scale 1: within 0.1 dB over 2^22 frames (87 s at 48     |
-/// |            | kHz); a shorter stretch varies as noise does, by 0.3 dB over 2^18              |
-/// | Crest      | the design's crest factor, 3 to 12 dB, within 0.1 dB over 2^22 frames: every   |
-/// |            | sample is within `peak()` = RMS x 10^(crest / 20), and the peaks reach it      |
-/// | Configured | `pink_noise_design<S, Sections>::make({rms, crest_db})`, which can fail; a     |
-/// |            | default design is 0.1 RMS (-20 dB re full scale) at 12 dB; a seed              |
-/// | Method     | white draws (`noise`'s) through `Sections` + 2 first-order sections, their     |
-/// |            | poles a factor of 4 apart and each zero between two poles (Keshner 1982;       |
-/// |            | Plaszczynski 2007), the two highest fitted so the slope holds to Nyquist;      |
-/// |            | then one gain and a clip at `peak()`. The clip level for a crest factor is     |
-/// |            | the Gaussian's (Van Vleck and Middleton 1966)                                  |
-/// | State      | per channel an xorshift word and a value a section; at rest seeded (`reset`)   |
-/// | Limits     | a clip tilts the spectrum up: against the noise at 12 dB, the octaves move by  |
-/// |            | at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB (the top octave most),     |
-/// |            | and +1.1 and -0.5 dB at 3 dB; a filter after it raises the crest factor.       |
-/// |            | Two generators given one seed draw one sequence, by design, so that a seed     |
-/// |            | reproduces: give each of two that must differ a seed of its own                |
-/// |            | again, so shape the spectrum first and clip last                               |
-/// | Starts     | at rest: the lowest octaves reach their level after about 1 / `lowest_pole`    |
-/// |            | frames (0.26 s at 48 kHz at 7 sections)                                        |
-/// | Formats    | float and double; a fixed format is reached through `convert`                  |
-/// | Rationale  | D55, D37, D12                                                                  |
+/// `pink_noise<S, Ch, Sections>` is a generator: it writes noise of equal power in every octave, at
+/// a set RMS level and a set crest factor from 3 to 12 dB, each channel its own sequence. Its white
+/// draws are `noise`'s, through `Sections` + 2 first-order sections whose poles are a factor of 4
+/// apart, each zero between two poles (Keshner 1982; Plaszczynski 2007), the two highest fitted so
+/// that the slope holds to the Nyquist frequency; then one gain, and a clip at `peak()` = RMS x
+/// 10^(crest / 20), the clip level for a crest factor being the Gaussian's (Van Vleck and Middleton
+/// 1966). Below `low_edge`, 1.306264 x 4^-(Sections - 1) of the rate, it is flat (white): at the
+/// default 7 sections 3.19e-4, 15.3 Hz at 48 kHz, and a section more is two octaves lower. From
+/// rest the lowest octaves reach their level after about 1 / `lowest_pole` frames, 0.26 s at 48 kHz
+/// at 7 sections. A design is made by `make()`, which can fail; the default is 0.1 RMS (-20 dB re
+/// full scale) at 12 dB, and the seed is pink noise's own unless one is given.
 ///
-/// @req{CAT-PINK-001} The sections' response is 1 / sqrt(f) from `low_edge` to the Nyquist
-/// frequency within 0.07 dB peak to peak, at every section count from 3 to 10; the stored poles
-/// are exp(-2 pi f) at 0.326566 x 4^-k of the rate to the last bit and each zero its pole's square.
+/// | Contract   |                                                                                        |
+/// |------------|----------------------------------------------------------------------------------------|
+/// | Ports      | `port<S, Ch>` out                                                                      |
+/// | Configured | `pink_noise_design<S, Sections>::make({rms, crest_db})`, which can fail; a seed        |
+/// | Spectrum   | falling 3.01 dB an octave from `low_edge` to Nyquist, within 0.07 dB peak to peak      |
+/// | Level      | the design's RMS, full scale 1: within 0.1 dB over 2^22 frames, 0.3 dB over 2^18       |
+/// | Crest      | the design's, 3 to 12 dB, within 0.1 dB over 2^22 frames: every sample within `peak()` |
+/// | State      | per channel an xorshift word and a value a section; at rest seeded (`reset`)           |
+/// | Formats    | float and double; a fixed format is reached through `convert`                          |
+/// | Limits     | a clip's tilt, a filter after the clip, two generators given one seed                  |
 ///
-/// @req{CAT-PINK-002} The output is the channel's white draws through those sections, times
-/// the design's gain, clipped at `peak()`: a reference recursion in the test reproduces it to
-/// 2e-4 of the RMS in `float` and 1e-12 in `double`, on every channel, in any chunking, and one
-/// seed gives one sequence after every reset.
-///
-/// @req{CAT-PINK-003} Over 2^22 frames the RMS is the design's within 0.1 dB and the crest factor
-/// the design's within 0.1 dB, at 12, 9, 6 and 3 dB; over 2^18 frames both are within 0.3 dB; no
-/// sample exceeds `peak()`, and the largest is `peak()`.
-///
-/// @req{CAT-PINK-004} `make()` refuses an RMS that is not finite or not above 0
-/// (`invalid_argument`) and a crest factor below 3 dB, above 12 dB or not finite (`out_of_range`);
-/// the default design is `make({0.1, 12.0})`'s.
-///
-/// @req{CAT-PINK-005} Over 2^22 frames at 12 dB, the power in each of the nine octaves below a
-/// quarter of the rate is their mean's within 0.2 dB. A clip's effect is within the card's
-/// limits: against the same noise at 12 dB the power in each of the ten octaves below the
-/// Nyquist frequency moves by at most +0.03 dB at 9 dB, +0.25 and -0.1 dB at 6 dB, and +1.1 and
-/// -0.5 dB at 3 dB.
+/// Its requirements, @reqref{CAT-PINK-001} to @reqref{CAT-PINK-008}, are in
+/// `requirements/pink_noise.sdoc`, its three limits @reqref{CAT-PINK-006} to @reqref{CAT-PINK-008}.
 //
 // Copyright 2026 Timothy Place
 
@@ -229,8 +201,8 @@ class pink_noise_design {
     , m_rms(0.1f)
     , m_crest_db(12.0f) {}
 
-    /// The design of `spec`, or why there is none (CAT-PINK-004). Off the audio path: it
-    /// runs a bisection in `double` through `erfc` and `exp`.
+    /// The design of `spec`, or the status that says why there is none. Off the audio path:
+    /// it runs a bisection in `double` through `erfc` and `exp`.
     static expected<pink_noise_design, status> make(const pink_noise_spec& spec) noexcept {
         const auto numbers = detail::pink_noise_design_numbers(spec, sigma);
         if (!numbers) {
@@ -370,7 +342,7 @@ class pink_noise {
 
   private:
     /// The seed a pink noise has unless it is given one: the fraction of the square root of
-    /// 3, and not `noise`'s or `dither`'s (CAT-NOISE-004).
+    /// 3, and not `noise`'s or `dither`'s, so that default generators do not draw one sequence.
     static constexpr std::uint32_t k_default_seed = 0xBB67AE85u;
 
     static constexpr std::array<S, sections> narrowed(const std::array<double, sections>& from) noexcept {

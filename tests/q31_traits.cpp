@@ -5,8 +5,8 @@
 //
 // From C1 every stage is a template on its sample format, and CI instantiates its contract,
 // not its arithmetic, for q31: stage_traits reads every member and asserts it. Since C6 every
-// stage here also runs in q31, and its battery pins that arithmetic.
-// Verifies CAT-STAGE-001.
+// stage here also runs in q31, and its battery pins that arithmetic. Each `contract<Stage>()`
+// exercises CAT-STAGE-001: stage_traits reads and checks every member of the stage or chain.
 
 #include <cstdint>
 #include <type_traits>

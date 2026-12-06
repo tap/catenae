@@ -6,8 +6,9 @@ A mailbox carries one value from one thread to one other: the newest value wins,
 side ever waits (D44). It is how a setting reaches a chain from a thread that does not run
 it. Where a junction carries a stream of frames, a mailbox carries a state: a value never
 taken is replaced by the next post, not queued behind it. `catenae::mailbox<T>`
-(`catenae/mailbox.h`) is the one mailbox; its card and its requirements, CAT-MAILBOX-001 to
-004, are on [its header's page](mailbox_8h.html). Its members are documented here, once.
+(`catenae/mailbox.h`) is the one mailbox; its card is on [its header's page](mailbox_8h.html),
+and its requirements, @reqref{CAT-MAILBOX-001} to @reqref{CAT-MAILBOX-005}, are in
+`requirements/mailbox.sdoc`. Its members are documented here, once.
 
 | Member | Meaning |
 |---|---|

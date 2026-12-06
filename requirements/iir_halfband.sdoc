@@ -1,0 +1,153 @@
+[DOCUMENT]
+TITLE: iir_halfband
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``iir_up2`` and ``iir_down2`` (``include/catenae/iir_halfband.h``) promise: a recursive
+two-path half-band by 2 at a profile's numbers, nonlinear or near-linear in phase; and what
+``iir_up_by`` and ``iir_down_by`` promise, their cascades by 4, 8 or 16, each stage designed at
+its own rate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-001
+TITLE: The machines
+KIND: Promise
+WHEN: A stage runs in any format, on any number of channels, its input cut into calls of any sizes.
+THEN: >>>
+Each machine is the formula its card writes. Down, y[k] = 1/2 [A0(x[2k]) + A1(x[2k - 1])] with
+x[< 0] = 0, output k written as input 2k arrives, the odd input held in a latch, and the
+near-linear A0's input x[2(k - K)] read from a ring of K. Up, y[2n] = A0(x[n]) and y[2n + 1] =
+A1(x[n]), the gain of 2 included, and near-linear y[2n] = x[n - K]. Every channel alike, and the
+same bits for any chunking.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-002
+TITLE: Arrival, latency, tails and residue
+KIND: Promise
+WHEN: >>>
+A stage at any profile and divisor is run from rest or from any state, or is driven and then fed
+its tail of zeros.
+<<<
+THEN: >>>
+The arrival numbers, the counts from every state and from rest, the latency, the tails and the
+residue are the card's; after the tail from a driven state the state is all zero, but within the
+residue where the card states one. The arrival numbers are input group M, no shortfall, a lead of
+(M - 1) / M and an output quantum of L when M = 1, else 1; n frames from rest write ceil(n L / M).
+The latency is not exact: nonlinear, the group delay at DC and its largest stray over the
+passband; near-linear, K down or 2K up and the design's deviation. The tail is the window to an
+exactly zero state under flush-to-zero, with the ring and the latch: in floating point the
+format's largest value to its smallest normal through the largest pole radius, a frame a section;
+in fixed point the decay from the headroom. The practical tail is 120 dB through that radius. The
+residue is none under flush-to-zero and 16 of S's smallest subnormals without it, but for the
+floating near-linear stage at transparent and divisor 1, which holds a zero-input cycle within 8
+times S's smallest normal in either build. At the audit level, where a control bit governs a
+floating format's arithmetic, ``run`` checks that the calling thread's flush-to-zero setting is
+the build's (``check::flush_to_zero``).
+<<<
+RATIONALE: >>>
+A recursion delays each frequency its own way, so its latency is nominal with a deviation. Its
+tail is counted to an exactly zero state where the build flushes subnormals to zero; where a
+stage's rounding sustains a cycle instead, the residue bounds it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-003
+TITLE: What compiles
+KIND: Promise
+WHEN: A recursive half-band, or a cascade of them, is named.
+THEN: >>>
+Only a stage by 2 (2/1 or 1/2), a profile and a design divisor of 1, 2, 4 or 8 compile, and a
+cascade only by 2, 4, 8 or 16; each refusal names its reason. A stage at divisor 8 compiles, and
+one at divisor 3 or by 3 does not; a cascade by 16 compiles, and one by 32 does not.
+<<<
+RATIONALE: >>>
+The generated designs cover the four profiles at the divisors 1, 2, 4 and 8, and a cascade by 32
+would need 16 for its first stage.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-004
+TITLE: The pins
+KIND: Promise
+WHEN: >>>
+Both variants, in both directions, run at every profile and design divisor through a run and the
+tail.
+<<<
+THEN: >>>
+They reproduce their pins: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its
+measured floor of double; and their latency and tail are the pinned numbers.
+<<<
+RATIONALE: >>>
+The pins were first recorded from SampleRateTap at 4496888 with DspTap at 4b30a02, the libraries
+the stages were ported from, and are catenae's own.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-005
+TITLE: The cascades' pins
+KIND: Promise
+WHEN: >>>
+Every cascade, in both variants and directions, runs at every profile through a run and a flush a
+stage at a time, or through its own flush.
+<<<
+THEN: >>>
+It reproduces its pin: double, Q15 and Q31 bit for bit, Q4.27 Q31's words, float within its floor
+of double. Its own flush, zero padding, gives the same frames but within the residue of a stage
+that cycles.
+<<<
+RATIONALE: >>>
+The pins flush a stage at a time, each stage fed its own window; a chain flushes by zeros at its
+input, which reaches the same frames except where a stage's rounding sustains a cycle.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-006
+TITLE: Against scipy
+KIND: Promise
+WHEN: Every stage of the battery runs in float and double.
+THEN: >>>
+It is scipy's direct form of its transfer function within its measured floor, and its latency and
+deviation hold scipy's group delay at DC and at the passband edge.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-007
+TITLE: The stopband
+KIND: Promise
+WHEN: A stage is designed at divisor d for its profile's attenuation A and passband edge p.
+THEN: >>>
+It holds A, in double with 1 dB to spare, from 1/2 - p / (2 d) of its higher rate, so a tone's
+alias or image is A down.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-008
+TITLE: Saturation
+KIND: Promise
+WHEN: A Q15 or Q31 stage is driven at full scale.
+THEN: >>>
+Every joint stays below 4 full scales; an output past full scale is the rail, and full-scale DC
+settles within 1 LSB.
+<<<
+RATIONALE: >>>
+The joints are Q2.29 in Q15 and Q2.60 in Q31, which hold 4 full scales, so the recursion has the
+headroom a full-scale drive takes; the output alone is clamped.
+<<<
+
+[REQUIREMENT]
+UID: CAT-IIR-HALFBAND-009
+TITLE: A NaN or an infinity
+KIND: Limit
+WHEN: A NaN or an infinity enters a floating stage's recursion.
+THEN: It stays until reset.
+RATIONALE: >>>
+A recursion feeds each output back into the next, so nothing in it clears a value that is not
+finite, and no check is paid per frame to catch one.
+<<<

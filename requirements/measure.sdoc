@@ -1,0 +1,50 @@
+[DOCUMENT]
+TITLE: measure
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the battery's measurement instruments (``tests/support/catenae_test/analysis.h``, the
+"Measured numbers" of ``docs/contracts/conventions.md``) promise: a least-squares sine fit at a
+fixed or a tracked frequency, and the joint fit of a comb of tones, each measuring a clean signal
+cleanly, since an instrument that could not would weaken every bound stated with it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MEASURE-001
+TITLE: The sine fit
+KIND: Promise
+WHEN: >>>
+The sine fit is given an exact tone in float, at its frequency, or tracked from a guess the tone
+is 5 ppm from.
+<<<
+THEN: >>>
+It recovers the exact tone to its storage's quantisation, above 100 dB; tracked, it recovers the
+tone to within 1e-10 of a cycle a frame, where the fit at the guess is below 80 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MEASURE-002
+TITLE: An integer range
+KIND: Promise
+WHEN: An integer range is fitted, with or without an exponent e.
+THEN: >>>
+It is read as its Q0.15 or Q0.31 fractions, exactly: its fit is the double instrument's on those
+fractions bit for bit, a quantised sine's residual is 1/sqrt(12) of an LSB within a factor of 2,
+and an exponent e reports the fit of x 2^e.
+<<<
+
+[REQUIREMENT]
+UID: CAT-MEASURE-003
+TITLE: The comb
+KIND: Promise
+WHEN: A comb of tones is valued, and fitted jointly.
+THEN: >>>
+A comb's value is within the sum of its amplitudes, and the joint fit reaches the quantisation
+floor: above 90 dB on exact tones in float, and within 1 dB of 83.86 dB in Q15 and of 180.15 dB
+in Q31 on a quantised comb of 12 tones.
+<<<

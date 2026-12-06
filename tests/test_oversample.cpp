@@ -42,7 +42,7 @@ namespace {
         return out;
     }
 
-    // Verifies CAT-OVERSAMPLE-001.
+    // @relation(CAT-OVERSAMPLE-001, scope=function)
     TEST(oversample, ItsLatencyIsWhole) {
         using by2 = catenae::oversample<2, catenae::map<double, 1, identity>>;
         using by4 = catenae::oversample<4, catenae::map<double, 1, identity>>;
@@ -71,7 +71,7 @@ namespace {
                       "the rate changers made whole");
     }
 
-    // Verifies CAT-OVERSAMPLE-002.
+    // @relation(CAT-OVERSAMPLE-002, scope=function)
     TEST(oversample, AnImpulseIsSymmetricAboutTheLatency) {
         const catenae::oversample<4, catenae::map<double, 1, identity>> by4{
             catenae::map<double, 1, identity>{identity{}}};
@@ -91,7 +91,7 @@ namespace {
         EXPECT_GT(b[23], 0.5);
     }
 
-    // Verifies CAT-OVERSAMPLE-002.
+    // @relation(CAT-OVERSAMPLE-002, scope=function)
     TEST(oversample, ADryArmLinesUpByType) {
         using wet  = catenae::oversample<4, catenae::map<float, 1, identity>>;
         using arms = catenae::parallel<wet, catenae::gain<float, 1>>;
@@ -114,7 +114,7 @@ namespace {
         EXPECT_EQ(out[2 * 24 + 1], 1.0f); // the dry arm's impulse, delayed to meet it
     }
 
-    // Verifies CAT-OVERSAMPLE-001.
+    // @relation(CAT-OVERSAMPLE-001, scope=function)
     TEST(oversample, ItKeepsTheStageContract) {
         const catenae::oversample<4, catenae::map<float, 2, identity>> f{catenae::map<float, 2, identity>{identity{}}};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(f));

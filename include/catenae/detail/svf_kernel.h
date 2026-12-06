@@ -2,28 +2,28 @@
 /// @brief The state-variable filter's section, one frame at a time: the kernel under `svf`, the
 /// types its words are held in, and what a ramp frame makes of them.
 ///
-/// A section is five numbers, its row: `g`, `k` and three mixes; two derived from them, `a1`,
-/// the reciprocal of 1 + g (g + k), and `a2 = g a1`; and two states a channel, twice the
-/// trapezoidal integrators' own. A frame is the second of Simper's listings ("Solving the
-/// continuous SVF equations using trapezoidal integration and equivalent currents", Cytomic,
-/// 2013): six multiplications, two doublings and seven additions. The two states are the same
-/// quantities whatever `g` is, so a row that changes between frames does not reinterpret them
-/// (Zavalishin, "The Art of VA Filter Design", rev. 2.1.2, chapter 3).
+/// A section is five numbers, its row: `g`, `k` and three mixes; two derived from them, `a1`, the
+/// reciprocal of 1 + g (g + k), and `a2 = g a1`; and two states a channel, twice the trapezoidal
+/// integrators' own. A frame is the second of Simper's listings ("Solving the continuous SVF
+/// equations using trapezoidal integration and equivalent currents", Cytomic, 2013): six
+/// multiplications, two doublings and seven additions, each line one statement. The two states are
+/// the same quantities whatever `g` is, so a row that changes between frames does not reinterpret
+/// them (Zavalishin, "The Art of VA Filter Design", rev. 2.1.2, chapter 3). A floating format holds
+/// every word in the sample's type; a fixed one holds the row, `a1` and `a2` in an int32 and the
+/// ramp's step and the states in an int64, and its kernel is not written yet. The damping of the
+/// words as they are held, `1 - a1 - g a2`, is half what a frame takes from the determinant of the
+/// section's transition, and is computed exactly, the same bits under any flags: each of its
+/// products is exact by Dekker's method ("A floating-point technique for extending the available
+/// precision", Numerische Mathematik 18, 1971).
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | Frame       | `v3 = v0 - ic2; v1 = a1 ic1 + a2 v3; v2 = ic2 + g v1; ic1 = 2 v1 - ic1;`    |
-/// |             | `ic2 = 2 v2 - ic2; y = m0 v0 + m1 v1 + m2 v2`, each line one statement      |
-/// | Words       | floating: the row, `a1`, `a2`, the ramp's step and the states in the        |
-/// |             | sample's type. Fixed point: the row and `a1`, `a2` in an int32, the step    |
-/// |             | and the states in an int64, whose kernel is not written yet                 |
-/// | Ramp        | a word with r frames of ramp left is `goal - step r`, `g` and `k` not below |
-/// |             | their floor; `a1` and `a2` are derived from the two just made               |
-/// | Damping     | `1 - a1 - g a2` of the words as they are held, exactly: what a frame takes  |
-/// |             | from the determinant of the section's transition, halved                    |
-/// | Contraction | pinned with it off. The damping is the same bits under any flags: each of   |
-/// |             | its products is exact (Dekker, "A floating-point technique for extending    |
-/// |             | the available precision", Numerische Mathematik 18, 1971)                   |
+/// | Contract    |                                                                                                    |
+/// |-------------|----------------------------------------------------------------------------------------------------|
+/// | Frame       | `v3 = v0 - ic2; v1 = a1 ic1 + a2 v3; v2 = ic2 + g v1; ic1 = 2 v1 - ic1; ic2 = 2 v2 - ic2`          |
+/// | Output      | `y = m0 v0 + m1 v1 + m2 v2`                                                                        |
+/// | Words       | floating: in the sample's type; fixed: the row, `a1` and `a2` in int32, the step and states int64  |
+/// | Ramp        | a word with r frames left is `goal - step r`, `g` and `k` not below their floor                    |
+/// | Damping     | `1 - a1 - g a2` of the words as held, exactly                                                      |
+/// | Contraction | pinned with it off; the damping is the same bits under any flags                                   |
 //
 // Copyright 2026 Timothy Place
 

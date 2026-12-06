@@ -1,0 +1,190 @@
+[DOCUMENT]
+TITLE: biquad_design
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What the recursive designs (``include/catenae/biquad_design.h``) promise: a section from the
+Audio EQ Cookbook, an even-order Butterworth low-pass as a cascade of them, and a checked table,
+in float, double, q15, q31 and Q4.27, with the latency, tails and residue their stage reports.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-001
+TITLE: The cookbook's nine
+KIND: Promise
+WHEN: >>>
+``biquad_design<S>::make()`` makes each of the cookbook's nine responses at the battery's f0, Q
+and gains.
+<<<
+THEN: >>>
+Its coefficients are the printed formula's within rounding; its gain at f0 is the response's (Q,
+0 dB, zero, the gain, half of it for a shelf; unity everywhere for the all-pass); and its nominal
+latency is its group delay at the reference frequency: DC, Nyquist for the high-pass, f0 for the
+band-passes.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-002
+TITLE: A Butterworth
+KIND: Promise
+WHEN: ``butterworth_design<S, N>::make(cutoff)`` makes an even order N from 2 to 16.
+THEN: >>>
+It is -3.0103 dB at its cutoff, unity at DC and zero at Nyquist; its sections are the cookbook
+low-pass at the Butterworth Qs within rounding, in increasing pole radius.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-003
+TITLE: What make() rejects
+KIND: Promise
+WHEN: ``make()`` is given what it does not design, or its bounds, at every order.
+THEN: >>>
+It returns ``status::invalid_argument`` for a NaN or infinite argument or a Q not above 0, and
+``status::out_of_range`` for a frequency outside ``min_frequency<S>`` to 1/2 less it, for
+coefficients that in S are not finite or put a pole on or outside the unit circle, and in fixed
+point for what CAT-BIQUAD-DESIGN-007 refuses; it accepts the bounds.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-004
+TITLE: The tails
+KIND: Promise
+WHEN: >>>
+A design's exact tail (the decay of its rounded coefficients from S's largest value to its
+smallest normal floating, from 4 full scales to a joint's LSB fixed) and its practical tail (120
+dB of decay from full scale) are read.
+<<<
+THEN: >>>
+Each lies between the first frame its bound holds and the last frame it fails, counted by
+multiplying the kernel's own transition in frame by frame, plus one per section; an order-8 float
+Butterworth's exact tail is 14,736 frames at 0.01 of the rate and 149,085 at 0.001.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-005
+TITLE: A checked table
+KIND: Promise
+WHEN: ``from_table`` is given a table.
+THEN: >>>
+It accepts a stable table bit for bit and refuses a pole on or outside the unit circle or a
+coefficient that is not finite, judged exactly in S: in a constant the refusal does not compile,
+and at run time it reaches ``check::table_rejected``.
+<<<
+RATIONALE: >>>
+A table in ROM is a design no designer has made, so it is checked where it becomes one; judged
+in S's own arithmetic, a pole a rounding away from the unit circle is judged as it will run.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-006
+TITLE: The fixed scaling
+KIND: Promise
+WHEN: The format is q15, q31 or Q4.27, and the design is one ``make()`` gives.
+THEN: >>>
+Every inner joint peaks at 1 and the last at the design's peak, within the rows' rounding; and
+the rounded design is the double one within the bound at the lowest frequency, 1e-4 of the rate
+in q31 and Q4.27: 0.0060 dB at order 2 to 0.0448 dB at order 16.
+<<<
+RATIONALE: >>>
+The sections are scaled by the L-infinity rule, each inner joint's peak gain 1 and the last
+carrying the design's own, so the cascade is the double design's and only the last joint nears
+its word.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-007
+TITLE: What fixed point refuses
+KIND: Promise
+WHEN: ``make()`` designs in q15, q31 or Q4.27.
+THEN: >>>
+It refuses, with ``status::out_of_range``, a peak gain of 4 or more (+12.04 dB) and coefficients
+outside Q2.30 for every gain shift, and otherwise chooses the least shift, 0 to 3, that fits.
+<<<
+RATIONALE: >>>
+A peak gain of 4 would take the last joint past its two guard bits on a full-scale sine in the
+steady state; a sine's onset can pass them below it (CAT-BIQUAD-017). Only the
+last numerator's excess is factored out, as 2^k on the output: a high shelf's b1 passes -2 from
+about +2 dB at 0.03 of the rate.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-008
+TITLE: The peak search
+KIND: Promise
+WHEN: ``make()`` scales a fixed-point design.
+THEN: >>>
+Its search finds each partial cascade's peak within 1e-8 of a dense search, a resonance narrower
+than its uniform scan included; scaled, each peaks at 1.
+<<<
+RATIONALE: >>>
+A resonance can be narrower than the uniform scan's step, so each complex pole pair's angle is
+scanned again over 8 of its bandwidths.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-009
+TITLE: A table's gain shift
+KIND: Promise
+WHEN: ``from_table`` is given a gain shift.
+THEN: >>>
+It takes 0 to 3 in fixed point and none in floating point, any other refused as
+``check::table_rejected``; the examples' tables are ``make()``'s.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-010
+TITLE: A zero at DC or Nyquist
+KIND: Promise
+WHEN: In fixed point, a numerator has a zero at z = 1 or z = -1.
+THEN: >>>
+The zero is exact in the rounded row, b0 + b1 + b2 or b0 - b1 + b2 being 0 in integers: a
+high-pass's or a band-pass's output from a constant input, and a low-pass's from one that
+alternates, decays to 0 in q15, q31 and Q4.27.
+<<<
+RATIONALE: >>>
+Three coefficients rounded each alone can leave the sum an LSB of Q2.30 from 0, which passes a
+constant input; b2 takes instead what b0 leaves of the rounded b1, within an LSB of its own
+rounding.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-011
+TITLE: A float design at a low frequency
+KIND: Limit
+WHEN: >>>
+A float design's settled gain is measured against the double design's, from 1e-4 of the rate,
+float's lowest frequency, up.
+<<<
+THEN: >>>
+It is within the bound ``min_frequency`` states for its frequency, 0.1 dB from 1e-3 of the rate;
+below 1e-3 it is not, more than 1 dB off somewhere between 1e-4 and 2e-4, where the double design
+is within 1e-6 dB.
+<<<
+RATIONALE: >>>
+Single precision in a direct form: below about 1e-3 of the rate a float design's gain at and below
+its frequency departs from the double design's, by an amount that depends on the signal's level.
+Float's lowest frequency is set by stability alone; below 1e-3, double, q31 and Q4.27 hold.
+<<<
+
+[REQUIREMENT]
+UID: CAT-BIQUAD-DESIGN-012
+TITLE: A tail short of the last crossing
+KIND: Limit
+WHEN: >>>
+The norm of the transition's n-th power, which the tails' search reads, rises and falls within
+the slowest pole's period.
+<<<
+THEN: >>>
+The search's n lies between the first frame the bound holds and the last it fails, not at the
+last: an order-8 float Butterworth's tail at 0.01 of the rate is 17 frames short of the last frame
+its bound fails, and the bound holds for good from 18 frames after it.
+<<<
+RATIONALE: >>>
+The search is binary, over the transition's powers of two: it finds a frame at which the bound
+holds, which a later frame can miss again.
+<<<

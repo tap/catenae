@@ -1,25 +1,24 @@
 /// @file stage.h
-/// @brief What a stage is written with, in one include: the chain, the ports, the ratio, the
-/// span, the stage's traits, the sample formats and the checks.
+/// @brief What a stage is written with, in one include: the chain, the ports, the traits and the checks.
 ///
-/// | Contract  |                                                                                |
-/// |-----------|--------------------------------------------------------------------------------|
-/// | For       | the author of a stage: a header that defines one includes this and whatever    |
-/// |           | else it uses (a design, a kernel), and nothing of the vocabulary by name       |
-/// | Brings    | `chain.h` (so that `a | b` composes what the header declares), `check.h`,      |
-/// |           | `namespace.h` (the macros that open and close catenae's namespace),            |
-/// |           | `narrow.h` (the conversions to an integer type a fixed-point stage makes),     |
-/// |           | `one_to_one.h` (what a frame-by-frame stage inherits), `port.h`, `ratio.h`,    |
-/// |           | `sample_format.h`, `sample_traits.h` (a fixed format's coefficient and         |
-/// |           | accumulator types), `span.h`, `stage_traits.h`, `table_view.h` (what a stage   |
-/// |           | holds a caller's table by)                                                     |
-/// | Standard  | `<algorithm>`, `<array>`, `<cstddef>`, `<cstdint>`, `<cstring>`, `<limits>`,   |
-/// |           | `<type_traits>` and `<utility>`, named here so that a stage's header need not  |
-/// |           | name them: a promise of this header, on every compiler, not an accident of     |
-/// |           | one standard library. `<cmath>` is not among them: a stage that calls the      |
-/// |           | maths library says so itself                                                   |
-/// | Not       | any stage, design, junction or analyzer: `catenae/catenae.h` is everything     |
-/// | Rationale | PLAN.md section 11.2; the audit of 2026-12-01's review of ergonomics           |
+/// A header that defines a stage includes this one and whatever else it uses (a design, a
+/// kernel), and nothing of the vocabulary by name. It brings `chain.h`, so that `a | b` composes
+/// what the header declares; `check.h`; `namespace.h`, the macros that open and close catenae's
+/// namespace; `narrow.h`, the conversions to an integer type a fixed-point stage makes;
+/// `one_to_one.h`, what a frame-by-frame stage inherits; `port.h`, `ratio.h` and
+/// `sample_format.h`; `sample_traits.h`, a fixed format's coefficient and accumulator types;
+/// `span.h` and `stage_traits.h`; and `table_view.h`, what a stage holds a caller's table by. It
+/// names `<algorithm>`, `<array>`, `<cstddef>`, `<cstdint>`, `<cstring>`, `<limits>`,
+/// `<type_traits>` and `<utility>` too, so that a stage's header need not: a promise of this
+/// header, on every compiler, not an accident of one standard library. `<cmath>` is not among
+/// them: a stage that calls the maths library says so itself.
+///
+/// | Contract |                                                                                               |
+/// |----------|-----------------------------------------------------------------------------------------------|
+/// | For      | the author of a stage: a header that defines one includes this, and nothing of the vocabulary |
+/// | Brings   | the chain, ports, ratio, span, traits, formats, checks, `narrow`, `one_to_one`, `table_view`  |
+/// | Standard | eight standard headers a stage commonly names; `<cmath>` is not among them                    |
+/// | Not      | any stage, design, junction or analyzer: `catenae/catenae.h` is everything                    |
 //
 // Copyright 2026 Timothy Place
 

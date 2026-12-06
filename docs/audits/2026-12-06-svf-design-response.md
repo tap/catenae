@@ -1,5 +1,8 @@
 # The response to the audit of the state-variable filter's design
 
+The decision this record calls D56 is D57 since 2026-12-06: `ramped_biquad`'s row reached `main`
+first as D56. The record is left as it was written.
+
 The audit is `2026-12-06-svf-design.md`: 53 findings on `docs/design/svf.md` at commit `face855`
 and on its model. This file records what was done about it. It is a record: it is not kept up to
 date with the design, and where the two differ the design is right, and `PLAN.md` over both.

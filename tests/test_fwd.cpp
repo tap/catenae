@@ -24,7 +24,7 @@
 
 namespace {
 
-    // Verifies CAT-FWD-001.
+    // @relation(CAT-FWD-001, scope=function)
     TEST(fwd, DeclaresTheDefinedTypes) {
         const float                                              values[2] = {1.0f, 2.0f};
         const catenae::span<const float>                         s(values);

@@ -1,63 +1,43 @@
 /// @file fir_design.h
-/// @brief Direct-form FIR designs: a Kaiser-windowed low-pass, high-pass, band-pass or
-/// band-stop, and a checked table (D37, PLAN.md 3.3).
+/// @brief Direct-form FIR designs: a Kaiser-windowed low-pass, high-pass, band-pass or band-stop, and a checked table.
 ///
-/// | Contract    |                                                                             |
-/// |-------------|-----------------------------------------------------------------------------|
-/// | A design    | `fir_design<S, Taps, Phase>`: the impulse response h[0] to h[Taps - 1] in   |
-/// |             | `sample_traits`' coefficient type, made only by `make()` or `from_table()`; |
-/// |             | held by value while the design fits 512 bytes, else viewed (`table_view`)   |
-/// | Phase       | `fir_phase::linear`: h symmetric or antisymmetric, a delay of exactly        |
-/// |             | (Taps - 1) / 2 frames; `fir_phase::any` (`fir_any_design`): any h, with the |
-/// |             | latency its generator states                                                |
-/// | Responses   | `fir_lowpass{cutoff, attenuation_db}`, `fir_highpass`, `fir_bandpass{low,   |
-/// |             | high, attenuation_db}`, `fir_bandstop`: the ideal response's impulse response |
-/// |             | times a Kaiser window, beta from the attenuation (Kaiser 1974; Oppenheim and |
-/// |             | Schafer, 3rd ed., 7.5-7.6); the low-pass at unity gain at DC, the high-pass |
-/// |             | delta - LP, the band-pass the difference of two low-passes, the band-stop    |
-/// |             | delta - BP. Each edge is at half amplitude (-6 dB); the taps set the width  |
-/// | Odd taps    | a high-pass or band-stop passes Nyquist, where an even count has a zero: a  |
-/// |             | static_assert                                                               |
-/// | Estimate    | `fir_taps_estimate(attenuation_db, transition)`, constexpr: Kaiser and     |
-/// |             | harris's (A - 8) / (2.285 2 pi df), rounded up, at least 4 (DspTap)         |
-/// | Rejects     | `status::invalid_argument`: a NaN or infinite argument, a band whose low    |
-/// |             | edge is not below its high; `status::out_of_range`: an edge outside (0, 1/2) |
-/// |             | cycles per sample, an attenuation outside 0 to 200 dB                       |
-/// | Taps        | designed in double, half of them and mirrored, so h is symmetric bit for   |
-/// |             | bit; float and double round each once; q15, q31 and Q4.27 take Q1.14 or      |
-/// |             | Q1.30 by DspTap's row-sum-preserving quantization of the first half, and with |
-/// |             | an odd count the centre takes what makes the row sum the design's, rounded  |
-/// | Storage     | `make(spec)` for a design held by value; a longer one is `make(spec, table, |
-/// |             | workspace)`, its taps written into the caller's table, which it then views, |
-/// |             | through `workspace_size` doubles of the caller's                            |
-/// | Table       | `from_table` checks in S: every tap finite, and for linear phase symmetric  |
-/// |             | or antisymmetric exactly; `fir_any_design::from_table(taps, latency)` takes a |
-/// |             | latency finite and not negative. A failing table does not initialise a     |
-/// |             | constant, and one met at run time reaches `check::table_rejected`           |
-/// | Cost        | `make()` runs on the caller's stack, outside the audio path. Cortex-M33, worst |
-/// |             | call (Bench run 45866666441): 63 float taps 0.80 M instructions and 2,084 B of |
-/// |             | stack; 255 Q15 taps 3.29 M, 3,708 B; 1,023 float taps into a table 12.7 M, 1,076 B |
-/// | Formats     | float, double, q15, q31, Q4.27                                              |
-/// | Rationale   | D24, D29, D36, D37, D47, D54, PLAN.md 3.3                                   |
+/// A design is what a `fir` runs: the impulse response h[0] to h[Taps - 1] in `sample_traits`'
+/// coefficient type, made only by `make()` or `from_table()`, held by value while it fits 512
+/// bytes and otherwise viewed (`table_view`). At `fir_phase::linear` h is symmetric or
+/// antisymmetric, a delay of exactly (Taps - 1) / 2 frames; at `fir_phase::any`
+/// (`fir_any_design`) it is any h, with the latency its generator states. `make()` takes the
+/// ideal response's impulse response times a Kaiser window, its beta from the attenuation (Kaiser
+/// 1974; Oppenheim and Schafer, 3rd ed., 7.5-7.6): `fir_lowpass{cutoff, attenuation_db}` at unity
+/// gain at DC, `fir_highpass` delta less the low-pass, `fir_bandpass{low, high, attenuation_db}`
+/// the difference of two low-passes, and `fir_bandstop` delta less the band-pass. Each edge is at
+/// half amplitude (-6 dB), and the taps set the width. A high-pass or a band-stop passes Nyquist,
+/// where an even count has a zero, so an even count of either is a static_assert.
+/// `fir_taps_estimate(attenuation_db, transition)` is Kaiser and harris's (A - 8) / (2.285 2 pi
+/// df), rounded up, at least 4 (DspTap). The taps are designed in double, half of them and
+/// mirrored, so h is symmetric bit for bit; float and double round each once, and q15, q31 and
+/// Q4.27 take Q1.14 or Q1.30 by DspTap's row-sum-preserving quantisation of the first half, the
+/// centre of an odd count taking what makes the row sum the design's, rounded. `make(spec)` makes
+/// a design held by value; a longer one is `make(spec, table, workspace)`, its taps written into
+/// the caller's table, which it then views, through `workspace_size` doubles of the caller's.
+/// `make()` runs on the caller's stack, outside the audio path. On the Cortex-M33 its worst call
+/// (Bench run 45866666441) is 0.80 M instructions and 2,084 B of stack for 63 float taps, 3.29 M
+/// and 3,708 B for 255 Q15 taps, and 12.7 M and 1,076 B for 1,023 float taps into a table.
 ///
-/// @req{CAT-FIR-DESIGN-001} Each response is its windowed ideal: at the battery's designs the
-/// low-pass is unity at DC and one half at its cutoff, the high-pass and band-stop their
-/// complements, the band-pass zero at DC and unity between its edges, each within its stated
-/// tolerance, and the stopbands below the attenuation past the estimate's transition.
+/// | Contract  |                                                                                                   |
+/// |-----------|---------------------------------------------------------------------------------------------------|
+/// | Design    | `fir_design<S, Taps, Phase>`: h[0] to h[Taps - 1] in the coefficient type, by value to 512 bytes  |
+/// | Phase     | `fir_phase::linear`: h symmetric or antisymmetric, (Taps - 1) / 2 frames; `fir_phase::any`: any h |
+/// | Responses | `fir_lowpass`, `fir_highpass`, `fir_bandpass`, `fir_bandstop`: each edge at half amplitude        |
+/// | Odd taps  | a high-pass or a band-stop of an even count does not compile                                      |
+/// | Estimate  | `fir_taps_estimate(attenuation_db, transition)`, constexpr: rounded up, at least 4                |
+/// | Rejects   | `invalid_argument`: a NaN, an infinity, a low edge not below the high; `out_of_range`: the bounds |
+/// | Taps      | symmetric bit for bit; q15, q31 and Q4.27 in Q1.14 or Q1.30, the row sum preserved                |
+/// | Storage   | `make(spec)` by value; `make(spec, table, workspace)` into the caller's table, which it views     |
+/// | Table     | `from_table`: taps finite and, at linear phase, symmetric or antisymmetric exactly                |
+/// | Formats   | float, double, q15, q31, Q4.27                                                                    |
 ///
-/// @req{CAT-FIR-DESIGN-002} `make()` rejects what its card names with the status it names, and
-/// a design's taps are symmetric bit for bit in every format; in a fixed format they are the
-/// row-sum-preserving quantization of the double design, summing to its scaled sum, rounded,
-/// within an LSB (even counts) or exactly (odd).
-///
-/// @req{CAT-FIR-DESIGN-003} A design fitting 512 bytes is held by value; a longer one views the
-/// caller's table, which `make(spec, table, workspace)` writes and a temporary cannot supply.
-///
-/// @req{CAT-FIR-DESIGN-004} `from_table` accepts a table its card admits bit for bit and refuses
-/// the rest: in a constant it does not compile (`compile_fail/fir_table_asymmetric.cpp`), at
-/// run time `check::table_rejected`.
-///
-/// @req{CAT-FIR-DESIGN-005} `fir_taps_estimate` is the carried formula, rounded up, at least 4.
+/// Its requirements, @reqref{CAT-FIR-DESIGN-001} to @reqref{CAT-FIR-DESIGN-005}, are in
+/// `requirements/fir_design.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -389,7 +369,7 @@ namespace detail {
     };
 
     /// Whether a design of these sizes is held by value: its latency, if it stores one,
-    /// and its taps, within the 512 bytes a stage may be (D54).
+    /// and its taps, within the 512 bytes a stage may be.
     template <typename S, std::size_t Taps, fir_phase Phase>
     struct fir_by_value {
         struct probe : fir_stored_latency<Phase> {
@@ -402,7 +382,7 @@ namespace detail {
 } // namespace detail
 
 
-/// The longest direct-form FIR: longer ones are the FFT FIR's (C4).
+/// The longest direct-form FIR: longer ones are the FFT FIR's (`fft_fir`).
 inline constexpr std::size_t max_fir_taps = 65536;
 
 

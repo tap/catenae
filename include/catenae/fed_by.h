@@ -1,49 +1,29 @@
 /// @file fed_by.h
-/// @brief `fed_by`: a chain that reads from a junction and delivers exactly the frames asked
-/// for, in at most one pull a request (D19, D35, D52, PLAN.md 6.1).
+/// @brief `fed_by`: a chain that reads from a junction and delivers exactly the frames asked for.
 ///
-/// | Contract   |                                                                                 |
-/// |------------|---------------------------------------------------------------------------------|
-/// | Joins      | a junction's source port to a chain's input port: the same type (a joint)      |
-/// | Memory     | `fed_by_state<Chain>`: the chain's state, the holdover, `starved`;              |
-/// |            | `fed_by_workspace<Chain, MaxRequest>`: its workspace and one pull's staging     |
-/// | Pulls      | at most one a request, none when the holdover covers it; at most `largest_pull` |
-/// |            | frames, the most a request needs from the states fed_by reaches                 |
-/// | Checks     | the junction serves `largest_pull` (compile time); whole frames and at most     |
-/// |            | `MaxRequest` (boundary)                                                         |
-/// | Returns    | the frames asked for, always; input the junction supplied as silence counts in  |
-/// |            | `starved`                                                                       |
-/// | End        | `flush`: the holdover, then the chain's tail, pulling nothing; then `flushed`   |
-/// | Limits     | an interleaved output port: a planar one arrives with a junction that has one  |
-/// | Rationale  | D19, D35, D52                                                                   |
+/// `fed_by(junction, junction_state, chain, st, ws, out)` fills `out` with exactly the frames asked
+/// for, on the junction's consumer thread: first from the holdover, what the last request's final
+/// block wrote beyond it, then from at most one pull of exactly the input the rest needs, run
+/// through the chain, since a junction may clock a servo or a fill policy from its pulls. The
+/// largest request, `MaxRequest`, sizes the pull's staging and fixes `largest_pull`, the most
+/// input a request needs from the states the pull side reaches, which the junction must serve.
+/// At the end of the stream `flush` pays out the holdover and then the chain's tail, pulling
+/// nothing, and `flushed` says when both are out. It assumes that one thread pulls, the
+/// junction's consumer.
 ///
-/// @req{CAT-FED-BY-001} `fed_by` fills its output with exactly the frames asked for, which are
-/// what the chain writes from the junction's frames, in order, and holds what one pull's last
-/// block writes beyond the request for the next request.
+/// | Contract  |                                                                                                  |
+/// |-----------|--------------------------------------------------------------------------------------------------|
+/// | Joins     | a junction's source port to a chain's input port: the same type (a joint)                        |
+/// | State     | `fed_by_state<Chain>`: the chain's state, the holdover and `starved`                             |
+/// | Workspace | `fed_by_workspace<Chain, MaxRequest>`: the chain's workspace and one pull's staging              |
+/// | Pulls     | at most one a request, none when the holdover covers it; at most `largest_pull` frames           |
+/// | Checks    | the junction serves `largest_pull` (compile time); whole frames, at most `MaxRequest` (boundary) |
+/// | Returns   | the frames asked for, always; input the junction supplied as silence counts in `starved`         |
+/// | End       | `flush`: the holdover, then the chain's tail, pulling nothing; then `flushed`                    |
+/// | Limits    | a planar output port                                                                             |
 ///
-/// @req{CAT-FED-BY-002} A request makes at most one pull on the junction, and none when the
-/// holdover covers it: behind a 128-frame block stage, 64-frame requests pull 128, nothing,
-/// 128, nothing; behind a chain up by 4, 102-frame requests pull 26, 25, 26, 25; a request of
-/// 700 frames up by 4 pulls 175 in one pull.
-///
-/// @req{CAT-FED-BY-003} `fed_by_workspace<Chain, MaxRequest>::largest_pull` is the most input
-/// frames a request of `MaxRequest` needs from any state `fed_by` reaches. The chain has taken
-/// the fewest frames whose output from rest (`outputs_from_rest`) reaches what was delivered,
-/// so the pull is T(D + MaxRequest) - T(D) at the frames delivered so far, D, and it repeats
-/// with the chain's output per input group above D = 0: enumerated over that one period at
-/// compile time (at 64-frame requests, 128 behind a 128-frame block and 256 behind two
-/// decimators by 2 that write on a pair's first frame, where the bound from any state is 191
-/// and 259). Where the count from rest is not periodic
-/// in the input group, it is that bound: the request plus `max_shortfall` and `max_lead`, at the
-/// input rate. A junction whose `serves(largest_pull, 1)` is false does not compile; a request
-/// above `MaxRequest`, or not whole frames, is a boundary failure; the input frames a pull got
-/// as silence are added to `starved`.
-///
-/// @req{CAT-FED-BY-004} `flush(chain, st, ws, out)` ends the stream on the pull side and pulls
-/// nothing: first what the holdover keeps, then the chain's resumable flush, in calls whose
-/// output holds a burst (`check::flush_output_too_small`, every build). `flushed(chain, st)` is
-/// true once both are out; the requests and the flush together are what the chain writes over
-/// the frames the junction gave, zero-padded by its tail, in calls of any size.
+/// Its requirements, @reqref{CAT-FED-BY-001} to @reqref{CAT-FED-BY-005}, are in
+/// `requirements/fed_by.sdoc`, its limit @reqref{CAT-FED-BY-005}.
 //
 // Copyright 2026 Timothy Place
 

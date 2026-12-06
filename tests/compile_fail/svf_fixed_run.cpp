@@ -2,7 +2,7 @@
 //
 // A fixed-point svf has its type and no run() yet: the call does not compile, and says why.
 // The float stage is the control.
-// @relation(CAT-SVF-021, scope=file)
+// @relation(CAT-SVF-021, scope=line)
 // Expect: svf runs in float and double
 
 #include <array>

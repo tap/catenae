@@ -1,15 +1,22 @@
 /// @file shift.h
-/// @brief The one helper every shift of a signed value goes through (PLAN.md section 7.3).
+/// @brief The one helper every shift of a signed value goes through.
 ///
-/// In C++17 a right shift of a negative value is implementation-defined and a left shift of
-/// one is undefined. These two functions define both on every compiler: `shift_left` is a
-/// multiplication by 2^bits, `shift_right` a division by 2^bits rounded toward negative
-/// infinity (the arithmetic shift two's complement hardware performs), each `constexpr`.
-/// scripts/check_shifts.py rejects a raw shift of a signed value anywhere else in the library.
+/// In C++17 a right shift of a negative value is implementation-defined and a left shift of one
+/// is undefined. These two functions define both on every compiler: `shift_left` is a
+/// multiplication by 2^bits, `shift_right` a division by 2^bits rounded toward negative infinity
+/// (the arithmetic shift two's complement hardware performs), each `constexpr`.
+/// `scripts/check_shifts.py` rejects a raw shift of a signed value anywhere else in the library.
+/// The caller keeps `bits` from 0 to the type's width less 2, and a left shift's product within
+/// the type.
 ///
-/// @req{CAT-SHIFT-001} `shift_right(v, b)` is floor(v / 2^b) for every value of a signed type,
-/// negative ones included, and `shift_left(v, b)` is v x 2^b, both evaluated in a constant
-/// expression; `bits` is from 0 to the type's width less 2, and the product must fit.
+/// | Contract  |                                                                                         |
+/// |-----------|-----------------------------------------------------------------------------------------|
+/// | Left      | `shift_left(v, bits)`: v x 2^bits, for a signed `v` whose product fits                  |
+/// | Right     | `shift_right(v, bits)`: floor(v / 2^bits), for every signed `v`, negative ones included |
+/// | Bits      | from 0 to the type's width less 2                                                       |
+/// | Elsewhere | a raw shift of a signed value is rejected by `scripts/check_shifts.py`                  |
+///
+/// Its requirement, @reqref{CAT-SHIFT-001}, is in `requirements/shift.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

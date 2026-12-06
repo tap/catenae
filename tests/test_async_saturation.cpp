@@ -66,7 +66,7 @@ namespace {
     // twice the rail, and a clean sine's second difference is at most A w^2. SampleRateTap's
     // bound: 1.5 times that and 4 LSBs. On the hosted legs its 8 s a frame at a time, the last 4
     // judged; under an emulator its own short run, 1 s in 8-frame blocks, the last half judged.
-    // Verifies CAT-ASYNC-RESAMPLER-006.
+    // @relation(CAT-ASYNC-RESAMPLER-006, scope=function)
     TYPED_TEST(async_saturation, ASineAtTheRailNeverWraps) {
         using format = TypeParam;
 #ifdef CATENAE_TEST_EMULATED
@@ -173,7 +173,7 @@ namespace {
     // x86-64 measured (GCC 13, contraction off, `ctest -R NoiseAtTheRails -V`), in units of the
     // format's one: q15 over fast and balanced 7.2e-4 and 8.7e-4 (Q1.14 coefficients, a Q15
     // blend), q31 3.3e-8 and 2.3e-8, Q4.27 sixteen times q31's.
-    // Verifies CAT-ASYNC-RESAMPLER-006.
+    // @relation(CAT-ASYNC-RESAMPLER-006, scope=function)
     TYPED_TEST(async_saturation, NoiseAtTheRailsIsTheDoubleModelClamped) {
         using format = TypeParam;
 #ifdef CATENAE_TEST_EMULATED
@@ -228,7 +228,7 @@ namespace {
     // 1.4e-8 in q31, the blend's truncation; at the rail the same blend loses twice that). Pinned
     // at twice what x86-64 measured (GCC 13, `ctest -R AConstantAtARail -V`): q15 1.16e-3, q31
     // and Q4.27 2.9e-8, in units of the rail.
-    // Verifies CAT-ASYNC-RESAMPLER-006.
+    // @relation(CAT-ASYNC-RESAMPLER-006, scope=function)
     TYPED_TEST(async_saturation, AConstantAtARailStaysAtIt) {
         using format            = TypeParam;
         using value             = catenae::storage_t<format>;

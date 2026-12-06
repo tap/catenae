@@ -175,7 +175,7 @@ namespace {
         return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(V)) == 0;
     }
 
-    // Verifies CAT-FFT-FIR-001.
+    // @relation(CAT-FFT-FIR-001, scope=function)
     TYPED_TEST(fft_fir_formats, EachChannelIsItsWindowsByTheSpectrum) {
         using v = TypeParam;
         const made<v, 31, 32>                m(fir_lowpass{0.1, 60.0});
@@ -199,7 +199,7 @@ namespace {
     }
 
 #if CATENAE_TEST_OWN_FFT_F32 // the own engine's bits; a back end's are its own
-    // Verifies CAT-FFT-FIR-001.
+    // @relation(CAT-FFT-FIR-001, scope=function)
     TEST(fft_fir, ItsBitsAreTheSameOnEveryTarget) {
         // The ROM low-pass of examples/fft_fir_tables.h over 16 blocks of stereo noise: every
         // operation is a copy or is in the compiled core at contraction off, so one checksum.
@@ -215,7 +215,7 @@ namespace {
     }
 #endif
 
-    // Verifies CAT-FFT-FIR-002.
+    // @relation(CAT-FFT-FIR-002, scope=function)
     TYPED_TEST(fft_fir_formats, ItIsTheDirectConvolutionWithinItsFloor) {
         using v = TypeParam;
         const made<v, 255, 256>                m(fir_lowpass{0.1, 80.0});
@@ -247,7 +247,7 @@ namespace {
         ::testing::Test::RecordProperty("worst", measured);
     }
 
-    // Verifies CAT-FFT-FIR-002.
+    // @relation(CAT-FFT-FIR-002, scope=function)
     TYPED_TEST(fft_fir_formats, ItsLatencyIsExactAndOfItsType) {
         using v    = TypeParam;
         using odd  = catenae::stage_traits<catenae::fft_fir<v, 2, 63, 64>>;
@@ -273,7 +273,7 @@ namespace {
         EXPECT_FLOAT_EQ(other.latency().nominal, 31.0f);
     }
 
-    // Verifies CAT-FFT-FIR-003.
+    // @relation(CAT-FFT-FIR-003, scope=function)
     TEST(fft_fir, ItArrivesInBlocksAndSteadyEvensThem) {
         using bare = catenae::fft_fir<float, 2, 255>;
         using t    = catenae::stage_traits<bare>;
@@ -312,7 +312,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-FIR-004.
+    // @relation(CAT-FFT-FIR-004, scope=function)
     TYPED_TEST(fft_fir_formats, ItsTailIsTwoBlocksLessOne) {
         using v = TypeParam;
         const made<v, 17, 16>                m(fir_lowpass{0.2, 40.0});
@@ -336,7 +336,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-FIR-001.
+    // @relation(CAT-FFT-FIR-007, scope=function)
     TYPED_TEST(fft_fir_formats, ANonFiniteSampleSpoilsTwoBlocksOfItsChannel) {
         using v = TypeParam;
         const made<v, 17, 16>                m(fir_lowpass{0.2, 40.0});
@@ -351,7 +351,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-FIR-005.
+    // @relation(CAT-FFT-FIR-005, scope=function)
     TYPED_TEST(fft_fir_formats, ANewDesignAppliesFromTheNextBlock) {
         using v = TypeParam;
         using s = catenae::fft_fir<v, 2, 31, 32>;
@@ -458,8 +458,9 @@ namespace {
         EXPECT_LT(f.dbfs, bound) << block;
     }
 
-    // Verifies CAT-FFT-FIR-002 and CAT-FFT-FIR-006: in q31 the FFT FIR is the direct convolution by
+    // In q31 the FFT FIR is the direct convolution by
     // its Q1.30 taps within its floor per block, over full-scale noise, against long double.
+    // @relation(CAT-FFT-FIR-002, CAT-FFT-FIR-006, scope=function)
     TEST(fft_fir_fixed, ItIsTheDirectConvolutionWithinItsFloorPerBlock) {
 #if CATENAE_FFT_Q31 == CATENAE_FFT_CMSIS
         // The floor is the back end's (PLAN.md section 5.2): CMSIS-DSP's inverse halves at every
@@ -483,8 +484,9 @@ namespace {
 #endif
     }
 
-    // Verifies CAT-FFT-FIR-006: Q4.27 runs q31's integers: the same raw input through each, from
+    // Q4.27 runs q31's integers: the same raw input through each, from
     // the same low-pass (whose Q1.30 taps the two formats share), gives the same raw output.
+    // @relation(CAT-FFT-FIR-006, scope=function)
     TEST(fft_fir_fixed, Q4_27IsQ31sIntegers) {
         const auto                               h31 = taps_of<catenae::q31, 63>(fir_lowpass{0.2, 60.0});
         const auto                               h27 = taps_of<catenae::q4_27, 63>(fir_lowpass{0.2, 60.0});
@@ -497,7 +499,8 @@ namespace {
         EXPECT_TRUE(same_bits(run_in(a, in, 64), run_in(b, in, 37)));
     }
 
-    // Verifies CAT-FFT-FIR-001 and CAT-FFT-FIR-003 in q31: the generic tests, any chunking.
+    // The generic tests in q31, any chunking.
+    // @relation(CAT-FFT-FIR-001, CAT-FFT-FIR-003, scope=function)
     TEST(fft_fir_fixed, ItPassesTheGenericTests) {
         const made_fixed<catenae::q31, 15, 16>          m(taps_of<catenae::q31, 15>(fir_lowpass{0.2, 40.0}));
         const catenae::fft_fir<catenae::q31, 2, 15, 16> stage(m.design);
@@ -507,8 +510,9 @@ namespace {
         EXPECT_TRUE(catenae_test::chunking_is_bit_exact(stage));
     }
 
-    // Verifies CAT-FFT-FIR-002 and CAT-FFT-FIR-004 in q31: an impulse comes out (Taps - 1) / 2
+    // In q31 an impulse comes out (Taps - 1) / 2
     // frames late as the taps, and after 2 Block - 1 zero frames the output is silence, exactly.
+    // @relation(CAT-FFT-FIR-002, CAT-FFT-FIR-004, scope=function)
     TEST(fft_fir_fixed, AnImpulseIsItsTapsLateAndThenSilence) {
         const made_fixed<catenae::q31, 31, 32>          m(taps_of<catenae::q31, 31>(fir_lowpass{0.15, 60.0}));
         const catenae::fft_fir<catenae::q31, 1, 31, 32> stage(m.design);
@@ -532,7 +536,8 @@ namespace {
         }
     }
 
-    // Verifies CAT-FFT-FIR-006: an output beyond full scale saturates; it does not wrap.
+    // An output beyond full scale saturates; it does not wrap.
+    // @relation(CAT-FFT-FIR-006, scope=function)
     TEST(fft_fir_fixed, AnOutputBeyondFullScaleSaturates) {
         // One tap of 1.875 (Q1.30): a gain of +5.5 dB, the spectrum's DC 1.875 in Q2.29.
         constexpr std::array<std::int32_t, 1>          one{2013265920};

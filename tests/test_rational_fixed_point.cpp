@@ -148,7 +148,7 @@ namespace {
     using q15_and_q31 = ::testing::Types<catenae::q15, catenae::q31>;
     TYPED_TEST_SUITE(rational_fixed_point, q15_and_q31, );
 
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TYPED_TEST(rational_fixed_point, EveryRowSumsToItsGainExactly) {
         q::for_each_profile([]([[maybe_unused]] auto p) {
             using profile = typename decltype(p)::type;
@@ -192,7 +192,7 @@ namespace {
         }
     }
 
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TEST(rational_fixed_point_tables, AQ15DecimatorsTableIsItsInterpolators) {
         q::for_each_profile([]([[maybe_unused]] auto p) {
             using profile = typename decltype(p)::type;
@@ -259,7 +259,7 @@ namespace {
     // each once, so the count is held to that: one fewer would be a zero trimmed with a span's end,
     // one more a zero that is not the band's.
     //
-    // Verifies CAT-RESAMPLE-002.
+    // @relation(CAT-RESAMPLE-002, scope=function)
     TEST(rational_fixed_point_tables, TheDotsAreTheRowsNonzeroSpans) {
         q::for_each_profile([]([[maybe_unused]] auto p) {
             using profile = typename decltype(p)::type;
@@ -327,10 +327,9 @@ namespace {
     // SampleRateTap measured worst |Q31 - double| 2.5e-9 (3/4 at transparent) and Q15's RMS
     // departure -90.0 to -100.5 dBFS by stage, its worst sample 1.38e-4; its float, summed in
     // double, 5.7e-8. catenae's float sums in float (D36), so that bound is not carried: its float
-    // floor is its own, a stage at a time against the block's peak (tests/test_rational_reference.h,
-    // CAT-RESAMPLE-005).
+    // floor is its own, a stage at a time against the block's peak (tests/test_rational_reference.h).
     //
-    // Verifies CAT-RESAMPLE-001.
+    // @relation(CAT-RESAMPLE-001, scope=function)
     TEST(rational_fixed_point_floors, Q31TracksDoubleAndQ15IsTheFormatsFloor) {
         const std::vector<double> x = q::reference_noise();
         floors                    all;
@@ -389,7 +388,7 @@ namespace {
     // Chains stack the floors stage by stage: Q15 and Q31 through named chains at economy against
     // the double chain on the reference noise.
     //
-    // Verifies CAT-RATIONAL-CHAIN-007.
+    // @relation(CAT-RATIONAL-CHAIN-007, scope=function)
     TEST(rational_fixed_point_floors, ChainsStackTheFloorStageByStage) {
         using catenae::q15;
         using catenae::q31;
@@ -464,7 +463,7 @@ namespace {
     // decimator's Q15 table is its band's interpolator's, so it attains what the interpolator
     // does; the 120 dB promise is float's and Q31's.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, QuantizedTablesAttainTheirStatedStopbands) {
         q::for_each_profile([]([[maybe_unused]] auto p) {
             using profile    = typename decltype(p)::type;
@@ -537,7 +536,7 @@ namespace {
     // is a chain through bridge's, so within a family they are bounds. At the 70 dB profiles
     // every one attains the tier.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, RelaxedQ15TablesAttainTheSeventyDecibelTier) {
         const worst_band se  = worst_relaxed_q15<catenae::super_economy>();
         const worst_band eco = worst_relaxed_q15<catenae::economy>();
@@ -572,7 +571,7 @@ namespace {
     // SampleRateTap's rows of the 4th-band stage at every design divisor the coverage matrix runs
     // it at, measured 2026-11-21 (GCC 13, x86-64): the worst -70.9 dB, at the m = 4 design.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, TheFourthBandsRelaxedQ15TablesAttainTheirStatedStopbands) {
         fourth_band_at<catenae::super_economy, 2>(-70.9);
         fourth_band_at<catenae::super_economy, 3>(-70.9);
@@ -619,7 +618,7 @@ namespace {
     // -82.6 dB in Q15, the format's floor, short of the 120 dB promise, which is float's and
     // Q31's.
     //
-    // Verifies CAT-PROFILE-001.
+    // @relation(CAT-PROFILE-001, scope=function)
     TEST(rational_fixed_point_stopbands, TheTransparentTiersRelaxedQ15TablesAttainTheirStatedStopbands) {
         transparent_tier_at<6>(-85.0);
         transparent_tier_at<8>(-82.6);

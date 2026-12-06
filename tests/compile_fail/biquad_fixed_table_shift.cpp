@@ -3,7 +3,7 @@
 // A constant q31 biquad design from a table with a gain shift of 4: a fixed-point design's shift
 // is 0 to 3, so from_table's check fails while the constant is evaluated, and check_failed is
 // not constexpr.
-// Verifies CAT-BIQUAD-DESIGN-009.
+// @relation(CAT-BIQUAD-DESIGN-009, scope=line)
 // Expect: check_failed
 
 #include <cstdint>

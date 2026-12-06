@@ -2,27 +2,32 @@
 /// @brief The allpass sections the recursive half-bands run, in each format, and the paths that
 /// chain them: DspTap's arithmetic, over state the stage owns.
 ///
-/// | Contract   |                                                                              |
-/// |------------|------------------------------------------------------------------------------|
-/// | Sections   | first order (a + w^-1) / (1 + a w^-1): y = x1 + a (x - y1); second order     |
-/// |            | (c2 + c1 w^-1 + w^-2) / (1 + c1 w^-1 + c2 w^-2): y = c2 (x - y2) + c1 (x1 -   |
-/// |            | y1) + x2. A path's sections share their joints: n sections hold n + 1        |
-/// | Floating   | states, coefficients and products in S, the expressions as written (float's |
-/// |            | states in float: DspTap's I14)                                               |
-/// | Q15        | states int32 in Q2.29, the input x 2^14; first-order coefficients Q0.31,    |
-/// |            | second-order Q2.30; every product and sum in 64 bits, the difference nodes  |
-/// |            | formed there and never stored; floor truncation at a first-order section's  |
-/// |            | output, magnitude truncation at a second-order one's                         |
-/// | Q31        | states int64 in Q2.60, the input x 2^29; the products exact in 96 bits, the |
-/// |            | same truncations                                                              |
-/// | Output     | leaves the state once, round half up, saturating: a path's >> 14 (Q15) or   |
-/// |            | >> 29 (Q31), the two-path half-sum's >> 15 or >> 30; the only saturation    |
-/// | Defined    | sums run in unsigned arithmetic and are read back by `twos_complement`, and |
-/// |            | every shift of a signed value is `shift_right` (DEV-007): a state past its   |
-/// |            | word wraps, defined on every compiler                                         |
-/// | Method     | DspTap's `iir_kernels.h` at 4b30a02 (NOTICE.md): `iir_traits`,               |
-/// |            | `allpass1_path`, `allpass2_path` and the output means, their arithmetic bit  |
-/// |            | for bit; the rounding choices are Jackson's (1969, 1970)                     |
+/// A first-order section is (a + w^-1) / (1 + a w^-1), run as y = x1 + a (x - y1); a second-order
+/// one is (c2 + c1 w^-1 + w^-2) / (1 + c1 w^-1 + c2 w^-2), run as y = c2 (x - y2) + c1 (x1 - y1) +
+/// x2. A path's sections share their joints, so n sections hold n + 1. In float and double the
+/// states, coefficients and products are in S and the expressions run as written, float's states
+/// in float (DspTap's I14). In Q15 the states are int32 in Q2.29 and the input is taken as x 2^14,
+/// first-order coefficients Q0.31 and second-order ones Q2.30; every product and sum is in 64 bits,
+/// the difference nodes formed there and never stored, with floor truncation at a first-order
+/// section's output and magnitude truncation at a second-order one's. In Q31 the states are int64
+/// in Q2.60 and the input is taken as x 2^29, the products exact in 96 bits, with the same
+/// truncations. The output leaves the state once, rounded half up and saturated, the only
+/// saturation: a path's >> 14 (Q15) or >> 29 (Q31), the two-path half-sum's >> 15 or >> 30. Sums
+/// run in unsigned arithmetic and are read back by `twos_complement`, and every shift of a signed
+/// value is `shift_right`, so a state past its word wraps, defined on every compiler. The
+/// arithmetic is DspTap's `iir_kernels.h` at 4b30a02 (NOTICE.md): `iir_traits`, `allpass1_path`,
+/// `allpass2_path` and the output means, bit for bit; the rounding choices are Jackson's (1969,
+/// 1970).
+///
+/// | Contract   |                                                                                                  |
+/// |------------|--------------------------------------------------------------------------------------------------|
+/// | Sections   | first order y = x1 + a (x - y1); second order y = c2 (x - y2) + c1 (x1 - y1) + x2; joints shared |
+/// | Floating   | states, coefficients and products in S, the expressions as written                               |
+/// | Q15        | states int32 in Q2.29, input x 2^14; coefficients Q0.31 and Q2.30; products and sums in 64 bits  |
+/// | Q31        | states int64 in Q2.60, input x 2^29; products exact in 96 bits; the same truncations             |
+/// | Truncation | floor at a first-order section's output, magnitude at a second-order one's                       |
+/// | Output     | leaves the state once, rounded half up and saturated: the only saturation                        |
+/// | Defined    | sums unsigned, words read by `twos_complement`, every signed shift `shift_right` (DEV-007)       |
 //
 // Copyright 2026 Timothy Place
 

@@ -1,0 +1,23 @@
+[DOCUMENT]
+TITLE: interleave
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``deinterleave`` and ``interleave`` (``include/catenae/interleave.h``) promise: the 1:1
+stages between the two layouts, a copy bit for bit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LAYOUT-001
+TITLE: Between the layouts
+KIND: Promise
+WHEN: ``deinterleave`` or ``interleave`` runs over a block, in any of its formats.
+THEN: >>>
+``deinterleave`` writes interleaved value f x Ch + c as channel c's value f, ``interleave`` the
+reverse, so one after the other gives back their input bit for bit.
+<<<

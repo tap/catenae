@@ -26,7 +26,7 @@ namespace {
 
     constexpr std::array<float, 4> k_rom = {0.5f, 0.25f, -1.0f, 2.0f};
 
-    // Verifies CAT-TABLE-VIEW-001.
+    // @relation(CAT-TABLE-VIEW-001, scope=function)
     TEST(table_view, IsMadeOnlyFromStorageThatOutlivesIt) {
         static_assert(std::is_convertible<const std::array<float, 4>&, view_t>::value, "an array that lives on");
         static_assert(std::is_convertible<const float(&)[4], view_t>::value, "a built-in array that lives on");
@@ -48,7 +48,7 @@ namespace {
         EXPECT_EQ(over[2], 3.0f); // read in place, not copied
     }
 
-    // Verifies CAT-TABLE-VIEW-002.
+    // @relation(CAT-TABLE-VIEW-002, scope=function)
     TEST(table_view, IsAPointerReadInPlace) {
         static_assert(std::is_trivially_copyable<view_t>::value, "trivially copyable");
         static_assert(sizeof(view_t) == sizeof(const float*), "one pointer");
@@ -65,7 +65,7 @@ namespace {
         CATENAE_EXPECT_NO_CHECK(static_cast<void>(rom[3]));
     }
 
-    // Verifies CAT-TABLE-VIEW-003.
+    // @relation(CAT-TABLE-VIEW-003, scope=function)
     TEST(table_view, HoldingAViewIsSaidAndComposed) {
         static_assert(!holds_view<float>::value && !holds_view<catenae::gain<float, 2>>::value,
                       "false unless specialised");

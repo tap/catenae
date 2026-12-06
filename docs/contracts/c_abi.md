@@ -11,7 +11,8 @@ reads a built object to make it, and the same files build in CMake, waf and the 
 
 An entry fixes what a type fixes: the stage or junction, the format, the channel count, the
 design types and the capacities. A number is a call: a parameter is a setter, a design that is
-a number is a maker, and a design into a table is a design function with the caller's table.
+a number is a maker, and a design into a table is a design function with the caller's table
+(@reqref{CAT-CAPI-007}).
 
 ## The rows
 
@@ -27,16 +28,18 @@ a number is a maker, and a design into a table is a design function with the cal
 Every name begins `catenae_c_<name>`. A chain's capacities are its configuration's, state's and
 workspace's, each a size and an alignment; a junction's are its configuration's, state's and
 report's. Each capacity is this target's size rounded up to whole 64-byte lines, its alignment
-16, and a `static_assert` in the definitions holds every target that builds them to it: a state's
-size differs between targets, so the capacity is what a C caller declares
-(`CATENAE_C_STATE_STORAGE(name, var)` and its siblings) and the layout is what each call is
-checked against. `share` names the entry whose workspace this one may use on the same thread.
+16, and a `static_assert` in the definitions holds every target that builds them to it
+(@reqref{CAT-CAPI-002}): a state's size differs between targets, so the capacity is what a C
+caller declares (`CATENAE_C_STATE_STORAGE(name, var)` and its siblings) and the layout is what
+each call is checked against. `share` names the entry whose workspace this one may use on the
+same thread.
 
 `catenae_c_manifest()` returns the rows as lines a binding reads (`notebooks/catenae_py.py`
 builds its whole interface from them), `catenae_c_build()` the version, the configuration
-(the check level and each format's FFT back end, `CATENAE_CONFIGURATION`) and the flush-to-zero setting, and
-`catenae_c_entries()` and `catenae_c_functions()` the counts. `catenae_c_set_flush_to_zero(on)`
-sets the calling thread's, for a host whose runtime does not.
+(the check level and each format's FFT back end, `CATENAE_CONFIGURATION`) and the flush-to-zero
+setting (@reqref{CAT-CAPI-004}), and `catenae_c_entries()` and `catenae_c_functions()` the
+counts. `catenae_c_set_flush_to_zero(on)` sets the calling thread's, for a host whose runtime
+does not.
 
 ## The calls
 
@@ -47,9 +50,11 @@ sets the calling thread's, for a host whose runtime does not.
 - **`_init` is reset** (D49), after it checks every size and alignment. A state is at least
   its size and aligned; so is a workspace and a report.
 - **`_process`** takes interleaved values, a whole number of frames, and an output at least
-  `_outputs_for` frames long, and writes how many values it wrote. **`_push`** and **`_pull`**
-  take at most the junction's largest, one thread each (D19).
-- **A wrong call is a status, never the handler**, since a notebook kernel must survive it.
+  `_outputs_for` frames long, and writes how many values it wrote, the C++ chain's output bit
+  for bit (@reqref{CAT-CAPI-006}). **`_push`** and **`_pull`** take at most the junction's
+  largest, one thread each (D19, @reqref{CAT-CAPI-008}).
+- **A wrong call is a status, never the handler**, since a notebook kernel must survive it
+  (@reqref{CAT-CAPI-005}); the statuses are these (@reqref{CAT-CAPI-001}).
 
 | Status | Value | Meaning |
 |---|--:|---|
@@ -70,35 +75,10 @@ sets the calling thread's, for a host whose runtime does not.
 waf and the amalgamation build the same sources as objects. It links the static core and the
 default handler and exports the manifest's functions and nothing else: a version script on
 Linux, an exported-symbol pattern on macOS, `__declspec(dllexport)` on Windows.
-`capi/exports.txt` lists them, and changes in the same change as a row.
+`capi/exports.txt` lists them, and changes in the same change as a row (@reqref{CAT-CAPI-003}).
 
-@req{CAT-CAPI-001} `CATENAE_C_OK` is 0, statuses 1 to 4 are `catenae::status`'s values, and 5
-to 9 are the C ABI's own, as the table above gives them.
-
-@req{CAT-CAPI-002} Every entry's sizes and alignments on the target are within its row's
-capacities, each capacity whole 64-byte lines.
-
-@req{CAT-CAPI-003} The shared target exports exactly the manifest's functions: five for each
-chain, six for each junction, one for each maker, setter and reader, two for each design, and
-the five of `catenae_c.cpp`. `catenae_c_functions()` and `catenae_c_entries()` count them, and
-`capi/exports.txt` lists them (on Linux the battery reads the library's dynamic symbols,
-`capi.TheSharedTargetExportsTheManifest`).
-
-@req{CAT-CAPI-004} `catenae_c_build()` names the version, the configuration and the
-flush-to-zero setting the library was built with.
-
-@req{CAT-CAPI-005} Storage that is not the entry's and buffers that cannot be run are statuses:
-a configuration not exactly its size, storage smaller than its size, either misaligned or
-null, values that are not whole frames, and an output too small.
-
-@req{CAT-CAPI-006} An entry runs its chain: from the same configuration and calls, its output
-is the C++ chain's, bit for bit.
-
-@req{CAT-CAPI-007} A maker and a design return the design's status and leave the configuration
-as it was; a design is made into the caller's table, which the configuration then views.
-
-@req{CAT-CAPI-008} A junction refuses a push or a pull past its largest with
-`CATENAE_C_TOO_LONG`.
+The C ABI's requirements, @reqref{CAT-CAPI-001} to @reqref{CAT-CAPI-008}, are in
+`requirements/c_abi.sdoc`, and `tests/capi/` pins them.
 
 ## The notebooks
 

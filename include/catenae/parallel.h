@@ -1,37 +1,27 @@
 /// @file parallel.h
-/// @brief `parallel<A, B, Align>`: two chains on two groups of one port's channels (D43).
+/// @brief `parallel<A, B, Align>`: two chains on two groups of one port's channels.
 ///
-/// | Contract   |                                                                               |
-/// |------------|-------------------------------------------------------------------------------|
-/// | Ports      | in: A's channels then B's; out: A's output channels then B's; one format and layout a side |
-/// | Ratio      | the arms' L/1, input group 1; in place when its two ports are one type and L is 1 |
-/// | Configured | by its two arms; `arm<0>()` and `arm<1>()` reach them                         |
-/// | State      | the arms' states and the aligning delay's line (`reset`)                      |
-/// | Workspace  | the arms' workspaces and a block of each arm's input and output               |
-/// | Latency    | `by_type`: the larger arm's, exactly; `by_caller`: not exact, the later arm's nominal |
-/// | Tail       | each arm's and the delay its output carries, the larger; the larger residue  |
-/// | Formats    | the arms', one on each side                                                   |
-/// | Limits     | two arms, each frame-synchronous, at one ratio; audio ports only              |
-/// | Method     | each arm on its channels, a block at a time; a fixed delay on the arm ahead   |
-/// | Rationale  | D42, D43, D49, D50                                                            |
+/// A `parallel` runs arm A on the first of an audio port's channels and arm B on the rest, each on
+/// its own channels as it would run alone, a block at a time, and writes their outputs side by
+/// side. Each arm is frame-synchronous, and the two run at one ratio. Aligned by type
+/// (`align::by_type`, the default), each arm's exact latency is a whole number of frames, and a
+/// fixed delay the types size holds back the arm that is ahead by the difference. Aligned by the
+/// caller (`align::by_caller`), for an arm with no exact latency such as a designed recursive
+/// filter, it inserts no delay, and the caller places a `delay` in an arm by hand.
 ///
-/// @req{CAT-PARALLEL-001} The input port carries A's input channels then B's and the output port
-/// A's output channels then B's; each arm reads and writes its own channels as it would alone,
-/// and an arm may change its channel count. The arms read one sample format and layout and
-/// write one; an arm that is not frame-synchronous, or two arms of different ratios, do not
-/// compile.
+/// | Contract   |                                                                                                   |
+/// |------------|---------------------------------------------------------------------------------------------------|
+/// | Ports      | in, A's channels then B's; out, A's output channels then B's; audio, one format and layout a side |
+/// | Ratio      | the arms' L/1, input group 1; in place when its two ports are one type and L is 1                 |
+/// | Configured | by its two arms; `arm<0>()` and `arm<1>()` reach them                                             |
+/// | State      | the arms' states and the aligning delay's line (`reset`)                                          |
+/// | Workspace  | the arms' workspaces and a block of each arm's input and output                                   |
+/// | Latency    | `by_type`: the larger arm's, exactly; `by_caller`: not exact, the later arm's nominal             |
+/// | Tail       | each arm's with the frames the delay on its output holds, the larger; the larger residue          |
+/// | Formats    | the arms', one on each side                                                                       |
 ///
-/// @req{CAT-PARALLEL-002} `parallel<A, B>` (`align::by_type`) needs each arm's exact latency to
-/// be a whole number of frames, or does not compile. It delays the arm with the smaller latency
-/// by the difference, so `exact_latency` is the larger and each output channel is its arm's
-/// output, the earlier arm's that many frames later, bit for bit.
-///
-/// @req{CAT-PARALLEL-003} `parallel<A, B, align::by_caller>` inserts no delay: each output
-/// channel is its arm's output, bit for bit. It has no exact latency; `latency()` is the larger
-/// nominal, with a deviation that is the larger deviation plus the difference of the nominals.
-///
-/// @req{CAT-PARALLEL-004} A call of n frames writes n L. The tails are the larger of each arm's
-/// own and the input frames the delay on its output holds; the residue is the larger.
+/// Its requirements, @reqref{CAT-PARALLEL-001} to @reqref{CAT-PARALLEL-004}, are in
+/// `requirements/parallel.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -329,7 +319,7 @@ class parallel {
         return ta > tb ? ta : tb;
     }
 
-    detail::held_t<A> m_a; // the arms: all this holds (D54)
+    detail::held_t<A> m_a; // the arms: all this holds
     detail::held_t<B> m_b;
 };
 

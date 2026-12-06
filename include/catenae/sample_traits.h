@@ -1,36 +1,26 @@
 /// @file sample_traits.h
-/// @brief How each storage type stores coefficients, accumulates and rounds (FIR datapaths).
+/// @brief How each storage type stores coefficients, accumulates and rounds: the FIR datapaths.
 ///
-/// | Contract  |                                                                                  |
-/// |-----------|----------------------------------------------------------------------------------|
-/// | Types     | `double`, `float`, `std::int16_t` (Q15 samples), `std::int32_t` (Q31 samples)    |
-/// | double    | the golden model: coefficients and accumulator in `double`, nothing rounds       |
-/// | float     | coefficients and accumulator in `float` (D36): it never leaves a single-precision FPU |
-/// | Q15       | Q1.14 coefficients, exact `int64` accumulation (Q29), one rounding to Q15         |
-/// | Q31       | Q1.30 coefficients, products pre-shifted 16 bits (Q45), one rounding to Q31       |
-/// | Rounding  | round half up at the one rounding point, then saturation                         |
-/// | Method    | carried from DspTap's sample_traits.h (NOTICE.md); the float accumulator is new  |
-/// | Rationale | D29, D36, D47                                                                    |
+/// A kernel is written once over `sample_traits<T>`, for four storage types. `double` is the
+/// golden model, and nothing in it rounds. `float` keeps its coefficients and its accumulator in
+/// `float`, so it never leaves a single-precision FPU. Q15 and Q31 samples are raw integers with
+/// traits, never wrapper classes, and each has a ladder (its coefficients' headroom bit, the
+/// accumulator's pre-shift, where its one rounding happens) that is a design a test pins: one
+/// rounding, half up, then saturation. A `fixed<>` tag is stripped to its storage before a kernel
+/// is called (`catenae/sample_format.h`), so Q4.27 and Q0.31 share one copy of this arithmetic.
+/// The arithmetic is carried from DspTap's `sample_traits.h` (NOTICE.md).
 ///
-/// Raw sample types and traits, never wrapper classes (D29): the ladder (headroom bits, the
-/// accumulator's pre-shift, where the one rounding happens) is a design decision a test pins.
-/// A fixed<> tag is stripped to its storage before a kernel is called (catenae/sample_format.h),
-/// so Q4.27 and Q0.31 share one copy of this arithmetic.
+/// | Contract |                                                                                 |
+/// |----------|---------------------------------------------------------------------------------|
+/// | Types    | `double`, `float`, `std::int16_t` (Q15 samples), `std::int32_t` (Q31 samples)   |
+/// | double   | the golden model: coefficients and accumulator in `double`, nothing rounds      |
+/// | float    | coefficients and accumulator in `float`: it never leaves a single-precision FPU |
+/// | Q15      | Q1.14 coefficients, exact `int64` accumulation (Q29), one rounding to Q15       |
+/// | Q31      | Q1.30 coefficients, products pre-shifted 16 bits (Q45), one rounding to Q31     |
+/// | Rounding | round half up at the one rounding point, then saturation                        |
 ///
-/// @req{CAT-TRAITS-001} Coefficients: `make_coeff(1.0)` is 16384 (Q1.14) for Q15 and 2^30 (Q1.30)
-/// for Q31, rounded half away from zero and saturated; the floating formats convert.
-///
-/// @req{CAT-TRAITS-002} The Q15 ladder is Q0.15 x Q1.14 = Q29 with no pre-shift; the Q31 ladder
-/// is Q0.31 x Q1.30 = Q61, pre-shifted 16 bits to Q45. Both round once, 14 bits, half up, and
-/// saturate.
-///
-/// @req{CAT-TRAITS-003} The float profile accumulates in float and double in double; neither
-/// rounds or saturates.
-///
-/// @req{CAT-TRAITS-004} `finalize_divided<S, D>` is finalize of the accumulator divided by D
-/// under the one rounding, exact at every multiple of D times the rounding step.
-///
-/// @req{CAT-TRAITS-005} `silence()` is the format's zero.
+/// Its requirements, @reqref{CAT-TRAITS-001} to @reqref{CAT-TRAITS-005}, are in
+/// `requirements/sample_traits.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -84,11 +74,11 @@ struct sample_traits<double> {
 };
 
 
-/// The default profile: float samples, coefficients and accumulator (D36).
+/// The default profile: float samples, coefficients and accumulator.
 template <>
 struct sample_traits<float> {
     using coeff = float; ///< a stored coefficient
-    using accum = float; ///< a dot product's accumulator: float, never double (D36)
+    using accum = float; ///< a dot product's accumulator: float, never double
 
     static constexpr double coeff_scale    = 1.0;   ///< coefficient units per 1.0
     static constexpr bool   is_fixed_point = false; ///< whether the storage is an integer

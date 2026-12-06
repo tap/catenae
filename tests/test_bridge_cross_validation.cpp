@@ -134,7 +134,8 @@ namespace {
 
     // SampleRateTap's tolerances (3e-5 down, 8e-5 up, at 0.9 of full scale) and its measured floors (1.2e-5 and
     // 3.1e-5), the same at 512 and 1024 phases: the one deliberate difference between the machines, bridge's
-    // per-branch normalisation, is larger than the async table's interpolation residual. Verifies CAT-BRIDGE-007.
+    // per-branch normalisation, is larger than the async table's interpolation residual.
+    // @relation(CAT-BRIDGE-007, scope=function)
     TEST(bridge_cross_validation, DownAgreesWithTheAsyncResampler) {
         const agreement a512  = cross_validate<catenae::ratio_t<147, 160>, 512>();
         const agreement a1024 = cross_validate<catenae::ratio_t<147, 160>, 1024>();
@@ -144,7 +145,7 @@ namespace {
         EXPECT_LT(a1024.worst, 3e-5);
     }
 
-    // Verifies CAT-BRIDGE-007.
+    // @relation(CAT-BRIDGE-007, scope=function)
     TEST(bridge_cross_validation, UpAgreesWithTheAsyncResampler) {
         const agreement a512  = cross_validate<catenae::ratio_t<160, 147>, 512>();
         const agreement a1024 = cross_validate<catenae::ratio_t<160, 147>, 1024>();

@@ -23,7 +23,7 @@ namespace {
     constexpr float k_lsb15 = 1.0f / 32768.0f;
     constexpr float k_inf   = std::numeric_limits<float>::infinity();
 
-    // Verifies CAT-CONVERT-002.
+    // @relation(CAT-CONVERT-002, scope=function)
     TEST(convert, FloatToFixedRoundsHalfUpAndSaturates) {
         using to15  = convert<float, q15, 1>;
         using to31  = convert<float, q31, 1>;
@@ -62,7 +62,7 @@ namespace {
         EXPECT_EQ(to427::value(-0x1.fffffep3f), -2147483520);
     }
 
-    // Verifies CAT-CONVERT-003.
+    // @relation(CAT-CONVERT-003, scope=function)
     TEST(convert, NonFiniteInputsHaveAValue) {
         const float nan = std::numeric_limits<float>::quiet_NaN();
         EXPECT_EQ((convert<float, q15, 1>::value(nan)), 0);
@@ -74,7 +74,7 @@ namespace {
         EXPECT_EQ((convert<float, q31, 1>::value(-k_inf)), -2147483647 - 1);
     }
 
-    // Verifies CAT-CONVERT-004.
+    // @relation(CAT-CONVERT-004, scope=function)
     TEST(convert, FixedToFloatRoundsOnce) {
         using from15  = convert<q15, float, 1>;
         using to15    = convert<float, q15, 1>;
@@ -95,7 +95,7 @@ namespace {
         EXPECT_EQ(from427::value(-2147483647 - 1), -16.0f);
     }
 
-    // Verifies CAT-CONVERT-005.
+    // @relation(CAT-CONVERT-005, scope=function)
     TEST(convert, BetweenFixedFormatsShiftAndRoundHalfUp) {
         using up31     = convert<q15, q31, 1>;
         using down15   = convert<q31, q15, 1>;
@@ -126,7 +126,7 @@ namespace {
         EXPECT_EQ(q427to15::value(2048), 1); // half a q15 LSB in Q4.27: up
     }
 
-    // Verifies CAT-CONVERT-006.
+    // @relation(CAT-CONVERT-006, scope=function)
     TEST(convert, IsAStageAmongFourFormats) {
         constexpr convert<float, q31, 2> c{};
         EXPECT_TRUE(catenae_test::reset_ignores_storage(c));

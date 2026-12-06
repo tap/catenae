@@ -1,31 +1,26 @@
 /// @file table_view.h
-/// @brief `table_view<T, N>`: N values a configuration reads and does not own, made only from
-/// storage that outlives it; and `holds_view<T>`, which says a type holds one (D54, D44).
+/// @brief `table_view<T, N>`: N values a configuration reads and does not own; and `holds_view<T>`.
 ///
-/// | Contract  |                                                                                |
-/// |-----------|--------------------------------------------------------------------------------|
-/// | View      | a pointer to `N` values of `const T`: trivially copyable, `constexpr`         |
-/// | Made from | an lvalue `std::array<T, N>` or `T[N]` (implicit), or storage the caller wrote, |
-/// |           | `span<T, N>` (explicit); never a temporary, whose overloads are deleted        |
-/// | Read      | `operator[]`, checked at audit; `data()`, `size()`, `values()` as a span       |
-/// | Opt-in    | `holds_view<T>`, specialised by the author of a type whose copy refers to      |
-/// |           | storage it does not own; chains compose it and a mailbox refuses it            |
-/// | Rationale | D44, D54, PLAN.md 3.3 and 6.3                                                  |
+/// A configuration is small and trivially copyable, so a table larger than it may be is held by
+/// view: a `table_view<T, N>` is a pointer to `N` values of `const T` in storage that outlives it,
+/// a constant, a static or ROM. It is made from an lvalue `std::array<T, N>` or `T[N]`, or
+/// explicitly from storage the caller wrote, as a design's `make()` writes it, and never from a
+/// temporary, whose overloads are deleted. A `span<const T>` would not serve: a span of const
+/// values binds a temporary array, as `std::span` does, so a constructor that took one could not
+/// refuse a table that ends before it does. A copy of a type that holds a view refers to storage
+/// it does not own, and the compiler cannot see that, so the type's author says it: `holds_view`
+/// is false unless specialised, a chain composes it, and a mailbox, whose posted value owns what
+/// it refers to, refuses it. A table design is replaced through an acknowledgement instead.
 ///
-/// Why not a `span<const T>`: a span of const values binds a temporary array, as `std::span`
-/// does, so a constructor that took one could not refuse a table that ends before it does.
+/// | Contract  |                                                                                                  |
+/// |-----------|--------------------------------------------------------------------------------------------------|
+/// | View      | a pointer to `N` values of `const T`: trivially copyable, `constexpr`                            |
+/// | Made from | an lvalue `std::array<T, N>` or `T[N]` (implicit), or `span<T, N>` (explicit); never a temporary |
+/// | Read      | `operator[]`, checked at audit; `data()`, `size()`, `values()` as a span                         |
+/// | Opt-in    | `holds_view<T>`, specialised by a type's author; chains compose it, and a mailbox refuses it     |
 ///
-/// @req{CAT-TABLE-VIEW-001} A `table_view<T, N>` is made from an lvalue `std::array<T, N>` or
-/// `T[N]`, or explicitly from writable storage (`span<T, N>`), and never from a temporary, so a
-/// constructor that takes one refuses a table that would end before the view does.
-///
-/// @req{CAT-TABLE-VIEW-002} It is a pointer: trivially copyable, usable in a constant
-/// expression, its `N` values read in place; an index at or past `N` is an audit check
-/// (`check::index_out_of_range`).
-///
-/// @req{CAT-TABLE-VIEW-003} `holds_view<T>` is false unless specialised; it is true for a
-/// `table_view`, and a chain, `steady<>` or `parallel<>` holds a view when any of its stages
-/// does.
+/// Its requirements, @reqref{CAT-TABLE-VIEW-001} to @reqref{CAT-TABLE-VIEW-003}, are in
+/// `requirements/table_view.sdoc`.
 //
 // Copyright 2026 Timothy Place
 
@@ -45,8 +40,8 @@ CATENAE_BEGIN_NAMESPACE
 
 
 /// Whether a copy of a T refers to storage it does not own: false unless its author
-/// specialises it. A mailbox refuses such a value (D44); a table design is replaced
-/// through the acknowledgement of PLAN.md 6.3 instead.
+/// specialises it. A mailbox refuses such a value, since a posted value owns what it refers
+/// to; a table design is replaced through an acknowledgement instead.
 template <typename T>
 struct holds_view : std::false_type {};
 

@@ -1,5 +1,8 @@
 # Audit of the state-variable filter's design
 
+The decision this record calls D56 is D57 since 2026-12-06: `ramped_biquad`'s row reached `main`
+first as D56. The record is left as it was written.
+
 2026-12-06. The maintainer asked for an adversarial audit of the plan for `svf`: D56 and the CS
 row of `PLAN.md`, the design document `docs/design/svf.md` and its model
 `docs/sketches/svf/model.py`, all at `face855`. Five independent reviewers each read it through

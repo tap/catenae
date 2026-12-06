@@ -314,12 +314,37 @@ namespace svf_reference {
         return lost;
     }
 
+    /// Whether the C library's fma is fused: newlib's double one is a multiply and an add where
+    /// the FPU has no double fused multiply-add (the Cortex-M33 and M4). Its operand is read
+    /// through a volatile, so that the compiler does not fold the call.
+    inline bool fma_is_fused() {
+        volatile double one = 1.0;
+        const double    a   = one + 9.313225746154785e-10; // 1 + 2^-30, whose square is not a double
+        return std::fma(a, a, -(a * a)) > 0.0;             // 2^-60 where it is fused
+    }
+
+    /// What rounding `x y` to `p` lost, by Dekker's product of Veltkamp's halves: exact where
+    /// nothing overflows or falls below the normal range.
+    template <typename T>
+    T product_error(T x, T y, T p) {
+        const auto split =
+            static_cast<T>(std::numeric_limits<T>::digits == 53 ? 134217729.0 : 4097.0); // 2^27 + 1, 2^12 + 1
+        const T xs = split * x;
+        const T xh = xs - (xs - x);
+        const T xl = x - xh;
+        const T ys = split * y;
+        const T yh = ys - (ys - y);
+        const T yl = y - yh;
+        return ((xh * yh - p) + xh * yl + xl * yh) + xl * yl;
+    }
+
     /// `1 - a1 - g a2` of three words, with the product's rounding recovered by a fused
-    /// multiply-add and each sum's by a two-sum: exact to the last place of the result.
+    /// multiply-add, or by Dekker's product where the C library's is not fused, and each sum's
+    /// by a two-sum: exact to the last place of the result.
     template <typename T>
     T half_damping(T g, T a1, T a2) {
         const T p    = g * a2;
-        const T e    = std::fma(g, a2, -p);
+        const T e    = fma_is_fused() ? std::fma(g, a2, -p) : product_error(g, a2, p);
         T       sum  = T{1};
         T       lost = two_sum(sum, -a1);
         lost += two_sum(sum, -p);

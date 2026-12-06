@@ -98,19 +98,19 @@ namespace {
     //
     // @relation(CAT-SVF-001, scope=function)
     TYPED_TEST(svf_formats, TheSteadyStageMeetsTheStageContract) {
-        using S    = TypeParam;
-        using one  = catenae::svf<S, 2, 1>;
-        using two  = catenae::svf<S, 3, 2>;
-        using four = catenae::svf<S, 1, 4>;
+        using sample = TypeParam;
+        using one    = catenae::svf<sample, 2, 1>;
+        using two    = catenae::svf<sample, 3, 2>;
+        using four   = catenae::svf<sample, 1, 4>;
         static_assert(catenae::stage_traits<one>::opted_in && catenae::stage_traits<four>::opted_in, "a stage");
         static_assert(one::is_in_place && !one::has_exact_latency, "in place; a recursion's delay is not one number");
         static_assert(catenae::stage_traits<one>::input_group == 1, "frame by frame");
         static_assert(std::is_trivially_copyable<one>::value && std::is_trivially_copyable<typename four::state>::value,
                       "a constant and plain storage");
         static_assert(std::is_same<typename one::workspace, catenae::no_workspace>::value, "no workspace");
-        const one  a(made<S, 1>(spec<S>(svf_response::lowpass, 0.1, 2.0)));
-        const two  b(made<S, 2>(spec<S>(svf_response::bandpass, 0.02, 1.0, 0.0, 0.0, 0.5)));
-        const four c(made<S, 4>(spec<S>(svf_response::highpass, 0.2, 1.0, 0.0, 0.0, 0.9)));
+        const one  a(made<sample, 1>(spec<sample>(svf_response::lowpass, 0.1, 2.0)));
+        const two  b(made<sample, 2>(spec<sample>(svf_response::bandpass, 0.02, 1.0, 0.0, 0.0, 0.5)));
+        const four c(made<sample, 4>(spec<sample>(svf_response::highpass, 0.2, 1.0, 0.0, 0.0, 0.9)));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(a));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(b));
         EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
@@ -127,16 +127,16 @@ namespace {
         EXPECT_EQ(c.tail_frames(), c.design().tail_frames());
         EXPECT_EQ(c.practical_tail_frames(), c.design().practical_tail_frames());
         EXPECT_TRUE(same_bytes(c.flush_residue(), c.design().flush_residue()));
-        const auto strip = catenae::chain(a) | catenae::gain<S, 2>{S(0.5), 0};
+        const auto strip = catenae::chain(a) | catenae::gain<sample, 2>{sample(0.5), 0};
         EXPECT_EQ(strip.latency().nominal, a.latency().nominal);
         // In place and apart are the same bits.
-        const std::vector<S> in = noise<S>(512, 3);
-        rig<S, 2, 1>         apart(a.design());
-        rig<S, 2, 1>         within(a.design());
-        const std::vector<S> out    = apart.run(in);
-        std::vector<S>       buffer = in;
+        const std::vector<sample> in = noise<sample>(512, 3);
+        rig<sample, 2, 1>         apart(a.design());
+        rig<sample, 2, 1>         within(a.design());
+        const std::vector<sample> out    = apart.run(in);
+        std::vector<sample>       buffer = in;
         static_cast<void>(
-            within.stage.run(within.st, within.ws, catenae::span<const S>(buffer), catenae::span<S>(buffer)));
+            within.stage.run(within.st, within.ws, catenae::span<const sample>(buffer), catenae::span<sample>(buffer)));
         EXPECT_TRUE(catenae_test::bit_equal(out, buffer));
     }
 
@@ -144,16 +144,16 @@ namespace {
     //
     // @relation(CAT-SVF-002, scope=function)
     TYPED_TEST(svf_formats, AFrameIsTheKernelOfItsCard) {
-        using S                 = TypeParam;
-        const std::vector<S> in = noise<S>(777, 11);
+        using sample                 = TypeParam;
+        const std::vector<sample> in = noise<sample>(777, 11);
         for (const svf_response r : svf_reference::every_response) {
             for (const double f : {0.0007, 0.03, 0.31, 0.49}) {
-                const double         gain = svf_reference::reads_gain(r) ? -7.0 : 0.0;
-                const auto           d    = made<S>(spec<S>(r, f, 3.0, gain, 0.6));
-                rig<S, 1, 1>         mine(d);
-                const std::vector<S> out = mine.run(in);
-                std::array<S, 2>     ic{};
-                std::vector<S>       want(in.size());
+                const double              gain = svf_reference::reads_gain(r) ? -7.0 : 0.0;
+                const auto                d    = made<sample>(spec<sample>(r, f, 3.0, gain, 0.6));
+                rig<sample, 1, 1>         mine(d);
+                const std::vector<sample> out = mine.run(in);
+                std::array<sample, 2>     ic{};
+                std::vector<sample>       want(in.size());
                 for (std::size_t n = 0; n < in.size(); ++n) {
                     want[n] = svf_reference::frame(d.rows()[0], d.derived()[0][0], d.derived()[0][1], ic, in[n]);
                 }
@@ -162,10 +162,10 @@ namespace {
             }
         }
         // The words a frame derives are a1 = 1 / (1 + g (g + k)) and a2 = g a1.
-        const auto d  = made<S>(spec<S>(svf_response::lowpass, 0.1, 2.0));
-        const S    g  = d.rows()[0][0];
-        const S    k  = d.rows()[0][1];
-        const S    a1 = S{1} / (S{1} + g * (g + k));
+        const auto   d  = made<sample>(spec<sample>(svf_response::lowpass, 0.1, 2.0));
+        const sample g  = d.rows()[0][0];
+        const sample k  = d.rows()[0][1];
+        const sample a1 = sample{1} / (sample{1} + g * (g + k));
         EXPECT_EQ(d.derived()[0][0], a1);
         EXPECT_EQ(d.derived()[0][1], g * a1);
     }
@@ -174,19 +174,19 @@ namespace {
     //
     // @relation(CAT-SVF-003, scope=function)
     TYPED_TEST(svf_formats, ChannelsAreIndependent) {
-        using S                      = TypeParam;
-        constexpr std::size_t frames = 500;
-        const auto            d      = made<S, 2>(spec<S>(svf_response::peak, 0.04, 1.0, 0.0, 0.0, 0.7));
-        const std::vector<S>  in     = noise<S>(frames * 3, 17);
-        rig<S, 3, 2>          wide(d);
-        const std::vector<S>  out = wide.run(in);
+        using sample                     = TypeParam;
+        constexpr std::size_t     frames = 500;
+        const auto                d      = made<sample, 2>(spec<sample>(svf_response::peak, 0.04, 1.0, 0.0, 0.0, 0.7));
+        const std::vector<sample> in     = noise<sample>(frames * 3, 17);
+        rig<sample, 3, 2>         wide(d);
+        const std::vector<sample> out = wide.run(in);
         for (std::size_t c = 0; c < 3; ++c) {
-            std::vector<S> mono(frames);
+            std::vector<sample> mono(frames);
             for (std::size_t n = 0; n < frames; ++n) {
                 mono[n] = in[n * 3 + c];
             }
-            rig<S, 1, 2>         one(d);
-            const std::vector<S> want = one.run(mono);
+            rig<sample, 1, 2>         one(d);
+            const std::vector<sample> want = one.run(mono);
             for (std::size_t n = 0; n < frames; ++n) {
                 ASSERT_TRUE(same_bytes(out[n * 3 + c], want[n])) << "channel " << c << ", frame " << n;
             }
@@ -197,15 +197,15 @@ namespace {
     //
     // @relation(CAT-SVF-004, scope=function)
     TYPED_TEST(svf_formats, ACascadeIsItsSectionsInSeries) {
-        using S                 = TypeParam;
-        using single            = catenae::svf_design<S, 1>;
-        const auto           d  = made<S, 4>(spec<S>(svf_response::lowpass, 0.06, 1.0, 0.0, 0.0, 0.8));
-        const std::vector<S> in = noise<S>(900, 23);
-        rig<S, 1, 4>         whole(d);
-        const std::vector<S> out     = whole.run(in);
-        std::vector<S>       through = in;
+        using sample                 = TypeParam;
+        using single                 = catenae::svf_design<sample, 1>;
+        const auto                d  = made<sample, 4>(spec<sample>(svf_response::lowpass, 0.06, 1.0, 0.0, 0.0, 0.8));
+        const std::vector<sample> in = noise<sample>(900, 23);
+        rig<sample, 1, 4>         whole(d);
+        const std::vector<sample> out     = whole.run(in);
+        std::vector<sample>       through = in;
         for (std::size_t s = 0; s < 4; ++s) {
-            rig<S, 1, 1> section(single::from_table({{d.rows()[s]}}, d.numbers()));
+            rig<sample, 1, 1> section(single::from_table({{d.rows()[s]}}, d.numbers()));
             EXPECT_TRUE(same_bytes(section.stage.design().derived()[0], d.derived()[s])) << "the same a1 and a2";
             through = section.run(through);
         }
@@ -215,13 +215,13 @@ namespace {
     /// The settled value of a step of `level` through a mono stage, in dB re the step.
     template <typename Stage>
     double settled_db(const Stage& stage, double f, double level) {
-        using S = typename Stage::input_port::value_type;
+        using sample = typename Stage::input_port::value_type;
         typename Stage::state st{};
         catenae::no_workspace ws{};
         catenae::stage_traits<Stage>::reset(stage, st);
-        const auto     frames = static_cast<std::size_t>(40.0 / f);
-        std::vector<S> x(frames, static_cast<S>(level));
-        static_cast<void>(stage.run(st, ws, catenae::span<const S>(x), catenae::span<S>(x)));
+        const auto          frames = static_cast<std::size_t>(40.0 / f);
+        std::vector<sample> x(frames, static_cast<sample>(level));
+        static_cast<void>(stage.run(st, ws, catenae::span<const sample>(x), catenae::span<sample>(x)));
         double mean = 0.0;
         for (std::size_t n = frames - frames / 8; n < frames; ++n) {
             mean += static_cast<double>(x[n]);
@@ -418,16 +418,16 @@ namespace {
     //
     // @relation(CAT-SVF-007, scope=function)
     TYPED_TEST(svf_formats, ADesignSetBetweenCallsIsRampedTo) {
-        using S           = TypeParam;
-        const auto start  = made<S, 2>(spec<S>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.2));
-        const auto higher = made<S, 2>(spec<S>(svf_response::highpass, 0.2, 1.0, 0.0, 0.0, 0.9));
+        using sample      = TypeParam;
+        const auto start  = made<sample, 2>(spec<sample>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.2));
+        const auto higher = made<sample, 2>(spec<sample>(svf_response::highpass, 0.2, 1.0, 0.0, 0.0, 0.9));
         for (const std::uint32_t ramp : {1U, 2U, 7U, 480U}) {
-            const auto             to = higher.with_ramp_frames(ramp);
-            const std::vector<S>   in = noise<S>(700, 29);
-            rig<S, 1, 2>           mine(start);
-            reference_filter<S, 2> want(start);
-            std::vector<S>         out;
-            std::vector<S>         reference;
+            const auto                  to = higher.with_ramp_frames(ramp);
+            const std::vector<sample>   in = noise<sample>(700, 29);
+            rig<sample, 1, 2>           mine(start);
+            reference_filter<sample, 2> want(start);
+            std::vector<sample>         out;
+            std::vector<sample>         reference;
             mine.run(in, 0, 60, out);
             for (std::size_t n = 0; n < 60; ++n) {
                 reference.push_back(want.frame(start, in[n]));
@@ -440,7 +440,7 @@ namespace {
             EXPECT_TRUE(same_bytes(mine.st.goal, to.rows()));
             for (std::size_t s = 0; s < 2; ++s) {
                 for (std::size_t j = 0; j < 5; ++j) {
-                    EXPECT_EQ(mine.st.step[s][j], (to.rows()[s][j] - start.rows()[s][j]) / static_cast<S>(ramp));
+                    EXPECT_EQ(mine.st.step[s][j], (to.rows()[s][j] - start.rows()[s][j]) / static_cast<sample>(ramp));
                 }
                 EXPECT_EQ(mine.st.floor[s][0], std::min(start.rows()[s][0], to.rows()[s][0]));
                 EXPECT_EQ(mine.st.floor[s][1], std::min(start.rows()[s][1], to.rows()[s][1]));
@@ -453,14 +453,14 @@ namespace {
         }
         // A design set while a ramp runs is ramped to from the words the last frame applied,
         // down as well as up.
-        const auto             back = start.with_ramp_frames(300);
-        const auto             up   = higher.with_ramp_frames(200);
-        const std::vector<S>   in   = noise<S>(900, 31);
-        rig<S, 1, 2>           mine(start);
-        reference_filter<S, 2> want(start);
-        std::vector<S>         out;
-        std::vector<S>         reference;
-        const auto             both = [&](const catenae::svf_design<S, 2>& d, std::size_t from, std::size_t frames) {
+        const auto                  back = start.with_ramp_frames(300);
+        const auto                  up   = higher.with_ramp_frames(200);
+        const std::vector<sample>   in   = noise<sample>(900, 31);
+        rig<sample, 1, 2>           mine(start);
+        reference_filter<sample, 2> want(start);
+        std::vector<sample>         out;
+        std::vector<sample>         reference;
+        const auto both = [&](const catenae::svf_design<sample, 2>& d, std::size_t from, std::size_t frames) {
             mine.stage.set_design(d);
             mine.run(in, from, frames, out);
             for (std::size_t n = from; n < from + frames; ++n) {
@@ -474,16 +474,18 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(out, reference));
         EXPECT_EQ(mine.st.remaining, want.remaining());
         // A word part way is part of the way: a thousandth of 0.3 to 1.7 after one frame of 1000.
-        using one_t                         = catenae::svf_design<S, 1>;
-        const catenae::svf_numbers n        = {0.0f, 0.0f, 10, 10, 0.0f};
-        const one_t                from_low = one_t::from_table({{{S(0.3), S(1.0), S(0.0), S(0.0), S(1.0)}}}, n);
-        const one_t                to_high  = one_t::from_table({{{S(1.7), S(1.0), S(0.0), S(0.0), S(1.0)}}}, n, 1000);
-        rig<S, 1, 1>               slow(from_low);
-        const std::vector<S>       one_frame(1, S{0});
+        using one_t                  = catenae::svf_design<sample, 1>;
+        const catenae::svf_numbers n = {0.0f, 0.0f, 10, 10, 0.0f};
+        const one_t                from_low =
+            one_t::from_table({{{sample(0.3), sample(1.0), sample(0.0), sample(0.0), sample(1.0)}}}, n);
+        const one_t to_high =
+            one_t::from_table({{{sample(1.7), sample(1.0), sample(0.0), sample(0.0), sample(1.0)}}}, n, 1000);
+        rig<sample, 1, 1>         slow(from_low);
+        const std::vector<sample> one_frame(1, sample{0});
         static_cast<void>(slow.run(one_frame));
         slow.stage.set_design(to_high);
         static_cast<void>(slow.run(one_frame));
-        const std::array<S, 5> word =
+        const std::array<sample, 5> word =
             catenae::detail::svf_ramp_row(slow.st.goal[0], slow.st.step[0], slow.st.floor[0], slow.st.remaining);
         EXPECT_NEAR(static_cast<double>(word[0]), 0.3 + 1.4 / 1000.0, 1e-6);
     }
@@ -494,30 +496,30 @@ namespace {
     //
     // @relation(CAT-SVF-008, scope=function)
     TYPED_TEST(svf_formats, ARampLandsOnItsDesignExactly) {
-        using S                       = TypeParam;
+        using sample                  = TypeParam;
         constexpr std::uint32_t ramp  = 96;
-        const auto              start = made<S, 4>(spec<S>(svf_response::lowpass, 0.003, 1.0, 0.0, 0.0, 0.6));
-        const auto              to    = made<S, 4>(spec<S>(svf_response::notch, 0.11, 1.0, 0.0, 0.0, 0.1, ramp));
-        const std::vector<S>    in    = noise<S>(2 * 1200, 37);
-        rig<S, 2, 4>            mine(start);
-        std::vector<S>          out;
+        const auto              start = made<sample, 4>(spec<sample>(svf_response::lowpass, 0.003, 1.0, 0.0, 0.0, 0.6));
+        const auto              to = made<sample, 4>(spec<sample>(svf_response::notch, 0.11, 1.0, 0.0, 0.0, 0.1, ramp));
+        const std::vector<sample> in = noise<sample>(2 * 1200, 37);
+        rig<sample, 2, 4>         mine(start);
+        std::vector<sample>       out;
         mine.run(in, 0, 200, out);
         mine.stage.set_design(to);
         mine.run(in, 200, ramp - 1, out);
         EXPECT_EQ(mine.st.remaining, 1U);
         // Before the last frame: a stage that never moved, with these states.
-        rig<S, 2, 4> fresh(to);
+        rig<sample, 2, 4> fresh(to);
         fresh.st.ic = mine.st.ic;
         mine.run(in, 200 + ramp - 1, 1, out);
         EXPECT_EQ(mine.st.remaining, 0U);
         EXPECT_TRUE(same_bytes(mine.st.goal, to.rows())) << "the design's rows";
         EXPECT_TRUE(same_bytes(mine.st.derived, to.derived())) << "the design's a1 and a2, copied";
-        std::vector<S> landed;
+        std::vector<sample> landed;
         fresh.run(in, 200 + ramp - 1, 1, landed);
         EXPECT_TRUE(std::equal(landed.begin(), landed.end(), out.end() - 2)) << "the ramp's last frame";
         EXPECT_TRUE(same_bytes(fresh.st.ic, mine.st.ic));
-        std::vector<S> rest;
-        std::vector<S> want;
+        std::vector<sample> rest;
+        std::vector<sample> want;
         mine.run(in, 200 + ramp, 1200 - 200 - ramp, rest);
         fresh.run(in, 200 + ramp, 1200 - 200 - ramp, want);
         EXPECT_TRUE(catenae_test::bit_equal(rest, want));
@@ -527,18 +529,18 @@ namespace {
     //
     // @relation(CAT-SVF-009, scope=function)
     TYPED_TEST(svf_formats, ARampOfNoFramesJumps) {
-        using S                    = TypeParam;
-        const auto           start = made<S>(spec<S>(svf_response::lowpass, 0.02, 4.0));
-        const auto           to    = made<S>(spec<S>(svf_response::bandpass, 0.3, 0.5));
-        const std::vector<S> in    = noise<S>(600, 41);
-        rig<S, 1, 1>         mine(start);
-        std::vector<S>       out;
+        using sample                    = TypeParam;
+        const auto                start = made<sample>(spec<sample>(svf_response::lowpass, 0.02, 4.0));
+        const auto                to    = made<sample>(spec<sample>(svf_response::bandpass, 0.3, 0.5));
+        const std::vector<sample> in    = noise<sample>(600, 41);
+        rig<sample, 1, 1>         mine(start);
+        std::vector<sample>       out;
         mine.run(in, 0, 250, out);
-        rig<S, 1, 1> fresh(to);
+        rig<sample, 1, 1> fresh(to);
         fresh.st.ic = mine.st.ic;
         mine.stage.set_design(to);
-        std::vector<S> after;
-        std::vector<S> want;
+        std::vector<sample> after;
+        std::vector<sample> want;
         mine.run(in, 250, 1, after);
         EXPECT_EQ(mine.st.remaining, 0U);
         EXPECT_TRUE(same_bytes(mine.st.goal, to.rows()));
@@ -553,15 +555,15 @@ namespace {
     //
     // @relation(CAT-SVF-010, scope=function)
     TYPED_TEST(svf_formats, AStateThatIsNotFiniteJumps) {
-        using S                    = TypeParam;
-        const auto           start = made<S, 2>(spec<S>(svf_response::lowpass, 0.02, 1.0, 0.0, 0.0, 0.0, 400));
-        const auto           to    = made<S, 2>(spec<S>(svf_response::lowpass, 0.2, 1.0, 0.0, 0.0, 0.0, 400));
-        const std::vector<S> in    = noise<S>(64, 43);
-        for (const S bad : {std::numeric_limits<S>::quiet_NaN(), std::numeric_limits<S>::infinity(),
-                            -std::numeric_limits<S>::infinity()}) {
+        using sample     = TypeParam;
+        const auto start = made<sample, 2>(spec<sample>(svf_response::lowpass, 0.02, 1.0, 0.0, 0.0, 0.0, 400));
+        const auto to    = made<sample, 2>(spec<sample>(svf_response::lowpass, 0.2, 1.0, 0.0, 0.0, 0.0, 400));
+        const std::vector<sample> in = noise<sample>(64, 43);
+        for (const sample bad : {std::numeric_limits<sample>::quiet_NaN(), std::numeric_limits<sample>::infinity(),
+                                 -std::numeric_limits<sample>::infinity()}) {
             for (const bool mid_ramp : {false, true}) {
-                rig<S, 1, 2>   mine(start);
-                std::vector<S> out;
+                rig<sample, 1, 2>   mine(start);
+                std::vector<sample> out;
                 if (mid_ramp) {
                     mine.stage.set_design(to);
                     mine.run(in, 0, 8, out);
@@ -572,13 +574,13 @@ namespace {
                     mine.st.goal[0][0] = bad;
                     mine.stage.set_design(to);
                 }
-                const catenae::svf_design<S, 2>& goal = mine.stage.design();
+                const catenae::svf_design<sample, 2>& goal = mine.stage.design();
                 mine.run(in, 8, 1, out);
                 EXPECT_EQ(mine.st.remaining, 0U);
                 EXPECT_TRUE(same_bytes(mine.st.goal, goal.rows()));
                 EXPECT_TRUE(same_bytes(mine.st.derived, goal.derived()));
                 mine.run(in, 9, 40, out);
-                for (const S v : out) {
+                for (const sample v : out) {
                     EXPECT_TRUE(catenae::detail::svf_finite(v));
                 }
             }
@@ -591,13 +593,13 @@ namespace {
     //
     // @relation(CAT-SVF-011, scope=function)
     TYPED_TEST(svf_formats, ARampStartsInTheFirstCallWithAFrame) {
-        using S                 = TypeParam;
-        const auto           a  = made<S>(spec<S>(svf_response::lowpass, 0.02, 2.0));
-        const auto           b  = made<S>(spec<S>(svf_response::lowpass, 0.3, 0.6, 0.0, 0.0, 0.0, 50));
-        const auto           c  = made<S>(spec<S>(svf_response::highpass, 0.1, 1.0, 0.0, 0.0, 0.0, 200));
-        const std::vector<S> in = noise<S>(400, 47);
-        rig<S, 1, 1>         mine(a);
-        std::vector<S>       out;
+        using sample                 = TypeParam;
+        const auto                a  = made<sample>(spec<sample>(svf_response::lowpass, 0.02, 2.0));
+        const auto                b  = made<sample>(spec<sample>(svf_response::lowpass, 0.3, 0.6, 0.0, 0.0, 0.0, 50));
+        const auto                c  = made<sample>(spec<sample>(svf_response::highpass, 0.1, 1.0, 0.0, 0.0, 0.0, 200));
+        const std::vector<sample> in = noise<sample>(400, 47);
+        rig<sample, 1, 1>         mine(a);
+        std::vector<sample>       out;
         mine.run(in, 0, 30, out);
         const auto before = mine.st;
         mine.stage.set_design(b);
@@ -609,7 +611,7 @@ namespace {
         mine.run(in, 30, 1, out);
         EXPECT_EQ(mine.st.remaining, 199U);
         for (std::size_t j = 0; j < 5; ++j) { // from a, which a frame applied, and not from b
-            EXPECT_EQ(mine.st.step[0][j], (c.rows()[0][j] - a.rows()[0][j]) / S{200});
+            EXPECT_EQ(mine.st.step[0][j], (c.rows()[0][j] - a.rows()[0][j]) / sample{200});
         }
         // The same rows with another ramp: nothing of the ramp in progress changes.
         mine.run(in, 31, 9, out);
@@ -619,13 +621,13 @@ namespace {
         EXPECT_EQ(mine.st.remaining, during.remaining - 1);
         EXPECT_TRUE(same_bytes(mine.st.step, during.step));
         // And at rest it starts none.
-        rig<S, 1, 1> still(a);
+        rig<sample, 1, 1> still(a);
         still.stage.set_design(a.with_ramp_frames(7));
-        std::vector<S> quiet;
+        std::vector<sample> quiet;
         still.run(in, 0, 5, quiet);
         EXPECT_EQ(still.st.remaining, 0U);
-        rig<S, 1, 1>   plain(a);
-        std::vector<S> want;
+        rig<sample, 1, 1>   plain(a);
+        std::vector<sample> want;
         plain.run(in, 0, 5, want);
         EXPECT_TRUE(catenae_test::bit_equal(quiet, want));
     }
@@ -635,17 +637,17 @@ namespace {
     //
     // @relation(CAT-SVF-012, scope=function)
     TYPED_TEST(svf_formats, ARampIsTheSameInAnyChunking) {
-        using S                      = TypeParam;
-        constexpr std::size_t frames = 700;
-        const auto            a      = made<S, 2>(spec<S>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.3));
-        const auto            b      = made<S, 2>(spec<S>(svf_response::peak, 0.2, 1.0, 0.0, 0.0, 0.8, 200));
-        const auto            c      = made<S, 2>(spec<S>(svf_response::morph, 0.05, 1.0, 0.0, 0.4, 0.5, 300));
-        const std::vector<S>  in     = noise<S>(frames * 2, 53);
+        using sample                     = TypeParam;
+        constexpr std::size_t     frames = 700;
+        const auto                a = made<sample, 2>(spec<sample>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.3));
+        const auto                b = made<sample, 2>(spec<sample>(svf_response::peak, 0.2, 1.0, 0.0, 0.0, 0.8, 200));
+        const auto                c = made<sample, 2>(spec<sample>(svf_response::morph, 0.05, 1.0, 0.0, 0.4, 0.5, 300));
+        const std::vector<sample> in = noise<sample>(frames * 2, 53);
         // The design is set before frame 50 and again before frame 120, which is inside the first ramp.
         const std::array<std::size_t, 4> marks    = {0, 50, 120, frames};
         const auto                       run_with = [&](std::uint32_t seed) {
-            rig<S, 2, 2>   mine(a);
-            std::vector<S> out;
+            rig<sample, 2, 2>   mine(a);
+            std::vector<sample> out;
             for (std::size_t part = 0; part + 1 < marks.size(); ++part) {
                 if (part == 1) {
                     mine.stage.set_design(b);
@@ -667,7 +669,7 @@ namespace {
             }
             return out;
         };
-        const std::vector<S> whole = run_with(0);
+        const std::vector<sample> whole = run_with(0);
         for (std::uint32_t seed = 1; seed < 8; ++seed) {
             EXPECT_TRUE(catenae_test::bit_equal(whole, run_with(seed))) << "chunking pattern " << seed;
         }
@@ -679,7 +681,7 @@ namespace {
     //
     // @relation(CAT-SVF-013, scope=function)
     TYPED_TEST(svf_formats, WithNoInputNoDesignAddsToTheStates) {
-        using S = TypeParam;
+        using sample = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
         constexpr int starts = 4;
         constexpr int frames = 100;
@@ -687,22 +689,22 @@ namespace {
         constexpr int starts = 100;
         constexpr int frames = 400;
 #endif
-        const auto           low  = static_cast<double>(catenae::svf_min_frequency<S>);
-        const auto           high = static_cast<double>(catenae::svf_max_frequency<S>);
-        catenae_test::signal random(59);
-        const auto           uniform = [&] { return 0.5 + 0.5 * static_cast<double>(random.next<float>()); };
-        double               worst   = -1.0;
-        const std::vector<S> zero(1, S{0});
+        const auto                low  = static_cast<double>(catenae::svf_min_frequency<sample>);
+        const auto                high = static_cast<double>(catenae::svf_max_frequency<sample>);
+        catenae_test::signal      random(59);
+        const auto                uniform = [&] { return 0.5 + 0.5 * static_cast<double>(random.next<float>()); };
+        double                    worst   = -1.0;
+        const std::vector<sample> zero(1, sample{0});
         for (int i = 0; i < starts; ++i) {
-            rig<S, 1, 1> mine(made<S>(spec<S>(svf_response::lowpass, 0.1)));
-            mine.st.ic[0][0] = {static_cast<S>(2.0 * uniform() - 1.0), static_cast<S>(2.0 * uniform() - 1.0)};
+            rig<sample, 1, 1> mine(made<sample>(spec<sample>(svf_response::lowpass, 0.1)));
+            mine.st.ic[0][0] = {static_cast<sample>(2.0 * uniform() - 1.0), static_cast<sample>(2.0 * uniform() - 1.0)};
             for (int n = 0; n < frames; ++n) {
                 // A corner anywhere in the range, from either end, and a Q anywhere in its own.
                 const double t = uniform();
                 const double f = uniform() < 0.5 ? low * std::pow(0.25 / low, t)
                                                  : 0.5 - (0.5 - high) * std::pow(0.25 / (0.5 - high), t);
                 const double q = 0.0625 * std::pow(1600.0, uniform());
-                mine.stage.set_design(made<S>(spec<S>(svf_response::lowpass, f, q)));
+                mine.stage.set_design(made<sample>(spec<sample>(svf_response::lowpass, f, q)));
                 const double before =
                     static_cast<double>(mine.st.ic[0][0][0]) * static_cast<double>(mine.st.ic[0][0][0])
                     + static_cast<double>(mine.st.ic[0][0][1]) * static_cast<double>(mine.st.ic[0][0][1]);
@@ -717,10 +719,10 @@ namespace {
         }
         std::printf("%s: zero input and a new design every frame, %d frames: ic1^2 + ic2^2 grows by at most %.1e of "
                     "itself\n",
-                    is_double<S> ? "double" : "float", starts * frames, worst);
+                    is_double<sample> ? "double" : "float", starts * frames, worst);
         // Measured on the hosted Linux leg: -1.3e-13 in double, below zero; 1.9e-7 in float, a
         // rounding of the states' own arithmetic.
-        EXPECT_LE(worst, is_double<S> ? 1e-14 : 1e-6);
+        EXPECT_LE(worst, is_double<sample> ? 1e-14 : 1e-6);
     }
 
     /// The largest step between two frames of output after frame `from`.
@@ -754,7 +756,7 @@ namespace {
         std::array<double, 3> after{};
         double                before = 0.0;
         for (std::size_t i = 0; i < 3; ++i) {
-            const std::uint32_t ramp = i == 0 ? 0 : (i == 1 ? period : 10 * period);
+            const std::uint32_t ramp = i == 0 ? std::uint32_t{0} : (i == 1 ? period : 10 * period);
             rig<float, 1, 1>    mine(made<float>(spec<float>(svf_response::lowpass, from_f, 4.0)));
             std::vector<float>  out;
             mine.run(in, 0, change, out);
@@ -869,11 +871,11 @@ namespace {
             steady = std::max(steady, steady_reach(d));
         }
         std::printf(
-            "four extreme designs, a jump at each change, an input within 1, %zu frames: on noise with a "
+            "four extreme designs, a jump at each change, an input within 1, %u frames: on noise with a "
             "design in turn every 7 frames the largest state is %.1f; with the input and the design chosen each "
             "frame to raise the states, %.1f; the largest any of the four reaches alone on its own worst input, "
             "%.1f\n",
-            frames, on_noise, greedy, steady);
+            static_cast<unsigned>(frames), on_noise, greedy, steady);
         EXPECT_LT(on_noise, greedy);
         EXPECT_LT(greedy, steady);
 #if !defined(CATENAE_TEST_EMULATED)
@@ -894,7 +896,16 @@ namespace {
             in[n] = (n / 32) % 2 == 0 ? S{1} : S{-1};
         }
         static_cast<void>(mine.run(in));
-        static_cast<void>(mine.run(std::vector<S>(d.tail_frames(), S{0})));
+        // The tail in blocks: a double's is up to 236,094 frames here, more than a bare-metal
+        // image's heap holds at once, and the stage is the same in any chunking.
+        const std::vector<S> zeros(4096, S{0});
+        std::size_t          left = d.tail_frames();
+        for (; left >= zeros.size(); left -= zeros.size()) {
+            static_cast<void>(mine.run(zeros));
+        }
+        if (left > 0) {
+            static_cast<void>(mine.run(std::vector<S>(left, S{0})));
+        }
         const std::vector<S> after   = mine.run(std::vector<S>(256, S{0}));
         const double         residue = svf_reference::residue_of(d.flush_residue());
         double               top     = 0.0;
@@ -910,7 +921,7 @@ namespace {
     //
     // @relation(CAT-SVF-016, scope=function)
     TYPED_TEST(svf_formats, AfterItsTailTheOutputIsWithinTheResidue) {
-        using S = TypeParam;
+        using sample = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
         const std::vector<double> corners = {0.05, 0.45};
 #else
@@ -918,17 +929,22 @@ namespace {
 #endif
         for (const bool on : {true, false}) {
             if (catenae::detail::k_audit_level
-                && catenae::detail::k_subnormal_control<S> && on != (CATENAE_FLUSH_TO_ZERO != 0)) {
+                && catenae::detail::k_subnormal_control<sample> && on != (CATENAE_FLUSH_TO_ZERO != 0)) {
                 continue;
             }
             const catenae_test::flush_to_zero_scope scope(on);
             for (const double f : corners) {
-                EXPECT_LE(after_its_tail(made<S>(spec<S>(svf_response::lowpass, f))), 1.0) << f;
-                EXPECT_LE(after_its_tail(made<S>(spec<S>(svf_response::bandpass, f, 8.0))), 1.0) << f;
-                EXPECT_LE(after_its_tail(made<S>(spec<S>(svf_response::bell, f, 3.0, 9.0))), 1.0) << f;
-                EXPECT_LE(after_its_tail(made<S>(spec<S>(svf_response::high_shelf, f, butter, -6.0))), 1.0) << f;
-                EXPECT_LE(after_its_tail(made<S, 2>(spec<S>(svf_response::highpass, f, 1.0, 0.0, 0.0, 0.5))), 1.0) << f;
-                EXPECT_LE(after_its_tail(made<S, 4>(spec<S>(svf_response::lowpass, f, 1.0, 0.0, 0.0, 0.9))), 1.0) << f;
+                EXPECT_LE(after_its_tail(made<sample>(spec<sample>(svf_response::lowpass, f))), 1.0) << f;
+                EXPECT_LE(after_its_tail(made<sample>(spec<sample>(svf_response::bandpass, f, 8.0))), 1.0) << f;
+                EXPECT_LE(after_its_tail(made<sample>(spec<sample>(svf_response::bell, f, 3.0, 9.0))), 1.0) << f;
+                EXPECT_LE(after_its_tail(made<sample>(spec<sample>(svf_response::high_shelf, f, butter, -6.0))), 1.0)
+                    << f;
+                EXPECT_LE(after_its_tail(made<sample, 2>(spec<sample>(svf_response::highpass, f, 1.0, 0.0, 0.0, 0.5))),
+                          1.0)
+                    << f;
+                EXPECT_LE(after_its_tail(made<sample, 4>(spec<sample>(svf_response::lowpass, f, 1.0, 0.0, 0.0, 0.9))),
+                          1.0)
+                    << f;
             }
         }
     }
@@ -971,18 +987,18 @@ namespace {
     //
     // @relation(CAT-SVF-018, scope=function)
     TYPED_TEST(svf_formats, ANonFiniteInputStaysUntilReset) {
-        using S = TypeParam;
-        for (const S bad : {std::numeric_limits<S>::quiet_NaN(), std::numeric_limits<S>::infinity()}) {
-            rig<S, 1, 2>   mine(made<S, 2>(spec<S>(svf_response::lowpass, 0.1)));
-            std::vector<S> in(200, S(0.25));
-            in[20]                   = bad;
-            const std::vector<S> out = mine.run(in);
+        using sample = TypeParam;
+        for (const sample bad : {std::numeric_limits<sample>::quiet_NaN(), std::numeric_limits<sample>::infinity()}) {
+            rig<sample, 1, 2>   mine(made<sample, 2>(spec<sample>(svf_response::lowpass, 0.1)));
+            std::vector<sample> in(200, sample(0.25));
+            in[20]                        = bad;
+            const std::vector<sample> out = mine.run(in);
             EXPECT_TRUE(catenae::detail::svf_finite(out[19]));
             for (std::size_t n = 24; n < out.size(); ++n) {
                 ASSERT_FALSE(catenae::detail::svf_finite(out[n])) << n;
             }
             mine.stage.reset(mine.st);
-            for (const S v : mine.run(std::vector<S>(200, S(0.25)))) {
+            for (const sample v : mine.run(std::vector<sample>(200, sample(0.25)))) {
                 ASSERT_TRUE(catenae::detail::svf_finite(v));
             }
         }
@@ -1018,31 +1034,32 @@ namespace {
     //
     // @relation(CAT-SVF-020, scope=function)
     TYPED_TEST(svf_formats, ItIsConfiguredByItsDesign) {
-        using S       = TypeParam;
-        using stage_t = catenae::svf<S, 2, 2>;
-        static_assert(std::is_same<typename stage_t::design_type, catenae::svf_design<S, 2>>::value, "its design");
-        static_assert(std::is_same<typename catenae::svf<S, 1>::design_type, catenae::svf_design<S, 1>>::value,
-                      "one section unless told");
-        const catenae::svf_spec<S> good       = spec<S>(svf_response::notch, 0.07, 1.0, 0.0, 0.0, 0.4, 240);
-        const auto                 made_stage = stage_t::make(good);
-        const auto                 design     = catenae::svf_design<S, 2>::make(good);
+        using sample  = TypeParam;
+        using stage_t = catenae::svf<sample, 2, 2>;
+        static_assert(std::is_same<typename stage_t::design_type, catenae::svf_design<sample, 2>>::value, "its design");
+        static_assert(
+            std::is_same<typename catenae::svf<sample, 1>::design_type, catenae::svf_design<sample, 1>>::value,
+            "one section unless told");
+        const catenae::svf_spec<sample> good       = spec<sample>(svf_response::notch, 0.07, 1.0, 0.0, 0.0, 0.4, 240);
+        const auto                      made_stage = stage_t::make(good);
+        const auto                      design     = catenae::svf_design<sample, 2>::make(good);
         ASSERT_TRUE(made_stage.has_value() && design.has_value());
         EXPECT_TRUE(same_bytes(made_stage->design().rows(), design->rows()));
         EXPECT_EQ(made_stage->design().ramp_frames(), 240U);
-        const auto refused = stage_t::make(good.with_resonance(S(2)));
+        const auto refused = stage_t::make(good.with_resonance(sample(2)));
         ASSERT_FALSE(refused.has_value());
         EXPECT_EQ(refused.error(), status::out_of_range);
         const auto unsupported = stage_t::make(good.with_response(svf_response::bell));
         ASSERT_FALSE(unsupported.has_value());
         EXPECT_EQ(unsupported.error(), status::unsupported);
         // A parameter changes as a design set: in a chain too, found by its type.
-        auto       strip = catenae::chain(*made_stage) | catenae::gain<S, 2>{S(0.5), 0};
-        const auto other = catenae::svf_design<S, 2>::make(good.with_frequency(S(0.2)));
+        auto       strip = catenae::chain(*made_stage) | catenae::gain<sample, 2>{sample(0.5), 0};
+        const auto other = catenae::svf_design<sample, 2>::make(good.with_frequency(sample(0.2)));
         ASSERT_TRUE(other.has_value());
         catenae::apply_design<stage_t>(strip, *other);
         EXPECT_TRUE(same_bytes(catenae::stage<stage_t>(strip).design().rows(), other->rows()));
-        constexpr catenae::svf<S, 1> constant(catenae::svf_design<S, 1>::from_table(
-            {{{S(0.5), S(1.0), S(0.0), S(0.0), S(1.0)}}}, {1.0f, 0.5f, 100, 20, 1e-30f}));
+        constexpr catenae::svf<sample, 1> constant(catenae::svf_design<sample, 1>::from_table(
+            {{{sample(0.5), sample(1.0), sample(0.0), sample(0.0), sample(1.0)}}}, {1.0f, 0.5f, 100, 20, 1e-30f}));
         static_assert(constant.design().tail_frames() == 100, "a stage is a constant");
     }
 

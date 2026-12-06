@@ -178,13 +178,18 @@ namespace detail {
             const std::array<std::array<R, 3>, 5> stop = {
                 {{zero, zero, one}, {zero, one, zero}, {one, -k, -one}, {one, -k, zero}, {zero, zero, one}}};
             const R           p = request.position * static_cast<R>(4);
-            const std::size_t i = p < R{1} ? 0 : (p < R{2} ? 1 : (p < R{3} ? 2 : 3));
-            const R           t = p - static_cast<R>(i);
+            const std::size_t i =
+                p < R{1} ? std::size_t{0} : (p < R{2} ? std::size_t{1} : (p < R{3} ? std::size_t{2} : std::size_t{3}));
+            const R t = p - static_cast<R>(i);
             return {g, k, stop[i][0] + t * (stop[i + 1][0] - stop[i][0]),
                     stop[i][1] + t * (stop[i + 1][1] - stop[i][1]), stop[i][2] + t * (stop[i + 1][2] - stop[i][2])};
         }
 
         // --- Latency: the group delay as a rational function of x = tan(pi f) / g --------------
+        //
+        // The functions marked CATENAE_NOINLINE here and below are kept out of line for their
+        // callers' frames: where double is computed in software (the Cortex-M33) or instrumented
+        // (TSan on arm64), their copies inlined took a caller past the 512 bytes a frame may take.
 
         /// A section's numerator, n2 s^2 + n1 s + n0, over s^2 + k s + 1.
         template <typename R>
@@ -201,7 +206,7 @@ namespace detail {
 
         /// The cascade's power gain at x, and at Nyquist, where x is without bound.
         template <typename R>
-        R power_gain(span<const svf_row<R>> rows, R x) noexcept {
+        CATENAE_NOINLINE R power_gain(span<const svf_row<R>> rows, R x) noexcept {
             const R xx  = x * x;
             const R u   = (R{1} - x) * (R{1} + x); // 1 - x^2, with no cancellation beside the corner
             R       out = R{1};
@@ -226,7 +231,7 @@ namespace detail {
         /// numerator's (none where the numerator is a constant or a pure power of s), times the
         /// bilinear map's dx / d omega.
         template <typename R>
-        R group_delay(span<const svf_row<R>> rows, R x) noexcept {
+        CATENAE_NOINLINE R group_delay(span<const svf_row<R>> rows, R x) noexcept {
             const R xx  = x * x;
             const R u   = (R{1} - x) * (R{1} + x);
             R       sum = R{0};
@@ -387,7 +392,7 @@ namespace detail {
                 if (source == 0) {
                     return k_grid_points;
                 }
-                return (source - 1) % 3 == 1 ? 2 : 9;
+                return (source - 1) % 3 == 1 ? std::size_t{2} : std::size_t{9};
             }
 
             R point_of(std::size_t source, std::size_t i) const noexcept {
@@ -395,7 +400,7 @@ namespace detail {
                     return grid_point<R>(i);
                 }
                 const std::size_t run   = (source - 1) % 3;
-                const std::size_t first = run == 0 ? 0 : (run == 1 ? 9 : 11);
+                const std::size_t first = run == 0 ? std::size_t{0} : (run == 1 ? std::size_t{9} : std::size_t{11});
                 return known_point(m_marks[(source - 1) / 3], first + i);
             }
 
@@ -419,9 +424,52 @@ namespace detail {
             std::array<std::uint8_t, k_sources> m_next{};
         };
 
+        /// The edge of the band between `inside`, whose power gain is at least `floor`, and
+        /// `outside`, whose is not, found by bisecting their geometric mean.
+        template <typename R>
+        R edge_of(span<const svf_row<R>> rows, R inside, R outside, R floor) noexcept {
+            for (int pass = 0; pass < k_edge_bisections; ++pass) {
+                const R mid = std::sqrt(inside * outside);
+                if (power_gain(rows, mid) >= floor) {
+                    inside = mid;
+                }
+                else {
+                    outside = mid;
+                }
+            }
+            return inside;
+        }
+
+        /// `worst` raised to the largest departure of the group delay from `nominal` over the
+        /// walk's points that are in the band, `all` or at least `floor`, an edge of the band
+        /// found between two neighbours one of which is in it. The walk is the caller's, so that
+        /// no one frame holds both it and the loop.
+        template <typename R>
+        CATENAE_NOINLINE R deviation_over_walk(span<const svf_row<R>> rows, point_walk<R>& walk, R nominal, R floor,
+                                               bool all, R worst) noexcept {
+            R    x        = R{0};
+            R    before   = R{0};
+            bool was_in   = false;
+            bool any_seen = false;
+            while (walk.next(x)) {
+                const bool in = all || power_gain(rows, x) >= floor;
+                if (in) {
+                    worst = larger(worst, magnitude(group_delay(rows, x) - nominal));
+                }
+                if (any_seen && in != was_in) {
+                    const R edge = edge_of(rows, in ? x : before, in ? before : x, floor);
+                    worst        = larger(worst, magnitude(group_delay(rows, edge) - nominal));
+                }
+                before   = x;
+                was_in   = in;
+                any_seen = true;
+            }
+            return worst;
+        }
+
         /// `{nominal, deviation}` in frames: the group delay at the response's reference, and
-        /// its largest departure over the points that are in the band, an edge of the band found
-        /// between two neighbours one of which is in it.
+        /// its largest departure over the points that are in the band, at 0, along the walk and
+        /// at Nyquist.
         template <typename R>
         CATENAE_NOINLINE stage_latency latency_of(const svf_request<R>& request, span<const svf_row<R>> rows) noexcept {
             const reference at      = reference_of(request);
@@ -436,33 +484,7 @@ namespace detail {
                 worst = magnitude(group_delay(rows, R{0}) - nominal);
             }
             point_walk<R> walk(rows);
-            R             x        = R{0};
-            R             before   = R{0};
-            bool          was_in   = false;
-            bool          any_seen = false;
-            while (walk.next(x)) {
-                const bool in = all || power_gain(rows, x) >= floor;
-                if (in) {
-                    worst = larger(worst, magnitude(group_delay(rows, x) - nominal));
-                }
-                if (any_seen && in != was_in) {
-                    R inside  = in ? x : before;
-                    R outside = in ? before : x;
-                    for (int pass = 0; pass < k_edge_bisections; ++pass) {
-                        const R mid = std::sqrt(inside * outside);
-                        if (power_gain(rows, mid) >= floor) {
-                            inside = mid;
-                        }
-                        else {
-                            outside = mid;
-                        }
-                    }
-                    worst = larger(worst, magnitude(group_delay(rows, inside) - nominal));
-                }
-                before   = x;
-                was_in   = in;
-                any_seen = true;
-            }
+            worst = deviation_over_walk(rows, walk, nominal, floor, all, worst);
             if (all || power_gain_at_nyquist(rows) >= floor) {
                 worst = larger(worst, magnitude(group_delay_at_nyquist(rows) - nominal));
             }
@@ -490,7 +512,7 @@ namespace detail {
         /// 2 a1 (1 + 2 q / (h + r)), each a sum of positive terms. Nothing here subtracts nearly
         /// equal numbers, and nothing passes through a pole radius.
         template <typename R>
-        section_numbers<R> numbers_of(const svf_row<R>& row, const svf_pair<R>& derived) noexcept {
+        CATENAE_NOINLINE section_numbers<R> numbers_of(const svf_row<R>& row, const svf_pair<R>& derived) noexcept {
             const R g    = row[0];
             const R k    = row[1];
             const R a1   = derived[0];
@@ -615,6 +637,50 @@ namespace detail {
                                                 : static_cast<float>(held);
         }
 
+        /// Whether a number the response reads is not finite, or a single section's Q is not
+        /// positive.
+        template <typename R>
+        bool any_not_finite(const svf_request<R>& request, bool one, bool morph, bool gained) noexcept {
+            return !svf_finite(request.frequency) || (one && (!svf_finite(request.q) || !(request.q > R{0})))
+                   || (!one && !svf_finite(request.resonance)) || (morph && !svf_finite(request.position))
+                   || (gained && !svf_finite(request.gain_db));
+        }
+
+        /// Whether a number the response reads is outside the range the spec supports.
+        template <typename R>
+        bool any_out_of_range(const svf_request<R>& request, bool one, bool morph, bool gained) noexcept {
+            return request.frequency < request.min_frequency || request.frequency > request.max_frequency
+                   || (one && (request.q < static_cast<R>(0.0625) || request.q > static_cast<R>(100)))
+                   || (!one && (request.resonance < R{0} || request.resonance > R{1}))
+                   || (morph && (request.position < R{0} || request.position > R{1}))
+                   || (gained && (request.gain_db < static_cast<R>(-24) || request.gain_db > static_cast<R>(24)))
+                   || request.ramp_frames > k_svf_max_ramp_frames;
+        }
+
+        /// Section `s` of `count`: its row and its derived pair made, false where a word is not
+        /// finite or outside the range the kernel is proven over, or the section is not damped.
+        template <typename R>
+        bool section_of(const svf_request<R>& request, std::size_t s, std::size_t count, R g, R a, R root_a,
+                        svf_row<R>& row, svf_pair<R>& pair) noexcept {
+            const bool one = count == 1;
+            R          k   = R{1} / (one ? request.q : (count == 2 ? k_q_of_two<R>[s] : k_q_of_four<R>[s]));
+            if (!one && s + 1 == count) {
+                k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
+            }
+            const svf_row<R> made = row_of(request, g, k, a, root_a);
+            bool             ok   = made[0] >= request.g_low && made[0] <= request.g_high
+                      && made[1] >= k_svf_k_low<R> && made[1] <= k_svf_k_high<R>;
+            for (const R word : made) {
+                ok = ok && svf_finite(word);
+            }
+            if (!ok) {
+                return false;
+            }
+            row  = made;
+            pair = svf_derived(made[0], made[1]);
+            return svf_damped(made[0], made[1], pair[0], pair[1]);
+        }
+
         /// The design: the spec refused or its rows made, their words checked, and the numbers
         /// of those words.
         template <typename R>
@@ -630,39 +696,17 @@ namespace detail {
             if (gained && !one) {
                 return unexpected(status::unsupported);
             }
-            if (!svf_finite(request.frequency) || (one && (!svf_finite(request.q) || !(request.q > R{0})))
-                || (!one && !svf_finite(request.resonance)) || (morph && !svf_finite(request.position))
-                || (gained && !svf_finite(request.gain_db))) {
+            if (any_not_finite(request, one, morph, gained)) {
                 return unexpected(status::invalid_argument);
             }
-            if (request.frequency < request.min_frequency || request.frequency > request.max_frequency
-                || (one && (request.q < static_cast<R>(0.0625) || request.q > static_cast<R>(100)))
-                || (!one && (request.resonance < R{0} || request.resonance > R{1}))
-                || (morph && (request.position < R{0} || request.position > R{1}))
-                || (gained && (request.gain_db < static_cast<R>(-24) || request.gain_db > static_cast<R>(24)))
-                || request.ramp_frames > k_svf_max_ramp_frames) {
+            if (any_out_of_range(request, one, morph, gained)) {
                 return unexpected(status::out_of_range);
             }
             const R g      = g_of(request.frequency);
             const R a      = gained ? std::exp(request.gain_db * k_ln10_over_40<R>) : R{1};
             const R root_a = gained ? std::sqrt(a) : R{1};
             for (std::size_t s = 0; s < count; ++s) {
-                R k = R{1} / (one ? request.q : (count == 2 ? k_q_of_two<R>[s] : k_q_of_four<R>[s]));
-                if (!one && s + 1 == count) {
-                    k = larger(k * (R{1} - request.resonance), k_svf_k_low<R>);
-                }
-                const svf_row<R> row = row_of(request, g, k, a, root_a);
-                bool             ok  = row[0] >= request.g_low && row[0] <= request.g_high
-                          && row[1] >= k_svf_k_low<R> && row[1] <= k_svf_k_high<R>;
-                for (const R word : row) {
-                    ok = ok && svf_finite(word);
-                }
-                if (!ok) {
-                    return unexpected(status::out_of_range);
-                }
-                rows[s]    = row;
-                derived[s] = svf_derived(row[0], row[1]);
-                if (!svf_damped(row[0], row[1], derived[s][0], derived[s][1])) {
+                if (!section_of(request, s, count, g, a, root_a, rows[s], derived[s])) {
                     return unexpected(status::out_of_range);
                 }
             }

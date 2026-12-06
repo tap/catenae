@@ -152,7 +152,7 @@ struct svf_numbers {
 /// type its designer works in. In double 1e-5 and 1/2 less it. In float 1e-4 and 1/2 less it:
 /// across that range the words a float stage holds are damped as their rows ask within 1.8 %, and
 /// a low-pass settles on a step of 0, -40 and -80 dBFS within 0.001 dB of it
-/// (@reqref{CAT-SVF-DESIGN-012}, @reqref{CAT-SVF-005}). The fixed-point formats' are their
+/// (CAT-SVF-DESIGN-012, CAT-SVF-005). The fixed-point formats' are their
 /// words': 1e-4 to 0.49, where `g` is below 32.
 template <typename S>
 inline constexpr detail::svf_real_t<S> svf_min_frequency =
@@ -226,7 +226,7 @@ namespace detail {
 /// the practical tail is 120 dB. The residue is that level through the mixes, and a double's is
 /// float's smallest positive value. The tails are bounds, longer than the decay of the words'
 /// transition by up to 1.03 times over float's range, 1.17 over double's and 1.59 at 120 dB
-/// (@reqref{CAT-SVF-DESIGN-022}).
+/// (CAT-SVF-DESIGN-022).
 ///
 /// | Numbers     |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|

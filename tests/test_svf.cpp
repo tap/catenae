@@ -645,7 +645,7 @@ namespace {
         const std::vector<sample> in = noise<sample>(frames * 2, 53);
         // The design is set before frame 50 and again before frame 120, which is inside the first ramp.
         const std::array<std::size_t, 4> marks    = {0, 50, 120, frames};
-        const auto                       run_with = [&](std::uint32_t seed) {
+        const auto                       run_with = [&](std::uint32_t seed) -> std::vector<sample> {
             rig<sample, 2, 2>   mine(a);
             std::vector<sample> out;
             for (std::size_t part = 0; part + 1 < marks.size(); ++part) {

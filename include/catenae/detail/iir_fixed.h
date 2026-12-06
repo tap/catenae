@@ -189,7 +189,7 @@ namespace detail {
 
       private:
         /// The coarse sum's size at which a section's value is past the word.
-        static constexpr std::int32_t k_coarse_past_word = std::int32_t{1} << 26;
+        static constexpr std::int32_t k_coarse_past_word = shift_left(std::int32_t{1}, 26);
     };
 
     /// Q31: Q0.31 samples, Q2.60 int64 joints, Q2.30 coefficients, exact 96-bit products.
@@ -265,10 +265,10 @@ namespace detail {
         }
 
         /// The coarse sum's size at which a section's value is past the word.
-        static constexpr std::int32_t k_coarse_past_word = std::int32_t{1} << 26;
+        static constexpr std::int32_t k_coarse_past_word = shift_left(std::int32_t{1}, 26);
 
         /// The 96-bit sum's top 64 bits at which its value / 2^30 is past the word.
-        static constexpr std::int64_t k_top_past_word = std::int64_t{1} << 61;
+        static constexpr std::int64_t k_top_past_word = shift_left(std::int64_t{1}, 61);
     };
 
     /// One section of a ladder, wrapping or saturating.

@@ -7,26 +7,26 @@ to build from. It is a document with a short life: when the stage's last pull re
 its card, its requirements (`requirements/agc.sdoc`) and its guide page are the record, and
 this file is removed there (section 12).
 
-This is its second form. The first was audited on 2026-12-05
-(`docs/audits/2026-12-05-agc-design.md`, 38 findings); what was done about each is
-`docs/audits/2026-12-05-agc-design-response.md`. The method of section 4 is new since that
-audit and is to be audited again before anything is built.
+This is its third form. The first was audited on 2026-12-05 and the second on 2026-12-06;
+`docs/audits/` holds both audits and the response to each. The second audit found the
+arithmetic sound and the surface buildable, and found that the one step the second form had
+added past the first audit's remedy made the stage worse. This form takes that step back.
+Nothing is built until the maintainer has decided section 13.
 
 ## 1. Where it stands
 
 | | |
 |---|---|
 | Accepted, 2026-12-05 | The shape: one gain for all channels, the level a mean square, the powers of the channels added. `Weighting` as a stage type. The charter's "dynamics without a side chain" read as allowing a filter inside the detector. Mean square only, no peak detector. The name `agc`. |
-| Accepted, 2026-12-06, after the audit | The method is changed before anything is built, and audited again. A programme is leveled toward a loudness, with what each kind of material comes out at stated; the stage does not claim one loudness. The citations as section 14 has them (ITU-R BS.1771-1 for the K-weighted detector, the compressor paper for the mean otherwise and for the smoothing, ITU-T G.169 for less than the first design claimed). In fixed point the detector's copy is Q4.27 and `Weighting` is a stage over that port. |
-| Open, his to decide (section 13) | D-A, the gain's step in `float`. D-B, which of two gates. D-C, what "constructible from its design" asks of a stage that holds a stage. D-D, where the gain rests. |
-| To do before building | The second audit, of sections 4 to 6 above all. |
+| Accepted, 2026-12-06, after the first audit | The gate tested on a fast mean as well as the slow one, a frame that is not finite moving nothing, and the limits stated as numbers. A programme is leveled toward a loudness, with what each kind of material comes out at stated; the stage does not claim one loudness. The citations as section 14 has them. In fixed point the detector's copy is Q4.27 and `Weighting` is a stage over that port. |
+| After the second audit | The gate is the one accepted above, and no more. The numbers of section 5 are measured on speech-like signals whose syllables differ in level, by ITU-T P.56's measure beside the plain one. What needed no decision is fixed (the response lists it). |
+| Open, his to decide (section 13) | D-A, the gain's step in `float`. D-C, what "constructible from its design" asks of a stage that holds a stage. D-D, where the gain rests. D-E, whether the gate may stand as the stage's own. D-F, what `float` refuses. D-G, the 512 bytes of a stage that holds a stage. D-H, the example's times. D-I, the names, and the microphone's weighting. |
 | Built | Nothing. `docs/sketches/agc/` is a model of section 4, throwaway evidence. |
 
 ## 2. What it is, and what it is not
 
-A leveler. It measures the level of its input, slowly, over the frames in which there is
-something to measure, and moves one gain so that the level settles at a target. Two uses
-shaped it:
+A leveler. It measures the level of its input, slowly, and while there is signal it moves one
+gain so that the level settles at a target. Two uses shaped it:
 
 - **A microphone.** A talker near or far, loud or quiet, brought toward one level. The gain
   does not move in a pause, so the room's noise is not raised between sentences.
@@ -34,25 +34,29 @@ shaped it:
   K-weighted and its channels weighed as ITU-R BS.1770-4 weighs them, so the target is in
   LUFS.
 
-Six things it is not, each a limit on its card with a number from section 5:
+Five things it is not. Each is one or two of the eight limits on its card (section 8), with
+a number from section 5:
 
-- **Not a detector of speech.** A frame is measured when the signal's envelope is at or
-  above a gate, a level the caller sets. Noise above the gate is leveled as speech is, and a
-  talker within a few dB of the gate is under-leveled. The gate is fixed; it does not follow
-  the room.
+- **Not a detector of speech.** The gain moves when the signal is at or above a gate, a
+  level the caller sets and the stage does not change. Noise above the gate is leveled as
+  speech is. A talker within 10 dB of the gate is under-leveled. The gate must stand above
+  the peaks of the room's noise, which for anything but white noise are several dB above its
+  level.
 - **Not a loudness normalizer.** BS.1770's integrated loudness is one number for a whole
-  programme, applied as one gain. This moves its gain within the programme, and a signal
-  whose level fluctuates settles under the target by an amount that depends on the material:
-  up to 1.6 dB apart over four kinds, by the model.
+  programme, applied as one gain. This stage moves its gain within the programme, raises a
+  quiet scene toward the target, and brings different materials out at different loudnesses,
+  0.7 to 4.0 dB apart in the model by the times and by the input's level.
 - **Not a limiter.** Nothing looks ahead. At an onset the output is over the target by the
-  difference between the gain held and the gain the new level asks for, for some hundreds of
-  milliseconds. A `limiter` follows it where the output must not pass a ceiling, and that
-  limiter works hard for that long.
+  gain held less the gain the new level asks for, for some hundreds of milliseconds. A
+  `limiter` after it holds a ceiling, not the target.
+- **Not quick.** Its times are of the frames on which the gain moves, and in speech those
+  are under half of all frames. From rest a quiet talker is reached in 10 to 30 seconds, and
+  after a short loud sound the gain is low for seconds of the speech that follows.
 - **Not per channel.** One gain, from the sum of the channels' powers: the same signal in
   two channels reads 3.01 dB above one.
-- **Not instant from rest.** It starts at unity gain and takes seconds to reach a far level.
-- **Not a filter of the audio.** `Weighting` shapes what is measured and nothing else. What
-  it keeps out of the level (rumble, say) is still in the output, raised by the whole gain.
+
+And one thing about the weighting: it shapes what is measured and nothing else. What it
+keeps out of the level (rumble, say) is still in the output, raised by the whole gain.
 
 ## 3. The surface
 
@@ -65,8 +69,8 @@ struct agc_spec {
     double target_db;          ///< the level the output is brought toward
     double max_gain_db;        ///< the most it raises, 0 or above
     double min_gain_db;        ///< the most it lowers, 0 or below
-    double gate_db;            ///< a frame whose envelope is below this is not read
-    double integration_frames; ///< the level's time constant
+    double gate_db;            ///< the gain moves only while the level is at or above this
+    double integration_frames; ///< the mean's time constant
     double gate_frames;        ///< the envelope's time constant
     double attack_frames;      ///< the gain's time constant when it falls
     double release_frames;     ///< the gain's time constant when it rises
@@ -141,28 +145,31 @@ template <typename S, std::size_t Ch, typename Weighting, std::size_t Block>
 struct is_chain<agc<S, Ch, Weighting, Block>> : is_chain<Weighting> {};       // false when unweighted
 ```
 
-How "only" is written. The two constructors and the two `weighting()` are constrained
-templates (`std::enable_if_t` on a defaulted parameter), so `std::is_constructible` tells
-the truth about each form. The `make()` overloads are plain members whose bodies assert the
-form with catenae's own message ("an agc with a weighting is made with it: make(spec,
-weighting)"), since a member of a class template is not instantiated until it is called.
-The audit's prototype built the first of these this way, clean under the strict warning
-sets at C++17, 20 and 23.
+How "only" is written. Each constructor, each `weighting()` and each `make()` is a
+constrained template (`std::enable_if_t` on a defaulted parameter), so only its own form's
+exist, `std::is_constructible` tells the truth, a second argument in braces is not
+ambiguous, and the class can be instantiated explicitly. One more `make()`, a template over
+any arguments, is chosen only when none of those fits, and its body asserts with catenae's
+own message ("an agc with a weighting is made with it: make(spec, weighting); one without
+is made without"). Tried on GCC 13.3 and Clang 18.1 at C++17, 20 and 23:
 
-The stage derives from `one_to_one_immediate`, which costs no byte with the design the
-first member (104 and 120 bytes either way in the audit's prototype). `state` and
-`workspace` are the names of the detector's own, not nested declarations. The sample type
-is first and always written. `Block` on the unweighted stage changes nothing but the type's
-name.
+```sh
+g++ -std=c++17 -Wall -Wextra -Werror docs/sketches/agc/make_forms.cpp -o /tmp/make_forms && /tmp/make_forms
+g++ -std=c++17 -DBAD1 docs/sketches/agc/make_forms.cpp   # make(spec) on a weighted stage: the one assertion
+g++ -std=c++17 -DBAD2 docs/sketches/agc/make_forms.cpp   # make(spec, weighting) on an unweighted one: the same
+```
 
-The 512 bytes of a configuration: `is_chain` follows the weighting's, so an `agc` around a
-chain is exempt as the chain is, and an `agc` around one stage is held to 512 bytes for the
-two together. `holds_view` follows the weighting's the same way.
+The stage derives from `one_to_one_immediate`, which costs no byte with the design the first
+member (the second audit's prototype). `state` and `workspace` are the names of the
+detector's own, not nested declarations. The sample type is first and always written.
+`Block` on the unweighted stage changes nothing but the type's name.
+
+`holds_view` and `is_chain` follow the weighting's, as `named`'s follow its stage's. What
+that means for the 512 bytes of a configuration is D-G.
 
 A stage that names a `design_type` is "constructible from one" (CAT-STAGE-014). The
 unweighted stage is. The weighted stage is constructible from its design and its weighting
-and from no less, and would be the first stage for which that sentence is false as it is
-written: D-C.
+and from no less: D-C.
 
 As it is used:
 
@@ -195,12 +202,12 @@ const auto leveled = agc<float, 2, biquad<float, 2, 2>>::make(
     biquad<float, 2, 2>{*k});
 ```
 
-These are the numbers section 5 measures. The first design's microphone weighted its
-detector with a high-pass; the audit showed that the rumble it kept out of the level was
-still in the audio and was raised 19 dB, so the microphone's high-pass is now a stage ahead
-of the `agc`, in the audio, and the stage is unweighted. A detector-only filter is for a
-caller whose audio must keep what the level should not see. The example that ships pins its
-own numbers and the guide's page says where each came from.
+These are the numbers section 5 measures; whether they are the example's is D-H. The first
+design's microphone weighted its detector with a high-pass, which was the maintainer's own
+example of a weighting. The first audit showed that the rumble it kept out of the level was
+still in the audio and was raised 19 dB, so here the microphone's high-pass is a stage ahead
+of the `agc`, in the audio, and the stage is unweighted: D-I asks whether that stands. The
+example that ships pins its own numbers and the guide's page says where each came from.
 
 ## 4. The method, frame by frame
 
@@ -208,92 +215,106 @@ Levels are in nepers, the natural logarithm of an amplitude, as the other dynami
 are (`dynamics_design.h`). A mean square is in units of full scale squared; its level is
 half its logarithm.
 
-The state is four values of S: the envelope `q`, the mean square `m`, the gain `g` in
-nepers, and the gain's carry `e`. For each frame, in this order, with `x` the input frame,
-`w` the weighted frame (section 7; `x` itself when unweighted) and `n` the design's numbers:
+The state is five values of S: the envelope `q`, the mean square `m`, the gain `g` in
+nepers, the gain's carry `e`, and the gain as it is applied, `a`. For each frame, in this
+order, with `x` the input frame, `w` the weighted frame (section 7; `x` itself when
+unweighted) and `n` the design's numbers:
 
 ```text
-1.  p = sum over c of n.weights[c] * (w[c] * w[c])        the frame's power, in S, c ascending
-2.  if p is not finite: go to 5                            the frame is not read
-3.  q = q + n.gate_step * (p - q)                          the envelope, a fast mean square
+1.  p = sum over c of n.weights[c] * (w[c] * w[c])     the frame's power, in S, c ascending
+2.  if p is not finite: go to 6                         nothing of the detector or the gain moves
+3.  q = q + n.gate_step * (p - q)                       the envelope, a fast mean square
     if q < 2^-64: q = 0
-4.  if q >= n.gate:                                        the frame is read
-        m = m + n.mean_step * (p - m)                      the mean square of the frames read
-        if m < 2^-64: m = 0
-        L = 0.5 * log(max(m, 2^-64))                       its level, nepers
-        d = clamp(n.target - L, n.min_gain, n.max_gain)    the gain asked for
+4.  m = m + n.mean_step * (p - m)                       the mean square, a slow one
+    if m < 2^-64: m = 0
+5.  if q >= n.gate and m >= n.gate:                     there is signal: the gain moves
+        L = 0.5 * log(m)                                the level, nepers
+        d = clamp(n.target - L, n.min_gain, n.max_gain) the gain asked for
         c = (d < g) ? n.attack_step : n.release_step
-        y = c * (d - g) - e                                the step, less what the last one left over
-        t = clamp(g + y, min(g, d), max(g, d))             toward d, never past it
-        e = (t - g) - y                                    what this one left over
-        g = t
-        if |g| < 2^-64: g = 0
-        if |e| < 2^-64: e = 0
-5.  out[c] = x[c] * exp(g)   for each c
+        y = c * (d - g) - e                             the step, less what the last one left over
+        t = g + y
+        if t is between g and d, either included:
+            e = (t - g) - y                             what this step left over
+            g = t
+        else:
+            e = 0                                       never past d, and never the wrong way
+            if t is past d: g = d
+        if |g| < 2^-64: g = 0 and e = 0
+        if g changed: a = exp(g)
+6.  out[c] = x[c] * a   for each c
 ```
 
 What each step fixes, and why:
 
 - **1. The channels' powers add**, each weighed, as BS.1770-4's equation 2 adds them. The
   target and the gate are levels of that sum: one signal in two channels is read 3.01 dB
-  above the same signal in one, so a stereo stage with the mono stage's numbers settles
-  each channel 3.01 dB lower and its gate sits 3.01 dB lower against each channel. A caller
-  who wants the mean of the channels gives each a weight of 1 / Ch, weighted or not.
-- **2. A frame whose power is a NaN or infinite is not read at all.** Nothing of the
-  detector or the gain moves; each sample is still multiplied by the gain. In the first
-  design such a frame froze the mean and the gain went on moving toward what the frozen
-  mean asked for (the audit's finding 6). A `float` sample above about 1.8e19 has an
-  infinite square and is such a frame.
+  above the same signal in one, so a stereo stage with the mono stage's numbers settles each
+  channel 3.01 dB lower and its gate sits 3.01 dB lower against each channel. A caller who
+  wants the mean of the channels gives each a weight of 1 / Ch, weighted or not.
+- **2. A frame whose power is a NaN or infinite moves nothing.** Each of its samples is
+  still multiplied by the gain. A `float` sample above about 1.8e19 has an infinite square
+  and is such a frame. The test reads the exponent's bits, as `sanitize` does, so a compiler
+  told that no value is a NaN (`-ffinite-math-only`) cannot remove it.
 - **3. The envelope** is a one-pole mean of the power with a short time constant,
   `gate_frames`: about 10 ms. It answers one question, whether there is signal now. Below
   2^-64 (-192.7 dB as a power, the family's `k_dynamics_rest`) it is 0, so after silence it
   rests exactly and no subnormal is held, whatever the host flushes.
-- **4. The gated measurement.** A frame is *read* when the envelope is at or above the
-  gate. Only a frame that is read moves the mean and the gain. So the mean `m` is the mean
-  square of the signal while it is present: across a pause it keeps the value the passage
-  left, and at the next onset the level is already right. This is the principle of ITU-T
-  P.56's active speech level (its clause 5.1: power integrated "over the aggregate of time
-  during which the speech in question is present") and of BS.1770-4's gate, which leaves
-  quiet blocks out of its mean. What is this stage's own is in section 14.
+- **4. The mean** is the same form with a long time constant, `integration_frames`, and
+  runs on every finite frame. It is the compressor paper's RMS detector (its equation 10)
+  and, with K-weighting and 19200 frames at 48 kHz, BS.1771-1's momentary loudness (its
+  Annex 2: equation 2 of BS.1770 through a first-order low-pass of 400 ms before the
+  logarithm; its Table 5 gives that filter's coefficient). A step is -expm1(-1 / tau), tau
+  in frames, made in double: the paper's 1 - alpha (its equation 7), tau the time to
+  1 - 1/e of a step. That 1 - 1/e is of the power: after one time constant the level is
+  2.0 dB short of a rise of 20 dB or more, and less short of a smaller one. A time of 0
+  makes a step of 1, which is instant.
+- **5. The gain moves only while both means are at or above the gate.** The envelope falls
+  under the gate within milliseconds of a signal's end, and from then the gain keeps its
+  bits, while the slow mean goes on falling toward the room's level. This is the first
+  audit's remedy for its finding 1: with the slow mean alone tested, the gain rose after
+  every passage until that mean had fallen to the gate. The slow mean is tested too so that
+  an onset after silence does not move the gain before there is a level to move it by.
 
-  The gate is compared as a mean square, `n.gate` = 10^((gate_db - reference_db) / 10).
-  `n.target` is (target_db - reference_db) in nepers. The gate must be above 0, and silence
-  has an envelope of exactly 0, so digital silence is never read, whatever the gate.
-
-  The mean is the compressor paper's RMS detector (its equation 10) and, with K-weighting
-  and 19200 frames at 48 kHz, BS.1771-1's momentary loudness (its Annex 2: equation 2 of
-  BS.1770 through a first-order low-pass of 400 ms before the logarithm). A step is
-  -expm1(-1 / tau), tau in frames, made in double: the paper's 1 - alpha (its equation 7),
-  tau the time to 1 - 1/e of a step. That 1 - 1/e is of the power: the level is 2.0 dB short
-  of a step at one time constant. A time of 0 makes a step of 1, which is instant.
+  The gate is compared as a mean square, `n.gate` = 10^((gate_db - reference_db) / 10), and
+  `n.target` is (target_db - reference_db) in nepers. Both means are at least the gate when
+  the logarithm is taken, so its argument is never 0.
 
   The gain asked for, `d`, is the line of slope -1 through the target, stopped at the two
   limits.
 
   The smoothing of `g` toward `d` is the paper's smooth branching form (its equation 16):
-  one step when the gain falls, another when it rises. The paper's reason for branching is
-  ours: it "produces the intended release time constant", where the decoupled form's
-  measured release is about the sum of the two. The paper's caveat applies: where the gain
-  asked for crosses the gain, the slope of the gain changes at once.
+  one step when the gain falls, another when it rises. The paper's Conclusion prefers its
+  smooth decoupled form for a compressor and says the branching one "could be used in order
+  to have more detailed knowledge of the effect of the time constants, although this may
+  yield discontinuities in the slope of the gain curve when switching between attack and
+  release phases". Knowing what each time does is what a leveler's card needs, and section
+  5 measures them.
 
-  It is written `g + c * (d - g)`, with the complement alone, so the gain cannot pass `d`
-  by a coefficient and its complement being rounded apart (finding 5's second half). And it
-  carries its rounding: `y`, `t` and `e` are Kahan's compensated sum (1965), which adds to
-  `g` in each frame what the frames before could not. Without it a `float` gain stops as
-  soon as its step is under half an ulp of itself, 0.10 dB short at a release of 96000
-  frames and 3.0 dB short at 2.88 million; with it the gain arrives. The clamp keeps each
-  step between where the gain was and `d`, so the carry can never take the gain past `d` or
-  the wrong way, and a gain that has arrived stays: there is no cycle. This is D-A.
+  It is written `g + c * (d - g)`, with the complement alone, so a coefficient and its
+  complement cannot be rounded apart. And it carries its rounding: `y`, `t` and `e` are
+  Kahan's compensated sum (1965), which adds to `g` in each frame what the frames before
+  could not. Without it a `float` gain stops as soon as its step is under half an ulp of
+  itself, 0.10 dB short at a release of 96000 frames and 3.0 dB short at 2.88 million; with
+  it the gain arrives. The step is taken only if it lands between the gain and `d`; if the
+  carry would take it past `d` the gain is `d`, if the carry would take it the wrong way
+  the gain stays, and either way the carry is dropped. So a gain that has arrived stays:
+  there is no cycle. This is D-A.
 
-  Below 2^-64 in magnitude the gain and the carry are 0, the family's rule again.
-- **5. One gain for every channel.** At `g = 0` the gain is `exp(0)`, exactly 1, and the
-  output is the input bit for bit. A frame's gain includes that frame's own power when the
-  frame is read: latency is exactly 0.
+  Below 2^-64 in magnitude the gain is 0 and its carry with it, the family's rule: a gain
+  falling toward a `d` of exactly 0 would otherwise shrink forever. Where `d` is not 0 the
+  gain arrives at it by its own rounding and needs no rule. `a` is the gain as a factor,
+  made again only when `g` changed, so a frame on which the gain does not move costs no
+  `exp` (in the second audit's prototype 32 instructions against 72).
+- **6. One gain for every channel.** At `g = 0`, `a` is `exp(0)`, exactly 1, and the output
+  is the input bit for bit. A frame's gain includes that frame's own power when the gain
+  moves: latency is exactly 0.
 
-Two things the first design said that this one does not. The gain does not "hold below a
-level" as a rule of its own: it holds because a frame that is not read moves nothing. And
-there is no hold time (the first design's O3): the audit measured that a hold-off timer did
-not help the first method, and this one needs none (section 5, "a pause").
+What happens when a signal stops. The output of silence is silence at once. The envelope
+needs `gate_frames` x ln(q / gate) frames to fall to the gate, q where it stood: 4420 frames
+from 40 dB over the gate at the example's 10 ms. Over those frames the gain still moves, and
+because the mean is falling it moves up: by 0.03 dB in that case. Then the gain's bits stay,
+the mean falls on, and both means reach exactly 0 in a finite number of frames. There is no
+hold time (the first design's O3): section 5, "A pause", is why none is needed.
 
 Two smoothers stand in series, the mean in the linear domain ahead of the gain computer and
 the gain's own in the log domain after it. The paper prefers one detector, in the log domain
@@ -303,21 +324,30 @@ The time the output takes to answer a step is neither time constant alone, and s
 measures it.
 
 A steady tone: the mean of a sine's square ripples at twice its frequency, and because the
-gain falls faster than it rises the ripple biases the settled gain down. The bias is
-measured for the example's times over tones from 50 Hz and stated on the card. A signal of
-constant power (a square wave, DC) has none and pins the static line exactly.
+gain falls faster than it rises the ripple biases the settled gain down. The battery
+measures the bias at the example's times over tones from 50 Hz and the card states the
+number it prints. A signal of constant power (a square wave, DC) has none and pins the
+static line exactly.
 
 ## 5. What it does, by the model
 
-`docs/sketches/agc/model.cpp` is section 4 in double, one channel, unweighted, at 48 kHz.
-Every number in this section is from `docs/sketches/agc/measure.sh` (`model.txt` beside it
-is what it printed), the section's name in brackets. The signals are synthetic and nothing
-was listened to. The microphone's numbers are section 3's: target -20 dB, limits +24 and
--12 dB, gate -50 dB, integration 9600 frames, gate time 480, attack 12000, release 150000.
+`docs/sketches/agc/model.cpp` is section 4 in double, one channel, unweighted, at 48 kHz,
+with the gate above ("B" in its output), the first design's ("A") and the second form's
+("C") for comparison. Every number in this section is from `docs/sketches/agc/measure.sh`
+(`model.txt` beside it is what it printed), the section's name in brackets. The signals are
+synthetic and nothing was listened to. The microphone's numbers are section 3's: target
+-20 dB, limits +24 and -12 dB, gate -50 dB, integration 9600 frames, gate time 480, attack
+12000, release 150000.
+
+The speech-like signal is syllables of noise under a raised cosine, four a second, in words
+and sentences with pauses of 0.5 to 3 s. Each syllable's level is drawn about the talker's
+with a standard deviation of 5 dB, unless a row says 0. Its output is measured two ways: the
+level of the frames that are syllables, and the active speech level of ITU-T P.56's method
+B, which counts the gaps between words and so reads 0.8 to 1.6 dB lower.
 
 **A pause** `[pause]`. A passage for 60 s, then 10 s of noise at -60 dB. The gain's rise:
 
-| Passage | The first design's gate | This method |
+| Passage | The first design's gate | This one |
 |---:|---:|---:|
 | -10 dB | +9.68 dB | +0.030 dB |
 | -20 dB | +5.61 dB | +0.017 dB |
@@ -325,98 +355,151 @@ was listened to. The microphone's numbers are section 3's: target -20 dB, limits
 | -40 dB | +0.46 dB | +0.002 dB |
 
 What is left is the gain's movement while the envelope falls to the gate. It grows with the
-envelope's time: 0.004 dB at 5 ms, 0.017 at 10 ms, 0.067 at 20 ms, 0.41 at 50 ms `[gate]`.
+envelope's time: 0.001 dB at 2 ms, 0.004 at 5 ms, 0.017 at 10 ms, 0.067 at 20 ms, 0.41 at
+50 ms `[gate]`. Across the pauses of the speech-like signal the rise is 0.00 dB on every
+row below.
 
-**Speech** `[speech]`. Speech-like bursts for 120 s over room noise at -56 dB, the last 90 s
-measured. The syllables' level at the output, and how far the gain moves within a sentence:
+**Speech** `[speech]`. 120 s over white room noise at -56 dB, the last 90 s measured,
+against the target of -20 dB:
 
-| Talker | Syllables out | Movement within a sentence | Rise across a pause |
+| Talker | Syllables' spread | Syllables out | P.56 level out | Movement within a sentence |
+|---:|---:|---:|---:|---:|
+| -12 dB | 0 dB | -20.15 dB | -20.99 dB | 0.79 dB |
+| -26 dB | 0 dB | -20.22 | -21.08 | 0.65 |
+| -40 dB | 0 dB | -20.42 | -21.41 | 0.41 |
+| -12 dB | 5 dB | -20.28 | -21.04 | 3.78 |
+| -26 dB | 5 dB | -20.86 | -21.64 | 4.15 |
+| -40 dB | 5 dB | -21.79 | -23.41 | 2.96 |
+
+Three talkers 28 dB apart come out within 1.5 dB of each other by the syllables and 2.4 dB
+by P.56. Within a sentence the gain follows the syllables: by 3 to 4 dB when their levels
+differ as a talker's do. At these times the stage is also a slow compressor of syllables,
+which G.169's Appendix I.3.2 warns of ("If the time constant is too short, it could lead to
+the loss of emphasis on words and phrases"). Only an attack of seconds takes that under
+2 dB, at the price of the onset below `[times]`:
+
+| Integration | Attack | Syllables out | P.56 level out | Movement within a sentence | A 20 dB onset within 3 dB after |
+|---:|---:|---:|---:|---:|---:|
+| 50 ms | 100 ms | -23.31 dB | -24.09 dB | 5.69 dB | 208 ms |
+| 200 ms | 250 ms | -20.86 | -21.64 | 4.15 | 564 ms |
+| 200 ms | 500 ms | -20.05 | -20.83 | 3.50 | 993 ms |
+| 400 ms | 500 ms | -19.56 | -20.34 | 3.22 | 1121 ms |
+| 200 ms | 3125 ms | -17.38 | -18.17 | 1.75 | 5684 ms |
+
+(The talker at -26 dB, release 150000 frames; all twelve rows are in `model.txt`.) Where
+the syllables settle moves with the times because two errors pull opposite ways: the mean
+has fallen in each gap and reads the next syllable low, which asks for too much gain, and
+the gain falls faster than it rises, which rides the peaks. The second row is where they
+nearly meet for this signal. That is a fact about the signal as much as the stage, and the
+card says "toward", not "at".
+
+**The gate's window** `[window]`. The gate is fixed at -50 dB. As the talker falls toward it,
+with the room far below and the most gain raised to 60 dB so that the limit plays no part:
+
+| Talker above the gate | Syllables out | P.56 level out | Under the first row |
 |---:|---:|---:|---:|
-| -12 dB | -20.54 dB | 0.30 dB | 0.00 dB |
-| -26 dB | -20.73 dB | 0.24 dB | 0.00 dB |
-| -40 dB | -21.53 dB | 0.13 dB | 0.00 dB |
+| 30 dB | -20.72 dB | -21.47 dB | |
+| 20 dB | -21.03 | -21.80 | 0.3 dB |
+| 14 dB | -21.33 | -22.09 | 0.6 |
+| 10 dB | -21.70 | -22.47 | 1.0 |
+| 6 dB | -22.53 | -23.31 | 1.8 |
+| 2 dB | -24.68 | -25.46 | 4.0 |
 
-With the first design's method and numbers the same three talkers moved 5.19, 2.58 and
-0.82 dB within a sentence and rose up to 3.67 dB in a pause.
+Near the gate only the louder syllables move the gain. On three recordings the second
+audit's reviewer found 1 dB of loss nearer 20 dB above the gate than 10; the model's speech
+has no quiet consonants. As the room rises toward the gate (talker at -26 dB), the gain's
+rise across a pause, mean and largest:
 
-**The gate's window** `[speech]`. The gate is fixed at -50 dB. As the talker falls toward
-it (noise at -66 dB), the syllables come out at -21.35 dB for a talker at -36, -21.66 at
--40, -22.08 at -44, -24.06 at -48 and -28.42 at -52: a talker less than about 10 dB above
-the gate is under-leveled, because only its peaks are read. As the noise rises toward it
-(talker at -26 dB), nothing changes until the noise is 2 dB under the gate (-20.66 dB out,
-0.00 dB of rise in a pause); with the noise at the gate the gain rises 2.73 dB in a pause on
-average, and 4 dB above it 6.20 dB. So the gate belongs at least 2 dB above the room and at
-least 10 dB below the quietest talker to be served, and a room within 12 dB of that talker
-has no such place. That is the limit of a fixed gate; G.169's noise tests B and C, with
-noise at the level of speech, are not met by any test of level.
+| Room under the gate | White noise | Pink noise | Babble of six |
+|---:|---:|---:|---:|
+| 8 dB | 0.00, 0.00 dB | 0.00, 0.00 dB | 0.02, 0.23 dB |
+| 6 dB | 0.00, 0.00 | 0.00, 0.00 | 0.06, 0.37 |
+| 4 dB | 0.00, 0.00 | 0.03, 0.18 | 0.42, 0.76 |
+| 2 dB | 0.00, 0.00 | 0.32, 0.74 | 1.42, 2.65 |
+| 0 dB | 4.87, 7.14 | 3.82, 5.49 | 3.24, 4.87 |
+
+So the gate belongs 10 to 20 dB below the quietest talker to be served and above the room
+by the peaks of its envelope: 2 dB for white noise, 6 for pink, 8 or more for voices. A room
+within 15 to 25 dB of that talker has no such place. That is the limit of a fixed gate.
+G.169's noise tests put noise above any gate that would pass its speech, and are not met.
+
+**A short loud sound** `[cough]`. A talker at -36 dB, and 150 ms of noise at -6 dB half a
+second into a pause. The gain is +15.7 dB before it and +4.9 dB at its end; it is lowest,
+-0.2 dB, a quarter second later, when the mean has passed. The talker resumes 2.2 s after
+the sound; 2 s after he resumes the gain is +6.2 dB and 6 s after, +7.8 dB. A 150 ms sound
+costs the following speech 8 dB for longer than 6 s, because the release runs only while he
+speaks. A smaller distance between the limits is the only lever.
 
 **A fluctuating signal** `[bias]`. Noise at -30 dB, against the -20 dB target: steady, it
-settles at -20.04 dB; fully modulated at 1 Hz, at -21.97; at 2 Hz, -21.54; at 4 Hz, -20.99;
+settles at -20.04 dB; fully modulated at 1 Hz, at -21.69; at 2 Hz, -21.19; at 4 Hz, -20.69;
 at 8 Hz, -20.36. The gain falls 12.5 times faster than it rises, so it rides the peaks of
-the level. With the first design's times the same four settle at -22.67 to -21.54.
+the level.
 
-**A programme** `[materials]`. Four materials fed at one loudness (BS.1770-4's gating over
-a plain mean square, -30 dB) to the programme's numbers of section 3, target -23 dB. The
-output's loudness less the target, by attack and release:
+**A programme** `[materials]`. Four materials fed at one loudness (BS.1770-4's gating over a
+plain mean square) to the programme's numbers of section 3, target -23 dB. The output's
+loudness less the target:
 
-| Attack | Release | Steady noise | Dialogue | Music | Effects | Spread |
-|---:|---:|---:|---:|---:|---:|---:|
-| 0.1 s | 2 s | -0.03 dB | -1.63 | -0.64 | -2.00 | 1.97 |
-| 0.5 s | 3 s | -0.02 | -1.52 | -0.44 | -1.78 | 1.76 |
-| 1 s | 3 s | -0.01 | -1.42 | -0.26 | -1.58 | 1.57 |
-| 3 s | 3 s | -0.00 | -1.25 | +0.13 | -1.20 | 1.39 |
-| 10 s | 10 s | -0.00 | -1.29 | +0.21 | -1.97 | 2.18 |
+| Fed at | Attack | Release | Steady noise | Dialogue | Music | Effects | Spread |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| -30 dB | 0.1 s | 2 s | -0.03 dB | -1.15 | -0.64 | +0.05 | 1.19 |
+| -30 dB | 0.5 s | 3 s | -0.02 | -0.41 | -0.44 | +0.28 | 0.72 |
+| -30 dB | 1 s | 3 s | -0.01 | +0.25 | -0.26 | +0.50 | 0.76 |
+| -30 dB | 3 s | 3 s | -0.00 | +1.42 | +0.13 | +0.92 | 1.42 |
+| -30 dB | 10 s | 10 s | -0.00 | +1.29 | +0.21 | -0.14 | 1.43 |
+| -23 dB | 1 s | 3 s | -0.01 | +0.71 | -0.26 | +0.93 | 1.19 |
+| -16 dB | 1 s | 3 s | -0.01 | +3.76 | -0.26 | +2.00 | 4.02 |
 
-The audit measured the first design at 3.6 LU of spread over its four materials. No choice
-of times removes it: a leveler's gain is the mean of what each moment asks for, and a
-loudness is the level of the mean power. This is what "leveled toward a loudness, with its
-offsets stated" means, and the card carries the row the example uses.
+No choice of times removes the spread: a leveler's gain is the mean of what each moment
+asks for, and a loudness is the level of the mean power. The last row is the gate's window
+again: fed at -16 dB, the dialogue's own room noise stands at the gate and is leveled. With
+K-weighting and other materials the second audit's reviewer measured 2.1 to 3.5 LU. This is
+what "leveled toward a loudness, with its offsets stated" means; the example pins the
+offsets of its own row and the guide's page prints them.
 
 **An onset** `[onset]`. Noise settled at -46 dB, the gain at +24 dB, then a step up. To
 -26 dB the output is 18.0 dB over the target at the onset, within 3 dB after 564 ms and
-within 1 dB after 857 ms. To -6 dB it is 38.0 dB over, 18 dB above full scale, within 3 dB
-after 918 ms. The overshoot is the gain held less the gain asked for, at most `max_gain_db`
-less `min_gain_db`; the time is the integration and the attack together `[times]`:
+within 1 dB after 857 ms. To -6 dB it is 38.0 dB over, 18 dB above full scale, and within
+3 dB after 918 ms; the least gain then leaves it 2.0 dB over for good. The overshoot is the
+gain held less what the new level asks for before the limits stop it. A smaller
+`max_gain_db` bounds it.
 
-| Integration | Attack | Syllables out | Movement within a sentence | Onset within 3 dB after |
-|---:|---:|---:|---:|---:|
-| 50 ms | 100 ms | -22.13 dB | 0.60 dB | 208 ms |
-| 100 ms | 250 ms | -21.17 | 0.42 | 501 ms |
-| 200 ms | 250 ms | -20.72 | 0.24 | 564 ms |
-| 400 ms | 500 ms | -20.34 | 0.12 | 1121 ms |
+**From rest** `[start]`. From reset the gain is unity, and the times count only the frames
+on which the gain moves:
 
-(Release 144000 frames; the full grid is in `model.txt`.) Faster times shorten the onset
-and make the stage a compressor at the rate of syllables; slower ones level better and
-leave an onset over for a second. The example takes the third row. A smaller `max_gain_db`
-is the other lever: it bounds the overshoot itself.
+| Signal | The gain moves on | Within 3 dB of the gain asked for after | Within 1 dB after |
+|---|---:|---:|---:|
+| Steady noise at -36 dB | every frame | 5.2 s | 8.6 s |
+| Speech at -36 dB | 0.43 of the frames | 9.8 s | 12.8 s |
+| Steady noise at -44 dB | every frame | 6.6 s | 10.0 s |
+| Speech at -44 dB | 0.25 of the frames | 29.4 s | not in 120 s |
 
-**From rest** `[onset]`. From reset the gain is unity. A talker at -36 dB is within 3 dB of
-the target after 5.2 s and within 1 dB after 8.5 s; at -44 dB, 6.5 s and 10.0 s. This is
-D-D.
+This is D-D.
 
 **The rate of rise** `[rise]`. From the least gain to the most, the largest rise in any one
 second is 7.80 dB; the release alone bounds it at 9.86 dB, (24 + 12) x (1 - exp(-48000 /
-150000)). G.169's clause 7.1.2 asks for no more than 10 dB in a second, which a 36 dB range
-meets from a release of 3.07 s.
+150000)). G.169's clause 7.1.2 asks for no more than 10 dB in the second that holds the
+first adjustments after a reset to unity. From unity the most rise is 24 dB, which a release
+of 1.86 s meets; the example's 3.125 s meets it from the least gain too.
 
-**A frame not read** `[unread]`. After 40 s of NaN frames the mean and the gain have the
-bits they had.
+**A frame that is not finite** `[unread]`. After 40 s of NaN frames the envelope, the mean
+and the gain have the bits they had.
 
 **The gain in `float`** `[stall]`. The worst distance from the gain asked for after 60 time
 constants, over moves between -12 and +24 dB:
 
-| Release, frames | At 48 kHz | `a*g + c*d` | `g + c*(d - g)` | Compensated, as step 4 |
+| Release, frames | At 48 kHz | `a*g + c*d` | `g + c*(d - g)` | Compensated, as step 5 |
 |---:|---:|---:|---:|---:|
 | 4800 | 0.1 s | 0.008 dB | 0.005 dB | 0.000000 dB |
 | 96000 | 2 s | 0.077 | 0.099 | 0.000000 |
 | 480000 | 10 s | 0.672 | 0.497 | 0.000000 |
 | 2880000 | 60 s | 3.733 | 2.982 | 0.000000 |
 
-**Settled** `[settle]`. Steps 3 and 4 in `float` and in `double` on a constant power for 60
-release times. In `double` the gain is within 1e-9 dB of the gain asked for. In `float` it
-is 0.0024 dB from it at an integration of 9600 frames, 0.0049 at 19200 and 0.067 at
-262,144, which is the mean's own rounding (section 6), not the gain's. In both, the next
-thousand frames leave the gain's and the mean's bits as they were.
+**Settled** `[settle]`. Steps 3 to 5 in `float` and in `double`, with their rests, on a
+constant power for 60 release times and 60 integration times. In both the gain is exactly
+the gain its own mean asks for, and the next thousand frames leave the gain's and the mean's
+bits as they were. In `double` that is the gain the power asks for to nine decimals of a dB.
+In `float` it is 0.0024 dB from it at an integration of 9600 frames, 0.0049 at 19200 and
+0.033 at 131,072, which is the mean's own rounding (section 6), not the gain's.
 
 ## 6. The design
 
@@ -437,39 +520,39 @@ struct agc_numbers {
 ```
 
 In `float` with two channels that is 40 bytes. A step is the complement the family's
-`dynamics_one_pole` already returns; the coefficient itself is not kept, since step 4 does
-not use it.
+`dynamics_one_pole` already returns; the coefficient itself is not kept, since no step uses
+it.
 
-The designer is compiled, in double, beside its siblings in `src/dynamics_design.cpp`,
-where the one-pole and the level checks it shares are: `detail::agc_scalars_of(const
-agc_spec&)` returns the eight scalars or a status, and the header's `make()` rounds them and
-the weights to S and then checks, in S, what rounding can break. The channel count stays out
-of the compiled code.
+The designer is compiled, in double, beside its siblings in `src/dynamics_design.cpp`, where
+the one-pole and the level checks it shares are: `detail::agc_scalars_of(const agc_spec&)`
+returns the eight scalars or a status, and the header's `make()` rounds them and the weights
+to S and then checks, in S, what rounding can break. The channel count stays out of the
+compiled code.
 
 `make()` returns:
 
 | Status | For |
 |---|---|
 | `invalid_argument` | a NaN anywhere; an infinite target, gate, reference or gain limit; `max_gain_db` below 0 or `min_gain_db` above 0; a time that is negative or infinite; a weight that is negative or not finite; every weight 0 |
-| `out_of_range` | target less reference, gate less reference, or a gain limit beyond 200 dB in magnitude, a difference that is not finite included; a weight that is infinite or every weight 0 once rounded to S; a step that is 0 once rounded to S |
-| `out_of_range`, `float` only | `integration_frames` or `gate_frames` above 2^18 (262,144), where a `float` mean may stop more than 0.07 dB short of a constant power (below) |
+| `out_of_range` | target less reference or a gain limit beyond 200 dB in magnitude, as the family's levels are; gate less reference above 200 dB or below -190 dB, under which the envelope's rest would decide and not the gate; a weight that is infinite, or every weight 0, once rounded to S; a step that is 0 or subnormal once rounded to S |
 
 Each bound itself is accepted. The limits straddle 0 dB because the gain rests at unity
 (D-D): a design whose limits excluded unity would start outside them.
 
 `from_table(numbers)` checks, in S, what the struct's comments say (finite; the gate above
-0; the limits on their sides of 0; each step in (0, 1]; the weights not negative and not all
-0) and reaches `check::table_rejected`, or does not initialise a constant, as the family's
-do. The 200 dB range and the `float` bound on the two times are `make()`'s alone: a table
-is its author's.
+0; the limits on their sides of 0; each step in (0, 1] and not subnormal; the weights not
+negative and not all 0) and reaches `check::table_rejected`, or does not initialise a
+constant, as the family's do. The ranges in dB are `make()`'s alone: a table is its
+author's.
 
-The `float` mean. The mean's step is not compensated: it is taken on every frame read, a
-real signal's power differs from the mean in every frame, and its rounding then averages
-out. On a constant power it does stall, within 2.6e-7 dB x `integration_frames` of the
-power (4.34 x 2^-24 x tau): 0.0025 dB at the microphone's 9600 frames, 0.005 dB at the
-programme's 19200, and 0.07 dB at the 2^18 that `make()` stops at. The model's `[settle]`
-measures 0.0024, 0.0049 and 0.067 dB. The card states the bound and the battery pins it with
-a square wave.
+The `float` mean. The mean's step is not compensated: it is taken on every frame, a real
+signal's power differs from the mean in every frame, and its rounding then averages out. On
+a constant power it stalls short, to first order within 4.34 x 2^-24 x
+`integration_frames` dB of the power: 2.6e-7 dB a frame. The model's `[settle]` measures
+2.5e-7 dB a frame at 9600, 19200 and 131,072 frames; the second audit measured 2.61e-7 at
+262,144, just past the first-order figure. The card states the number the battery prints,
+with room for the `float` logarithm's own 1e-5 dB at short times. Whether `make()` refuses
+a long time in `float` over this is D-F; this document is written with no refusal.
 
 ## 7. The weighting
 
@@ -479,19 +562,23 @@ its own message and its own compile-fail case:
 | Asked of it | Why |
 |---|---|
 | its own type, not const or volatile (`detail::held_t`) | it is held and can be assigned, as `named`, `steady` and `parallel` hold theirs |
-| a stage: `is_stage<Weighting>`, asked before any trait is read | it is run through the stage contract, and a non-stage's traits fire their own assertions first |
+| a stage: `is_stage<Weighting>` | it is run through the stage contract |
 | its input port is `detector_port` | it reads the detector's copy of the input |
 | its output port is `detector_port` | the level is taken of what it writes |
 | its ratio is 1:1 | every frame in has a weighted frame |
 | it is frame-synchronous | the weighted frame arrives in the same call |
 
+The last four hang from a helper that is specialised on `is_stage<Weighting>`, so a type
+that is not a stage fires the one assertion that says so and no trait is read of it (the
+second audit's prototype gave 21 errors without the helper).
+
 `detector_port` is `port<S, Ch>` in `float` and `double`. In fixed point it is `port<q4_27,
 Ch>` whatever S is (section 9), so there a weighting is written `biquad<q4_27, Ch, 2>`.
 
 Nothing is asked of its latency or its tail. A recursive filter, whose latency is not exact
-and which `parallel` therefore cannot align by type, is as good here as any: its delay
-moves the level, which is slow, and never the audio. It need not run in place: it is run
-from the input into the workspace.
+and which `parallel` therefore cannot align by type, is as good here as any: its delay moves
+the level, which is slow, and never the audio. It need not run in place: it is run from the
+input into the workspace.
 
 ```cpp
 // detail::agc_detector<S, Ch, Weighting, Block>, with a weighting
@@ -500,6 +587,7 @@ struct state {
     level_type mean;                                   ///< m
     level_type gain;                                   ///< g, nepers
     level_type carry;                                  ///< e
+    level_type applied;                                ///< a, exp(g)
     typename stage_traits<Weighting>::state weighting;
 };
 
@@ -509,27 +597,27 @@ struct workspace {
 };
 ```
 
-The unweighted detector is the other partial specialisation: the four values, no weighting
+The unweighted detector is the other partial specialisation: the five values, no weighting
 state, `no_workspace`, no copy, no member for a weighting.
 
-`run` takes a call in pieces of at most `Block` frames, as `inject` and `planar_section`
-do: the weighting is run over the piece from `in` into `ws.weighted`, and is checked at the
+`run` takes a call in pieces of at most `Block` frames, as `inject` and `planar_section` do:
+the weighting is run over the piece from `in` into `ws.weighted`, and is checked at the
 audit level to have written as many frames as it read; then the frames of the piece go
-through section 4. In place, `out` is `in`: the piece's weighted copy is complete before
-any of its frames is written, so the weighting never reads a frame the gain has touched.
-The output is the same bits for any `Block` and any division into calls, because the
-weighting's is (it is a stage) and section 4 is frame by frame.
+through section 4. In place, `out` is `in`: the piece's weighted copy is complete before any
+of its frames is written, so the weighting never reads a frame the gain has touched. The
+output is the same bits for any `Block` and any division into calls, because the weighting's
+is (it is a stage) and section 4 is frame by frame.
 
-`reset` zeroes the four values and brings the weighting's state to rest through
-`stage_traits<Weighting>::reset`. The stage writes `reset` and does not declare
-`rests_at_zero`, since the weighting may not rest at zero.
+`reset` zeroes the first four values, sets the applied gain to 1 and brings the weighting's
+state to rest through `stage_traits<Weighting>::reset`. The stage writes `reset` and does
+not declare `rests_at_zero`.
 
 `weighting()` gives the stage's own weighting, to change between calls with its own
 `set_design()`. What the weighting's state does under a new design is that stage's promise,
 not this one's.
 
 A weighting that a NaN poisons (any recursive filter) writes NaN from then on: every later
-frame is not read, and the gain holds where it was until `reset`.
+frame moves nothing, and the gain holds where it was until `reset`.
 
 ## 8. The contract's numbers
 
@@ -540,49 +628,53 @@ The card, in the pilot's form (no `Method` or `Rationale` row, no decision named
 | Ports | `port<S, Ch>` in and out |
 | Ratio | 1:1, in place, input group 1 |
 | Configured | an `agc_design<S, Ch>` and the weighting, by value; `set_design()` and `weighting()` between calls |
-| State | the envelope, the mean square, the gain and its carry, and the weighting's state; at rest all four 0 (the gain unity), by `reset` |
+| State | the envelope, the mean square, the gain, its carry and the gain as applied, and the weighting's state; at rest the first four 0 and the last 1, by `reset` |
 | Workspace | `Block` frames of the detector's copy and the weighting's own; none when unweighted |
-| Arithmetic | in S, with the runtime's `log` and `exp` for S: one `log` for a frame that is read, one `exp` a frame; the sums stay in `float` in the `float` stage, as `compressor`'s do |
+| Arithmetic | in S, with the runtime's `log` and `exp` for S: one of each on a frame on which the gain moves, neither on any other; the sums stay in `float` in the `float` stage, as `compressor`'s do |
 | Latency | exactly 0: a frame's gain includes that frame's power |
-| Tail | 0 frames: silence in is silence out, and silence is not read |
+| Tail | 0 frames: silence in is silence out |
 | Formats | `float` and `double`; q15, q31 and Q4.27 in the third pull request |
 | Contraction | pinned with it off, as the family is |
-| Limits | the seven below |
+| Limits | the eight below |
 
-The limits, one list, the same in PLAN.md 3.5, on the card and as the requirements of kind
-Limit (section 10):
+The limits. This list is the card's, PLAN.md 3.5's and the requirements of kind Limit
+(section 10), one requirement each, in this order:
 
-1. The gate tests level and is fixed. Noise at or above it is leveled as any signal; a
-   signal within 10 dB above it is under-leveled.
-2. A signal whose level fluctuates settles under the target, by an amount that depends on
-   the material. The stage levels toward a loudness and does not normalize to one.
-3. Nothing looks ahead. An onset is over the target by the gain held less the gain asked
-   for, up to the distance between the limits, for the time the integration and the attack
-   take.
-4. The channels' powers add. The target and the gate are levels of the sum.
-5. A frame whose power is not finite is not read, and a weighting it poisons is read again
-   only after `reset`.
-6. The gain starts at unity and takes seconds to reach a far level.
-7. In `float` the mean stops within 2.6e-7 dB x `integration_frames` of a constant power.
+1. The gate tests level and does not move. Noise at or above it is leveled as any signal.
+2. A signal within 10 dB above the gate is under-leveled, by 1 dB at 10 dB and 4 dB at
+   2 dB, and the gate must stand above the peaks of the room's noise.
+3. A signal whose level fluctuates settles off the target by an amount that depends on the
+   material, the times and the input's level. The stage levels toward a loudness and does
+   not normalize to one.
+4. Nothing looks ahead. An onset is over the target by the gain held less the gain the new
+   level asks for, for the time the integration and the attack take.
+5. The times are of frames on which the gain moves. From rest, and after a short loud
+   sound, speech waits several times the release for its gain.
+6. The channels' powers add. The target and the gate are levels of the sum.
+7. A frame whose power is not finite moves nothing, and a weighting it poisons is heard
+   again only after `reset`.
+8. In `float` the mean stops short of a constant power, by 2.6e-7 dB for each frame of
+   `integration_frames`.
 
 `set_design()` applies from the next call to the state as it stands. The limits bound where
 the gain goes, not where it is: a gain outside a new design's limits moves inside them by
-its attack or release over the frames that are read, and holds over those that are not.
+its attack or release over the frames on which it moves, and holds over the others.
 
-The compiler: the carry is ordinary floating-point arithmetic, which a compiler told that
-it may reassociate (`-ffast-math`, `/fp:fast`) may remove. The stage's contract is pinned
-as the battery is built, with contraction off and no such option; under one the gain's
-arrival falls back to the plain form's (section 5, `[stall]`).
+The compiler. The carry is ordinary floating-point arithmetic, which a compiler told that
+it may reassociate (`-ffast-math`, `/fp:fast`) may remove. The stage's contract is pinned as
+the battery is built, with contraction off and no such option; under one the gain's arrival
+falls back to the plain form's (section 5, `[stall]`). That is an assumption of use and gets
+its row in `docs/assumptions.md`. Step 2's test does not depend on it.
 
 ## 9. Fixed point (the third pull request)
 
-Decided now, because the first pull request's types depend on it:
+Decided, because the first pull request's types depend on it:
 
 - **The detector's copy is Q4.27**, whatever S is: a q15 sample shifted left 12, a q31
-  sample shifted right 4 and rounded, a Q4.27 sample as it is. `Weighting` is a stage over
-  `port<q4_27, Ch>`. Four bits of headroom hold K-weighting's shelf, which a copy in S did
-  not (the audit measured a full-scale 10 kHz sine under-read by 2.5 dB in q31), and
-  K-weighting can be made in Q4.27 at every rate, which it cannot in q15:
+  sample shifted right 4 and rounded half up, a Q4.27 sample as it is. `Weighting` is a
+  stage over `port<q4_27, Ch>`. Four bits of headroom hold K-weighting's shelf, which a copy
+  in S did not (the first audit measured a full-scale 10 kHz sine under-read by 2.5 dB in
+  q31), and K-weighting can be made in Q4.27 at every rate, which it cannot in q15:
 
   ```text
   g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off -Iinclude -Ibuild/generated/include \
@@ -593,23 +685,28 @@ Decided now, because the first pull request's types depend on it:
   k_weighting_design at  96000 Hz: q15 refused, q31 made, q4_27 made
   ```
 
-  (8, 16, 88.2 and 192 kHz are in its output too: q15 is made up to 32 kHz and refused
-  from 44.1 kHz, the other two are made at all eight.)
-- **In the first pull request a fixed-point `agc` does not compile**: `agc<S, ...>` and
-  `agc_design<S, Ch>` assert that S is `float` or `double`, with one message and one
-  compile-fail case, and no fixed-point numbers type exists yet. The first design had the
-  fixed-point stage meet the contract and not run, which fixed an `agc_numbers<int32_t, Ch>`
-  that the integer arithmetic then contradicted (finding 16).
+  (8, 16, 88.2 and 192 kHz are in its output too: q15 is made up to 32 kHz and refused from
+  44.1 kHz, the other two are made at all eight.)
 
-Not decided here: the integer equations. They are new numeric design, and the first
-design's were wrong in four places the audit measured. They are designed with a model
-beside this one's and audited before the third pull request is built, and they start from
-what that audit found:
+In the first pull request the fixed-point stage is what the dynamics stages were before
+their integers were written: its contract is instantiated for q31 in `tests/q31_traits.cpp`,
+as every stage's is, and its arithmetic does not compile. `agc<q31, Ch>` names its ports,
+its ratio, a state and a workspace; `run`, `make()` and `from_table()` each assert, with one
+message, that a fixed-point `agc` arrives with its profile. So that the first pull request
+fixes nothing the integers may contradict (the first audit's finding 16),
+`agc_design<S, Ch>` in fixed point has no public numbers: no `numbers_type`, no `numbers()`.
+The second form had the type itself refuse to compile, which the plan's rule for fixed
+point does not allow.
+
+Not decided here: the integer equations. They are new numeric design, and the first design's
+were wrong in four places the first audit measured. They are designed with a model beside
+this one's and audited before the third pull request is built, and they start from what
+that audit found:
 
 | Finding | What the integer design must do |
 |---|---|
-| 12 | Keep the mean with enough bits below the power's that a floored one-pole's dead band is far under the gate at any integration time `make()` accepts. The reviewer's left-justified mean followed the double stage within 0.018 dB in all three formats. |
-| 14 | Carry the gain's remainder, the integer form of step 4's carry, so a rising gain arrives as a falling one does. A floored step stopped 1.0 dB short at a release of 2.88 million frames. |
+| 12 | Keep the means with enough bits below the power's that a floored one-pole's dead band is far under the gate at any time `make()` accepts. The reviewer's left-justified mean followed the double stage within 0.018 dB in all three formats. |
+| 14 | Carry the gain's remainder, the integer form of step 5's carry, so a rising gain arrives as a falling one does. A floored step stopped 1.0 dB short at a release of 2.88 million frames. |
 | 15 | Size the power's sum from the widths: a 62-bit square times a Q2.14 weight is 78 bits. |
 | 17 | Give a mean of 0 the family's -32 bits and never pass 0 to `log2_q8_24`. |
 | 16 | Name the statuses fixed point adds: a `max_gain_db` of 4 bits (+24.08 dB) or more, which Q4.27 cannot apply; a weight of 4 or more, or one that rounds to 0; a gate below the mean's resolution. |
@@ -621,136 +718,152 @@ The gain is applied as the family applies one: g in bits as Q8.24, `exp2_q4_27(g
 
 `requirements/agc.sdoc`, in the form `gain.sdoc` and `handoff.sdoc` have: each a UID, a
 TITLE, a KIND, a WHEN and a THEN that can be read without this document, one promise each,
-cited by `// @relation(CAT-AGC-nnn, scope=function)`. A bound marked † is the model's, in
-double; the first pull request replaces it with the number its own battery prints in
-`float` and in `double`, and a bound marked ‡ has no number until that battery has run.
+cited by `// @relation(CAT-AGC-nnn, scope=function)` above a test (never `scope=file`, which
+StrictDoc 0.33.0 reads only in a file's first comment). A number marked † is the model's, in
+double; the first pull request replaces it with the number its own battery prints in `float`
+and in `double`. A number marked ‡ is not known until that battery has run, and the model's
+figure beside it is a guide. "The microphone's times" are spelled out in each requirement
+that uses them: an integration of 9600 frames, a gate time of 480, an attack of 12000 and a
+release of 150000.
 
 | UID | Title | Kind | WHEN | THEN |
 |---|---|---|---|---|
-| CAT-AGC-001 | A frame's power | Promise | A frame is taken. | Its power p is the sum over the channels, in order, of weight[c] x w[c] x w[c], w the weighted frame, or the input frame when there is no weighting, accumulated in S. |
+| CAT-AGC-001 | A frame's power | Promise | A frame is taken. | Its power p is the sum over the channels, in ascending order, of weight[c] x (w[c] x w[c]), w the weighted frame, or the input frame when there is no weighting, accumulated in S. |
 | CAT-AGC-002 | The envelope | Promise | A frame's power is finite. | The envelope q becomes q + gate_step x (p - q), gate_step = -expm1(-1 / gate_frames); under 2^-64 it is 0. |
-| CAT-AGC-003 | A frame is read | Promise | A frame's power is finite and the envelope after it is at or above the gate, 10^((gate_db - reference_db) / 10) as a mean square. | The frame is read: the mean and the gain take the steps of 004 to 006. At the gate exactly it is read. |
-| CAT-AGC-004 | The mean | Promise | A frame is read. | The mean m becomes m + mean_step x (p - m), under 2^-64 it is 0, and the level L is half the natural logarithm of the larger of m and 2^-64. |
-| CAT-AGC-005 | The gain asked for | Promise | A frame is read. | d is (target_db - reference_db) in nepers less L, no more than max_gain and no less than min_gain. |
-| CAT-AGC-006 | The gain's step | Promise | A frame is read. | With c the attack's step when d < g and the release's otherwise: y = c x (d - g) - e; g becomes g + y, kept between g and d; e becomes what was added less y. Under 2^-64 in magnitude each is 0. The gain moves toward d or not at all, and never past it. |
-| CAT-AGC-007 | A frame that is not read | Promise | A frame's envelope is below the gate, or its power is not finite. | The mean, the gain and the carry keep their bits. When the power is not finite the envelope keeps its bits too. |
-| CAT-AGC-008 | The output | Promise | A frame is taken, read or not. | Each of its samples is multiplied by exp(g), g as the frame's own steps left it, every channel by the same value. |
-| CAT-AGC-009 | Unity | Promise | The gain is 0 nepers. | The output is the input bit for bit. |
-| CAT-AGC-010 | Any division into calls | Promise | One input is cut into calls of any sizes, 0 included, at any `Block`, in place or not, with a weighting or without. | The output is the same bits. |
-| CAT-AGC-011 | Silence | Promise | Silence follows any input. | The output is silence at once; no frame of it is read; the envelope reaches exactly 0 in finite time; the mean and the gain keep the bits the last frame read left. |
-| CAT-AGC-012 | Rest | Promise | `reset` has run over any bytes. | The envelope, the mean, the gain and the carry are 0, the weighting's state is its own reset's, and the first frame's gain starts from unity. |
-| CAT-AGC-013 | Settled | Promise | A signal of constant power P, at least 1 dB above the gate, has run for 60 release times in `double`. | The gain is within 1e-9 dB † of the gain asked for of P, clamp(target - L(P), min, max), and each later frame leaves the gain's and the mean's bits unchanged. |
-| CAT-AGC-014 | Settled in `float` | Promise | The same in `float`, at an integration time of T frames. | The gain is within 2.6e-7 x T dB † of that gain, and each later frame leaves the gain's and the mean's bits unchanged. |
-| CAT-AGC-015 | The times | Promise | With an integration time of 0, the gain asked for steps from one constant to another. | After `attack_frames` frames of a fall, or `release_frames` of a rise, the gain has covered 1 - 1/e of the distance, within 0.1% †. A time of 0 covers it in one frame. |
-| CAT-AGC-016 | The rate of rise | Promise | The gain is within its design's limits. | Over any R frames it rises by no more than (max_gain_db - min_gain_db) x (1 - exp(-R / release_frames)), within 1e-6 dB †: 9.86 dB in a second for limits of +24 and -12 dB and a release of 150000 frames at 48 kHz. |
-| CAT-AGC-017 | The weighting is the detector's alone | Promise | The stage has a weighting. | The level is taken of what a stage of the weighting's configuration writes, from its own reset, over the input; the output is the input times the gain, with nothing of the weighting's response or delay in it. |
-| CAT-AGC-018 | A design set between calls | Promise | `set_design()` is called between calls. | The next call runs the new design over the state as it stands. |
-| CAT-AGC-019 | A gain outside new limits | Promise | A design is set whose limits exclude the gain as it stands. | The gain moves inside them by the attack or the release over the frames that are read, and holds over those that are not. |
-| CAT-AGC-020 | `float` beside `double` | Promise | The `float` stage and the `double` one read the same input, none of whose passages rests within 0.1 dB of the gate. | Their gains agree within ‡ dB on every frame. |
-| CAT-AGC-021 | A steady programme at its target | Promise | The weighting is the K-weighting sections, the weights BS.1770-4's, the reference -0.691 dB, the input a 997 Hz tone at or above the gate. | The momentary loudness `loudness_meter` reads on the output is the target within 0.05 LU †. |
-| CAT-AGC-022 | The audit level | Promise | The build checks at the audit level. | `run` checks that `out` holds as many values as `in` (`check::index_out_of_range`), that the two are one buffer or do not overlap (`check::buffers_overlap`), and that the weighting wrote as many frames as it read (`check::invariant`). |
-| CAT-AGC-023 | What it holds | Promise | The stage's types are measured. | Unweighted in `float` with two channels: 40 bytes of configuration, 16 of state, no workspace. A weighting adds its own configuration and state, and to the workspace `Block` x `Ch` samples and its own, and nothing else. |
-| CAT-AGC-024 | The weighting's own type | Promise | `Weighting` is const or volatile. | The type does not compile, with `detail::held_t`'s message. |
-| CAT-AGC-025 | A weighting is a stage | Promise | `Weighting` is neither `unweighted` nor a stage. | The type does not compile, with the stage's own message, and no assertion of the traits fires before it. |
-| CAT-AGC-026 | The weighting's ports | Promise | `Weighting`'s input port, or its output port, is not the stage's `detector_port`. | The type does not compile, with a message for each. |
-| CAT-AGC-027 | The weighting's frames | Promise | `Weighting`'s ratio is not 1:1, or it is not frame-synchronous. | The type does not compile, with a message for each. |
-| CAT-AGC-028 | Channels and block | Promise | `Ch` is 0, or `Block` is 0. | The type does not compile, with a message for each. |
-| CAT-AGC-029 | Each form's own `make()` | Promise | `make()` is called without a weighting on a stage that has one, or with one on a stage that has none. | The call does not compile, with a message that names the form to write. |
-| CAT-AGC-030 | Fixed point, until it runs | Promise | S is q15, q31 or Q4.27. | `agc` and `agc_design` do not compile, with one message. (Removed by the third pull request.) |
-| CAT-AGC-031 | What the stage passes on | Promise | The stage's traits are read. | `holds_view` and `is_chain` are the weighting's, and false when unweighted. |
-| CAT-AGC-032 | Noise above the gate | Limit | Noise of steady power at or above the gate, and no other signal. | It is brought to the target as any signal is. |
-| CAT-AGC-033 | Near the gate | Limit | Speech-like bursts whose level is less than 10 dB above the gate. | They settle under the target by more than they would further above it: 4.1 dB under at 2 dB above the gate, against 1.4 dB at 14 dB above †. |
-| CAT-AGC-034 | A fluctuating signal | Limit | Noise fully modulated at 1 to 8 Hz, at the example's times. | It settles under the target, by 2.0 dB at 1 Hz and 0.4 dB at 8 Hz †. |
-| CAT-AGC-035 | An onset | Limit | The level steps up while the gain is held above the gain the new level asks for. | The output is over the target by the difference at the first frame, at most the distance between the limits, and within 3 dB after ‡ frames at the example's times (564 ms by the model). |
-| CAT-AGC-036 | The channels' powers add | Limit | One signal is fed to both channels of a stereo stage and to a mono stage of the same numbers. | The stereo stage's gain settles 3.01 dB lower, within 0.01 dB †. |
-| CAT-AGC-037 | A frame that is not finite | Limit | A frame holds a NaN or an infinity, or a `float` sample whose square is infinite. | Its samples are multiplied by the gain and nothing else moves. With a weighting whose state it poisons, no later frame is read until `reset`. |
-| CAT-AGC-038 | From rest | Limit | From reset, a steady signal that asks for the most gain. | The gain starts at unity and is within 3 dB of the gain asked for only after ‡ frames at the example's times (6.5 s by the model for a talker at -44 dB). |
+| CAT-AGC-003 | The mean | Promise | A frame's power is finite. | The mean m becomes m + mean_step x (p - m), mean_step = -expm1(-1 / integration_frames); under 2^-64 it is 0. |
+| CAT-AGC-004 | When the gain moves | Promise | A frame's power is finite and, after 002 and 003, the envelope and the mean are both at or above the gate, 10^((gate_db - reference_db) / 10) as a mean square. | The gain takes the step of 005 and 006. With either exactly at the gate it does. |
+| CAT-AGC-005 | The gain asked for | Promise | The gain moves. | d is (target_db - reference_db) in nepers, less half the natural logarithm of m, no more than max_gain and no less than min_gain. |
+| CAT-AGC-006 | The gain's step | Promise | The gain moves. | With c the attack's step when d < g and the release's otherwise, y = c x (d - g) - e and t = g + y. If t is between g and d, either included, e becomes (t - g) - y and g becomes t. Otherwise e becomes 0, and g becomes d if t is beyond d and is unchanged if not. Then, if g is under 2^-64 in magnitude, g and e are 0. |
+| CAT-AGC-007 | Toward, and never past | Promise | The gain has taken a step. | It lies between the gain before the step and d, either included, or is 0 where one of those is within 2^-64 of 0. |
+| CAT-AGC-008 | A frame on which the gain does not move | Promise | A frame's envelope or mean is below the gate, or its power is not finite. | The gain and the carry keep their bits. When the power is not finite the envelope and the mean keep theirs too. |
+| CAT-AGC-009 | The output | Promise | A frame is taken. | Each of its samples is multiplied by exp(g), g as the frame's own steps left it, every channel by the same value. |
+| CAT-AGC-010 | Unity | Promise | The gain is 0 nepers. | The output is the input bit for bit. |
+| CAT-AGC-011 | Any division into calls | Promise | One input is cut into calls of any sizes, 0 included, at any `Block`, in place or not, with a weighting or without. | The output is the same bits. |
+| CAT-AGC-012 | When a signal stops | Promise | Digital silence follows a passage that left the envelope at q, above the gate. | The output is silence at once. The gain moves on at most gate_frames x ln(q / gate) of its frames, rounded up, and keeps its bits on every later one. The envelope and the mean are each exactly 0 after at most tau x (44.4 + ln v) frames ‡, tau its time constant and v the value it had. |
+| CAT-AGC-013 | Rest | Promise | `reset` has run over any bytes. | The envelope, the mean, the gain and the carry are 0, the gain applied is 1, and the weighting's state is its own reset's. |
+| CAT-AGC-014 | Settled | Promise | In `double`, a signal of constant power P, at least 1 dB above the gate, has run for 60 times the longest of the design's four times. | The gain is exactly the gain its mean asks for and within 1e-9 dB † of clamp(target - L(P), min_gain, max_gain); each later frame leaves the gain's and the mean's bits unchanged. |
+| CAT-AGC-015 | The times of the gain | Promise | The mean's and the envelope's steps are 1, and the power steps from one constant to another, both above the gate. | N frames after a step that asks for less gain the gain has covered 1 - exp(-N / attack_frames) of the distance, and after one that asks for more, 1 - exp(-N / release_frames), each within 0.1% †. With a time of 0 the gain is within one ulp of the gain asked for after one frame. |
+| CAT-AGC-016 | The times of the means | Promise | The power steps from 0 to a constant P. | N frames later the mean is P x (1 - exp(-N / integration_frames)) and the envelope P x (1 - exp(-N / gate_frames)), each within 1e-6 of P ‡ in `double`. |
+| CAT-AGC-017 | The rate of rise | Promise | The gain is within its design's limits. | Over any R frames it rises by no more than (max_gain_db - min_gain_db) x (1 - exp(-R / release_frames)), within 1e-5 dB ‡: 9.86 dB in a second for limits of +24 and -12 dB and a release of 150000 frames at 48 kHz. |
+| CAT-AGC-018 | The weighting is the detector's alone | Promise | The stage has a weighting. | The level is taken of what a stage of the weighting's configuration writes, from its own reset, over the input; the output is the input times the gain, with nothing of the weighting's response or delay in it. |
+| CAT-AGC-019 | A design set between calls | Promise | `set_design()` is called between calls. | The next call runs the new design over the state as it stands. |
+| CAT-AGC-020 | A gain outside new limits | Promise | A design is set whose limits exclude the gain as it stands. | The gain moves inside them by the attack or the release over the frames on which it moves, and keeps its bits over the others. |
+| CAT-AGC-021 | `float` beside `double` | Promise | The `float` stage and the `double` one read the same input, none of whose passages rests within 0.1 dB of the gate. | Their gains agree within ‡ dB on every frame. |
+| CAT-AGC-022 | A steady programme at its target | Promise | The weighting is the K-weighting sections at 48 kHz, the weights BS.1770-4's, the reference -0.691 dB, the integration 19200 frames, the attack 48000 and the release 144000, and the input a 997 Hz tone 10 dB under the target and above the gate. | After 30 s the momentary loudness `loudness_meter` reads on the output is the target within 0.05 LU †. |
+| CAT-AGC-023 | The audit level | Promise | The build checks at the audit level. | `run` checks that `out` holds as many values as `in` (`check::index_out_of_range`), that the two are one buffer or do not overlap (`check::buffers_overlap`), and that the weighting wrote as many frames as it read (`check::invariant`). |
+| CAT-AGC-024 | What it holds | Promise | The stage's types are measured. | Unweighted in `float` with two channels: 40 bytes of configuration, 20 of state, no workspace. With a `biquad<float, 2, 2>` as the weighting: the three sizes the battery prints ‡, the workspace holding `Block` x `Ch` samples and the weighting's own. |
+| CAT-AGC-025 | The weighting's own type | Promise | `Weighting` is const or volatile. | The type does not compile, with `detail::held_t`'s message. |
+| CAT-AGC-026 | A weighting is a stage | Promise | `Weighting` is neither `unweighted` nor a stage. | The type does not compile, with the one message that says so. |
+| CAT-AGC-027 | The weighting's ports | Promise | `Weighting`'s input port, or its output port, is not the stage's `detector_port`. | The type does not compile, with a message for each. |
+| CAT-AGC-028 | The weighting's frames | Promise | `Weighting`'s ratio is not 1:1, or it is not frame-synchronous. | The type does not compile, with a message for each. |
+| CAT-AGC-029 | The block | Promise | `Block` is 0. | The type does not compile, with the stage's message. (A `Ch` of 0 is refused by the port's own.) |
+| CAT-AGC-030 | Each form's own `make()` | Promise | `make()` is called without a weighting on a stage that has one, or with one on a stage that has none. | The call does not compile, with one message that names both forms. |
+| CAT-AGC-031 | Fixed point, until it runs | Promise | S is q15, q31 or Q4.27. | The stage's contract is instantiated; `run`, `make()` and `from_table()` do not compile, with one message. (Withdrawn by the third pull request.) |
+| CAT-AGC-032 | What the stage passes on | Promise | The stage's traits are read. | `holds_view` and `is_chain` are the weighting's, and false when unweighted. |
+| CAT-AGC-033 | Noise above the gate | Limit | Noise of steady power at or above the gate, and no other signal. | It is brought to the target as any signal is. |
+| CAT-AGC-034 | Near the gate | Limit | Bursts of noise four a second, their levels spread by 5 dB, at the microphone's times, 10 dB and 2 dB above the gate, the limits out of reach. | They settle under where the same bursts 30 dB above the gate settle: by ‡ (1.0 and 4.0 dB by the model). |
+| CAT-AGC-035 | A fluctuating signal | Limit | Noise fully modulated at 1 Hz and at 8 Hz, at the microphone's times. | It settles under the target, by 1.7 dB at 1 Hz and 0.4 dB at 8 Hz †. |
+| CAT-AGC-036 | An onset | Limit | The level steps up by 20 dB while the gain rests at its most, at the microphone's times. | At the step's first frame the output is over the target by the gain held less the gain the new level asks for before the limits stop it, 18 dB here, and it is within 3 dB after ‡ frames (27072, 564 ms at 48 kHz, by the model). |
+| CAT-AGC-037 | The times count the frames on which the gain moves | Limit | From reset, at the microphone's times, the same level is fed as steady noise and as bursts with pauses. | The gain is within 3 dB of the gain asked for after ‡ frames of the noise (5.2 s at 48 kHz by the model, 14 dB above the gate) and only after ‡ of the bursts (9.8 s), the gain having moved on under half of their frames. |
+| CAT-AGC-038 | The channels' powers add | Limit | One signal is fed to both channels of a stereo stage and to a mono stage of the same numbers. | The stereo stage's gain settles 3.01 dB lower, within 0.01 dB †. |
+| CAT-AGC-039 | A frame that is not finite | Limit | A frame holds a NaN or an infinity, or a `float` sample whose square is infinite. | Its samples are multiplied by the gain and nothing else moves. With a weighting whose state it poisons, the gain keeps its bits on every later frame until `reset`. |
+| CAT-AGC-040 | Settled in `float` | Limit | In `float`, a signal of constant power P, at least 1 dB above the gate, has run for 60 times the longest of the design's four times, the integration T frames and no more than 131072. | The gain is exactly the gain its mean asks for, within 3e-7 x T + 1e-5 dB ‡ of the gain P asks for, and each later frame leaves the gain's and the mean's bits unchanged. |
 | CAT-AGC-DESIGN-001 | The numbers of a spec | Promise | `make()` is given a spec and weights it accepts. | The numbers are: target and the limits in nepers, the reference taken off the target; the gate less the reference as a mean square; each step -expm1(-1 / frames), 1 for a time of 0; the weights; each rounded once to S. |
 | CAT-AGC-DESIGN-002 | What is not a design | Promise | `make()` is given a NaN; an infinite target, gate, reference or limit; a `max_gain_db` below 0 or a `min_gain_db` above 0; a negative or infinite time; a negative or non-finite weight; or weights all 0. | It returns `invalid_argument`. |
-| CAT-AGC-DESIGN-003 | What is out of range | Promise | `make()` is given a target less reference, a gate less reference or a limit beyond 200 dB in magnitude; a weight that is infinite, or weights all 0, once rounded to S; or a step that rounds to 0 in S. | It returns `out_of_range`, and accepts each bound itself. |
-| CAT-AGC-DESIGN-004 | The `float` mean's times | Promise | `agc_design<float, Ch>::make()` is given an integration or gate time above 2^18 frames. | It returns `out_of_range`; 2^18 is accepted; `double` accepts both. |
-| CAT-AGC-DESIGN-005 | A table that is a design's | Promise | `from_table()` is given a design's own numbers. | The design it returns has the same bits. |
-| CAT-AGC-DESIGN-006 | A table that is not | Promise | `from_table()` is given numbers that are not finite, a gate not above 0, a limit on the wrong side of 0, a step outside (0, 1], a negative weight or weights all 0. | A constant is not initialised; at run time it reaches `check::table_rejected`. |
+| CAT-AGC-DESIGN-003 | What is out of range | Promise | `make()` is given a target less reference or a limit beyond 200 dB in magnitude; a gate less reference above 200 dB or below -190 dB; a weight that is infinite, or weights all 0, once rounded to S; or a step that is 0 or subnormal in S. | It returns `out_of_range`, and accepts each bound itself. |
+| CAT-AGC-DESIGN-004 | A table that is a design's | Promise | `from_table()` is given a design's own numbers. | The design it returns has the same bits. |
+| CAT-AGC-DESIGN-005 | A table that is not | Promise | `from_table()` is given numbers that are not finite, a gate not above 0, a limit on the wrong side of 0, a step outside (0, 1] or subnormal, a negative weight or weights all 0. | A constant is not initialised; at run time it reaches `check::table_rejected`. |
 
 `tests/test_designs.cpp`'s rows for the spec and the stage cite CAT-STAGE-014, 015 and 017,
 as its siblings' do.
 
 The fixed-point requirements are written with the third pull request and take the next
-numbers; CAT-AGC-030 is withdrawn there.
+numbers; CAT-AGC-031 is withdrawn there.
 
 ## 11. The battery
 
-`tests/test_agc.cpp` and `tests/test_agc_design.cpp`, typed over `float` and `double`, in
-an image of their own, `catenae_tests_agc`: `catenae_tests` passed the M55's 2 MB of code at
-the audit level by 900 bytes, and the analyzers were moved out of it for room. The reference
-is a model written again in the test from the requirements' own equations, as
+`tests/test_agc.cpp` and `tests/test_agc_design.cpp`, typed over `float` and `double`. In
+CMake they are an image of their own, `catenae_tests_agc`: `catenae_tests` passed the M55's
+2 MB of code at the audit level by 900 bytes, and the analyzers were moved out of it for
+room. waf has one image, by a glob, and takes the files without a change. The reference is
+a model written again in the test from the requirements' own equations, as
 `reference_compressor` is, not a call into the stage. Every test cites at least one
 requirement, and every requirement is cited.
 
 Times. The rows that pin equations use short times (an integration of 96 frames, a gate
 time of 16, an attack of 192, a release of 1920), so they run in thousands of frames on
-every leg. The rows that pin the example's numbers need its times and up to a few million
+every leg. The rows that pin the microphone's numbers need its times and up to a few million
 frames; they are the hosted legs' (`#ifndef CATENAE_TEST_EMULATED`), as the converters' long
 rows are, since `compressor`'s per-frame cost on the soft-float M4 is about 3,560
 instructions.
 
 | Test | Pins |
 |---|---|
-| The stage is its equations: bursts at several levels across the gate, two channels with unequal weights, against the model bit for bit; and the same in place | 001 to 008 |
-| The harness's `reset_ignores_storage`, `counts_are_exact`, `arrival_numbers_hold`, `chunking_is_bit_exact`, unweighted and with a `biquad` weighting; `Block` of 1, 7 and 64; in place with a weighting | 010, 012 |
-| The gate's edge: a constant power whose envelope settles one ulp under the gate, at it and one ulp over; read at it and over, not under | 003 |
-| The hold across calls: a passage, then a level under the gate fed in calls of 1, 17 and 4096 frames; the mean's and the gain's bits unchanged throughout | 007, 010 |
-| Unity: a design with both limits 0, the output the input's bits | 009 |
-| Silence: the output zero at once; the frames until the envelope is exactly 0; the mean's and the gain's bits unchanged after | 011 |
-| The static line: square waves from below the least gain's reach to above the most; the settled gain exactly the gain asked for in `double`, within the bound in `float`; the bits still for a thousand frames more | 013, 014 |
-| The times, analytically: integration 0, a step of the gain asked for down and up; the gain at `attack_frames` and at `release_frames` against 1 - 1/e; times of 0 | 015 |
-| The rate of rise: from the least gain to the most at the example's numbers, the largest rise in any second against the bound | 016 |
-| The weighting is the detector's alone: a high-pass weighting and a tone below its cutoff under the gate with it and over the gate without, the gain held and the output the input times it; and the gain against the model fed by a separate `biquad` stage's output, bit for bit; the same with a weighting that does not run in place, a `mix<S, 2, 2>` | 017 |
-| A design set between calls; limits narrowed around a held gain, held while not read, then inside | 018, 019 |
-| `float` against `double` over the bursts, the worst difference recorded | 020 |
-| K-weighted, stereo, -23 LUFS, a 997 Hz tone: the output's momentary loudness by `loudness_meter`; and with the reference left at 0, 0.69 LU off, so the reference is read | 021 |
+| The stage is its equations: bursts at several levels across the gate, two channels with unequal weights, against the model bit for bit, the five values of the state compared after every call; and the same in place | 001 to 009 |
+| The harness's `reset_ignores_storage`, `counts_are_exact`, `arrival_numbers_hold`, `chunking_is_bit_exact`, unweighted and with a `biquad` weighting; `Block` of 1, 7 and 64; in place with a weighting | 011, 013 |
+| The gate's edge, from a table whose two means' steps are 1, so that each mean is the frame's power exactly: a power one ulp under the gate, at it and one ulp over; and each mean alone under it | 004 |
+| The step's bound: from a state set by the test with a carry larger than the step and of each sign, with a time of 0, and at a reversal; the gain between where it was and the gain asked for, the carry 0 where the bound stopped it | 006, 007 |
+| The rests: a gain falling toward a gain asked for of exactly 0 is exactly 0 after a counted number of frames, its carry with it; after silence the envelope and the mean are exactly 0; no value of the state is ever subnormal | 002, 003, 006 |
+| The hold across calls: a passage, then a level under the gate fed in calls of 1, 17 and 4096 frames; once the envelope is under the gate, the gain's and the carry's bits unchanged throughout | 008, 011 |
+| Unity: a design with both limits 0, the output the input's bits | 010 |
+| When a signal stops: the output zero at once; the frames on which the gain still moves against the bound; the frames until each mean is exactly 0; the gain's bits unchanged after | 012 |
+| The static line: square waves from below the least gain's reach to above the most; the settled gain exactly what its mean asks for; in `double` what the power asks for; in `float` within the bound; the bits still for a thousand frames more | 014, 040 |
+| The gain's times, analytically: the means' steps 1, a step of the power down and up; the gain after N frames against 1 - exp(-N / tau) for whole and fractional times; times of 0 | 015 |
+| The means' times, analytically: a step of the power from 0; the mean and the envelope after N frames | 016 |
+| The rate of rise: from the least gain to the most at the microphone's numbers, the largest rise in any second against the bound | 017 |
+| The weighting is the detector's alone: a high-pass weighting and a tone below its cutoff, under the gate with it and over the gate without, the gain held and the output the input times it; and the gain against the model fed by a separate `biquad` stage's output, bit for bit; the same with a weighting that does not run in place, a `mix<S, 2, 2>` | 018 |
+| A design set between calls; limits narrowed around a held gain, held while the gain does not move, then inside | 019, 020 |
+| `float` against `double` over the bursts, the worst difference recorded | 021 |
+| K-weighted, stereo, -23 LUFS, a 997 Hz tone: the output's momentary loudness by `loudness_meter`; with the reference left at 0, 0.69 LU off; and a tone between the gate with the reference and the gate without, which moves the gain only under one | 004, 005, 022 |
 | K-weighted over five channels with BS.1770-4's weights against the same with every weight 1: the gain differs by what the surrounds' 1.41 gives | 001 |
-| The audit level's three checks, each reached | 022 |
-| Sizes: the configuration, the state and the workspace, unweighted and with a two-section biquad | 023 |
-| The traits passed on, with a `biquad` and with a chain as the weighting | 031 |
-| White noise above the gate settles at the target | 032 |
-| The speech-like bursts 2 and 14 dB above the gate: where each settles | 033 |
-| Modulated noise at 1 and 8 Hz at the example's times: where each settles | 034 |
-| An onset of 20 dB with the gain held at its most: the first frame's output over the target, and the frames to within 3 dB | 035 |
-| One signal in two channels against one | 036 |
-| A NaN, an infinity and a `float` 1e20 in a frame: passed times the gain, nothing moved; with a `biquad` weighting, nothing read until reset | 037 |
-| From reset at the example's times: the frames to within 3 dB of the gain asked for | 038 |
-| `test_agc_design.cpp`: the numbers of a spec; each rejection, each bound; the `float` times; `from_table` | DESIGN-001 to 006 |
+| Tones from 50 Hz at the microphone's times: how far under the target each settles, recorded for the card | 035 |
+| The audit level's three checks, each reached; the third by a fixture weighting that writes one frame short (`tests/fixtures/`) | 023 |
+| Sizes: the configuration, the state and the workspace, unweighted and with a two-section biquad | 024 |
+| The traits passed on, with a `biquad` and with a chain as the weighting | 032 |
+| White noise above the gate settles at the target | 033 |
+| The bursts 30, 10 and 2 dB above the gate, the limits out of reach: where each settles | 034 |
+| Modulated noise at 1 and 8 Hz at the microphone's times: where each settles | 035 |
+| An onset of 20 dB with the gain held at its most: the first frame's output over the target, and the frames to within 3 dB | 036 |
+| From reset, steady noise and bursts at one level: the frames to within 3 dB of the gain asked for, and the share of frames on which the gain moved | 037 |
+| One signal in two channels against one | 038 |
+| A NaN, an infinity and a `float` 1e20 in a frame: passed times the gain, the five values' bits unchanged; with a `biquad` weighting, the gain's bits unchanged until reset | 008, 039 |
+| `test_agc_design.cpp`: the numbers of a spec; each rejection, each bound; `from_table` | DESIGN-001 to 005 |
 | `tests/test_designs.cpp`: the stage's surface, `agc_spec`'s setters and that it is an aggregate, the stage's `make()` | CAT-STAGE-014, 015, 017 |
+| `tests/q31_traits.cpp`: the contract of `agc<q31, 2>` and of one with a `biquad<q4_27, 2, 2>` weighting | 031 |
 
-Mutations the rows are there to catch, from the audit's list: the weights ignored (the
+The second pull request adds, with the example: the example's programme over four materials
+at three input levels, their integrated loudness in and out by `loudness_meter`, the offsets
+pinned (035, limit 3); and the microphone through its limiter at an onset.
+
+Mutations the rows are there to catch, from both audits' lists: the weights ignored (the
 unequal weights of the first row, and the five-channel row); a weighting reading frames the
-gain has written (in place with a weighting); `>` for `>=` at the gate (the edge); the attack
-and the release exchanged in stage and model alike (the analytic row); the hold lost across
-calls; the reference ignored.
+gain has written (in place with a weighting); `>` for `>=` at the gate, or one mean left out
+of the test (the edge); the attack and the release exchanged in stage and model alike (the
+analytic row); the hold lost across calls; the reference ignored, or applied to the target
+and not the gate; the step's bound removed; a rest removed; the envelope moved by a frame
+that is not finite; `exp` not taken again after the gain moved (the first row, by the output).
 
 Compile-fail cases, one defect and one `// Expect:` each, each with its control in the
 ordinary build:
 
 | Case | Defect | Pins |
 |---|---|---|
-| `agc_weighting_const.cpp` | `agc<float, 1, const biquad<float, 1>>` | 024 |
-| `agc_weighting_not_a_stage.cpp` | `agc<float, 1, int>` | 025 |
-| `agc_weighting_input_port.cpp` | a weighting of two channels on a stage of one | 026 |
-| `agc_weighting_output_port.cpp` | `mix<float, 1, 2>` as the weighting | 026 |
-| `agc_weighting_ratio.cpp` | `up2` as the weighting | 027 |
-| `agc_weighting_blocks.cpp` | `fft_fir`, 1:1 and not frame-synchronous | 027 |
-| `agc_channels_zero.cpp` | `agc<float, 0>` | 028 |
-| `agc_block_zero.cpp` | `agc<float, 1, unweighted, 0>` | 028 |
-| `agc_make_without_weighting.cpp` | `agc<float, 1, biquad<float, 1>>::make(spec)` | 029 |
-| `agc_make_with_weighting.cpp` | `agc<float, 1>::make(spec, unweighted{})` | 029 |
-| `agc_fixed_point.cpp` | `agc<q31, 1>` | 030 |
-| `agc_table_out_of_range.cpp` | a constant from a table with a step of 2 | DESIGN-006 |
+| `agc_weighting_const.cpp` | `agc<float, 1, const biquad<float, 1>>` | 025 |
+| `agc_weighting_not_a_stage.cpp` | `agc<float, 1, int>` | 026 |
+| `agc_weighting_input_port.cpp` | `agc<float, 1, mix<float, 2, 1>>`: two channels in, one out | 027 |
+| `agc_weighting_output_port.cpp` | `agc<float, 1, mix<float, 1, 2>>`: one in, two out | 027 |
+| `agc_weighting_ratio.cpp` | `up2` as the weighting | 028 |
+| `agc_weighting_blocks.cpp` | `fft_fir`, 1:1 and not frame-synchronous | 028 |
+| `agc_block_zero.cpp` | `agc<float, 1, unweighted, 0>` | 029 |
+| `agc_make_without_weighting.cpp` | `agc<float, 1, biquad<float, 1>>::make(spec)` | 030 |
+| `agc_make_with_weighting.cpp` | `agc<float, 1>::make(spec, weighting)`, the weighting a `biquad<float, 1>` | 030 |
+| `agc_fixed_point_run.cpp` | a call of `agc<q31, 1>`'s `run` | 031 |
+| `agc_table_out_of_range.cpp` | a constant from a table with a step of 2 | DESIGN-005 |
 
 ## 12. The work, in three pull requests
 
-Each ends with its battery green on every leg, and each changes `PLAN.md` and `CLAUDE.md`
-to say what is done.
+Each ends with its battery green on every leg, and each changes `PLAN.md` and `CLAUDE.md` to
+say what is done.
 
 **First: the design and the stage in `float` and `double`.**
 
@@ -758,13 +871,14 @@ to say what is done.
 |---|---|
 | `include/catenae/agc_design.h` | `agc_spec`, `agc_numbers`, `agc_design` |
 | `src/dynamics_design.cpp` | `detail::agc_scalars_of` |
-| `include/catenae/agc.h` | `unweighted`, `agc`, its card |
+| `include/catenae/agc.h` | `unweighted`, `agc`, its card. The two comparisons of the audit level's overlap check are written in it, as `gain` writes its own |
 | `include/catenae/catenae.h` | the two headers (`scripts/check_umbrella.py`) |
 | `requirements/agc.sdoc` | section 10 |
-| `tests/test_agc.cpp`, `tests/test_agc_design.cpp`, `tests/test_designs.cpp`, `tests/compile_fail/agc_*.cpp` and their controls | section 11 |
-| `tests/CMakeLists.txt`, `wscript` | the image `catenae_tests_agc` in both builds, the compile-fail cases |
-| `docs/contracts/glossary.md` | rows for *weighting*, *leveler*, *envelope* and *read*; *gate* gets the row that tells this sense (a level below which a frame is not read) from the library's others (BS.1770's gating, the expander as a gate, the spectral gate, the harness's gates). The guide's Glossary page prints them |
-| `docs/reference.md` | the two headers |
+| `tests/test_agc.cpp`, `tests/test_agc_design.cpp`, `tests/test_designs.cpp`, `tests/q31_traits.cpp`, `tests/fixtures/`, `tests/compile_fail/agc_*.cpp` and their controls | section 11 |
+| `tests/CMakeLists.txt` | the image `catenae_tests_agc`, the compile-fail cases |
+| `scripts/build_site.sh`, `.github/workflows/docs.yml` | the requirements' page takes its results from the new image as well as `catenae_tests`, which is the only one they run today |
+| `docs/assumptions.md` | the row for a compiler that reassociates (section 8) |
+| `docs/contracts/glossary.md` | rows for *weighting*, *leveler*, *envelope*, *carry* and *gain asked for*; *gate* gets the row that tells this sense (a level below which the gain does not move) from the library's others (BS.1770's gating, the expander as a gate, the spectral gate, the harness's gates). The guide's Glossary page prints them |
 | `README.md` | the stage in its list, within its budget: it is at 1000 of 1000 words (`python3 scripts/check_budgets.py`), so the sentence that names the dynamics stages gains the name and gives up as many words |
 | `docs/contracts/stage.md`, `tests/test_designs.cpp` | CAT-STAGE-014's sentence and its trait, if D-C is decided as proposed |
 | `PLAN.md`, `CLAUDE.md` | what is done |
@@ -776,26 +890,26 @@ measures: the example and the workloads; the run; the records; the page.
 |---|---|
 | `examples/leveling.h`, `examples/leveling.cpp`, `examples/leveling_tables.h` | the microphone and the programme, each ahead of a `limiter`, their designs as tables |
 | `examples/CMakeLists.txt`, `wscript` | the example in both builds |
-| `tests/test_agc_design.cpp` | the example's tables are what `make()` makes of its specs |
+| `tests/test_agc_design.cpp`, `tests/test_agc.cpp`, `tests/CMakeLists.txt` | the example's tables are what `make()` makes of its specs; the materials' offsets and the onset through the limiter (section 11) |
 | `bench/icount/agc_main.cpp`, `bench/icount/dynamics_design_main.cpp` | `agc_f32` (unweighted, two channels), `agc_k_f32` (K-weighted), `callmax_design_agc` |
 | `bench/probe/agc_probe.cpp`, `bench/probe/designers_probe.cpp` | the float probe, the stage from tables, so the link-stage gate sees that no image of it links a software double; the designer in the designers' probe. The card's Arithmetic row is checked against its disassembly on the M4F, M33 and M55 and corrected if it is wrong |
 | `bench/CMakeLists.txt`, `scripts/ceilings.py`, `bench/ceilings.json`, `bench/baselines.json`, `bench/README.md` | the rows, their numbers copied from the run that measured them |
-| `guide/src/leveling.md`, `guide/src/SUMMARY.md` | the page, after Dynamics, written by a spawned agent from the example and the card (D53) |
-| `capi/leveling.cpp`, `capi/catenae_manifest.h`, `capi/catenae_c.h`, `capi/exports.txt` | the C ABI's section |
-| `notebooks/leveling.ipynb` | the gain over a level's steps, a pause, the materials' offsets, measured through the C ABI |
+| `guide/src/leveling.md`, `guide/src/SUMMARY.md` | the page, after Dynamics, written by a spawned agent from the example and the card |
+| `capi/leveling.cpp`, `capi/catenae_manifest.h`, `capi/catenae_c.h`, `capi/exports.txt`, `tests/capi/test_capi.cpp` | the C ABI's section and its battery |
+| `notebooks/leveling.ipynb` | the gain over a level's steps, a pause, a short loud sound, the materials' offsets, measured through the C ABI |
 
 **Third: q15, q31 and Q4.27.** After its own model and audit (section 9): the integer
 arithmetic, its requirements and battery (`tests/test_agc_fixed.cpp`), the example's strip
-in q31 from tables, `agc_q31` in the ratchet and the probe set, the guide's Fixed point
-page where it lists what runs in integers. It changes the second's example, ratchet file
-and probe, so it follows the second.
+in q31 from tables, `agc_q31` in the ratchet and the probe set, the guide's Fixed point page
+where it lists what runs in integers. It changes the second's example, ratchet file and
+probe, so it follows the second.
 
-What becomes of this document: the third pull request removes it and
-`docs/sketches/agc/`, and changes PLAN.md's D56 and section 3.5 to point at the card, the
-requirements and the guide's page. Until then both are kept, since section 9 is still to be
-built from. Section 13's decisions are recorded in D56 as each is made; section 14's
-sources go onto the card and the guide's page, each quotation checked against its document
-by whoever writes it there. The audits and their responses stay in `docs/audits/`.
+What becomes of this document: the third pull request removes it and `docs/sketches/agc/`,
+and changes PLAN.md's D56 and section 3.5 to point at the card, the requirements and the
+guide's page. Until then both are kept, since section 9 is still to be built from. Section
+13's decisions are recorded in D56 as each is made; section 14's sources go onto the card
+and the guide's page, each quotation checked against its document by whoever writes it
+there. The audits and their responses stay in `docs/audits/`.
 
 ## 13. Decisions
 
@@ -805,89 +919,140 @@ by whoever writes it there. The audits and their responses stay in `docs/audits/
 of the gain asked for, by about 1 dB for each million frames of release (section 5,
 `[stall]`). Three ways out:
 
-- **(a) Carry the rounding**, as step 4 does: Kahan's compensated sum, kept between the gain
-  and the gain asked for. One more `float` of state, three more additions and a clamp on a
-  frame that is read. No release is refused, and the gain arrives exactly. It depends on
-  the compiler not reassociating (section 8). **Proposed, and what this document is written
-  with.**
+- **(a) Carry the rounding**, as step 5 does: Kahan's compensated sum, kept between the gain
+  and the gain asked for. One more `float` of state, three more additions and two
+  comparisons on a frame on which the gain moves. No release is refused, and the gain
+  arrives exactly. It depends on the compiler not reassociating (section 8). **Proposed, and
+  what this document is written with.**
 - **(b) Refuse long releases in `float`.** At a bound of 0.1 dB, releases above 96000 frames
   are refused: 2 s at 48 kHz, 1 s at 96 kHz. The example's own release is past it.
 - **(c) Keep the gain in `double` in the `float` stage.** It arrives, but on an FPU of single
   precision (M4F, M33) the step runs in software double on every frame, which the link-stage
   gate exists to refuse.
 
-**D-B. Which gate.** Two were modelled, and both end finding 1 (section 5's first table is
-the same for both to three decimals):
-
-- **(B) The audit's remedy.** The mean runs on every frame; the gain moves only while the
-  smaller of the mean and the envelope is at or above the gate.
-- **(C) The gated measurement**, section 4's: a frame under the gate moves neither the mean
-  nor the gain.
-
-They differ in what the mean is after a pause. Under B it has fallen toward the room's noise
-and must climb back at each sentence, and while it climbs it asks for too much gain; under C
-it is where the passage left it. For the talker at -26 dB the gain moves 0.65 dB within a
-sentence under B and 0.24 dB under C; the syllables come out at -20.19 dB under B and -20.73
-under C (`[speech]`, the rows `proposed B` and `proposed C`). B's level is nearer the target
-there because two of its errors cancel, the pauses pulling its mean down and the peaks
-pulling its gain down. C is one more step than the audit proposed, and it is the one with a
-published principle behind it (P.56's active level, BS.1770's gate). **C is proposed.**
-
 **D-C. A stage that holds a stage, and CAT-STAGE-014.** "A stage ... whose parameters can
 change names a `design_type`, is constructible from one". An `agc` with a weighting is
 constructible from its design and its weighting. Proposed: the sentence becomes "is
 constructible from one, together with the stage it holds where it holds one", and the trait
-in `tests/test_designs.cpp` asks for `(design, weighting_type)` of a type that names a
-`weighting_type`. The alternatives are a weighted `agc` that names no `design_type`, which
-loses `set_design()` for it, and a design that carries the weighting, which makes the
-design a template over a stage. This is a contract's sentence and so his.
+in `tests/test_designs.cpp` asks for `(design, weighting_type)` of a type whose
+`weighting_type` is a stage, and for `(design)` of every other. The alternatives are a
+weighted `agc` that names no `design_type`, which loses `set_design()` for it, and a design
+that carries the weighting, which makes the design a template over a stage. This is a
+contract's sentence and so his.
 
 **D-D. Where the gain rests.** At unity, so the limits straddle 0 dB. G.169's clause 7.1.2
 supports it for its own devices: the gain "should ideally be reset to unity gain at the
-start of a call", and no initial gain should exceed +4 dB. The cost is section 5's "From
-rest": seconds before a far talker is at the target. The alternative is a `rest_gain_db` in
-the spec, for a device that should start where it usually settles. **Unity is proposed**,
-with the time stated as limit 6; the member can be added later without changing what the
-others mean.
+start of a call", and no initial gain should exceed +4 dB. Against it, the same
+Recommendation's Appendix I.3.2: "The time taken to adjust the gain at the start of a new
+call is particularly important", and a low level under too little gain "could render the
+first few seconds of speech virtually inaudible". Section 5's "From rest" is that cost here:
+10 to 30 s before a quiet talker is within 3 dB. The alternative is a `rest_gain_db` in the
+spec, for a device that should start where it usually settles; a caller can also feed the
+stage the first seconds twice. **Unity is proposed**, with the times on the card as limit 5.
+The member can be added later without changing what the others mean, and a start that is
+fast only at first, which the appendix goes on to suggest, is a different stage.
+
+**D-E. The gate, as the stage's own.** The plan asks for published literature, cited.
+Section 14 says what each source bears. Three things in section 4 have none: holding a slow
+mean's gain by a fast mean at a fixed threshold; a mean in the linear domain ahead of a
+branching smoother in the log domain; and a compensated sum inside a recursion, bounded as
+step 5 bounds it. The nearest published designs known to the audits were not read: Stone
+and others (1999), a slow AGC with a hold timer; Reiss and McPherson's chapter 6;
+Zölzer; and Mansbridge, Finn and Reiss (2012), a "hysteresis loudness gate". Two ways:
+
+- **(a) Accept these as the stage's own**, on the evidence of the model and the battery,
+  named as its own on the card. The compressor's knee and the limiter's look-ahead have
+  sources; the gate here would be the family's first mechanism without one. **Proposed**,
+  because the mechanism is small, was measured by two audits, and its limits are stated.
+- **(b) Read the four first**, and take a published gate if one fits. It costs a day or
+  two and may change section 4, which would then want its numbers measured again.
+
+**D-F. What `float` refuses.** Two things stop being exact at long times in `float`. The
+mean stops short of a constant power, by 0.03 dB at an integration of 131,072 frames and
+0.07 dB at 262,144; a real signal does not show it. The gain arrives exactly at releases to
+2^24 frames (5.8 minutes at 48 kHz) and one or two ulps short beyond (the second audit's
+measurement). Two ways:
+
+- **(a) Refuse nothing**, and state both on the card (limit 8, and a sentence). `make()`
+  still refuses a step that is 0 or subnormal in S. **Proposed**: neither error is audible,
+  and a refusal is one more status for a caller to meet.
+- **(b) Refuse in `float`** an integration or gate time above 2^17 frames and an attack or
+  release above 2^24, with `out_of_range`. The second form was written this way at 2^18,
+  without asking.
+
+**D-G. The 512 bytes of a stage that holds a stage.** A configuration is at most 512 bytes
+unless it is a chain. An `agc` holds its weighting by value. As drafted its `is_chain`
+follows the weighting's, as `named`'s does: around a chain it is exempt, around one stage
+the two together are held to 512 bytes. That refuses weightings the library accepts
+elsewhere: `mix<float, 11, 11>` is 488 bytes and an `agc` around it 564. `oversample` and
+`planar_section` are exempt whatever they hold. **Following the weighting's is proposed**:
+a weighting that large is a chain in all but name and can be written as `chain(mix)`, and
+the rule then says what it says of every other stage.
+
+**D-H. The example's times.** Section 5's grid is the trade. At 200 ms of integration and
+250 ms of attack the microphone comes out nearest its target, the gain moves 4 dB within a
+sentence, and an onset is over for half a second. At 400 ms and 500 ms it moves 3.2 dB and
+an onset lasts 1.1 s. Under 2 dB of movement needs an attack of seconds, and then an onset
+is over for more than 5 s and the syllables settle 2.6 dB over the target. **The first is proposed**
+(section 3's numbers), with the movement stated on the guide's page: for a microphone ahead
+of a limiter the onset matters more. The release of 150000 frames is just past the 3.07 s
+at which the gain rises no more than G.169's 10 dB in a second from its least.
+
+**D-I. The names, and the microphone's weighting.** Names this design brings, for him to
+accept or change: `unweighted`; `agc_spec`'s `gate_db`, `gate_frames`, `integration_frames`
+and `reference_db`; `detector_port`; `weighting()`. `agc_spec{}` is all zeros, which is a
+stage that does nothing (a gate at 0 dB, both limits 0, every time instant); the family's
+other specs are not usable at zero either. And D56's row once gave "a high-pass `biquad`
+for a microphone" as the example of a weighting, which was his. The first audit measured
+that example raising the rumble it kept out of the level by 19 dB, since the weighting is
+not in the audio. The row now gives K-weighting alone. **Proposed**: the microphone
+high-passes its audio ahead of the stage, and the guide says in one sentence why a
+weighting is not the place for it.
 
 ### Closed
 
+- **Which gate** (the second form's D-B). The gate is the first audit's remedy, accepted
+  2026-12-06. The second form went a step further and stopped the slow mean too; the second
+  audit measured that worse on every count but one (section 5's speech rows have both in
+  `model.txt`), and it is withdrawn.
 - **The citations** (the first design's O1 and O2; accepted 2026-12-06). Section 14 is how
-  they stand. The first design's O1, which the maintainer had accepted, rested on a reading
-  of G.169 that the document does not bear out (finding 7), and is withdrawn.
-- **A hold time** (O3). Not needed: under either gate of D-B the gain's rise across a pause
-  is 0.00 dB.
+  they stand, corrected by the second audit in three places.
+- **A hold time** (O3). Not needed: the gain's rise across a pause is 0.00 dB.
 - **The detector in q15** (O5; accepted 2026-12-06). Q4.27 in every fixed-point format.
-- **An adaptive gate.** G.169's clause 7.2 allows "a fixed or adaptive threshold". This
-  design's is fixed, and limit 1 says what that costs. A gate that follows the room is a
-  different detector and is not designed here.
+- **Fixed point in the first pull request.** The contract is instantiated and the
+  arithmetic does not compile, as the plan asks of every stage and as the dynamics stages
+  did.
+- **An adaptive gate.** This design's is fixed, and limits 1 and 2 say what that costs. A
+  gate that follows the room is a different detector and is not designed here.
 
 ## 14. Sources
 
 What each is cited for, and what is this stage's own. The quotations were checked against
-the documents' text by the audit's sources reviewer or by the lead; each is checked again
+the documents' text by the audits' sources reviewers or by the lead; each is checked again
 by whoever puts it on the card.
 
 | Source | Cited for | Not claimed |
 |---|---|---|
-| Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor Design: A Tutorial and Analysis", J. Audio Eng. Soc. 60(6), 2012, pp. 399 to 408 | The mean square (equation 10). A time constant (equation 7). The smoothing of the gain (equation 16, smooth branching) and why branching. A feed-forward line of slope -1 (section 3.1). | Anything about a gate or an AGC: the paper has neither. Its preferred place for a detector is not where the mean stands (section 4). |
-| ITU-R BS.1771-1, Annex 2 | The K-weighted detector: BS.1770's equation 2 through a first-order low-pass of 400 ms before the logarithm is its momentary loudness. | That the stage's output has a stated momentary loudness on anything but a steady signal. |
-| ITU-R BS.1770-4 | K-weighting, the channels' weights, the -0.691 dB of equation 2, and a gate that leaves quiet blocks out of a mean. | Integrated loudness. The stage's gate is on an envelope frame by frame, not on 400 ms blocks, and has no relative threshold. |
-| ITU-T P.56, clause 5.1 and method B | The principle of step 4: a level taken over the time the signal is present, decided by a threshold on an envelope. | Method B itself. Its envelope is two 30 ms one-poles of the rectified signal, its threshold is 15.9 dB under the level it finds and is placed afterwards, and it counts 200 ms after each fall as active. The stage's envelope is one one-pole of the power, its threshold is fixed and the caller's, and it has no hangover: in one the gain would rise. |
-| ITU-T G.169 (05/2011) | A maximum gain as a kind of limit and a rate of rise counted over one second (clause 7.1.2); unity at the start (the same clause); "restricted gain or loss" (clause 5.2); its noise test A as the form of the battery's pause row. | Its scope: clause 1 excludes "subscriber-based level control devices", which a microphone's is. Its noise tests B and C, which no test of level meets. Its +15 dB, a network's number. |
-| Kahan, "Further remarks on reducing truncation errors", Comm. ACM 8(1), 1965, p. 40 | The compensated sum of step 4 (D-A). | |
+| Giannoulis, Massberg and Reiss, "Digital Dynamic Range Compressor Design: A Tutorial and Analysis", J. Audio Eng. Soc. 60(6), 2012, pp. 399 to 408 | The mean square (equation 10). A time constant (equation 7). The smoothing of the gain (equation 16, smooth branching), and its Conclusion on when to use it. A feed-forward line of slope -1 (section 3.1). | Anything about a gate or an AGC: the paper has neither. Its first choice for a compressor is equation 17, not 16, and its preferred place for a detector is not where the mean stands (section 4). |
+| ITU-R BS.1771-1, Annex 2 | The mean, where it is K-weighted: BS.1770's equation 2 through a first-order low-pass of 400 ms before the logarithm, on every frame, is its momentary loudness. | That the stage's output has a stated momentary loudness on anything but a steady signal. |
+| ITU-R BS.1770-4 | K-weighting, the channels' weights and the -0.691 dB of equation 2. | Integrated loudness, and its gating: the stage's gate is on two running means frame by frame, not on 400 ms blocks, and has no relative threshold. |
+| ITU-T P.56 (03/93), method B | A measure: the active speech level the model prints, and the battery where it measures speech-like bursts. | Any part of the method. The stage's gate has no hangover and its threshold is the caller's; P.56 places its threshold 15.9 dB under the level it finds, afterwards. |
+| ITU-T G.169 (05/2011) | A maximum gain as a kind of limit and a rate of rise counted over one second (clause 7.1.2); unity at the start (the same clause), and the case against a slow start and against short time constants (Appendix I.3.2); "restricted gain or loss" (clause 5.2). | Its scope: clause 1 excludes "subscriber-based level control devices", which a microphone's is. Its noise tests, A included: their noise stands above any gate that passes their speech. Its clause 7.6, an active level within 1 dB, which the second audit found met for a talker 26 dB above the gate and not for one 14 dB above. Its +15 dB, a network's number. |
+| Kahan, "Further remarks on reducing truncation errors", Comm. ACM 8(1), 1965, p. 40 | The compensated sum of step 5 (D-A). | Its use inside a recursion, and the bound: the stage's own. |
 | ANSI S3.22, as Moore's review quotes it (Trends in Amplification 12(2), 2008, pp. 103 to 112) | The battery's measure of an onset: the time to within 3 dB after a step up. | The standard itself was not read. |
 
-This stage's own, with no source: continuing the line below a threshold and stopping it at
-two limits; gating the gain with the measurement; the minimum gain; the bound of the step
-between the gain and the gain asked for.
+This stage's own, with no source (D-E): continuing the line below a threshold and stopping
+it at two limits; the minimum gain; holding the gain while a fast mean or the slow one is
+under a fixed gate; a mean in the linear domain ahead of a branching smoother in the log
+domain; the compensated step and its bound between the gain and the gain asked for.
 
 Read and not used: Archibald's two Texas Instruments white papers (SPRAAL1 and SPRAAJ4,
 2008), whose gate is a detector of voice with an estimated noise floor and whose gain
 returns toward 0 dB in noise; EBU Tech 3341, whose momentary and short-term windows this
-stage's mean is not. Not read: Stone and others, J. Acoust. Soc. Am. 106, 1999, which
-Moore reports as a slow AGC with a hold timer; Reiss and McPherson, "Audio Effects" (2014),
-ch. 6, which `expander.h` cites for its hold; Zölzer; Lyons.
+stage's mean is not. Not read: Stone and others, J. Acoust. Soc. Am. 106, 1999, which Moore
+reports as a slow AGC with a hold timer; Reiss and McPherson, "Audio Effects" (2014), ch. 6,
+which `expander.h` cites for its hold; Zölzer; Lyons; Mansbridge, Finn and Reiss, AES 132nd
+Convention, 2012, which the second audit's reviewer names for a "hysteresis loudness gate".
 
 Where they were read:
 <https://joshreiss.github.io/documents/2012/GiannoulisMassbergReiss-dynamicrangecompression-JAES2012.pdf>,

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the model and prints what docs/designs/agc.md quotes. One argument runs one section:
-# pause, gate, speech, bias, onset, rise, times, materials, unread, settle, stall.
+# pause, gate, speech, window, bias, onset, start, cough, rise, times, materials, unread, settle, stall.
 #
 # Copyright 2026 Timothy Place
 set -eu

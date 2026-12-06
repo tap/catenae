@@ -73,7 +73,7 @@ Every decision in section 1 is the maintainer's, settled on or before 2026-11-25
 | D11 | Read-only analysis is a sibling `analyzer` concept; `tap<Ch, Analyzer>` puts one in a chain and passes the audio through. |
 | D43 | `parallel<ChainA, ChainB>` runs two chains on two groups of one port's channels with their latencies aligned. Both arms are frame-synchronous, their ratios match, and each has an exact latency that is a whole number of frames and a constant of its type (all asserted), so the aligning delay is sized by the types. An arm with a designed recursive filter has no such latency, and that pair is written `parallel<A, B, align::by_caller>`: the same two arms with only frame-synchrony and equal ratios asserted, no delay inserted and no exact latency reported, in which the caller places a `delay` in an arm by hand. A form that re-aligns at run time is deferred. A stage with two audio inputs stays out of the charter. |
 | D55 | **Generators.** *Proposed 2026-12-02, on the audit of 2026-12-01 (finding 39) and the maintainer's word that a concept be made; its shape is his to accept.* A *generator* is a sibling concept of a stage and an analyzer, for what writes a signal and reads nothing: a configuration and a plain state (D34, D49) with an output port, `generate(state&, out) const noexcept` that fills exactly the frames it is given room for, and no input port, ratio, latency or tail, since nothing arrives for it to trail. It opts in through `is_generator<T>` and is read through `generator_traits<T>`. Two stages put one in a chain, both 1:1 and in place: `emit<Ch, Generator>` writes one generated frame for each frame that arrives, the input its clock and never read, so a chain it heads is run over the buffer it fills; `inject<Ch, Generator>` adds the generator's frames to the audio passing through. The chain's contract does not change. The library's own generators are test signals: `tone`, `noise`, `pink_noise` at a set RMS and crest factor, and `impulse_train`, in `float` and `double` first (D47: a fixed-point generator is new design). A voice that is triggered, or an oscillator whose pitch is a signal, has an input and is a stage. |
-| D56 | **Level control.** *Proposed 2026-12-05 on the maintainer's question whether the library should have an automatic gain control. He accepted its shape the same day: the weighting as a stage type, the level a mean square, the reading of section 2 below, and the name. Its first design was audited that day (`docs/audits/2026-12-05-agc-design.md`), and on 2026-12-06 he accepted what the audit proposed: the method changed before anything is built and audited again; a programme leveled toward a loudness, what each kind of material comes out at stated; the citations as the design's section 14 has them; and in fixed point a detector's copy in Q4.27. Four things are open and his (`docs/designs/agc.md`, section 13): the gain's step in `float`, which of two gates, what CAT-STAGE-014 asks of a stage that holds a stage, and where the gain rests.* `agc<S, Ch, Weighting>` is a stage, 1:1 and in place, with no latency and no tail, that moves one gain for all its channels so that the level it measures is brought toward a target. The level is the mean square of a copy of the input that `Weighting` has filtered, taken over the frames whose envelope is at or above a gate, and the audio itself never passes through `Weighting`. `Weighting` is any frame-synchronous 1:1 stage over the detector's port, which is `port<S, Ch>` in `float` and `double` and `port<q4_27, Ch>` in fixed point: none by default, the two K-weighting sections for a programme. What is a number (the target, the two limits of the gain, the four times, the gate, each channel's weight and the level's reference) is the design's; what is a filter is the type's. It is a leveler: it does not detect speech, it does not normalize a programme to a loudness, and it does not look ahead. It has one audio input, so it is dynamics without a side chain as section 2 means it; a gain keyed by a second signal is not decided here (section 3.5). |
+| D56 | **Level control.** *Proposed 2026-12-05 on the maintainer's question whether the library should have an automatic gain control. He accepted its shape the same day: the weighting as a stage type, the level a mean square, the reading of section 2 below, and the name. Its first design was audited that day (`docs/audits/2026-12-05-agc-design.md`), and on 2026-12-06 he accepted what the audit proposed: the method changed before anything is built and audited again; a programme leveled toward a loudness, what each kind of material comes out at stated; the citations as the design's section 14 has them; and in fixed point a detector's copy in Q4.27. The second audit (`docs/audits/2026-12-06-agc-design-second.md`) found that the second design had gone a step past the gate he accepted and was the worse for it, and the design returned to that gate. Eight things are open and his (`docs/designs/agc.md`, section 13): the gain's step in `float`; what CAT-STAGE-014 asks of a stage that holds a stage; where the gain rests; whether the gate, which has no published source, may stand as the stage's own; what `float` refuses; the 512 bytes of a stage that holds a stage; the example's times; and the names, with whether a microphone's high-pass is a weighting.* `agc<S, Ch, Weighting>` is a stage, 1:1 and in place, with no latency and no tail, that moves one gain for all its channels so that the level it measures is brought toward a target. The level is the mean square of a copy of the input that `Weighting` has filtered, the gain moves only while that mean and a faster one are both at or above a gate, and the audio itself never passes through `Weighting`. `Weighting` is any frame-synchronous 1:1 stage over the detector's port, which is `port<S, Ch>` in `float` and `double` and `port<q4_27, Ch>` in fixed point: none by default, the two K-weighting sections for a programme. What is a number (the target, the two limits of the gain, the four times, the gate, each channel's weight and the level's reference) is the design's; what is a filter is the type's. It is a leveler: it does not detect speech, it does not normalize a programme to a loudness, it does not look ahead, and its times count only the frames on which its gain moves. It has one audio input, so it is dynamics without a side chain as section 2 means it; a gain keyed by a second signal is not decided here (section 3.5). |
 
 ### Numbers
 
@@ -382,26 +382,25 @@ for every divisor of the group.
 
 ### 3.5 Level control: `agc` (D56)
 
-Its design, in the detail it is built from, is `docs/designs/agc.md`; this section is what
-is decided. The method below is the design's second, made after the audit of the first, and
-is itself to be audited before it is built.
+Its design, in the detail it is built from, is `docs/designs/agc.md`. This section states
+what is accepted, and marks what the design proposes and the maintainer has yet to decide
+(the design's section 13). Two audits have been run on the design; nothing is built.
 
 | Contract | |
 |---|---|
 | Ports | `port<S, Ch>` in and out |
 | Ratio | 1:1, in place, frame-synchronous |
 | Configured | an `agc_design<S, Ch>` from a spec, and the `Weighting` stage by value |
-| State | the envelope, the level's mean square, the gain and its carry, and `Weighting`'s state; at rest all zero, the gain unity |
+| State | the envelope, the level's mean square and the gain, and `Weighting`'s state. Proposed: a carry of the gain's rounding, and the gain at rest unity |
 | Workspace | a block of the detector's copy, as `inject`'s; none when there is no weighting |
 | Latency, tail | exactly 0, and 0 frames: the gain acts on the frame its level includes, and silence in is silence out |
 
 Per frame: the channels' weighted squares of the weighted copy add to a power; a fast
-one-pole of it is the envelope; while the envelope is at or above the gate the frame is
-*read*: a slower one-pole takes the mean of the power, the gain asked for is the target less
-that mean's level, stopped at the two limits, and the gain moves toward it by one time
-constant when it falls and another when it rises. A frame that is not read, because its
-envelope is under the gate or its power is not finite, moves neither the mean nor the gain.
-Every channel is multiplied by the one gain.
+one-pole of it is the envelope and a slow one the mean; while both are at or above the gate
+the gain asked for is the target less the mean's level, stopped at the two limits, and the
+gain moves toward it by one time constant when it falls and another when it rises. On any
+other frame the gain keeps its bits, and a frame whose power is not finite moves nothing at
+all. Every channel is multiplied by the one gain.
 
 ```cpp
 agc<float, 1>                         // the level as it arrives: a microphone, its audio high-passed ahead of it
@@ -413,15 +412,17 @@ level and not the audio, and what it keeps out of the level is still in the outp
 the K-weighting sections, each channel's weight BS.1770-4's and a reference of -0.691 dB,
 the level is in LUFS and the target is a loudness.
 
-Its limits, each on its card with its number and pinned: the gate tests level and is fixed,
-so noise at or above it is leveled as speech is and a signal just above it is under-leveled;
-a signal whose level fluctuates settles under the target by an amount that depends on the
-material, so a programme is leveled toward a loudness and not normalized to one; nothing
-looks ahead, so an onset passes over the target and a `limiter` follows where the output
-must not pass a ceiling; the channels' powers add, as BS.1770's do, and the target and the
-gate are levels of the sum; a frame that is not finite is not read; the gain starts at
-unity and takes seconds to reach a far level; and in `float` the mean stops a stated
-distance short of a constant power.
+Its limits, each on its card with its number and pinned by one requirement: the gate tests
+level and does not move, so noise at or above it is leveled as speech is; a signal within
+10 dB above the gate is under-leveled, and the gate must stand above the peaks of the room's
+noise; a signal whose level fluctuates settles off the target by an amount that depends on
+the material, the times and the input's level, so a programme is leveled toward a loudness
+and not normalized to one; nothing looks ahead, so an onset passes over the target and a
+`limiter` follows where the output must not pass a ceiling; the times are of frames on which
+the gain moves, so from rest and after a short loud sound speech waits several times the
+release for its gain; the channels' powers add, as BS.1770's do, and the target and the gate
+are levels of the sum; a frame that is not finite moves nothing; and in `float` the mean
+stops a stated distance short of a constant power.
 
 A gain keyed by a second signal (ducking, a de-esser's split) is not decided. Section 2
 lets two signals meet as channels of one wider port, and such a stage could be written so.
@@ -430,7 +431,8 @@ It is built after CG and before the freeze, in three pull requests: the design a
 stage in `float` and `double` with their battery; the example, the guide's page (D53), the
 C ABI's section, the notebook and the harness's rows; then q15, q31 and Q4.27, after a
 model and an audit of the integer arithmetic, where the detector's copy is Q4.27 and the
-gain is exp2's Q4.27 and so under +24.08 dB.
+gain is exp2's Q4.27 and so under +24.08 dB. Until the third, the fixed-point stage's
+contract is instantiated and its arithmetic does not compile (D47).
 
 ## 4. The chain
 

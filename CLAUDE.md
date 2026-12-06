@@ -374,7 +374,9 @@ measured for both (CAT-BIQUAD-010, 013, 017 and 020; CAT-RAMPED-BIQUAD-018 to 02
 keeps an overload's sign where wrapping inverts it; a redesign under a live signal can leave
 either arithmetic wrong until a reset; the fixed-point ramp leaves a constant all but alone, keeps
 the battery's adjustments inside the word, and between unlike filters can take a joint past it.
-Its battery is `tests/test_ramped_biquad_fixed.cpp`, with the main image.
+Its battery is `tests/test_ramped_biquad_fixed.cpp`, in an image of its own with the float one,
+`catenae_tests_ramped_biquad`: with it the main image passed the M55's 2 MB of code at the audit
+level.
 
 ## How to work here
 

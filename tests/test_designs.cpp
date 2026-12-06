@@ -89,6 +89,11 @@ namespace {
         return !(a < b) && !(a > b);
     }
 
+    /// Whether two floats are one value, without promoting them (-Wdouble-promotion).
+    constexpr bool same(float a, float b) noexcept {
+        return !(a < b) && !(a > b);
+    }
+
     // @relation(CAT-STAGE-014, scope=function)
     TEST(designs, AStageWithParametersHasTheOneSurface) {
         static_assert(!has_design_surface<plain>::value && !has_design_surface<read_only>::value, "the controls");

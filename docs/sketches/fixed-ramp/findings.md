@@ -1,0 +1,171 @@
+# Findings of the exploration (R1 to R12)
+
+What `README.md` section 1 asks, measured on 2026-12-06 against the library at `3db42b2`; R9 to
+R12 answer the maintainer's question of the same day, whether the arithmetic should saturate.
+Everything here is throwaway evidence: no library file changed. Each finding names the program
+that prints its numbers; the commands are in `README.md` section 4. A full scale (FS) is the
+output's; a joint holds 4 of them in q15 and 8 in q31 and Q4.27 (Q4.27 runs q31's integers and
+is not run separately). "Asks" is what the model in double, with no word, puts in a joint;
+"wraps" is the ladder's own joint leaving its word; "stays wrong" is a run still more than 1/100
+FS from the new design run alone over the same input, 18,000 to 20,000 frames after the change,
+long after any linear transient of these filters has died.
+
+## R1. `biquad`'s own redesign can wrap a joint, and the filter stays wrong
+
+Under full-scale noise and sines, a jump between two of the eight unlike sections wraps the last
+joint in 24 of the 56 pairs in q15 and 16 in q31, and 22 and 11 of those pairs stay wrong. The
+model asks the last joint for up to 92.8 FS. Between Butterworths of order 8 at 0.01 and 0.4 it
+wraps one direction of the two in either format and stays wrong; it asks for 13.3 FS inner and
+25.9 FS last. (`recovery`, `asks`)
+
+The history of direct form I is the signal's: the last joint's history is the old filter's
+output, and a new section whose poles lie low integrates the difference of two such frames,
+which after a filter of high frequencies is large. A two's-complement section that overflows can
+then hold an oscillation of its own (Ebert, Mazo and Taylor, "Overflow Oscillations in Digital
+Filters", Bell Syst. Tech. J. 48 (9), 2999-3020, 1969). Here it holds one under the input as
+well. No requirement of `biquad`'s states this: CAT-BIQUAD-002 says the redesign is a step, and
+the limits that state a wrap (CAT-BIQUAD-010, 013 and 017) are of one design.
+
+## R2. A redesign that changes the gain shift scales the output's history
+
+Of 186 adjustments of +1 dB on a peaking section or a shelf, 4 change the gain shift. The jump
+wraps in 2 of those 4 in either format (q15's stay wrong, q31's come back) and in none of the
+182 that keep it. With the last joint's two histories shifted to the new gain shift when the
+design changes, none of the 4 wraps. (`recovery`, `jump_rescaled`)
+
+`biquad` cannot make that shift itself. `set_design` belongs to the configuration and does not
+see the state (D34). The stage would have to keep the gain shift it last ran at in its state, as
+`ramped_biquad` keeps its goal.
+
+## R3. For adjustments, the ramp stays inside the word
+
+Over the 558 runs of +1 dB adjustments (each pair at 48, 480 and 4,800 frames), including the 12
+that change the gain shift, the ramp asks the last joint for at most 3.54 FS. Each filter from
+rest asks the same 3.54 FS under the same noise, and nothing wraps in either format. Over the
+168 runs that move a cutoff by a semitone or an octave (low-pass, high-pass, Butterworths of
+order 4 and 8), it asks for 1.42 FS inner and 2.88 FS last, and the jump asks for 1.67 and 3.69.
+Nothing wraps. (`asks`, `recovery`)
+
+## R4. Between unlike filters, the ramp can wrap, and stay wrong
+
+Between the eight unlike sections the ramp asks for up to 48.1 FS. It wraps in 48 of 168 runs in
+q15 and 20 in q31, and 13 and 8 of those runs stay wrong. That is fewer than the jump, which
+wraps in 24 and 16 of the 56 pairs whatever the length and stays wrong in 22 and 11 (R1).
+Through the Butterworths' ramp it asks for 53.6 FS inner and 206.7 FS last. All 6 runs wrap in
+either format, and 4 and 3 of them stay wrong, more than the jump. This is the float card's
+limit carried (CAT-RAMPED-BIQUAD-013): the rows between unlike filters are no design, and the
+ramp is for a change a listener would call an adjustment. In fixed point, louder than either
+filter means a wrap, and a wrap may last until the stage is reset.
+(`asks`, `recovery`)
+
+## R5. Saturating while the rows move does not bound it
+
+With each joint saturated to its word while the rows move, and wrapping again once they rest, 43
+of the 168 runs between unlike sections saturate in q15. 18 of them then wrap under the new
+design's own arithmetic, and 10 stay wrong (against 48 and 13 when the ramp wraps throughout).
+In q31, 14 runs saturate, 12 wrap and 6 stay wrong. Through the Butterworths' ramp, 4 of 6 runs
+wrap in q15 and 3 in q31, and 2 stay wrong in each. Saturation moves the wrap past the ramp's
+end and buys no bound. (`saturating`)
+
+## R6. A crossfade from rest never wraps, at twice the cost and with an onset
+
+A crossfade of two cascades, the new one started from rest, wraps in no run of any set. It asks
+the joints for what each filter asks from rest: 3.54 FS between single sections, and 1.40 FS
+inner and 1.70 FS last for the Butterworths. It is bounded wherever each design switched on from
+rest is, which CAT-BIQUAD-017 does not promise at the +12 dB edge. Its costs:
+
+- a second cascade's state, held always, and twice the sections while it fades;
+- an onset: the new filter starts from rest, so under a fade shorter than that filter's own
+  settling its start shows. A constant of 0.5, settled in a low-pass at 0.01 that becomes one
+  at 0.1, leaves its level by 0.0150, 0.00150 and 0.000150 over fades of 48, 480 and 4,800
+  frames, with largest steps of 0.0097, 0.00098 and 0.000097, where the jump and the ramp do
+  not move it at all (R7);
+- what is left afterwards: 2,000 frames after a +1 dB adjustment ends, the output is up to 0.041
+  FS from the new filter run alone, where the jump leaves 0.0041 and the ramp 0.0038 (1,336, 133
+  and 126 LSBs in q15). The old filter's history is nearer the new filter's settled state than
+  rest is;
+- while it fades, the output is the sum of two filters' outputs, not the output of a filter.
+
+(`asks`, `recovery`)
+
+## R7. Direct form I leaves a constant alone
+
+The float card's swell (CAT-RAMPED-BIQUAD-011) comes from the transposed form. Under the same
+change (a constant settled in a low-pass at 0.01 that becomes one at 0.1, both of Q 0.7071 and
+unity gain at DC, here at a level of 0.5 and one gain shift), the fixed-point jump, the ramp at
+48, 480 and 4,800 frames and the crossfade from the old state leave the output exactly where it
+was in q15 and q31. The histories are the input's and the output's own past, and every row on
+the way has unity gain at DC. (`asks`)
+
+## R8. A crossfade from the old state is the jump, at twice the cost
+
+A crossfade whose new cascade starts from the old one's joints carries the jump's transient into
+the cascade it ends on. It wraps in 72 of 168 runs in q15 and 54 in q31, and 66 and 42 stay
+wrong. Where the gain shift falls it asks for up to 164.5 FS. (`asks`, `recovery`)
+
+## R9. A saturating section gives the same bits wherever nothing overflows
+
+A saturating section clamps each section's exact value to its joint's word, so inside the word it
+is the wrapping section. The run confirms it: half-scale noise was put through 106 designs
+(peaking sections at four frequencies, three Qs and -12 to +9 dB, and Butterworths of order 4 and
+8 at five cutoffs). That is 2,120,000 frames in each format, no run overflows, and no frame
+differs. (`saturating_throughout`)
+
+## R10. In `biquad`'s three overload limits, saturation removes the wrong sign
+
+The three cases are the ones `biquad`'s requirements state a wrap for, in one section of q15.
+Each shows the frames of the wrong sign, and the largest error where the design's own output is
+inside full scale:
+
+| Case | Wraps | Saturates |
+|---|---|---|
+| A square at a resonance (CAT-BIQUAD-010) | 725 frames, 1.91 FS | 0 frames, 1.29 FS |
+| A sine switched on (CAT-BIQUAD-017), the last 4,000 of 20,000 frames | 400 frames, 0.86 FS | 0 frames, 0.000006 FS |
+| The matched input (CAT-BIQUAD-013), four times over | 1,544 frames, 0.25 FS | 0 frames, 0.73 FS |
+
+Where a wrapping section inverts, a saturating one clips. Only the switched-on sine comes back to
+the design. In the other two the clipped state drives the recursion, so the error inside full
+scale is not always smaller. None of the three overflows q31's word. (`saturating_throughout`)
+
+## R11. After a redesign, saturation leaves fewer runs wrong, not none
+
+Runs still wrong 18,000 frames after the change, with the section wrapping or saturating
+throughout:
+
+| | q15 wraps | q15 saturates | q31 wraps | q31 saturates |
+|---|---|---|---|---|
+| The jump between unlike sections, of 56 pairs | 22 | 7 | 11 | 5 |
+| The ramp between unlike sections, of 168 runs | 12 | 6 | 8 | 3 |
+| The jump between the Butterworths, of 2 | 1 | 0 | 1 | 0 |
+| The ramp between the Butterworths, of 6 | 4 | 0 | 3 | 0 |
+
+(This program shifts the last joint to the new gain shift at the ramp's end by saturating, so its
+wrapping ramp leaves 12 runs wrong where R4's leaves 13.)
+
+Every input left wrong under saturation is a full-scale sine between 0.04 and 0.4 of the rate,
+through a new design whose own output there peaks at 0.95 FS or more. The output stays 1.94 to
+2.00 FS from that design's, which is the sine inverted. A saturating section driven near its limit
+by a periodic input has a second steady state, and the redesign's transient puts it there.
+(`saturating_throughout --list`)
+
+## R12. A saturating section costs 1.9 times q15's wrapping one and 1.15 times q31's
+
+These are instructions per section call on the Cortex-M4 under QEMU's counting plugin, less a
+call that returns its input, over 10,000 frames of half-scale noise through a +6 dB peak of Q 2
+at 0.05:
+
+| | `-Os` (MinSizeRel) | `-O2` |
+|---|---|---|
+| q15, wraps (the library's) | 29 | 25.5 |
+| q15, saturates | 54 | 46.5 |
+| q31, wraps (the library's) | 155 | 122 |
+| q31, saturates | 179 | 153.5 |
+
+Each saturating section first sums a coarse product of the top bits of each coefficient and each
+joint in 32 bits: (c >> 18)(v >> 18) in q15 and (c >> 18)(v >> 50) in q31. That sum is within
+2^53 (2^85) of the exact sum's scale. At 2^26 or more in size it says the value is past the word,
+and the section saturates by its sign. Below that, the exact sum cannot have wrapped, and is read
+and clamped. A first version that counted each 64-bit sum's overflow cost 100 and 275 at `-Os`.
+Both versions are exact against the section in 128 bits over 20,000,000 cases, half of which
+saturate, and the wrapping and saturating images print the same checksum. (`saturating_cost`,
+`saturating_cost_m4`)

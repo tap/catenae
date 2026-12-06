@@ -104,13 +104,34 @@ foreach(_kind IN ITEMS ramped_biquad_rest:3 ramped_biquad_ramp:4)
     catenae_add_icount(${_kname} icount/recursive_main.cpp DEFINITIONS CATENAE_RECURSIVE_KIND=${_kid})
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
+# The q15 and q31 cascades saturating, and ramped at rest and ramping, beside `recursive_q15` and
+# `recursive_q31`.
+foreach(_kind IN ITEMS recursive_q15_saturating:5 recursive_q31_saturating:6 ramped_biquad_rest_q15:7
+                       ramped_biquad_ramp_q15:8 ramped_biquad_rest_q31:9 ramped_biquad_ramp_q31:10)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/recursive_main.cpp DEFINITIONS CATENAE_RECURSIVE_KIND=${_kid})
+    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+endforeach()
 if(NOT _catenae_bare_metal)
-    # At rest it is `biquad`, bit for bit: the two print one checksum.
-    add_test(NAME bench.ramped_biquad_at_rest_is_recursive
-             COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_recursive>
-                     -DSECOND=$<TARGET_FILE:catenae_icount_ramped_biquad_rest>
-                     "-DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}" -P ${CMAKE_CURRENT_SOURCE_DIR}/icount/agree.cmake)
-    set_tests_properties(bench.ramped_biquad_at_rest_is_recursive PROPERTIES LABELS bench)
+    # At rest it is `biquad`, bit for bit, and a saturating cascade whose joints stay in their word
+    # is the unchecked one: each pair prints one checksum.
+    foreach(_pair IN ITEMS ramped_biquad_at_rest_is_recursive:recursive:ramped_biquad_rest
+                           saturating_q15_is_unchecked:recursive_q15:recursive_q15_saturating
+                           saturating_q31_is_unchecked:recursive_q31:recursive_q31_saturating
+                           ramped_biquad_at_rest_is_recursive_q15:recursive_q15:ramped_biquad_rest_q15
+                           ramped_biquad_at_rest_is_recursive_q31:recursive_q31:ramped_biquad_rest_q31)
+        string(REPLACE ":" ";" _parts "${_pair}")
+        list(GET _parts 0 _tname)
+        list(GET _parts 1 _first)
+        list(GET _parts 2 _second)
+        add_test(NAME bench.${_tname}
+                 COMMAND ${CMAKE_COMMAND} -DFIRST=$<TARGET_FILE:catenae_icount_${_first}>
+                         -DSECOND=$<TARGET_FILE:catenae_icount_${_second}>
+                         "-DEMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}" -P ${CMAKE_CURRENT_SOURCE_DIR}/icount/agree.cmake)
+        set_tests_properties(bench.${_tname} PROPERTIES LABELS bench)
+    endforeach()
 endif()
 # What one recursive make() costs, the worst single call (QEMU keys only): its card's numbers.
 catenae_add_icount(callmax_design_cookbook icount/design_main.cpp DEFINITIONS CATENAE_DESIGN_SECTIONS=0)

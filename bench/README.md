@@ -1730,6 +1730,21 @@ reaches 276 bytes of stack in q31, 144 in q15, 48 in the programme meter and 348
 painted, in the loudness meter. The link-stage gate finds no software `double` in the image
 (`link_gate.RecursiveFixedImageHasNoSoftwareDouble`), on every Arm key.
 
+### Saturating, and the ramp, in fixed point
+
+`recursive_q15_saturating` and `recursive_q31_saturating` run `recursive_q15`'s and
+`recursive_q31`'s cascade with `biquad_overflow::saturates`; `ramped_biquad_rest_q15` and
+`ramped_biquad_rest_q31` run it as `ramped_butterworth<q15, 2, 4>` and `<q31, 2, 4>` with a ramp of
+64 frames, never changed; and `ramped_biquad_ramp_q15` and `ramped_biquad_ramp_q31` give that stage
+a new filter before every block, the Butterworth at 0.05 and the one at 0.1 in turn, both constant
+tables, as `ramped_biquad_ramp` does in float (`bench/icount/recursive_main.cpp`). At half scale no
+joint of the cascade leaves its word, so the four that do not ramp print `recursive_q15`'s and
+`recursive_q31`'s checksums, `d245c3c623ba21c3` and `ecf715b6fed96edf` (hosted,
+`bench.saturating_q15_is_unchecked`, `bench.saturating_q31_is_unchecked`,
+`bench.ramped_biquad_at_rest_is_recursive_q15` and `_q31` compare what they print). The ramps print
+`53e3cf9362fe85c7` in q15 and `4bcb86291035830f` in q31, integer arithmetic, the same on every key.
+Their counts are recorded from the run that first measures them.
+
 ### Gain, mix and dynamics in fixed point
 
 `dynamics_q31` runs the strip of `examples/dynamics_tables.h` in q31 from its tables over the

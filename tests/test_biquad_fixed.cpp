@@ -138,6 +138,30 @@ namespace {
         }
     }
 
+    /// The saturating section's result: the same sum, exact (five products of at most 2^94 are well
+    /// inside 128 bits), / 2^30 toward zero, then clamped to the joint's range.
+    template <typename Joint>
+    Joint exact_saturating_section(const std::array<std::int64_t, 5>& j, const std::array<std::int32_t, 5>& c) {
+        wide sum           = from(0);
+        sum                = add(sum, mul(c[0], j[0]));
+        sum                = add(sum, mul(c[1], j[1]));
+        sum                = add(sum, mul(c[2], j[2]));
+        sum                = add(sum, mul(-static_cast<std::int64_t>(c[3]), j[3]));
+        sum                = add(sum, mul(-static_cast<std::int64_t>(c[4]), j[4]));
+        const wide r       = shifted(sum, 30, true);
+        const bool neg     = negative(r);
+        const bool in_64   = neg ? r.hi == ~std::uint64_t{0} && (r.lo >> 63u) != 0u : r.hi == 0u && (r.lo >> 63u) == 0u;
+        const auto largest = std::numeric_limits<Joint>::max();
+        const auto least   = std::numeric_limits<Joint>::min();
+        if (!in_64) {
+            return neg ? least : largest;
+        }
+        const std::int64_t v = low64(r);
+        return v > static_cast<std::int64_t>(largest)
+                   ? largest
+                   : (v < static_cast<std::int64_t>(least) ? least : static_cast<Joint>(v));
+    }
+
     // ---- The model: a long-double direct form I of a design's own rounded coefficients ----
 
     template <std::size_t K>
@@ -306,22 +330,76 @@ namespace {
         }
     }
 
-    // @relation(CAT-IIR-FIXED-002, scope=function)
-    TYPED_TEST(fixed_formats, TheBlockKernelIsTheFrameKernelFrameAfterFrame) {
-        using raw                        = catenae::storage_t<TypeParam>;
+    // @relation(CAT-IIR-FIXED-004, scope=function)
+    TEST(iir_fixed, EachSaturatingSectionIsTheExactSumTruncatedAndClamped) {
+        catenae_test::signal r(4);
+        const auto           p32       = [&r](unsigned mode) { return pick32(r, mode); };
+        const auto           p64       = [&r](unsigned mode) { return pick64(r, mode); };
+        const std::size_t    trials    = k_short ? 20000 : 400000;
+        std::size_t          clamped15 = 0;
+        std::size_t          clamped31 = 0;
+        for (std::size_t t = 0; t < trials; ++t) {
+            const unsigned              m = r.next<std::uint32_t>();
+            std::array<std::int32_t, 5> c{};
+            for (std::size_t j = 0; j < 5; ++j) {
+                c[j] = p32(m >> (3u + j));
+            }
+            c[3] = c[3] == std::numeric_limits<std::int32_t>::min() ? c[3] + 1 : c[3];
+            c[4] = c[4] == std::numeric_limits<std::int32_t>::min() ? c[4] + 1 : c[4];
+            std::array<std::int64_t, 5> j15{};
+            std::array<std::int64_t, 5> j31{};
+            for (std::size_t k = 0; k < 5; ++k) {
+                j15[k] = p32(m >> k);
+                // A saturating cascade's joints reach the whole of int64, its extremes included.
+                const auto hi = static_cast<std::uint64_t>(r.next<std::uint32_t>());
+                j31[k] = (m >> (8u + k)) % 5u == 0u ? static_cast<std::int64_t>((hi << 32u) | r.next<std::uint32_t>())
+                                                    : p64(m >> k);
+            }
+            using q15_ladder         = cd::iir_ladder<std::int16_t>;
+            using q31_ladder         = cd::iir_ladder<std::int32_t>;
+            const std::int32_t got15 = q15_ladder::section_saturating(
+                static_cast<std::int32_t>(j15[0]), static_cast<std::int32_t>(j15[1]), static_cast<std::int32_t>(j15[2]),
+                static_cast<std::int32_t>(j15[3]), static_cast<std::int32_t>(j15[4]), c[0], c[1], c[2], -c[3], -c[4]);
+            const std::int32_t want15 = exact_saturating_section<std::int32_t>(j15, c);
+            ASSERT_EQ(got15, want15) << t;
+            const std::int64_t got31 =
+                q31_ladder::section_saturating(j31[0], j31[1], j31[2], j31[3], j31[4], c[0], c[1], c[2], -c[3], -c[4]);
+            const std::int64_t want31 = exact_saturating_section<std::int64_t>(j31, c);
+            ASSERT_EQ(got31, want31) << t;
+            clamped15 +=
+                want15 == std::numeric_limits<std::int32_t>::max() || want15 == std::numeric_limits<std::int32_t>::min()
+                    ? 1u
+                    : 0u;
+            clamped31 +=
+                want31 == std::numeric_limits<std::int64_t>::max() || want31 == std::numeric_limits<std::int64_t>::min()
+                    ? 1u
+                    : 0u;
+        }
+        // Both sides of the word were tried: about half the trials are clamped.
+        EXPECT_GT(clamped15, trials / 4);
+        EXPECT_LT(clamped15, trials * 3 / 4);
+        EXPECT_GT(clamped31, trials / 4);
+        EXPECT_LT(clamped31, trials * 3 / 4);
+    }
+
+    /// The block kernel against the frame kernel, wrapping or saturating.
+    template <typename S, bool Saturate>
+    void block_is_frames() {
+        using raw                        = catenae::storage_t<S>;
         using joint                      = typename cd::iir_ladder<raw>::joint;
         constexpr std::size_t  ch        = 3;
-        const auto             design    = butterworth_at<TypeParam, 8>(0.05);
+        const auto             design    = butterworth_at<S, 8>(0.05);
         const auto&            rows      = design.table();
         const int              k         = 2; // any shift: the arithmetic is the same
         constexpr std::size_t  histories = cd::k_fixed_joints<4>;
         const std::size_t      frames    = 4000;
-        const std::vector<raw> in        = catenae_test::input_for<catenae::biquad<TypeParam, ch, 4>>(frames, 5);
+        const std::vector<raw> in        = catenae_test::input_for<catenae::biquad<S, ch, 4>>(frames, 5);
         std::vector<raw>       want(in.size());
         std::vector<joint>     z(ch * histories);
         for (std::size_t f = 0; f < frames; ++f) {
             for (std::size_t c = 0; c < ch; ++c) {
-                want[f * ch + c] = cd::biquad_fixed_frame<raw, 4>(rows, k, z.data() + c * histories, in[f * ch + c]);
+                want[f * ch + c] =
+                    cd::biquad_fixed_frame<raw, 4, Saturate>(rows, k, z.data() + c * histories, in[f * ch + c]);
             }
         }
         for (std::uint32_t seed = 1; seed <= 4; ++seed) {
@@ -330,12 +408,19 @@ namespace {
             const std::vector<std::size_t> parts = catenae_test::chunks(frames, 97, seed);
             std::size_t                    at    = 0;
             for (const std::size_t n : parts) {
-                cd::biquad_fixed_block<raw, 4, ch>(rows, k, zb.data(), in.data() + at * ch, n, got.data() + at * ch);
+                cd::biquad_fixed_block<raw, 4, ch, Saturate>(rows, k, zb.data(), in.data() + at * ch, n,
+                                                             got.data() + at * ch);
                 at += n;
             }
             EXPECT_TRUE(catenae_test::bit_equal(got, want)) << seed;
             EXPECT_TRUE(catenae_test::bit_equal(zb, z)) << seed;
         }
+    }
+
+    // @relation(CAT-IIR-FIXED-002, scope=function)
+    TYPED_TEST(fixed_formats, TheBlockKernelIsTheFrameKernelFrameAfterFrame) {
+        block_is_frames<TypeParam, false>();
+        block_is_frames<TypeParam, true>();
     }
 
     /// Sections of b0 alone, each 1.95 in Q2.30, from a zero state: their joints are x 2^shift
@@ -667,17 +752,17 @@ namespace {
     /// A full-scale square wave at the resonance of a low-pass of Q 3.9 at 0.05 of the rate, the
     /// audit's case: how many of 4,000 output frames have the sign opposite the exact design's
     /// where that is past full scale, and the largest the exact last joint is, in full scales.
-    template <typename S>
+    template <typename S, catenae::biquad_overflow Overflow = catenae::biquad_overflow::unchecked>
     std::pair<std::size_t, double> square_at_the_resonance() {
-        using raw                                    = catenae::storage_t<S>;
-        const auto                               d   = cookbook<S>(biquad_response::lowpass, 0.05, 3.9, 0.0);
-        const raw                                top = std::numeric_limits<raw>::max();
-        const catenae::biquad<S, 1, 1>           stage(d);
-        typename catenae::biquad<S, 1, 1>::state st{};
-        catenae::no_workspace                    ws;
-        model<1>                                 exact(d);
-        std::size_t                              opposite = 0;
-        double                                   largest  = 0.0;
+        using raw                                              = catenae::storage_t<S>;
+        const auto                                         d   = cookbook<S>(biquad_response::lowpass, 0.05, 3.9, 0.0);
+        const raw                                          top = std::numeric_limits<raw>::max();
+        const catenae::biquad<S, 1, 1, Overflow>           stage(d);
+        typename catenae::biquad<S, 1, 1, Overflow>::state st{};
+        catenae::no_workspace                              ws;
+        model<1>                                           exact(d);
+        std::size_t                                        opposite = 0;
+        double                                             largest  = 0.0;
         for (std::size_t i = 0; i < 4000; ++i) {
             const raw x = i % 20 < 10 ? top : static_cast<raw>(-top); // 20 frames a period: 0.05
             raw       y = 0;
@@ -705,7 +790,7 @@ namespace {
                     q15.second, static_cast<unsigned>(q15.first), static_cast<unsigned>(q31.first));
         EXPECT_GT(q15.second, 4.0);
         EXPECT_LT(q15.second, 8.0);
-        EXPECT_GT(q15.first, 400u); // the limit the card states; a kernel that saturates changes both
+        EXPECT_GT(q15.first, 400u); // unchecked; saturating, none (SaturatingTheOverloadsKeepsTheirSign)
         EXPECT_EQ(q31.first, 0u);
     }
 
@@ -717,20 +802,21 @@ namespace {
         double      first;
         double      steady;
         std::size_t opposite;
+        double      error; ///< the largest |output - design| over those frames, in full scales
     };
 
-    template <typename S>
+    template <typename S, catenae::biquad_overflow Overflow = catenae::biquad_overflow::unchecked>
     onset sine_switched_on() {
-        using raw                                    = catenae::storage_t<S>;
-        const auto                               d   = cookbook<S>(biquad_response::peaking, 0.05, 0.2, 12.0);
-        const raw                                top = std::numeric_limits<raw>::max();
-        const catenae::biquad<S, 1, 1>           stage(d);
-        typename catenae::biquad<S, 1, 1>::state st{};
-        catenae::no_workspace                    ws;
-        model<1>                                 exact(d);
-        onset                                    o{0.0, 0.0, 0};
-        const std::size_t                        n     = 20000;
-        const double                             phase = 16.0 * 3.141592653589793 / 180.0;
+        using raw                                              = catenae::storage_t<S>;
+        const auto                                         d   = cookbook<S>(biquad_response::peaking, 0.05, 0.2, 12.0);
+        const raw                                          top = std::numeric_limits<raw>::max();
+        const catenae::biquad<S, 1, 1, Overflow>           stage(d);
+        typename catenae::biquad<S, 1, 1, Overflow>::state st{};
+        catenae::no_workspace                              ws;
+        model<1>                                           exact(d);
+        onset                                              o{0.0, 0.0, 0, 0.0};
+        const std::size_t                                  n     = 20000;
+        const double                                       phase = 16.0 * 3.141592653589793 / 180.0;
         for (std::size_t i = 0; i < n; ++i) {
             const auto x = static_cast<raw>(std::lround(
                 static_cast<double>(top) * std::sin(2.0 * 3.141592653589793 * 0.05 * static_cast<double>(i) + phase)));
@@ -747,6 +833,9 @@ namespace {
                 if (std::fabs(want) > 0.5 && (want < 0.0) != (y < 0)) {
                     ++o.opposite;
                 }
+                const double design = std::ldexp(want, d.gain_shift());
+                const double clip   = design > 1.0 ? 1.0 : (design < -1.0 ? -1.0 : design);
+                o.error             = std::max(o.error, std::fabs(static_cast<double>(y) / full_scale<S>() - clip));
             }
         }
         return o;
@@ -768,6 +857,184 @@ namespace {
         EXPECT_LT(q15.steady, 4.0);
         EXPECT_GE(q15.opposite, 300u); // 400 on the host: input rounding moves it a little
         EXPECT_EQ(q31.opposite, 0u);
+    }
+
+    // Saturating, the three overloads keep their sign: the square at the resonance and the
+    // switched-on sine clip in q15 where they wrapped, and the sine comes back to the design.
+    // @relation(CAT-BIQUAD-010, CAT-BIQUAD-017, scope=function)
+    TEST(biquad_fixed, SaturatingTheOverloadsKeepsTheirSign) {
+        constexpr auto sat    = catenae::biquad_overflow::saturates;
+        const auto     square = square_at_the_resonance<catenae::q15, sat>();
+        const onset    on15   = sine_switched_on<catenae::q15, sat>();
+        const onset    on31   = sine_switched_on<catenae::q31, sat>();
+        std::printf("[ measured ] saturating: the square at the resonance %u of 4000 frames of the wrong sign; the "
+                    "sine switched on %u of the last 4000, within %.2e of the design in q15 and %.2e in q31\n",
+                    static_cast<unsigned>(square.first), static_cast<unsigned>(on15.opposite), on15.error, on31.error);
+        EXPECT_EQ(square.first, 0u);
+        EXPECT_EQ(on15.opposite, 0u);
+        EXPECT_EQ(on31.opposite, 0u);
+        EXPECT_LT(on15.error, 1e-4);
+        EXPECT_LT(on31.error, 1e-8);
+        // Unchecked, the q15 sine does not come back.
+        EXPECT_GT(sine_switched_on<catenae::q15>().error, 0.5);
+    }
+
+    /// The matched input of CAT-BIQUAD-013 through a stage of either arithmetic: its last joint, in
+    /// full scales, and the exact design's, in full scales of the joint.
+    template <typename S, catenae::biquad_overflow Overflow>
+    std::pair<double, double> matched_input_joint() {
+        using raw                      = catenae::storage_t<S>;
+        const double             scale = std::ldexp(1.0, cd::iir_ladder<raw>::k_joint_frac_bits);
+        const raw                top   = std::numeric_limits<raw>::max();
+        const auto               d     = cookbook<S>(biquad_response::peaking, 0.03, 40.0, 11.0);
+        model<1>                 m(d);
+        const std::size_t        n = 3000;
+        std::vector<long double> h(n);
+        for (std::size_t i = 0; i < n; ++i) {
+            h[i] = m.step(i == 0 ? 1.0L : 0.0L);
+        }
+        const catenae::biquad<S, 1, 1, Overflow>           stage(d);
+        typename catenae::biquad<S, 1, 1, Overflow>::state st{};
+        catenae::no_workspace                              ws;
+        model<1>                                           exact(d);
+        long double                                        want = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            const raw x = h[n - 1 - i] < 0 ? static_cast<raw>(-top) : top;
+            raw       y = 0;
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
+            want = exact.step(static_cast<long double>(x) / static_cast<long double>(full_scale<S>()));
+        }
+        return {static_cast<double>(st.z[1]) / scale, static_cast<double>(want) / std::ldexp(1.0, d.gain_shift())};
+    }
+
+    // Saturating, the matched input's last joint keeps its sign: q15's, clamped on the way, ends at
+    // 3.94 full scales where 4.17 are asked for, inside its word; q31's word holds it, as unchecked.
+    // @relation(CAT-BIQUAD-013, scope=function)
+    TEST(biquad_fixed, SaturatingTheMatchedInputKeepsTheJointsSign) {
+        constexpr auto sat = catenae::biquad_overflow::saturates;
+        const auto     q15 = matched_input_joint<catenae::q15, sat>();
+        const auto     q31 = matched_input_joint<catenae::q31, sat>();
+        std::printf("[ measured ] saturating, the matched input's last joint: q15 %.6f full scales for %.4f; q31 "
+                    "%.6f for %.4f\n",
+                    q15.first, q15.second, q31.first, q31.second);
+        EXPECT_GT(q15.second, 4.1);
+        EXPECT_GT(q15.first, 3.9);
+        EXPECT_LT(q15.first, 4.0);
+        EXPECT_NEAR(q31.first, q31.second, 1e-6);
+    }
+
+    /// A stage of `a` under a full-scale sine at `f`, given `b` at frame 4,000: the largest
+    /// |output - b's stage run alone| over the last 2,000 of 24,000 frames, in full scales.
+    template <typename S, catenae::biquad_overflow Overflow>
+    double redesigned_under_a_sine(const catenae::biquad_design<S>& a, const catenae::biquad_design<S>& b, double f) {
+        using raw = catenae::storage_t<S>;
+        catenae::biquad<S, 1, 1, Overflow>                 stage(a);
+        const catenae::biquad<S, 1, 1, Overflow>           alone(b);
+        typename catenae::biquad<S, 1, 1, Overflow>::state st{};
+        typename catenae::biquad<S, 1, 1, Overflow>::state ref{};
+        catenae::no_workspace                              ws;
+        const double                                       top   = static_cast<double>(std::numeric_limits<raw>::max());
+        const std::size_t                                  total = 24000;
+        double                                             off   = 0.0;
+        for (std::size_t i = 0; i < total; ++i) {
+            if (i == 4000) {
+                stage.set_design(b);
+            }
+            const auto x =
+                static_cast<raw>(std::lround(top * std::sin(2.0 * 3.141592653589793 * f * static_cast<double>(i))));
+            raw y = 0;
+            raw r = 0;
+            static_cast<void>(stage.run(st, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&y, 1)));
+            static_cast<void>(alone.run(ref, ws, catenae::span<const raw>(&x, 1), catenae::span<raw>(&r, 1)));
+            if (i >= total - 2000) {
+                off = std::max(off, std::fabs(static_cast<double>(y) - static_cast<double>(r)) / full_scale<S>());
+            }
+        }
+        return off;
+    }
+
+    /// The three redesigns of CAT-BIQUAD-020 in S: unchecked and saturating, how far each is from
+    /// the new design 18,000 frames on.
+    template <typename S>
+    std::array<double, 6> three_redesigns() {
+        using overflow               = catenae::biquad_overflow;
+        const auto            high   = cookbook<S>(biquad_response::highpass, 0.3, 3.0);
+        const auto            low    = cookbook<S>(biquad_response::lowpass, 0.002, 0.7);
+        const auto            low_q3 = cookbook<S>(biquad_response::lowpass, 0.05, 3.0);
+        const auto            peak   = cookbook<S>(biquad_response::peaking, 0.01, 4.0, 11.0);
+        const auto            cut    = cookbook<S>(biquad_response::peaking, 0.2, 4.0, -12.0);
+        std::array<double, 6> r{};
+        r[0] = redesigned_under_a_sine<S, overflow::unchecked>(high, low, 0.3);
+        r[1] = redesigned_under_a_sine<S, overflow::saturates>(high, low, 0.3);
+        r[2] = redesigned_under_a_sine<S, overflow::unchecked>(low_q3, peak, 0.25);
+        r[3] = redesigned_under_a_sine<S, overflow::saturates>(low_q3, peak, 0.25);
+        r[4] = redesigned_under_a_sine<S, overflow::unchecked>(cut, peak, 0.15);
+        r[5] = redesigned_under_a_sine<S, overflow::saturates>(cut, peak, 0.15);
+        std::printf("[ measured ] %s, 18,000 frames after a redesign under a full-scale sine, full scales from the "
+                    "new design: a high-pass at 0.3 to a low-pass at 0.002, %.3f unchecked and %.3f saturating; a "
+                    "low-pass at 0.05 to a +11 dB peak at 0.01, %.3f and %.3f; a -12 dB peak at 0.2 to the same, "
+                    "%.3f and %.3f\n",
+                    catenae::format_traits<S>::is_fixed_point && sizeof(catenae::storage_t<S>) == 2 ? "q15" : "q31",
+                    r[0], r[1], r[2], r[3], r[4], r[5]);
+        return r;
+    }
+
+    // @relation(CAT-BIQUAD-020, scope=function)
+    TEST(biquad_fixed, ARedesignUnderALiveSignalCanLeaveTheOutputWrong) {
+        const auto q15 = three_redesigns<catenae::q15>();
+        const auto q31 = three_redesigns<catenae::q31>();
+        // Unchecked, a wrapped low-pass holds its rail; saturating, it comes back to the design.
+        EXPECT_GT(q15[0], 0.9);
+        EXPECT_GT(q31[0], 0.9);
+        EXPECT_LT(q15[1], 1e-3);
+        EXPECT_LT(q31[1], 1e-6);
+        // Either way, the peak holds the sine inverted, about 2 full scales from the design.
+        EXPECT_GT(q15[2], 1.9);
+        EXPECT_GT(q15[3], 1.9);
+        EXPECT_GT(q31[2], 1.9);
+        EXPECT_GT(q31[3], 1.9);
+        // And in q15 a redesign that unchecked comes back from, saturating does not.
+        EXPECT_LT(q15[4], 1e-3);
+        EXPECT_GT(q15[5], 1.9);
+    }
+
+    /// S's two arithmetics over `design` driven by half-scale noise: whether their outputs and
+    /// states are the same bits.
+    template <typename S, std::size_t K>
+    bool same_bits_inside(const catenae::biquad_design<S, K>& design, std::uint32_t seed) {
+        using raw = catenae::storage_t<S>;
+        const catenae::biquad<S, 1, K>                                      a(design);
+        const catenae::biquad<S, 1, K, catenae::biquad_overflow::saturates> b(design);
+        typename decltype(a)::state                                         sa{};
+        typename decltype(b)::state                                         sb{};
+        catenae::no_workspace                                               ws;
+        catenae_test::signal                                                noise(seed);
+        std::vector<raw>                                                    in(k_short ? 4000 : 20000);
+        for (auto& x : in) {
+            x = static_cast<raw>(noise.next<raw>() / 2);
+        }
+        std::vector<raw> ya(in.size());
+        std::vector<raw> yb(in.size());
+        static_cast<void>(a.run(sa, ws, catenae::span<const raw>(in), catenae::span<raw>(ya)));
+        static_cast<void>(b.run(sb, ws, catenae::span<const raw>(in), catenae::span<raw>(yb)));
+        return catenae_test::bit_equal(ya, yb) && sa.z == sb.z;
+    }
+
+    // @relation(CAT-BIQUAD-018, scope=function)
+    TYPED_TEST(fixed_formats, SaturatingIsUncheckedWhereNoJointLeavesItsWord) {
+        const double  low  = catenae::min_frequency<TypeParam>;
+        std::uint32_t seed = 1;
+        for (const double f : {low, 0.01, 0.1, 0.45}) {
+            EXPECT_TRUE(same_bits_inside(butterworth_at<TypeParam, 4>(f), ++seed)) << f;
+            EXPECT_TRUE(same_bits_inside(butterworth_at<TypeParam, 16>(f), ++seed)) << f;
+            for (const double q : {0.7071, 8.0}) {
+                for (const double g : {-12.0, 9.0}) {
+                    EXPECT_TRUE(same_bits_inside(cookbook<TypeParam>(biquad_response::peaking, f < 0.4 ? f : 0.4, q, g),
+                                                 ++seed))
+                        << f << " " << q << " " << g;
+                }
+            }
+        }
     }
 
     // ---- The design ----

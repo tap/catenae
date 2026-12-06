@@ -154,6 +154,7 @@ catenae_add_gtest_executable(catenae_tests
         test_planar_section.cpp
         test_port.cpp
         test_ramped_biquad.cpp
+        test_ramped_biquad_fixed.cpp
         test_ratio.cpp
         test_resample.cpp
         test_sample_format.cpp

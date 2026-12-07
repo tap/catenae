@@ -299,8 +299,7 @@ beside the float ones); the C ABI's q31 rows, the notebook's section, the harnes
 `link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
 leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
 `docs/sketches/agc/`), where its audits in `docs/audits/` find them.
-**CM**, FFT lengths beyond powers of two (D60, *proposed* 2026-12-07), is designed and not begun,
-before C9 (the maintainer's choice): STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
+**CM**, FFT lengths beyond powers of two (D60, *proposed* 2026-12-07), is under way, before C9 (the maintainer's choice): STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
 160 and 320, the same at 16 kHz, the own floating engines taking N = 2^k f with f one of 1, 3, 5 and
 15, a multiple of 8, beside the powers of two, whose bits do not move, in place and with no scratch,
 the format entering through `fft_accepts<S>` and `fft_accepts_constant<S>` alone, and the windows
@@ -313,6 +312,20 @@ the same day by the eight choices of that record the maintainer made and by ever
 (`docs/audits/2026-12-07-fft-lengths-design-response.md`); the design's section 14 lists the
 choices, and a tone's error at a new length, up to 1.18 times the powers of two's worst, is the
 maintainer's to confirm.
+Its first part is written: the engine. `src/fft_mixed.h` is the radix-3, 5 or 15 pass (Good and
+Thomas's map for 15), the kernel on each of the f blocks, the transpose in place by its cycle leaders
+and the post-pass, a constant plan calling only its length's path and a plan made at run time
+choosing by its length; its tables follow the post-pass's (the module's four constants, the kernel's
+own table of length 2L, the transpose's count and leaders), its angles within 0.5036 ulp in double
+and correctly rounded in float (CAT-FFT-013). The windows and the STFT are held at powers of two
+until the second part. Its battery is an image of its own, `catenae_tests_fft_lengths`: the set
+against the predicates, a compensated DFT, the pins at every length the image runs
+(`tests/support/fft_fingerprints.h`, the "[ fingerprint ]" lines, the same under GCC 13 and Clang
+18), and the tones limit (CAT-FFT-011, 900 tones a length: 1.032 in float and 1.158 in double); the
+power of two pins did not move. Two link-gate tests on the Arm legs hold the mixed path out of a
+power-of-two image and in one that makes a plan at run time (CAT-FFT-012, `scripts/link_gate.py
+--refuse`). The ratchet's `fft_f32_960` and `fft_f32_1024`, the probe `fft_set` and the `fft`
+probe's ceilings wait for the bench run that records them.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

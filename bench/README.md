@@ -60,6 +60,7 @@ is rooted at a noinline `catenae_probe::probe_<call>`. The sets:
 | `c2` | Every C2 stage in one path, 24-bit packed stereo in and out with `sanitize`, `mix` and `dither` in float between: the compiled wire loops (`src/wire.cpp`) and the gate's image for the family | `reset`, `process` |
 | `dynamics` | The dynamics strip, `examples/dynamics_tables.h`: an expander, a compressor and a limiter 48 frames ahead, from tables in ROM; the dynamics family's image for the link-stage gate | `reset`, `process` (one callback of 64 stereo frames) |
 | `fft` | A float transform of 512 both ways from the constant tables, and a plan of 512 made at run time (`include/catenae/fft.h`): the FFT family's image for the link-stage gate | `forward`, `inverse`, `make` |
+| `fft_set` | A float transform of 960 = 2^6 x 15 both ways from the constant tables (`include/catenae/fft.h`, `src/fft_mixed.h`): the radix-15 pass, the transpose and the split-radix kernel they run on, and not the power of two's transform, which no constant plan of 960 reaches | `forward`, `inverse` |
 | `fft_fir` | The long filter of `examples/long_filter.h`: the 255-tap low-pass by `fft_fir` in blocks of 256, in `steady<>`, stereo, from its spectrum in ROM; the FFT FIR's image for the link-stage gate | `reset`, `process` (the deepest of four callbacks of 64 stereo frames, the fourth completing a block) |
 | `meters` | The stereo bus's meters, `examples/meters.h`: peak and RMS over 100 ms every 10 ms, the EBU's peak programme meter from its table in ROM, and the cross-correlation of the two channels at up to 16 frames either way, four taps in one chain; the analyzers' image for the link-stage gate | `reset`, `process` (one callback of 64 stereo frames) |
 | `loudness` | The programme meters, `examples/loudness.h`: loudness, its K-weighting BS.1770-4's 48 kHz table in ROM, a result every 20 ms, and true peak over the last second, two taps in one chain; loudness's and true peak's image for the link-stage gate | `reset`, `process` (one callback of 64 stereo frames) |
@@ -1818,6 +1819,14 @@ prints the same checksum on every key: the engine's bits do not depend on the ta
 
 The double scenario is software double on the M4, M4F and M33, whose FPUs are single
 precision, and an instruction per operation on the M55 and the host.
+
+`fft_f32_960` runs the same scenario at 960 = 2^6 x 15, 20 ms at 48 kHz, a length with a factor 3
+or 5 (CM, `src/fft_mixed.h`), over 1,092 frames, and `fft_f32_1024` at the power of two above it:
+the first's count per N log2 N is read against the second's, which `docs/design/fft_lengths.md`
+5.6 holds to 1.6 times. Both are the own float engine's alone, no back end taking 960. Their
+baselines, the `fft_set` probe's ceilings and the `fft` probe's figures again (its `make()` builds
+the tables at either kind of length, and its plan reaches both transforms) are recorded from the
+first bench run of the change that adds them, named in the table of runs.
 
 ### The fixed-point FFT and transform domain
 

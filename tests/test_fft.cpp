@@ -20,6 +20,7 @@
 #include "catenae/span.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/fft_engines.h"
+#include "catenae_test/fft_reference.h"
 #include "fft_fingerprints.h"
 
 // The fingerprints assume every float and double operation rounds to its own format.
@@ -37,37 +38,25 @@ namespace {
 #endif
     namespace pins = catenae_test::fft_fingerprints;
 
+    using catenae_test::reference_dft;
+    using catenae_test::relative_error;
+
+    template <typename T>
+    std::vector<T> noise(std::size_t n, std::uint32_t seed) {
+        return catenae_test::fft_noise<T>(n, seed);
+    }
+
+    template <typename T>
+    std::vector<catenae::complex<T>> frame_of(const std::vector<T>& x) {
+        return catenae_test::fft_frame_of(x);
+    }
+
     constexpr std::size_t max_n = CATENAE_TEST_MAX_FFT_N;
     // The longest constant tables the battery names: to 65536 hosted and on Hexagon, to 256 on the
     // bare-metal legs, whose longer plans are made at run time into RAM, the same bits (CAT-FFT-005,
     // checked at every length where the constants are): the M55's 2 MB code region holds the
     // battery only so.
     constexpr std::size_t max_constant = max_n < 8192u ? 256u : 65536u;
-
-    /// The fixed input: 24-bit integers from xorshift32 scaled by 2^-23, exact in both formats.
-    template <typename T>
-    std::vector<T> noise(std::size_t n, std::uint32_t seed) {
-        std::vector<T> x(n);
-        std::uint32_t  s = seed;
-        for (T& v : x) {
-            s ^= s << 13u;
-            s ^= s >> 17u;
-            s ^= s << 5u;
-            const auto word = static_cast<std::int32_t>(s);
-            v               = static_cast<T>(word / 256) * static_cast<T>(0x1p-23);
-        }
-        return x;
-    }
-
-    /// The samples as the forward reads them: N/2 + 1 entries, {x[2n], x[2n + 1]} in the first N/2.
-    template <typename T>
-    std::vector<catenae::complex<T>> frame_of(const std::vector<T>& x) {
-        std::vector<catenae::complex<T>> a(x.size() / 2u + 1u);
-        for (std::size_t i = 0; i < x.size() / 2u; ++i) {
-            a[i] = {x[2u * i], x[2u * i + 1u]};
-        }
-        return a;
-    }
 
     /// A plan of any length and the storage it may view: the constant tables to 65536, a plan made
     /// at run time beyond.
@@ -109,50 +98,6 @@ namespace {
         }
         held.plan = *made;
         return held;
-    }
-
-    /// A DFT in double of real x, each product exact (fma) and the sums compensated (Neumaier),
-    /// with exp(-i) twiddles from the exact angle 2 pi (k n mod N) / N: within an ulp or two.
-    std::vector<catenae::complex<double>> reference_dft(const std::vector<double>& x) {
-        const std::size_t                     n = x.size();
-        std::vector<catenae::complex<double>> out(n / 2u + 1u);
-        const double                          two_pi = 6.283185307179586476925286766559;
-        for (std::size_t k = 0; k <= n / 2u; ++k) {
-            double sum[2]  = {0.0, 0.0};
-            double comp[2] = {0.0, 0.0};
-            for (std::size_t j = 0; j < n; ++j) {
-                const double angle = two_pi * static_cast<double>((k * j) % n) / static_cast<double>(n);
-                const double w[2]  = {std::cos(angle), -std::sin(angle)};
-                for (std::size_t part = 0; part < 2u; ++part) {
-                    const double p  = x[j] * w[part];
-                    const double pe = std::fma(x[j], w[part], -p); // the product's rounding error
-                    for (const double term : {p, pe}) {
-                        const double t = sum[part] + term;
-                        comp[part] +=
-                            std::fabs(sum[part]) >= std::fabs(term) ? (sum[part] - t) + term : (term - t) + sum[part];
-                        sum[part] = t;
-                    }
-                }
-            }
-            out[k] = {sum[0] + comp[0], sum[1] + comp[1]};
-        }
-        return out;
-    }
-
-    /// The relative 2-norm distance of a from b.
-    template <typename A, typename B>
-    double relative_error(const std::vector<catenae::complex<A>>& a, const std::vector<catenae::complex<B>>& b,
-                          std::size_t count) {
-        double num = 0.0;
-        double den = 0.0;
-        for (std::size_t i = 0; i < count; ++i) {
-            const double dr = static_cast<double>(a[i].re) - static_cast<double>(b[i].re);
-            const double di = static_cast<double>(a[i].im) - static_cast<double>(b[i].im);
-            num += dr * dr + di * di;
-            den += static_cast<double>(b[i].re) * static_cast<double>(b[i].re)
-                   + static_cast<double>(b[i].im) * static_cast<double>(b[i].im);
-        }
-        return std::sqrt(num / den);
     }
 
     template <typename T>
@@ -271,29 +216,6 @@ namespace {
 #endif
 
 #if CATENAE_TEST_MAX_FFT_N > 65536 && CATENAE_TEST_OWN_FFT_F32 && CATENAE_TEST_OWN_FFT_F64
-    /// Bin k of the DFT of real x, in double, as reference_dft computes it: within an ulp or two.
-    catenae::complex<double> reference_bin(const std::vector<double>& x, std::size_t k) {
-        const std::size_t n       = x.size();
-        const double      two_pi  = 6.283185307179586476925286766559;
-        double            sum[2]  = {0.0, 0.0};
-        double            comp[2] = {0.0, 0.0};
-        for (std::size_t j = 0; j < n; ++j) {
-            const double angle = two_pi * static_cast<double>((k * j) % n) / static_cast<double>(n);
-            const double w[2]  = {std::cos(angle), -std::sin(angle)};
-            for (std::size_t part = 0; part < 2u; ++part) {
-                const double p  = x[j] * w[part];
-                const double pe = std::fma(x[j], w[part], -p);
-                for (const double term : {p, pe}) {
-                    const double t = sum[part] + term;
-                    comp[part] +=
-                        std::fabs(sum[part]) >= std::fabs(term) ? (sum[part] - t) + term : (term - t) + sum[part];
-                    sum[part] = t;
-                }
-            }
-        }
-        return {sum[0] + comp[0], sum[1] + comp[1]};
-    }
-
     // @relation(CAT-FFT-001, scope=function)
     TEST(fft_floor, LongLengthsTrackTheDftAndDouble) {
         // 2^17 to 2^20, plans made at run time; hosted legs only (CATENAE_TEST_MAX_FFT_N).
@@ -311,7 +233,7 @@ namespace {
             for (std::size_t i = 0; i < 16u; ++i) {
                 const std::size_t k = (i * (n / 2u)) / 15u;
                 got.push_back(ad[k]);
-                want.push_back(reference_bin(xd, k));
+                want.push_back(catenae_test::reference_bin(xd, k));
             }
             const double double_err = relative_error(got, want, got.size());
             std::printf("[ floor ] N=%u float vs double %.3g, double vs DFT (16 bins) %.3g\n", static_cast<unsigned>(n),
@@ -323,31 +245,10 @@ namespace {
     }
 #endif
 
-    /// FNV-1a-64 over each value's bits, one 32- or 64-bit word per step.
-    template <typename T>
-    std::uint64_t fold(std::uint64_t h, const std::vector<catenae::complex<T>>& v, std::size_t count) {
-        using bits = std::conditional_t<sizeof(T) == 4u, std::uint32_t, std::uint64_t>;
-        for (std::size_t i = 0; i < count; ++i) {
-            for (const T s : {v[i].re, v[i].im}) {
-                bits b = 0;
-                std::memcpy(&b, &s, sizeof b);
-                h ^= b;
-                h *= 0x100000001b3u;
-            }
-        }
-        return h;
-    }
-
     /// The forward's N/2 + 1 bins, then the inverse's N/2 entries, of the fixed input.
     template <typename T>
     std::uint64_t fingerprint(std::size_t n) {
-        auto        a    = frame_of(noise<T>(n, pins::seed));
-        const auto  held = plan_of<T>(n);
-        const auto& plan = held.plan;
-        plan.forward(catenae::span<catenae::complex<T>>(a.data(), a.size()));
-        std::uint64_t h = fold(0xcbf29ce484222325u, a, a.size());
-        static_cast<void>(plan.inverse(catenae::span<catenae::complex<T>>(a.data(), a.size())));
-        return fold(h, a, n / 2u);
+        return catenae_test::fft_fingerprint(plan_of<T>(n).plan, pins::seed);
     }
 
     // @relation(CAT-FFT-003, scope=function)

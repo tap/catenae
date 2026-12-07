@@ -62,6 +62,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 # probe prints CATENAE_STACK <call> <bytes> and roots each call at catenae_probe::probe_<call>.
 PROBES = {"version": ["version"], "strip": ["reset", "process"], "strip_object": ["process"],
           "c1": ["reset", "process"], "c2": ["reset", "process"], "fft": ["forward", "inverse", "make"],
+          "fft_set": ["forward", "inverse"],
           "fft_fixed": ["forward_q31", "inverse_q31", "forward_q15", "make_q31"],
           "recursive": ["reset", "process"],
           "recursive_fixed": ["reset", "process_q31", "process_q15", "ppm_q31", "loudness_q31"],
@@ -87,7 +88,7 @@ ROOT = r"(?:^|:)_ZN13catenae_probe\d+probe_{call}E"
 # probe whose start-up cannot be bounded fails.
 UNBOUNDED_STARTUP = {"strip_object": "operator new calls the new-handler through a pointer"}
 # The probe sets that call the compiled core (the rest are header templates alone).
-CALLS_CORE = {"version", "c2", "fft", "fft_fixed", "designers", "designers_fixed", "denoise", "async",
+CALLS_CORE = {"version", "c2", "fft", "fft_set", "fft_fixed", "designers", "designers_fixed", "denoise", "async",
               "svf_float_designer"}
 # The keys, as the ratchet names them, and their QEMU machines (Arm) or none (Hexagon).
 KEYS = {"m4-softfp": "mps2-an386", "m4f": "mps2-an386", "m33": "mps2-an505", "m55": "mps3-an547",

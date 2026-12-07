@@ -174,6 +174,8 @@ CATENAE_BEGIN_FFT_NAMESPACE
 template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 class stft {
     static_assert(Ch >= 1, "catenae: an STFT has at least one channel");
+    static_assert(detail::fft_power_of_two(N),
+                  "catenae: an STFT's segment is a power of two until its windows take the FFT's other lengths");
     static_assert(detail::stft_geometry<S, N, Hop>(),
                   "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
                   "half of it");
@@ -337,6 +339,8 @@ class istft {
     static_assert(Ch >= 1, "catenae: an inverse STFT has at least one channel");
     static_assert(!std::is_same<S, q15>::value,
                   "catenae: a q15 spectrum is for analysis only: there is no istft in q15 (D38)");
+    static_assert(detail::fft_power_of_two(N),
+                  "catenae: an STFT's segment is a power of two until its windows take the FFT's other lengths");
     static_assert(detail::stft_geometry<S, N, Hop>(),
                   "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
                   "half of it");

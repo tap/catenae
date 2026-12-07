@@ -19,7 +19,9 @@
 #include "catenae/fft.h"
 #include "fft_backends.h"
 #include "fft_fixed.h"
+#include "fft_mixed.h"
 #include "fft_srdif.h"
+#include "fft_trig.h"
 
 CATENAE_BEGIN_NAMESPACE
 
@@ -41,8 +43,11 @@ namespace detail {
         else if constexpr (std::is_same<S, q15>::value) {
             fixed_fft::fill_tables(table_q15{t}, n);
         }
-        else {
+        else if (fft_power_of_two(n)) {
             srdif<S>::fill_tables(t, n);
+        }
+        else {
+            mixed<S>::fill_tables(t, n);
         }
     }
 
@@ -58,9 +63,38 @@ namespace detail {
     template <std::size_t N>
     inline constexpr std::array<std::int32_t, fft_fixed_table_size(N)> k_fixed_fft_values = build_fft_table<q31, N>();
 
-    /// The table of one length and format: q15's is q31's values, each split in halves.
+    /// The first octant of a mixed length's grid, b = 0 to N/8, computed once for float and
+    /// double.
+    template <std::size_t N>
+    constexpr std::array<fft_trig::octant_values, N / 8u + 1u> make_mixed_angles() noexcept {
+        std::array<fft_trig::octant_values, N / 8u + 1u> angles{};
+        constexpr std::size_t                            f = fft_odd_part(N);
+        for (std::size_t b = 0u; b <= N / 8u; ++b) {
+            angles[b] = fft_trig::first_octant(b, fft_log2(N / f), f);
+        }
+        return angles;
+    }
+
+    template <std::size_t N>
+    inline constexpr std::array<fft_trig::octant_values, N / 8u + 1u> k_mixed_angles = make_mixed_angles<N>();
+
+    /// The table of a mixed length and floating format, from the angles.
     template <typename S, std::size_t N>
-    constexpr std::array<storage_t<S>, fft_table_size<S>(N)> make_fft_table() noexcept {
+    constexpr std::array<storage_t<S>, k_fft_table_size<S, N>> build_mixed_table() noexcept {
+        std::array<storage_t<S>, k_fft_table_size<S, N>> t{};
+        mixed<S>::fill_from(t.data(), N, fft_trig::octant_list{k_mixed_angles<N>.data()});
+        return t;
+    }
+
+    /// The floating engines' values at a mixed length N, a constant expression: evaluated when
+    /// the core compiles, or the compile fails, on every compiler.
+    template <typename S, std::size_t N>
+    inline constexpr std::array<storage_t<S>, k_fft_table_size<S, N>> k_mixed_fft_values = build_mixed_table<S, N>();
+
+    /// The table of one length and format: q15's is q31's values, each split in halves; a
+    /// mixed length's the constant above.
+    template <typename S, std::size_t N>
+    constexpr std::array<storage_t<S>, k_fft_table_size<S, N>> make_fft_table() noexcept {
         if constexpr (std::is_same<S, q31>::value) {
             return k_fixed_fft_values<N>;
         }
@@ -73,6 +107,9 @@ namespace detail {
                 halves.set(i, k_fixed_fft_values<N>[i]);
             }
             return t;
+        }
+        else if constexpr (!fft_power_of_two(N)) {
+            return k_mixed_fft_values<S, N>;
         }
         else {
             return build_fft_table<S, N>();
@@ -88,7 +125,7 @@ CATENAE_BEGIN_FFT_NAMESPACE
 
 
 template <typename S, std::size_t N>
-CATENAE_CONSTINIT const std::array<storage_t<S>, fft_table_size<S>(N)> fft_tables<S, N>::values =
+CATENAE_CONSTINIT const std::array<storage_t<S>, detail::k_fft_table_size<S, N>> fft_tables<S, N>::values =
     detail::make_fft_table<S, N>();
 
 
@@ -148,6 +185,21 @@ int fft_plan<S>::run_inverse(complex_type* frame) const noexcept {
         detail::srdif<value_type>::inverse(m_tables, m_size, frame);
         return 1;
     }
+}
+
+
+template <typename S>
+void fft_plan<S>::run_forward_mixed(complex_type* frame) const noexcept {
+    static_assert(detail::fft_engine_traits<S>::k_mixed, "catenae: only the own float and double take a mixed length");
+    detail::mixed<value_type>::forward(m_tables, m_size, frame);
+}
+
+
+template <typename S>
+int fft_plan<S>::run_inverse_mixed(complex_type* frame) const noexcept {
+    static_assert(detail::fft_engine_traits<S>::k_mixed, "catenae: only the own float and double take a mixed length");
+    detail::mixed<value_type>::inverse(m_tables, m_size, frame);
+    return 1;
 }
 
 

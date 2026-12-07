@@ -22,8 +22,8 @@ Nothing is built yet.
 | Accepted, 2026-12-06, after the first audit | The gate tested on a fast mean as well as the slow one, a frame that is not finite moving nothing, and the limits stated as numbers. A programme is leveled toward a loudness, with what each kind of material comes out at stated; the stage does not claim one loudness. The citations as section 14 has them. In fixed point the detector's copy is Q4.27 and `Weighting` is a stage over that port. |
 | After the second audit | The gate is the one accepted above, and no more. The numbers of section 5 are measured on speech-like signals whose syllables differ in level, by ITU-T P.56's measure beside the plain one. What needed no decision is fixed (the response lists it). |
 | Accepted, 2026-12-06, after the second audit (section 13) | D-A: the gain's step carries its rounding. D-C: a stage is constructible from its design, together with the stage it holds where it holds one. D-D: the gain rests at unity. D-E: the gate stands as the stage's own, named so. D-F: `float` refuses no time for being long. D-G: the 512 bytes follow the weighting's. D-H: the example's times. D-I: the names, and a microphone's high-pass in the audio, ahead of the stage. No third audit of the whole. |
-| Open | Nothing. |
-| Built | Nothing. `docs/sketches/agc/` is a model of section 4, throwaway evidence. |
+| Open | The integer method of section 9, proposed and not yet audited, and its four choices (section 13, "Open"). |
+| Built | The first pull request (`float` and `double`) and the second (the example, the C ABI's section, the notebook, the harness's rows and the guide's page). `docs/sketches/agc/` is a model of section 4 and of section 9's integers, throwaway evidence. |
 
 ## 2. What it is, and what it is not
 
@@ -702,21 +702,125 @@ fixes nothing the integers may contradict (the first audit's finding 16),
 The second form had the type itself refuse to compile, which the plan's rule for fixed
 point does not allow.
 
-Not decided here: the integer equations. They are new numeric design, and the first design's
-were wrong in four places the first audit measured. They are designed with a model beside
-this one's and audited before the third pull request is built, and they start from what
-that audit found:
+The integer equations are proposed below, built in a model beside the method in `double`
+(`docs/sketches/agc/fixed_model.cpp`, which `fixed_measure.sh` builds against the library and
+runs in about a minute; `fixed_model.txt` is its output). They are to be audited before the
+third pull request is built from them, and four choices in them are the maintainer's
+(section 13, "Open").
 
-| Finding | What the integer design must do |
+### The integer method, as proposed
+
+Per frame, in the order of section 4. A frame's copy x[c] is Q4.27 (above); a step's a is
+-expm1(-1 / tau) in Q0.32, rounded to nearest, in (0, 2^32], held as its complement
+k = 2^32 - a, exp(-1 / tau) in Q0.32, a uint32 that is 0 for a time of 0 (the dynamics
+family holds exp(-1 / tau) in Q0.31 as its coefficient).
+
+| Step | In integers |
 |---|---|
-| 12 | Keep the means with enough bits below the power's that a floored one-pole's dead band is far under the gate at any time `make()` accepts. The reviewer's left-justified mean followed the double stage within 0.018 dB in all three formats. |
-| 14 | Carry the gain's remainder, the integer form of step 5's carry, so a rising gain arrives as a falling one does. A floored step stopped 1.0 dB short at a release of 2.88 million frames. |
-| 15 | Size the power's sum from the widths: a 62-bit square times a Q2.14 weight is 78 bits. |
-| 17 | Give a mean of 0 the family's -32 bits and never pass 0 to `log2_q8_24`. |
-| 16 | Name the statuses fixed point adds: a `max_gain_db` of 4 bits (+24.08 dB) or more, which Q4.27 cannot apply; a weight of 4 or more, or one that rounds to 0; a gate below the mean's resolution. |
+| The power | p = the sum over c of (w[c] x x[c] x x[c]) >> s, w[c] the weight in Q2.14 (a uint16), s = 16 + ceil(log2 Ch). Each product is exact (a 62-bit square times a 16-bit weight is 78 bits), taken as the square's two 32-bit halves each times the weight, and floored. p is below 2^62, and full scale squared is 2^P, P = 52 - ceil(log2 Ch). |
+| The envelope and the mean | Each a uint64 y with a uint32 carry r: y becomes y + floor((a (p - y) + r) / 2^32) and r the remainder, computed as p + floor((r - k (p - y)) / 2^32), whose products are 32 by 32 bits. |
+| The gate | The gain moves while the envelope and the mean are both at or above the gate, 10^((gate_db - reference_db) / 10) x 2^P rounded to nearest, at least 1. |
+| The level | L = (log2(m) - P) / 2 in bits of amplitude, Q8.24: `log2_q8_24` of the 32 bits from m's leading one, plus their place, the halving floored. |
+| The gain asked for | d = target - L within [min_gain, max_gain], each in bits of amplitude, Q8.24. |
+| The gain's step | g becomes d + floor((e - k (d - g)) / 2^32) and its carry e the remainder: g + floor((a (d - g) + e) / 2^32), with e a uint32 and k the attack's when d < g, the release's otherwise. |
+| Applied | `exp2_q4_27(g)`, on a frame on which the gain moves. |
+| The output | `apply_q4_27(x, applied)` to S's word: one rounding half up, saturated; at g = 0 the input bit for bit. |
 
-The gain is applied as the family applies one: g in bits as Q8.24, `exp2_q4_27(g)`,
-`apply_q4_27`, one rounding a sample, saturated, and at g = 0 the input bit for bit.
+The state in fixed point is the envelope and the mean, each a uint64 with its uint32 carry; the
+gain, an int32 in Q8.24, with its uint32 carry; and the gain applied, an int32 in Q4.27. At rest
+all of them are 0 but the gain applied, 2^27. A carry here is what the floor took from a step,
+added into the next, the integer form of the gain's carry in `float` (the glossary's row gains
+the sentence). The first pull request declared five int32 there; this replaces them.
+`agc_numbers<std::int32_t, Ch>` is specialised, as `compressor_numbers<std::int32_t>` is, with
+the target, the limits and the gate in the units above, the four coefficients k, and the
+weights (choice F-D).
+
+No arithmetic of the stage is floating point, and nothing in it calls the maths library: the
+log and the exp are the log domain's polynomials. A frame's power is three 32 by 32-bit
+products a channel, the square and its two halves by the weight; each mean, two; a frame on
+which the gain moves adds one, a `log2_q8_24` and an `exp2_q4_27`.
+
+### What the model measured
+
+Each row is the first audit's finding and what the method does about it, with the model's
+section that measures it (`docs/sketches/agc/fixed_measure.sh SECTION`).
+
+| Finding | What the method does | Measured |
+|---|---|---|
+| 12, the means' resolution | 52 - ceil(log2 Ch) bits below full scale, and a carry: the one-pole has no dead band at any time, and reaches a constant power exactly. | `static`: steady noise from -110 to 0 dB, integrations of 2400 to 2.88 million frames, in each format, against double: at worst 1.0e-4 dB. A mean floored with no carry reads 0.014 dB low at 2.88 million frames and -70 dB. `settle`: after a constant, the envelope and the mean are the power exactly, and later frames change no bit. |
+| 14, the gain's stall | The carry kept: the step never passes the gain asked for, and reaches it exactly. | `stall`: with the carry the gain arrives, rising and falling, at releases of 12000 to 2.88 million frames, after 17.9 times its time; floored, a rise stops 0.004 dB short at 12000 and 1.03 dB short at 2.88 million. `split`: the one-pole and the gain's step in the complement's form are 128-bit arithmetic's bits on two million random steps each, and none passes what it moves toward. |
+| 15, the power's widths | Each weight times its square exactly, then shifted. | `widths`: at Q4.27's largest sample and Q2.14's largest weight the power is below 2^62 for 1 to 16 channels, and on a million random frames each it is 128-bit arithmetic's. The square shifted before it is weighted (the first draft) reads 0.72 to 0.74 dB low at -110 dB and 0.008 dB at -90, in q31 and Q4.27 (`static`). |
+| 17, a mean of 0 | The level is taken only of a mean at or above the gate, which `make()` holds at one unit or more, so `log2_q8_24` never sees 0 and no floor is needed. | `silence`: ten seconds of zeros from rest leave the mean 0 and the gain applied 1, the gain moving on no frame. |
+| 16, the statuses | Below. | `limits`. |
+
+And beside double, on the example's two sets of numbers:
+
+```text
+docs/sketches/agc/fixed_measure.sh steps
+  q15    the gain at each step's end +19.589 -0.009 -12.000 +9.406 +9.423 dB; beside double at worst 6.15e-06 dB;
+         the output beside double's at worst -96.3 dB of full scale (0.50 of its LSB), 1161 frames past the word;
+         the gain moved on 2305240 frames, double's on 2305240; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.98e-07 dB
+docs/sketches/agc/fixed_measure.sh programme
+  Q4.27  the gain at each step's end +11.778 -1.369 -12.000 +5.130 +5.142 dB; beside double at worst 2.17e-05 dB;
+         the output beside double's at worst -130.1 dB of full scale (41.94 of its LSB), 0 samples past the word;
+         the gain moved on 2304929 frames, double's on 2304929; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.59e-07 dB
+```
+
+The gains at the steps' ends agree to three decimals across the formats, and each format is
+compared with double fed its own rounded input. The gain moves on the same frames as double's.
+What is left between them is the times' rounding to Q0.32: given the integer's own steps, double's
+gain is within 4e-7 dB, a little over one unit of Q8.24 (3.6e-7 dB). `kweight`: the
+programme's K-weighted copy reads within 4e-7 dB of double's in every format, a full-scale
+10 kHz sine among the signals. `silence`: after a passage, the gain moves on one frame fewer
+than the float card's bound (5002 against 5003 at a gate time of 480), and each mean is exactly
+0 after 1.02 times its time times the natural log of its value in the power's units, with no
+rest under 2^-64 to set it there.
+
+### What fixed point adds to `make()`, and its limits
+
+`make()` refuses, with `out_of_range`, what the integers cannot hold:
+
+| Refused | Why |
+|---|---|
+| `max_gain_db` at 4 bits, +24.0824 dB, or more | `exp2_q4_27` takes a gain below 4 bits, Q4.27's 16. |
+| A weight of 4 or more, or one above 0 that rounds to 0 in Q2.14 (below 2^-15) | The weight's word, and a channel the float stage weighs that the integer one would not. |
+| A gate whose units round to 0 | -156.5 dB less the reference at one channel, -153.5 at two, -144.5 at sixteen: the power's least unit, 2^-P (choice F-B). |
+
+A time whose step rounds to 0, above 2^33 frames (about 8.6e9), is choice F-A: a step of 0
+would hold a mean or the gain still. The target needs nothing new: Q8.24 holds 128 bits of
+amplitude, 770 dB, and the design's bound is 200. No `min_gain_db` is refused: a gain below
+-168.6 dB is applied as 0.
+
+The card's limits in fixed point, each measured by `limits`, `steps` or `programme`:
+
+- In q15 and q31 the output saturates at the word. A gain above 0 dB on a signal near full
+  scale clips there, where `float` writes past 1.0 for a limiter after it to take: on the
+  microphone's steps 1161 frames of the 2.88 million clip in q15 and in q31 and none in Q4.27.
+  A gain below 4 bits on a signal within full scale never reaches Q4.27's 16 (choice F-C).
+- A time runs at its step in Q0.32, off the time asked by up to tau / 2^33 of it: 0.0012%
+  at 10^5 frames, 1.2% at 10^8 (35 minutes at 48 kHz), 12% at 10^9.
+- A gain far below unity is applied coarsely: 0.014 dB off at -120 dB, 0.5 dB at -150 dB, 0
+  below -168.6 dB.
+- The gate is rounded to the power's units: within 0.004 dB from -130 dB less the reference
+  up, at one and two channels; 0.09 dB at -140 dB and two channels; 0.5 dB at -150.
+
+`log2_q8_24` is within 6e-8 bits of `log2` (1.8e-7 dB of the level) on four million
+arguments, and `exp2_q4_27` within 1.9e-6 dB of the gain from +24 to -40 dB, so the log domain
+is not what is measured above.
+
+### The requirements in fixed point
+
+Each of CAT-AGC-001 to 041 that names arithmetic gets a fixed-point form with the third pull
+request, numbered after 041: the power, the envelope, the mean, the level and the step as the
+table above writes them; 007 (toward, and never past) and 008 to 011 as they stand, with "keeps
+its bits" for the integers; 012's means exactly 0 within 1.02 tau ln v frames (‡, the battery's
+number); 014's settled state exact, the means the power and the gain the gain asked for; the
+statuses above; and the limits above as requirements of kind Limit. CAT-AGC-031 is withdrawn.
+The battery (`tests/test_agc_fixed.cpp`) carries the model's sections that check bits
+(`split`, `widths`, `silence`, `settle`, `stall`) against the stage itself, and its scenarios
+against the `double` stage.
 
 ## 10. The requirements, as drafted
 
@@ -1018,6 +1122,52 @@ that example raising the rumble it kept out of the level by 19 dB, since the wei
 not in the audio. The row now gives K-weighting alone. **Chosen**: the names as drafted; the microphone
 high-passes its audio ahead of the stage, and the guide says in one sentence why a
 weighting is not the place for it.
+
+### Open, for the third pull request
+
+Four choices in section 9's integers, each put as the eight above were, with a recommendation.
+
+**F-A. A time too long for Q0.32.** A step a rounds to 0 above 2^33 frames (about 8.6e9, two
+days at 48 kHz), and a mean or a gain with a step of 0 never moves. Below that a long time runs
+off its own by up to tau / 2^33 of it: 1.2% at 10^8 frames, 12% at 10^9, 49% at 8.5e9.
+
+- **(a) Hold a step that rounds to 0 at 1**, the longest time Q0.32 runs (4.3e9 frames), so
+  fixed point, like `float` under D-F, refuses no time for being long; the card states how far
+  a long time runs off. **Recommended.**
+- **(b) Refuse it** with `out_of_range`.
+- **(c) Refuse a time that runs more than a bound off its own**, 1% say, which some times
+  from 8.6e7 frames (30 minutes at 48 kHz) do.
+
+**F-B. The least gate.** The gate must be at least the power's least unit, or the level could
+be taken of a mean of 0. That unit is -156.5 dB less the reference at one channel and -144.5 at
+sixteen (`float`'s least is -190 dB). A gate near it is rounded coarsely: 0.5 dB at -150 dB.
+
+- **(a) One unit**, and the rounding stated as a limit. **Recommended**: a gate is where the
+  caller puts it, and a q15 input's own floor is near -96 dB.
+- **(b) A bound where the rounding stays within 0.01 dB**: 217 units, -133 dB at one
+  channel and -121 at sixteen.
+
+**F-C. The example's strip in q31.** Section 12 has the example's strip in q31. A leveler in
+q31 saturates at the word, so on the microphone's steps 1161 frames clip before the limiter
+that follows it sees them, where in `float` the limiter takes them.
+
+- **(a) The leveler and the limiter in Q4.27**, between `convert<q31, q4_27, Ch>` and
+  `convert<q4_27, q31, Ch>`: a gain below 4 bits on a signal within full scale never reaches
+  Q4.27's 16, so nothing clips ahead of the limiter. Two conversions a sample, and the strip's
+  joints in Q4.27. **Recommended.**
+- **(b) `agc<q31, Ch>` then `limiter<q31, Ch>`**, with the clipping stated on the example.
+
+**F-D. The numbers in fixed point.** The first pull request gave a fixed-point design no
+public numbers (the first audit's finding 16); the third gives them.
+
+- **(a) `agc_numbers<std::int32_t, Ch>` specialised**, as `compressor_numbers<std::int32_t>`
+  is: `target`, `max_gain` and `min_gain` (int32, bits of amplitude in Q8.24), `gate` (uint64,
+  in units of 2^-P of full scale squared), `mean_coefficient`, `gate_coefficient`,
+  `attack_coefficient` and `release_coefficient` (uint32, exp(-1 / tau) in Q0.32, 0 for a time
+  of 0) and `weights` (uint16 in Q2.14). The float names' `_step` is 1 less the coefficient,
+  which these do not hold. **Recommended.**
+- **(b) The float names kept**, `mean_step` and the others, each holding its coefficient: one
+  set of names, two meanings.
 
 ### Closed
 

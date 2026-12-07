@@ -1,0 +1,128 @@
+split: 2000000 one-pole steps against 128-bit arithmetic, in both forms, 0 differ or pass their input
+split: 2000000 gain steps, the complement's form against 128-bit arithmetic, 0 differ or pass the gain asked
+widths: Ch  1, c 0, s 16, P 52: the largest power 2^62.0000, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
+widths: Ch  2, c 1, s 17, P 51: the largest power 2^62.0000, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
+widths: Ch  3, c 2, s 18, P 50: the largest power 2^61.5849, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
+widths: Ch  5, c 3, s 19, P 49: the largest power 2^61.3219, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
+widths: Ch  8, c 3, s 19, P 49: the largest power 2^62.0000, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
+widths: Ch 16, c 4, s 20, P 48: the largest power 2^62.0000, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
+limits: by the channel count, the power's place and the least gate fixed point holds
+  Ch  1: P 52, the power's LSB -156.54 dB of full scale squared; the least gate (one LSB) -156.54 dB
+  Ch  2: P 51, the power's LSB -153.53 dB of full scale squared; the least gate (one LSB) -153.53 dB
+  Ch  3: P 50, the power's LSB -150.51 dB of full scale squared; the least gate (one LSB) -150.51 dB
+  Ch  4: P 50, the power's LSB -150.51 dB of full scale squared; the least gate (one LSB) -150.51 dB
+  Ch  5: P 49, the power's LSB -147.50 dB of full scale squared; the least gate (one LSB) -147.50 dB
+  Ch  8: P 49, the power's LSB -147.50 dB of full scale squared; the least gate (one LSB) -147.50 dB
+  Ch 16: P 48, the power's LSB -144.49 dB of full scale squared; the least gate (one LSB) -144.49 dB
+  the gate rounded to the power's units, at Ch 1 (P 52) and Ch 2 (P 51), the worst error:
+     -156.0 dB:           1.1 units, rounded -0.5356 dB           0.6 units, rounded +2.4747 dB
+     -150.0 dB:           4.5 units, rounded +0.4541 dB           2.3 units, rounded -0.5150 dB
+     -140.0 dB:          45.0 units, rounded -0.0035 dB          22.5 units, rounded +0.0920 dB
+     -130.0 dB:         450.4 units, rounded -0.0035 dB         225.2 units, rounded -0.0035 dB
+     -120.0 dB:        4503.6 units, rounded +0.0004 dB        2251.8 units, rounded +0.0004 dB
+     -100.0 dB:      450360.0 units, rounded +0.0000 dB      225180.0 units, rounded +0.0000 dB
+      -70.0 dB:   450359962.7 units, rounded +0.0000 dB   225179981.4 units, rounded -0.0000 dB
+  log2_q8_24 against log2, 4 million arguments: at worst 5.933e-08 bits, 1.786e-07 dB of the level, at 528332775
+  the gain applied, exp2_q4_27 of the gain in Q8.24, against the exact gain:
+      +24.0 dB:  2127207611 in Q4.27, -9.45e-08 dB off
+      +12.0 dB:   534330395 in Q4.27, -7.03e-08 dB off
+       +0.0 dB:   134217728 in Q4.27, +0.00e+00 dB off
+      -12.0 dB:    33713969 in Q4.27, +4.35e-09 dB off
+      -40.0 dB:     1342177 in Q4.27, -1.81e-06 dB off
+      -80.0 dB:       13422 in Q4.27, +1.47e-04 dB off
+     -120.0 dB:         134 in Q4.27, -1.41e-02 dB off
+     -150.0 dB:           4 in Q4.27, -5.15e-01 dB off
+     -168.0 dB:           1 in Q4.27, +5.44e+00 dB off
+     -170.0 dB:           0 in Q4.27, +0.00e+00 dB off (0: the input muted)
+  the most gain: below 4 bits, 24.0824 dB (exp2_q4_27's domain, Q4.27's 16)
+  a weight: below 4 in Q2.14, and a positive one at least 2^-15 (3.052e-05), which rounds to 1
+  a time of 1.0e+00 frames: step 2714937127 in Q0.32, the time it runs +0.0000 % of its own; a time near it, up to 0.0000 %
+  a time of 1.0e+03 frames: step 4292821 in Q0.32, the time it runs -0.0000 % of its own; a time near it, up to 0.0000 %
+  a time of 1.0e+05 frames: step 42949 in Q0.32, the time it runs +0.0011 % of its own; a time near it, up to 0.0012 %
+  a time of 1.0e+06 frames: step 4295 in Q0.32, the time it runs -0.0008 % of its own; a time near it, up to 0.0116 %
+  a time of 1.0e+07 frames: step 429 in Q0.32, the time it runs +0.1158 % of its own; a time near it, up to 0.1164 %
+  a time of 1.0e+08 frames: step 43 in Q0.32, the time it runs -0.1170 % of its own; a time near it, up to 1.1642 %
+  a time of 1.0e+09 frames: step 4 in Q0.32, the time it runs +7.3742 % of its own; a time near it, up to 11.6415 %
+  a time of 6.2e+09 frames: step 1 in Q0.32, the time it runs -30.7263 % of its own; a time near it, up to 72.1775 %
+  a time of 8.5e+09 frames: step 1 in Q0.32, the time it runs -49.4710 % of its own; a time near it, up to 98.9530 %
+  a time of 8.6e+09 frames: step 0 in Q0.32, the time it runs -100.0000 % of its own; a time near it, up to 100.1172 %
+silence: 10 s of zeros from reset, the mean 0, the gate 45035996274, the gain moved on 0 frames, applied is unity
+  after a passage at -4.8 dB, integration 9600: the gain moved on 5002 frames of silence (the float's bound 5003);
+    the envelope exactly 0 after 17056 frames, 1.02 of its time x ln of its value; the mean after 341018, 1.02
+  after a passage at -4.8 dB, integration 150000: the gain moved on 5004 frames of silence (the float's bound 5005);
+    the envelope exactly 0 after 17058 frames, 1.02 of its time x ln of its value; the mean after 5328040, 1.02
+  after a passage at -4.8 dB, integration 2880000: the gain moved on 4994 frames of silence (the float's bound 4995);
+    the envelope exactly 0 after 17047 frames, 1.02 of its time x ln of its value; the mean after 102319686, 1.02
+settle: a constant at -26 dB of full scale for 60 times the release, the microphone's numbers
+  q15    the envelope is the power, the mean is it, the gain is the gain asked for (+6.001536 dB); 100000 frames more change no bit
+  q31    the envelope is the power, the mean is it, the gain is the gain asked for (+6.000001 dB); 100000 frames more change no bit
+  Q4.27  the envelope is the power, the mean is it, the gain is the gain asked for (+6.000001 dB); 100000 frames more change no bit
+stall: the gain asked for +12 dB from 0 and -12 dB from +12, how far short it ends, dB, after 30 releases or attacks
+  tau    12000, the rest carried, rising : +0.000000 dB short, there after 17.90 of its time
+  tau    12000, the rest carried, falling: +0.000000 dB short, there after 17.90 of its time
+  tau    12000, floored        , rising : +0.004306 dB short (never arrives)
+  tau    12000, floored        , falling: +0.000000 dB short, there after 8.51 of its time
+  tau    96000, the rest carried, rising : +0.000000 dB short, there after 17.90 of its time
+  tau    96000, the rest carried, falling: +0.000000 dB short, there after 17.90 of its time
+  tau    96000, floored        , rising : +0.034450 dB short (never arrives)
+  tau    96000, floored        , falling: +0.000000 dB short, there after 6.43 of its time
+  tau   150000, the rest carried, rising : +0.000000 dB short, there after 17.90 of its time
+  tau   150000, the rest carried, falling: +0.000000 dB short, there after 17.90 of its time
+  tau   150000, floored        , rising : +0.053828 dB short (never arrives)
+  tau   150000, floored        , falling: +0.000000 dB short, there after 5.99 of its time
+  tau  2880000, the rest carried, rising : +0.000000 dB short, there after 17.91 of its time
+  tau  2880000, the rest carried, falling: +0.000000 dB short, there after 17.91 of its time
+  tau  2880000, floored        , rising : +1.033718 dB short (never arrives)
+  tau  2880000, floored        , falling: +0.000000 dB short, there after 3.07 of its time
+rise: the gain from 0 toward +12 dB, the integer gain less double's at 1, 3 and 10 times the release, dB
+  tau    12000:  -4.48e-07  -1.11e-07  +1.65e-08   (Q0.32 step 357899, its time 1.000000 of the asked)
+  tau   150000:  -3.32e-06  -1.19e-06  +1.65e-08   (Q0.32 step 28633, its time 1.000001 of the asked)
+  tau  2880000:  -9.12e-04  -3.70e-04  -1.06e-06   (Q0.32 step 1491, its time 1.000206 of the asked)
+static: steady white noise, the mean's level less double's, dB, after 8 integrations
+format      tau     -110      -90      -70      -50      -30        0   floored -70, -50; truncated -110, -90
+q15        2400   both 0  -0.0000  +0.0000  +0.0000  +0.0000  -0.0000    -0.000  -0.000;  both 0  -0.000
+q15        9600   both 0  +0.0000  -0.0000  -0.0000  -0.0000  -0.0000    -0.000  -0.000;  both 0  +0.000
+q15       48000   both 0  -0.0000  +0.0000  +0.0000  +0.0000  +0.0000    -0.000  -0.000;  both 0  -0.000
+q15      131072   both 0  -0.0000  +0.0000  +0.0000  +0.0000  +0.0000    -0.001  -0.000;  both 0  -0.000
+q15     2880000   both 0  -0.0000  -0.0000  -0.0000  -0.0000  -0.0000    -0.014  -0.000;  both 0  -0.000
+q31        2400  -0.0000  +0.0000  +0.0000  +0.0000  +0.0000  +0.0000    -0.000  -0.000;  -0.716  -0.008
+q31        9600  -0.0001  -0.0000  +0.0000  +0.0000  -0.0000  -0.0000    -0.000  -0.000;  -0.735  -0.008
+q31       48000  +0.0000  -0.0000  +0.0000  +0.0000  +0.0000  +0.0000    -0.000  -0.000;  -0.732  -0.008
+q31      131072  -0.0000  +0.0000  -0.0000  +0.0000  +0.0000  +0.0000    -0.001  -0.000;  -0.734  -0.008
+q31     2880000  -0.0000  -0.0000  -0.0000  -0.0000  -0.0000  -0.0000    -0.014  -0.000;  -0.737  -0.008
+Q4.27      2400  +0.0000  +0.0000  -0.0000  +0.0000  +0.0000  +0.0000    -0.000  -0.000;  -0.717  -0.008
+Q4.27      9600  -0.0000  +0.0000  -0.0000  -0.0000  -0.0000  -0.0000    -0.000  -0.000;  -0.735  -0.008
+Q4.27     48000  -0.0000  -0.0000  +0.0000  +0.0000  +0.0000  +0.0000    -0.000  -0.000;  -0.732  -0.008
+Q4.27    131072  -0.0000  -0.0000  +0.0000  +0.0000  +0.0000  +0.0000    -0.001  -0.000;  -0.734  -0.008
+Q4.27   2880000  -0.0000  -0.0000  -0.0000  -0.0000  -0.0000  -0.0000    -0.014  -0.000;  -0.737  -0.008
+  the method's worst, of every level not silent in both: 1.0e-04 dB
+steps: the microphone's numbers, noise at -40, -20, -5, -30 and -60 dB for 12 s each
+  q15    the gain at each step's end +19.589 -0.009 -12.000 +9.406 +9.423 dB; beside double at worst 6.15e-06 dB;
+         the output beside double's at worst -96.3 dB of full scale (0.50 of its LSB), 1161 frames past the word;
+         the gain moved on 2305240 frames, double's on 2305240; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.98e-07 dB
+  q31    the gain at each step's end +19.589 -0.009 -12.000 +9.406 +9.423 dB; beside double at worst 6.15e-06 dB;
+         the output beside double's at worst -137.6 dB of full scale (282.84 of its LSB), 1161 frames past the word;
+         the gain moved on 2305240 frames, double's on 2305240; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.98e-07 dB
+  Q4.27  the gain at each step's end +19.589 -0.009 -12.000 +9.406 +9.423 dB; beside double at worst 6.15e-06 dB;
+         the output beside double's at worst -133.2 dB of full scale (29.25 of its LSB), 0 frames past the word;
+         the gain moved on 2305240 frames, double's on 2305240; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.98e-07 dB
+kweight: the programme's leveler, stereo, K-weighted, the level its mean reads less double's, dB
+  q15     997 Hz, 0 dBFS -1.2e-07  10 kHz, 0 dBFS +5.7e-09  10 kHz, -20 dBFS +3.7e-08  100 Hz, -30 dBFS -3.2e-07  noise, -23 dB -6.0e-10  noise, -60 dB -1.4e-07
+  q31     997 Hz, 0 dBFS -1.2e-07  10 kHz, 0 dBFS +7.0e-09  10 kHz, -20 dBFS +5.6e-09  100 Hz, -30 dBFS -3.2e-07  noise, -23 dB +1.8e-10  noise, -60 dB +2.6e-08
+  Q4.27   997 Hz, 0 dBFS -1.2e-07  10 kHz, 0 dBFS -2.8e-10  10 kHz, -20 dBFS +5.5e-09  100 Hz, -30 dBFS -3.4e-07  noise, -23 dB +2.9e-10  noise, -60 dB -1.4e-08
+programme: stereo noise, K-weighted, at -40, -23, -10, -30 and -70 dB for 12 s each
+  q15    the gain at each step's end +11.778 -1.369 -12.000 +5.130 +5.142 dB; beside double at worst 2.17e-05 dB;
+         the output beside double's at worst -96.2 dB of full scale (0.51 of its LSB), 0 samples past the word;
+         the gain moved on 2304929 frames, double's on 2304929; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.59e-07 dB
+  q31    the gain at each step's end +11.778 -1.369 -12.000 +5.130 +5.142 dB; beside double at worst 2.17e-05 dB;
+         the output beside double's at worst -130.2 dB of full scale (666.49 of its LSB), 0 samples past the word;
+         the gain moved on 2304929 frames, double's on 2304929; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.59e-07 dB
+  Q4.27  the gain at each step's end +11.778 -1.369 -12.000 +5.130 +5.142 dB; beside double at worst 2.17e-05 dB;
+         the output beside double's at worst -130.1 dB of full scale (41.94 of its LSB), 0 samples past the word;
+         the gain moved on 2304929 frames, double's on 2304929; beside double at the integer's own steps,
+         rounded to Q0.32, the gain at worst 3.59e-07 dB

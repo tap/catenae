@@ -73,6 +73,33 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off -Iinclude -Ibuild
     docs/sketches/agc/k_weighting_formats.cpp build/libcatenae.a -o /tmp/k_weighting_formats && /tmp/k_weighting_formats
 ```
 
+`fixed_model.cpp` is the integer method the design's section 9 proposes, in q15, q31 and
+Q4.27, beside the method in double, for the third pull request and its audit. It calls the
+library's log domain and runs its K-weighting in Q4.27 and in double, so it needs the library
+built as above; `fixed_measure.sh` builds it against `build/` (or `BUILD`) and runs it, about a
+minute, and `fixed_model.txt` is what it printed with GCC 13.3 on x86-64 Linux. Its signals are
+a xorshift's, the same digits under any library; the reference's `log`, `exp` and `pow` are the
+host's.
+
+```sh
+docs/sketches/agc/fixed_measure.sh            # every section
+docs/sketches/agc/fixed_measure.sh static     # one section
+```
+
+| Section | What it shows |
+|---|---|
+| `split` | The one-pole and the gain's step in their complement form, held as 2^32 less the step, against 128-bit arithmetic: the same bits, and neither passes what it moves toward. |
+| `widths` | The power at Q4.27's largest sample and Q2.14's largest weight, for 1 to 16 channels, and a million random frames, against 128-bit arithmetic: below 2^62, and equal. |
+| `limits` | By the channel count, the power's place and its least unit; a gate rounded to that unit; `log2_q8_24` against `log2`; the gain applied against the exact gain, down to where it is 0; and a time's step rounded to Q0.32, against the time asked. |
+| `silence` | Ten seconds of zeros: the mean stays 0, the gain never moves and the log never runs. Then silence after a passage: the frames on which the gain still moves, against the float card's bound, and the frames until each mean is exactly 0. |
+| `settle` | A constant for 60 times the release in each format: the envelope and the mean are exactly the power, the gain exactly the gain asked for, and later frames change no bit. |
+| `stall` | The gain's step with its rest carried and floored, at four times: how far each stops short (the first audit's finding 14). |
+| `rise` | The gain's rise against double's, at its release. |
+| `static` | Steady noise from -110 to 0 dB and integrations from 2400 to 2.88 million frames: the mean's level against double's (finding 12), with a mean floored with no rest and a square truncated before its weight beside it. |
+| `steps` | The microphone's numbers over level steps in each format: the gain and the output against double's, the frames past the word, the frames on which the gain moves, and the gain against double at the integer's own rounded steps. |
+| `kweight` | The programme's copy through K-weighting in Q4.27, stereo, against double's: sines and noise. |
+| `programme` | The programme's numbers, K-weighted and stereo, over level steps, as `steps`. |
+
 The speech is synthetic: syllables of noise under a raised cosine, four a second, in words
 with gaps of 100 to 400 ms and sentences with pauses of 0.5 to 3 s, each syllable's level
 drawn about the talker's with a standard deviation of 5 dB where a section says so. It has

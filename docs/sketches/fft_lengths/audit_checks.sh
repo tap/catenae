@@ -1,7 +1,7 @@
 #!/bin/sh
 # The lead's checks for the audit of docs/design/fft_lengths.md (docs/audits/2026-12-07-fft-lengths-design.md),
 # each the evidence behind a finding the record quotes as "lead". One argument runs one section:
-# surface, make, cycles, counts, kaiser, seeds, trig21, image.
+# surface, make, cycles, counts, kaiser, seeds, trig21, image, stack, tables.
 #
 # Copyright 2026 Timothy Place
 set -eu
@@ -30,7 +30,7 @@ if run surface; then
     if "$cxx" $base -O2 $inc -DAUDIT_Q31_PLAN "$here/audit_surface.cpp" "$out/trap.o" -o "$out/q31" 2> "$out/q31.log"; then
         echo "surface: fft_fixed_plan<q31, 960> compiles and links"
     else
-        echo "surface: fft_fixed_plan<q31, 960> compiles; the link fails: $(grep -o 'undefined reference to [^ ]*fft_tables[^ ]*' "$out/q31.log" | head -1)"
+        echo "surface: fft_fixed_plan<q31, 960> compiles; the link fails: $(grep -o 'undefined reference to .*fft_tables.*' "$out/q31.log" | head -1)"
     fi
     "$cxx" $base -O2 $inc -DAUDIT_SCRATCH -c "$here/audit_surface.cpp" -o "$out/scratch.o"
     echo "surface: the STFT's call at 960 with a scratch references: $(nm -C "$out/scratch.o" | grep ' U ' | grep -o 'fft_plan<float>::run_[a-z]*([^)]*)\|fft_tables<float, 960ul>::values' | sort -u | tr '\n' ';')"
@@ -71,4 +71,35 @@ if run image; then
     done
     grep -n "M55's 2 MB" "$root/tests/CMakeLists.txt" | sed 's/^/image: tests\/CMakeLists.txt:/'
     grep -n "max_constant = " "$root/tests/test_fft.cpp" | sed 's/^/image: tests\/test_fft.cpp:/'
+fi
+if run stack; then
+    # Finding 8: the length-15 pass's frame, in place as section 5.3 says, under the GCC legs' bound.
+    for o in O3 O2; do
+        "$cxx" $base -$o -ffunction-sections -fstack-usage -Wstack-usage=512 -c "$here/audit_stack.cpp" \
+            -o "$out/stack_$o.o" 2> "$out/stack_$o.log" || true
+        echo "stack: -$o: $(grep -o 'stack usage is [0-9]* bytes' "$out/stack_$o.log" | head -1 | sed 's/^/-Wstack-usage=512: /')" \
+             "$(awk -F'\t' '{split($1, a, "T = "); sub(/\]/, "", a[2]); printf "%s %s B; ", a[2], $2}' "$out/stack_$o.su")"
+    done
+fi
+if run tables; then
+    # Finding 9: the new tables' compile, defined as the sketch defines them and as the library does.
+    sed 's/^constexpr std::array<T, mixed_table_size(N)> mixed_tables<T, N>::values/__constinit const std::array<T, mixed_table_size(N)> mixed_tables<T, N>::values/' \
+        "$here/tables.cpp" > "$out/tables_library.cpp"
+    grep -q '^__constinit const' "$out/tables_library.cpp"
+    for form in sketch library; do
+        src="$here/tables.cpp"; [ "$form" = library ] && src="$out/tables_library.cpp"
+        start=$(date +%s.%N)
+        "$cxx" $base -O3 $limits -I$out/cfg -I$root/include -I$root/src -I$here -c "$src" -o "$out/tables_$form.o"
+        stop=$(date +%s.%N)
+        echo "tables: GCC, the $form's definition: $(echo "$stop - $start" | bc) s," \
+             "$(size "$out/tables_$form.o" | tail -1 | awk '{print $1 + $2}') bytes of text and data"
+    done
+    for form in sketch library; do
+        : > "$out/tables_$form.sum"
+        for sec in $(readelf -SW "$out/tables_$form.o" | grep -o '\.rodata[^ ]*' | sort -u); do
+            echo "$sec $(objcopy -O binary -j "$sec" "$out/tables_$form.o" /dev/stdout | md5sum | cut -d' ' -f1)" >> "$out/tables_$form.sum"
+        done
+    done
+    echo "tables: $(wc -l < "$out/tables_sketch.sum") rodata sections; the same name and bytes in both objects:" \
+         "$(cmp -s "$out/tables_sketch.sum" "$out/tables_library.sum" && echo yes || echo no)"
 fi

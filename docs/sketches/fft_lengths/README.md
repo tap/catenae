@@ -16,6 +16,7 @@ reuses it.
 | `tables.cpp` | the new lengths' constant tables in `float` and `double`, constant-initialized as `src/fft.cpp` makes the power-of-two ones, to time their compile |
 | `trig.cpp` | the trigonometry checked: bit for bit at f = 1 against the library's, and its accuracy at f = 1, 3, 5, 15 against `__float128` |
 | `measure.sh` | builds and runs them |
+| `audit_checks.sh` | the lead's checks for the audit (`docs/audits/2026-12-07-fft-lengths-design.md`), by section, with what it builds: `audit_patch.py`, `audit_surface.cpp`, `audit_make.cpp`, `audit_stack.cpp`, `audit_kaiser.cpp` and `audit_checks.py` |
 
 ```sh
 docs/sketches/fft_lengths/measure.sh                 # every section, about three minutes

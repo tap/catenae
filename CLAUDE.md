@@ -281,7 +281,10 @@ N = 2^k f with f one of 1, 3, 5 and 15, a multiple of 8, beside the powers of tw
 move, and the windows and the STFT following in `float` and `double`. Its design is
 `docs/design/fft_lengths.md`, over a sketch on the library's own private headers
 (`docs/sketches/fft_lengths/`, throwaway evidence, whose `measure.sh` prints what the document
-quotes); its section 14 lists what is the maintainer's.
+quotes); its section 14 lists what is the maintainer's. It was audited on 2026-12-07
+(`docs/audits/2026-12-07-fft-lengths-design.md`, 9 major findings among 45, the mathematics holding;
+the lead's checks are `docs/sketches/fft_lengths/audit_checks.sh`) and is not yet corrected: eight
+choices of that record are the maintainer's first.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

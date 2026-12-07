@@ -9,8 +9,16 @@ the transform, the surface, what each user of the FFT does at the new lengths, t
 the battery and the files of each pull request, and what is the maintainer's to choose (section
 14). Where the two disagree, `PLAN.md` is right and this document is wrong.
 
-**As proposed, 2026-12-07, and not yet audited.** Nothing of it is decided but what D60 records
-the maintainer asked for: segments of 480 and 960 frames, which no power of two is.
+**As proposed, 2026-12-07.** Nothing of it is decided but what D60 records the maintainer asked
+for: segments of 480 and 960 frames, which no power of two is.
+
+**Audited 2026-12-07** (`docs/audits/2026-12-07-fft-lengths-design.md`): 45 findings, 9 of them
+major. The mathematics held. What did not: the surface of section 6, whose widened predicates take no
+format and whose scratch dispatch is the format's (sections 2, 6, 8, 12); the link claim of section
+5.7; the scratch's premise (section 5.4); the length-15 pass's frame (section 5.3) and the tables'
+compile under GCC (section 4); the image the tests go into (section 11); and the 44.1 kHz reasoning
+(sections 1 and 14 A). This document is as it was audited and is not yet corrected: those sections
+are not to be built from until it is, after the eight choices the record leaves to the maintainer.
 
 It is a working document. When a pull request lands, what it settled moves to where the library
 keeps such things (the cards, the requirements, the contract pages) and this document says so

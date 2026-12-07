@@ -902,22 +902,23 @@ namespace detail {
             return true;
         }
 
-        /// The fixed-point design: the float one's rows rounded to the words, `a1` and `a2` by the
-        /// reciprocal, the words checked, the count made, and the numbers of those words with
-        /// the float design's latency. The float design is made through `svf_designed`, whose
-        /// comment says why.
-        expected<svf_numbers, status> designed_fixed(const svf_request<float>& request, int below, int fraction,
-                                                     span<svf_row<std::int32_t>>  rows,
-                                                     span<svf_pair<std::int32_t>> derived) noexcept {
+        /// The float design's rows rounded to the words, `a1` and `a2` by the reciprocal, the
+        /// words checked and each section's numbers for the count; the float design's numbers,
+        /// or the status. Out of line, so that its float rows are not in the frame of the
+        /// designer that counts. The float design is made through `svf_designed`, whose comment
+        /// says why.
+        CATENAE_NOINLINE expected<svf_numbers, status> words_of_float(const svf_request<float>&    request,
+                                                                      span<svf_row<std::int32_t>>  rows,
+                                                                      span<svf_pair<std::int32_t>> derived,
+                                                                      span<fixed_section>          sections) noexcept {
             const std::size_t                   count = rows.size();
             std::array<svf_row<float>, 4>       made{};
             std::array<svf_pair<float>, 4>      pairs{};
             const expected<svf_numbers, status> designed_float = svf_designed(
                 request, span<svf_row<float>>(made.data(), count), span<svf_pair<float>>(pairs.data(), count));
             if (!designed_float) {
-                return designed_float;
+                return unexpected(designed_float.error());
             }
-            std::array<fixed_section, 4> sections{};
             for (std::size_t s = 0; s < count; ++s) {
                 if (!words_of(request.response, made[s], rows[s]) || !svf_sum_fits(rows[s])) {
                     return unexpected(status::out_of_range);
@@ -928,8 +929,23 @@ namespace detail {
                 }
                 sections[s] = as_numbers(rows[s], derived[s]);
             }
+            return *designed_float;
+        }
+
+        /// The fixed-point design: the float one's rows rounded to the words, the count made, and
+        /// the numbers of those words with the float design's latency.
+        expected<svf_numbers, status> designed_fixed(const svf_request<float>& request, int below, int fraction,
+                                                     span<svf_row<std::int32_t>>  rows,
+                                                     span<svf_pair<std::int32_t>> derived) noexcept {
+            const std::size_t                   count = rows.size();
+            std::array<fixed_section, 4>        sections{};
+            const expected<svf_numbers, status> made =
+                words_of_float(request, rows, derived, span<fixed_section>(sections.data(), count));
+            if (!made) {
+                return unexpected(made.error());
+            }
             const span<const fixed_section> words(sections.data(), count);
-            svf_numbers numbers = {designed_float->nominal_latency, designed_float->latency_deviation, 0, 0, 0.0f};
+            svf_numbers                     numbers = {made->nominal_latency, made->latency_deviation, 0, 0, 0.0f};
             fixed_tails_of(words, below, fraction, numbers);
             if (!within_limits(words, numbers.practical_tail_frames)) {
                 return unexpected(status::out_of_range);

@@ -448,9 +448,8 @@ namespace {
         return catenae::svf_design<q31, Sections>::make(spec<q31>(r, f, q, gain_db, 0.0, resonance)).has_value();
     }
 
-    /// The Qs and resonances the accepted set is tabled at.
-    const std::vector<double> table_qs         = {1, 2, 4, 6, 8, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100};
-    const std::vector<double> table_resonances = {0, 0.5, 0.7, 0.8, 0.85, 0.9, 0.92, 0.94, 0.95, 0.96, 0.97, 0.98, 1};
+    /// The Qs the accepted set is tabled at, and below the resonances.
+    const std::vector<double> table_qs = {1, 2, 4, 6, 8, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100};
 
     /// The largest Q of the table's that a section of `r` at `f` is accepted at, or 0: searched
     /// from the top, where a refused count stops early.
@@ -463,6 +462,9 @@ namespace {
         return 0.0;
     }
 
+#if !defined(CATENAE_TEST_EMULATED)
+    const std::vector<double> table_resonances = {0, 0.5, 0.7, 0.8, 0.85, 0.9, 0.92, 0.94, 0.95, 0.96, 0.97, 0.98, 1};
+
     /// The largest resonance of the table's that a cascade of `r` at `f` is accepted at, or -1.
     template <std::size_t Sections>
     double largest_resonance(svf_response r, double f) {
@@ -473,6 +475,7 @@ namespace {
         }
         return -1.0;
     }
+#endif
 
     // The accepted set, from make() in q31 (the words and the count are the same in each
     // format), printed and held to the card's tables: at one section the largest Q of the list
@@ -874,9 +877,10 @@ namespace {
         const std::int64_t step  = law_step(twenty.rows()[0][0], thirty.rows()[0][0], 48000);
         const std::int32_t first = law_word(thirty.rows()[0][0], step, 47999);
         const std::int32_t half  = law_word(thirty.rows()[0][0], step, 24000);
-        std::printf("a ramp of g from 20 to 30 Hz at 48 kHz over 48,000 frames: %d to %d, its first frame's %d, "
-                    "half way %d\n",
-                    twenty.rows()[0][0], thirty.rows()[0][0], first, half);
+        std::printf("a ramp of g from 20 to 30 Hz at 48 kHz over 48,000 frames: %lld to %lld, its first frame's "
+                    "%lld, half way %lld\n",
+                    static_cast<long long>(twenty.rows()[0][0]), static_cast<long long>(thirty.rows()[0][0]),
+                    static_cast<long long>(first), static_cast<long long>(half));
         EXPECT_EQ(twenty.rows()[0][0], 87845);
         EXPECT_EQ(thirty.rows()[0][0], 131768);
         EXPECT_EQ(first, 87846);

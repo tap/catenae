@@ -443,27 +443,37 @@ namespace {
         EXPECT_GT(md.moved, x.size() / Ch / 4);
     }
 
+    /// Every level from under the gate to full scale and a little past what q15 holds, with
+    /// silences, at the equations' times, in two channels.
+    template <typename S>
+    std::vector<word<S>> equations_input() {
+        return words<S>(bursts(2, {-70.0, -30.0, -10.0, -40.0, 0.0, -75.0, -20.0, -3.0}, 1500, 500, 10));
+    }
+
     // @relation(CAT-AGC-042, CAT-AGC-043, CAT-AGC-044, CAT-AGC-045, CAT-AGC-046, CAT-AGC-047, scope=function)
-    // @relation(CAT-AGC-048, CAT-AGC-053, CAT-AGC-007, CAT-AGC-008, scope=function)
     TYPED_TEST(agc_fixed, TheStageIsItsEquations) {
         using sample = TypeParam;
-        // Every level from under the gate to full scale and a little past what q15 holds, with
-        // silences, at the equations' times; the second channel weighed a half.
-        const std::vector<word<sample>> x =
-            words<sample>(bursts(2, {-70.0, -30.0, -10.0, -40.0, 0.0, -75.0, -20.0, -3.0}, 1500, 500, 10));
-        const auto plain = catenae::agc<sample, 2>::make(short_times(), {1.0, 0.5});
+        // The second channel weighed a half.
+        const std::vector<word<sample>> x     = equations_input<sample>();
+        const auto                      plain = catenae::agc<sample, 2>::make(short_times(), {1.0, 0.5});
         ASSERT_TRUE(plain.has_value());
         runs_as_its_model<sample, 2>(*plain, static_cast<const catenae::unweighted*>(nullptr), x);
-        using kw            = catenae::biquad<q4_27, 2, 2>;
-        const kw   k        = k_weighting<2>();
-        const auto weighted = catenae::agc<sample, 2, kw>::make(short_times(), {1.0, 0.5}, k);
-        ASSERT_TRUE(weighted.has_value());
-        runs_as_its_model<sample, 2>(*weighted, &k, x);
         // Five channels, so the power's shift is 19 and P 49.
         const std::vector<word<sample>> five = words<sample>(bursts(5, {-30.0, -60.0, -5.0}, 800, 200, 12));
         const auto more = catenae::agc<sample, 5>::make(short_times(), {1.0, 1.0, 1.0, 1.41, 1.41});
         ASSERT_TRUE(more.has_value());
         runs_as_its_model<sample, 5>(*more, static_cast<const catenae::unweighted*>(nullptr), five);
+    }
+
+    // @relation(CAT-AGC-048, CAT-AGC-053, CAT-AGC-007, CAT-AGC-008, scope=function)
+    TYPED_TEST(agc_fixed, TheWeightedStageIsItsEquations) {
+        using sample = TypeParam;
+        // K-weighted in Q4.27 over the detector's copy, the second channel weighed a half.
+        using kw            = catenae::biquad<q4_27, 2, 2>;
+        const kw   k        = k_weighting<2>();
+        const auto weighted = catenae::agc<sample, 2, kw>::make(short_times(), {1.0, 0.5}, k);
+        ASSERT_TRUE(weighted.has_value());
+        runs_as_its_model<sample, 2>(*weighted, &k, equations_input<sample>());
     }
 
     /// Every q15 sample, and many q31 ones, through convert<S, q4_27> and through the copy.

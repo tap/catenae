@@ -267,13 +267,13 @@ CG, the maintainer's choice of 2026-12-06, in three pull requests. The first giv
 K-weighting), its requirements in `requirements/agc.sdoc` and its battery in an image of its own,
 `catenae_tests_agc`; in q15, q31 and Q4.27 its contract is declared and it does not run. A stage
 with a `design_type` that holds another is constructible from its design together with that
-stage (CAT-STAGE-014). Of the second, the example is written (`examples/leveling.h`, a
+stage (CAT-STAGE-014). The second is done too: the example (`examples/leveling.h`, a
 microphone's strip and a programme's, each ahead of a `limiter`, their designs as tables that
 `tests/test_agc_design.cpp` checks against `make()`), with its C ABI section
 (`capi/leveling.cpp`), its notebook (`notebooks/leveling.ipynb`, which draws the battery's
 signals, so its numbers are the battery's) and the harness's rows (`agc_f32`, `agc_k_f32`,
 `callmax_design_agc`, the probe set `agc` and `link_gate.AgcImageHasNoSoftwareDouble`, Bench
-run 47717061163's). Not yet done: the guide's page (the second's last part), and the
+run 47717061163's), and the guide's page, Leveling, after Dynamics. Not yet done: the
 fixed-point arithmetic (the third).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the

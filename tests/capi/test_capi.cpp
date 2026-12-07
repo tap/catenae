@@ -347,8 +347,7 @@ namespace {
         EXPECT_NE(std::memcmp(before.data(), c.get(), before.size()), 0);
     }
 
-    // @relation(CAT-CAPI-006, scope=function)
-    // @relation(CAT-CAPI-007, scope=function)
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
     TEST(capi, ALevelerMadeFromNumbersIsItsStageAndReadsItsGain) {
         catenae_c_layout l{};
         catenae_c_microphone_leveler_layout(&l);

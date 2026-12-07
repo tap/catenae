@@ -19,12 +19,14 @@
 
 #include <gtest/gtest.h>
 
+#include "catenae/agc.h"
 #include "catenae/async.h"
 #include "catenae/chain.h"
 #include "catenae/config.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
 #include "catenae_c.h"
+#include "leveling.h"
 #include "strip.h"
 
 namespace {
@@ -343,6 +345,66 @@ namespace {
         EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size - 1, 0.2), CATENAE_C_WRONG_SIZE);
         EXPECT_EQ(catenae_c_lowpass_make(c.get(), l.configuration_size, 0.2), CATENAE_C_OK);
         EXPECT_NE(std::memcmp(before.data(), c.get(), before.size()), 0);
+    }
+
+    // @relation(CAT-CAPI-006, scope=function)
+    // @relation(CAT-CAPI-007, scope=function)
+    TEST(capi, ALevelerMadeFromNumbersIsItsStageAndReadsItsGain) {
+        catenae_c_layout l{};
+        catenae_c_microphone_leveler_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        storage w(l.workspace_size, l.workspace_align);
+        ASSERT_EQ(catenae_c_microphone_leveler_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        std::vector<unsigned char> before(l.configuration_size);
+        std::memcpy(before.data(), c.get(), before.size());
+        // A gain past its side, and a time that is no time, are refused and change nothing.
+        EXPECT_EQ(catenae_c_microphone_leveler_make(c.get(), l.configuration_size, -20.0, -1.0, -12.0, -50.0, 9600.0,
+                                                    480.0, 12000.0, 150000.0),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(catenae_c_microphone_leveler_make(c.get(), l.configuration_size, -20.0, 24.0, -12.0, -50.0,
+                                                    std::numeric_limits<double>::quiet_NaN(), 480.0, 12000.0, 150000.0),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
+        // With the gate at -100 dB, as the example's leveler without one; the chain is made from the same spec.
+        const auto spec = example::microphone_spec.with_gate_db(-100.0);
+        ASSERT_EQ(catenae_c_microphone_leveler_make(c.get(), l.configuration_size, spec.target_db, spec.max_gain_db,
+                                                    spec.min_gain_db, spec.gate_db, spec.integration_frames,
+                                                    spec.gate_frames, spec.attack_frames, spec.release_frames),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_microphone_leveler_init(c.get(), l.configuration_size, s.get(), l.state_size),
+                  CATENAE_C_OK);
+        const auto made = example::microphone_agc_t::make(spec);
+        ASSERT_TRUE(made);
+        auto chain    = catenae::chain(*made);
+        using chain_t = decltype(chain);
+        static catenae::memory_of<chain_t> s_memory{};
+        chain.reset(s_memory.state);
+        std::uint32_t seed = 11;
+        for (int call = 0; call < 200; ++call) {
+            // Quiet for half the calls, then 30 dB louder: the gain rises, then falls.
+            const float           scale = call < 100 ? 0.003f : 0.1f;
+            std::array<float, 64> in{};
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = scale * (static_cast<float>(seed >> 8) / 16777216.0f - 0.5f);
+            }
+            std::array<float, 64> via_c{};
+            std::array<float, 64> direct{};
+            std::size_t           written = 0;
+            ASSERT_EQ(catenae_c_microphone_leveler_process(c.get(), l.configuration_size, s.get(), l.state_size,
+                                                           w.get(), l.workspace_size, in.data(), in.size(),
+                                                           via_c.data(), via_c.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            chain.process(s_memory, in, direct);
+            ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
+            float gain = 0.0f;
+            ASSERT_EQ(catenae_c_microphone_leveler_gain(c.get(), l.configuration_size, s.get(), l.state_size, &gain, 1),
+                      CATENAE_C_OK);
+            const float applied = chain_t::stage_state<0>(s_memory.state).applied;
+            ASSERT_EQ(std::memcmp(&gain, &applied, sizeof gain), 0) << call;
+        }
     }
 
     // @relation(CAT-CAPI-007, scope=function)

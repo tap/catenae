@@ -390,7 +390,14 @@ Its design, in the detail it is built from, is `docs/designs/agc.md`; this secti
 is decided. Two audits have been run on the design, and the maintainer decided what each
 left to him. The first of its three pull requests is done: the design and the stage in
 `float` and `double`, their requirements (`requirements/agc.sdoc`) and their battery, in an
-image of its own (`catenae_tests_agc`).
+image of its own (`catenae_tests_agc`). Of the second, the example is written
+(`examples/leveling.h`: a microphone's strip, a high-pass, the leveler and a `limiter`, and a
+programme's, the K-weighted leveler and a `limiter`, their designs as tables that the battery
+checks against `make()`), the C ABI's section (`capi/leveling.cpp`, each strip and each
+leveler alone with a reader of its gain), the notebook (`notebooks/leveling.ipynb`) and the
+harness's rows (`agc_f32`, `agc_k_f32`, `callmax_design_agc` and the probe set `agc`, with
+`link_gate.AgcImageHasNoSoftwareDouble`, Bench run 47717061163's); the guide's page is not
+yet.
 
 | Contract | |
 |---|---|

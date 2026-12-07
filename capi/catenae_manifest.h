@@ -98,6 +98,20 @@
     X(ceiling_limiter_q31, int32_t, 2, int32_t, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter_q31) \
     X(floor_gate_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, floor_gate_q31)
 
+/* notebooks/leveling.ipynb: the two strips of examples/leveling.h, and each leveler alone. */
+#define CATENAE_C_LEVELING(X, J, M, D, P, R) \
+    X(microphone, float, 1, float, 1, 128, 16, 896, 16, 320, 16, microphone) \
+    X(microphone_leveler, float, 1, float, 1, 64, 16, 64, 16, 320, 16, microphone_leveler) \
+    X(programme, float, 2, float, 2, 128, 16, 1088, 16, 1088, 16, programme) \
+    X(programme_leveler, float, 2, float, 2, 128, 16, 64, 16, 1088, 16, programme_leveler) \
+    M(microphone_leveler, make, (double target_db, double max_gain_db, double min_gain_db, double gate_db, \
+      double integration_frames, double gate_frames, double attack_frames, double release_frames), \
+      (target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames, attack_frames, release_frames)) \
+    R(microphone, gain, float, 1) \
+    R(microphone_leveler, gain, float, 1) \
+    R(programme, gain, float, 1) \
+    R(programme_leveler, gain, float, 1)
+
 /* notebooks/long_filters.ipynb: the 255-tap low-pass of examples/long_filter.h. */
 #define CATENAE_C_LONG_FILTERS(X, J, M, D, P, R) \
     X(long_direct, float, 2, float, 2, 64, 16, 4096, 16, 576, 16, long_direct) \
@@ -248,6 +262,7 @@
     CATENAE_C_BURSTS_AND_BUFFERING(X, J, M, D, P, R)                                                                   \
     CATENAE_C_EDGES(X, J, M, D, P, R)                                                                                  \
     CATENAE_C_DYNAMICS(X, J, M, D, P, R)                                                                               \
+    CATENAE_C_LEVELING(X, J, M, D, P, R)                                                                               \
     CATENAE_C_LONG_FILTERS(X, J, M, D, P, R)                                                                           \
     CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R)                                                                       \
     CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)                                                                        \

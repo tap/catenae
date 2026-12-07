@@ -275,6 +275,13 @@ signals, so its numbers are the battery's) and the harness's rows (`agc_f32`, `a
 `callmax_design_agc`, the probe set `agc` and `link_gate.AgcImageHasNoSoftwareDouble`, Bench
 run 47717061163's), and the guide's page, Leveling, after Dynamics. Not yet done: the
 fixed-point arithmetic (the third).
+**CM**, FFT lengths beyond powers of two (D60, *proposed* 2026-12-07), is designed and not begun:
+STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, the own floating engines taking
+N = 2^k f with f one of 1, 3, 5 and 15, a multiple of 8, beside the powers of two, whose bits do not
+move, and the windows and the STFT following in `float` and `double`. Its design is
+`docs/design/fft_lengths.md`, over a sketch on the library's own private headers
+(`docs/sketches/fft_lengths/`, throwaway evidence, whose `measure.sh` prints what the document
+quotes); its section 14 lists what is the maintainer's.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -623,7 +630,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`),
+a stage is written from (`svf.md`, `fft_lengths.md`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

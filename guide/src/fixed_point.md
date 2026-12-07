@@ -60,21 +60,13 @@ scripts/icount.py --key m4-softfp --build-dir build-17 --plugin /tmp/libinsncoun
 circle. Its recursion adds large numbers that almost cancel, and `float` rounds each sum
 to 24 bits. The notebook measures the high-pass section's error, Q 0.7071, by frequency:
 half-scale noise through the filter, against the same coefficients in `double`, so the
-figure is the arithmetic's, not the design's rounding, in dBFS rms.
+error is the arithmetic's, not the design's rounding.
 
-| Cycles per sample | float | q15 | q31 |
-|--:|--:|--:|--:|
-| 0.0001 | -67.0 | refused | -197.4 |
-| 0.0002 | -72.9 | refused | -197.4 |
-| 0.000417 (20 Hz) | -82.6 | refused | -197.5 |
-| 0.001 | -92.9 | -101.0 | -197.5 |
-| 0.002 | -102.2 | -101.0 | -197.4 |
-| 0.01 | -123.7 | -101.1 | -197.5 |
-| 0.1 | -151.5 | -101.1 | -197.4 |
-| 0.2 | -158.4 | -101.1 | -197.5 |
+![The section's error in dBFS rms by frequency: float's rises to -82.6 at 20 Hz and -67.0 at 1e-4; q15's is near -101, refused below 1e-3; q31's near -197.](figures/fixed_point/floor_by_frequency.svg)
 
-At 20 Hz the `float` filter's floor is -82.6 dBFS, which the example prints too: the
-codec's words are 24 bits, and the first filter has thrown some away.
+Float's floor rises as the frequency falls; the other two are level. At 20 Hz the `float`
+filter's floor is -82.6 dBFS, which the example prints too: the codec's words are 24 bits,
+and the first filter has thrown some away.
 
 **The hand conversion has no check.** The library's designer refuses this filter in
 q15: `make()` returns `out_of_range`, 20 Hz being below q15's lowest frequency. By hand,
@@ -119,7 +111,7 @@ are what it gave:
 
 Each format has a lowest frequency: 1e-4 of the rate in `float`, q31 and Q4.27, and
 1e-3 in q15, 48 Hz at 48 kHz. Below it `make()` returns `out_of_range`, outside the
-audio path, a status the caller reads: the table's "refused".
+audio path, a status the caller reads: the figure's "make() refuses".
 
 Float's 1e-4 is where its design is still stable, not where its gain holds: below about
 1e-3 of the rate that gain, at and below the design's frequency, departs from the

@@ -614,6 +614,7 @@ namespace {
         std::size_t  sections;
     };
 
+#if !defined(CATENAE_TEST_EMULATED)
     /// The residue's grid: four responses at five corners and five Qs, low-passes and all-passes
     /// of four sections, and the bell, the shelves, the notch and the all-pass at the low corners.
     inline std::vector<rest_case> rest_cases() {
@@ -642,6 +643,7 @@ namespace {
         }
         return cases;
     }
+#endif
 
     /// A design's residue in the sample's last bit, and the floor of the rounding bound, in double
     /// from its words, with the half added; or -1 and -1 where make() refuses it.
@@ -735,8 +737,8 @@ namespace {
         double       q;
         double       gain_db;
         double       lowest;
-        long         miss;
-        long         rest;
+        std::int64_t miss;
+        std::int64_t rest;
     };
 
     // In q15 each response has a lowest corner of twelve from 1e-4 to 0.4 of the rate, its row of
@@ -767,10 +769,10 @@ namespace {
         std::printf("q15: per response, the lowest corner from which steps settle and zero input after noise is 0, "
                     "and below it the largest miss and rest, in the last bit:\n");
         for (const q15_kind& k : kinds) {
-            double lowest = 0.0; // the lowest corner from which every one behaved
-            bool   broken = false;
-            long   miss   = 0;
-            long   rest   = 0;
+            double       lowest = 0.0; // the lowest corner from which every one behaved
+            bool         broken = false;
+            std::int64_t miss   = 0;
+            std::int64_t rest   = 0;
             for (auto f = corners.rbegin(); f != corners.rend(); ++f) {
                 const auto d = catenae::svf_design<q15, 1>::make(spec<q15>(k.r, *f, k.q, k.gain_db));
                 if (!d) {
@@ -781,8 +783,8 @@ namespace {
                 for (std::size_t c = 0; c < 8; ++c) {
                     want[c] = q15_at_rest(*d, levels[c]);
                 }
-                const long off = step_miss(*d, levels, want);
-                const long z   = rest_after_noise(*d);
+                const std::int64_t off = step_miss(*d, levels, want);
+                const std::int64_t z   = rest_after_noise(*d);
                 if (off != 0 || z != 0) {
                     broken = true;
                     miss   = std::max(miss, off);
@@ -793,8 +795,8 @@ namespace {
                 }
             }
             const char* what = svf_reference::name_of(k.r);
-            std::printf("  %-10s Q %-6g %4g dB: from %-7g below it a miss of %ld and a rest of %ld\n", what, k.q,
-                        k.gain_db, lowest, miss, rest);
+            std::printf("  %-10s Q %-6g %4g dB: from %-7g below it a miss of %lld and a rest of %lld\n", what, k.q,
+                        k.gain_db, lowest, static_cast<long long>(miss), static_cast<long long>(rest));
             EXPECT_GT(lowest, 0.0) << what;
             EXPECT_LE(lowest, k.lowest) << what << ", Q " << k.q;
             EXPECT_LE(miss, k.miss) << what << ", Q " << k.q;

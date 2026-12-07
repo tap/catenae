@@ -23,7 +23,7 @@ Nothing is built yet.
 | After the second audit | The gate is the one accepted above, and no more. The numbers of section 5 are measured on speech-like signals whose syllables differ in level, by ITU-T P.56's measure beside the plain one. What needed no decision is fixed (the response lists it). |
 | Accepted, 2026-12-06, after the second audit (section 13) | D-A: the gain's step carries its rounding. D-C: a stage is constructible from its design, together with the stage it holds where it holds one. D-D: the gain rests at unity. D-E: the gate stands as the stage's own, named so. D-F: `float` refuses no time for being long. D-G: the 512 bytes follow the weighting's. D-H: the example's times. D-I: the names, and a microphone's high-pass in the audio, ahead of the stage. No third audit of the whole. |
 | After the audit of the integer method, 2026-12-07 | Section 9's method stands, revised by what the audit found: the power floored once, `make()`'s refusals worded on the rounded word, the gate's top held, the limits stated as bounds, the requirements carried by one rule, that in fixed point a time is the time its step runs (the response lists it). |
-| Open | Section 9's five choices (section 13, "Open"). |
+| Accepted, 2026-12-07, after the audit of the integer method (section 13) | F-A: a time whose step rounds to 0 in Q0.32 is refused. F-B: a gate whose units round to 0 is refused, every refusal being of the rounded word. F-C: the example's strip in q31 runs in Q4.27 between two conversions, its high-pass included. F-D: the fixed-point numbers are named `_coefficient` for what they hold. F-E: a fixed-point weighting runs in place over the copy, and one that cannot is refused at compile time. |
 | Built | The first pull request (`float` and `double`) and the second (the example, the C ABI's section, the notebook, the harness's rows and the guide's page). `docs/sketches/agc/` is a model of section 4 and of section 9's integers, throwaway evidence. |
 
 ## 2. What it is, and what it is not
@@ -710,7 +710,8 @@ runs in about a minute and a quarter; `fixed_model.txt` is its output). They wer
 2026-12-07 (`docs/audits/2026-12-07-agc-fixed-point.md`, 28 findings, the method sound bit for
 bit), and this section is revised by what the audit found (the response,
 `docs/audits/2026-12-07-agc-fixed-point-response.md`, says what was done for each). Five
-choices in them are the maintainer's (section 13, "Open").
+choices in them were the maintainer's, and he made each as proposed on 2026-12-07 (section
+13).
 
 ### The integer method, as proposed
 
@@ -1209,11 +1210,12 @@ not in the audio. The row now gives K-weighting alone. **Chosen**: the names as 
 high-passes its audio ahead of the stage, and the guide says in one sentence why a
 weighting is not the place for it.
 
-### Open, for the third pull request
+### Decided 2026-12-07, for the third pull request, each as proposed
 
 Five choices in section 9's integers, each put as the eight above were, with a recommendation.
-F-A to F-D were put before the audit of 2026-12-07 and are put again as it corrected them; F-E
-is new.
+F-A to F-D were put before the audit of 2026-12-07 and again as it corrected them; F-E was new.
+The maintainer chose each as recommended on 2026-12-07. Each is kept as it was put, with its
+alternatives, and the choice marked.
 
 **F-A. A time too long for Q0.32.** A step a rounds to 0 above 2^33 frames (about 8.6e9, two
 days at 48 kHz), and a mean or a gain with a step of 0 never moves. Below that a long time runs
@@ -1230,7 +1232,7 @@ recommended (a), which the audit found a misreading (its finding 15).
   release of 10^12 frames 99.6% short. Fixed point would be the one path that runs a time it
   was not asked.
 - **(b) Refuse it** with `out_of_range`, as D-F's rule and the family's are, and state on the
-  card how far a time below the bound runs off its own. **Recommended.**
+  card how far a time below the bound runs off its own. **Chosen.**
 - **(c) Refuse a time that runs more than a bound off its own**, 1% say, which some times from
   8.6e7 frames (30 minutes at 48 kHz) do. No other path refuses so.
 
@@ -1242,7 +1244,7 @@ the first form kept 012 as it was carried (section 9 now bounds it in units at e
 
 - **(a) Refuse a gate whose units round to 0**, as every other refusal is worded on its
   rounded word: the least is half a unit, -159.55 dB at one channel, and a gate between half a
-  unit and one is made at one, up to 3.01 dB above it, stated as a limit. **Recommended**: one
+  unit and one is made at one, up to 3.01 dB above it, stated as a limit. **Chosen**: one
   rule for every refusal, and a q15 input's own floor is near -96 dB.
 - **(b) Refuse a gate below one whole unit** before rounding: the least is one unit,
   -156.54 dB, and the worst rounding 1.76 dB, a gate of 1.4999 units made at one.
@@ -1265,7 +1267,7 @@ where in Q4.27 after the conversion it reaches 1.42 full scales and its error is
   gain below 4 bits on a signal within full scale never reaches Q4.27's 16, so nothing clips
   ahead of the limiter. Two conversions a sample, the strip's joints in Q4.27, and the q31
   strip no longer bit-transparent at unity, by the conversion's rounding to 27 bits (about
-  -168 dBFS). The audit measured it within -77 dB of the `float` strip. **Recommended.**
+  -168 dBFS). The audit measured it within -77 dB of the `float` strip. **Chosen.**
 - **(b) `biquad<q31, 1, 1> | agc<q31, 1> | limiter<q31, 1, 48>`**, with the clipping stated on
   the example. The dynamics example already runs so: a q31 compressor with 6 dB of make-up into
   a q31 limiter (`examples/dynamics_tables.h`), saturating as this would. The audit measured
@@ -1284,7 +1286,7 @@ public numbers (the first audit's finding 16); the third gives them.
   `attack_coefficient` and `release_coefficient` (uint32, exp(-1 / tau) in Q0.32, 0 for a time
   of 0) and `weights` (uint16 in Q2.14), in the float numbers' order, which keeps it at 48
   bytes, alignment 8. The float names' `_step` is 1 less the coefficient, which these do not
-  hold. **Recommended**: each name says what it holds. The family's own fixed numbers keep the
+  hold. **Chosen**: each name says what it holds. The family's own fixed numbers keep the
   float names (`attack`, `release`) for a coefficient, so the library would spell the one
   quantity three ways.
 - **(b) The float names kept**, `mean_step` and the others, each holding its coefficient: one
@@ -1301,7 +1303,7 @@ only run over it in place. K-weighting does; `mix`, `convert`, `resample`, `fft_
 other stages do not. For S = q4_27 the input is the copy, and the question does not arise.
 
 - **(a) A `static_assert` in q15 and q31**, with one message, that the weighting runs in place
-  over the copy; the card's Workspace row and CAT-AGC-011 say so. **Recommended**: no
+  over the copy; the card's Workspace row and CAT-AGC-011 say so. **Chosen**: no
   weighting this design names needs more, and a second block can be added when one does.
 - **(b) A second block** of `Block` x `Ch` Q4.27 words when the weighting does not run in
   place: 512 more bytes at two channels and 64 frames, in those workspaces alone.

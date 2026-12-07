@@ -34,11 +34,12 @@ already keeps; none changes what the maintainer decided.
 - **The workspace's copy is a block of words** (finding 19): the first pull request's type is
   a slip, and the size `float` already has is what the card's row said.
 
-## What is put to the maintainer
+## What was put to the maintainer, and what he decided
 
-Each is in the design's section 13 with the alternatives and a recommendation.
+Each is in the design's section 13 with the alternatives and a recommendation. On 2026-12-07
+he accepted all five as proposed.
 
-| | The question | Proposed | From |
+| | The question | Proposed, and decided | From |
 |---|---|---|---|
 | F-A | A time too long for Q0.32 | (b) refuse it, as D-F's rule and the family's are; the first form recommended (a) on a misreading | finding 15 |
 | F-B | The least gate | (a) refuse a gate whose units round to 0, as every other refusal is worded; (b) one whole unit, (c) 217 units and (d) rounding up beside it | findings 8, 16 |
@@ -85,7 +86,6 @@ them.
 
 ## Not done
 
-- F-A to F-E, which are the maintainer's.
 - Anything the audit listed as not checked: listening, recordings, Hexagon, MSVC, the M55, the
   M4 without an FPU, `make()`'s cost on a target, K-weighting in Q4.27 at other rates, q15
   strips. The third pull request's legs and ratchet measure what a build can.

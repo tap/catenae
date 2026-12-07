@@ -629,7 +629,8 @@ a stage is written from (`svf.md`),
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
 quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
-leveler of D59, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
-in `docs/audits/` and the model its numbers come from in `docs/sketches/agc/` (`measure.sh`),
+leveler of D59, built in `float` and `double` and not yet in fixed point, with the three audits of it (the third of its
+integer method) and the response to each in `docs/audits/` and the models its numbers come from in `docs/sketches/agc/`
+(`measure.sh`, and `fixed_measure.sh` for fixed point),
 throwaway as the other sketch is. The design and the sketch go when the stage's last pull
 request lands.

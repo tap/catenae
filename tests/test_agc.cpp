@@ -33,6 +33,7 @@
 #include "catenae_fixtures/stages.h"
 #include "catenae_test/check_trap.h"
 #include "catenae_test/harness.h"
+#include "leveling.h"
 
 namespace {
 
@@ -1413,6 +1414,122 @@ namespace {
         std::printf("[ measured ] agc %s: K-weighted, a tone 10 dB under -23 LUFS reads %.3f LUFS after 30 s; with "
                     "the reference at 0, %.3f\n",
                     sizeof(sample) == 4 ? "float" : "double", at_target, unreferenced);
+    }
+
+    // ---- The example's strips: examples/leveling.h ----
+
+    /// One of a programme's four materials, mono, at 48 kHz and of unit scale: 0 steady noise; 1
+    /// dialogue, the speech-like bursts 34 dB over their room; 2 music, a pad that swells by 3 dB
+    /// twice a minute under two hits a second 12 dB over it; 3 effects, a slam every 2.5 s that
+    /// dies away in 120 ms, 45 dB over the room.
+    std::vector<double> material(int which, double seconds) {
+        if (which == 1) {
+            return speech_at(seconds, 0.0, 5.0, -34.0, 23).x;
+        }
+        noise               r(23);
+        const auto          frames = static_cast<std::size_t>(seconds * 48000.0);
+        std::vector<double> x(frames);
+        for (std::size_t i = 0; i < frames; ++i) {
+            const double t = static_cast<double>(i) / 48000.0;
+            double       a = 1.0;
+            if (which == 2) {
+                a = amp(3.0 * std::sin(2.0 * k_pi * t / 30.0)) + amp(12.0) * std::exp(-std::fmod(t, 0.5) / 0.04);
+            }
+            else if (which == 3) {
+                a = std::exp(-std::fmod(t, 2.5) / 0.12) + amp(-45.0);
+            }
+            x[i] = a * r.white();
+        }
+        return x;
+    }
+
+    /// The integrated loudness of a stereo signal from frame `from` on, LUFS, by the example's meter.
+    double integrated_lufs(const std::vector<float>& y, std::size_t from) {
+        const auto meter = example::loudness_t::from_table(example::k_weighting_48k, {1.0f, 1.0f});
+        auto       st    = std::make_unique<example::loudness_t::state>(); // at rest: all zero
+        meter.analyze(*st, catenae::span<const float>(y.data() + 2 * from, y.size() - 2 * from));
+        return static_cast<double>(example::loudness_t::lufs(meter.result(*st).integrated));
+    }
+
+    // @relation(CAT-AGC-041, scope=function)
+    TEST(agc, AProgrammesMaterialsComeOutAtTheirOwnLoudness) {
+        // The programme's strip over four materials of 120 s each, fed at -30, -23 and -16 LUFS:
+        // the integrated loudness of the last 60 s out, less the target of -23 LUFS.
+        constexpr double      seconds    = 120.0;
+        constexpr std::size_t from       = 60 * 48000;
+        const double          fed[3]     = {-30.0, -23.0, -16.0};
+        const double          pins[3][4] = {{0.00, +0.38, -0.26, +0.48}, // steady, dialogue, music, effects
+                                            {0.00, +1.00, -0.26, +0.91},
+                                            {0.00, +3.06, -0.26, +1.99}};
+        double                low[3]     = {1e9, 1e9, 1e9};
+        double                high[3]    = {-1e9, -1e9, -1e9};
+        for (int which = 0; which < 4; ++which) {
+            const std::vector<double> x = material(which, seconds);
+            std::vector<float>        unit(2 * x.size());
+            for (std::size_t i = 0; i < x.size(); ++i) {
+                unit[2 * i]     = static_cast<float>(x[i]);
+                unit[2 * i + 1] = static_cast<float>(x[i]);
+            }
+            const double unit_lufs = integrated_lufs(unit, from);
+            for (int k = 0; k < 3; ++k) {
+                const double       scale = amp(fed[k] - unit_lufs);
+                std::vector<float> in(unit.size());
+                for (std::size_t i = 0; i < x.size(); ++i) {
+                    in[2 * i]     = static_cast<float>(scale * x[i]);
+                    in[2 * i + 1] = in[2 * i];
+                }
+                auto memory = std::make_unique<catenae::memory_of<example::programme_strip_t>>();
+                example::programme_strip.reset(memory->state);
+                std::vector<float> out(in.size());
+                ASSERT_EQ(example::programme_strip.process(*memory, in, out), x.size());
+                const double off = integrated_lufs(out, from) + 23.0;
+                std::printf("[ measured ] agc, the example's programme: material %d fed at %.0f LUFS (%.2f) leaves "
+                            "%+.2f LU off the target\n",
+                            which, fed[k], integrated_lufs(in, from), off);
+                EXPECT_NEAR(off, pins[k][which], 0.05) << which << " at " << fed[k];
+                low[k]  = std::min(low[k], off);
+                high[k] = std::max(high[k], off);
+            }
+        }
+        std::printf("[ measured ] agc, the example's programme: the materials' spread %.2f, %.2f and %.2f LU at -30, "
+                    "-23 and -16 LUFS\n",
+                    high[0] - low[0], high[1] - low[1], high[2] - low[2]);
+    }
+
+    // @relation(CAT-AGC-036, scope=function)
+    TEST(agc, TheMicrophonesLimiterHoldsItsCeilingAtAnOnset) {
+        // The microphone's strip: a quiet passage until the gain is near its most, then a step of 40
+        // dB. The leveler alone would leave the step over full scale; the strip leaves no sample
+        // past the limiter's ceiling.
+        auto memory = std::make_unique<catenae::memory_of<example::microphone_strip_t>>();
+        example::microphone_strip.reset(memory->state);
+        noise              s(29);
+        std::vector<float> x(4800);
+        double             held = 0.0;
+        double             peak = 0.0;
+        for (std::size_t at = 0; at < std::size_t{70} * 48000; at += x.size()) {
+            const double level = at < std::size_t{60} * 48000 ? -46.0 : -6.0;
+            if (at == std::size_t{60} * 48000) {
+                const auto& leveler =
+                    example::microphone_strip_t::stage_state<example::microphone_agc_t>(memory->state);
+                held = 20.0 * std::log10(static_cast<double>(leveler.applied));
+            }
+            for (float& v : x) {
+                v = static_cast<float>(amp(level) * s.white());
+            }
+            ASSERT_EQ(example::microphone_strip.process(*memory, x, x), x.size());
+            if (at >= std::size_t{60} * 48000) {
+                for (const float v : x) {
+                    peak = std::max(peak, std::fabs(static_cast<double>(v)));
+                }
+            }
+        }
+        const double ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
+        EXPECT_GT(-6.0 + held, 15.0); // the leveler's output at the step, dB re full scale, before it falls
+        EXPECT_LE(peak, ceiling);
+        std::printf("[ measured ] agc, the example's microphone: a 40 dB step meets %+.2f dB of gain; the largest "
+                    "sample after it %.6f, the ceiling %.6f\n",
+                    held, peak, ceiling);
     }
 
 #endif

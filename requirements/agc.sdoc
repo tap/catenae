@@ -495,6 +495,28 @@ half an ulp, short of P by about 2e-7 dB for each frame of the integration.
 <<<
 
 [REQUIREMENT]
+UID: CAT-AGC-041
+TITLE: A programme's materials
+KIND: Limit
+WHEN: >>>
+The example's programme (K-weighted, stereo, toward -23 LUFS, its limits 12 dB, its times 400 ms,
+10 ms, 1 s and 3 s at 48 kHz, then a limiter) is fed four materials of 120 s at -30, -23 and -16
+LUFS: steady noise; speech-like bursts 34 dB over their room; a pad that swells by 3 dB under two
+hits a second 12 dB over it; and a slam every 2.5 s that dies in 120 ms, 45 dB over its room.
+<<<
+THEN: >>>
+The integrated loudness of the last 60 s out is off the target by 0.00 LU for the noise and -0.26
+LU for the pad and hits at every level; by +0.38, +1.00 and +3.06 LU for the bursts and +0.48,
++0.91 and +1.99 LU for the slams, fed at -30, -23 and -16 LUFS, each within 0.05 LU.
+<<<
+RATIONALE: >>>
+A loudness is the level of a mean power and the gain answers a running mean of the level, so each
+material settles at its own offset; where a material's room reaches the gate, as the bursts' and
+the slams' do fed louder, the room is leveled too and the offset grows. The stage levels toward a
+loudness and does not normalize to one.
+<<<
+
+[REQUIREMENT]
 UID: CAT-AGC-DESIGN-001
 TITLE: The numbers of a spec
 KIND: Promise

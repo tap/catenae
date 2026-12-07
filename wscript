@@ -253,6 +253,7 @@ def build(bld):
         "edges": ["examples/edges.cpp"],
         "fft_back_end": ["examples/fft_back_end.cpp"],
         "fixed_point": ["examples/fixed_point.cpp"],
+        "leveling": ["examples/leveling.cpp"],
         "long_filter": ["examples/long_filter.cpp"],
         "loudness": ["examples/loudness.cpp"],
         "meters": ["examples/meters.cpp"],

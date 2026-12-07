@@ -309,7 +309,7 @@ catenae_add_gtest_executable(catenae_tests_agc
         support/catenae_test/floating_point.cpp
         test_agc.cpp
         test_agc_design.cpp)
-target_include_directories(catenae_tests_agc PRIVATE support fixtures)
+target_include_directories(catenae_tests_agc PRIVATE support fixtures ../examples)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.

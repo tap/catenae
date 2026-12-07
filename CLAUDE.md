@@ -253,11 +253,24 @@ each finding). Its row in `PLAN.md` lists its four pull requests. The first is d
 link-stage gate (`bench/probe/svf_float_designer_probe.cpp`), its ratchet scenarios
 (`bench/icount/svf_main.cpp`, and the designer's in `design_main.cpp`), the trial's `svf` removed
 and PLAN.md section 13's question on a float filter's low-frequency gain answered with the
-measured tables. A fixed-point `make()` returns `unsupported` and a fixed-point `run()` does not
-compile until the second: fixed point (q15, q31 and Q4.27, one 64-bit kernel whose two states
-saturate and whose `make()` counts what it accepts, part of this work by the maintainer's word).
-Then the harness and the pages, and a signal-rate cutoff, which waits on the control input of
-section 13.
+measured tables. The second, fixed point, is under way on its branch (part of this work by the
+maintainer's word): q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
+sums exact in limbs of its own (`svf_sum`), its two states saturating at 180 full scales and its
+joint at 64, and q15 on the same kernel over 32-bit states, 6 bits above full scale and 10 below
+the sample, at 45 and 16, its sums exact in an int64; `make()` counting the sums of magnitudes it
+accepts by and refusing mixes whose output sum it cannot hold, its exact tail the frames to a
+1,024th of the sample's last bit and its residue a bound of the output from each of the kernel's
+roundings; `a1` a quotient and a Newton step and a ramp frame's two steps from the frame
+before's, and the ramp's words 10.7's law in integers; its battery is in
+`tests/test_svf_fixed.cpp` and its scenarios in `svf_main.cpp`. The maintainer read what it
+measured (`docs/design/svf.md` 10.9 and 10.10) on 2026-12-07 and answered it (section 15, P1 to
+P6: the count and the two Newton steps kept, such mixes refused, q15 on 32-bit states, accepted
+below a response's lowest corner with the bits it misses stated, CAT-SVF-030, and one pull request
+for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
+is gone (commit 4bdf6f0 holds it). Reading 10.11's costs the same day, he kept the residue's
+bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `make()` 6.2 to 7.3
+times its largest q31 call (P7). It is pull request 59. Then the harness and the pages, and a
+signal-rate cutoff, which waits on the control input of section 13.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

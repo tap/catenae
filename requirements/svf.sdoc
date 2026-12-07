@@ -220,10 +220,184 @@ returns the stage of the design its designer makes, or the designer's status.
 
 [REQUIREMENT]
 UID: CAT-SVF-021
-TITLE: Fixed point, before its kernel
+TITLE: Fixed point's shape
 KIND: Promise
 WHEN: The format is q15, q31 or Q4.27.
 THEN: >>>
-The stage has its type and the stage contract's shape; its ``make()`` returns
-``status::unsupported``, and its ``run()`` does not compile, saying why.
+The stage has its type and the stage contract's shape: two states a section a channel, 64-bit in
+q31 and Q4.27 and 32-bit in q15, and a row of int32 words, and its ``make()`` makes it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-022
+TITLE: The model of its words, in fixed point
+KIND: Promise
+WHEN: >>>
+A stage of one section in q15, q31 or Q4.27, of a design ``make()`` gave, runs a tone through each
+of ten designs: low-passes at 1e-4 of the rate and Q 0.7071, 50 and 100, at 1e-3 and Q 100 and at
+0.4, a band-pass at 1e-3, a peak at 0.01 and Q 20, a high-pass at 0.1, a notch at 0.1 and Q 10 and
+a bell of +12 dB at 0.25; in q15, whose accepted set stops at Q 30, Q 20 and 30 in place of 50
+and 100.
+<<<
+THEN: >>>
+Its output is a double model of the same rounded words within 0.5 dB of what rounding to the
+sample's last bit alone gives in q31 and Q4.27, and within 1.5 dB in q15, rms in dB of 1 (a q15's
+or q31's full scale, a sixteenth of Q4.27's range): q15's is -100.1 to -101.1 where rounding is
+-101.1, q31's -197.4 to -197.5 where it is -197.4, and Q4.27's -173.3 to -173.4 where it is -173.3.
+<<<
+RATIONALE: >>>
+The states hold 24 bits below a q31 or Q4.27 sample's last, so the two roundings a section makes a
+frame are far below the output's own and the stage's error is the output's rounding. A q15 state
+holds 10, and at a sharp low corner its roundings show: 1.0 dB above rounding alone at 1e-4 and Q
+30.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-023
+TITLE: Against the ideal design, in fixed point
+KIND: Limit
+WHEN: >>>
+The same stages are compared with the ideal design, the card's row in double with its ``a1`` and
+``a2`` exact, on a tone at 0.98713 of the corner whose ideal output is half of 1.
+<<<
+THEN: >>>
+The error is the words': at worst -76.6 dB of 1 in q31 and Q4.27, a low-pass at 1e-4 of the rate
+and Q 100 (-77.8 at Q 50, -86.8 at 1e-3 and Q 100), and -80.2 in q15, at 1e-4 and Q 30 (-81.3 at
+Q 20, -89.7 at 1e-3 and Q 30). From 0.01 of the rate q15's is its output's rounding, -101.0 to
+-101.1, and q31's and Q4.27's are -135.4 to -168.3.
+<<<
+RATIONALE: >>>
+The words are Q5.26: a ``g`` at 1e-4 of the rate is 21,083 of its last bit, so rounding it moves
+the corner by up to 2.4e-5 of itself, and a tone at a sharp resonance's edge sees the move.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-024
+TITLE: A step, in fixed point
+KIND: Promise
+WHEN: >>>
+A low-pass in q15, q31 or Q4.27, of one section at Q 0.5 to 20 or of four, at a corner from 1e-4
+to 0.45 of the rate, is given a step; in q15 at 0.45 to Q 4, which its accepted set takes there.
+<<<
+THEN: >>>
+After its tail its output is the input's own value, bit for bit, at any level: full scale either
+way, the last bit either way and any other; in q15 from 1e-3 of the rate, below which it is
+within 3 of the sample's last bit at one section and 6 at four, at 1e-4. Its gain at DC is 1 in
+the words whatever ``g`` rounds to, and the states' 24 bits below a q31 sample's last, and from
+1e-3 a q15 state's 10, hold what the roundings leave below the sample.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-025
+TITLE: Zero input, in fixed point
+KIND: Promise
+WHEN: A stage in q15, q31 or Q4.27 of a design ``make()`` gave is given zero input after any history.
+THEN: >>>
+After the design's tail its output is within ``flush_residue()`` and stays there. From full-scale
+noise, at corners from 1e-4 to 0.49 and Q to 64, it is 0 in q31 and Q4.27, whose residue there is
+0; in q15, at Q to 30, it is 0 from each response's lowest corner (CAT-SVF-030), and 1 for a
+low-pass at 1e-4 and Q 0.7071, whose residue is 4.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-026
+TITLE: Saturation, in fixed point
+KIND: Promise
+WHEN: >>>
+A stage in q15, q31 or Q4.27 is driven past what its words hold: a design ``make()`` refuses by a
+full-scale square at its corner, a resonant section whose output passes the joint's limit before a
+second, or a gain past full scale.
+<<<
+THEN: >>>
+Its two states saturate at their limit and no further, 180 full scales in q31 and Q4.27 and 45 in
+q15, a joint between two sections at 64 or 16, and the output at the sample's rail with the double
+model's sign, never a wrapped value. At the audit level each frame checks that ``v1``'s sum is
+within its word, ``check::invariant``.
+<<<
+RATIONALE: >>>
+The two limits, 180/256 and 64/256 of a state's word, keep every node in its word with no clamp of
+its own: ``v3`` is within 244/256 of the word, ``v1`` within 241.6/256, and ``v2`` is clamped where
+it passes the word, which leaves the state it makes as it would be.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-027
+TITLE: Back from saturation
+KIND: Promise
+WHEN: >>>
+A stage is driven into saturation, by full-scale noise or a full-scale square at its corner, or
+its states are set anywhere within their limit, at corners to 0.49 and Q to 100: in q31 and Q4.27
+its words a table ``make()`` may refuse, in q15 a design ``make()`` gave.
+<<<
+THEN: >>>
+On zero input its output returns to 0 and stays there, within the frames its poles take to decay
+from the limit to a state's last bit; in q15 below a response's lowest corner (CAT-SVF-030) it
+comes to rest within the design's residue, at most 3 of the sample's last bit at 1e-4 against
+residues of 3 to 40. With zero input the kernel never raises ``ic1^2 + ic2^2``, and a clamp never
+raises the magnitude it clamps, so no oscillation is held at the limit.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-028
+TITLE: A ramp's words, in fixed point
+KIND: Promise
+WHEN: >>>
+A stage in q15, q31 or Q4.27 ramps either way between two designs of two sections, over 1 to
+5,000 frames.
+<<<
+THEN: >>>
+Each word's step is its change times 2^30 over the frames, toward zero, and each frame's word is
+its goal less the step times the frames left, the fraction floored. Each frame's output is the
+kernel's over those words with the frame's own ``a1`` and ``a2``, and the last frame's words,
+``a1`` and ``a2`` are the design's own. A ramp of ``g`` from 20 to 30 Hz at 48 kHz over 48,000
+frames runs from 87,845 to 131,768, its first frame's 87,846 and the one half way 109,807.
+<<<
+RATIONALE: >>>
+Computed from the goal and the frames left, never accumulated, a word does not drift and the last
+frame lands exactly; 30 fraction bits in the step keep a slow ramp of a small word moving, where a
+step in whole words would be 0.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-029
+TITLE: The reciprocal through a ramp
+KIND: Promise
+WHEN: >>>
+A stage in fixed point ramps between random words, a ``g`` from 1e-4 of the rate to 32 and a ``k``
+from 1/100 to 2, over 1 to 16,384 frames.
+<<<
+THEN: >>>
+Each frame's ``a1``, two Newton steps from the frame before's where the divisor moved by at most
+1/256 of itself and otherwise a quotient and one step, is never above 2^82 / d and at most 1.2 of
+Q1.30's last bit below it: 1.163 at worst over 2,574,435 frames of 300 ramps, 2,567,346 of which
+took the two steps.
+<<<
+RATIONALE: >>>
+Newton's step for a reciprocal never lands above it and each shift floors, so ``a1`` errs only
+low; a frame divides only where its divisor jumps.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-030
+TITLE: q15's lowest corners
+KIND: Limit
+WHEN: >>>
+A stage of one section in q15, of a design ``make()`` gives at 1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3,
+0.01, 0.02, 0.05, 0.1, 0.2 or 0.4 of the rate, is given eight steps, full scale either way, the
+last bit either way and four other levels, and, after full-scale noise, zero input.
+<<<
+THEN: >>>
+From a lowest corner by response, each step settles exactly on what the words give at rest and
+zero input comes to 0: 1e-3 for a low-pass at Q 0.7071 and a peak, and an all-pass at Q 0.7071;
+5e-4 for a low-pass at Q 10, a high-pass, a band-pass and a notch at Q 0.7071; 2e-3 for a bell of
++24 dB at Q 1; 5e-3 and 0.01 for a high and a low shelf of +24 dB; and every corner for a notch
+and an all-pass at Q 10. Below it a step misses by, and the output rests at, at most: 2 and 1 of
+the sample's last bit for a low-pass, 2 and 2 for a high-pass, a band-pass and a notch, 4 and 3
+for a peak, 4 and 4 for an all-pass, 6 and 2 for a bell, 12 and 13 for a high shelf and 15 and 19
+for a low shelf.
+<<<
+RATIONALE: >>>
+A q15 state holds 10 bits below the sample's last, and at a low corner what a section's roundings
+leave, through gains that grow as the corner falls, reaches the sample. A design's residue bounds
+where it can rest (CAT-SVF-DESIGN-030).
 <<<

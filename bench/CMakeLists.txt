@@ -148,6 +148,18 @@ catenae_add_icount(callmax_design_svf_double icount/design_main.cpp
                    DEFINITIONS CATENAE_DESIGN_SVF=1 CATENAE_DESIGN_T=double)
 target_link_libraries(catenae_icount_callmax_design_svf PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_icount_callmax_design_svf_double PRIVATE catenae::trap_handler)
+# And in q31, the count of its sums among it; and the count alone of the three designs on the card.
+catenae_add_icount(callmax_design_svf_q31 icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=1 CATENAE_DESIGN_T=catenae::q31)
+target_link_libraries(catenae_icount_callmax_design_svf_q31 PRIVATE catenae::trap_handler)
+foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
+    string(REPLACE ":" ";" _parts "${_count}")
+    list(GET _parts 0 _cname)
+    list(GET _parts 1 _cid)
+    catenae_add_icount(callmax_design_svf_count_${_cname} icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_SVF=2 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
+    target_link_libraries(catenae_icount_callmax_design_svf_count_${_cname} PRIVATE catenae::trap_handler)
+endforeach()
 # CS's: the state-variable filter at 1, 2 and 4 sections in float, steady and ramping; its
 # design's value() and its run's checks as the design's above.
 foreach(_sections IN ITEMS 1 2 4)
@@ -157,6 +169,21 @@ foreach(_sections IN ITEMS 1 2 4)
                        DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=1)
     target_link_libraries(catenae_icount_svf_${_sections} PRIVATE catenae::trap_handler)
     target_link_libraries(catenae_icount_svf_ramp_${_sections} PRIVATE catenae::trap_handler)
+    # The same in q15, q31 and Q4.27, and in q31 a ramp whose every frame's a1 is a quotient.
+    foreach(_format IN ITEMS q15 q31 q4_27)
+        catenae_add_icount(svf_${_format}_${_sections} icount/svf_main.cpp
+                           DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=0
+                                       CATENAE_SVF_T=catenae::${_format} CATENAE_SVF_FIXED=1)
+        catenae_add_icount(svf_ramp_${_format}_${_sections} icount/svf_main.cpp
+                           DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=1
+                                       CATENAE_SVF_T=catenae::${_format} CATENAE_SVF_FIXED=1)
+        target_link_libraries(catenae_icount_svf_${_format}_${_sections} PRIVATE catenae::trap_handler)
+        target_link_libraries(catenae_icount_svf_ramp_${_format}_${_sections} PRIVATE catenae::trap_handler)
+    endforeach()
+    catenae_add_icount(svf_jump_q31_${_sections} icount/svf_main.cpp
+                       DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=2 CATENAE_SVF_T=catenae::q31
+                                   CATENAE_SVF_FIXED=1)
+    target_link_libraries(catenae_icount_svf_jump_q31_${_sections} PRIVATE catenae::trap_handler)
 endforeach()
 # C6's: the same designs in q31, their L-infinity scaling and Q2.30 rounding included.
 catenae_add_icount(callmax_design_q31_cookbook icount/design_main.cpp

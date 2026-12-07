@@ -502,7 +502,8 @@ namespace {
     TYPED_TEST(agc_fixed, TheCopyIsConvertsBits) {
         using sample = TypeParam;
         if constexpr (std::is_same<sample, q4_27>::value) {
-            for (const i32 v : {std::numeric_limits<i32>::min(), -1, 0, 1, std::numeric_limits<i32>::max()}) {
+            for (const i32 v :
+                 std::array<i32, 5>{std::numeric_limits<i32>::min(), -1, 0, 1, std::numeric_limits<i32>::max()}) {
                 EXPECT_EQ(catenae::detail::agc_copy<sample>(v), v);
             }
         }
@@ -582,8 +583,9 @@ namespace {
             ASSERT_EQ((catenae::detail::agc_power_fixed<q4_27, Ch>(x.data(), md.n.weights)), md.power(x.data()))
                 << Ch << " at " << f;
         }
-        std::printf("[ measured ] agc fixed point, %u channels: the largest power 2^%.4f, P %d\n",
-                    static_cast<unsigned>(Ch), std::log2(static_cast<double>(largest)), model<Ch>::power_bits);
+        const unsigned long channels = Ch;
+        std::printf("[ measured ] agc fixed point, %lu channels: the largest power 2^%.4f, P %d\n", channels,
+                    std::log2(static_cast<double>(largest)), model<Ch>::power_bits);
     }
 
     // @relation(CAT-AGC-042, scope=function)
@@ -820,7 +822,7 @@ namespace {
         using sample = TypeParam;
         // Rising toward +12 dB and falling toward -12 dB from +12, at the equations' times and the
         // microphone's attack; the level at -32 dB asks +12, at -8 dB asks -12.
-        const i32 twelve = static_cast<i32>(std::lround(12.0 / k_bit_db * k_one));
+        const i32 twelve = catenae::narrow<i32>(std::lround(12.0 / k_bit_db * k_one));
         EXPECT_LE((gain_times_missed<sample>(192.0, 1920.0, -32.0, 0)), 1.0) << name_of<sample>();
         EXPECT_LE((gain_times_missed<sample>(192.0, 1920.0, -8.0, twelve)), 1.0) << name_of<sample>();
         EXPECT_LE((gain_times_missed<sample>(12000.0, 1920.0, -8.0, twelve)), 1.0) << name_of<sample>();
@@ -843,7 +845,7 @@ namespace {
 #else
         const double times[] = {1920.0, 12000.0, 48000.0};
 #endif
-        const i32 twelve = static_cast<i32>(std::lround(12.0 / k_bit_db * k_one));
+        const i32 twelve = catenae::narrow<i32>(std::lround(12.0 / k_bit_db * k_one));
         for (const double tau : times) {
             for (const bool rising : {true, false}) {
                 using stage_t = catenae::agc<sample, 1>;
@@ -1275,8 +1277,8 @@ namespace {
     // @relation(CAT-AGC-061, scope=function)
     TEST(agc_fixed, TheGainApplied) {
         const i32 most   = 4 * k_one;
-        const i32 forty  = static_cast<i32>(std::lround(-40.0 / k_bit_db * k_one));
-        const i32 muted  = static_cast<i32>(std::lround(-168.6 / k_bit_db * k_one));
+        const i32 forty  = catenae::narrow<i32>(std::lround(-40.0 / k_bit_db * k_one));
+        const i32 muted  = catenae::narrow<i32>(std::lround(-168.6 / k_bit_db * k_one));
         double    rel    = 0.0;
         double    units  = 0.0;
         double    coarse = 0.0;

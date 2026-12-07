@@ -30,12 +30,13 @@
 /// | Formats     | float and double; q15, q31 and Q4.27 declare the contract and do not run yet            |
 /// | Contraction | pinned with it off, as the dynamics family is                                           |
 /// | Limits      | the gate does not tell noise from signal; near it the level reads low; a fluctuating    |
-/// |             | signal settles off the target; nothing looks ahead; the times count the frames on which |
-/// |             | the gain moves; the channels' powers add; a frame that is not finite moves nothing; in  |
-/// |             | float the mean stops short of a constant power                                          |
+/// |             | signal settles off the target, each material of a programme by its own amount; nothing  |
+/// |             | looks ahead; the times count the frames on which the gain moves; the channels' powers   |
+/// |             | add; a frame that is not finite moves nothing; in float the mean stops short of a       |
+/// |             | constant power                                                                          |
 ///
-/// Its requirements, @reqref{CAT-AGC-001} to @reqref{CAT-AGC-040}, are in `requirements/agc.sdoc`,
-/// its limits @reqref{CAT-AGC-033} to @reqref{CAT-AGC-040}.
+/// Its requirements, @reqref{CAT-AGC-001} to @reqref{CAT-AGC-041}, are in `requirements/agc.sdoc`,
+/// its limits @reqref{CAT-AGC-033} to @reqref{CAT-AGC-041}.
 //
 // Copyright 2026 Timothy Place
 

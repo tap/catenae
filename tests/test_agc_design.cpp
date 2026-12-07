@@ -13,8 +13,10 @@
 #include <gtest/gtest.h>
 
 #include "catenae/agc_design.h"
+#include "catenae/biquad_design.h"
 #include "catenae/check.h"
 #include "catenae_test/check_trap.h"
+#include "leveling_tables.h"
 
 namespace {
 
@@ -234,6 +236,57 @@ namespace {
         n            = good;
         n.weights[0] = std::numeric_limits<sample>::infinity();
         rejects(n);
+    }
+
+    /// Whether b is within a float ulp of a.
+    bool within_an_ulp(float a, float b) {
+        return b >= std::nextafter(a, -std::numeric_limits<float>::infinity())
+               && b <= std::nextafter(a, std::numeric_limits<float>::infinity());
+    }
+
+    /// The eight numbers and the weights of a design, in order.
+    template <std::size_t Ch>
+    std::array<float, 8 + Ch> listed(const catenae::agc_numbers<float, Ch>& n) {
+        std::array<float, 8 + Ch> v{n.target,    n.gate,      n.max_gain,    n.min_gain,
+                                    n.mean_step, n.gate_step, n.attack_step, n.release_step};
+        for (std::size_t c = 0; c < Ch; ++c) {
+            v[8 + c] = n.weights[c];
+        }
+        return v;
+    }
+
+    // @relation(CAT-AGC-DESIGN-004, scope=function)
+    TEST(agc_design, TheExampleTablesAreWhatMakeGives) {
+        // examples/leveling_tables.h, constants: from make() on the hosted Linux leg, bit for bit;
+        // within a float ulp of make() wherever another libm rounds the double design otherwise.
+        const auto microphone = catenae::agc_design<float, 1>::make(example::microphone_spec);
+        const auto programme  = catenae::agc_design<float, 2>::make(example::programme_spec);
+        ASSERT_TRUE(microphone.has_value() && programme.has_value());
+        const auto mt = listed(example::microphone_design.numbers());
+        const auto mm = listed(microphone->numbers());
+        for (std::size_t i = 0; i < mt.size(); ++i) {
+            EXPECT_TRUE(within_an_ulp(mm[i], mt[i])) << i << ": " << mm[i] << " and the table's " << mt[i];
+        }
+        const auto pt = listed(example::programme_design.numbers());
+        const auto pm = listed(programme->numbers());
+        for (std::size_t i = 0; i < pt.size(); ++i) {
+            EXPECT_TRUE(within_an_ulp(pm[i], pt[i])) << i << ": " << pm[i] << " and the table's " << pt[i];
+        }
+        // The high-pass ahead of the microphone's leveler: its row within a float ulp, its numbers
+        // as the recursive designs' example tables are checked.
+        const auto low_cut = catenae::biquad_design<float, 1>::make(example::low_cut_spec);
+        ASSERT_TRUE(low_cut.has_value());
+        for (std::size_t j = 0; j < 5; ++j) {
+            EXPECT_TRUE(within_an_ulp(low_cut->table()[0][j], example::low_cut.table()[0][j])) << j;
+        }
+        const auto& rom  = example::low_cut.numbers();
+        const auto& made = low_cut->numbers();
+        EXPECT_NEAR(static_cast<double>(rom.tail_frames), static_cast<double>(made.tail_frames), 1.0);
+        EXPECT_NEAR(static_cast<double>(rom.practical_tail_frames), static_cast<double>(made.practical_tail_frames),
+                    1.0);
+        EXPECT_EQ(rom.flush_residue, made.flush_residue);
+        EXPECT_NEAR(rom.nominal_latency, made.nominal_latency, 1e-5f);
+        EXPECT_NEAR(rom.latency_deviation, made.latency_deviation, 1e-3f);
     }
 
 } // namespace

@@ -1,5 +1,59 @@
 {
   "hexagon": {
+    "agc": {
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 3648,
+        "recorded": 3484
+      },
+      "image.data": {
+        "ceiling": 64,
+        "recorded": 4
+      },
+      "image.rodata": {
+        "ceiling": 896,
+        "recorded": 864
+      },
+      "image.text": {
+        "ceiling": 15232,
+        "recorded": 14756
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.bss": {
+        "ceiling": 3328,
+        "recorded": 3200
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 256,
+        "recorded": 208
+      },
+      "unit.text": {
+        "ceiling": 4160,
+        "recorded": 4024
+      }
+    },
     "async": {
       "core.bss": {
         "ceiling": 0,
@@ -284,8 +338,8 @@
         "recorded": 4308
       },
       "core.text": {
-        "ceiling": 37248,
-        "recorded": 36152
+        "ceiling": 38272,
+        "recorded": 37152
       },
       "image.bss": {
         "ceiling": 15104,
@@ -296,12 +350,12 @@
         "recorded": 4
       },
       "image.rodata": {
-        "ceiling": 18176,
-        "recorded": 17592
+        "ceiling": 18240,
+        "recorded": 17664
       },
       "image.text": {
-        "ceiling": 101568,
-        "recorded": 98596
+        "ceiling": 103488,
+        "recorded": 100420
       },
       "startup.functions": {
         "ceiling": 0,
@@ -316,12 +370,12 @@
         "recorded": 4
       },
       "unit.rodata": {
-        "ceiling": 1088,
-        "recorded": 1020
+        "ceiling": 1152,
+        "recorded": 1092
       },
       "unit.text": {
-        "ceiling": 13824,
-        "recorded": 13404
+        "ceiling": 14656,
+        "recorded": 14228
       }
     },
     "designers_fixed": {
@@ -1352,6 +1406,116 @@
     }
   },
   "m33": {
+    "agc": {
+      "code.microphone": {
+        "ceiling": 2560,
+        "recorded": 2452
+      },
+      "code.programme": {
+        "ceiling": 2944,
+        "recorded": 2816
+      },
+      "code.reset": {
+        "ceiling": 320,
+        "recorded": 278
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 4352,
+        "recorded": 4216
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 384,
+        "recorded": 324
+      },
+      "image.text": {
+        "ceiling": 11904,
+        "recorded": 11496
+      },
+      "sizeof.microphone_state": {
+        "ceiling": 896,
+        "recorded": 844
+      },
+      "sizeof.microphone_workspace": {
+        "ceiling": 320,
+        "recorded": 260
+      },
+      "sizeof.programme_state": {
+        "ceiling": 1152,
+        "recorded": 1060
+      },
+      "sizeof.programme_workspace": {
+        "ceiling": 1088,
+        "recorded": 1036
+      },
+      "stack.microphone.measured": {
+        "ceiling": 112,
+        "recorded": 108
+      },
+      "stack.microphone.static": {
+        "ceiling": 120,
+        "recorded": 112
+      },
+      "stack.programme.measured": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.programme.static": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.reset.measured": {
+        "ceiling": 48,
+        "recorded": 40
+      },
+      "stack.reset.static": {
+        "ceiling": 48,
+        "recorded": 40
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 3328,
+        "recorded": 3200
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 256,
+        "recorded": 208
+      },
+      "unit.text": {
+        "ceiling": 3008,
+        "recorded": 2870
+      }
+    },
     "async": {
       "code.pull": {
         "ceiling": 2624,
@@ -1807,6 +1971,10 @@
       }
     },
     "designers": {
+      "code.agc": {
+        "ceiling": 11456,
+        "recorded": 11062
+      },
       "code.butterworth_16": {
         "ceiling": 17856,
         "recorded": 17322
@@ -1884,8 +2052,8 @@
         "recorded": 4448
       },
       "core.text": {
-        "ceiling": 28352,
-        "recorded": 27472
+        "ceiling": 29120,
+        "recorded": 28212
       },
       "image.bss": {
         "ceiling": 15872,
@@ -1896,12 +2064,20 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 7616,
-        "recorded": 7376
+        "ceiling": 7680,
+        "recorded": 7456
       },
       "image.text": {
-        "ceiling": 74752,
-        "recorded": 72556
+        "ceiling": 76224,
+        "recorded": 73980
+      },
+      "stack.agc.measured": {
+        "ceiling": 584,
+        "recorded": 560
+      },
+      "stack.agc.static": {
+        "ceiling": 624,
+        "recorded": 604
       },
       "stack.butterworth_16.measured": {
         "ceiling": 22664,
@@ -2048,12 +2224,12 @@
         "recorded": 0
       },
       "unit.rodata": {
-        "ceiling": 1280,
-        "recorded": 1236
+        "ceiling": 1408,
+        "recorded": 1308
       },
       "unit.text": {
-        "ceiling": 10176,
-        "recorded": 9836
+        "ceiling": 10880,
+        "recorded": 10516
       }
     },
     "designers_fixed": {
@@ -3884,6 +4060,116 @@
     }
   },
   "m4-softfp": {
+    "agc": {
+      "code.microphone": {
+        "ceiling": 4800,
+        "recorded": 4656
+      },
+      "code.programme": {
+        "ceiling": 5184,
+        "recorded": 4992
+      },
+      "code.reset": {
+        "ceiling": 320,
+        "recorded": 278
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 4352,
+        "recorded": 4216
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 384,
+        "recorded": 324
+      },
+      "image.text": {
+        "ceiling": 14080,
+        "recorded": 13656
+      },
+      "sizeof.microphone_state": {
+        "ceiling": 896,
+        "recorded": 844
+      },
+      "sizeof.microphone_workspace": {
+        "ceiling": 320,
+        "recorded": 260
+      },
+      "sizeof.programme_state": {
+        "ceiling": 1152,
+        "recorded": 1060
+      },
+      "sizeof.programme_workspace": {
+        "ceiling": 1088,
+        "recorded": 1036
+      },
+      "stack.microphone.measured": {
+        "ceiling": 168,
+        "recorded": 156
+      },
+      "stack.microphone.static": {
+        "ceiling": 168,
+        "recorded": 160
+      },
+      "stack.programme.measured": {
+        "ceiling": 224,
+        "recorded": 212
+      },
+      "stack.programme.static": {
+        "ceiling": 224,
+        "recorded": 216
+      },
+      "stack.reset.measured": {
+        "ceiling": 40,
+        "recorded": 36
+      },
+      "stack.reset.static": {
+        "ceiling": 40,
+        "recorded": 36
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 3328,
+        "recorded": 3200
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 256,
+        "recorded": 208
+      },
+      "unit.text": {
+        "ceiling": 3136,
+        "recorded": 3012
+      }
+    },
     "async": {
       "code.pull": {
         "ceiling": 4480,
@@ -4339,6 +4625,10 @@
       }
     },
     "designers": {
+      "code.agc": {
+        "ceiling": 11072,
+        "recorded": 10716
+      },
       "code.butterworth_16": {
         "ceiling": 18176,
         "recorded": 17612
@@ -4416,8 +4706,8 @@
         "recorded": 4448
       },
       "core.text": {
-        "ceiling": 28160,
-        "recorded": 27290
+        "ceiling": 28864,
+        "recorded": 28006
       },
       "image.bss": {
         "ceiling": 15872,
@@ -4428,12 +4718,20 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 7616,
-        "recorded": 7384
+        "ceiling": 7744,
+        "recorded": 7464
       },
       "image.text": {
-        "ceiling": 76352,
-        "recorded": 74072
+        "ceiling": 77760,
+        "recorded": 75480
+      },
+      "stack.agc.measured": {
+        "ceiling": 584,
+        "recorded": 560
+      },
+      "stack.agc.static": {
+        "ceiling": 624,
+        "recorded": 604
       },
       "stack.butterworth_16.measured": {
         "ceiling": 22664,
@@ -4580,12 +4878,12 @@
         "recorded": 0
       },
       "unit.rodata": {
-        "ceiling": 1280,
-        "recorded": 1236
+        "ceiling": 1408,
+        "recorded": 1308
       },
       "unit.text": {
-        "ceiling": 10048,
-        "recorded": 9744
+        "ceiling": 10752,
+        "recorded": 10406
       }
     },
     "designers_fixed": {
@@ -6416,6 +6714,116 @@
     }
   },
   "m4f": {
+    "agc": {
+      "code.microphone": {
+        "ceiling": 2752,
+        "recorded": 2610
+      },
+      "code.programme": {
+        "ceiling": 3072,
+        "recorded": 2972
+      },
+      "code.reset": {
+        "ceiling": 320,
+        "recorded": 278
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 4352,
+        "recorded": 4216
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 384,
+        "recorded": 324
+      },
+      "image.text": {
+        "ceiling": 12160,
+        "recorded": 11800
+      },
+      "sizeof.microphone_state": {
+        "ceiling": 896,
+        "recorded": 844
+      },
+      "sizeof.microphone_workspace": {
+        "ceiling": 320,
+        "recorded": 260
+      },
+      "sizeof.programme_state": {
+        "ceiling": 1152,
+        "recorded": 1060
+      },
+      "sizeof.programme_workspace": {
+        "ceiling": 1088,
+        "recorded": 1036
+      },
+      "stack.microphone.measured": {
+        "ceiling": 112,
+        "recorded": 108
+      },
+      "stack.microphone.static": {
+        "ceiling": 120,
+        "recorded": 112
+      },
+      "stack.programme.measured": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.programme.static": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.reset.measured": {
+        "ceiling": 40,
+        "recorded": 36
+      },
+      "stack.reset.static": {
+        "ceiling": 40,
+        "recorded": 36
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 3328,
+        "recorded": 3200
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 256,
+        "recorded": 208
+      },
+      "unit.text": {
+        "ceiling": 3008,
+        "recorded": 2878
+      }
+    },
     "async": {
       "code.pull": {
         "ceiling": 2624,
@@ -6871,6 +7279,10 @@
       }
     },
     "designers": {
+      "code.agc": {
+        "ceiling": 11456,
+        "recorded": 11086
+      },
       "code.butterworth_16": {
         "ceiling": 17856,
         "recorded": 17322
@@ -6948,8 +7360,8 @@
         "recorded": 4448
       },
       "core.text": {
-        "ceiling": 28352,
-        "recorded": 27492
+        "ceiling": 29120,
+        "recorded": 28232
       },
       "image.bss": {
         "ceiling": 15872,
@@ -6960,12 +7372,20 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 7616,
-        "recorded": 7376
+        "ceiling": 7680,
+        "recorded": 7456
       },
       "image.text": {
-        "ceiling": 75072,
-        "recorded": 72856
+        "ceiling": 76544,
+        "recorded": 74264
+      },
+      "stack.agc.measured": {
+        "ceiling": 584,
+        "recorded": 560
+      },
+      "stack.agc.static": {
+        "ceiling": 624,
+        "recorded": 604
       },
       "stack.butterworth_16.measured": {
         "ceiling": 22664,
@@ -7112,12 +7532,12 @@
         "recorded": 0
       },
       "unit.rodata": {
-        "ceiling": 1280,
-        "recorded": 1236
+        "ceiling": 1408,
+        "recorded": 1308
       },
       "unit.text": {
-        "ceiling": 10176,
-        "recorded": 9836
+        "ceiling": 10880,
+        "recorded": 10516
       }
     },
     "designers_fixed": {
@@ -8948,6 +9368,116 @@
     }
   },
   "m55": {
+    "agc": {
+      "code.microphone": {
+        "ceiling": 1792,
+        "recorded": 1728
+      },
+      "code.programme": {
+        "ceiling": 2240,
+        "recorded": 2116
+      },
+      "code.reset": {
+        "ceiling": 320,
+        "recorded": 278
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 4352,
+        "recorded": 4216
+      },
+      "image.data": {
+        "ceiling": 1472,
+        "recorded": 1372
+      },
+      "image.rodata": {
+        "ceiling": 960,
+        "recorded": 916
+      },
+      "image.text": {
+        "ceiling": 11072,
+        "recorded": 10728
+      },
+      "sizeof.microphone_state": {
+        "ceiling": 896,
+        "recorded": 844
+      },
+      "sizeof.microphone_workspace": {
+        "ceiling": 320,
+        "recorded": 260
+      },
+      "sizeof.programme_state": {
+        "ceiling": 1152,
+        "recorded": 1060
+      },
+      "sizeof.programme_workspace": {
+        "ceiling": 1088,
+        "recorded": 1036
+      },
+      "stack.microphone.measured": {
+        "ceiling": 112,
+        "recorded": 108
+      },
+      "stack.microphone.static": {
+        "ceiling": 120,
+        "recorded": 112
+      },
+      "stack.programme.measured": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.programme.static": {
+        "ceiling": 184,
+        "recorded": 176
+      },
+      "stack.reset.measured": {
+        "ceiling": 48,
+        "recorded": 40
+      },
+      "stack.reset.static": {
+        "ceiling": 48,
+        "recorded": 40
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 3328,
+        "recorded": 3200
+      },
+      "unit.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.rodata": {
+        "ceiling": 256,
+        "recorded": 208
+      },
+      "unit.text": {
+        "ceiling": 3008,
+        "recorded": 2862
+      }
+    },
     "async": {
       "code.pull": {
         "ceiling": 2624,
@@ -9403,6 +9933,10 @@
       }
     },
     "designers": {
+      "code.agc": {
+        "ceiling": 4544,
+        "recorded": 4356
+      },
       "code.butterworth_16": {
         "ceiling": 9728,
         "recorded": 9416
@@ -9480,8 +10014,8 @@
         "recorded": 4448
       },
       "core.text": {
-        "ceiling": 21248,
-        "recorded": 20598
+        "ceiling": 21824,
+        "recorded": 21150
       },
       "image.bss": {
         "ceiling": 15872,
@@ -9492,12 +10026,20 @@
         "recorded": 1372
       },
       "image.rodata": {
-        "ceiling": 16960,
-        "recorded": 16424
+        "ceiling": 17024,
+        "recorded": 16504
       },
       "image.text": {
-        "ceiling": 53760,
-        "recorded": 52180
+        "ceiling": 55040,
+        "recorded": 53420
+      },
+      "stack.agc.measured": {
+        "ceiling": 440,
+        "recorded": 424
+      },
+      "stack.agc.static": {
+        "ceiling": 496,
+        "recorded": 476
       },
       "stack.butterworth_16.measured": {
         "ceiling": 22456,
@@ -9644,12 +10186,12 @@
         "recorded": 0
       },
       "unit.rodata": {
-        "ceiling": 1280,
-        "recorded": 1236
+        "ceiling": 1408,
+        "recorded": 1308
       },
       "unit.text": {
-        "ceiling": 9024,
-        "recorded": 8706
+        "ceiling": 9728,
+        "recorded": 9394
       }
     },
     "designers_fixed": {

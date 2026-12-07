@@ -12,6 +12,7 @@
 - [Two clocks](two_clocks.md)
 - [The edges](edges.md)
 - [Dynamics](dynamics.md)
+- [Leveling](leveling.md)
 - [Long filters](long_filters.md)
 - [One channel, many](one_channel_many.md)
 - [Meters](meters.md)

@@ -41,8 +41,8 @@ every frame of the spectrum.
 ## What it costs on the target
 
 - **A heap, and a plan made at run time.** The vectors and the plan are allocations, and
-  the target has no heap for them, as [Where memory lives](where_memory_lives.md)
-  explains. The window is 512 calls of `cos` at start-up, for numbers known when the
+  the target has no heap for them ([Where memory lives](where_memory_lives.md)). The
+  window is 512 calls of `cos` at start-up, for numbers known when the
   program was written.
 - **A burst.** The hop is 128 frames. Under a callback of 64, one call only collects,
   and the next runs two transforms of 512 points. The frames it returns are as uneven
@@ -72,13 +72,15 @@ and on Hexagon packets.
 
 On the Cortex-M33 that is 461 instructions a frame, and 29,475 a callback on average:
 the total divided by 64,000 and by 1000. The worst callback is 55,814, about 1.9 times
-the average by the ratio of the two. It is the one that completes a hop. A transform of
+the average. It is the one that completes a hop. A transform of
 512 points is 17,151 instructions at worst on the M33 (`callmax_fft_f32_512`), so the two
 transforms are 34,302 of it. A deadline is met by the worst callback, so 55,814 is the
 number to budget.
 
 The numbers are from
-[bench run 46102211148](https://github.com/tap/catenae/actions/runs/46102211148),
+[bench run 46102211148](https://github.com/tap/catenae/actions/runs/46102211148), and
+Hexagon's row, with clang 22.1.8, from
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078); both are
 recorded in `bench/README.md`. These reproduce the M33's counts;
 [Measuring](measuring.md) explains the script.
 
@@ -137,8 +139,8 @@ runs the region inside `steady`, which returns n frames for n.
 ```
 
 `steady` costs 127 frames, the hop less one, and the type says that too: 511 in all.
-Because both latencies are `exact_latency`, `parallel` can delay a dry arm to match, as
-[Rate and latency](rate_and_latency.md) shows. `steady` evens out the frames, not the
+Both latencies are `exact_latency`, so `parallel` can delay a dry arm to match
+([Rate and latency](rate_and_latency.md)). `steady` evens out the frames, not the
 work. The worst callback in the table is this chain's.
 
 ### The synthesis fits any window

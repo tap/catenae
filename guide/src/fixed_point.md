@@ -17,8 +17,8 @@ has the Q formats, which this page takes as read.
 ## What you would naturally write
 
 You would keep the `float` code. It compiles for a Cortex-M4 without an FPU as it
-stands: the compiler emulates each operation with a library call, and the output is
-right. The codec's integers become `float` on the way in and integers on the way out.
+stands: the compiler emulates each operation with a library call, correctly. The
+codec's integers become `float` on the way in and integers on the way out.
 
 If that proved slow, you would convert the filter by hand: design the high-pass in
 `float`, multiply its five coefficients by a power of two, round them to integers, and
@@ -45,7 +45,9 @@ costs 1.12 times `float`, 368 instructions a sample against 327, and on the M55,
 `logf` and `expf` take the double path in hardware, 1.76 times.
 
 Both columns are
-[bench run 46196851470](https://github.com/tap/catenae/actions/runs/46196851470)'s,
+[bench run 46196851470](https://github.com/tap/catenae/actions/runs/46196851470)'s, and
+Hexagon's row, with clang 22.1.8,
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078)'s,
 recorded in `bench/README.md`. This reproduces the soft-float M4's row;
 [Measuring](measuring.md) explains the script and the plugin.
 
@@ -73,15 +75,15 @@ figure is the arithmetic's, not the design's rounding, in dBFS rms.
 | 0.1 | -151.5 | -101.1 | -197.4 |
 | 0.2 | -158.4 | -101.1 | -197.5 |
 
-At 20 Hz the `float` filter's floor is -82.6 dBFS, which the example prints too: the
+At 20 Hz `float`'s floor is -82.6 dBFS, as the example prints: the
 codec's words are 24 bits, and the first filter has thrown some away.
 
 **The hand conversion has no check.** The library's designer refuses this filter in
 q15: `make()` returns `out_of_range`, 20 Hz being below q15's lowest frequency. By hand,
-how far the filter is from the design is its author's to measure.
+the filter's distance from the design is its author's to measure.
 
 **The bits are the target's.** `logf` and `expf` belong to the runtime, so the `float`
-strip's output differs from one C library to the next, and no one constant pins it.
+strip's output differs between C libraries, and no constant pins it.
 
 ## What catenae does instead
 
@@ -99,13 +101,13 @@ path's stages, each in another format:
 {{#include ../../examples/fixed_point.h:path_float}}
 ```
 
-The codec speaks integers, so the `float` path needs two `convert` stages. The q31 path
-needs none: its words stay q31 from unpack to pack.
+The codec speaks integers, so the `float` path needs two `convert` stages. The q31 path,
+q31 from unpack to pack, needs none.
 
 ### make() scales, checks and refuses
 
 A fixed-point design is not a `float` design with its coefficients rounded. `make()`
-scales each section's numerator by the L-infinity rule, so that a full-scale sine, at
+scales each section's numerator by the L-infinity rule, so a full-scale sine, at
 any frequency, peaks at one full scale at every joint between sections
 (`tests/test_biquad_fixed.cpp`, `EveryInnerJointPeaksAtOneAndTheLastAtTheDesigns`). It
 rounds the rows to Q2.30, and where a numerator will not fit it takes a gain shift out,
@@ -135,7 +137,7 @@ low shelf it is within 0.077 dB from 1e-3 up, and off by up to 0.19 dB from
 ### The joints are wider than the samples
 
 `float`'s biquad is a transposed direct form II, whose sums are rounded inside the
-recursion. The q31 kernel is direct form I. Its coefficients are Q2.30, its sums are
+recursion. The q31 kernel is direct form I. Its coefficients are Q2.30, its sums
 Q2.60 in 64 bits, and its output is rounded once: the only error, so the floor is the
 same at every frequency, the q31 column above. q15's floor is its output's rounding
 too, -101 dBFS for this section down to its
@@ -151,17 +153,17 @@ integer type, its value unchanged, which the audit check level checks.
 
 ### A joint past its word
 
-A joint's word is 4 full scales in q15, and 8 in q31 and Q4.27. A square wave at a
-resonance, a sine's onset at a low Q near +12 dB or a redesign under a live signal can
-pass it. The joint then wraps, and the output inverts (`tests/test_biquad_fixed.cpp`,
-`AFullScaleSquareWaveAtAResonanceWrapsQ15`). A fourth template argument clamps the joint
-at its word instead, and the output clips:
+A joint's word is 4 full scales in q15, 8 in q31 and 128 in Q4.27, eight times its
+largest value. A square wave at a resonance, a sine's onset at a low Q near +12 dB or a
+redesign under a live signal can pass it. The joint then wraps, and the output inverts
+(`tests/test_biquad_fixed.cpp`, `AFullScaleSquareWaveAtAResonanceWrapsQ15`). A fourth
+template argument clamps the joint at its word, and the output clips:
 
 ```cpp
 {{#include ../../examples/fixed_point.h:path_q31_saturating}}
 ```
 
-Under that square wave, 0 of 4000 frames then have the wrong sign
+Under that square wave, 0 of 4000 frames have the wrong sign
 (`SaturatingTheOverloadsKeepsTheirSign`). Where no joint leaves its word, the bits are
 the default's (`fixed_formats.SaturatingIsUncheckedWhereNoJointLeavesItsWord`). On the
 M33 a q15 Butterworth of order 4 then counts 12,265,848 instructions against 8,976,958,
@@ -181,14 +183,14 @@ even at 0 frames (`tests/test_ramped_biquad_fixed.cpp`,
 `ARampOfNoFramesTakesTheLastJointToTheNewShift`), where `biquad`'s redesign reads the
 old history at the new shift. Through adjustments (+1 dB on a peak or shelf, a cutoff moved a
 semitone or an octave) no joint left its word (`AnAdjustmentKeepsEveryJointInItsWord`).
-Between unlike filters one can, and the output can stay wrong likewise
+Between unlike filters one can, and the output can stay wrong
 (`BetweenUnlikeFiltersAJointCanLeaveItsWordAndStayWrong`).
 
 ### The dynamics need no libm
 
 In fixed point the compressor, the limiter and the expander work in an integer log
 domain. A level is in bits, not decibels, held as Q8.24, and `log2` and `exp2` are
-polynomials over integers. No call leaves for `logf`, and no FPU is used. The designs
+polynomials over integers. Nothing calls `logf` or uses the FPU. The designs
 are tables of integers that `make()` wrote:
 
 ```cpp
@@ -201,9 +203,9 @@ are tables of integers that `make()` wrote:
 {{#include ../../examples/fixed_point.cpp:callback}}
 ```
 
-The q31 path is integers from end to end: unpack, the biquad, the three dynamics
-stages, pack. So its output bits do not depend on the target. The example runs half a
-second of a programme through the callback, hashes the words, and checks the hash
+The q31 path is integers end to end: unpack, the biquad, the three dynamics
+stages, pack. So its bits do not depend on the target. The example runs half a
+second of a programme through the callback, and checks the words' hash
 against one constant on every CI leg, and against the saturating path's.
 
 ```text
@@ -240,4 +242,6 @@ The cards: [`biquad.h`](api/biquad_8h.html),
 [`dynamics_design.h`](api/dynamics__design_8h.html),
 [`narrow.h`](api/narrow_8h.html) and [`sample_format.h`](api/sample__format_8h.html).
 
-[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/fixed_point.ipynb) measures this page's numbers again, on the shipping code.
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/fixed_point.ipynb)
+measures again, on the shipping code, what `make()` refuses, each format's floor at 20 Hz
+and by frequency, and the codec path's bits.

@@ -64,7 +64,9 @@ output samples. The counts are instructions executed, or packets on Hexagon.
 | `host` | 199,631,655 |
 
 The numbers are from
-[bench run 45922339828](https://github.com/tap/catenae/actions/runs/45922339828), and are
+[bench run 45922339828](https://github.com/tap/catenae/actions/runs/45922339828), and
+Hexagon's row, built with clang 22.1.8, from
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078); both are
 recorded in `bench/README.md`. These reproduce the M33's count and then its sizes:
 
 ```sh

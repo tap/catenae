@@ -58,7 +58,9 @@ packets on Hexagon.
 
 The numbers are from
 [bench run 45706225434](https://github.com/tap/catenae/actions/runs/45706225434), at commit
-`f344455`. The first five targets run under QEMU, and this reproduces one of them:
+`f344455`, and Hexagon's row, built with clang 22.1.8, from
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078), at `44b0726`.
+The first five targets run under QEMU, and this reproduces one of them:
 
 ```sh
 cmake -S . -B build-17 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \

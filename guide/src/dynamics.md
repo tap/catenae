@@ -189,7 +189,9 @@ design is a table. The counts are instructions executed, or packets on Hexagon.
 | `host` | 11,244,041 | 8,048,683 | 16,380,395 | 31,630,736 |
 
 The numbers are from
-[bench run 46001165800](https://github.com/tap/catenae/actions/runs/46001165800),
+[bench run 46001165800](https://github.com/tap/catenae/actions/runs/46001165800), and
+Hexagon's row, built with clang 22.1.8, from
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078); both are
 recorded in `bench/README.md`. These reproduce the M33's counts and then its sizes:
 
 ```sh

@@ -104,8 +104,10 @@ up, the notebook measures -131.8 dB of the peak for `float`, -75.4 dB for Q15 an
 
 The harness runs each direction at economy, stereo, over 1000 calls of 64 frames in. The
 counts are instructions executed, or packets on Hexagon, from
-[bench run 46637913972](https://github.com/tap/catenae/actions/runs/46637913972); the
-commands are those above.
+[bench run 46637913972](https://github.com/tap/catenae/actions/runs/46637913972), and
+Hexagon's row, built with clang 22.1.8, from
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078); the commands
+are those above.
 
 | Key | `bridge_up_f32` | `bridge_up_q15` | `bridge_up_q31` | `bridge_down_f32` | `bridge_down_q15` | `bridge_down_q31` |
 |---|--:|--:|--:|--:|--:|--:|

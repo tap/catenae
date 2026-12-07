@@ -600,7 +600,10 @@ measured it, and the run is named in `bench/README.md`.
 
 Where things are: `include/catenae/` and `src/` are the library (`src/handler/` the default
 handler); `capi/` the C ABI (the manifest, the C header, a definitions file per notebook) and
-`notebooks/` the executed notebooks and their bridge; `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
+`notebooks/` the executed notebooks, their bridge and `figures.py`, the figures' style and the
+export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md section 11.1: a
+notebook is its page's measurement record and the source of its figures, each chapter at least
+one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
 `examples/` what the guide includes (its strip, a stage of the reader's own with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in

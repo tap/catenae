@@ -157,3 +157,24 @@ git ls-tree -r --name-only $R -- tests | grep -E '\.(cpp|h)$' | grep -v '^tests/
 git ls-tree -r --name-only $R -- tests/compile_fail | grep -c '\.cpp$'
 python3 scripts/check_requirements.py        # at 31e309d: 610 requirement(s), 1080 test(s)
 ```
+
+## Decided the same day
+
+The maintainer decided finding 36 on 2026-12-07, after this record was first written
+(`PLAN.md` section 11.1). A notebook has two jobs: it is its page's measurement record, and it
+is where the page's figures are drawn. It is not a document read on its own. Each chapter shows
+at least one figure, its key one, and as many more as teach. They are drawn by matplotlib in
+one style, `notebooks/figures.py`'s, which follows `steady.svg`, and exported as SVG into
+`guide/src/figures/<notebook>/`, where `scripts/notebooks.py check` compares them byte for
+byte. Each figure's digest moved from a printed line into its output's metadata, so the reader
+no longer sees it (finding 37's tenth point).
+
+The first point of finding 37 was looked into the same day, and the library is not at fault.
+`fir_q15` is, bit for bit, an exact integer sum of its Q1.14 taps rounded once. The guide page
+already says that what remains is the taps' own rounding. The notebook's sentence was wrong:
+above its floor each fixed-point curve rises with the level for two reasons, each measured on
+its own. Q15's taps make a filter whose difference from the golden design follows the signal
+72 dB under it, and that difference is most of Q15's distance above about -20 dBFS. Every path
+hands its output back as `float`, whose rounding is most of Q31's distance above about
+-36 dBFS and of Q4.27's near full scale. The notebook now says so and draws both as reference
+curves (`notebooks/what_arithmetic_costs.ipynb`, `guide/src/figures/what_arithmetic_costs/`).

@@ -1459,15 +1459,24 @@ missed.
 
 **Notebooks** are for what has to be seen: responses, group delay, the layout comparison.
 They are committed executed and drive the shipping code through its C ABI, so they arrive
-with it. **Measurements** are tables generated from the benchmark's output, with their
-provenance in the data.
+with it. A notebook has two jobs, the maintainer's choice of 2026-12-07 (the audit of
+2026-12-01, finding 36): it is its page's measurement record, asserting the numbers the page
+quotes, and it is where the page's figures are drawn. It is not a document read on its own:
+the reader reads the guide, and goes to the notebook to check it. **Measurements** are
+tables generated from the benchmark's output, with their provenance in the data.
 
-**Figures.** One that shows behaviour (frames per call, a ramp, a response) is drawn by a
-script from the output of the example it illustrates, and both are committed:
-`docs/sketches/config-state/steady.svg` is the first. One that shows structure (a chain's
-stages and ports, where a configuration and a state live) is drawn by hand as SVG. One
-style: the icon's teal, values labelled where they first appear, light and dark, and a text
-description for a reader who cannot see it.
+**Figures.** Each chapter shows at least one figure, its key one, and as many more as
+teach. One that shows behaviour (frames per call, a ramp, a response) is drawn from the
+shipping code: by the page's notebook, which exports it as SVG into
+`guide/src/figures/<notebook>/` (`notebooks/figures.py`'s `export()`, which
+`scripts/notebooks.py check` compares byte for byte), or by a script from the output of the
+example it illustrates (`guide/src/figures/steady.svg`, which a CTest check compares). One
+that shows structure (a chain's stages and ports, where a configuration and a state live) is
+drawn by hand as SVG. One style, `notebooks/figures.py`'s, the same in a notebook as in the
+guide: the icon's teal first and the inks and surfaces of `steady.svg`, a palette checked for
+colour-blind readers in both schemes, values labelled where they first appear, edges and
+tolerances drawn, light and dark, and a title and a text description for a reader who cannot
+see it.
 
 One published site carries the guide and the reference, cross-linked. The icon and favicon
 are in `assets/icon/`.

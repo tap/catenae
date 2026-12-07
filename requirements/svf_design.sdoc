@@ -12,8 +12,6 @@ What ``svf_design`` (``include/catenae/svf_design.h``) promises: the state-varia
 designs of one, two or four sections, made by a designer that works in the stage's own type, with
 the numbers their stage reports. The numbers quoted are the ones the battery prints on the hosted
 Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf``.
-q15's figures are those of the 64-bit states it runs on now: whether q15 keeps them or takes
-states of 32 bits is not yet decided, and the requirements that name q15 are restated when it is.
 <<<
 
 [REQUIREMENT]
@@ -314,10 +312,11 @@ WHEN: ``make()`` is asked for a design in q15, q31 or Q4.27.
 THEN: >>>
 It runs the cascade's impulse response in ``float`` from the words over the practical tail and
 refuses, with ``out_of_range``, a design in which a state's summed magnitudes times ``1 + 2^-10``
-pass 180 full scales or a joint's pass 64. So no design it accepts saturates a state on an input
-within full scale: driven by its own worst input, the sign of each state's impulse response
-reversed, a one-section design at the edge of the accepted set reaches at most 176.2 full scales,
-0.979 of the limit (a low-pass at 0.3 of the rate and Q 80).
+pass its limit or a joint's pass theirs: 180 and 64 full scales in q31 and Q4.27, 45 and 16 in
+q15. So no design it accepts saturates a state on an input within full scale: driven by its own
+worst input, the sign of each state's impulse response reversed, a one-section design at the edge
+of the accepted set reaches at most 176.2 full scales, 0.979 of the limit (a low-pass at 0.3 of
+the rate and Q 80), and in q15 44.2, 0.983 of it (a low-pass at 0.49 and Q 1).
 <<<
 
 [REQUIREMENT]
@@ -335,7 +334,13 @@ rate, 80 at 0.25 and 0.3, 60 at 0.35, 40 at 0.4, 20 at 0.45, 8 at 0.48 and 4 at 
 0.92, 0.94, 0.95, 0.96, 0.97, 0.98 and 1 it accepts, at corners of 0.01, 0.1, 0.25 and 0.4: 1, 1,
 1, 0.98 and 1, 1, 1, 1 for a low-pass, a high-pass and a band-pass; 1 for a notch; 1, 1, 0.98,
 0.96 and 1, 1, 0.97, 0.92 for an all-pass; 1, 1, 0.98, 0.96 and 0.95, 0.95, 0.92, 0.85 for a peak.
-A state's sum grows with Q, and above a quarter of the rate with ``g``.
+That is q31's and Q4.27's set. q15's limits are a quarter of theirs, and its set smaller: at one
+section 30 at 0.01 and 0.1, 25 at 0.2, 20 at 0.25 and 0.3, 15 at 0.35, 10 at 0.4, 4 at 0.45, 2 at
+0.48 and 1 at 0.49; a bell of +24 dB to Q 8, 8, 4 and 2, a low shelf to 30, 30, 30 and 15 and a
+high shelf to 30, 25, 15 and 4; at two sections and four, 0.97, 0.97, 0.96, 0.92 and 1, 1, 0.96,
+0.92 for a low-pass, a high-pass and a band-pass; 1 for a notch; 0.96, 0.96, 0.94, 0.85 and 0.92,
+0.92, 0.85, 0.7 for an all-pass; 0.95, 0.95, 0.92, 0.85 and 0.8, 0.8, 0.7, 0 for a peak. A state's
+sum grows with Q, and above a quarter of the rate with ``g``.
 <<<
 
 [REQUIREMENT]
@@ -354,4 +359,32 @@ whose damping holds as their row asks in every one.
 RATIONALE: >>>
 A 32-bit quotient and one Newton step in exact products: Newton's step for a reciprocal never lands
 above it, and each shift floors, so ``a1`` errs only low.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-030
+TITLE: The tail and the residue, in fixed point
+KIND: Promise
+WHEN: ``make()`` makes a design in q15, q31 or Q4.27.
+THEN: >>>
+Its exact tail is the frames in which every state falls from its limit to a 1,024th of the
+sample's last bit, and its residue is the most the output's integer can then be,
+``floor((B (1 + 2^-10) + L) / 2^b + 1/2)`` of the sample's last bit in the format's units, a state
+holding ``b`` bits below it: B is half the summed magnitudes of the output's response to each of
+the kernel's roundings, each section's ``v1`` and ``g v1`` and each joint, run in ``float`` from
+the words through the sections after it over the practical tail, and L what the states can still
+hold, through each section's ``c`` and ``d``. Over 147 designs it is the floor of B as a double
+computes it from the words, with the half added, or one more: 0 in q31 and Q4.27 at every design
+they accept, and in q15 0 from 0.1 of the rate; at 1e-4, 4 for a low-pass at Q 0.7071, 119 at Q
+30, 238 for a peak at Q 30, 348 for a low-pass of four sections at resonance 0.9, 9 for an
+all-pass, 59 for a bell of +24 dB and 25 for a high shelf of +24 dB, and 56 for a low shelf of +24
+dB at 2e-4.
+<<<
+RATIONALE: >>>
+Between its roundings the kernel is linear: from zero input its output is what the states held,
+run through the exact filter, and each rounding's error, at most half a state's last bit, run from
+where it is made. A bound of the states' deadband in their own last bit, the float formats' kind,
+is not under half the sample's last bit for most designs in q15, whose states hold 10 bits below
+it; this one bounds the rests the battery sees below q15's lowest corners, at most 19 of the
+sample's last bit (CAT-SVF-030), by a few times.
 <<<

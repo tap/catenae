@@ -22,14 +22,17 @@
 /// assumes that `in` and `out` are one buffer or do not overlap, that `set_design()` is called
 /// between calls of `run`, and that the host's flush-to-zero setting is the one the build states,
 /// `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks on each call; with it off,
-/// the states go down through the subnormals, slowly on some cores. In q15, q31 and Q4.27 one kernel
-/// runs on 64-bit states, 40 bits below a q15 sample's last and 24 below a q31's or a Q4.27's, so
-/// the stage is a double model of its own words to its output's rounding; a low-pass settles on a
-/// step's own value; the states saturate at 180 full scales, a joint between sections at 64 and the
-/// output at the rail, and a saturated stage comes back to rest. Its words are Q5.26, so against
-/// the ideal design its error is theirs, -76.6 dB of 1 at worst, at 1e-4 of the rate and Q 100. A
-/// ramp's words follow the same law in integers, and a frame's `a1` takes two Newton steps from the
-/// frame before's, dividing only where the divisor jumps.
+/// the states go down through the subnormals, slowly on some cores. In q31 and Q4.27 the kernel
+/// runs on 64-bit states, 24 bits below the sample's last, saturating at 180 full scales and a
+/// joint between sections at 64, so the stage is a double model of its own words to its output's
+/// rounding, a step settles on its own value and zero input on 0. In q15 it runs on 32-bit states,
+/// 10 bits below, at 45 and 16: from each response's lowest corner it does the same, and below it a
+/// step misses by a few of the sample's last bit and zero input rests within the residue the design
+/// reports. The output saturates at the rail, and a saturated stage comes back to rest. Its words
+/// are Q5.26, so against the ideal design its error is theirs, -76.6 dB of 1 at worst, at 1e-4 of
+/// the rate and Q 100 (-80.2 in q15, at Q 30). A ramp's words follow the same law in integers, and
+/// a frame's `a1` takes two Newton steps from the frame before's, dividing only where the divisor
+/// jumps.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -43,13 +46,13 @@
 /// | Latency     | not exact: the design's `{nominal, deviation}`, the one it is going to                             |
 /// | Tail        | the design's exact and practical tails and its residue                                             |
 /// | Subnormals  | the host's flush-to-zero setting as the build states it, checked at audit                          |
-/// | Formats     | float and double; q31 and Q4.27 in one kernel of 64-bit states saturating at 180; q15's still open |
+/// | Formats     | float and double; q31 and Q4.27 on 64-bit states saturating at 180; q15 on 32-bit ones, at 45      |
 /// | Contraction | pinned with it off; under a caller's flags an FMA moves a frame's last bits, not a landed word     |
-/// | Limits      | a float dead band; a transient; no bound with an input; flushed mid-ramp; not finite; fixed words  |
+/// | Limits      | a float dead band; a transient; no bound with an input; mid-ramp; not finite; words; q15's corners |
 ///
-/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-029}, are in `requirements/svf.sdoc`,
+/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-030}, are in `requirements/svf.sdoc`,
 /// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017},
-/// @reqref{CAT-SVF-018} and @reqref{CAT-SVF-023}.
+/// @reqref{CAT-SVF-018}, @reqref{CAT-SVF-023} and @reqref{CAT-SVF-030}.
 //
 // Copyright 2026 Timothy Place
 
@@ -224,20 +227,22 @@ class svf : public one_to_one {
     }
 
     /// One frame of one channel through the sections: in fixed point the sample taken into a
-    /// state's format, each joint rounded and saturated at 64 full scales, the output rounded
-    /// and saturated to the sample.
+    /// state's format, each joint rounded and saturated at its limit, the output rounded and
+    /// saturated to the sample.
     static value_type through(const std::array<row_type, Sections>&  rows,
                               const std::array<pair_type, Sections>& derived, ic_type& ic, value_type x) noexcept {
         if constexpr (k_fixed) {
-            constexpr int          below = detail::k_svf_below<S>;
-            constexpr std::int64_t most  = std::numeric_limits<value_type>::max();
-            constexpr std::int64_t least = std::numeric_limits<value_type>::min();
-            std::int64_t           v     = detail::shift_left(static_cast<std::int64_t>(x), below);
-            detail::svf_sum        sum{0, 0};
+            using state_type                    = detail::svf_state_t<S>;
+            constexpr int                 below = detail::k_svf_below<S>;
+            constexpr std::int64_t        most  = std::numeric_limits<value_type>::max();
+            constexpr std::int64_t        least = std::numeric_limits<value_type>::min();
+            constexpr std::int64_t        joint = detail::k_svf_joint_limit<state_type>;
+            state_type                    v     = detail::shift_left(static_cast<state_type>(x), below);
+            detail::svf_sum_t<state_type> sum{};
             for (std::size_t s = 0; s < Sections; ++s) {
                 sum = detail::svf_frame(rows[s], derived[s], ic[s], v);
                 if (s + 1 < Sections) {
-                    v = sum.rounded(26, -detail::k_svf_joint_limit, detail::k_svf_joint_limit);
+                    v = static_cast<state_type>(sum.rounded(26, -joint, joint));
                 }
             }
             return static_cast<value_type>(sum.rounded(26 + below, least, most));

@@ -254,17 +254,21 @@ link-stage gate (`bench/probe/svf_float_designer_probe.cpp`), its ratchet scenar
 (`bench/icount/svf_main.cpp`, and the designer's in `design_main.cpp`), the trial's `svf` removed
 and PLAN.md section 13's question on a float filter's low-frequency gain answered with the
 measured tables. The second, fixed point, is under way on its branch (part of this work by the
-maintainer's word): q15, q31 and Q4.27 on one kernel of 64-bit states in
-`detail/svf_kernel.h`, its sums exact in limbs of its own (`svf_sum`), its two states saturating
-at 180 full scales and its joint at 64, `make()` counting the sums of magnitudes it accepts by and
-refusing mixes whose output sum it cannot hold, `a1` a quotient and a Newton step and a ramp
-frame's two steps from the frame before's, and the ramp's words 10.7's law in integers; its
-battery is in `tests/test_svf_fixed.cpp` and its scenarios in `svf_main.cpp`. The maintainer read
-what it measured (`docs/design/svf.md` 10.9) on 2026-12-07 and answered it (section 15, P1 to P4:
-the count and the two Newton steps kept, such mixes refused); q15's states wait on P1, for which
-a sketch of 32-bit states (`docs/sketches/svf/q15_32/`, throwaway) is measured in 10.10, and the
-requirements say q15's figures are the 64-bit states' until he chooses. Then the harness and the
-pages, and a signal-rate cutoff, which waits on the control input of section 13.
+maintainer's word): q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
+sums exact in limbs of its own (`svf_sum`), its two states saturating at 180 full scales and its
+joint at 64, and q15 on the same kernel over 32-bit states, 6 bits above full scale and 10 below
+the sample, at 45 and 16, its sums exact in an int64; `make()` counting the sums of magnitudes it
+accepts by and refusing mixes whose output sum it cannot hold, its exact tail the frames to a
+1,024th of the sample's last bit and its residue a bound of the output from each of the kernel's
+roundings; `a1` a quotient and a Newton step and a ramp frame's two steps from the frame
+before's, and the ramp's words 10.7's law in integers; its battery is in
+`tests/test_svf_fixed.cpp` and its scenarios in `svf_main.cpp`. The maintainer read what it
+measured (`docs/design/svf.md` 10.9 and 10.10) on 2026-12-07 and answered it (section 15, P1 to
+P6: the count and the two Newton steps kept, such mixes refused, q15 on 32-bit states, accepted
+below a response's lowest corner with the bits it misses stated, CAT-SVF-030, and one pull request
+for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
+is gone (commit 4bdf6f0 holds it). Then the harness and the pages, and a signal-rate cutoff,
+which waits on the control input of section 13.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

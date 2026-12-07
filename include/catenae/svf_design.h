@@ -30,8 +30,10 @@
 /// contraction off; `from_table()` at run time derives `a1` under its caller's flags, where a fused
 /// multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the formulas make 0, 1, -1 or
 /// -2 are those words exactly, and `a1` is a quotient and a Newton step, never above the exact
-/// reciprocal and within 1.001 of its last bit below. It assumes nothing of its caller but that
-/// `make()` is called outside the audio path.
+/// reciprocal and within 1.001 of its last bit below; the exact tail is the frames each state takes
+/// from its limit to a 1,024th of the sample's last bit, and the residue bounds where the roundings
+/// leave zero input, 0 in q31 and Q4.27 and in q15 3 to 348 of its last bit at 1e-4 of the rate.
+/// It assumes nothing of its caller but that `make()` is called outside the audio path.
 ///
 /// `make()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
 /// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
@@ -53,7 +55,7 @@
 /// | Contraction | `make()` is compiled with it off; `from_table()` derives `a1` under its caller's flags             |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-029}, are in
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-030}, are in
 /// `requirements/svf_design.sdoc`, its limits
 /// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
 /// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.
@@ -218,12 +220,27 @@ namespace detail {
     expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
                                                span<svf_pair<double>> derived) noexcept;
 
-    /// The fixed-point design for `request`, in a format whose states hold `below` bits under its
-    /// sample's last and whose sample has `fraction` fraction bits: the float design's rows
-    /// rounded to the words, their `a1` and `a2` into `derived`, the words checked and their sums
-    /// counted, and the numbers of those words; or the status of the card. Precondition as
-    /// above.
-    expected<svf_numbers, status> svf_designed_fixed(const svf_request<float>& request, int below, int fraction,
+    /// What the fixed-point designer takes of a format: the bits a state holds under the sample's
+    /// last, the sample's fraction bits and its storage's, and the bits under a state's top at
+    /// which the format's full scale stands.
+    struct svf_fixed_format {
+        int below;    ///< 10 in q15, 24 in q31 and Q4.27
+        int fraction; ///< 15, 31 or 27
+        int storage;  ///< 16 or 32
+        int headroom; ///< 6 over an int32 state, 8 over an int64
+    };
+
+    /// S's, for a fixed-point S.
+    template <typename S>
+    inline constexpr svf_fixed_format k_svf_format = {k_svf_below<S>, format_traits<S>::fraction_bits,
+                                                      8 * static_cast<int>(sizeof(storage_t<S>)),
+                                                      k_svf_headroom<svf_state_t<S>>};
+
+    /// The fixed-point design for `request` in `format`: the float design's rows rounded to the
+    /// words, their `a1` and `a2` into `derived`, the words checked and their sums counted against
+    /// the format's limits, and the numbers of those words; or the status of the card.
+    /// Precondition as above.
+    expected<svf_numbers, status> svf_designed_fixed(const svf_request<float>& request, const svf_fixed_format& format,
                                                      span<svf_row<std::int32_t>>  rows,
                                                      span<svf_pair<std::int32_t>> derived) noexcept;
 
@@ -359,8 +376,7 @@ class svf_design {
         const span<row_type>                    row_span(rows);
         const span<detail::svf_pair<word_type>> derived_span(derived);
         if constexpr (k_fixed) {
-            return detail::svf_designed_fixed(request, detail::k_svf_below<S>, format_traits<S>::fraction_bits,
-                                              row_span, derived_span);
+            return detail::svf_designed_fixed(request, detail::k_svf_format<S>, row_span, derived_span);
         }
         else {
             return detail::svf_designed(request, row_span, derived_span);

@@ -861,7 +861,8 @@ headroom rule not a bound, a +24 dB shelf outside its words, its ramp a jump at 
 and a wrapped state able to ring for good. This section is the design after choices F to I, and
 the model's integer kernel (`class Fixed`) is this section's, bit for bit, in all three formats.
 What it cannot show is cost, which pull request 2 measures before it fixes anything (10.8, and
-what it measured, 10.9); q15 on 32-bit states, measured for P1, is 10.10.
+what it measured, 10.9); q15 on 32-bit states, measured for P1, is 10.10, and what is built of
+it 10.11.
 
 ### 10.1 Why not the biquad's ladder
 
@@ -1086,7 +1087,7 @@ limit, 180 full scales, down to that level. `flush_residue()` is 0 where the out
 half the sample's last bit, and the bound, in the format's own units, where it is not: a q15's or
 a q31's full scale, and Q4.27's 1, which is a sixteenth of its range. Over 114 designs (four
 responses at five corners from 1e-4 to 0.4 and Qs from 0.5 to 100, cascades of four, low shelves of
-+24 dB) it is 0 for all 114 in q15, whose states have 40 bits below the sample, and for 107 in q31
++24 dB) it was 0 for all 114 in q15 on the 64-bit kernel, 40 bits below the sample, and for 107 in q31
 and in Q4.27, the largest of the other seven being 7.9 of the sample's last bit (`fixed`). Measured,
 the output from zero input is 0 in every run of every format, shelves of +24 dB and Q to 64 among
 them, 32 runs each, and the states at rest are at most 0.102 of their bound. So a residue above 0
@@ -1157,8 +1158,8 @@ frame, a channel and a section. Beside it, `butterworth<S, 2, 4>`, whose two sec
 | x86-64 host | 172 | 175 | 191 | 181 | 179 | 191 | 31 | 74 | 42 | 31 | 26 |
 
 Q4.27's counts and checksums are q31's at every section count, since the kernel is one and the two
-formats' shifts are the same 24 bits; q15's are within a tenth of q31's, its 40 bits changing the
-shifts and not the work. On the Cortex-M cores the fixed stage is six to seven times `biquad` in
+formats' shifts are the same 24 bits; q15's, on the 64-bit kernel measured here before P1, are
+within a tenth of q31's, its 40 bits changing the shifts and not the work. On the Cortex-M cores the fixed stage is six to seven times `biquad` in
 q15 and 1.5 to 1.7 times it in q31; a third of the `float` stage in software float, and 7 to 15
 times it where there is a floating-point unit. On Hexagon it is 2.2 to 2.3 times `biquad` in q31 and
 five or six times `float`.
@@ -1258,8 +1259,9 @@ sum cannot hold exactly (10.3), which no response within its bounds reaches. He 
 ### 10.10 q15 on 32-bit states (P1)
 
 The maintainer asked, before he chooses q15's states (P1, section 15), for a q15 kernel of 32-bit
-states measured at 4 to 8 bits above full scale (H). `docs/sketches/svf/q15_32/` is that sketch,
-throwaway evidence as the model is: 10.3's kernel with the word 2^31 in place of 2^63, words
+states measured at 4 to 8 bits above full scale (H). `docs/sketches/svf/q15_32/` was that sketch,
+throwaway evidence as the model is, removed once P1 was decided; it stands at commit 4bdf6f0
+(`git worktree add DIR 4bdf6f0`). It was 10.3's kernel with the word 2^31 in place of 2^63, words
 Q5.26, `a1` and `a2` Q1.30, every rounding half up, the states saturating at 180/256 of the word
 and the joint at 64/256 of it, `v2` clamped to the word; its ramp is the stage's own (10.7, the two
 Newton steps). A state holds 16 - H bits below the sample's last, so its limits are 180 2^H / 256
@@ -1267,7 +1269,7 @@ and 64 2^H / 256 full scales: H 8 has the 64-bit kernel's limits with 8 bits bel
 that has 40. A model of it on `model.py`'s `Fixed` measures what 10.3 to 10.6 measured; a host
 battery runs `tests/test_svf_fixed.cpp`'s procedures at each H; the C++ kernel is the model's, bit
 for bit, in 45 runs, 16 of them saturating. Its `README.md` has every command; those below run in
-`docs/sketches/svf/q15_32`, `B` being the battery `measure_q15_32.sh host` builds.
+that commit's `docs/sketches/svf/q15_32`, `B` being the battery `measure_q15_32.sh host` builds.
 
 **Cost does not depend on H.** The code differs only in its shifts' amounts. Instructions a
 frame, a channel and a section, net of the harness, by `docs/sketches/svf/measure_q15_32.sh cores
@@ -1435,6 +1437,20 @@ residue below it, for the designs q15's count accepts: of the ten at H 6 that th
 come back to 0, seven hold 2 or 3 of the last bit at 1e-4, below their corners, and three cycle
 over three values at Q 100, which the count refuses. The shape (021) says a q15 stage
 holds two int32 states a section a channel.
+
+**As built**, the library's battery measured them again
+(`build/tests/catenae_tests_svf --gtest_filter='svf_fixed*'`).
+The lowest corners are the sketch's, and a notch and an all-pass at Q 10 have none, settling and
+resting at 0 from 1e-4. Below them a step misses by, and the output rests at, at most 2 and 1 of the
+sample's last bit for a low-pass, 2 and 2 for a high-pass, a band-pass and a notch, 4 and 3 for a
+peak, 4 and 4 for an all-pass, 6 and 2 for a bell, 12 and 13 for a high shelf and 15 and 19 for a
+low shelf (CAT-SVF-030). Over 147 designs the residue `make()` reports is the floor of B as a
+double computes it from the words, with the half added, or one more: 0 in q31 and Q4.27 at every
+design, and in q15 0 from 0.1 of the rate and 3 to 348 at 1e-4, where it is 4 for a low-pass at Q
+0.7071, 119 at Q 30, 238 for a peak at Q 30 and 348 for a low-pass of four sections at resonance
+0.9 (CAT-SVF-DESIGN-030). The error against a double model of the words is -100.1 to -101.1 dB of 1
+(CAT-SVF-022), and on the worst input of the largest Q accepted at one section the states reach
+44.2 full scales of 45, at 0.49 and Q 1 (CAT-SVF-DESIGN-027).
 
 What this leaves the later pull requests: none of it. The C ABI's q15 rows and the pages are
 pull request 3's, as they were.
@@ -1836,7 +1852,7 @@ Each is a place to stop and report, not to redesign in passing.
   `log` in `float`, which is a larger change and the maintainer's to weigh.
 - **The 64-bit kernel's cost in q15 on the soft-float M4 is refused** (choice F's condition).
   Then q15's column is designed again with 32-bit states and bounds for promises, before any
-  fixed-point code. *10.9 measured it; P1 measures the 32-bit column before he decides.*
+  fixed-point code. *10.9 measured it; P1 chose the 32-bit column 10.10 measured (10.11).*
 - **The count in `make()` is refused** at the cost 10.8 measures. Then acceptance is a table
   shipped with the library or a looser closed form with a smaller accepted set, his choice of
   the two, and 10.5 is rewritten. *Kept at 10.9's cost (P2).*

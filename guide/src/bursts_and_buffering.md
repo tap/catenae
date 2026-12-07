@@ -141,6 +141,13 @@ arrive and 64 leave: 127 remain. `fifo_held` alternates between those two values
 `steady_out` is always 64. The example also checks the samples: the steady output is the
 bare output after 127 frames of silence, value for value.
 
+![Left, the frames handed back after each of eight calls: the bare region none and then 128, 64 behind the input after every other call; steady<> 64 a call. Right, the input frame each output frame carries: the bare region's latency is 0; steady<>'s output is the same frames after 127 of silence.](figures/bursts_and_buffering/count_and_content.svg)
+
+The second figure sets count beside content. On the left the totals differ: the bare
+region's rises by 128 every second call, `steady`'s by 64 every call. On the right each
+output frame is set against the input frame it carries: `steady`'s are the bare region's,
+127 frames later, bit for bit.
+
 The callback is then the one from [Stages and chains](stages_and_chains.md), its sizes
 checked by the compiler.
 

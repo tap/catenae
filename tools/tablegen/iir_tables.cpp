@@ -173,9 +173,9 @@ namespace {
             per_format(f,
                        "Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.",
                        "flush_path", flush);
-            const auto                          delay = static_cast<std::size_t>(r.delay);
-            const std::vector<tg::allpass_path> paths = {
-                tg::near_linear_path(0, r.sections, static_cast<std::size_t>(r.order))};
+            const auto                    delay = static_cast<std::size_t>(r.delay);
+            std::vector<tg::allpass_path> paths;
+            paths.push_back(tg::near_linear_path(0, r.sections, static_cast<std::size_t>(r.order)));
             std::fprintf(f,
                          "\n    /// Path frames after which any input within full scale leaves 120 dB below it, the\n"
                          "    /// delay path's aside.\n"

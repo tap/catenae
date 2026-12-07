@@ -29,8 +29,7 @@ difference, on every frame. catenae can say the same thing: a leveler whose gate
 
 - **A pause is turned up.** The example plays a talker for 3 s and then 10 s of the room,
   at -60 dB. The gain cannot tell the room from a quiet talker, so it rises, and the room
-  leaves at -37.4 dB: 22.6 dB louder than it went in. Left for 20 s, the gain reaches its
-  most, +24.0 dB, and the room leaves at -36.0 dB (the notebook's measurement).
+  leaves at -37.4 dB: 22.6 dB louder than it went in.
 - **An onset arrives before the gain has fallen.** A talker at -44 dB leaves at -20.6 dB,
   with the gain at +23.5 dB. When the level then steps up by 40 dB the gain is still
   there: it falls over the attack's 12000 frames, not at once. Nothing in a leveler looks
@@ -56,6 +55,12 @@ CATENAE_EXAMPLE_DONE ok=1
 ```
 
 The example runs on every CI leg.
+
+![The leveler's gain over a talker for 3 s and then 20 s of the room, with no gate and with the gate at -50 dB.](figures/leveling/pause.svg)
+
+The notebook leaves the pause for 20 s. With no gate the gain climbs to its most,
++24.0 dB, and the room leaves at -36.0 dB; with the gate at -50 dB the gain holds and the
+room leaves at -60.0 dB.
 
 ### What catenae does instead
 
@@ -112,6 +117,11 @@ microphone's leveler. The gain comes within 1 dB of where it ends in 0.7 to 0.9 
 falls and in 8.2 to 8.9 s when it rises. At -5 dB it stops at its least, -12 dB, and the
 output stays at -17.0 dB, 3 dB over the target: the limits are part of the design. At
 -60 dB, under the gate, it holds +9.4 dB, where -30 dB left it.
+
+![Noise at five levels through the microphone's leveler: above, the level in and out against the target and the gate; below, the gain.](figures/leveling/steps.svg)
+
+The gain's slopes are the two times, the long rises and the short falls. It lies flat at
+its least and again under the gate, where the -60 dB step leaves at -50.6 dB.
 
 ## A programme, by its loudness
 
@@ -181,9 +191,12 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 -6 dB, a cough, half a second into a pause in speech at -36 dB. The gain falls from
 +13.2 dB to -1.0 dB, and the limiter holds the ceiling: the largest sample is 0.891243
 against 0.891251. Beside the same speech without the cough, the speech is 11.6 dB quieter
-1 s after the talker resumes, 10.2 dB at 2 s, 6.5 dB at 4 s and 0.6 dB at 8 s. The gain
-rises only on frames where the talker speaks: the times count the frames on which it
-moves.
+1 s after the talker resumes, 10.2 dB at 2 s, 6.5 dB at 4 s and 0.6 dB at 8 s.
+
+![The microphone strip's gain over speech with a cough at 38.3 s and without it: it falls from +13.2 to -1.0 dB.](figures/leveling/cough.svg)
+
+After the cough the gain rises only on frames where the talker speaks, and lies flat in
+the pauses between: the times count the frames on which it moves.
 
 **A leveler is not a loudness normaliser.** A signal that fluctuates settles off the
 target, each material by its own amount. The notebook feeds the programme's strip four

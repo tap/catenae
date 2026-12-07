@@ -12,9 +12,11 @@
 // from DC (deviation_from_dc, and the guard band's loop of 1024 points), the floating flush
 // window (floating_flush_frames), the fixed-point ones (fixed_first_order_decay over the
 // kernel's own Q15 and Q31 arithmetic, fixed_near_linear_decay, the guard band's window_from).
-// The practical tails are catenae's rules (the maintainer's choice for C7's third part): a
-// half-band's from its largest pole radius, full scale to 120 dB below plus a frame a section,
-// and the Chebyshev II's by recursive_tail.h's decay search, as a biquad design's is.
+// The practical tails are catenae's rules: a stage by 2's or by 3's the frames after which what any
+// input within full scale leaves is 120 dB below it, from the paths' impulse responses (the
+// maintainer's choice of 2026-12-06, where C7's third part had counted 120 dB of decay through the
+// largest pole radius and a frame a section), and the Chebyshev II's by recursive_tail.h's decay
+// search, as a biquad design's is.
 // The three-path third-band's delay and fixed-point window are catenae's own (D57), the
 // half-band's written for three paths.
 
@@ -27,6 +29,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <vector>
 
 #include "catenae/detail/biquad_kernel.h"
 #include "catenae/detail/iir_fixed.h"
@@ -274,10 +277,83 @@ namespace catenae_tablegen {
 
     // ---- Practical tails (catenae's) ----
 
-    /// Path frames from full scale to 120 dB below through the pole radius r, plus a frame a
-    /// section.
-    inline std::size_t radius_practical_frames(double r, std::size_t sections) noexcept {
-        return static_cast<std::size_t>(std::ceil(std::log(1e6) / -std::log(r))) + sections;
+    /// A path of a recursive stage by 2 or by 3 at the path rate: a pure delay of `pad` frames,
+    /// then second-order allpass sections, (c1, c2) each, then first-order ones, a each.
+    struct allpass_path {
+        std::size_t         pad = 0;
+        std::vector<double> second;
+        std::vector<double> first;
+    };
+
+    /// A near-linear path: a pad, then `order` coefficients in the tables' form, (c1, c2) per
+    /// second-order section and c1 of a first-order one when the order is odd.
+    inline allpass_path near_linear_path(std::size_t pad, const double* c, std::size_t order) {
+        allpass_path p;
+        p.pad = pad;
+        p.second.assign(c, c + 2 * (order / 2));
+        if (order % 2 != 0) {
+            p.first.push_back(c[order - 1]);
+        }
+        return p;
+    }
+
+    /// A path's impulse response, `frames` path frames of it, in double: y = c2 (x - y2) + c1 (x1
+    /// - y1) + x2 at a second-order section and y = x1 + a (x - y1) at a first-order one, the
+    /// kernel's forms.
+    inline std::vector<double> path_impulse_response(const allpass_path& p, std::size_t frames) {
+        const std::size_t   n2 = p.second.size() / 2;
+        std::vector<double> s2(4 * n2, 0.0);             // x1, x2, y1, y2 of each second-order section
+        std::vector<double> s1(2 * p.first.size(), 0.0); // x1, y1 of each first-order section
+        std::vector<double> h(frames, 0.0);
+        for (std::size_t n = 0; n < frames; ++n) {
+            double x = n == p.pad ? 1.0 : 0.0;
+            for (std::size_t i = 0; i < n2; ++i) {
+                double*      s = &s2[4 * i];
+                const double y = p.second[2 * i + 1] * (x - s[3]) + p.second[2 * i] * (s[0] - s[2]) + s[1];
+                s[1]           = s[0];
+                s[0]           = x;
+                s[3]           = s[2];
+                s[2]           = y;
+                x              = y;
+            }
+            for (std::size_t i = 0; i < p.first.size(); ++i) {
+                double*      s = &s1[2 * i];
+                const double y = s[0] + p.first[i] * (x - s[1]);
+                s[0]           = x;
+                s[1]           = y;
+                x              = y;
+            }
+            h[n] = x;
+        }
+        return h;
+    }
+
+    /// Path frames after which what any input within full scale leaves is within 10^-6 of full
+    /// scale, 120 dB below, less `delay`: the smallest m at which the sum of |h(n)| over n >= m is
+    /// at most 10^-6 for every path, h the path's impulse response with its pad, so that what a
+    /// path writes m frames after its last input is no larger, a decimator's mean of the paths no
+    /// larger than the largest. The responses run eight times 120 dB through the largest pole
+    /// radius r past the delays, and the sums are taken from the end, so what is cut is far below
+    /// their rounding.
+    inline std::size_t practical_path_frames(const std::vector<allpass_path>& paths, double r, std::size_t delay) {
+        std::size_t padded = delay;
+        for (const allpass_path& p : paths) {
+            padded = p.pad > padded ? p.pad : padded;
+        }
+        const auto  frames = 8 * static_cast<std::size_t>(std::ceil(std::log(1e6) / -std::log(r))) + padded + 64;
+        std::size_t most   = delay + 1;
+        for (const allpass_path& p : paths) {
+            const std::vector<double> h   = path_impulse_response(p, frames);
+            double                    sum = 0.0;
+            for (std::size_t n = frames; n-- > 0;) {
+                sum += std::fabs(h[n]);
+                if (sum > 1e-6) {
+                    most = n + 1 > most ? n + 1 : most;
+                    break;
+                }
+            }
+        }
+        return most - delay;
     }
 
     /// The Chebyshev II's practical tail in a format: recursive_tail.h's search over its sections

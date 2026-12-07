@@ -153,7 +153,6 @@ catenae_add_gtest_executable(catenae_tests
         test_parallel.cpp
         test_planar_section.cpp
         test_port.cpp
-        test_ramped_biquad.cpp
         test_ratio.cpp
         test_resample.cpp
         test_sample_format.cpp
@@ -262,6 +261,18 @@ catenae_add_gtest_executable(catenae_tests_surface
         test_one_to_one.cpp)
 target_include_directories(catenae_tests_surface PRIVATE support fixtures)
 
+# The ramped biquad in every format: its float and double battery and its fixed-point one. An
+# image of their own, as the analyzers are: with the fixed-point battery the battery's passed the
+# M55's 2 MB of code at the audit level.
+catenae_add_gtest_executable(catenae_tests_ramped_biquad
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_ramped_biquad.cpp
+        test_ramped_biquad_fixed.cpp)
+# test_ramped_biquad.cpp reads the examples' low-pass table (examples/lowpass_table.h).
+target_include_directories(catenae_tests_ramped_biquad PRIVATE support fixtures ../examples)
+
 # The analyzers (C5): the contract, `tap`, the meters, the correlations, true peak and loudness.
 # An image of their own, as the generators are, so that the battery's keeps room in the M55's
 # 2 MB of code at the audit level.
@@ -289,6 +300,17 @@ catenae_add_gtest_executable(catenae_tests_svf
         test_svf_design.cpp
         test_svf_fixed.cpp)
 target_include_directories(catenae_tests_svf PRIVATE support fixtures)
+
+
+# agc, the leveler: its equations, its design and its limits. An image of its own: catenae_tests
+# passed the M55's 2 MB of code at the audit level by 900 bytes.
+catenae_add_gtest_executable(catenae_tests_agc
+    SOURCES
+        support/catenae_test/check_trap.cpp
+        support/catenae_test/floating_point.cpp
+        test_agc.cpp
+        test_agc_design.cpp)
+target_include_directories(catenae_tests_agc PRIVATE support fixtures)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.

@@ -170,8 +170,8 @@ namespace {
         }
     }
 
-    /// Frames of the lower rate that hold a cascade's response to 240 dB: twice its practical tail,
-    /// which is 120 dB through each stage's largest pole radius, and its latency.
+    /// Frames of the lower rate that hold a cascade's response to about 240 dB: twice its practical
+    /// tail, after which any drive within full scale leaves 120 dB below, and its latency.
     template <typename Profile, std::size_t Factor, iir_phase Phase, bool Up>
     std::size_t response_frames() {
         const up_by<Profile, Factor, Phase>   u{};

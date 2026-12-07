@@ -269,6 +269,17 @@ below a response's lowest corner with the bits it misses stated, CAT-SVF-030, an
 for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
 is gone (commit 4bdf6f0 holds it). Then the harness and the pages, and a signal-rate cutoff,
 which waits on the control input of section 13.
+**Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
+and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
+CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
+(`catenae/agc_design.h`: `agc_spec`, `agc_numbers` and `agc_design`, its designer in
+`src/dynamics_design.cpp`) and the stage (`catenae/agc.h`: `agc<S, Ch, Weighting, Block>` in
+`float` and `double`, its level taken of the input or of a weighting stage's copy of it, such as
+K-weighting), its requirements in `requirements/agc.sdoc` and its battery in an image of its own,
+`catenae_tests_agc`; in q15, q31 and Q4.27 its contract is declared and it does not run. A stage
+with a `design_type` that holds another is constructible from its design together with that
+stage (CAT-STAGE-014). Not yet done: the example, the guide's page, the C ABI section, the
+notebook and the harness's rows (the second), and the fixed-point arithmetic (the third).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -389,15 +400,35 @@ new filter over the length its design holds (`ramped_biquad_design`, a `biquad_d
 `ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
 `biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
 that length, so the tail the design reports covers any ramp that is running (the maintainer's
-choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). It is in `float` and `double`: a fixed-point
-redesign is still a step, in `biquad` (PLAN.md section 13). Its header was written in the moved
-form and its requirements
-are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
-pinned there (CAT-RAMPED-BIQUAD-011 to 015): a swell under a constant input that falls more slowly
-than the click, rows between two filters that are no design and can be louder than either,
-stability while they move, which is not proven, and coefficients further apart than the format's
-largest value, whose ramp is not finite. Its ratchet rows are `ramped_biquad_rest`, whose output
-is `recursive`'s, and `ramped_biquad_ramp`, a new filter before every block.
+choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). Its header was written in the moved form and its
+requirements are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits
+measured and pinned there (CAT-RAMPED-BIQUAD-011 to 013 and 015): a swell under a constant input
+that falls more slowly than the click, rows between two filters that are no design and can be
+louder than either, stability while they move, which is not proven, and coefficients further apart
+than the format's largest value, whose ramp is not finite. Its ratchet rows are
+`ramped_biquad_rest`, whose output is `recursive`'s, and `ramped_biquad_ramp`, a new filter before
+every block.
+Then the maintainer's choices of 2026-12-06, on an exploration whose findings are
+`docs/sketches/fixed-ramp/` (R1 to R13, throwaway evidence as the third band's are), in one pull
+request. `ramped_biquad` is in every format `biquad` is: in q15, q31 and Q4.27 a ramp runs at the
+larger of the two filters' gain shifts, its rows integers computed from the goal with steps of
+Q2.60, and every channel's last joint and its previous value are taken to the shift of the rows
+that read them where the ramp starts and where it ends, so a jump of length 0 keeps the output's
+level where `biquad`'s does not (CAT-RAMPED-BIQUAD-016). And a fixed-point section's overflow is a
+value template parameter of `biquad`, `butterworth` and the two ramped stages, `biquad_overflow {
+unchecked, saturates }` (`biquad.h`): `unchecked`, the default, wraps as the kernel always has;
+`saturates` clamps a joint to its word in `detail/iir_fixed.h`'s saturating sections, a coarse sum
+of the products' top bits deciding first, the same bits wherever no joint leaves its word
+(CAT-IIR-FIXED-004, CAT-BIQUAD-018); a float or double stage takes only the default. The limits
+measured for both (CAT-BIQUAD-010, 013, 017 and 020; CAT-RAMPED-BIQUAD-018 to 020): saturating
+keeps an overload's sign where wrapping inverts it; a redesign under a live signal can leave
+either arithmetic wrong until a reset; the fixed-point ramp leaves a constant all but alone, keeps
+the battery's adjustments inside the word, and between unlike filters can take a joint past it.
+Its battery is `tests/test_ramped_biquad_fixed.cpp`, in an image of its own with the float one,
+`catenae_tests_ramped_biquad`: with it the main image passed the M55's 2 MB of code at the audit
+level. Hexagon's clang 19.1.5 miscompiled the ramp's start inlined into one of its tests at -O3,
+its post-RA scheduler renaming a register into a pair whose other half was live, and that test's
+helper is out of line since (findings R13; whether the toolchain moves is the maintainer's).
 
 ## How to work here
 
@@ -602,4 +633,8 @@ a stage is written from (`svf.md`),
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
-quotes.
+quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
+leveler of D59, built in `float` and `double` and not yet in fixed point, with the two audits of it and the response to each
+in `docs/audits/` and the model its numbers come from in `docs/sketches/agc/` (`measure.sh`),
+throwaway as the other sketch is. The design and the sketch go when the stage's last pull
+request lands.

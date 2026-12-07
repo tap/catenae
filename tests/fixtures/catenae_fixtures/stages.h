@@ -17,6 +17,8 @@
 //                         max_shortfall 1/2, no lead.
 //   table_gain<Ch>        1:1, channel c times level c of a table it holds by view: the
 //                         smallest stage that says it holds one (holds_view).
+//   short_writer<Ch>      a broken 1:1: it says it writes every frame it reads and writes one
+//                         fewer, so that a stage that holds it can be seen to check (agc).
 
 #ifndef CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_STAGES_H
 #define CATENAE_TESTS_FIXTURES_CATENAE_FIXTURES_STAGES_H
@@ -308,6 +310,64 @@ namespace catenae_fixtures {
         catenae::table_view<float, Ch> m_levels;
     };
 
+    /// A 1:1 stage that copies its input and returns one frame fewer than it read: its count
+    /// breaks its own contract, which a stage running it checks at the audit level.
+    template <std::size_t Ch>
+    class short_writer {
+      public:
+        using input_port  = catenae::port<float, Ch>;
+        using output_port = catenae::port<float, Ch>;
+        static constexpr catenae::ratio rate_ratio{1, 1};
+        static constexpr std::size_t    input_group = 1;
+        static constexpr catenae::ratio max_shortfall{0, 1};
+        static constexpr catenae::ratio max_lead{0, 1};
+        static constexpr std::size_t    output_quantum    = 1;
+        static constexpr bool           is_in_place       = true;
+        static constexpr bool           has_exact_latency = true;
+        static constexpr catenae::ratio exact_latency{0, 1};
+        static constexpr bool           rests_at_zero = true;
+
+        struct state {};
+
+        using workspace = catenae::no_workspace;
+
+        std::size_t run(state&, workspace&, catenae::span<const float> in, catenae::span<float> out) const noexcept {
+            for (std::size_t i = 0; i < in.size(); ++i) {
+                out[i] = in[i];
+            }
+            const std::size_t frames = in.size() / Ch;
+            return frames == 0 ? 0 : frames - 1;
+        }
+
+        static constexpr std::size_t outputs_for(const state&, std::size_t n) noexcept {
+            return n;
+        }
+
+        static constexpr std::size_t frames_needed(const state&, std::size_t k) noexcept {
+            return k;
+        }
+
+        static constexpr std::size_t max_outputs_for(std::size_t n) noexcept {
+            return n;
+        }
+
+        catenae::stage_latency latency() const noexcept {
+            return {0.0f, 0.0f};
+        }
+
+        std::size_t tail_frames() const noexcept {
+            return 0;
+        }
+
+        std::size_t practical_tail_frames() const noexcept {
+            return 0;
+        }
+
+        float flush_residue() const noexcept {
+            return 0.0f;
+        }
+    };
+
 } // namespace catenae_fixtures
 
 
@@ -327,6 +387,9 @@ namespace catenae {
 
     template <std::size_t Ch>
     struct holds_view<catenae_fixtures::table_gain<Ch>> : std::true_type {};
+
+    template <std::size_t Ch>
+    struct is_stage<catenae_fixtures::short_writer<Ch>> : std::true_type {};
 
 } // namespace catenae
 

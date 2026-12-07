@@ -123,10 +123,14 @@ namespace {
                     tg::fixed_first_order_frames<tg::q15>(x), tg::fixed_first_order_frames<tg::q31>(x)};
                 per_format(f, "Path frames to an exactly zero state, in float, double, Q15 and Q31.", "flush_path",
                            flush);
+                std::vector<tg::allpass_path> paths(2);
+                for (std::size_t i = 0; i < x.count; ++i) {
+                    paths[i % 2].first.push_back(x.coefficients[i]);
+                }
                 std::fprintf(f,
-                             "\n    /// Path frames from full scale to 120 dB below.\n"
+                             "\n    /// Path frames after which any input within full scale leaves 120 dB below it.\n"
                              "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
-                             tg::radius_practical_frames(r, x.count));
+                             tg::practical_path_frames(paths, r, 0));
             }
         }
     }
@@ -169,10 +173,14 @@ namespace {
             per_format(f,
                        "Path frames to an exactly zero state, the delay path's aside, in float, double, Q15 and Q31.",
                        "flush_path", flush);
+            const auto                          delay = static_cast<std::size_t>(r.delay);
+            const std::vector<tg::allpass_path> paths = {
+                tg::near_linear_path(0, r.sections, static_cast<std::size_t>(r.order))};
             std::fprintf(f,
-                         "\n    /// Path frames from full scale to 120 dB below, the delay path's aside.\n"
+                         "\n    /// Path frames after which any input within full scale leaves 120 dB below it, the\n"
+                         "    /// delay path's aside.\n"
                          "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
-                         tg::radius_practical_frames(r.pole_radius, sections));
+                         tg::practical_path_frames(paths, r.pole_radius, delay));
         }
     }
 
@@ -226,10 +234,16 @@ namespace {
                     tg::fixed_first_order_frames<tg::q15>(x), tg::fixed_first_order_frames<tg::q31>(x)};
                 per_format(f, "Path frames to an exactly zero state, in float, double, Q15 and Q31.", "flush_path",
                            flush);
+                std::vector<tg::allpass_path> paths(tg::k_thirdband_paths);
+                for (std::size_t k = 0; k < tg::k_thirdband_paths; ++k) {
+                    for (std::size_t i = 0; i < x.path_size(k); ++i) {
+                        paths[k].first.push_back(x.path_coefficient(k, i));
+                    }
+                }
                 std::fprintf(f,
-                             "\n    /// Path frames from full scale to 120 dB below.\n"
+                             "\n    /// Path frames after which any input within full scale leaves 120 dB below it.\n"
                              "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
-                             tg::radius_practical_frames(r, x.count));
+                             tg::practical_path_frames(paths, r, 0));
             }
         }
         return true;
@@ -296,10 +310,14 @@ namespace {
                                           fixed(tg::k_state_frac_bits[tg::q15]), fixed(tg::k_state_frac_bits[tg::q31])};
             per_format(f, "Path frames to an exactly zero state, the delays aside, in float, double, Q15 and Q31.",
                        "flush_path", flush);
+            const std::vector<tg::allpass_path> paths = {
+                tg::near_linear_path(static_cast<std::size_t>(r.pad[0]), r.sections[0], n1),
+                tg::near_linear_path(static_cast<std::size_t>(r.pad[1]), r.sections[1], n2)};
             std::fprintf(f,
-                         "\n    /// Path frames from full scale to 120 dB below, the delays aside.\n"
+                         "\n    /// Path frames after which any input within full scale leaves 120 dB below it, the\n"
+                         "    /// delays aside.\n"
                          "    static constexpr std::size_t practical_path = %zu;\n};\n\n\n",
-                         tg::radius_practical_frames(r.pole_radius, sections));
+                         tg::practical_path_frames(paths, r.pole_radius, static_cast<std::size_t>(r.delay)));
         }
     }
 

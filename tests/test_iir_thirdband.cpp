@@ -19,6 +19,7 @@
 #include "catenae/chain.h"
 #include "catenae/iir_thirdband.h"
 #include "catenae_test/harness.h"
+#include "test_iir_measure.h"
 
 namespace {
 
@@ -494,66 +495,49 @@ namespace {
         profile_is_silent_after_its_tails<TypeParam, catenae::transparent, k_near>();
     }
 
-    /// What a resonant full-scale drive may leave after the practical tail, in dB re full scale:
-    /// measured at -114.82 (the nonlinear interpolator at transparent and divisor 1).
-    constexpr double k_left_after_the_practical_tail_db = -114.0;
-
-    /// In double, what is left of a path's resonant full-scale drive after the practical tail: the
-    /// largest output of the 64 frames after it, in dB re full scale. A path's frame is an input
-    /// frame going up and three going down, so the drive alternates at that rate.
-    template <std::uint32_t Up, typename Profile, std::uint32_t Divisor, iir_phase Phase>
-    double left_after_the_practical_tail_db() {
-        using stage                      = thirdband<double, 1, Up, Profile, Divisor, Phase>;
-        constexpr std::size_t path_frame = Up == 3 ? 1 : 3;
-        std::vector<double>   x(240);
-        for (std::size_t n = 0; n < x.size(); ++n) {
-            x[n] = (n / path_frame) % 2 == 0 ? 1.0 : -1.0;
-        }
-        x.resize(240 + stage::practical_tail_frames() + 64, 0.0);
-        const std::vector<double> y    = run_stage<stage>(x, x.size());
-        const std::size_t         from = stage::outputs_from_rest(240 + stage::practical_tail_frames());
-        double                    left = 0.0;
-        for (std::size_t i = from; i < y.size(); ++i) {
-            left = std::max(left, std::fabs(y[i]));
-        }
-        return 20.0 * std::log10(std::max(left, 1e-300));
-    }
-
+    /// In double, the most a drive within full scale leaves after the practical tail, the worst of
+    /// both directions at the divisors 1, 2, 4 and 8: a path's frame is an input frame going up and
+    /// three going down.
     template <typename Profile, iir_phase Phase>
-    double profile_left_after_the_practical_tail_db() {
-        return std::max({left_after_the_practical_tail_db<3, Profile, 1, Phase>(),
-                         left_after_the_practical_tail_db<1, Profile, 1, Phase>(),
-                         left_after_the_practical_tail_db<3, Profile, 2, Phase>(),
-                         left_after_the_practical_tail_db<1, Profile, 2, Phase>(),
-                         left_after_the_practical_tail_db<3, Profile, 4, Phase>(),
-                         left_after_the_practical_tail_db<1, Profile, 4, Phase>(),
-                         left_after_the_practical_tail_db<3, Profile, 8, Phase>(),
-                         left_after_the_practical_tail_db<1, Profile, 8, Phase>()});
+    double profile_worst_after_the_practical_tail() {
+        namespace m      = catenae_test::iir_measure;
+        double     worst = 0.0;
+        const auto at    = [&worst](double v) { worst = std::max(worst, v); };
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 3, Profile, 1, Phase>, 1, 3>());
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 1, Profile, 1, Phase>, 3, 1>());
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 3, Profile, 2, Phase>, 1, 3>());
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 1, Profile, 2, Phase>, 3, 1>());
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 3, Profile, 4, Phase>, 1, 3>());
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 1, Profile, 4, Phase>, 3, 1>());
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 3, Profile, 8, Phase>, 1, 3>());
+        at(m::worst_after_the_practical_tail<thirdband<double, 1, 1, Profile, 8, Phase>, 3, 1>());
+        return worst;
     }
 
-    // The practical tail is a count of decay, 120 dB through the largest pole radius (the card's
-    // row), and not a level: a drive at a path's own resonance leaves the nonlinear interpolator up
-    // to 5.2 dB more than that count removes. So what is left is held to the level measured, 114 dB
-    // down, in both directions at every divisor; every near-linear design is 120 dB down.
+    // The practical tail is a level: after it, whatever a drive within full scale was, the output
+    // is 120 dB below full scale. Each drive here is the worst there is, the signs of what each of
+    // its frames adds to one output, in both directions at every divisor.
     // @relation(CAT-IIR-THIRDBAND-002, scope=function)
-    TEST(iir_thirdband, AfterThePracticalTailAResonantDriveIsAtItsMeasuredLevel) {
+    TEST(iir_thirdband, AfterThePracticalTailAnyDriveIs120DbDown) {
         const double nonlinear[4] = {
-            profile_left_after_the_practical_tail_db<catenae::super_economy, iir_phase::nonlinear>(),
-            profile_left_after_the_practical_tail_db<catenae::economy, iir_phase::nonlinear>(),
-            profile_left_after_the_practical_tail_db<catenae::balanced, iir_phase::nonlinear>(),
-            profile_left_after_the_practical_tail_db<catenae::transparent, iir_phase::nonlinear>()};
-        const double near_linear[4] = {profile_left_after_the_practical_tail_db<catenae::super_economy, k_near>(),
-                                       profile_left_after_the_practical_tail_db<catenae::economy, k_near>(),
-                                       profile_left_after_the_practical_tail_db<catenae::balanced, k_near>(),
-                                       profile_left_after_the_practical_tail_db<catenae::transparent, k_near>()};
-        std::printf("[ measured ] after the practical tail a resonant full-scale drive is left at %.2f, %.2f, %.2f and "
-                    "%.2f dB (nonlinear) and at %.2f, %.2f, %.2f and %.2f dB (near-linear), the worst of both "
+            profile_worst_after_the_practical_tail<catenae::super_economy, iir_phase::nonlinear>(),
+            profile_worst_after_the_practical_tail<catenae::economy, iir_phase::nonlinear>(),
+            profile_worst_after_the_practical_tail<catenae::balanced, iir_phase::nonlinear>(),
+            profile_worst_after_the_practical_tail<catenae::transparent, iir_phase::nonlinear>()};
+        const double near_linear[4] = {profile_worst_after_the_practical_tail<catenae::super_economy, k_near>(),
+                                       profile_worst_after_the_practical_tail<catenae::economy, k_near>(),
+                                       profile_worst_after_the_practical_tail<catenae::balanced, k_near>(),
+                                       profile_worst_after_the_practical_tail<catenae::transparent, k_near>()};
+        std::printf("[ measured ] after the practical tail the worst drive within full scale leaves %.2f, %.2f, %.2f "
+                    "and %.2f dB (nonlinear) and %.2f, %.2f, %.2f and %.2f dB (near-linear), the worst of both "
                     "directions and the four divisors at each profile\n",
-                    nonlinear[0], nonlinear[1], nonlinear[2], nonlinear[3], near_linear[0], near_linear[1],
-                    near_linear[2], near_linear[3]);
+                    20.0 * std::log10(nonlinear[0]), 20.0 * std::log10(nonlinear[1]), 20.0 * std::log10(nonlinear[2]),
+                    20.0 * std::log10(nonlinear[3]), 20.0 * std::log10(near_linear[0]),
+                    20.0 * std::log10(near_linear[1]), 20.0 * std::log10(near_linear[2]),
+                    20.0 * std::log10(near_linear[3]));
         for (std::size_t i = 0; i < 4; ++i) {
-            EXPECT_LE(nonlinear[i], k_left_after_the_practical_tail_db) << i;
-            EXPECT_LE(near_linear[i], -120.0) << i;
+            EXPECT_LE(nonlinear[i], 1e-6) << i;
+            EXPECT_LE(near_linear[i], 1e-6) << i;
         }
     }
 

@@ -26,13 +26,15 @@
 /// | State      | per channel the joints, latch and ring; the ring's position, the decimator's phase; rests at zero   |
 /// | Workspace  | none                                                                                                |
 /// | Latency    | not exact: the group delay at DC (nonlinear) or K down and 2K up (near-linear), with a deviation    |
-/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, 120 dB of decay                 |
+/// | Tail       | the window to an exactly zero state under flush-to-zero; practical, any drive 120 dB down           |
 /// | Residue    | none, but the floating near-linear stage at transparent and divisor 1, and without flush-to-zero    |
 /// | Formats    | float, double, q15, q31, Q4.27 (Q31's arithmetic on the same words)                                 |
-/// | Limits     | a NaN or an infinity in a floating recursion, which stays until reset                               |
+/// | Limits     | a NaN or an infinity in a floating recursion, which stays until reset; without flush-to-zero,       |
+/// |            | a drive past 10^30 full scales (10^290 in double), which can leave more than the residue            |
 ///
-/// Its requirements, @reqref{CAT-IIR-HALFBAND-001} to @reqref{CAT-IIR-HALFBAND-009}, are in
-/// `requirements/iir_halfband.sdoc`, its limit @reqref{CAT-IIR-HALFBAND-009}.
+/// Its requirements, @reqref{CAT-IIR-HALFBAND-001} to @reqref{CAT-IIR-HALFBAND-010}, are in
+/// `requirements/iir_halfband.sdoc`, its limits @reqref{CAT-IIR-HALFBAND-009} and
+/// @reqref{CAT-IIR-HALFBAND-010}.
 //
 // Copyright 2026 Timothy Place
 
@@ -263,7 +265,8 @@ class iir_halfband {
         return input_frames(design::flush_path[k_format]);
     }
 
-    /// Zero frames after which full scale has decayed by 120 dB.
+    /// Zero frames after which any drive within full scale leaves 120 dB below it: the card's
+    /// practical tail.
     static constexpr std::size_t practical_tail_frames() noexcept {
         return input_frames(design::practical_path);
     }

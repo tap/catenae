@@ -21,6 +21,7 @@ and @ref mailbox_contract.
 | **native format** | The sample format a wire format unpacks to and packs from: `q15` for 16-bit, `q31` for 24- and 32-bit (D29). |
 | **level** | A signal's magnitude, or a gain's: linear, 1.0 being full scale, unless dB is written. The build's *check level* is always written with both words. |
 | **rail** | A fixed format's largest or smallest word, +1 less an LSB and -1 in a fractional format: where an output past full scale saturates, never wrapping to the other sign. |
+| **wrap** | A fixed-point value past its word read modulo the word, as two's complement does: past the largest it comes back near the smallest, its sign inverted. A fixed-point recursion's joint past its word wraps unless the stage is asked to saturate (`biquad_overflow`). |
 | **crest factor** | A signal's peak over its RMS, in dB: 3.01 for a sine, 4.77 for uniform noise, and whatever a `pink_noise`'s design sets from 3 to 12. |
 
 ## A stage
@@ -51,6 +52,12 @@ and @ref mailbox_contract.
 | **lead** | How far it runs ahead, at most `max_lead`. |
 | **tail** | The frames of silent input after which a stage's own output is silence within its residue, for a stage whose output responds to its input. |
 | **residue** | The largest magnitude an output sample of a stage whose output responds to its input can take, on any channel and in every frame after its tail, whatever input within full scale came before: linear, full scale being 1, under the build's flush-to-zero setting, at the designs its battery tries. `flush_residue()` states it or, where it is below what a float holds, that there is one. It is 0 where that output is exactly silent, as for a finite impulse response and the fixed-point recursions the battery tries; otherwise it bounds what rounding keeps alive, subnormals that decay or a limit cycle that never does. Where a design that `make()` accepts leaves more, its stage states it as a limit. It is one stage's, at its own output: a chain reports the largest of its stages' and carries none through a later gain. |
+| **leveler** | A stage that brings a signal's level toward a target slowly, over seconds, and holds its gain while there is no signal: `agc`. It has no threshold and no ratio: every level its gate admits is moved toward the one target, within the gain's limits. |
+| **weighting** | The stage a leveler holds and runs over a copy of its input, its level then taken of what the copy writes (K-weighting, for a level that follows loudness): what it writes is the level's alone, never the audio's. A channel's *weight* is apart from it: the number that channel's power is multiplied by in the sum. |
+| **envelope** | A one-pole mean of a signal's power, which follows it at the time its stage names: a leveler's, over `gate_frames`, says whether there is signal now. Its *mean*, over `integration_frames`, is the level it levels. |
+| **gate** | A level below which something is not counted, told apart by what. A leveler's gate is the power below which its gain does not move: its envelope and its mean both at or above it, the gain *moves* on that frame, and holds its bits on any other. The loudness meter's *gating* is BS.1770's, of blocks; an expander at a ratio of infinity *is* a gate, a stage that cuts below its threshold, and the transform domain's spectral gate is one bin by bin; and the link-stage gate and the ratchet's are the harness's, a check a build must pass. |
+| **gain asked for** | Where a leveler's gain is going: the target less its mean's level, held within the design's limits. The gain moves toward it by the attack's step when it falls and the release's when it rises, and never passes it. |
+| **carry** | What rounding took from the last step of a leveler's gain, added back into the next (Kahan's compensated sum), so that a step smaller than the gain's last bit still arrives. It holds only while the compiler does not reassociate floating-point arithmetic. |
 
 ## A chain, and what stands beside one
 

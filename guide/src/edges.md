@@ -24,13 +24,13 @@ with shifts and masks. It is a few lines, and it works on your desk.
 
 ### What it costs on the target
 
-A loop like that is not slow, and this chapter claims no number for it. Its cost is that
-every fact about the layout is in the arithmetic, where the compiler cannot see it.
+A loop like that is not slow, and no number is claimed for it. Its cost is that every fact
+about the layout is in the arithmetic, where the compiler cannot see it.
 
 - **The cast reads in the host's byte order.** The buffer's order belongs to the device
   that filled it. The two agree until the code moves to a host where they do not.
 - **A wrong shift compiles.** Whether the 24 bits sit at the top of the word or the bottom
-  is a constant in the loop. The wrong one is off by a factor of 256, and compiles.
+  is a constant in the loop. The wrong one is off by a factor of 256.
 - **Three-byte samples have no integer type.** The sign must be extended by hand.
 - **Nothing ties the byte count to the frame count.** The loop trusts a length that
   someone computed elsewhere, from a sample size someone remembered.
@@ -47,9 +47,9 @@ The format is a type, and the two stages that take one are the chain's ends.
 
 `unpack` reads bytes and writes the format's *native* samples. `pack` does the reverse.
 Between them every sample is native: byte order and packing exist only at the two edges.
-The stages in the middle are the ones from [Stages and chains](stages_and_chains.md).
+The stages in the middle are from [Stages and chains](stages_and_chains.md).
 
-The chain's outer ports are now *wire ports*, whose frames are counted in bytes. A stereo
+The chain's outer ports are *wire ports*, whose frames are counted in bytes. A stereo
 frame of `s24le_in32_msb` is 8 bytes, and one of `s24le_packed` is 6. The callback's two
 arrays are checked by the compiler against those ports, as the strip's `float` blocks
 were.
@@ -67,8 +67,8 @@ CATENAE_EXAMPLE_DONE ok=1
 ```
 
 The input frame is +0.5 on the left, `0x400000`, and -0.5 on the right, `0xc00000`. The
-output is half of each, least significant byte first. The first input byte, `5a`, is the
-word's byte that holds no sample bits. `unpack` ignores it.
+output is half of each, least significant byte first. The first input byte, `5a`, holds no
+sample bits, and `unpack` ignores it.
 
 ### Ten formats, two native ones
 
@@ -78,8 +78,8 @@ big-endian. A 16-bit format's native format is `q15`. The others' is `q31`, with
 samples at its top, so one scale serves 24 and 32 bits alike. `convert` takes either
 to `float`.
 
-A sample is assembled from its bytes in the format's order, never read as a word. The
-host's own byte order does not show.
+A sample is assembled from its bytes in the format's order, never read as a word, so the
+host's byte order does not show.
 
 ### One rounding
 
@@ -98,15 +98,15 @@ and the joint fails with this fixed text:
 catenae: a wire port joins nothing inside a chain: only unpack reads one and pack writes one
 ```
 
-The case `tests/compile_fail/joint_wire_inside.cpp` pins it. A stage inside a chain
-therefore never sees packed bytes, and never needs a version for each layout.
+The case `tests/compile_fail/joint_wire_inside.cpp` pins it. A stage inside a chain never
+sees packed bytes, and never needs a version for each layout.
 
 ### From one wire to another
 
 Changing a stream's byte order needs no stage of its own. A chain unpacks one format and
 packs another: `unpack<wire::s24le_packed, 1>` into `pack<wire::s24be_packed, 1>` turns
 the bytes `56 34 12` into `12 34 56`. The test `AChainEndsWithTheCallersBytes` in
-`tests/test_pack.cpp` runs exactly that chain.
+`tests/test_pack.cpp` runs that chain.
 
 ### What is linked
 
@@ -201,6 +201,13 @@ What it buys is pinned by `AQuantizedMeanFollowsTheInputBelowAnLsb` in
 `tests/test_dither.cpp`. With dither, the constant 0.3 LSB that rounded to 0 comes out at
 0.3 LSB on average. The total error's variance is 1/4 LSB^2 at every input level the test
 tries.
+
+![Left: the mean 16-bit code against a constant input; plain rounding is a staircase stepping at -0.5 and 0.5 LSB, dithered follows the input. Right: a 1 LSB tone's spectrum; plain rounding gives harmonics, the 5th at -103.4 dBFS; dithered, a flat floor at -127.7 dBFS a bin.](figures/edges/dither.svg)
+
+On the left, plain rounding's mean is a staircase, and the dithered mean stays within
+0.0046 LSB of the input. On the right is a 1 LSB tone at 1002 Hz, -90.31 dBFS. Plain
+rounding plays it at -89.46 dBFS and adds harmonics. Dithered, it keeps its level, over a
+flat floor.
 
 The source is xorshift32 (Marsaglia, 2003), one generator per channel, started from the
 configured seed, dither's own default unless one is given. The noise repeats after

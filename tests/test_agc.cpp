@@ -80,22 +80,6 @@ namespace {
         }
     }
 
-    /// A word of T in full scales.
-    template <typename T>
-    double value_of(word_of<T> x) {
-        if constexpr (std::is_floating_point<T>::value) {
-            return static_cast<double>(x);
-        }
-        else {
-            return std::ldexp(static_cast<double>(x), -catenae::format_traits<T>::fraction_bits);
-        }
-    }
-
-    template <typename T>
-    const char* name_of() {
-        return std::is_same<T, float>::value ? "float" : (std::is_same<T, double>::value ? "double" : "q31");
-    }
-
     /// The times the equations' rows run at.
     constexpr agc_spec short_times() {
         return agc_spec{}
@@ -1187,6 +1171,22 @@ namespace {
     // ---- The microphone's numbers, and the limits: the hosted legs' ----
 
 #ifndef CATENAE_TEST_EMULATED
+
+    /// A word of T in full scales.
+    template <typename T>
+    double value_of(word_of<T> x) {
+        if constexpr (std::is_floating_point<T>::value) {
+            return static_cast<double>(x);
+        }
+        else {
+            return std::ldexp(static_cast<double>(x), -catenae::format_traits<T>::fraction_bits);
+        }
+    }
+
+    template <typename T>
+    const char* name_of() {
+        return std::is_same<T, float>::value ? "float" : (std::is_same<T, double>::value ? "double" : "q31");
+    }
 
     /// Speech-like bursts at 48 kHz, mono: syllables of noise under a raised cosine, 4 a second, in
     /// words of 2 to 5 with gaps of 100 to 400 ms, in sentences of 3 to 7 words with pauses of 0.5

@@ -57,9 +57,8 @@ namespace {
 
     constexpr double k_bit_db = 6.0205999132796239042747778944899; // 20 log10 2: a bit of amplitude in dB
     constexpr double k_db     = 8.6858896380650365530225783783321; // 20 / ln 10: nepers to dB
-    constexpr double k_pi     = 3.14159265358979323846;
-    constexpr i32    k_one    = 16777216;  // a bit in Q8.24
-    constexpr i32    k_unity  = 134217728; // 1 in Q4.27
+    constexpr i32    k_one    = 16777216;                          // a bit in Q8.24
+    constexpr i32    k_unity  = 134217728;                         // 1 in Q4.27
     constexpr u64    k_low    = 0xFFFFFFFFu;
     constexpr u64    k_2_32   = u64{1} << 32u;
 
@@ -1357,6 +1356,8 @@ namespace {
     }
 
 #ifndef CATENAE_TEST_EMULATED
+
+    constexpr double k_pi = 3.14159265358979323846;
 
     // @relation(CAT-AGC-064, scope=function)
     TEST(agc_fixed, AQ427InputAboveFullScaleHasNoHeadroom) {

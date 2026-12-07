@@ -42,6 +42,7 @@ $B steps          # AStepSettlesOnItsInputExactly's grid
 $B lowest         # per response, the lowest corner at which steps and zero input behave
 $B zero           # zero input after full-scale noise: the residue test's grid, and Q 64 and 100
 $B saturation     # ASaturatedStageComesBackToRest's grid, and every int64 sum's widest value
+$B rest           # at H 6, svf.md 10.11's residue bound, exact and as a product, against the rest seen
 python3 q15_32.py accepted   # 10.5's tables at each H
 python3 q15_32.py residue    # 10.6's bound over its 114 designs
 python3 q15_32.py error      # 10.3's error against the double model of the words

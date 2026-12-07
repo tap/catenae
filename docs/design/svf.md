@@ -1091,7 +1091,9 @@ and in Q4.27, the largest of the other seven being 7.9 of the sample's last bit 
 the output from zero input is 0 in every run of every format, shelves of +24 dB and Q to 64 among
 them, 32 runs each, and the states at rest are at most 0.102 of their bound. So a residue above 0
 here is a bound that could not be brought under half a bit, not a limit cycle that was seen; the
-audit's limit cycles at Q 64 were the 9 bits.
+audit's limit cycles at Q 64 were the 9 bits. 10.11 replaces this bound and the exact tail in
+every fixed format, by one of the output from each rounding, under which all 114 are 0 in q31 and
+Q4.27.
 
 The alternative, an integer designer with a table for `tan`, would buy the last bits of `g`'s
 precision at the cost of the table; the maintainer chose `float`.
@@ -1345,6 +1347,97 @@ bound stated where it is not under half a bit; and the return from saturation (0
 designs its count accepts. A design needing a Q of 100, or a corner below the table's, is a q31
 stage's, at the 64-bit kernel's cost, which is what q15 on the 64-bit kernel costs now.
 
+
+### 10.11 q15 on 32-bit states: what is built
+
+The maintainer chose 10.10's proposal (P1, section 15): q15 runs on 32-bit states at H 6, and the
+64-bit q15 goes. Below a response's lowest corner `make()` still accepts the design, and the card,
+the requirements and `flush_residue()` say what it does there (P5). This section is what pull
+request 2 builds from those two answers.
+
+**The kernel.** 10.3's frame over an int32 state, its word 2^31: a q15 sample is taken up 10 bits,
+so a state's full scale is 2^25, 6 bits under the word's top, and the output is the sum rounded
+36 bits down. The limits are the 64-bit kernel's as parts of the word, 180/256 for a state and
+64/256 for a joint, which are 45 and 16 full scales at H 6; so 10.3's bounds on each node hold as
+they stand, `v3` within 61 full scales, `v1` within 60.4 and `v2` clamped to the word. Every
+product is int32 x int32 and every sum is exact in an int64: `v1`'s within 2^61 by the limits,
+the audit's check unchanged, and the output's below 2^63 by the same test of the mixes,
+`64 |m0| + 242 |m1| + 256 |m2|` below 2^40 in the words, its units 2^23 where the 64-bit kernel's
+are 2^55. No limb sum is needed. q31 and Q4.27 keep the 64-bit kernel; the words, the ramp and the
+reciprocal are the same in all three formats.
+
+**The count** is 10.5's against each format's limits: 45 and 16 full scales in q15, 180 and 64 in
+q31 and Q4.27. q15's accepted set is then 10.10's H 6 row: Q to 30 at one section at 0.01 and 0.1,
+a bell of +24 dB to Q 8.
+
+**The residue.** 10.6's bound is of where the states can rest in their own last bit, through the
+sums of the norms of the transition's powers. Ten bits below the sample it is not under half the
+sample's last bit for 84 of its 114 designs (10.10), where the output was seen to rest on at most
+22. The bound built instead, in every fixed format, is of the output, from each rounding the
+kernel makes. A frame rounds `v1` and `g v1` to a state's last bit, and each joint rounds what it
+hands on; each is off by at most half that bit. Between its roundings the kernel is linear, so
+the output from zero input is what the states held when the input stopped, run through the exact
+filter, plus each rounding error run through the filter from where it is made. Its rest is then
+at most
+
+    B = sum over sections s:  1/2 |h(v1 of s -> y)|_1 + 1/2 |h(g v1 of s -> y)|_1
+        + sum over joints j:   1/2 |h(input of section j + 1 -> y)|_1
+
+in a state's last bit, with `h` the impulse response from that node to the output through the
+sections after it. `make()` runs these responses in `float` from the words over the practical
+tail, as the count runs the input's, and takes a part in 1,024 more: two responses for one
+section, 7 section-frames a frame for two and 26 for four, beside the count's 1, 2 and 4.
+
+**The exact tail** becomes the frames in which every state falls from its limit to a 1,024th of the
+sample's last bit, by 7.2's recurrence: 21.1 nepers in q15 and 33.6 in q31 and Q4.27, where 10.6's
+was 43.3 less the logarithm of the level. What the states then hold gives the output at most L,
+through each section's `c` and `d` of 7.1. `flush_residue()` is the most the output's integer can
+then be, `floor((B (1 + 2^-10) + L) / 2^below + 1/2)` of the sample's last bit, in the format's
+units; 0 where that is 0.
+
+Measured by the sketch at H 6 (`$B rest`, the exact form above against the product of each
+section's own sums with the later sections' gains, and the largest output at rest after four
+seeds of full-scale noise), the bound holds in every design. In the sample's last bit at 1e-4 it
+is 4.2 and 3.7 for a low-pass and a high-pass at Q 0.7071, 118.8 at Q 30, 9.0 for an all-pass,
+59.0 for a bell of +24 dB and 28.2 for a high shelf, against rests of 1, 2, 2, 4, 5 and 15; a low
+shelf's 56.1 at 2e-4 against 22. It scales as the corner's reciprocal, so at 1e-3 it is about a
+tenth of those; at 0.01 it is under half a bit but at Q 30 and for the bell and the low shelf of
++24 dB, and at 0.1 it is under half a bit in every design the count accepts. The product form is
+as tight at one section and about ten times looser for four of an all-pass, which is why the
+exact one is built. In q31 and Q4.27, 14 bits further down, the same designs give at most 0.05 of
+the sample's last bit, Q 100 among them, so their residue is 0 at all 114 where 10.6's left seven
+at up to 7.9.
+
+**What the battery and the requirements say of q15.** From each response's lowest corner, 10.10's
+H 6 column, to 0.45, a step settles exactly (CAT-SVF-024) and zero input after noise comes to 0
+(CAT-SVF-025). Below that corner they state what the sketch measured (`$B lowest`):
+
+| Response | Lowest corner | Below it: a step's miss, the rest after noise | B at 1e-4, Q 0.7071 |
+|---|---|---|---|
+| low-pass, Q 0.7071 | 1e-3 | 2, 2 | 4.2 |
+| low-pass, Q 10 | 5e-4 | 2, 2 | |
+| high-pass | 5e-4 | 2, 2 | 3.7 |
+| band-pass | 5e-4 | 2, 1 | 3.2 |
+| peak | 1e-3 | 4, 3 | 6.7 |
+| notch, Q 0.7071 | 5e-4 | 2, 1 | 4.5 |
+| all-pass, Q 0.7071 | 1e-3 | 4, 2 | 9.0 |
+| bell, +24 dB, Q 1 | 2e-3 | 6, 3 | 59.0 |
+| low shelf, +24 dB | 0.01 | 15, 22 | 56.1, at 2e-4 |
+| high shelf, +24 dB | 5e-3 | 7, 15 | 28.2 |
+
+Each in the sample's last bit; the high-pass's and band-pass's rows hold at Q 0.7071 and 10, the
+bell's at Q 1. The library's battery measures them again, with its own `flush_residue()`, and the
+requirements quote its figures. The error against a double
+model of the words is 10.10's at H 6, -100.1 to -101.2 dBFS (CAT-SVF-022, whose reason changes to
+10 bits below the sample). The states saturate at 45 full scales and the joint at 16 (026), and
+the return from saturation (027) is to 0 from a response's lowest corner and to within the
+residue below it, for the designs q15's count accepts: of the ten at H 6 that the sketch saw not
+come back to 0, seven hold 2 or 3 of the last bit at 1e-4, below their corners, and three cycle
+over three values at Q 100, which the count refuses. The shape (021) says a q15 stage
+holds two int32 states a section a channel.
+
+What this leaves the later pull requests: none of it. The C ABI's q15 rows and the pages are
+pull request 3's, as they were.
 
 ## 11. The requirements
 
@@ -1711,11 +1804,18 @@ falls under intends. The maintainer read them on 2026-12-06 and kept each as it 
 Pull request 2 goes on for q31 and Q4.27 meanwhile, q15's rows open on the cards and in the
 requirements until P1 is decided.
 
-Open now: q15's states (P1), and what the later pull requests are to measure (section 16). The
-sketch P1 asked for is measured (10.10): this document proposes 6 bits above full scale and 10
-below the sample if q15 takes 32-bit states, at about half the 64-bit kernel's instructions, a Q
-to 30 at one section and four promises restated from a lowest corner per response; the maintainer
-chooses between that and q15 on the 64-bit kernel.
+**Decided by the maintainer, 2026-12-07**, on reading 10.10:
+
+| | Question | Decided |
+|---|---|---|
+| P1 | q15's states: the 64-bit kernel, or 32-bit states at a headroom 10.10 measures. | 32-bit states at 6 bits above full scale and 10 below the sample (10.10's proposal); the 64-bit q15 goes. |
+| P5 | What q15's `make()` does below a response's lowest corner, 10.10's table. | It accepts the design, its lowest frequency staying 1e-4 as q31's; the card and the requirements state, per response, how many bits a step misses and what it rests at below that corner, and `flush_residue()` reports the rest. |
+| P6 | How pull request 2 goes up. | One pull request, q15 built on its branch beside q31 and Q4.27. |
+
+Open now: what the later pull requests are to measure (section 16). 10.11 is what pull request 2
+builds of P1 and P5: q15's kernel, its count, and a residue bound from the kernel's roundings that
+reports a few of the sample's last bits where 10.6's gave up to four full scales at 1e-4 with 10
+bits below the sample, used in all three fixed formats.
 
 
 ## 16. What would stop the work

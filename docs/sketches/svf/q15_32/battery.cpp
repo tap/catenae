@@ -10,6 +10,7 @@
 //   sketch_battery zero         zero input after full-scale noise, AfterItsTail...'s grid and Q 64, 100
 //   sketch_battery saturation   ASaturatedStageComesBackToRest's grid, and every sum's widest value
 //   sketch_battery vectors F    short runs written to F (JSON) for q15_32.py's cross-check
+//   sketch_battery rest         at H 6, the output at rest against a bound by each rounding's path
 
 #include <algorithm>
 #include <array>
@@ -559,6 +560,196 @@ namespace {
         std::printf("vectors: written to %s\n", path);
     }
 
+    // --- the rest, against a bound by each rounding's path -----------------------------------
+
+    /// One section's linear frame in double from its words, `inj` added to v1 and to v2: the
+    /// exact system the rounded kernel departs from by at most half a state's bit at each.
+    struct lin {
+        double g, m0, m1, m2, a1, a2, ic1 = 0.0, ic2 = 0.0;
+
+        lin(const row_t& w, const pair_t& d)
+        : g(w[0] / 67108864.0), m0(w[2] / 67108864.0), m1(w[3] / 67108864.0), m2(w[4] / 67108864.0),
+          a1(d[0] / 1073741824.0), a2(d[1] / 1073741824.0) {}
+
+        double frame(double v0, double e1, double e2) {
+            const double v1 = a1 * ic1 + a2 * (v0 - ic2) + e1;
+            const double v2 = ic2 + g * v1 + e2;
+            ic1             = 2.0 * v1 - ic1;
+            ic2             = 2.0 * v2 - ic2;
+            return m0 * v0 + m1 * v1 + m2 * v2;
+        }
+
+        double states() const {
+            return std::fabs(ic1) + std::fabs(ic2);
+        }
+    };
+
+    /// The frames to run an impulse response for: until each section's poles have fallen by e^-40.
+    template <std::size_t N>
+    std::size_t l1_frames(const rows_n<N>& rows) {
+        double slowest = 0.0;
+        for (const row_t& w : rows) {
+            const double g  = w[0] / 67108864.0;
+            const double k  = w[1] / 67108864.0;
+            const double r2 = (1.0 - g * k + g * g) / (1.0 + g * k + g * g);
+            slowest         = std::max(slowest, 40.0 / (-0.5 * std::log(r2)));
+        }
+        return static_cast<std::size_t>(slowest) + 64;
+    }
+
+    /// The sum of the magnitudes of the output's response, through sections `from` to the last,
+    /// to a unit at `where` of section `from` at frame 0: 0 its input, 1 its v1, 2 its v2.
+    template <std::size_t N>
+    double l1_from(const rows_n<N>& rows, const pairs_n<N>& d, std::size_t from, int where, std::size_t to,
+                   std::size_t frames) {
+        std::vector<lin> s;
+        for (std::size_t i = from; i <= to; ++i) {
+            s.emplace_back(rows[i], d[i]);
+        }
+        double sum = 0.0;
+        for (std::size_t n = 0; n < frames; ++n) {
+            double v = n == 0 && where == 0 ? 1.0 : 0.0;
+            for (std::size_t i = 0; i < s.size(); ++i) {
+                const bool here = n == 0 && i == 0;
+                v               = s[i].frame(v, here && where == 1 ? 1.0 : 0.0, here && where == 2 ? 1.0 : 0.0);
+            }
+            sum += std::fabs(v);
+        }
+        return sum;
+    }
+
+    /// The sums of the magnitudes from the input to each section's states and joint, against
+    /// H 6's limits, 45 and 16 full scales of 2^25 bits, a part in 1,024 more: whether make()
+    /// at H 6 would accept the words.
+    template <std::size_t N>
+    bool accepted_at6(const rows_n<N>& rows, const pairs_n<N>& d, std::size_t frames) {
+        std::vector<lin>              s;
+        std::array<std::array<double, 3>, N> sums{};
+        for (std::size_t i = 0; i < N; ++i) {
+            s.emplace_back(rows[i], d[i]);
+        }
+        for (std::size_t n = 0; n < frames; ++n) {
+            double v = n == 0 ? 1.0 : 0.0;
+            for (std::size_t i = 0; i < N; ++i) {
+                v = s[i].frame(v, 0.0, 0.0);
+                sums[i][0] += std::fabs(s[i].ic1);
+                sums[i][1] += std::fabs(s[i].ic2);
+                sums[i][2] += std::fabs(v);
+            }
+        }
+        constexpr double scale = 1.0009765625;
+        for (std::size_t i = 0; i < N; ++i) {
+            if (sums[i][0] * scale > 45.0 || sums[i][1] * scale > 45.0 || (i + 1 < N && sums[i][2] * scale > 16.0)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The bounds on the output at rest, in the sample's last bit at H (16 - H bits below it):
+    /// each rounding's half bit times the sum of the magnitudes of its path to the output, exact
+    /// through the cascade, and as each section's own sums times the later sections' input to
+    /// output, which a designer can count a section at a time.
+    template <int H, std::size_t N>
+    std::pair<double, double> rest_bounds(const rows_n<N>& rows, const pairs_n<N>& d, std::size_t frames) {
+        constexpr double unit = 1.0 / static_cast<double>(1 << (16 - H));
+        double           exact = 0.0;
+        for (std::size_t s = 0; s < N; ++s) {
+            exact += 0.5 * (l1_from(rows, d, s, 1, N - 1, frames) + l1_from(rows, d, s, 2, N - 1, frames));
+            if (s + 1 < N) {
+                exact += 0.5 * l1_from(rows, d, s + 1, 0, N - 1, frames);
+            }
+        }
+        std::array<double, N> own_in{}, own_err{};
+        for (std::size_t s = 0; s < N; ++s) {
+            own_in[s]  = l1_from(rows, d, s, 0, s, frames);
+            own_err[s] = 0.5 * (l1_from(rows, d, s, 1, s, frames) + l1_from(rows, d, s, 2, s, frames));
+        }
+        double product = 0.0;
+        for (std::size_t s = 0; s < N; ++s) {
+            double later = 1.0;
+            for (std::size_t t = s + 1; t < N; ++t) {
+                later *= own_in[t];
+            }
+            product += own_err[s] * later;
+            if (s + 1 < N) {
+                product += 0.5 * later; // the joint's rounding enters section s + 1, whose sum is in `later`
+            }
+        }
+        return {exact * unit, product * unit};
+    }
+
+    /// The largest output at rest after full-scale noise from four seeds, and the largest
+    /// distance from the value at rest after the eight steps, in the sample's last bit.
+    template <int H, std::size_t N>
+    std::pair<long, long> rest_measured(const rows_n<N>& rows, std::size_t tail) {
+        long largest = 0;
+        for (const std::uint32_t seed : {7u, 11u, 1234567u, 0xdeadbeefu}) {
+            rig<H, N, 2> one(rows);
+            lcg          gen{seed};
+            for (std::size_t n = 0; n < 8192; ++n) {
+                for (std::size_t c = 0; c < 2; ++c) {
+                    one.step(c, gen.q15());
+                }
+            }
+            for (std::size_t n = 0; n < 2 * tail; ++n) {
+                for (std::size_t c = 0; c < 2; ++c) {
+                    const std::int16_t y = one.step(c, 0);
+                    if (n >= tail) {
+                        largest = std::max(largest, std::labs(static_cast<long>(y)));
+                    }
+                }
+            }
+        }
+        return {largest, steps_off<H, N>(rows, tail)};
+    }
+
+    template <std::size_t N>
+    void rest_one(const request& k) {
+        rows_n<N> w{};
+        if (!words_of(k, w)) {
+            return;
+        }
+        const pairs_n<N>  d      = derived_of(w);
+        const std::size_t frames = l1_frames<N>(w);
+        const bool        ok     = accepted_at6<N>(w, d, frames);
+        const auto        b      = rest_bounds<6, N>(w, d, frames);
+        const std::size_t tail   = std::max(tail64<N>(k), decay32<N>(w));
+        const auto        m      = rest_measured<6, N>(w, tail);
+        std::printf("  %-10s %-7g %zu  %-6g %-4g %-3s  %10.3f %10.3f  %6ld %6ld\n", name_of(k.r), k.f, N, N == 1 ? k.q : k.res,
+                    k.db, ok ? "yes" : "no", b.first, b.second, m.first, m.second);
+    }
+
+    void rest() {
+        std::printf("rest: at H 6, the output at rest bounded by each rounding's half bit through its path to the output, "
+                    "exact through the cascade and as each section's own sums times the later sections', in the sample's "
+                    "last bit; beside it the largest output at rest after noise (four seeds) and the largest step's distance "
+                    "from its value at rest\n");
+        std::printf("  %-10s %-7s %s  %-6s %-4s %-3s  %10s %10s  %6s %6s\n", "response", "corner", "N", "Q/res", "dB", "ok?",
+                    "exact", "product", "rest", "step");
+        for (const svf_response r : {svf_response::lowpass, svf_response::highpass, svf_response::bandpass, svf_response::peak}) {
+            for (const double f : {1e-4, 1e-3, 0.01, 0.1, 0.4}) {
+                for (const double q : {0.5, 0.7071, 5.0, 30.0, 100.0}) {
+                    rest_one<1>({r, f, q, 0.0, 0.0});
+                }
+            }
+        }
+        for (const svf_response r : {svf_response::lowpass, svf_response::allpass}) {
+            for (const double f : {1e-4, 0.01, 0.3}) {
+                for (const double z : {0.0, 0.9}) {
+                    rest_one<4>({r, f, 0.0, 0.0, z});
+                }
+            }
+        }
+        for (const double f : {1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 0.01}) {
+            rest_one<1>({svf_response::low_shelf, f, 0.7071, 24.0, 0.0});
+            rest_one<1>({svf_response::high_shelf, f, 0.7071, 24.0, 0.0});
+            rest_one<1>({svf_response::bell, f, 1.0, 24.0, 0.0});
+            rest_one<1>({svf_response::notch, f, 0.7071, 0.0, 0.0});
+            rest_one<1>({svf_response::allpass, f, 0.7071, 0.0, 0.0});
+        }
+    }
+
 } // namespace
 
 
@@ -579,6 +770,9 @@ int main(int argc, char** argv) {
     }
     if (what == "saturation" || what == "all") {
         saturation();
+    }
+    if (what == "rest") {
+        rest();
     }
     return 0;
 }

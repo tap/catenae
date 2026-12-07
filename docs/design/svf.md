@@ -1132,8 +1132,10 @@ The counts are Bench run 47651622555's, at `9b0e08a`, copied from its `measured-
 artifacts: the ratchet's own scenarios (`bench/icount/svf_main.cpp` and `design_main.cpp`),
 counted on each key as `bench/README.md` says, `scripts/icount.py --key KEY --build-dir BUILD
 --plugin PLUGIN --report-only` with `--prefix catenae_icount_svf_` or `--prefix
-catenae_icount_callmax_design_svf`. They are reported, not yet baselined; the soft-float M4's
-were counted here first and are the run's to the instruction. The tests are
+catenae_icount_callmax_design_svf`; the soft-float M4's were counted here first and are the run's
+to the instruction. They are baselined from Bench run 47727083376 at `c8da4c9` (`bench/README.md`),
+whose stage counts are these to the instruction and whose design counts are within 40 of them,
+the fixed-point designer having been split in two to keep its frame within the core's 512 bytes. The tests are
 `catenae_tests_svf --gtest_filter='svf_fixed*'`, whose tables these are; the emulated legs run a
 smaller grid of each.
 

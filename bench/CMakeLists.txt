@@ -216,8 +216,9 @@ endforeach()
 # C6's: gain and mix in q31, each ramping when it changes.
 catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
-# programme; and what its make() costs, the worst single call (QEMU keys only).
-foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1)
+# programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
+# call, in float and in q31 (QEMU keys only).
+foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -225,6 +226,8 @@ foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1)
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 catenae_add_icount(callmax_design_agc icount/dynamics_design_main.cpp DEFINITIONS CATENAE_DYNAMICS_DESIGN=3)
+catenae_add_icount(callmax_design_q31_agc icount/dynamics_design_main.cpp
+                   DEFINITIONS CATENAE_DYNAMICS_DESIGN=3 CATENAE_DYNAMICS_T=catenae::q31)
 
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
@@ -351,8 +354,10 @@ catenae_add_probe(dynamics_fixed probe/dynamics_fixed_probe.cpp)
 catenae_add_probe(fir probe/fir_probe.cpp)
 catenae_add_probe(overdrive probe/overdrive_probe.cpp)
 catenae_add_probe(dynamics probe/dynamics_probe.cpp)
-# The leveler's (D59): the two strips of examples/leveling.h, from tables, the gate's image.
+# The leveler's (D59): the two strips of examples/leveling.h, from tables, the gate's image; and
+# the microphone's strip in q31, its arithmetic Q4.27's, the fixed-point image.
 catenae_add_probe(agc probe/agc_probe.cpp)
+catenae_add_probe(agc_fixed probe/agc_fixed_probe.cpp)
 catenae_add_probe(fft_fir probe/fft_fir_probe.cpp)
 catenae_add_probe(meters probe/meters_probe.cpp)
 catenae_add_probe(loudness probe/loudness_probe.cpp)
@@ -389,7 +394,8 @@ foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_re
                         catenae_stack_dynamics_fixed catenae_probe_fft_fir catenae_stack_fft_fir
                         catenae_probe_designers catenae_stack_designers catenae_probe_meters catenae_stack_meters
                         catenae_probe_loudness catenae_stack_loudness catenae_probe_denoise catenae_stack_denoise
-                        catenae_probe_agc catenae_stack_agc)
+                        catenae_probe_agc catenae_stack_agc catenae_probe_agc_fixed catenae_stack_agc_fixed
+                        catenae_probe_designers_fixed catenae_stack_designers_fixed)
     target_include_directories(${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 
@@ -445,6 +451,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.AgcImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_agc>)
+    add_test(NAME link_gate.AgcFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_agc_fixed>)
     add_test(NAME link_gate.DynamicsFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_dynamics_fixed>)

@@ -1,6 +1,7 @@
 /// @file agc_main.cpp
 /// @brief The leveler in the ratchet: agc<float, 2> unweighted and K-weighted, at the levels and
-/// times of examples/leveling_tables.h's programme (guide: Leveling).
+/// times of examples/leveling_tables.h's programme, and agc<q31, 1> at its microphone's (guide:
+/// Leveling).
 //
 // Copyright 2026 Timothy Place
 //
@@ -8,11 +9,14 @@
 //
 //   catenae_icount_agc_f32     CATENAE_AGC_KIND=0: agc<float, 2>, no weighting, the programme's design
 //   catenae_icount_agc_k_f32   1: the programme's leveler, K-weighted (examples/leveling.h)
+//   catenae_icount_agc_q31     2: agc<q31, 1>, no weighting, the microphone's design in fixed point
 //
-// Each runs 1000 callbacks of 64 stereo frames of noise whose level steps every 8 callbacks
-// between -70, -30, -12 and +6 dBFS, as the dynamics family's do (dynamics_main.cpp), so the gain
-// holds under the gate and moves above it, and folds the first and last value written each call
-// into a checksum.
+// Each runs 1000 callbacks of 64 frames (stereo in float, mono in q31) of noise whose level steps
+// every 8 callbacks between -70, -30, -12 and +6 dBFS, as the dynamics family's do
+// (dynamics_main.cpp), so the gain holds under the gate and moves above it, and folds the first
+// and last value written each call into a checksum. In q31 the noise is integers and its levels
+// are -72, -30, -12 and 0 dBFS (a shift of 12, 5 and 2 bits, and full scale), so the counted
+// region holds no floating arithmetic.
 
 #include <array>
 #include <cinttypes>
@@ -20,6 +24,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <type_traits>
 
 #include "call_marker.h"
 #include "catenae/compiler.h"
@@ -43,36 +48,68 @@ namespace {
 #elif CATENAE_AGC_KIND == 1
     constexpr auto k_path = catenae::chain(
         example::programme_agc_t{example::programme_design, catenae::biquad<float, 2, 2>{example::k_weighting_48k}});
+#elif CATENAE_AGC_KIND == 2
+    constexpr auto k_path = catenae::chain(catenae::agc<catenae::q31, 1>{
+        catenae::agc_design<catenae::q31, 1>::from_table(example::microphone_numbers_q4_27)});
 #else
-#error "CATENAE_AGC_KIND: 0 unweighted or 1 K-weighted"
+#error "CATENAE_AGC_KIND: 0 unweighted, 1 K-weighted or 2 unweighted in q31"
 #endif
-    using path_t = decltype(k_path);
+    constexpr bool        k_q31      = CATENAE_AGC_KIND == 2;
+    constexpr std::size_t k_channels = k_q31 ? 1 : 2;
+    using value_type                 = std::conditional_t<k_q31, std::int32_t, float>;
+    using path_t                     = decltype(k_path);
 
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
 
     /// The levels the input steps through, as amplitudes: -70, -30, -12 and +6 dBFS.
     constexpr std::array<float, 4> k_levels = {3.1622777e-4f, 3.1622777e-2f, 0.25118864f, 1.9952623f};
 
+    /// In q31, as divisors of full-scale noise: -72, -30, -12 and 0 dBFS.
+    constexpr std::array<std::int32_t, 4> k_divisors = {4096, 32, 4, 1};
+
+    /// Block `block`'s level: an amplitude in float, a divisor in q31. Templates, so the branch
+    /// of the other format is discarded and never converts.
+    template <typename T>
+    auto level_at(int block) noexcept {
+        if constexpr (std::is_same_v<T, std::int32_t>) {
+            return k_divisors[static_cast<std::size_t>(block / 8) % k_divisors.size()];
+        }
+        else {
+            return k_levels[static_cast<std::size_t>(block / 8) % k_levels.size()];
+        }
+    }
+
+    /// The noise sample of `seed` at `level`.
+    template <typename T, typename L>
+    T noise(std::uint32_t seed, L level) noexcept {
+        if constexpr (std::is_same_v<T, std::int32_t>) {
+            return static_cast<std::int32_t>(seed) / level;
+        }
+        else {
+            return level * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
+        }
+    }
+
 } // namespace
 
 
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
-    std::array<float, 64 * 2> in{};
-    std::array<float, 64 * 2> out{};
-    std::uint64_t             hash = k_fnv_basis;
-    std::uint32_t             seed = 1;
+    std::array<value_type, 64 * k_channels> in{};
+    std::array<value_type, 64 * k_channels> out{};
+    std::uint64_t                           hash = k_fnv_basis;
+    std::uint32_t                           seed = 1;
     k_path.reset(s_memory.state);
     for (int block = 0; block < k_blocks; ++block) {
-        const float level = k_levels[static_cast<std::size_t>(block / 8) % k_levels.size()];
-        for (float& v : in) {
+        const auto level = level_at<value_type>(block);
+        for (value_type& v : in) {
             seed = seed * 1664525u + 1013904223u;
-            v    = level * (static_cast<float>(seed >> 8) / 8388608.0f - 1.0f);
+            v    = noise<value_type>(seed, level);
         }
         k_path.process(s_memory, in, out);
         for (const std::size_t at : {std::size_t{0}, out.size() - 1}) {
             std::uint32_t bits = 0;
-            std::memcpy(&bits, &out[at], sizeof bits);
+            std::memcpy(&bits, &out[at], sizeof out[at]);
             hash ^= bits;
             hash *= k_fnv_prime;
         }

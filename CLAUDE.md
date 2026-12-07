@@ -269,9 +269,16 @@ below a response's lowest corner with the bits it misses stated, CAT-SVF-030, an
 for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
 is gone (commit 4bdf6f0 holds it). Reading 10.11's costs the same day, he kept the residue's
 bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `make()` 6.2 to 7.3
-times its largest q31 call (P7). The third, the harness and the pages under the one name
-`filter_sweep` (`svf.md` 14.3), is under way; then a signal-rate cutoff, which waits on the control
-input of section 13.
+times its largest q31 call (P7). The third is done too, the harness and the pages under the one
+name `filter_sweep` (`svf.md` 14.3): the probe set `svf`, the guide's low-pass from its table with a
+design posted through a mailbox (`bench/probe/svf_probe.cpp`, `link_gate.SvfImageHasNoSoftwareDouble`,
+its ceilings Bench run 47857373010's); `examples/filter_sweep.cpp`, a control thread sweeping the
+cutoff by posting designs through a mailbox while the audio thread ramps to each, its tables checked
+against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filter_sweep.cpp`); the
+executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the
+sweep with a ramp and without against a filter designed every frame, the low-frequency gain and
+dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. Then a
+signal-rate cutoff, which waits on the control input of section 13.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

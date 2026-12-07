@@ -1239,7 +1239,15 @@ namespace {
             return b >= std::nextafter(a, -std::numeric_limits<float>::infinity())
                    && b <= std::nextafter(a, std::numeric_limits<float>::infinity());
         };
-        const auto near = [](double a, double b) { return std::fabs(a - b) <= 1e-3 * std::fabs(a); };
+        const auto near = [](float a, float b) {
+            return std::fabs(static_cast<double>(a) - static_cast<double>(b))
+                   <= 1e-3 * std::fabs(static_cast<double>(a));
+        };
+        // A tail is a count of frames: an ulp of g can move it by one.
+        const auto near_frames = [](std::size_t a, std::size_t b) {
+            const double apart = std::fabs(static_cast<double>(a) - static_cast<double>(b));
+            return apart <= 1.0 || apart <= 1e-3 * static_cast<double>(a);
+        };
         const auto low  = example::sweep_design_t::make(example::sweep_spec);
         const auto high = example::sweep_design_t::make(example::sweep_spec.with_frequency(8000.0f / 48000.0f));
         ASSERT_TRUE(low.has_value() && high.has_value());
@@ -1254,11 +1262,8 @@ namespace {
             const auto& now = made.numbers();
             EXPECT_TRUE(near(rom.nominal_latency, now.nominal_latency)) << now.nominal_latency;
             EXPECT_TRUE(near(rom.latency_deviation, now.latency_deviation)) << now.latency_deviation;
-            EXPECT_TRUE(near(static_cast<double>(rom.tail_frames), static_cast<double>(now.tail_frames)))
-                << now.tail_frames;
-            EXPECT_TRUE(
-                near(static_cast<double>(rom.practical_tail_frames), static_cast<double>(now.practical_tail_frames)))
-                << now.practical_tail_frames;
+            EXPECT_TRUE(near_frames(rom.tail_frames, now.tail_frames)) << now.tail_frames;
+            EXPECT_TRUE(near_frames(rom.practical_tail_frames, now.practical_tail_frames)) << now.practical_tail_frames;
             EXPECT_TRUE(near(rom.flush_residue, now.flush_residue)) << now.flush_residue;
         }
     }

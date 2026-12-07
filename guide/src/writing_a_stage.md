@@ -40,8 +40,8 @@ each sample before it writes one.
 
 **Latency.** `has_exact_latency` says every frequency is delayed alike, and
 `exact_latency` says by how much, as a ratio of output frames. Here it is half a frame.
-The run-time `latency()` carries the same fact as a nominal value and a deviation from
-it, for the stages whose delay varies with frequency.
+The run-time `latency()` carries the same fact as a nominal value and a deviation from it,
+for stages whose delay varies with frequency.
 
 **The state and how it rests.** `state` is everything one instance remembers: here the
 last frame. It is plain storage, with no constructor and no default member initialiser, so
@@ -95,15 +95,15 @@ First, the stage stands bare on the left of `|`. The `|` that builds a chain is 
 in the `catenae` namespace, and the compiler finds an operator through the namespaces of
 its operands: here through `gain`'s. Two stages of your own namespace find nothing, and
 that expression does not compile. `catenae::chain(first) | second` makes the left operand
-the library's, a chain of one, and every `|` after it has a chain on its left. `using
-catenae::operator|;` in your own scope also works.
+the library's, a chain of one, and every `|` after it has a chain on its left.
+`using catenae::operator|;` in your own scope also works.
 
 Second, the `static_assert`. A chain's joints are formed when its type is formed. Each
 output port is matched against the next stage's input port, and a mismatch fails to
-compile with a message that says how they differ. The composed numbers are formed then
-too, so the chain's `exact_latency` can be asserted before it runs: the difference's half
-frame, and nothing from the gain. See [the chain contract's
-page](api/chain_contract.html).
+compile with a message saying how they differ. The composed numbers are formed then too,
+so the chain's `exact_latency` can be asserted before it runs: the difference's half
+frame, and nothing from the gain. The details are on
+[the chain contract's page](api/chain_contract.html).
 
 ## The card
 
@@ -159,7 +159,7 @@ true.
 ```
 
 The first test runs the four generic tests. Each takes the stage's configuration, drives
-its `run` with a deterministic pseudo-random signal, and returns a result that names what
+its `run` with a deterministic pseudo-random signal, and returns a result naming what
 broke.
 
 - **`reset_ignores_storage`** fills the state with garbage, resets it, and compares the

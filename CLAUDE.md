@@ -253,8 +253,8 @@ each finding). Its row in `PLAN.md` lists its four pull requests. The first is d
 link-stage gate (`bench/probe/svf_float_designer_probe.cpp`), its ratchet scenarios
 (`bench/icount/svf_main.cpp`, and the designer's in `design_main.cpp`), the trial's `svf` removed
 and PLAN.md section 13's question on a float filter's low-frequency gain answered with the
-measured tables. The second, fixed point, is under way on its branch (part of this work by the
-maintainer's word): q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
+measured tables. The second is done too, pull request 59: fixed point (part of this work by the
+maintainer's word), q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
 sums exact in limbs of its own (`svf_sum`), its two states saturating at 180 full scales and its
 joint at 64, and q15 on the same kernel over 32-bit states, 6 bits above full scale and 10 below
 the sample, at 45 and 16, its sums exact in an int64; `make()` counting the sums of magnitudes it
@@ -269,8 +269,9 @@ below a response's lowest corner with the bits it misses stated, CAT-SVF-030, an
 for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
 is gone (commit 4bdf6f0 holds it). Reading 10.11's costs the same day, he kept the residue's
 bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `make()` 6.2 to 7.3
-times its largest q31 call (P7). It is pull request 59. Then the harness and the pages, and a
-signal-rate cutoff, which waits on the control input of section 13.
+times its largest q31 call (P7). The third, the harness and the pages under the one name
+`filter_sweep` (`svf.md` 14.3), is under way; then a signal-rate cutoff, which waits on the control
+input of section 13.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

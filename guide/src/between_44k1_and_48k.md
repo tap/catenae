@@ -83,6 +83,15 @@ type's bound for 64. Over 147 callbacks, 9,408 frames in are 10,240 out.
 `tools/tablegen` designs it on the host and writes it as a constant. Each phase is scaled
 to sum to 1 exactly. The filter is symmetric, so its centre is the latency:
 (160 T - 1) / 294 frames at 48 kHz for T taps a phase, an exact fraction of the type.
+
+![Above, bridge_to_48k's filter at economy, 160 phases of 38 taps, with the 38 taps of phase 147, the ones output frame 1 reads, one in every 160, picked out; its centre is the latency, 20.68 frames at 48 kHz. Below, the frames each callback of 64 writes over the first 48 of 147 calls: 69 or 70, about a mean of 69.66.](figures/between_44k1_and_48k/one_filter.svg)
+
+The upper panel is economy's whole filter, 6,080 taps, and the marked taps are all that
+output frame 1 reads: phase 147, 38 taps, 160 apart, summing to 1. The next output reads
+another 38, and the schedule decides which. The lower panel is the same schedule counted
+by the call: of 147 calls of 64 frames, 50 write 69 and 97 write 70, about the dotted
+mean of 69.66.
+
 The profile names the passband edge. The notebook measures each:
 
 | Profile | Taps a phase | Rejection from 24 kHz, dB | Ripple to the passband edge, dB | Latency, frames at 48 kHz |
@@ -95,6 +104,18 @@ The profile names the passband edge. The notebook measures each:
 Down at economy is 147 phases of 58 taps: 71.56 dB of rejection from 22.05 kHz, 0.0026 dB
 of ripple to 18 kHz, and 26.64 frames of latency at 44.1 kHz. Its transition is narrower,
 so the filter is longer.
+
+The rejection is of what the passband holds. The notebook steps tones from 100 Hz to
+22 kHz through `bridge_to_48k` at economy and at transparent, and a tone above the
+passband comes out with its image:
+
+![Tones from 100 Hz to 22 kHz at 44.1 kHz through bridge_to_48k, at economy and at transparent. Above, the tone's level out, flat through each profile's passband and falling past its edge. Below, the tone's image: at most -71.7 dB at economy and -121.5 dB at transparent for every tone below 20.1 kHz, and rising from 20.1 kHz, shaded, where the image lands at or below 24 kHz.](figures/between_44k1_and_48k/sweep.svg)
+
+The upper panel is the tone itself: flat to the profile's edge, then falling. The lower
+is the largest component beside it, the tone's image. For every tone below 20.1 kHz the
+image falls in the stopband and is at most -71.7 dB at economy and -121.5 dB at
+transparent. From 20.1 kHz it lands at or below 24 kHz, where the filter has not
+finished falling, and it rises. Content there is the source's to remove.
 
 Each format has a floor against `double` fed the same rounded input. At economy, going
 up, the notebook measures -131.8 dB of the peak for `float`, -75.4 dB for Q15 and

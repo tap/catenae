@@ -205,18 +205,27 @@ def mark_x(axes, x: float, label: str | None = None, *, top: bool = True) -> Non
                       textcoords="offset points", ha="left", va="top" if top else "bottom", color=INK2, fontsize=8.5)
 
 
-def mark_y(axes, y: float, label: str | None = None) -> None:
-    """A reference on the y axis (a ceiling, a threshold, a target), dotted in the secondary ink."""
+def mark_y(axes, y: float, label: str | None = None, *, right: bool = True) -> None:
+    """A reference on the y axis (a ceiling, a threshold, a target), dotted in the secondary ink,
+    its label above the line at the right edge, or at the left where the data is at the right."""
     axes.axhline(y, color=INK2, linestyle=":", linewidth=1.0)
     if label:
-        axes.annotate(label, (1.0, y), xycoords=("axes fraction", "data"), xytext=(-3, 3), textcoords="offset points",
-                      ha="right", va="bottom", color=INK2, fontsize=8.5)
+        axes.annotate(label, (1.0 if right else 0.0, y), xycoords=("axes fraction", "data"),
+                      xytext=(-3 if right else 3, 3), textcoords="offset points", ha="right" if right else "left",
+                      va="bottom", color=INK2, fontsize=8.5)
 
 
 def band(axes, lo: float, hi: float, *, axis: str = "y", label: str | None = None) -> None:
     """A tolerance or a passband, shaded in the grid's colour behind the data."""
     span = axes.axhspan if axis == "y" else axes.axvspan
     span(lo, hi, color=GRID, zorder=0, label=label)
+
+
+def milliseconds(axes, rate: float) -> None:
+    """A second scale on the top edge: the same times, counted in frames, in ms at `rate`."""
+    top = axes.secondary_xaxis("top", functions=(lambda n: n * 1000.0 / rate, lambda ms: ms * rate / 1000.0))
+    top.set_xlabel(f"ms at {rate / 1000.0:g} kHz")
+    top.spines["top"].set_visible(False)
 
 
 def kilohertz(axes, rate: float) -> None:

@@ -258,4 +258,7 @@ and the guide's seven tables of Hexagon packets). Whether it moves is the mainta
 The maintainer chose to move it, to 22.1.8 (2026-12-07), and to build again as every other leg
 does what was held back for 19.1.5: `stays_inside` and B32's `joint_holds_its_worst_case` are
 ordinary functions, and the C ABI's objects take no `-enable-pipeliner=false`. The FFT test keeps
-its cap on Hexagon, where the emulator stops at 65536.
+its cap on Hexagon, where the emulator stops at 65536. The ratchet's `hexagon` key counted with it
+in Bench run 47820068078 (pull request 60): 124 of its 126 counts moved, the float dynamics'
+furthest (the strip 107,403,921 packets to 62,317,567), and every workload printed the checksum it
+printed with 19.1.5, so no output's bits moved; `bench/README.md` records them.

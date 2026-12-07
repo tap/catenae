@@ -60,7 +60,7 @@ output samples. The counts are instructions executed, or packets on Hexagon.
 | `m4f` | 206,448,666 |
 | `m33` | 206,284,021 |
 | `m55` | 248,344,025 |
-| `hexagon` | 150,069,607 packets |
+| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 147,754,605 packets |
 | `host` | 199,631,655 |
 
 The numbers are from

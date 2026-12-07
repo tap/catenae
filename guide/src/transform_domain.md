@@ -68,7 +68,7 @@ and on Hexagon packets.
 | `m4f` | 29,519,587 | 55,913 |
 | `m33` | 29,475,064 | 55,814 |
 | `m55` | 27,938,592 | 53,117 |
-| `hexagon` | 20,153,120 | 39,322 |
+| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 20,234,622 | 39,483 |
 
 On the Cortex-M33 that is 461 instructions a frame, and 29,475 a callback on average:
 the total divided by 64,000 and by 1000. The worst callback is 55,814, about 1.9 times

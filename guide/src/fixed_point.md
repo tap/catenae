@@ -37,10 +37,10 @@ on Hexagon packets.
 | `m4f` | 41,814,042 | 46,921,607 |
 | `m33` | 41,866,374 | 47,067,406 |
 | `m55` | 28,863,894 | 50,679,011 |
-| `hexagon` | 107,404,921 | 25,427,409 |
+| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 62,317,567 | 25,347,677 |
 
-On the M4 without an FPU, `float` costs 10.9 times q31, and on Hexagon 4.2 times: 839
-packets a sample against 199. Where there is an FPU the order turns. On the M33, q31
+On the M4 without an FPU, `float` costs 10.9 times q31, and on Hexagon 2.5 times: 487
+packets a sample against 198. Where there is an FPU the order turns. On the M33, q31
 costs 1.12 times `float`, 368 instructions a sample against 327, and on the M55, whose
 `logf` and `expf` take the double path in hardware, 1.76 times.
 

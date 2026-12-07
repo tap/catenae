@@ -426,8 +426,8 @@ its post-RA scheduler renaming a register into a pair whose other half was live 
 The maintainer chose a newer toolchain (2026-12-07): the Hexagon leg and the ratchet's key are
 pinned to CodeLinaro's clang 22.1.8, with Ubuntu's libc++ installed beside it, since its 23.1.2
 and its 22.1.8 hosted on musl do not run on the runner. With it the two tests and the C ABI are
-built as they are elsewhere, and its `hexagon` records are re-recorded from the run that measured
-them.
+built as they are elsewhere, every workload prints the checksum it printed with 19.1.5, and its
+`hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's.
 
 ## How to work here
 

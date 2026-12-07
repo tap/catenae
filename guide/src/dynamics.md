@@ -185,7 +185,7 @@ design is a table. The counts are instructions executed, or packets on Hexagon.
 | `m4f` | 15,314,779 | 9,510,705 | 21,174,406 | 41,814,042 |
 | `m33` | 15,374,501 | 9,635,643 | 20,778,127 | 41,866,374 |
 | `m55` | 9,426,046 | 6,823,259 | 15,139,026 | 28,863,894 |
-| `hexagon` | 33,974,218 packets | 34,965,907 packets | 39,548,056 packets | 107,403,921 packets |
+| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 19,428,563 packets | 19,071,311 packets | 24,886,959 packets | 62,317,567 packets |
 | `host` | 11,244,041 | 8,048,683 | 16,380,395 | 31,630,736 |
 
 The numbers are from

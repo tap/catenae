@@ -283,7 +283,7 @@ written again from the requirements; the float battery's limits run in q31 too);
 microphone in q31, its strip in Q4.27 between two converts (`microphone_strip_q31`, its tables
 beside the float ones); the C ABI's q31 rows, the notebook's section, the harness's rows
 (`agc_q31`, `callmax_design_q31_agc`, the probe set `agc_fixed` and
-`link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run BENCH_RUN's) and the guide's pages. The
+`link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
 leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
 `docs/sketches/agc/`), where its audits in `docs/audits/` find them.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:

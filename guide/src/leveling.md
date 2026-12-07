@@ -133,14 +133,14 @@ table; the counts are instructions executed; the last column is the microphone's
 
 | Target | unweighted | K-weighted | `q31`, mono |
 |---|--:|--:|--:|
-| `m4-softfp` | 252,908,491 | 351,687,432 | @AGC_Q31_M4_SOFTFP@ |
-| `m33` | 15,619,274 | 18,714,507 | @AGC_Q31_M33@ |
-| `m55` | 10,256,269 | 13,227,102 | @AGC_Q31_M55@ |
+| `m4-softfp` | 252,908,491 | 351,687,432 | 18,433,850 |
+| `m33` | 15,619,274 | 18,714,507 | 18,753,561 |
+| `m55` | 10,256,269 | 13,227,102 | 20,214,115 |
 
 The float numbers are
 [bench run 47717061163](https://github.com/tap/catenae/actions/runs/47717061163)'s and the
 `q31` ones
-[bench run @BENCH_RUN@](https://github.com/tap/catenae/actions/runs/@BENCH_RUN@)'s, in
+[bench run 47747251111](https://github.com/tap/catenae/actions/runs/47747251111)'s, in
 `bench/README.md`. These reproduce the M33's counts, then its sizes
 ([Measuring](measuring.md) explains the scripts); the M4's key is `m4-softfp`, its
 toolchain file `cmake/arm-cortex-m4-mps2.cmake`.
@@ -165,9 +165,9 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 - **The microphone's voice is 844 bytes and its workspace 260**; the programme's are 1,060
   and 1,036, and the microphone's in `q31` 904 and 520, the example's last line. On the
   M33 the microphone's callback reaches 112 bytes of stack by the static measure, 108
-  painted, the programme's 176 and the `q31` one's @AGC_Q31_STACK_M33@.
+  painted, the programme's 176 and the `q31` one's 244.
 - **`make()` is 20,042 instructions on the M33 at worst**, and 604 bytes of stack by the
-  static measure; in `q31`, @AGC_Q31_MAKE_M33@ and @AGC_Q31_MAKE_STACK_M33@. On the M55,
+  static measure; in `q31`, 23,504 and 628. On the M55,
   whose unit has `double`, the float one is 635.
 
 ### What was given up
@@ -203,7 +203,7 @@ channels' mean gives each a weight of 1 / Ch.
 ## Without a floating-point unit
 
 On a core with no FPU you would keep the float strip, and its arithmetic would be library
-calls: the table's first row, the M4 without an FPU, at 1,976 instructions a sample.
+calls: the table's first row, the M4 without an FPU, at 3,952 instructions a frame.
 
 In `q15`, `q31` and Q4.27 the leveler is integers end to end: the detector's copy in
 Q4.27, the power an integer, the two means one-poles stepped in Q0.32 with a carry each,
@@ -235,9 +235,9 @@ sample of 0.891225. The notebook finds the gain within 1.6e-05 dB of float's ove
 level's steps, and the battery within 1e-5 dB of double's on every frame, over bursts none
 within 0.1 dB of the gate (CAT-AGC-055).
 
-The harness runs this leveler alone over 64,000 samples of integer noise stepping between
--72, -30, -12 and 0 dBFS, the table's last column: @AGC_Q31_M4_SOFTFP_PER@ instructions a
-sample on that M4, @AGC_Q31_M33_PER@ on the M33.
+The harness runs this leveler alone, mono, over 64,000 frames of integer noise stepping
+between -72, -30, -12 and 0 dBFS: 288 instructions a frame on that M4, and 293 on the M33,
+where float's stereo frame is 244.
 
 Fixed point's `make()` refuses more: a most gain from 24.0823996 dB, since Q4.27 holds
 less than 16; a time above 2^33 frames, whose step rounds to 0 in Q0.32; and a gate whose

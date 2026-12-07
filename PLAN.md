@@ -409,7 +409,7 @@ against a model in 128-bit integers written again from the requirements, and the
 q31 beside `float` and `double`) in the same image; the example's microphone in q31, its strip
 in Q4.27 between two conversions; the C ABI's q31 rows, the notebook's section, the harness's
 rows (`agc_q31`, `callmax_design_q31_agc`, the probe set `agc_fixed` with
-`link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run BENCH_RUN's) and the guide's pages.
+`link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages.
 
 | Contract | |
 |---|---|

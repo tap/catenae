@@ -2,6 +2,7 @@
   "hexagon": {
     "agc_f32": 34485095,
     "agc_k_f32": 35646851,
+    "agc_q31": 10078429,
     "async_f32": 28200834,
     "async_q15": 30074709,
     "async_q31": 41224653,
@@ -31,6 +32,7 @@
     "callmax_design_k_weighting_q31": 8273802,
     "callmax_design_limiter": 1447,
     "callmax_design_ppm": 4571430,
+    "callmax_design_q31_agc": 5041,
     "callmax_design_q31_butterworth_16": 16386230,
     "callmax_design_q31_butterworth_2": 2073370,
     "callmax_design_q31_butterworth_4": 3282479,
@@ -215,11 +217,13 @@
     "up_by4_f32": 67839689,
     "up_by4_q15": 76398764,
     "up_by4_q31": 77762574,
-    "version": 21013
+    "version": 21013,
+    "agc_q31": 15032790
   },
   "m33": {
     "agc_f32": 15619274,
     "agc_k_f32": 18714507,
+    "agc_q31": 18753561,
     "async_f32": 54329146,
     "async_q15": 65337125,
     "async_q31": 112838887,
@@ -249,6 +253,7 @@
     "callmax_design_k_weighting_q31": 49493933,
     "callmax_design_limiter": 6617,
     "callmax_design_ppm": 81511157,
+    "callmax_design_q31_agc": 23504,
     "callmax_design_q31_butterworth_16": 145970400,
     "callmax_design_q31_butterworth_2": 12408736,
     "callmax_design_q31_butterworth_4": 22503593,
@@ -348,6 +353,7 @@
   "m4-softfp": {
     "agc_f32": 252908491,
     "agc_k_f32": 351687432,
+    "agc_q31": 18433850,
     "async_f32": 910058581,
     "async_q15": 66875853,
     "async_q31": 114368520,
@@ -377,6 +383,7 @@
     "callmax_design_k_weighting_q31": 49216124,
     "callmax_design_limiter": 6942,
     "callmax_design_ppm": 81511185,
+    "callmax_design_q31_agc": 23436,
     "callmax_design_q31_butterworth_16": 145590652,
     "callmax_design_q31_butterworth_2": 12342702,
     "callmax_design_q31_butterworth_4": 22382361,
@@ -476,6 +483,7 @@
   "m4f": {
     "agc_f32": 15680237,
     "agc_k_f32": 18526052,
+    "agc_q31": 18564516,
     "async_f32": 54131692,
     "async_q15": 65333094,
     "async_q31": 112823767,
@@ -505,6 +513,7 @@
     "callmax_design_k_weighting_q31": 49329179,
     "callmax_design_limiter": 6615,
     "callmax_design_ppm": 81511156,
+    "callmax_design_q31_agc": 23473,
     "callmax_design_q31_butterworth_16": 145719271,
     "callmax_design_q31_butterworth_2": 12365773,
     "callmax_design_q31_butterworth_4": 22423726,
@@ -604,6 +613,7 @@
   "m55": {
     "agc_f32": 10256269,
     "agc_k_f32": 13227102,
+    "agc_q31": 20214115,
     "async_f32": 39908914,
     "async_q15": 71585344,
     "async_q31": 97786742,
@@ -633,6 +643,7 @@
     "callmax_design_k_weighting_q31": 1449005,
     "callmax_design_limiter": 278,
     "callmax_design_ppm": 4533124,
+    "callmax_design_q31_agc": 1507,
     "callmax_design_q31_butterworth_16": 3413885,
     "callmax_design_q31_butterworth_2": 396342,
     "callmax_design_q31_butterworth_4": 626254,

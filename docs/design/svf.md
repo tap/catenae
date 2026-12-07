@@ -1196,6 +1196,7 @@ is the lowest's count less the short one's, over the frames between them:
 A fixed design's `make()` is its count: the q31 set's largest call is 48 million instructions on
 the Cortex-M cores with a floating-point unit, where the `float` set's is 50,000. 10.5 said a dozen
 operations a frame and a millisecond's work for the sharp design; it now says what was counted.
+10.11 counts `make()` again with the residue's responses beside the count.
 
 **3. The reciprocal.** The `jump` scenarios ramp in q31 toward the low-pass at 0.02 and at 0.2 by
 turns, each ramp redirected half way, so that `g` runs, after the first blocks, between 0.284 and
@@ -1451,6 +1452,41 @@ design, and in q15 0 from 0.1 of the rate and 3 to 348 at 1e-4, where it is 4 fo
 0.9 (CAT-SVF-DESIGN-030). The error against a double model of the words is -100.1 to -101.1 dB of 1
 (CAT-SVF-022), and on the worst input of the largest Q accepted at one section the states reach
 44.2 full scales of 45, at 0.49 and Q 1 (CAT-SVF-DESIGN-027).
+
+**What it costs, as built.** Bench run 47764007144 at `5bc387b` counted the ratchet's q15 scenarios
+on the 32-bit kernel as 10.9 says, its counts copied from the run's `measured-<key>.json` artifacts
+and baselined (`bench/README.md`). Instructions a frame, a channel and a section, counted as 10.9's
+first table is, and what a ramp adds a frame and a section, as its second is:
+
+| Core | q15, 1 | 2 | 4 | a ramp adds, 1 | 2 | 4 |
+|---|---|---|---|---|---|---|
+| M4, soft float | 117 | 112 | 112 | 173 | 234 | 199 |
+| M4F | 119 | 113 | 113 | 169 | 235 | 206 |
+| M33 | 119 | 113 | 113 | 174 | 230 | 206 |
+| M55 | 125 | 124 | 122 | 177 | 223 | 215 |
+| Hexagon | 34 | 33 | 32 | 58 | 62 | 94 |
+| x86-64 host | 89 | 78 | 75 | 146 | 177 | 173 |
+
+Steady it is 0.47 to 0.58 of the 64-bit q15 10.9 counted on the Cortex-M cores, 0.40 to 0.44 on
+Hexagon, and 3.2 to 3.4 times `biquad`'s q15 on the Cortex-M cores; what a ramp adds is 0.75 to 1.14
+of what it added on the 64-bit kernel, its row and reciprocal the same work in either.
+
+`make()` runs the residue's responses beside the count, over the same practical tail. Counted as
+10.9's count is, by the same run:
+
+| Core | short, 341 frames | sharp, 9,049 | lowest, 4,512,891 | a frame, lowest | the q31 set's largest call |
+|---|---|---|---|---|---|
+| M4, soft float | 1,178,331 | 24,068,520 | 11,845,300,972 | 2,625 | 3,840,698,276 |
+| M4F | 91,191 | 1,876,377 | 925,190,948 | 205 | 303,428,768 |
+| M33 | 91,468 | 1,885,344 | 929,704,103 | 206 | 304,283,575 |
+| M55 | 93,349 | 1,922,324 | 947,756,456 | 210 | 305,005,678 |
+| Hexagon | 48,516 | 771,008 | 374,606,426 | 83 | 137,524,556 |
+
+A frame of the lowest design is 2.4 to 2.7 times 10.9's, the count's one response and the residue's
+two for its one section, and the q31 set's largest call 6.2 to 7.3 times, the responses of four
+sections being 26 section-frames a frame beside the count's 4: on the M33 304 million instructions,
+where the count alone was 48.7 million. In q31 and Q4.27 the residue they bound is 0 at every design
+measured above.
 
 What this leaves the later pull requests: none of it. The C ABI's q15 rows and the pages are
 pull request 3's, as they were.

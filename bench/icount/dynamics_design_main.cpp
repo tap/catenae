@@ -17,8 +17,7 @@
 // Each makes four float designs, their time constants from 1 to 48,000 frames; the numbers go
 // through an FNV-1a-64 fold, so the checksum is a bit-exact fingerprint of what make() returned.
 // In the format CATENAE_DYNAMICS_T names: catenae_icount_callmax_design_q31_<design> make the
-// same designs in q31, their conversion to the fixed-point numbers included (not the leveler's,
-// whose fixed point is still to come).
+// same designs in q31, their conversion to the fixed-point numbers included.
 
 #include <array>
 #include <cinttypes>

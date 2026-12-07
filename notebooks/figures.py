@@ -237,6 +237,25 @@ def kilohertz(axes, rate: float) -> None:
 
 _COLOUR = re.compile(r"\b(fill|stroke|color|stop-color): ?(#[0-9a-fA-F]{6})\b")
 _FONT = re.compile(r"font-family: [^;\"]*")
+_CLIP = re.compile(r"(\s*)<clipPath id=\"(p[0-9a-f]+)\">(.*?)</clipPath>", re.S)
+_CLIP_ID = re.compile(r"(url\(#|<clipPath id=\")(p[0-9a-f]+)")
+
+
+def _clip_ids(svg: str) -> str:
+    """Each clip path named by a hash of what it writes. matplotlib hashes its rectangle at full
+    precision, whose last bits a layout can move from one run to the next while the rectangle it
+    writes stays the same, so one drawing would be more than one file."""
+    names = {m.group(2): "p" + hashlib.sha256(m.group(3).encode()).hexdigest()[:10] for m in _CLIP.finditer(svg)}
+    svg = _CLIP_ID.sub(lambda m: m.group(1) + names.get(m.group(2), m.group(2)), svg)
+    seen = set()
+
+    def once(match: re.Match) -> str:
+        if match.group(2) in seen:
+            return ""
+        seen.add(match.group(2))
+        return match.group(0)
+
+    return _CLIP.sub(once, svg)
 
 
 def _restyle(svg: str) -> str:
@@ -271,7 +290,7 @@ def export(figure, name: str, *, title: str, description: str):
     buffer = io.BytesIO()
     figure.savefig(buffer, format="svg", bbox_inches="tight", pad_inches=0.12, metadata={"Date": None, "Creator": None, "Format": None, "Type": None})
     svg = buffer.getvalue().decode("utf-8")
-    svg = _restyle(svg)
+    svg = _clip_ids(_restyle(svg))
     head, rest = svg.split("<svg ", 1)
     opening, body = rest.split(">", 1)
     svg = (f"{head}<!-- Drawn by notebooks/{_notebook}.ipynb: "

@@ -17,7 +17,9 @@
 
 #include "catenae/chain.h"
 #include "catenae/compiler.h"
+#include "catenae/config.h"
 #include "catenae/mailbox.h"
+#include "flush_to_zero.h"
 
 namespace {
 
@@ -107,6 +109,9 @@ namespace {
 
 
 int main() {
+#if CATENAE_FLUSH_TO_ZERO
+    example::flush_subnormals_on_this_thread(); // the audio thread's, before its first callback (AOU-008)
+#endif
     bool ok = true;
 
     // ANCHOR: jump

@@ -410,6 +410,14 @@ namespace {
 
     // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
     TEST(capi, AStateVariableFilterMadeFromNumbersIsItsStageAndRampsToTheNext) {
+        // The thread flushes subnormals as the build states, as a host's audio thread does: the
+        // filter checks it at the audit level.
+        struct as_built {
+            int was = catenae_c_set_flush_to_zero(CATENAE_FLUSH_TO_ZERO ? 1 : 0);
+            ~as_built() {
+                static_cast<void>(catenae_c_set_flush_to_zero(was));
+            }
+        } const flushing;
         catenae_c_layout l{};
         catenae_c_svf_float_layout(&l);
         storage c(l.configuration_size, l.configuration_align);

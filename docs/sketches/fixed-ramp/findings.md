@@ -214,3 +214,40 @@ overwrite that caller's. The helper the test calls for each ramp, `stays_inside`
 of line, and the image's 76 tests pass at `-O3` at boundary and at audit (`qemu-hexagon` 8.2.2).
 Whether the pinned toolchain moves, or the leg's builds take `-mllvm -break-anti-dependencies=none`,
 is the maintainer's.
+
+The maintainer chose to try a newer toolchain first. CodeLinaro's releases after 19.1.5 are
+20.1.4, 21.1.8, 22.1.8 and 23.1.2, the last of 2026-10-04 (the artifactory's listing,
+`https://artifacts.codelinaro.org/artifactory/api/storage/codelinaro-toolchain-for-hexagon`).
+Two of the three builds tried do not run on the leg's host, Ubuntu 24.04 with glibc 2.39:
+
+- 23.1.2's (`clang+llvm-23.1.2-cross-hexagon-unknown-linux-musl.tar.zst`, its compiler hosted on
+  glibc) carries its own copy of glibc's `stat` and `fstatat` (`nm clang-23`), which sets `errno`
+  at a thread-local offset of the executable's own, where the host's `__errno_location` reads
+  another. A path that does not exist is reported with whatever error was left last, so the
+  build warns `-Wshadow-header` of headers that are not there and stops at `src/fft_fixed.h:70`:
+  "cannot open file ... Inappropriate ioctl for device".
+- 22.1.8's hosted on musl (`..._x86_64-linux-musl.tar.zst`) links libc++ hidden into
+  `libLLVM.so` and into `libclang-cpp.so`, each with its own `generic_category()` (`nm -C`), so
+  header search does not know the "no such file" the file system returns and stops at the first
+  include directory without the header. Its `libclang_rt.builtins-hexagon.a` is a link into
+  `lib/clang/22/lib`, which it does not ship.
+
+22.1.8's hosted on glibc (`clang+llvm-22.1.8-cross-hexagon-unknown-linux-musl.tar.zst`, SHA256
+`bda9462a5eee4357d217341042b26c18b0d57d31ad21875e67e1286e7223a6c9`) ships no libc++ for its
+host and runs with Ubuntu's (`apt-get install libc++1 libc++abi1 libunwind-18`, LLVM 18's), every
+symbol binding (`LD_BIND_NOW=1 clang-22 --version`). The same commands with
+`-DHEXAGON_TOOLCHAIN_ROOT=` naming it, and `qemu-hexagon` 8.2.2:
+
+| | 19.1.5 | 22.1.8 |
+|---|---|---|
+| this test at `ce4b88e`, the ramp's start inlined | 1 q31 ramp counted as leaving its word | 0 in q15 and 0 in q31; the image's 76 tests pass |
+| B32's test at `b32cc1a`, its body inlined | segmentation fault | passes; the file's 30 tests and the image's 79 pass |
+| `capi/long_filters.cpp` at `-O3` with the pipeliner on, at `4acf9f4` | asserts (`MachineScheduler.cpp:1406`, "No live value at use") | compiles |
+
+The last row is the source `capi/CMakeLists.txt` builds with `-mllvm -enable-pipeliner=false`,
+compiled by the build's own command without it. At `4acf9f4` the whole battery built with 22.1.8
+under the leg's `-Weverything -Werror` warns of nothing, and its 1553 tests pass at boundary.
+Moving the pin is a change of its own: the leg and the ratchet's `hexagon` key install the three
+libraries, and every `hexagon` record moves with it, re-recorded from the Bench run that measures
+it (126 counts in `bench/baselines.json`, 338 figures of 26 probe sets in `bench/ceilings.json`,
+and the guide's seven tables of Hexagon packets). Whether it moves is the maintainer's.

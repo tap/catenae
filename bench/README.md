@@ -19,7 +19,7 @@ Wall clock on a shared runner is noise; executed instructions under QEMU's count
 | `m4f` | Cortex-M4F, single-precision FPU (`mps2-an386`) | the same |
 | `m33` | Cortex-M33, single-precision FPU (`mps2-an505`) | the same |
 | `m55` | Cortex-M55, Helium (`mps3-an547`) | the same |
-| `hexagon` | Hexagon v68 + HVX-128, CodeLinaro clang 19 | `qemu-hexagon` built with plugins (it counts packets) |
+| `hexagon` | Hexagon v68 + HVX-128, CodeLinaro clang 22 | `qemu-hexagon` built with plugins (it counts packets) |
 | `host` | x86-64, GCC 13 | callgrind, only inside `catenae_host_counted()`, glibc's dispatch pinned |
 
 A scenario is one binary, `catenae_icount_<scenario>` (`bench/icount/`). Its count is the

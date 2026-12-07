@@ -243,12 +243,19 @@ symbol binding (`LD_BIND_NOW=1 clang-22 --version`). The same commands with
 | this test at `ce4b88e`, the ramp's start inlined | 1 q31 ramp counted as leaving its word | 0 in q15 and 0 in q31; the image's 76 tests pass |
 | B32's test at `b32cc1a`, its body inlined | segmentation fault | passes; the file's 30 tests and the image's 79 pass |
 | `capi/long_filters.cpp` at `-O3` with the pipeliner on, at `4acf9f4` | asserts (`MachineScheduler.cpp:1406`, "No live value at use") | compiles |
+| `tests/test_fft.cpp` with its lengths past 65536, at `4acf9f4` | asserts (`SlotIndexes.cpp:218`) | compiles |
 
-The last row is the source `capi/CMakeLists.txt` builds with `-mllvm -enable-pipeliner=false`,
-compiled by the build's own command without it. At `4acf9f4` the whole battery built with 22.1.8
+The last two rows are sources compiled by the build's own command with one thing taken away: the
+`-mllvm -enable-pipeliner=false` that `capi/CMakeLists.txt` gave the C ABI's objects on Hexagon,
+and the `CATENAE_TEST_MAX_FFT_N=65536` that `tests/CMakeLists.txt` gives the battery there. At `4acf9f4` the whole battery built with 22.1.8
 under the leg's `-Weverything -Werror` warns of nothing, and its 1553 tests pass at boundary and
 at audit.
 Moving the pin is a change of its own: the leg and the ratchet's `hexagon` key install the three
 libraries, and every `hexagon` record moves with it, re-recorded from the Bench run that measures
 it (126 counts in `bench/baselines.json`, 338 figures of 26 probe sets in `bench/ceilings.json`,
 and the guide's seven tables of Hexagon packets). Whether it moves is the maintainer's.
+
+The maintainer chose to move it, to 22.1.8 (2026-12-07), and to build again as every other leg
+does what was held back for 19.1.5: `stays_inside` and B32's `joint_holds_its_worst_case` are
+ordinary functions, and the C ABI's objects take no `-enable-pipeliner=false`. The FFT test keeps
+its cap on Hexagon, where the emulator stops at 65536.

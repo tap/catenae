@@ -1,7 +1,7 @@
 /// @file fixed_point.cpp
-/// @brief The codec path of examples/fixed_point.h in a callback; what q15 refuses; and each
-/// format's arithmetic in the path's 20 Hz high-pass against a double model of its own
-/// coefficients (guide: Fixed point).
+/// @brief The codec path of examples/fixed_point.h in a callback, wrapping and saturating; what
+/// q15 refuses; and each format's arithmetic in the path's 20 Hz high-pass against a double model
+/// of its own coefficients (guide: Fixed point).
 //
 // Copyright 2026 Timothy Place
 
@@ -121,6 +121,30 @@ namespace {
     CATENAE_CONSTINIT std::array<std::byte, 64 * 8> s_in{};
     CATENAE_CONSTINIT std::array<std::byte, 64 * 8> s_out{};
 
+    CATENAE_CONSTINIT catenae::memory_of<example::codec_path_q31_saturating_t> s_path_saturating{};
+
+    /// The codec path through `callback` over a programme of integers: 1 kHz stepping between -40
+    /// and -6 dBFS every 0.1 s over 5 Hz of rumble at -20 dBFS, the right channel half the left;
+    /// its words hashed.
+    template <typename Callback>
+    std::uint64_t programme_hash(Callback callback) noexcept {
+        std::uint64_t hash = k_fnv_basis;
+        for (std::size_t call = 0; call < k_callbacks; ++call) {
+            for (std::size_t k = 0; k < 64; ++k) {
+                const std::size_t  f     = 64 * call + k;
+                const std::int64_t level = (f / 4800u) % 2u == 0u ? 83886 : 4194304; // 0.01 and 0.5 of 2^23
+                const std::int64_t v     = triangle(f, 48, level) + triangle(f, 9600, 838861);
+                put_word(&s_in[8 * k], v);
+                put_word(&s_in[8 * k + 4], v / 2);
+            }
+            callback(s_in, s_out);
+            for (const std::byte b : s_out) {
+                hash = (hash ^ std::to_integer<std::uint64_t>(b)) * k_fnv_prime;
+            }
+        }
+        return hash;
+    }
+
 } // namespace
 
 
@@ -144,29 +168,24 @@ int main() {
     std::printf("its arithmetic against a double model of its rows: float %.1f dBFS rms, q31 %.1f\n", float_floor,
                 q31_floor);
 
-    // The codec path over a programme of integers: 1 kHz stepping between -40 and -6 dBFS every
-    // 0.1 s over 5 Hz of rumble at -20 dBFS, the right channel half the left; its words hashed.
+    // The codec path over the programme, its words hashed. Integers from end to end: the same
+    // bits on every target, so one constant.
     codec_path_q31.reset(s_path.state);
-    std::uint64_t hash = k_fnv_basis;
-    for (std::size_t call = 0; call < k_callbacks; ++call) {
-        for (std::size_t k = 0; k < 64; ++k) {
-            const std::size_t  f     = 64 * call + k;
-            const std::int64_t level = (f / 4800u) % 2u == 0u ? 83886 : 4194304; // 0.01 and 0.5 of 2^23
-            const std::int64_t v     = triangle(f, 48, level) + triangle(f, 9600, 838861);
-            put_word(&s_in[8 * k], v);
-            put_word(&s_in[8 * k + 4], v / 2);
-        }
-        codec_callback(s_in, s_out);
-        for (const std::byte b : s_out) {
-            hash = (hash ^ std::to_integer<std::uint64_t>(b)) * k_fnv_prime;
-        }
-    }
-    // Integers from end to end: the same bits on every target, so one constant.
-    const bool same = hash == 0xefe576c4f7672b97ull;
+    const std::uint64_t hash = programme_hash(codec_callback);
+    const bool          same = hash == 0xefe576c4f7672b97ull;
     std::printf("the codec path in q31, half a second: checksum %016llx%s\n", static_cast<unsigned long long>(hash),
                 same ? ", every target's" : "");
 
-    const bool ok = refused && float_floor > -90.0 && float_floor < -75.0 && q31_floor < -196.0 && same;
+    // The same path with saturating sections: where no joint leaves its word, the same bits.
+    example::codec_path_q31_saturating.reset(s_path_saturating.state);
+    const std::uint64_t saturating = programme_hash([](const auto& in, auto& out) noexcept {
+        example::codec_path_q31_saturating.process(s_path_saturating, in, out);
+    });
+    std::printf("the same path, saturating: checksum %016llx%s\n", static_cast<unsigned long long>(saturating),
+                saturating == hash ? ", the same" : "");
+
+    const bool ok =
+        refused && float_floor > -90.0 && float_floor < -75.0 && q31_floor < -196.0 && same && saturating == hash;
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

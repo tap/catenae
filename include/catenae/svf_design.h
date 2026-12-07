@@ -28,8 +28,12 @@
 /// and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a failing table
 /// does not initialise a constant, and at run time reaches the handler. `make()` is compiled with
 /// contraction off; `from_table()` at run time derives `a1` under its caller's flags, where a fused
-/// multiply-add can move its last bit. It assumes nothing of its caller but that `make()` is called
-/// outside the audio path.
+/// multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the formulas make 0, 1, -1 or
+/// -2 are those words exactly, and `a1` is a quotient and a Newton step, never above the exact
+/// reciprocal and within 1.001 of its last bit below; the exact tail is the frames each state takes
+/// from its limit to a 1,024th of the sample's last bit, and the residue bounds where the roundings
+/// leave zero input, 0 in q31 and Q4.27 and in q15 3 to 348 of its last bit at 1e-4 of the rate.
+/// It assumes nothing of its caller but that `make()` is called outside the audio path.
 ///
 /// `make()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
 /// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
@@ -47,13 +51,14 @@
 /// | Damping     | both makers refuse words whose `1 - a1 - g a2`, exactly, is not above 0 and within 1/8 of `k a2`   |
 /// | Latency     | the group delay at the response's reference, and its largest departure over the card's points      |
 /// | Table       | `from_table(rows, numbers, ramp_frames)`, checked as `make()` checks; `check::table_rejected`      |
-/// | Formats     | float and double; q15, q31 and Q4.27 are `status::unsupported` until their kernel is written       |
+/// | Formats     | float and double; q15, q31 and Q4.27 made in float, rounded to the words, their sums counted       |
 /// | Contraction | `make()` is compiled with it off; `from_table()` derives `a1` under its caller's flags             |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-025}, are in
-/// `requirements/svf_design.sdoc`, its limits @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008},
-/// @reqref{CAT-SVF-DESIGN-016} and @reqref{CAT-SVF-DESIGN-022}.
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-030}, are in
+/// `requirements/svf_design.sdoc`, its limits
+/// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
+/// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.
 //
 // Copyright 2026 Timothy Place
 
@@ -215,6 +220,30 @@ namespace detail {
     expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
                                                span<svf_pair<double>> derived) noexcept;
 
+    /// What the fixed-point designer takes of a format: the bits a state holds under the sample's
+    /// last, the sample's fraction bits and its storage's, and the bits under a state's top at
+    /// which the format's full scale stands.
+    struct svf_fixed_format {
+        int below;    ///< 10 in q15, 24 in q31 and Q4.27
+        int fraction; ///< 15, 31 or 27
+        int storage;  ///< 16 or 32
+        int headroom; ///< 6 over an int32 state, 8 over an int64
+    };
+
+    /// S's, for a fixed-point S.
+    template <typename S>
+    inline constexpr svf_fixed_format k_svf_format = {k_svf_below<S>, format_traits<S>::fraction_bits,
+                                                      8 * static_cast<int>(sizeof(storage_t<S>)),
+                                                      k_svf_headroom<svf_state_t<S>>};
+
+    /// The fixed-point design for `request` in `format`: the float design's rows rounded to the
+    /// words, their `a1` and `a2` into `derived`, the words checked and their sums counted against
+    /// the format's limits, and the numbers of those words; or the status of the card.
+    /// Precondition as above.
+    expected<svf_numbers, status> svf_designed_fixed(const svf_request<float>& request, const svf_fixed_format& format,
+                                                     span<svf_row<std::int32_t>>  rows,
+                                                     span<svf_pair<std::int32_t>> derived) noexcept;
+
     /// Whether a stored number is finite.
     constexpr bool svf_finite_number(float x) noexcept {
         return svf_finite(x);
@@ -260,51 +289,33 @@ class svf_design {
 
     /// The design `spec` asks for, or the card's status. Outside the audio path.
     static expected<svf_design, status> make(const svf_spec<S>& spec) noexcept {
-        if constexpr (k_fixed) {
-            // A fixed-point design is rounded from the float one and its sums counted by the
-            // integer kernel, which is not written yet.
-            static_cast<void>(spec);
-            return unexpected(status::unsupported);
+        const detail::svf_request<real>     request = {spec.response,          spec.frequency,         spec.q,
+                                                       spec.resonance,         spec.position,          spec.gain_db,
+                                                       spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,
+                                                       detail::k_svf_g_low<S>, detail::k_svf_g_high<S>};
+        table_type                          rows{};
+        derived_type                        derived{};
+        const expected<svf_numbers, status> numbers = designed(request, rows, derived);
+        if (!numbers) {
+            return unexpected(numbers.error());
         }
-        else {
-            const detail::svf_request<real> request = {
-                spec.response,          spec.frequency,         spec.q,
-                spec.resonance,         spec.position,          spec.gain_db,
-                spec.ramp_frames,       svf_min_frequency<S>,   svf_max_frequency<S>,
-                detail::k_svf_g_low<S>, detail::k_svf_g_high<S>};
-            table_type                          rows{};
-            derived_type                        derived{};
-            const expected<svf_numbers, status> numbers =
-                detail::svf_designed(request, span<row_type>(rows), span<detail::svf_pair<word_type>>(derived));
-            if (!numbers) {
-                return unexpected(numbers.error());
-            }
-            return svf_design(rows, derived, *numbers, spec.ramp_frames);
-        }
+        return svf_design(rows, derived, *numbers, spec.ramp_frames);
     }
 
     /// A design from its rows, its numbers and its ramp, checked: every word finite, `g` and
     /// `k` inside their bounds, the words damped as the row asks, the numbers finite and the
-    /// ramp at most 2^24 frames. `a1` and `a2` are derived here. A table that fails does not
-    /// initialise a constant; at run time it reaches the handler. The numbers are its author's.
+    /// ramp at most 2^24 frames; in fixed point the mixes within what the output's sum holds.
+    /// `a1` and `a2` are derived here. A table that fails does not initialise a constant; at run
+    /// time it reaches the handler. The numbers are its author's, and a fixed-point table's sums
+    /// are not counted.
     static constexpr svf_design from_table(const table_type& rows, const svf_numbers& numbers,
                                            std::uint32_t ramp_frames = 0) noexcept {
-        static_assert(!k_fixed, "catenae: a fixed-point svf table waits for its kernel");
         derived_type derived{};
         bool         ok = detail::svf_finite_number(numbers.nominal_latency)
                   && detail::svf_finite_number(numbers.latency_deviation)
                   && detail::svf_finite_number(numbers.flush_residue) && ramp_frames <= detail::k_svf_max_ramp_frames;
         for (std::size_t s = 0; s < Sections; ++s) {
-            const row_type& row = rows[s];
-            for (const word_type word : row) {
-                ok = ok && detail::svf_finite(word);
-            }
-            ok = ok && row[0] >= detail::k_svf_g_low<S> && row[0] <= detail::k_svf_g_high<S>
-                 && row[1] >= detail::k_svf_k_low<word_type> && row[1] <= detail::k_svf_k_high<word_type>;
-            if (ok) {
-                derived[s] = detail::svf_derived(row[0], row[1]);
-                ok         = detail::svf_damped(row[0], row[1], derived[s][0], derived[s][1]);
-            }
+            ok = ok && accepted(rows[s], derived[s]);
         }
         detail::check_always(ok, check::table_rejected);
         return svf_design(rows, derived, numbers, ramp_frames);
@@ -358,6 +369,46 @@ class svf_design {
 
   private:
     static constexpr bool k_fixed = format_traits<S>::is_fixed_point;
+
+    /// The compiled designer for S's words.
+    static expected<svf_numbers, status> designed(const detail::svf_request<real>& request, table_type& rows,
+                                                  derived_type& derived) noexcept {
+        const span<row_type>                    row_span(rows);
+        const span<detail::svf_pair<word_type>> derived_span(derived);
+        if constexpr (k_fixed) {
+            return detail::svf_designed_fixed(request, detail::k_svf_format<S>, row_span, derived_span);
+        }
+        else {
+            return detail::svf_designed(request, row_span, derived_span);
+        }
+    }
+
+    /// Whether a row's words are finite, its `g` and `k` in their bounds and its `a1` and `a2`,
+    /// derived into `pair`, damped as it asks; in fixed point, its mixes within the output sum's.
+    static constexpr bool accepted(const row_type& row, detail::svf_pair<word_type>& pair) noexcept {
+        if constexpr (k_fixed) {
+            const bool ok = row[0] >= detail::svf_word_of(detail::k_svf_g_low<S>)
+                            && row[0] <= detail::svf_word_of(detail::k_svf_g_high<S>)
+                            && row[1] >= detail::svf_word_of(detail::k_svf_k_low<float>)
+                            && row[1] <= detail::svf_word_of(detail::k_svf_k_high<float>) && detail::svf_sum_fits(row);
+            if (!ok) {
+                return false;
+            }
+        }
+        else {
+            bool ok = true;
+            for (const word_type word : row) {
+                ok = ok && detail::svf_finite(word);
+            }
+            ok = ok && row[0] >= detail::k_svf_g_low<S> && row[0] <= detail::k_svf_g_high<S>
+                 && row[1] >= detail::k_svf_k_low<word_type> && row[1] <= detail::k_svf_k_high<word_type>;
+            if (!ok) {
+                return false;
+            }
+        }
+        pair = detail::svf_derived(row[0], row[1]);
+        return detail::svf_damped(row[0], row[1], pair[0], pair[1]);
+    }
 
     constexpr svf_design(const table_type& rows, const derived_type& derived, const svf_numbers& numbers,
                          std::uint32_t ramp_frames) noexcept

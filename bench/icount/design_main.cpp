@@ -24,6 +24,13 @@
 //                                                 two and a low-pass at four, at 0.001, 0.05 and
 //                                                 0.2, and a bell and a morph at one
 //   catenae_icount_callmax_design_svf_double      the same in double
+//   catenae_icount_callmax_design_svf_q31         the same in q31: the float design rounded to the
+//                                                 words, its sums counted (svf_design.h)
+//   catenae_icount_callmax_design_svf_count_<D>   CATENAE_DESIGN_SVF=2, CATENAE_DESIGN_COUNT=0, 1
+//                                                 or 2: one q31 make() whose count is the card's
+//                                                 example, a low-pass at 0.01 of Q 0.7071
+//                                                 (short), at 0.01 of Q 20 (sharp) and at 1e-4 of
+//                                                 Q 100 (lowest)
 //
 // A float design's last bits are its target's maths library's, so these judge a design by a
 // tolerance (ok=1 when each low-pass's g is tan(pi f) within 1e-5 of it) and their checksum is
@@ -102,11 +109,15 @@ namespace {
         return static_cast<R>(x);
     }
 
-    /// Whether a low-pass design's g is tan(pi f), within 1e-5 of it.
+    /// Whether a low-pass design's g is tan(pi f), within 1e-5 of it, or in fixed point within
+    /// the last bit of its word where that is more.
     template <std::size_t K>
     bool near(const catenae::svf_design<design_format, K>& d, double g) noexcept {
-        const auto made = static_cast<double>(d.rows()[0][0]);
-        return made > g * (1.0 - 1e-5) && made < g * (1.0 + 1e-5);
+        const bool   fixed = catenae::format_traits<design_format>::is_fixed_point;
+        const double unit  = fixed ? 1.0 / 67108864.0 : 1.0;
+        const double made  = static_cast<double>(d.rows()[0][0]) * unit;
+        const double near  = fixed && unit > g * 1e-5 ? unit : g * 1e-5; // a word's last bit at least
+        return made > g - near && made < g + near;
     }
 #endif
 
@@ -123,7 +134,29 @@ namespace {
 // The counted region: callgrind's --toggle-collect names it on the host.
 extern "C" CATENAE_PROBE_NOINLINE std::uint64_t catenae_host_counted() noexcept {
     std::uint64_t hash = k_fnv_basis;
-#if CATENAE_DESIGN_SVF
+#if CATENAE_DESIGN_SVF == 2
+    using spec = catenae::svf_spec<design_format>;
+    using real = typename spec::real;
+#if CATENAE_DESIGN_COUNT == 0
+    constexpr double f = 0.01;
+    constexpr double q = 0.7071;
+    constexpr double g = 0.031426266043351152;
+#elif CATENAE_DESIGN_COUNT == 1
+    constexpr double f = 0.01;
+    constexpr double q = 20.0;
+    constexpr double g = 0.031426266043351152;
+#else
+    constexpr double f = 1e-4;
+    constexpr double q = 100.0;
+    constexpr double g = 3.1415927569440232e-4;
+#endif
+    catenae_call_begin();
+    const auto made = catenae::svf_design<design_format, 1>::make(
+        spec{}.with_response(catenae::svf_response::lowpass).with_frequency(real_of<real>(f)).with_q(real_of<real>(q)));
+    catenae_call_end();
+    s_ok = made && near(*made, g);
+    hash = made ? fold(hash, *made) : hash;
+#elif CATENAE_DESIGN_SVF
     using spec                         = catenae::svf_spec<design_format>;
     using real                         = typename spec::real;
     constexpr std::array<double, 3> fs = {0.001, 0.05, 0.2};

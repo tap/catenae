@@ -80,7 +80,8 @@ namespace {
         std::array<float, 64 * 2> out{};
         for (int call = 0; call < k_calls; ++call) {
             if (!move_to(cutoff(call), spec)) {
-                return {};
+                left.clear();
+                break;
             }
             sawtooth(64 * static_cast<std::size_t>(call), in);
             audio_callback(in, out);

@@ -861,7 +861,7 @@ headroom rule not a bound, a +24 dB shelf outside its words, its ramp a jump at 
 and a wrapped state able to ring for good. This section is the design after choices F to I, and
 the model's integer kernel (`class Fixed`) is this section's, bit for bit, in all three formats.
 What it cannot show is cost, which pull request 2 measures before it fixes anything (10.8, and
-what it measured, 10.9).
+what it measured, 10.9); q15 on 32-bit states, measured for P1, is 10.10.
 
 ### 10.1 Why not the biquad's ladder
 
@@ -1251,6 +1251,99 @@ sum cannot hold exactly (10.3), which no response within its bounds reaches. He 
 2026-12-07; section 15 has his answers, P1 to P4.
 
 
+### 10.10 q15 on 32-bit states (P1)
+
+The maintainer asked, before he chooses q15's states (P1, section 15), for a q15 kernel of 32-bit
+states measured at 4 to 8 bits above full scale (H). `docs/sketches/svf/q15_32/` is that sketch,
+throwaway evidence as the model is: 10.3's kernel with the word 2^31 in place of 2^63, words
+Q5.26, `a1` and `a2` Q1.30, every rounding half up, the states saturating at 180/256 of the word
+and the joint at 64/256 of it, `v2` clamped to the word; its ramp is the stage's own (10.7, the two
+Newton steps). A state holds 16 - H bits below the sample's last, so its limits are 180 2^H / 256
+and 64 2^H / 256 full scales: H 8 has the 64-bit kernel's limits with 8 bits below the sample where
+that has 40. A model of it on `model.py`'s `Fixed` measures what 10.3 to 10.6 measured; a host
+battery runs `tests/test_svf_fixed.cpp`'s procedures at each H; the C++ kernel is the model's, bit
+for bit, in 45 runs, 16 of them saturating. Its `README.md` has every command; those below run in
+`docs/sketches/svf/q15_32`, `B` being the battery `measure_q15_32.sh host` builds.
+
+**Cost does not depend on H.** The code differs only in its shifts' amounts. Instructions a
+frame, a channel and a section, net of the harness, by `docs/sketches/svf/measure_q15_32.sh cores
+PLUGIN`, which counts `svf_main.cpp`'s q15 scenarios with the 32-bit stage in the library's place:
+
+| Core | 32-bit, steady (1, 2, 4 sections) | 32-bit, ramp | 64-bit q15, steady | 64-bit q15, ramp | `biquad` q15 |
+|---|---|---|---|---|---|
+| M4, soft float | 91, 95, 96 | 182, 200, 192 | 203, 202, 226 | 284, 341, 320 | 30.5 |
+| M4F | 93, 98, 96 | 180, 200, 193 | 207, 209, 238 | 281, 341, 330 | 31.5 |
+| M33 | 93, 98, 96 | 180, 204, 198 | 200, 214, 237 | 283, 348, 331 | 31.5 |
+| M55 | 94, 98, 97 | 183, 208, 203 | 210, 218, 252 | 292, 367, 361 | 34.5 |
+
+The 32-bit kernel costs 0.41 to 0.47 of the 64-bit one steady and 0.56 to 0.64 ramping, and three
+times `biquad`'s q15. It is not tuned: its clamps compile to pairs of compares and `v2` stays
+64-bit into a 64 x 64 product.
+
+**What H buys and costs.** Each row from 1e-3 of the rate up settles a step exactly at every H
+but 7 and 8, which miss by a bit at 1e-3; at 1e-4 no H settles every row exactly, the worst miss
+1 bit at H 4, 6 at H 6 and 15 at H 8 (`$B steps`). Per response, the lowest corner of 12 from
+1e-4 to 0.4 above which each step settles and zero input after noise comes to 0 (`$B lowest`):
+
+| Response | H 4 | H 5 | H 6 | H 7 | H 8 |
+|---|---|---|---|---|---|
+| low-pass, Q 0.7071 | 2e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
+| high-pass and band-pass, Q 0.7071 | 1e-4 | 2e-4 | 5e-4 | 1e-3 | 2e-3 |
+| peak, Q 0.7071 | 2e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
+| all-pass, Q 0.7071 | 5e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
+| bell, Q 1 | 5e-4 | 1e-3 | 2e-3 | 5e-3 | 5e-3 |
+| low shelf, Q 0.7071 | 5e-3 | 0.01 | 0.01 | 0.02 | 0.05 |
+| high shelf, Q 0.7071 | 1e-3 | 2e-3 | 5e-3 | 5e-3 | 0.01 |
+
+The notch's, and each response's at Q 10, are at or below the low-pass's. Below its corner a
+design settles within a few of the sample's last bits and rests on as many: at H 6 at most 15 off
+and 22 at rest, a low shelf's. After full-scale noise the output from zero input
+is 1 bit at 1e-4 at every H and 0 elsewhere to H 7; at H 8 a low-pass at 0.01 and Q 100, a
+band-pass at 0.1 and Q 100 and a peak at 0.1 and Q 64 cycle over three values a bit apart
+(`$B zero`). Driven into saturation
+over 52 designs, those that come back take at most 0.81 (H 4) to 0.94 (H 8) of the decay from the
+limit; 1 does not come back at H 4, 8 at H 5, 10 at H 6, 14 at H 7 and 33 at H 8, and at H 5 to 7
+those that cycle are at Q 100, which the count at that H refuses, while at H 8 a peak at 0.01 and
+Q 100 that it accepts cycles over 11 values (`$B saturation`). 10.6's residue bound is under half
+a bit for 47 of its 114 designs at H 4, 30 at H 6 and 14 at H 8, where the 64-bit kernel's is for
+all 114 (`python3 q15_32.py residue`): in the state's last bit it is the same, and the 64-bit
+kernel's 40 bits below the sample are what hide it. Against a double model of the words the error
+is the 64-bit kernel's, -100.1 to -101.2 dBFS, at H 4 to 6, and -97.0 at H 7 and -95.7 at H 8 at
+worst, at 1e-4 (`python3 q15_32.py error`).
+
+**The accepted set** (`python3 q15_32.py accepted`). The limits are 11.25 and 4 full scales at H 4,
+22.5 and 8 at H 5, 45 and 16 at H 6, 90 and 32 at H 7, and the 64-bit kernel's 180 and 64 at H 8,
+whose set is 10.5's, row for row. The largest Q accepted at one section:
+
+| H | 0.01 | 0.1 | 0.2 | 0.25 | 0.3 | 0.35 | 0.4 | 0.45 | 0.48 | 0.49 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | 8 | 8 | 6 | 4 | 4 | 2 | 2 | 1 | 0 | 0 |
+| 5 | 15 | 15 | 10 | 10 | 10 | 6 | 4 | 2 | 1 | 0 |
+| 6 | 30 | 30 | 25 | 20 | 20 | 15 | 10 | 4 | 2 | 1 |
+| 7 | 70 | 60 | 50 | 40 | 40 | 30 | 20 | 10 | 4 | 2 |
+| 8 | 100 | 100 | 100 | 80 | 80 | 60 | 40 | 20 | 8 | 4 |
+
+At H 6 a bell of +24 dB is accepted to Q 8 at 0.01 and 0.1, 4 at 0.25 and 2 at 0.4, where the
+64-bit kernel takes 25, 25, 20 and 10; four sections of a peak to a resonance of 0.8, 0.8, 0.7 and
+0 at those corners.
+
+**The split proposed: H 6**, 6 bits above full scale and 10 below the sample, if q15 takes 32-bit
+states. Cost being the same at every H, H trades the accepted set against the low frequencies. At
+H 6 the error is still the 64-bit kernel's, steps settle exactly from 1e-3 of the rate, no
+cycle at rest appears in any grid, and the only cycles after saturation are at Q 100, which its
+count refuses. H 7 loses a bit at 1e-3 and 3 dB of error at 1e-4, and is the 9 bits below the
+sample at which the audit saw limit cycles at Q 64; H 8 cycles inside its own accepted set. H 5
+and H 4 halve the accepted set again, each to bring the lowest corners down a step of the grid.
+
+What it would change, against the 64-bit q15 that is built: about half the instructions; Q to 30
+at one section where that takes 100, and the smaller sets above; and four promises restated for
+q15, a step exact (CAT-SVF-024) and a residue of 0 after noise (025) from a lowest corner per
+response, the table above's H 6 column, below which each is a stated number of bits; the residue
+bound stated where it is not under half a bit; and the return from saturation (027) for the
+designs its count accepts. A design needing a Q of 100, or a corner below the table's, is a q31
+stage's, at the 64-bit kernel's cost, which is what q15 on the 64-bit kernel costs now.
+
+
 ## 11. The requirements
 
 Two StrictDoc documents, `requirements/svf_design.sdoc` and `requirements/svf.sdoc`, each
@@ -1616,7 +1709,11 @@ falls under intends. The maintainer read them on 2026-12-06 and kept each as it 
 Pull request 2 goes on for q31 and Q4.27 meanwhile, q15's rows open on the cards and in the
 requirements until P1 is decided.
 
-Open now: q15's states (P1), and what the later pull requests are to measure (section 16).
+Open now: q15's states (P1), and what the later pull requests are to measure (section 16). The
+sketch P1 asked for is measured (10.10): this document proposes 6 bits above full scale and 10
+below the sample if q15 takes 32-bit states, at about half the 64-bit kernel's instructions, a Q
+to 30 at one section and four promises restated from a lowest corner per response; the maintainer
+chooses between that and q15 on the 64-bit kernel.
 
 
 ## 16. What would stop the work

@@ -112,6 +112,25 @@
     R(programme, gain, float, 1) \
     R(programme_leveler, gain, float, 1)
 
+/* notebooks/filter_sweep.ipynb: the filter of examples/filter_sweep.h, one section of the state-variable
+   filter in float and double made from any response and reading the row it is going to, four
+   sections in float, and biquad's order-2 Butterworth beside them. */
+#define CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R) \
+    X(sweep, float, 2, float, 2, 128, 16, 128, 16, 576, 16, sweep) \
+    X(svf_float, float, 1, float, 1, 128, 16, 128, 16, 320, 16, svf_float) \
+    X(svf_double, double, 1, double, 1, 128, 16, 192, 16, 576, 16, svf_double) \
+    X(svf_four_float, float, 1, float, 1, 192, 16, 320, 16, 320, 16, svf_four_float) \
+    X(butterworth_float, float, 1, float, 1, 64, 16, 64, 16, 320, 16, butterworth_float) \
+    M(sweep, make, (double frequency, unsigned ramp_frames), (frequency, ramp_frames)) \
+    M(svf_float, make, (int response, double frequency, double q, double gain_db, double position, \
+      unsigned ramp_frames), (response, frequency, q, gain_db, position, ramp_frames)) \
+    M(svf_double, make, (int response, double frequency, double q, double gain_db, double position, \
+      unsigned ramp_frames), (response, frequency, q, gain_db, position, ramp_frames)) \
+    M(svf_four_float, make, (int response, double frequency, double resonance), (response, frequency, resonance)) \
+    M(butterworth_float, make, (double frequency), (frequency)) \
+    R(svf_float, row, float, 5) \
+    R(svf_double, row, double, 5)
+
 /* notebooks/long_filters.ipynb: the 255-tap low-pass of examples/long_filter.h. */
 #define CATENAE_C_LONG_FILTERS(X, J, M, D, P, R) \
     X(long_direct, float, 2, float, 2, 64, 16, 4096, 16, 576, 16, long_direct) \
@@ -263,6 +282,7 @@
     CATENAE_C_EDGES(X, J, M, D, P, R)                                                                                  \
     CATENAE_C_DYNAMICS(X, J, M, D, P, R)                                                                               \
     CATENAE_C_LEVELING(X, J, M, D, P, R)                                                                               \
+    CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R)                                                                           \
     CATENAE_C_LONG_FILTERS(X, J, M, D, P, R)                                                                           \
     CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R)                                                                       \
     CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)                                                                        \

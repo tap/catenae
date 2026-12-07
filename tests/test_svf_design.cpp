@@ -13,6 +13,7 @@
 #include <cstring>
 #include <limits>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -26,6 +27,7 @@
 #include "catenae_test/check_trap.h"
 #include "catenae_test/floating_point.h"
 #include "catenae_test/harness.h"
+#include "filter_sweep.h"
 #include "svf_reference.h"
 
 namespace {
@@ -1225,6 +1227,40 @@ namespace {
         constexpr design_t slower = constant.with_ramp_frames(4800);
         static_assert(slower.ramp_frames() == 4800, "the new ramp");
         EXPECT_TRUE(same_bytes(slower.rows(), constant.rows()));
+    }
+
+    // examples/filter_sweep.h's two ends of the sweep, constants: from make() on the hosted Linux
+    // leg, bit for bit; within a float ulp of make() wherever another libm rounds tanf otherwise,
+    // and their numbers, which follow g, as near.
+    //
+    // @relation(CAT-SVF-DESIGN-020, scope=function)
+    TEST(svf_design, TheSweepTablesAreWhatMakeGives) {
+        const auto ulp_apart = [](float a, float b) {
+            return b >= std::nextafter(a, -std::numeric_limits<float>::infinity())
+                   && b <= std::nextafter(a, std::numeric_limits<float>::infinity());
+        };
+        const auto near = [](double a, double b) { return std::fabs(a - b) <= 1e-3 * std::fabs(a); };
+        const auto low  = example::sweep_design_t::make(example::sweep_spec);
+        const auto high = example::sweep_design_t::make(example::sweep_spec.with_frequency(8000.0f / 48000.0f));
+        ASSERT_TRUE(low.has_value() && high.has_value());
+        for (const auto& [table, made] :
+             {std::make_pair(example::sweep_low, *low), std::make_pair(example::sweep_high, *high)}) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                EXPECT_TRUE(ulp_apart(made.rows()[0][j], table.rows()[0][j]))
+                    << j << ": " << made.rows()[0][j] << " and the table's " << table.rows()[0][j];
+            }
+            EXPECT_EQ(table.ramp_frames(), made.ramp_frames());
+            const auto& rom = table.numbers();
+            const auto& now = made.numbers();
+            EXPECT_TRUE(near(rom.nominal_latency, now.nominal_latency)) << now.nominal_latency;
+            EXPECT_TRUE(near(rom.latency_deviation, now.latency_deviation)) << now.latency_deviation;
+            EXPECT_TRUE(near(static_cast<double>(rom.tail_frames), static_cast<double>(now.tail_frames)))
+                << now.tail_frames;
+            EXPECT_TRUE(
+                near(static_cast<double>(rom.practical_tail_frames), static_cast<double>(now.practical_tail_frames)))
+                << now.practical_tail_frames;
+            EXPECT_TRUE(near(rom.flush_residue, now.flush_residue)) << now.flush_residue;
+        }
     }
 
     // from_table() refuses what make() would: a word that is not finite, a g or a k outside its

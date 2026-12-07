@@ -28,8 +28,10 @@
 /// and `a2` and checks the words finite, `g` and `k` in bounds and the damping: a failing table
 /// does not initialise a constant, and at run time reaches the handler. `make()` is compiled with
 /// contraction off; `from_table()` at run time derives `a1` under its caller's flags, where a fused
-/// multiply-add can move its last bit. It assumes nothing of its caller but that `make()` is called
-/// outside the audio path.
+/// multiply-add can move its last bit. In q15, q31 and Q4.27 the mixes the formulas make 0, 1, -1 or
+/// -2 are those words exactly, and `a1` is a quotient and a Newton step, never above the exact
+/// reciprocal and within 1.001 of its last bit below. It assumes nothing of its caller but that
+/// `make()` is called outside the audio path.
 ///
 /// `make()` runs on the caller's stack. On the Cortex-M33 its worst call (Bench run 47618714793),
 /// a low-pass of four sections at 0.2, is 50,008 instructions in float and 1,625,288 in double,
@@ -51,8 +53,8 @@
 /// | Contraction | `make()` is compiled with it off; `from_table()` derives `a1` under its caller's flags             |
 /// | Limits      | a cascade's other responses; a morph's level between stops; a boost's latency; long tails          |
 ///
-/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-025} and
-/// @reqref{CAT-SVF-DESIGN-027}, are in `requirements/svf_design.sdoc`, its limits
+/// Its requirements, @reqref{CAT-SVF-DESIGN-001} to @reqref{CAT-SVF-DESIGN-029}, are in
+/// `requirements/svf_design.sdoc`, its limits
 /// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
 /// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.
 //

@@ -959,8 +959,12 @@ seven designs from the lowest corner to 0.4 of the rate, resonant ones among the
 where rounding to 32 bits is -197.4; Q4.27's is -172.5 to -173.5, where rounding to its last bit
 is -173.3 (`fixed`). So the kernel's own
 roundings are below the output's in every case run. Against the *ideal* design the error is the
-words': -88 dBFS at worst in each format, at 1e-4 of the rate and Q 50, where `g`'s 2.4e-5 moves a
-sharp peak; the card states that figure and what it is.
+words': -88 dBFS at worst in each format in the model, at 1e-4 of the rate and Q 50, where `g`'s
+2.4e-5 moves a sharp peak. The battery's figure, which the card states, is lower, since it runs a
+tone at 0.98713 of the corner, inside the peak, and Q 100 beside Q 50: -76.6 dB of 1 in each format
+at Q 100 and -77.8 at Q 50, for a tone whose ideal output is half of 1; the stage against its own
+words' model is within 0.1 dB of its output's rounding in every case there (CAT-SVF-022, 023,
+`build/tests/catenae_tests_svf --gtest_filter='*ModelOfItsWords*:*IdealDesign*'`).
 
 **A step settles on its input, exactly.** Low-passes at 1e-4 and 1e-3 of the rate, Q 0.5, 0.7071
 and 1 and four sections, steps of full scale either way, of 1 LSB either way, of 327 and -7345

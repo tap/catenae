@@ -22,7 +22,14 @@
 /// assumes that `in` and `out` are one buffer or do not overlap, that `set_design()` is called
 /// between calls of `run`, and that the host's flush-to-zero setting is the one the build states,
 /// `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks on each call; with it off,
-/// the states go down through the subnormals, slowly on some cores.
+/// the states go down through the subnormals, slowly on some cores. In q15, q31 and Q4.27 one kernel
+/// runs on 64-bit states, 40 bits below a q15 sample's last and 24 below a q31's or a Q4.27's, so
+/// the stage is a double model of its own words to its output's rounding; a low-pass settles on a
+/// step's own value; the states saturate at 180 full scales, a joint between sections at 64 and the
+/// output at the rail, and a saturated stage comes back to rest. Its words are Q5.26, so against
+/// the ideal design its error is theirs, -76.6 dB of 1 at worst, at 1e-4 of the rate and Q 100. A
+/// ramp's words follow the same law in integers, and a frame's `a1` takes two Newton steps from the
+/// frame before's, dividing only where the divisor jumps.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -36,14 +43,13 @@
 /// | Latency     | not exact: the design's `{nominal, deviation}`, the one it is going to                             |
 /// | Tail        | the design's exact and practical tails and its residue                                             |
 /// | Subnormals  | the host's flush-to-zero setting as the build states it, checked at audit                          |
-/// | Formats     | float and double; q15, q31 and Q4.27 in one kernel of 64-bit states, saturating at 180 full scales |
+/// | Formats     | float and double; q31 and Q4.27 in one kernel of 64-bit states saturating at 180; q15's still open |
 /// | Contraction | pinned with it off; under a caller's flags an FMA moves a frame's last bits, not a landed word     |
-/// | Limits      | a float dead band; a redesign's transient; no bound with an input; flushed mid-ramp; not finite    |
+/// | Limits      | a float dead band; a transient; no bound with an input; flushed mid-ramp; not finite; fixed words  |
 ///
-/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-021}, @reqref{CAT-SVF-024},
-/// @reqref{CAT-SVF-025} and @reqref{CAT-SVF-027}, are in `requirements/svf.sdoc`,
-/// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017}
-/// and @reqref{CAT-SVF-018}.
+/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-029}, are in `requirements/svf.sdoc`,
+/// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017},
+/// @reqref{CAT-SVF-018} and @reqref{CAT-SVF-023}.
 //
 // Copyright 2026 Timothy Place
 

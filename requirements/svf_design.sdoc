@@ -12,6 +12,8 @@ What ``svf_design`` (``include/catenae/svf_design.h``) promises: the state-varia
 designs of one, two or four sections, made by a designer that works in the stage's own type, with
 the numbers their stage reports. The numbers quoted are the ones the battery prints on the hosted
 Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_svf``.
+q15's figures are those of the 64-bit states it runs on now: whether q15 keeps them or takes
+states of 32 bits is not yet decided, and the requirements that name q15 are restated when it is.
 <<<
 
 [REQUIREMENT]
@@ -288,6 +290,23 @@ corner, the tone's SNR 122.1 dB at 1e-4 of the rate and 75.4 dB at 0.4999; in do
 <<<
 
 [REQUIREMENT]
+UID: CAT-SVF-DESIGN-026
+TITLE: The exact mixes, in fixed point
+KIND: Promise
+WHEN: ``make()`` makes a design in q15, q31 or Q4.27.
+THEN: >>>
+The mixes its formulas make 0, 1, -1 or -2 are those words exactly, ``-k`` is the ``k`` word's
+negation and a high shelf's ``m2`` is 1 less its ``m0``. So a high-pass's output from a constant
+input settles on 0, and a low-pass's and a high shelf's on the input's own value, at full scale
+either way, the last bit either way and other levels, at corners from 1e-3 to 0.4 of the rate.
+<<<
+RATIONALE: >>>
+A mix rounded on its own would leave a response that cancels at DC a residue of its rounding, and
+one that passes DC a gain a bit off 1. Made from the same words, the cancellations the formulas
+promise hold in the words.
+<<<
+
+[REQUIREMENT]
 UID: CAT-SVF-DESIGN-027
 TITLE: What a fixed-point make() counts
 KIND: Promise
@@ -317,4 +336,22 @@ rate, 80 at 0.25 and 0.3, 60 at 0.35, 40 at 0.4, 20 at 0.45, 8 at 0.48 and 4 at 
 1, 0.98 and 1, 1, 1, 1 for a low-pass, a high-pass and a band-pass; 1 for a notch; 1, 1, 0.98,
 0.96 and 1, 1, 0.97, 0.92 for an all-pass; 1, 1, 0.98, 0.96 and 0.95, 0.95, 0.92, 0.85 for a peak.
 A state's sum grows with Q, and above a quarter of the rate with ``g``.
+<<<
+
+[REQUIREMENT]
+UID: CAT-SVF-DESIGN-029
+TITLE: The reciprocal a design is made with
+KIND: Promise
+WHEN: >>>
+A fixed-point design's ``a1`` is derived from its ``g`` and ``k`` words, by ``make()`` or
+``from_table()``, over words from a ``g`` at 1e-4 of the rate to 32 and a ``k`` from 1/100 to 32.
+<<<
+THEN: >>>
+It is never above the exact quotient 2^82 / d, with d = 2^52 + g (g + k), and at most 1.001 of
+Q1.30's last bit below it: 1.000745 at worst over 100,000 random words and the range's corners,
+whose damping holds as their row asks in every one.
+<<<
+RATIONALE: >>>
+A 32-bit quotient and one Newton step in exact products: Newton's step for a reciprocal never lands
+above it, and each shift floors, so ``a1`` errs only low.
 <<<

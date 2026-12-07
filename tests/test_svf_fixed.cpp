@@ -115,12 +115,107 @@ namespace {
         return w;
     }
 
+    /// A raw sample of S as a value, in the units of 1: a q15's or a q31's full scale, a sixteenth
+    /// of Q4.27's range.
+    template <typename S>
+    constexpr double unit = static_cast<double>(std::int64_t{1} << catenae::format_traits<S>::fraction_bits);
+
+    /// A cascade run in double, with no rounding and no limit: each section `g`, its mixes and
+    /// its `a1` and `a2`, Simper's frame.
+    template <std::size_t Sections>
+    struct double_model {
+        struct section {
+            double g;
+            double a1;
+            double a2;
+            double m0;
+            double m1;
+            double m2;
+            double ic1;
+            double ic2;
+        };
+
+        std::array<section, Sections> sections{};
+
+        /// The output for `v0`, the states moved on.
+        double frame(double v0) {
+            for (section& s : sections) {
+                const double v3 = v0 - s.ic2;
+                const double v1 = s.a1 * s.ic1 + s.a2 * v3;
+                const double v2 = s.ic2 + s.g * v1;
+                s.ic1           = 2.0 * v1 - s.ic1;
+                s.ic2           = 2.0 * v2 - s.ic2;
+                v0              = s.m0 * v0 + s.m1 * v1 + s.m2 * v2;
+            }
+            return v0;
+        }
+    };
+
+    /// A fixed design's own words in double: its rows, and its `a1` and `a2` as it holds them.
+    template <typename S, std::size_t Sections>
+    double_model<Sections> model_of_words(const catenae::svf_design<S, Sections>& d) {
+        double_model<Sections> m;
+        for (std::size_t s = 0; s < Sections; ++s) {
+            const auto& w = d.rows()[s];
+            const auto& a = d.derived()[s];
+            m.sections[s] = {w[0] / 67108864.0,
+                             a[0] / 1073741824.0,
+                             a[1] / 1073741824.0,
+                             w[2] / 67108864.0,
+                             w[3] / 67108864.0,
+                             w[4] / 67108864.0,
+                             0.0,
+                             0.0};
+        }
+        return m;
+    }
+
+    /// One section of the ideal design of a response, in double: the card's row and the exact
+    /// `a1` and `a2`.
+    inline double_model<1> ideal_of(svf_response r, double f, double q, double gain_db = 0.0) {
+        const svf_reference::row row = svf_reference::row_of(r, f, q, gain_db);
+        const double             a1  = 1.0 / (1.0 + row.g * (row.g + row.k));
+        double_model<1>          m;
+        m.sections[0] = {row.g, a1, row.g * a1, row.m0, row.m1, row.m2, 0.0, 0.0};
+        return m;
+    }
+
+    /// Whether a1 is above 2^82 / d, exactly: a1 d against 2^82, in 32-bit limbs.
+    inline bool above_quotient(std::uint32_t a1, std::uint64_t d) {
+        const std::uint64_t     lo  = (d & 0xffffffffu) * a1;
+        const std::uint64_t     hi  = (d >> 32u) * a1 + (lo >> 32u); // a1 d = hi 2^32 + (lo mod 2^32)
+        constexpr std::uint64_t top = std::uint64_t{1} << 50u;       // 2^82 = 2^50 2^32
+        return hi > top || (hi == top && (lo & 0xffffffffu) != 0);
+    }
+
+    /// How far a1 is below 2^82 / d, in its last bit: its sign exact, its size in double, which
+    /// is right to 2^-22 of the bit.
+    inline double below_quotient(std::uint32_t a1, std::uint64_t d) {
+        const double gap = 4835703278458516698824704.0 / static_cast<double>(d) - static_cast<double>(a1);
+        return above_quotient(a1, d) ? std::min(gap, -0.0) : std::max(gap, 0.0);
+    }
+
+    /// The bounds the tests hold, each the requirement's: the reciprocal below 2^82 / d when a
+    /// design is made (1.000745 measured) and on a ramp's frames (1.163), in its last bit; and
+    /// the stage against the ideal design in dB of 1 (-76.6 at 1e-4 and Q 100).
+    constexpr double reciprocal_bound      = 1.001;
+    constexpr double ramp_reciprocal_bound = 1.2;
+    constexpr double ideal_limit_db        = -76.0;
+
+    /// The stage against the model of its own words: within half a dB of what rounding to the
+    /// sample's last bit alone gives, in dB of 1.
+    template <typename S>
+    double word_floor() {
+        return 20.0 * std::log10(1.0 / (unit<S> * std::sqrt(12.0))) + 0.5;
+    }
+
     // --- Steps -------------------------------------------------------------------------------
 
     /// Whether every channel's output, after the design's tail with each channel's step held,
-    /// is that channel's input for 256 frames more.
+    /// is that channel's `want` for 256 frames more.
     template <typename S, std::size_t Sections>
-    bool settles(const catenae::svf_design<S, Sections>& d, const std::array<raw_t<S>, 8>& levels) {
+    bool settles(const catenae::svf_design<S, Sections>& d, const std::array<raw_t<S>, 8>& levels,
+                 const std::array<raw_t<S>, 8>& want) {
         rig<S, 8, Sections>   one(d);
         const std::size_t     hold  = d.tail_frames() + 256;
         const std::size_t     block = 4096;
@@ -138,13 +233,19 @@ namespace {
             for (std::size_t n = 0; n < block; ++n) {
                 bool all = true;
                 for (std::size_t c = 0; c < 8; ++c) {
-                    all = all && out[n * 8 + c] == levels[c];
+                    all = all && out[n * 8 + c] == want[c];
                 }
                 settled = all ? settled + 1 : 0;
             }
         }
         held = settled >= 256 && settled + d.tail_frames() >= hold;
         return held;
+    }
+
+    /// Whether every channel's output settles on its own input.
+    template <typename S, std::size_t Sections>
+    bool settles(const catenae::svf_design<S, Sections>& d, const std::array<raw_t<S>, 8>& levels) {
+        return settles(d, levels, levels);
     }
 
     // A low-pass settles from a step on the input's own value, whatever its level, in each
@@ -505,6 +606,551 @@ namespace {
             std::printf("  %-8g %-6g %10.3f              %.4f\n", f, edge, reach, reach / 180.0);
             EXPECT_LT(reach, 180.0) << f << ", Q " << edge;
         }
+    }
+
+    // --- The stage contract ------------------------------------------------------------------
+
+    // The steady stage meets the stage contract in each fixed format, at one, two and four
+    // sections.
+    //
+    // @relation(CAT-SVF-001, scope=function)
+    TYPED_TEST(svf_fixed_formats, TheSteadyStageMeetsTheStageContract) {
+        using sample = TypeParam;
+        using one    = catenae::svf<sample, 2, 1>;
+        using two    = catenae::svf<sample, 3, 2>;
+        using four   = catenae::svf<sample, 1, 4>;
+        static_assert(catenae::stage_traits<one>::opted_in && catenae::stage_traits<four>::opted_in, "a stage");
+        static_assert(std::is_trivially_copyable<one>::value && std::is_trivially_copyable<typename four::state>::value,
+                      "a constant and plain storage");
+        const one  a(svf_reference::made<sample, 1>(spec<sample>(svf_response::lowpass, 0.1, 2.0)));
+        const two  b(svf_reference::made<sample, 2>(spec<sample>(svf_response::bandpass, 0.02, 1.0, 0.0, 0.0, 0.5)));
+        const four c(svf_reference::made<sample, 4>(spec<sample>(svf_response::highpass, 0.2, 1.0, 0.0, 0.0, 0.9)));
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(a));
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(b));
+        EXPECT_TRUE(catenae_test::reset_ignores_storage(c));
+        EXPECT_TRUE(catenae_test::counts_are_exact(a));
+        EXPECT_TRUE(catenae_test::counts_are_exact(c));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(a, true));
+        EXPECT_TRUE(catenae_test::arrival_numbers_hold(b, true));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(a));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(b));
+        EXPECT_TRUE(catenae_test::chunking_is_bit_exact(c));
+    }
+
+    // --- The words ---------------------------------------------------------------------------
+
+    /// Whether a fixed design's mixes are its row's exact ones: 0, 1, -1 and -2 as such, and -k
+    /// as the negation of the k word.
+    template <std::size_t Sections>
+    ::testing::AssertionResult mixes_are_exact(svf_response r, const catenae::svf_design<q31, Sections>& d) {
+        for (std::size_t s = 0; s < Sections; ++s) {
+            const auto&                 w = d.rows()[s];
+            const std::array<double, 3> m = svf_reference::mixes_of(r, w[1] / 67108864.0);
+            const std::array<double, 3> k = svf_reference::mixes_of(r, 1.0);
+            for (std::size_t j = 0; j < 3; ++j) {
+                const bool         plain = svf_reference::is(k[j], m[j]); // not a multiple of k
+                const std::int32_t want  = plain ? static_cast<std::int32_t>(m[j] * 67108864.0) : -w[1];
+                const bool         check = plain || svf_reference::is(k[j], -1.0);
+                if (check && w[j + 2] != want) {
+                    return ::testing::AssertionFailure() << svf_reference::name_of(r) << " section " << s << " mix "
+                                                         << j << ": " << w[j + 2] << " where " << want;
+                }
+            }
+        }
+        return ::testing::AssertionSuccess();
+    }
+
+    // In fixed point the mixes the formulas make 0, 1, -1 or -2 are exact, -k is the k word's
+    // negation and a high shelf's m2 is 1 less its m0; so a high-pass's output from a constant
+    // input settles on 0, and a low-pass's and a high shelf's on the input, in each format.
+    //
+    // @relation(CAT-SVF-DESIGN-026, scope=function)
+    TYPED_TEST(svf_fixed_formats, TheExactMixesAreExactInTheWords) {
+        using sample                            = TypeParam;
+        const std::array<svf_response, 6> plain = {svf_response::lowpass,  svf_response::highpass,
+                                                   svf_response::bandpass, svf_response::notch,
+                                                   svf_response::allpass,  svf_response::peak};
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> made_at = {0.05, 0.3}; // 1e-3's count is long in software float
+#else
+        const std::vector<double> made_at = {1e-3, 0.05, 0.3};
+#endif
+        for (const svf_response r : plain) {
+            for (const double f : made_at) {
+                EXPECT_TRUE(mixes_are_exact<1>(r, svf_reference::made<q31, 1>(spec<q31>(r, f, 3.0))));
+                EXPECT_TRUE(mixes_are_exact<4>(r, svf_reference::made<q31, 4>(spec<q31>(r, f, 1.0, 0.0, 0.0, 0.5))));
+            }
+        }
+        for (const double gain : {-24.0, -6.0, 6.0, 24.0}) {
+            const auto d = svf_reference::made<q31, 1>(spec<q31>(svf_response::high_shelf, 0.1, 0.7071, gain));
+            EXPECT_EQ(d.rows()[0][4], 67108864 - d.rows()[0][2]) << gain << " dB";
+        }
+        const std::array<raw_t<sample>, 8> levels = {most<sample>, least<sample>, 1,       -1,
+                                                     327,          -7345,         1 << 14, -(1 << 12)};
+        const std::array<raw_t<sample>, 8> zero{};
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<double> corners = {0.1};
+#else
+        const std::vector<double> corners = {1e-3, 0.01, 0.1, 0.4};
+#endif
+        for (const double f : corners) {
+            for (const double q : {0.7071, 4.0}) {
+                const auto high = svf_reference::made<sample, 1>(spec<sample>(svf_response::highpass, f, q));
+                EXPECT_TRUE(settles(high, levels, zero))
+                    << format_name<sample>() << " high-pass at " << f << ", Q " << q;
+                const auto low = svf_reference::made<sample, 1>(spec<sample>(svf_response::lowpass, f, q));
+                EXPECT_TRUE(settles(low, levels)) << format_name<sample>() << " low-pass at " << f << ", Q " << q;
+            }
+            for (const double gain : {-24.0, 24.0}) {
+                const auto shelf =
+                    svf_reference::made<sample, 1>(spec<sample>(svf_response::high_shelf, f, 0.7071, gain));
+                EXPECT_TRUE(settles(shelf, levels))
+                    << format_name<sample>() << " high shelf of " << gain << " dB at " << f;
+            }
+        }
+    }
+
+    // --- The reciprocal ----------------------------------------------------------------------
+
+    /// A word between two, at a uniform place on a log scale.
+    inline std::int32_t log_uniform(catenae_test::signal& noise, double least_word, double most_word) {
+        const double u = 0.5 * (noise.next<double>() + 1.0);
+        return static_cast<std::int32_t>(
+            std::exp(std::log(least_word) + u * (std::log(most_word) - std::log(least_word))));
+    }
+
+    /// The least `g` word, at 1e-4 of the rate, and the greatest of any word.
+    constexpr double least_g   = 21083.0;
+    constexpr double least_k   = 671089.0; // 1/100
+    constexpr double most_word = 2147483647.0;
+
+    // The reciprocal a design is made with is never above 2^82 / d and within its stated bound
+    // below it, over random words from 1e-4 of the rate to a g of 32 and k from 1/100 to 32, and
+    // at the corners of that range; the words' damping holds in every one. It prints the worst.
+    //
+    // @relation(CAT-SVF-DESIGN-029, scope=function)
+    TEST(svf_fixed, TheReciprocalIsWithinItsBoundOverTheWords) {
+        catenae_test::signal noise(0x2545f491u);
+#if defined(CATENAE_TEST_EMULATED)
+        const int count = 5000;
+#else
+        const int count = 100000;
+#endif
+        double worst  = 0.0;
+        int    above  = 0;
+        int    damped = 0;
+        auto   one    = [&](std::int32_t g, std::int32_t k) {
+            const std::uint64_t d  = catenae::detail::svf_divisor(g, k);
+            const std::uint32_t a1 = catenae::detail::svf_reciprocal(d);
+            const double        b  = below_quotient(a1, d);
+            above += b < 0.0 ? 1 : 0;
+            worst           = std::max(worst, b);
+            const auto pair = catenae::detail::svf_derived(g, k);
+            damped += catenae::detail::svf_damped(g, k, pair[0], pair[1]) ? 1 : 0;
+        };
+        for (const double g : {least_g, most_word}) {
+            for (const double k : {least_k, most_word}) {
+                one(static_cast<std::int32_t>(g), static_cast<std::int32_t>(k));
+            }
+        }
+        for (int i = 0; i < count; ++i) {
+            one(log_uniform(noise, least_g, most_word), log_uniform(noise, least_k, most_word));
+        }
+        std::printf("the reciprocal over %d random words and the range's corners: at most %.6f of a bit below "
+                    "the quotient, above it %d times; damped as the row asks %d of %d\n",
+                    count, worst, above, damped, count + 4);
+        EXPECT_EQ(above, 0);
+        EXPECT_LE(worst, reciprocal_bound);
+        EXPECT_EQ(damped, count + 4);
+    }
+
+    // --- The ramp ----------------------------------------------------------------------------
+
+    /// 10.7's law, written again: a step of 30 fraction bits toward zero, and a word its goal
+    /// less the step times the frames left, the fraction floored.
+    inline std::int64_t law_step(std::int32_t now, std::int32_t goal, std::uint32_t frames) {
+        return (static_cast<std::int64_t>(goal) - now) * 1073741824 / static_cast<std::int64_t>(frames);
+    }
+
+    inline std::int32_t law_word(std::int32_t goal, std::int64_t step, std::uint32_t remaining) {
+        const std::int64_t p = step * static_cast<std::int64_t>(remaining);
+        std::int64_t       q = p / 1073741824;
+        q -= (p % 1073741824 != 0 && p < 0) ? 1 : 0;
+        return static_cast<std::int32_t>(goal - q);
+    }
+
+    /// The rows of a ramp's frame by the law, from the words it started at.
+    template <std::size_t Sections>
+    std::array<std::array<std::int32_t, 5>, Sections>
+    law_rows(const std::array<std::array<std::int32_t, 5>, Sections>& now,
+             const std::array<std::array<std::int32_t, 5>, Sections>& goal, std::uint32_t frames,
+             std::uint32_t remaining) {
+        std::array<std::array<std::int32_t, 5>, Sections> rows{};
+        for (std::size_t s = 0; s < Sections; ++s) {
+            for (std::size_t j = 0; j < 5; ++j) {
+                rows[s][j] = law_word(goal[s][j], law_step(now[s][j], goal[s][j], frames), remaining);
+            }
+        }
+        return rows;
+    }
+
+    /// One frame of a fixed stage of two sections by its words, the frame's `a1` and `a2` given,
+    /// as `svf.h` runs it: the kernel's own frame, the joint and the output rounded.
+    template <typename S>
+    raw_t<S> frame_of(const std::array<std::array<std::int32_t, 5>, 2>& rows,
+                      const std::array<std::array<std::int32_t, 2>, 2>& derived,
+                      std::array<std::array<std::int64_t, 2>, 2>& ic, raw_t<S> x) {
+        constexpr int            below = catenae::detail::k_svf_below<S>;
+        std::int64_t             v     = static_cast<std::int64_t>(x) * (std::int64_t{1} << below);
+        catenae::detail::svf_sum sum{0, 0};
+        for (std::size_t s = 0; s < 2; ++s) {
+            sum = catenae::detail::svf_frame(rows[s], derived[s], ic[s], v);
+            v   = sum.rounded(26, -catenae::detail::k_svf_joint_limit, catenae::detail::k_svf_joint_limit);
+        }
+        return static_cast<raw_t<S>>(sum.rounded(26 + below, least<S>, most<S>));
+    }
+
+    /// Runs a ramp from `start` to `to` a frame at a time, from the states 60 frames of noise
+    /// leave, and checks each frame against the law: the stage's steps, its output against
+    /// the law's rows through the kernel with the frame's own `a1` and `a2`, and its last frame
+    /// the design's.
+    template <typename S>
+    ::testing::AssertionResult ramp_is_the_law(const catenae::svf_design<S, 2>& start,
+                                               const catenae::svf_design<S, 2>& to) {
+        const std::uint32_t   frames = to.ramp_frames();
+        catenae_test::signal  noise(31);
+        rig<S, 1, 2>          mine(start);
+        std::vector<raw_t<S>> in(60);
+        std::vector<raw_t<S>> out;
+        for (raw_t<S>& v : in) {
+            v = static_cast<raw_t<S>>(noise.next<raw_t<S>>() / 2);
+        }
+        mine.run(in, out);
+        mine.stage.set_design(to);
+        auto ic = mine.st.ic[0];
+        in.resize(1);
+        for (std::uint32_t f = 1; f <= frames; ++f) {
+            in[0] = static_cast<raw_t<S>>(noise.next<raw_t<S>>() / 2);
+            mine.run(in, out);
+            const std::uint32_t remaining = frames - f;
+            const auto          rows      = law_rows<2>(start.rows(), to.rows(), frames, remaining);
+            for (std::size_t s = 0; s < 2 && f == 1; ++s) {
+                for (std::size_t j = 0; j < 5; ++j) {
+                    if (mine.st.step[s][j] != law_step(start.rows()[s][j], to.rows()[s][j], frames)) {
+                        return ::testing::AssertionFailure() << "the step of word " << j << " of section " << s;
+                    }
+                }
+            }
+            if (mine.st.remaining != remaining || frame_of<S>(rows, mine.st.derived, ic, in[0]) != out[0]) {
+                return ::testing::AssertionFailure() << "frame " << f << " of " << frames;
+            }
+        }
+        if (!(mine.st.derived == to.derived()) || !(ic == mine.st.ic[0])) {
+            return ::testing::AssertionFailure() << "the last frame is not the design's";
+        }
+        return ::testing::AssertionSuccess();
+    }
+
+    // In fixed point a ramp's words are 10.7's: its steps have 30 fraction bits toward zero and
+    // each frame's word is its goal less the step times the frames left, the fraction floored,
+    // so each frame's output is the kernel's over those words; the last frame's are the design's
+    // own, a1 and a2 copied. A ramp from 20 to 30 Hz at 48 kHz over 48,000 frames runs from
+    // 87,845 to 131,768, its first frame's g 87,846 and the one half way 109,807, as 10.7 says.
+    //
+    // @relation(CAT-SVF-028, scope=function)
+    TYPED_TEST(svf_fixed_formats, ARampsWordsAreItsLaw) {
+        using sample = TypeParam;
+        const auto start =
+            svf_reference::made<sample, 2>(spec<sample>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.2));
+        const auto higher =
+            svf_reference::made<sample, 2>(spec<sample>(svf_response::highpass, 0.2, 1.0, 0.0, 0.0, 0.9));
+        for (const std::uint32_t frames : {1U, 2U, 7U, 480U, 5000U}) {
+            EXPECT_TRUE(ramp_is_the_law(start, higher.with_ramp_frames(frames))) << frames << " frames";
+            EXPECT_TRUE(ramp_is_the_law(higher, start.with_ramp_frames(frames))) << frames << " frames, back";
+        }
+        const auto twenty = svf_reference::made<sample, 1>(spec<sample>(svf_response::lowpass, 20.0 / 48000.0, 0.7071));
+        const auto thirty = svf_reference::made<sample, 1>(
+            spec<sample>(svf_response::lowpass, 30.0 / 48000.0, 0.7071, 0.0, 0.0, 0.0, 48000));
+        const std::int64_t step  = law_step(twenty.rows()[0][0], thirty.rows()[0][0], 48000);
+        const std::int32_t first = law_word(thirty.rows()[0][0], step, 47999);
+        const std::int32_t half  = law_word(thirty.rows()[0][0], step, 24000);
+        std::printf("a ramp of g from 20 to 30 Hz at 48 kHz over 48,000 frames: %d to %d, its first frame's %d, "
+                    "half way %d\n",
+                    twenty.rows()[0][0], thirty.rows()[0][0], first, half);
+        EXPECT_EQ(twenty.rows()[0][0], 87845);
+        EXPECT_EQ(thirty.rows()[0][0], 131768);
+        EXPECT_EQ(first, 87846);
+        EXPECT_EQ(half, 109807);
+        rig<sample, 1, 1>          one(twenty);
+        std::vector<raw_t<sample>> in(1);
+        std::vector<raw_t<sample>> out;
+        one.stage.set_design(thirty);
+        one.run(in, out);
+        EXPECT_EQ(catenae::detail::svf_ramp_row(one.st.goal[0], one.st.step[0], one.st.remaining)[0], first);
+    }
+
+    // In fixed point the reciprocal of a ramp's frame, two Newton steps from the frame before's
+    // or the quotient and one, is never above 2^82 / d and within its stated bound below it, on
+    // every frame of random ramps between random words. It prints how many frames took each way.
+    //
+    // @relation(CAT-SVF-029, scope=function)
+    TEST(svf_fixed, TheReciprocalOfEveryRampFrameIsWithinItsBound) {
+        catenae_test::signal noise(0x6c8e9cf5u);
+#if defined(CATENAE_TEST_EMULATED)
+        const int           ramps   = 20;
+        const std::uint32_t longest = 2048;
+#else
+        const int           ramps   = 300;
+        const std::uint32_t longest = 16384;
+#endif
+        double      worst  = 0.0;
+        std::size_t above  = 0;
+        std::size_t steps  = 0;
+        std::size_t total  = 0;
+        auto        design = [&](std::uint32_t frames) {
+            const std::int32_t         g = log_uniform(noise, least_g, most_word);
+            const std::int32_t         k = log_uniform(noise, least_k, 2.0 * 67108864.0);
+            const catenae::svf_numbers numbers{0.0f, 0.0f, 1, 1, 0.0f};
+            return catenae::svf_design<q31, 1>::from_table({{{g, k, 0, 0, 67108864}}}, numbers, frames);
+        };
+        for (int i = 0; i < ramps; ++i) {
+            const auto              from   = design(0);
+            const std::uint32_t     frames = 1 + noise.next<std::uint32_t>() % longest;
+            const auto              to     = design(frames);
+            rig<q31, 1, 1>          one(from);
+            std::vector<raw_t<q31>> in(1);
+            std::vector<raw_t<q31>> out;
+            one.run(in, out);
+            one.stage.set_design(to);
+            std::uint64_t before = catenae::detail::svf_divisor(from.rows()[0][0], from.rows()[0][1]);
+            for (std::uint32_t f = 0; f < frames; ++f) {
+                one.run(in, out);
+                const auto row        = catenae::detail::svf_ramp_row(one.st.goal[0], one.st.step[0], one.st.remaining);
+                const std::uint64_t d = catenae::detail::svf_divisor(row[0], row[1]);
+                const std::uint64_t moved = d > before ? d - before : before - d;
+                steps += one.st.remaining > 0 && moved <= (before >> 8u) ? 1 : 0;
+                before         = d;
+                const double b = below_quotient(static_cast<std::uint32_t>(one.st.derived[0][0]), d);
+                above += b < 0.0 ? 1 : 0;
+                worst = std::max(worst, b);
+                ++total;
+            }
+        }
+        std::printf("the reciprocal over %zu frames of %d random ramps: at most %.6f of a bit below the quotient, "
+                    "above it %zu times; %zu frames took the two steps, %zu the quotient or the design's own\n",
+                    total, ramps, worst, above, steps, total - steps);
+        EXPECT_EQ(above, 0U);
+        EXPECT_LE(worst, ramp_reciprocal_bound);
+    }
+
+    // --- Saturation --------------------------------------------------------------------------
+
+    /// The largest magnitude of each channel's states over `frames` frames of `in`, a frame at a
+    /// time, in a state's units.
+    template <typename S, std::size_t Ch, std::size_t Sections>
+    std::int64_t largest_state_over(rig<S, Ch, Sections>& one, const std::vector<raw_t<S>>& in) {
+        std::int64_t          m = 0;
+        std::vector<raw_t<S>> frame(Ch);
+        std::vector<raw_t<S>> out;
+        for (std::size_t n = 0; n + Ch <= in.size(); n += Ch) {
+            std::copy(in.begin() + static_cast<std::ptrdiff_t>(n), in.begin() + static_cast<std::ptrdiff_t>(n + Ch),
+                      frame.begin());
+            one.run(frame, out);
+            for (const auto& channel : one.st.ic) {
+                for (const auto& section : channel) {
+                    for (const std::int64_t v : section) {
+                        m = std::max(m, v < 0 ? -v : v);
+                    }
+                }
+            }
+        }
+        return m;
+    }
+
+    /// A full-scale square of `frames` frames at a frequency, one channel.
+    template <typename S>
+    std::vector<raw_t<S>> square(std::size_t frames, double f) {
+        std::vector<raw_t<S>> in(frames);
+        for (std::size_t n = 0; n < frames; ++n) {
+            in[n] = std::fmod(static_cast<double>(n) * f, 1.0) < 0.5 ? most<S> : least<S>;
+        }
+        return in;
+    }
+
+    // In fixed point the two states saturate at 180 full scales, the joint at 64 and the output
+    // at the sample: a refused design driven by a full-scale square at its corner reaches its
+    // states' limit and no further; a resonant section whose output passes 64 full scales hands
+    // the next 64, which a mix of 1/128 shows as half the sample's range; and a gain of four on a
+    // full-scale input gives the sample's rail with the double model's sign, never a wrapped
+    // value. The audit level checks each frame that no node leaves its word.
+    //
+    // @relation(CAT-SVF-026, scope=function)
+    TYPED_TEST(svf_fixed_formats, TheStatesTheJointAndTheOutputSaturate) {
+        using sample = TypeParam;
+        const catenae::svf_numbers numbers{0.0f, 0.0f, 1, 1, 0.0f};
+        // The states: a low-pass at 0.45 and Q 100, which make() refuses.
+        const auto sharp =
+            catenae::svf_design<sample, 1>::from_table({words_of(svf_response::lowpass, 0.45, 100.0)}, numbers);
+        rig<sample, 1, 1>  states(sharp);
+        const std::int64_t reached = largest_state_over(states, square<sample>(20000, 0.45));
+        EXPECT_EQ(reached, catenae::detail::k_svf_state_limit) << format_name<sample>();
+        // The joint: a band-pass of gain 100 at its corner, then a section that takes 1/128 of it.
+        const std::array<std::int32_t, 5> pass = {1 << 26, 1 << 26, 1 << 19, 0, 0};
+        const auto                        joint =
+            catenae::svf_design<sample, 2>::from_table({words_of(svf_response::bandpass, 0.1, 100.0), pass}, numbers);
+        rig<sample, 1, 2>          two(joint);
+        std::vector<raw_t<sample>> out;
+        std::vector<raw_t<sample>> tone(20000);
+        for (std::size_t n = 0; n < tone.size(); ++n) {
+            tone[n] = static_cast<raw_t<sample>>(
+                std::lround(0.9 * static_cast<double>(most<sample>)
+                            * std::sin(2.0 * svf_reference::pi * 0.1 * static_cast<double>(n))));
+        }
+        two.run(tone, out);
+        const auto top  = static_cast<raw_t<sample>>(std::int64_t{1} << (54 - catenae::detail::k_svf_below<sample>));
+        const auto high = *std::max_element(out.begin(), out.end());
+        const auto low  = *std::min_element(out.begin(), out.end());
+        std::printf("%s: states reached %.4f of the limit; the joint, by 1/128: %lld to %lld, its limit %lld\n",
+                    format_name<sample>(),
+                    static_cast<double>(reached) / static_cast<double>(catenae::detail::k_svf_state_limit),
+                    static_cast<long long>(low), static_cast<long long>(high), static_cast<long long>(top));
+        EXPECT_EQ(high, top);
+        EXPECT_EQ(low, -top);
+        // The output: a low-pass at 0.1 whose m2 is 4, on a full-scale square.
+        const std::array<std::int32_t, 5> loud   = {words_of(svf_response::lowpass, 0.1, 0.7071)[0],
+                                                    words_of(svf_response::lowpass, 0.1, 0.7071)[1], 0, 0, 4 << 26};
+        const auto                        louder = catenae::svf_design<sample, 1>::from_table({loud}, numbers);
+        rig<sample, 1, 1>                 one(louder);
+        const auto                        in = square<sample>(4000, 0.01);
+        one.run(in, out);
+        auto        model  = model_of_words(louder);
+        std::size_t railed = 0;
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            const double want = model.frame(static_cast<double>(in[n]) / unit<sample>) * unit<sample>;
+            if (want > 1.01 * static_cast<double>(most<sample>)) {
+                EXPECT_EQ(out[n], most<sample>) << n;
+                ++railed;
+            }
+            else if (want < 1.01 * static_cast<double>(least<sample>)) {
+                EXPECT_EQ(out[n], least<sample>) << n;
+                ++railed;
+            }
+        }
+        EXPECT_GT(railed, in.size() / 2);
+    }
+
+    // --- Error -------------------------------------------------------------------------------
+
+    /// A design of the error tables: a response at a corner and a Q, a gain where it reads one.
+    struct case_of {
+        svf_response r;
+        double       f;
+        double       q;
+        double       gain_db;
+    };
+
+    /// The cases: from the lowest corner to 0.4 of the rate, resonant ones among them.
+    inline std::vector<case_of> error_cases() {
+#if defined(CATENAE_TEST_EMULATED)
+        return {{svf_response::lowpass, 0.01, 0.7071, 0.0}, {svf_response::peak, 0.1, 20.0, 0.0}};
+#else
+        return {{svf_response::lowpass, 1e-4, 0.7071, 0.0}, {svf_response::lowpass, 1e-4, 50.0, 0.0},
+                {svf_response::lowpass, 1e-4, 100.0, 0.0},  {svf_response::lowpass, 1e-3, 100.0, 0.0},
+                {svf_response::bandpass, 1e-3, 4.0, 0.0},   {svf_response::peak, 0.01, 20.0, 0.0},
+                {svf_response::highpass, 0.1, 0.5, 0.0},    {svf_response::notch, 0.1, 10.0, 0.0},
+                {svf_response::bell, 0.25, 2.0, 12.0},      {svf_response::lowpass, 0.4, 0.7071, 0.0}};
+#endif
+    }
+
+    /// A tone just below a case's corner, at 0.98713 of it, so that its period is no small
+    /// number of frames and the output's roundings do not repeat, whose output from the ideal
+    /// design is at most half of 1 in amplitude.
+    template <typename S>
+    std::vector<raw_t<S>> tone_for(const case_of& c, std::size_t frames) {
+        const double f = 0.98713 * c.f;
+        const double gain =
+            std::pow(10.0, svf_reference::gain_db({svf_reference::row_of(c.r, c.f, c.q, c.gain_db)}, f) / 20.0);
+        const double          level = 0.5 / std::max(gain, 1.0);
+        std::vector<raw_t<S>> in(frames);
+        for (std::size_t n = 0; n < frames; ++n) {
+            const double x = level * std::sin(2.0 * svf_reference::pi * f * static_cast<double>(n));
+            in[n]          = static_cast<raw_t<S>>(std::llround(x * unit<S>));
+        }
+        return in;
+    }
+
+    /// The rms of what a stage gives less what a model gives on the same input, from frame
+    /// `from` on, and the rms of the model's output there, each in the units of 1.
+    template <typename S, std::size_t Sections>
+    std::pair<double, double> error_against(const catenae::svf_design<S, Sections>& d, double_model<Sections> model,
+                                            const std::vector<raw_t<S>>& in, std::size_t from) {
+        rig<S, 1, Sections>   one(d);
+        std::vector<raw_t<S>> out;
+        one.run(in, out);
+        double e = 0.0;
+        double p = 0.0;
+        for (std::size_t n = 0; n < in.size(); ++n) {
+            const double want = model.frame(static_cast<double>(in[n]) / unit<S>);
+            const double diff = static_cast<double>(out[n]) / unit<S> - want;
+            e += n < from ? 0.0 : diff * diff;
+            p += n < from ? 0.0 : want * want;
+        }
+        const auto count = static_cast<double>(in.size() - from);
+        return {std::sqrt(e / count), std::sqrt(p / count)};
+    }
+
+    /// The frames an error case waits before it measures: five of its design's time
+    /// constants, 5 Q / (pi f), so that what it measures is the steady response.
+    inline std::size_t settle_for(const case_of& c) {
+        return static_cast<std::size_t>(5.0 * c.q / (svf_reference::pi * c.f));
+    }
+
+    /// The frames an error case runs: its settling, then its tone's period eight times, at
+    /// least 2^15.
+    inline std::size_t frames_for(const case_of& c) {
+        return settle_for(c) + std::max<std::size_t>(32768, static_cast<std::size_t>(8.0 / c.f));
+    }
+
+    // In fixed point the stage is the double model of its own rounded words, a tone through
+    // each case from the lowest corner to 0.4 of the rate, within the format's stated floor; it
+    // prints each error in dB of 1 (a q15's or q31's full scale, a sixteenth of Q4.27's range),
+    // beside what rounding to the sample's last bit alone gives.
+    //
+    // @relation(CAT-SVF-022, scope=function)
+    TYPED_TEST(svf_fixed_formats, TheStageIsTheModelOfItsWords) {
+        using sample          = TypeParam;
+        const double rounding = 20.0 * std::log10(1.0 / (unit<sample> * std::sqrt(12.0)));
+        double       worst    = -1000.0;
+        std::printf("%s: the stage against the double model of its own words, dB of 1 (rounding alone %.1f):\n",
+                    format_name<sample>(), rounding);
+        for (const case_of& c : error_cases()) {
+            const auto   d  = svf_reference::made<sample, 1>(spec<sample>(c.r, c.f, c.q, c.gain_db));
+            const auto   e  = error_against(d, model_of_words(d), tone_for<sample>(c, frames_for(c)), settle_for(c));
+            const double db = 20.0 * std::log10(e.first);
+            std::printf("  %-10s %-8g Q %-6g %6.1f\n", svf_reference::name_of(c.r), c.f, c.q, db);
+            worst = std::max(worst, db);
+        }
+        EXPECT_LE(worst, word_floor<sample>()) << format_name<sample>();
+    }
+
+    // In fixed point the stage against the ideal design, the card's row in double with its exact
+    // a1 and a2, differs by what its words hold: it prints, for each case, the error in dB of 1
+    // for a tone whose ideal output is half of 1, and the worst of them is the card's figure.
+    //
+    // @relation(CAT-SVF-023, scope=function)
+    TYPED_TEST(svf_fixed_formats, AgainstTheIdealDesignTheErrorIsTheWords) {
+        using sample = TypeParam;
+        double worst = -1000.0;
+        std::printf("%s: the stage against the ideal design, dB of 1:\n", format_name<sample>());
+        for (const case_of& c : error_cases()) {
+            const auto d = svf_reference::made<sample, 1>(spec<sample>(c.r, c.f, c.q, c.gain_db));
+            const auto e =
+                error_against(d, ideal_of(c.r, c.f, c.q, c.gain_db), tone_for<sample>(c, frames_for(c)), settle_for(c));
+            const double db = 20.0 * std::log10(e.first);
+            std::printf("  %-10s %-8g Q %-6g %6.1f\n", svf_reference::name_of(c.r), c.f, c.q, db);
+            worst = std::max(worst, db);
+        }
+        EXPECT_LE(worst, ideal_limit_db) << format_name<sample>();
     }
 
 } // namespace

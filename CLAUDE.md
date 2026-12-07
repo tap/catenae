@@ -267,8 +267,10 @@ measured (`docs/design/svf.md` 10.9 and 10.10) on 2026-12-07 and answered it (se
 P6: the count and the two Newton steps kept, such mixes refused, q15 on 32-bit states, accepted
 below a response's lowest corner with the bits it misses stated, CAT-SVF-030, and one pull request
 for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
-is gone (commit 4bdf6f0 holds it). Then the harness and the pages, and a signal-rate cutoff,
-which waits on the control input of section 13.
+is gone (commit 4bdf6f0 holds it). Reading 10.11's costs the same day, he kept the residue's
+bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `make()` 6.2 to 7.3
+times its largest q31 call (P7). It is pull request 59. Then the harness and the pages, and a
+signal-rate cutoff, which waits on the control input of section 13.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

@@ -1486,7 +1486,7 @@ A frame of the lowest design is 2.4 to 2.7 times 10.9's, the count's one respons
 two for its one section, and the q31 set's largest call 6.2 to 7.3 times, the responses of four
 sections being 26 section-frames a frame beside the count's 4: on the M33 304 million instructions,
 where the count alone was 48.7 million. In q31 and Q4.27 the residue they bound is 0 at every design
-measured above.
+measured above; the maintainer kept them there (P7).
 
 What this leaves the later pull requests: none of it. The C ABI's q15 rows and the pages are
 pull request 3's, as they were.
@@ -1863,6 +1863,12 @@ requirements until P1 is decided.
 | P1 | q15's states: the 64-bit kernel, or 32-bit states at a headroom 10.10 measures. | 32-bit states at 6 bits above full scale and 10 below the sample (10.10's proposal); the 64-bit q15 goes. |
 | P5 | What q15's `make()` does below a response's lowest corner, 10.10's table. | It accepts the design, its lowest frequency staying 1e-4 as q31's; the card and the requirements state, per response, how many bits a step misses and what it rests at below that corner, and `flush_residue()` reports the rest. |
 | P6 | How pull request 2 goes up. | One pull request, q15 built on its branch beside q31 and Q4.27. |
+
+**Decided by the maintainer, 2026-12-07**, on reading 10.11's costs:
+
+| | Question | Decided |
+|---|---|---|
+| P7 | Whether `make()` in q31 and Q4.27 runs the residue's responses, at 6.2 to 7.3 times the q31 set's largest call, where the residue they bound is 0 at every design measured, or states that residue as 0. | Kept, as built: the bound is computed in every fixed format. A design needed cheaply is made ahead and given to `from_table()`, which runs neither the count nor the responses. |
 
 Open now: what the later pull requests are to measure (section 16). 10.11 is what pull request 2
 builds of P1 and P5: q15's kernel, its count, and a residue bound from the kernel's roundings that

@@ -84,6 +84,11 @@ defaulting to `own`.
 compile with a message naming the option. CMSIS-DSP is not vendored: the consumer brings
 its own copy, as a CMake target.
 
+The outlined cells are one build's choice, the M55's, which the namespace
+`fft_cmsis_own_cmsis_cmsis` names where the default build's is `fft_own_own_own_own`.
+
+![A grid of sample format by FFT engine, each cell the lengths that engine takes, the M55 build's choice outlined.](figures/fft_engines.svg)
+
 ### The same code
 
 The transform is written once. The plan is a constant on every engine, and the scratch's

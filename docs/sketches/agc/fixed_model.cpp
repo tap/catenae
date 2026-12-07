@@ -21,7 +21,8 @@
 //
 // Every step a is Q0.32 in (0, 2^32], 2^32 for a time of 0, and is held as its complement 2^32 - a,
 // a uint32. One argument runs one section: split, widths, limits, silence, settle, stall, rise,
-// static, steps, kweight, programme. fixed_measure.sh builds it and runs it.
+// static, steps, kweight, programme; and what the audit of 2026-12-07 measured: rest, floor, edges,
+// bounds, exp2, highpass, workspace. fixed_measure.sh builds it and runs it.
 
 #include <algorithm>
 #include <array>
@@ -33,7 +34,9 @@
 #include <string>
 #include <vector>
 
+#include "catenae/agc.h"
 #include "catenae/biquad.h"
+#include "catenae/biquad_design.h"
 #include "catenae/chain.h"
 #include "catenae/detail/log_domain.h"
 #include "catenae/loudness_design.h"
@@ -240,6 +243,7 @@ namespace {
         bool              rest = true;       // the gain's rest is carried
         bool              floored_means = false;
         bool              truncated_power = false;
+        bool              floor_once      = false; // the power floored after the sum, not a channel at a time
         long              moved = 0;
 
         // The power, each weight times its square exactly (a 62-bit square and a 16-bit weight are
@@ -266,8 +270,22 @@ namespace {
             return p;
         }
 
+        // The power floored once: the halves summed over the channels first, then shifted, which is
+        // floor(sum w x x / 2^s) exactly for s <= 32; the low sum is below Ch 2^48, within 64 bits to
+        // 2^16 channels.
+        u64 power_once(const i32* x) const {
+            u64 hi = 0;
+            u64 lo = 0;
+            for (int c = 0; c < Ch; ++c) {
+                const u64 sq = static_cast<u64>(static_cast<i64>(x[c]) * x[c]);
+                hi += (sq >> 32) * n.weights[c];
+                lo += (sq & mask32) * n.weights[c];
+            }
+            return (hi << (32 - n.s)) + (lo >> n.s);
+        }
+
         void step(const i32* x) {
-            const u64 p = truncated_power ? power_truncated(x) : power(x);
+            const u64 p = truncated_power ? power_truncated(x) : floor_once ? power_once(x) : power(x);
             if (floored_means) {
                 one_pole_floored(q, p, n.gate_step);
                 one_pole_floored(m, p, n.mean_step);
@@ -365,6 +383,18 @@ namespace {
 
     double gain_db_of(i32 g) {
         return static_cast<double>(g) / one * bit_db;
+    }
+
+    // The time a step a in Q0.32 runs, -1 / ln(1 - a / 2^32): tau_q, which the time asked is rounded to.
+    double tau_of(u64 a) {
+        return a >= (u64{1} << 32) ? 0.0 : -1.0 / std::log1p(-std::ldexp(static_cast<double>(a), -32));
+    }
+
+    // The gain's step with its carry, k the complement of the step.
+    void gain_step(i32& g, u32& e, i32 d, u32 k) {
+        const i64 t = static_cast<i64>(e) - static_cast<i64>(k) * (static_cast<i64>(d) - g);
+        g           = d + static_cast<i32>(t >> 32);
+        e           = static_cast<u32>(static_cast<u64>(t) & mask32);
     }
 
     // ---- Sections.
@@ -912,6 +942,358 @@ namespace {
         }
     }
 
+
+    // ---- What the audit of 2026-12-07 measured (docs/audits/2026-12-07-agc-fixed-point.md).
+
+    // To rest after a signal stops. Each mean to exactly 0 from v units, at the worst of its carries,
+    // against the float card's tau (44.5 + ln v), v in full scale squared at one channel, and against
+    // tau_q (ln v + 1) + 3, v in units. Then the frames on which the gain moves after a passage, the
+    // gate set in units, against the float card's ceil(gate_frames ln(q / gate)) and against
+    // tau_q ln(q / (gate - 1)), or tau_q (ln q + 1) + 3 at a gate of one unit.
+    void rest() {
+        std::printf("rest: each mean, from v units, to exactly 0 in silence; the worst of its carries (300 at 480, 30 at 9600)\n");
+        u32 seed = 0x5EED5u;
+        for (double tau : {480.0, 9600.0}) {
+            const u64    a  = step_q0_32(tau);
+            const u32    k  = static_cast<u32>((u64{1} << 32) - a);
+            const double tq = tau_of(a);
+            for (double v : {1.0, 2.0, 10.0, 1e3, 1e6, 4.5e10, 1e12, 1e15}) {
+                const int trials = tau > 1000 ? 30 : 300;
+                long      worst  = 0;
+                for (int t = 0; t < trials; ++t) {
+                    noise r{seed++};
+                    r.next();
+                    u64  y = static_cast<u64>(v);
+                    u32  c = t == 0 ? 0xFFFFFFFFu : r.s;
+                    long f = 0;
+                    while (y != 0) {
+                        one_pole_c(y, c, 0, k);
+                        ++f;
+                    }
+                    worst = std::max(worst, f);
+                }
+                const double card  = tau * (44.5 + std::log(v / std::ldexp(1.0, 52)));
+                const double bound = tq * (std::log(v) + 1) + 3;
+                std::printf("  tau %4.0f, v %7.2g: %7ld frames", tau, v, worst);
+                if (v > 1) {
+                    std::printf(", %.4f of tau ln v", worst / (tau * std::log(v)));
+                }
+                else {
+                    std::printf(", tau ln v is 0       ");
+                }
+                std::printf("; the float card's %7.0f%s, tau_q (ln v + 1) + 3 %7.0f%s\n", card, worst > card ? " EXCEEDED" : "", bound,
+                            worst > bound ? " EXCEEDED" : "");
+            }
+        }
+        std::printf("rest: a passage of noise at -20 dB, then silence: the frames on which the gain moves, the worst of eight passages\n");
+        for (double units : {45035996274.0, 4504.0, 217.0, 45.0, 10.0, 2.0, 1.0}) {
+            long worst_card = -1000000;
+            long worst_bnd  = -1000000;
+            for (u32 s = 1; s <= 8; ++s) {
+                const spec sp = microphone;
+                auto       n  = make_fixed<1>(sp, {1.0});
+                n.gate        = static_cast<u64>(units);
+                fixed_agc<1> b{n};
+                noise        r{s * 7919u};
+                for (long k = 0; k < 8 * 9600; ++k) {
+                    const i32 x = copy_of(fmt::q31, raw_of(fmt::q31, amp(-20) * r.white()));
+                    b.step(&x);
+                }
+                const double q0     = static_cast<double>(b.q);
+                const long   before = b.moved;
+                const i32    zero   = 0;
+                for (long k = 0; k < 400000; ++k) {
+                    b.step(&zero);
+                }
+                const long   moved = b.moved - before;
+                const double tq    = tau_of(n.gate_step);
+                const double card  = std::ceil(sp.gate_time * std::log(q0 / units));
+                const double bound = units >= 2 ? std::floor(tq * std::log(q0 / (units - 1))) : tq * (std::log(q0) + 1) + 3;
+                worst_card         = std::max(worst_card, moved - static_cast<long>(card));
+                worst_bnd          = std::max(worst_bnd, moved - static_cast<long>(std::floor(bound)));
+            }
+            std::printf("  gate %11.0f units: frames past the float card's bound at worst %+4ld, past %s %+4ld\n", units, worst_card,
+                        units >= 2 ? "tau_q ln(q / (gate - 1))" : "tau_q (ln q + 1) + 3   ", worst_bnd);
+        }
+    }
+
+    // The power floored a channel at a time, as section 9 was audited, against once after the sum:
+    // a signal whose channels are each under a unit of the power.
+    template <int Ch>
+    void floor_for(double per_db, double gate_db) {
+        spec sp    = microphone;
+        sp.gate_db = gate_db;
+        std::array<double, Ch> w;
+        w.fill(1.0);
+        auto           n = make_fixed<Ch>(sp, w);
+        fixed_agc<Ch>  each{n};
+        fixed_agc<Ch>  once{n};
+        double_agc<Ch> d(sp, w);
+        once.floor_once = true;
+        noise  r{3};
+        double se = 0, so = 0, sd = 0;
+        for (long k = 0; k < 480000; ++k) {
+            std::array<i32, Ch>    x{};
+            std::array<double, Ch> v{};
+            for (int c = 0; c < Ch; ++c) {
+                x[c] = raw_of(fmt::q4_27, amp(per_db) * r.white());
+                v[c] = value_of(fmt::q4_27, x[c]);
+            }
+            each.step(x.data());
+            once.step(x.data());
+            d.step(v.data());
+            if (k >= 96000) {
+                se += static_cast<double>(each.m);
+                so += static_cast<double>(once.m);
+                sd += d.m * std::ldexp(1.0, n.P);
+            }
+        }
+        std::printf("  Ch %2d at %+.0f dB each (%+.1f dB summed), gate %+.0f dB (%llu units): the gain moved on %6ld frames a channel at a "
+                    "time, %6ld once, double's %6ld; the mean over the last 8 s against double's %+7.2f dB and %+.2f dB\n",
+                    Ch, per_db, per_db + 10 * std::log10(static_cast<double>(Ch)), gate_db, static_cast<unsigned long long>(n.gate),
+                    each.moved, once.moved, d.moved, 10 * std::log10(se / sd), 10 * std::log10(so / sd));
+    }
+
+    void floor_section() {
+        std::printf("floor: noise in Q4.27 near the power's least unit, the power floored a channel at a time and once\n");
+        for (double per : {-140.0, -145.0, -150.0}) {
+            floor_for<16>(per, -140);
+        }
+        floor_for<2>(-150, -156);
+        floor_for<1>(-150, -156);
+    }
+
+    // What make() is given at the edges of the integers' words.
+    void edges() {
+        std::printf("edges: the gate's least unit and the top of the power's range, less the reference\n");
+        for (int ch : {1, 2, 16}) {
+            const int    P    = 52 - ceil_log2(ch);
+            const double unit = 10 * std::log10(std::ldexp(1.0, -P));
+            std::printf("  Ch %2d: one unit %.2f dB; half a unit %.2f dB, which rounds to one, %.2f dB above it; 2^62 units %+.2f dB, "
+                        "2^64 %+.2f dB\n",
+                        ch, unit, unit - 10 * std::log10(2.0), 10 * std::log10(2.0), 10 * std::log10(std::ldexp(1.0, 62 - P)),
+                        10 * std::log10(std::ldexp(1.0, 64 - P)));
+        }
+        for (double db : {+30.0, +31.0, +200.0}) {
+            const auto n = make_fixed<1>(spec{-20, 24, -12, db, 0, 9600, 480, 12000, 150000}, {1.0});
+            std::printf("  a gate at %+.0f dB, one channel: the model %s\n", db, n.ok ? "makes it" : "refuses it");
+        }
+        std::printf("edges: a gate swept in steps of 1e-4 dB over 1 dB, rounded to nearest and at least one unit; the worst error "
+                    "against -10 log10(1 - 1 / (2u)), u the gate in units at the sweep's foot\n");
+        for (double g : {-130.0, -140.0, -150.0, -156.0}) {
+            for (int P : {52, 51}) {
+                double worst = 0;
+                for (int i = 0; i <= 10000; ++i) {
+                    const double u    = std::pow(10.0, (g + i * 1e-4) / 10.0) * std::ldexp(1.0, P);
+                    const double kept = std::max(1.0, std::nearbyint(u));
+                    worst             = std::max(worst, std::fabs(10 * std::log10(kept / u)));
+                }
+                const double u0 = std::pow(10.0, g / 10.0) * std::ldexp(1.0, P);
+                std::printf("  from %+.0f dB, P %d (%9.2f units): at worst %.4f dB; the bound %.4f dB\n", g, P, u0, worst,
+                            u0 > 0.5 ? -10 * std::log10(1 - 1 / (2 * u0)) : 999.0);
+            }
+        }
+        std::printf("edges: a weight, in Q2.14: the word rounded half to even (nearbyint) and half away from 0 (llround)\n");
+        for (double w : {std::ldexp(1.0, -15), std::ldexp(3.0, -16), 3.99996, 4 - std::ldexp(1.0, -15), 3.99999}) {
+            const double s   = w * 16384.0;
+            const auto   ll  = std::llround(s);
+            const auto   n   = make_fixed<1>(microphone, {w});
+            std::printf("  %.17g: %.2f, nearbyint %.0f, llround %lld, which a uint16 holds as %u; the model %s it\n", w, s, std::nearbyint(s),
+                        ll, static_cast<unsigned>(static_cast<std::uint16_t>(ll)), n.ok ? "makes" : "refuses");
+        }
+        std::printf("edges: the most gain, in Q8.24 (4 bits is %d, %.10f dB)\n", 4 * one, 4 * bit_db);
+        for (double db : {24.0823, 24.0823995, 24.0824}) {
+            spec sp        = microphone;
+            sp.max_gain_db = db;
+            const auto n   = make_fixed<1>(sp, {1.0});
+            std::printf("  %.7f dB: %d; the model %s it\n", db, bits_q8_24(db), n.ok ? "makes" : "refuses");
+        }
+    }
+
+    // CAT-AGC-015 to 017 at the integer's steps, each against the time asked and against tau_q, the
+    // time its step runs.
+    void bounds() {
+        std::printf("bounds: 017, the rise in 48000 frames from -12 dB toward +24 dB, less (max - min)(1 - exp(-48000 / release))\n");
+        {
+            double worst_t = -1, worst_q = -1, at_t = 0, at_q = 0;
+            for (double rel = 149990; rel <= 150010; rel += 0.25) {
+                const u64 a  = step_q0_32(rel);
+                const u32 k  = static_cast<u32>((u64{1} << 32) - a);
+                const i32 g0 = bits_q8_24(-12);
+                const i32 d  = bits_q8_24(24);
+                i32       g  = g0;
+                u32       e  = 0;
+                for (long f = 0; f < 48000; ++f) {
+                    gain_step(g, e, d, k);
+                }
+                const double rise = gain_db_of(g) - gain_db_of(g0);
+                const double span = gain_db_of(d) - gain_db_of(g0);
+                const double ot   = rise - span * -std::expm1(-48000 / rel);
+                const double oq   = rise - span * -std::expm1(-48000 / tau_of(a));
+                if (ot > worst_t) {
+                    worst_t = ot;
+                    at_t    = rel;
+                }
+                if (oq > worst_q) {
+                    worst_q = oq;
+                    at_q    = rel;
+                }
+            }
+            std::printf("  releases 149990 to 150010 in quarters: at worst %+.2e dB by the time asked (at %.2f), %+.2e by tau_q (at %.2f)\n",
+                        worst_t, at_t, worst_q, at_q);
+        }
+        std::printf("bounds: 015, the gain from 0 toward a constant, the distance covered less 1 - exp(-N / release), worst over N to "
+                    "3 release, as a fraction of the distance\n");
+        for (double tau : {1920.0, 12000.0, 150000.0, 2880000.0}) {
+            for (double target : {12.0, 0.1}) {
+                const u64    a  = step_q0_32(tau);
+                const u32    k  = static_cast<u32>((u64{1} << 32) - a);
+                const double tq = tau_of(a);
+                const i32    d  = bits_q8_24(target);
+                i32          g  = 0;
+                u32          e  = 0;
+                double       wt = 0, wq = 0;
+                for (long f = 1; f <= static_cast<long>(3 * tau); ++f) {
+                    gain_step(g, e, d, k);
+                    const double covered = static_cast<double>(g) / d;
+                    wt                   = std::max(wt, std::fabs(covered + std::expm1(-f / tau)));
+                    wq                   = std::max(wq, std::fabs(covered + std::expm1(-f / tq)));
+                }
+                std::printf("  release %7.0f, toward %+5.1f dB: %.2e by the time asked, %.2e by tau_q; one unit of Q8.24 is %.2e of it\n",
+                            tau, target, wt, wq, 1.0 / d);
+            }
+        }
+        std::printf("bounds: 016, a mean from 0 toward a constant power V at -20 dB, one channel; |mean - V (1 - exp(-N / tau))| in "
+                    "units, worst over N to 3 tau\n");
+        for (double tau : {2400.0, 19200.0, 150000.0, 2880000.0}) {
+            const u64    a  = step_q0_32(tau);
+            const u32    k  = static_cast<u32>((u64{1} << 32) - a);
+            const double tq = tau_of(a);
+            const u64    V  = static_cast<u64>(std::nearbyint(0.01 * std::ldexp(1.0, 52)));
+            u64          y  = 0;
+            u32          r  = 0;
+            double       wt = 0, wq = 0;
+            for (long f = 1; f <= static_cast<long>(3 * tau); ++f) {
+                one_pole_c(y, r, V, k);
+                wt = std::max(wt, std::fabs(static_cast<double>(y) + static_cast<double>(V) * std::expm1(-f / tau)));
+                wq = std::max(wq, std::fabs(static_cast<double>(y) + static_cast<double>(V) * std::expm1(-f / tq)));
+            }
+            std::printf("  integration %7.0f: %.3g units (%.1e of V) by the time asked, %.3g units by tau_q\n", tau, wt,
+                        wt / static_cast<double>(V), wq);
+        }
+    }
+
+    // exp2_q4_27 over every gain in Q8.24 from -40 dB to the most, and its coarseness far below unity
+    // against half a unit of Q4.27.
+    void exp2_section() {
+        std::printf("exp2: exp2_q4_27 against 2^g\n");
+        const auto err_db = [](i32 g) {
+            const i32    v     = catenae::detail::exp2_q4_27(g);
+            const double exact = std::exp2(static_cast<double>(g) / one + 27.0);
+            return v > 0 ? 20 * std::log10(v / exact) : -999.0;
+        };
+        {
+            double worst = 0;
+            i32    at    = 0;
+            for (i32 g = bits_q8_24(-40); g < 4 * one; ++g) {
+                const double e = std::fabs(err_db(g));
+                if (e > worst) {
+                    worst = e;
+                    at    = g;
+                }
+            }
+            std::printf("  every gain from -40 dB to the most: at worst %.2e dB, at %+.4f dB\n", worst, gain_db_of(at));
+        }
+        for (double lo : {-151.0, -156.0, -161.0, -163.0, -166.0, -168.0}) {
+            double up = 0, down = 0;
+            long   muted = 0;
+            for (i32 g = bits_q8_24(lo); g < bits_q8_24(lo + 1); ++g) {
+                const double e = err_db(g);
+                if (e < -900) {
+                    ++muted;
+                    continue;
+                }
+                up   = std::max(up, e);
+                down = std::min(down, e);
+            }
+            const double gain = std::pow(10.0, lo / 20.0);
+            std::printf("  %+.0f to %+.0f dB: %+.2f to %+.2f dB%s; half a unit at %+.0f dB is %+.2f and %+.2f dB\n", lo, lo + 1, down, up,
+                        muted ? " and muted below 2^-28" : "", lo, 20 * std::log10(1 - std::ldexp(1.0, -28) / gain),
+                        20 * std::log10(1 + std::ldexp(1.0, -28) / gain));
+        }
+    }
+
+    // The microphone's high-pass, the example's (80 Hz, Q 0.7071), in q31 ahead of the detector's copy
+    // and in Q4.27 after it, each against double: the samples the q31 one holds at its word, the
+    // largest the Q4.27 one writes, and each one's error against double's, its power relative to the
+    // signal's.
+    void highpass() {
+        std::printf("highpass: the example's 80 Hz high-pass in q31 and in Q4.27 after the copy, against double, 2 s\n");
+        const auto hp = catenae::biquad_spec{}.with_response(catenae::biquad_response::highpass).with_frequency(80.0 / fs).with_q(0.7071);
+        const auto d31 = catenae::biquad_design<catenae::q31, 1>::make(hp);
+        const auto d27 = catenae::biquad_design<catenae::q4_27, 1>::make(hp);
+        const auto ddd = catenae::biquad_design<double, 1>::make(hp);
+        if (!d31 || !d27 || !ddd) {
+            std::printf("  refused\n");
+            return;
+        }
+        const char* labels[] = {"noise at -6 dB RMS, its peaks -1.2 dBFS", "noise at +6 dB RMS, clipped at the converter",
+                                "a 40 Hz square at full scale"};
+        for (int which = 0; which < 3; ++which) {
+            auto c31 = catenae::chain(catenae::biquad<catenae::q31, 1, 1>{*d31});
+            auto c27 = catenae::chain(catenae::biquad<catenae::q4_27, 1, 1>{*d27});
+            auto cdd = catenae::chain(catenae::biquad<double, 1, 1>{*ddd});
+            auto m31 = std::make_unique<catenae::memory_of<decltype(c31)>>();
+            auto m27 = std::make_unique<catenae::memory_of<decltype(c27)>>();
+            auto mdd = std::make_unique<catenae::memory_of<decltype(cdd)>>();
+            c31.reset(m31->state);
+            c27.reset(m27->state);
+            cdd.reset(mdd->state);
+            noise  r{21};
+            long   at_word = 0;
+            double peak27 = 0, e31 = 0, e27 = 0, sig = 0;
+            for (long k = 0; k < 2 * 48000; k += 64) {
+                std::array<i32, 64>    x31{};
+                std::array<i32, 64>    x27{};
+                std::array<double, 64> xd{};
+                for (int i = 0; i < 64; ++i) {
+                    const double v = which == 0 ? amp(-6) * r.white()
+                                   : which == 1 ? amp(6) * r.white()
+                                                : (std::sin(2 * pi * 40 * (k + i) / fs) >= 0 ? 1.0 : -1.0);
+                    x31[i]         = raw_of(fmt::q31, v);
+                    x27[i]         = copy_of(fmt::q31, x31[i]);
+                    xd[i]          = value_of(fmt::q31, x31[i]);
+                }
+                c31.process(*m31, x31, x31);
+                c27.process(*m27, x27, x27);
+                cdd.process(*mdd, xd, xd);
+                for (int i = 0; i < 64; ++i) {
+                    at_word += x31[i] == 2147483647 || x31[i] == -2147483647 - 1;
+                    peak27 = std::max(peak27, std::fabs(value_of(fmt::q4_27, x27[i])));
+                    e31 += (value_of(fmt::q31, x31[i]) - xd[i]) * (value_of(fmt::q31, x31[i]) - xd[i]);
+                    e27 += (value_of(fmt::q4_27, x27[i]) - xd[i]) * (value_of(fmt::q4_27, x27[i]) - xd[i]);
+                    sig += xd[i] * xd[i];
+                }
+            }
+            std::printf("  %-45s: in q31 %5ld samples at the word, its error %+6.1f dB; in Q4.27 at most %.3f full scales, its error "
+                        "%+6.1f dB\n",
+                        labels[which], at_word, 10 * std::log10(e31 / sig), peak27, 10 * std::log10(e27 / sig));
+        }
+    }
+
+
+    // The workspace of a weighted agc as the first pull request declared it, beside float's: its
+    // copy is of the detector's sample type, which in fixed point is the tag q4_27, not its word.
+    void workspace() {
+        using fixed_t = catenae::agc<catenae::q31, 2, catenae::biquad<catenae::q4_27, 2, 2>>;
+        using float_t = catenae::agc<float, 2, catenae::biquad<float, 2, 2>>;
+        using held_t  = catenae::detail::agc_detector<catenae::q31, 2, catenae::biquad<catenae::q4_27, 2, 2>, 64>;
+        std::printf("workspace: agc<q31, 2, biquad<q4_27, 2, 2>> %zu bytes, its copy %zu bytes for %d samples; agc<float, 2, "
+                    "biquad<float, 2, 2>> %zu bytes; a block of Q4.27 words would be %zu bytes\n",
+                    sizeof(fixed_t::workspace), sizeof(held_t::workspace::weighted), 64 * 2, sizeof(float_t::workspace),
+                    64 * 2 * sizeof(std::int32_t));
+    }
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -932,4 +1314,11 @@ int main(int argc, char** argv) {
     run("steps", steps);
     run("kweight", kweight);
     run("programme", programme_steps);
+    run("rest", rest);
+    run("floor", floor_section);
+    run("edges", edges);
+    run("bounds", bounds);
+    run("exp2", exp2_section);
+    run("highpass", highpass);
+    run("workspace", workspace);
 }

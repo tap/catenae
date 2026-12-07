@@ -126,3 +126,89 @@ programme: stereo noise, K-weighted, at -40, -23, -10, -30 and -70 dB for 12 s e
          the output beside double's at worst -130.1 dB of full scale (41.94 of its LSB), 0 samples past the word;
          the gain moved on 2304929 frames, double's on 2304929; beside double at the integer's own steps,
          rounded to Q0.32, the gain at worst 3.59e-07 dB
+rest: each mean, from v units, to exactly 0 in silence; the worst of its carries (300 at 480, 30 at 9600)
+  tau  480, v       1:     481 frames, tau ln v is 0       ; the float card's    4059, tau_q (ln v + 1) + 3     483
+  tau  480, v       2:     721 frames, 2.1670 of tau ln v; the float card's    4392, tau_q (ln v + 1) + 3     816
+  tau  480, v      10:    1407 frames, 1.2730 of tau ln v; the float card's    5164, tau_q (ln v + 1) + 3    1588
+  tau  480, v   1e+03:    3594 frames, 1.0839 of tau ln v; the float card's    7375, tau_q (ln v + 1) + 3    3799
+  tau  480, v   1e+06:    6910 frames, 1.0420 of tau ln v; the float card's   10690, tau_q (ln v + 1) + 3    7114
+  tau  480, v 4.5e+10:   12053 frames, 1.0237 of tau ln v; the float card's   15833, tau_q (ln v + 1) + 3   12257
+  tau  480, v   1e+12:   13541 frames, 1.0210 of tau ln v; the float card's   17322, tau_q (ln v + 1) + 3   13746
+  tau  480, v   1e+15:   16857 frames, 1.0168 of tau ln v; the float card's   20638, tau_q (ln v + 1) + 3   17062
+  tau 9600, v       1:    9601 frames, tau ln v is 0       ; the float card's   81181, tau_q (ln v + 1) + 3    9603
+  tau 9600, v       2:   14401 frames, 2.1642 of tau ln v; the float card's   87835, tau_q (ln v + 1) + 3   16257
+  tau 9600, v      10:   28119 frames, 1.2721 of tau ln v; the float card's  103286, tau_q (ln v + 1) + 3   31708
+  tau 9600, v   1e+03:   71860 frames, 1.0836 of tau ln v; the float card's  147495, tau_q (ln v + 1) + 3   75917
+  tau 9600, v   1e+06:  138171 frames, 1.0418 of tau ln v; the float card's  213810, tau_q (ln v + 1) + 3  142232
+  tau 9600, v 4.5e+10:  241030 frames, 1.0235 of tau ln v; the float card's  316668, tau_q (ln v + 1) + 3  245090
+  tau 9600, v   1e+12:  270800 frames, 1.0209 of tau ln v; the float card's  346439, tau_q (ln v + 1) + 3  274861
+  tau 9600, v   1e+15:  337115 frames, 1.0167 of tau ln v; the float card's  412753, tau_q (ln v + 1) + 3  341175
+rest: a passage of noise at -20 dB, then silence: the frames on which the gain moves, the worst of eight passages
+  gate 45035996274 units: frames past the float card's bound at worst   -1, past tau_q ln(q / (gate - 1))   +0
+  gate        4504 units: frames past the float card's bound at worst   -1, past tau_q ln(q / (gate - 1))   +0
+  gate         217 units: frames past the float card's bound at worst   +0, past tau_q ln(q / (gate - 1))   -1
+  gate          45 units: frames past the float card's bound at worst   +5, past tau_q ln(q / (gate - 1))   -5
+  gate          10 units: frames past the float card's bound at worst  +24, past tau_q ln(q / (gate - 1))  -26
+  gate           2 units: frames past the float card's bound at worst +129, past tau_q ln(q / (gate - 1)) -203
+  gate           1 units: frames past the float card's bound at worst +277, past tau_q (ln q + 1) + 3    -205
+floor: noise in Q4.27 near the power's least unit, the power floored a channel at a time and once
+  Ch 16 at -140 dB each (-128.0 dB summed), gate -140 dB (3 units): the gain moved on 479255 frames a channel at a time, 479349 once, double's 479389; the mean over the last 8 s against double's   -0.60 dB and -0.05 dB
+  Ch 16 at -145 dB each (-133.0 dB summed), gate -140 dB (3 units): the gain moved on 476224 frames a channel at a time, 477737 once, double's 477890; the mean over the last 8 s against double's   -2.13 dB and -0.15 dB
+  Ch 16 at -150 dB each (-138.0 dB summed), gate -140 dB (3 units): the gain moved on      0 frames a channel at a time, 469762 once, double's 470666; the mean over the last 8 s against double's    -inf dB and -0.52 dB
+  Ch  2 at -150 dB each (-147.0 dB summed), gate -156 dB (1 units): the gain moved on 477706 frames a channel at a time, 477743 once, double's 478734; the mean over the last 8 s against double's   -0.41 dB and -0.33 dB
+  Ch  1 at -150 dB each (-150.0 dB summed), gate -156 dB (1 units): the gain moved on 477863 frames a channel at a time, 477863 once, double's 477258; the mean over the last 8 s against double's   -0.13 dB and -0.13 dB
+edges: the gate's least unit and the top of the power's range, less the reference
+  Ch  1: one unit -156.54 dB; half a unit -159.55 dB, which rounds to one, 3.01 dB above it; 2^62 units +30.10 dB, 2^64 +36.12 dB
+  Ch  2: one unit -153.53 dB; half a unit -156.54 dB, which rounds to one, 3.01 dB above it; 2^62 units +33.11 dB, 2^64 +39.13 dB
+  Ch 16: one unit -144.49 dB; half a unit -147.50 dB, which rounds to one, 3.01 dB above it; 2^62 units +42.14 dB, 2^64 +48.16 dB
+  a gate at +30 dB, one channel: the model makes it
+  a gate at +31 dB, one channel: the model refuses it
+  a gate at +200 dB, one channel: the model refuses it
+edges: a gate swept in steps of 1e-4 dB over 1 dB, rounded to nearest and at least one unit; the worst error against -10 log10(1 - 1 / (2u)), u the gate in units at the sweep's foot
+  from -130 dB, P 52 (   450.36 units): at worst 0.0048 dB; the bound 0.0048 dB
+  from -130 dB, P 51 (   225.18 units): at worst 0.0096 dB; the bound 0.0097 dB
+  from -140 dB, P 52 (    45.04 units): at worst 0.0480 dB; the bound 0.0485 dB
+  from -140 dB, P 51 (    22.52 units): at worst 0.0933 dB; the bound 0.0975 dB
+  from -150 dB, P 52 (     4.50 units): at worst 0.4541 dB; the bound 0.5111 dB
+  from -150 dB, P 51 (     2.25 units): at worst 0.9691 dB; the bound 1.0905 dB
+  from -156 dB, P 52 (     1.13 units): at worst 1.5356 dB; the bound 2.5336 dB
+  from -156 dB, P 51 (     0.57 units): at worst 2.4747 dB; the bound 9.3545 dB
+edges: a weight, in Q2.14: the word rounded half to even (nearbyint) and half away from 0 (llround)
+  3.0517578125e-05: 0.50, nearbyint 0, llround 1, which a uint16 holds as 1; the model refuses it
+  4.57763671875e-05: 0.75, nearbyint 1, llround 1, which a uint16 holds as 1; the model makes it
+  3.9999600000000002: 65535.34, nearbyint 65535, llround 65535, which a uint16 holds as 65535; the model makes it
+  3.999969482421875: 65535.50, nearbyint 65536, llround 65536, which a uint16 holds as 0; the model makes it
+  3.9999899999999999: 65535.84, nearbyint 65536, llround 65536, which a uint16 holds as 0; the model makes it
+edges: the most gain, in Q8.24 (4 bits is 67108864, 24.0823996531 dB)
+  24.0823000 dB: 67108586; the model makes it
+  24.0823995 dB: 67108864; the model refuses it
+  24.0824000 dB: 67108865; the model refuses it
+bounds: 017, the rise in 48000 frames from -12 dB toward +24 dB, less (max - min)(1 - exp(-48000 / release))
+  releases 149990 to 150010 in quarters: at worst +1.34e-04 dB by the time asked (at 150007.75), +2.07e-08 by tau_q (at 149990.00)
+bounds: 015, the gain from 0 toward a constant, the distance covered less 1 - exp(-N / release), worst over N to 3 release, as a fraction of the distance
+  release    1920, toward +12.0 dB: 6.04e-08 by the time asked, 2.88e-08 by tau_q; one unit of Q8.24 is 2.99e-08 of it
+  release    1920, toward  +0.1 dB: 3.53e-06 by the time asked, 3.53e-06 by tau_q; one unit of Q8.24 is 3.59e-06 of it
+  release   12000, toward +12.0 dB: 5.05e-08 by the time asked, 2.94e-08 by tau_q; one unit of Q8.24 is 2.99e-08 of it
+  release   12000, toward  +0.1 dB: 3.55e-06 by the time asked, 3.55e-06 by tau_q; one unit of Q8.24 is 3.59e-06 of it
+  release  150000, toward +12.0 dB: 2.76e-07 by the time asked, 2.99e-08 by tau_q; one unit of Q8.24 is 2.99e-08 of it
+  release  150000, toward  +0.1 dB: 3.58e-06 by the time asked, 3.58e-06 by tau_q; one unit of Q8.24 is 3.59e-06 of it
+  release 2880000, toward +12.0 dB: 7.60e-05 by the time asked, 2.99e-08 by tau_q; one unit of Q8.24 is 2.99e-08 of it
+  release 2880000, toward  +0.1 dB: 7.84e-05 by the time asked, 3.59e-06 by tau_q; one unit of Q8.24 is 3.59e-06 of it
+bounds: 016, a mean from 0 toward a constant power V at -20 dB, one channel; |mean - V (1 - exp(-N / tau))| in units, worst over N to 3 tau
+  integration    2400: 6.35e+05 units (1.4e-08 of V) by the time asked, 0.992 units by tau_q
+  integration   19200: 2.87e+07 units (6.4e-07 of V) by the time asked, 0.989 units by tau_q
+  integration  150000: 1.15e+07 units (2.6e-07 of V) by the time asked, 0.996 units by tau_q
+  integration 2880000: 3.42e+09 units (7.6e-05 of V) by the time asked, 0.999 units by tau_q
+exp2: exp2_q4_27 against 2^g
+  every gain from -40 dB to the most: at worst 3.24e-06 dB, at -39.9995 dB
+  -151 to -150 dB: -0.51 to +0.49 dB; half a unit at -151 dB is -1.23 and +1.08 dB
+  -156 to -155 dB: -1.54 to +0.00 dB; half a unit at -156 dB is -2.33 and +1.83 dB
+  -161 to -160 dB: -2.56 to +0.00 dB; half a unit at -161 dB is -4.70 and +3.03 dB
+  -163 to -162 dB: -0.56 to +0.44 dB; half a unit at -163 dB is -6.49 and +3.67 dB
+  -166 to -165 dB: +0.00 to +3.44 dB; half a unit at -166 dB is -11.81 and +4.83 dB
+  -168 to -167 dB: +0.00 to +5.44 dB; half a unit at -168 dB is -23.84 and +5.74 dB
+highpass: the example's 80 Hz high-pass in q31 and in Q4.27 after the copy, against double, 2 s
+  noise at -6 dB RMS, its peaks -1.2 dBFS      : in q31     5 samples at the word, its error  -72.0 dB; in Q4.27 at most 1.032 full scales, its error -140.2 dB
+  noise at +6 dB RMS, clipped at the converter : in q31 32970 samples at the word, its error  -24.9 dB; in Q4.27 at most 1.423 full scales, its error -140.3 dB
+  a 40 Hz square at full scale                 : in q31  6201 samples at the word, its error  -10.7 dB; in Q4.27 at most 1.977 full scales, its error -115.3 dB
+workspace: agc<q31, 2, biquad<q4_27, 2, 2>> 129 bytes, its copy 128 bytes for 128 samples; agc<float, 2, biquad<float, 2, 2>> 516 bytes; a block of Q4.27 words would be 512 bytes

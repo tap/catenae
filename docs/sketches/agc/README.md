@@ -73,13 +73,13 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off -Iinclude -Ibuild
     docs/sketches/agc/k_weighting_formats.cpp build/libcatenae.a -o /tmp/k_weighting_formats && /tmp/k_weighting_formats
 ```
 
-`fixed_model.cpp` is the integer method the design's section 9 proposes, in q15, q31 and
-Q4.27, beside the method in double, for the third pull request and its audit. It calls the
-library's log domain and runs its K-weighting in Q4.27 and in double, so it needs the library
-built as above; `fixed_measure.sh` builds it against `build/` (or `BUILD`) and runs it, about a
-minute, and `fixed_model.txt` is what it printed with GCC 13.3 on x86-64 Linux. Its signals are
-a xorshift's, the same digits under any library; the reference's `log`, `exp` and `pow` are the
-host's.
+`fixed_model.cpp` is the integer method the design's section 9 proposes, in q15, q31 and Q4.27,
+beside the method in double, for the third pull request and its audit. It calls the library's
+log domain and runs its K-weighting in Q4.27 and in double, so it needs the library built as
+above; `fixed_measure.sh` builds it against `build/` (or `BUILD`) and runs it, about a minute
+and a quarter, and `fixed_model.txt` is what it printed with GCC 13.3 on x86-64 Linux. Its
+signals are a xorshift's, the same digits under any library; the reference's `log`, `exp` and
+`pow` are the host's.
 
 ```sh
 docs/sketches/agc/fixed_measure.sh            # every section
@@ -99,6 +99,13 @@ docs/sketches/agc/fixed_measure.sh static     # one section
 | `steps` | The microphone's numbers over level steps in each format: the gain and the output against double's, the frames past the word, the frames on which the gain moves, and the gain against double at the integer's own rounded steps. |
 | `kweight` | The programme's copy through K-weighting in Q4.27, stereo, against double's: sines and noise. |
 | `programme` | The programme's numbers, K-weighted and stereo, over level steps, as `steps`. |
+| `rest` | What the audit of 2026-12-07 measured from here down. Each mean to exactly 0 in silence from a value in the power's units, at the worst of its carries, and the frames on which the gain moves after a passage with the gate set in units, each against the float card's bound and against the bound in the time a step runs. |
+| `floor` | Noise near the power's least unit, at 16, 2 and 1 channels: the power floored a channel at a time and floored once after the sum, against double. |
+| `edges` | What `make()` is given at the integers' edges: the gate's least unit and the top of the power's range, a gate rounded to its units against its bound, a weight's word under two rules of rounding, the most gain's word. |
+| `bounds` | CAT-AGC-015 to 017 at the integer's steps, each against the time asked and against the time its step runs. |
+| `exp2` | `exp2_q4_27` over every gain in Q8.24 from -40 dB to the most, and far below unity against half a unit of Q4.27. |
+| `highpass` | The example's 80 Hz high-pass in q31 ahead of the detector's copy and in Q4.27 after it, against double, on signals at and near full scale. |
+| `workspace` | A weighted fixed-point `agc`'s workspace as the first pull request declares it, beside `float`'s. |
 
 The speech is synthetic: syllables of noise under a raised cosine, four a second, in words
 with gaps of 100 to 400 ms and sentences with pauses of 0.5 to 3 s, each syllable's level

@@ -389,15 +389,35 @@ new filter over the length its design holds (`ramped_biquad_design`, a `biquad_d
 `ramp_frames`), each frame's rows computed from the goal and not accumulated; after the ramp it is
 `biquad` of the new filter. A length set shorter than what a running ramp has left gives its rest
 that length, so the tail the design reports covers any ramp that is running (the maintainer's
-choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). It is in `float` and `double`: a fixed-point
-redesign is still a step, in `biquad` (PLAN.md section 13). Its header was written in the moved
-form and its requirements
-are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits measured and
-pinned there (CAT-RAMPED-BIQUAD-011 to 015): a swell under a constant input that falls more slowly
-than the click, rows between two filters that are no design and can be louder than either,
-stability while they move, which is not proven, and coefficients further apart than the format's
-largest value, whose ramp is not finite. Its ratchet rows are `ramped_biquad_rest`, whose output
-is `recursive`'s, and `ramped_biquad_ramp`, a new filter before every block.
+choice of 2026-12-05, CAT-RAMPED-BIQUAD-006). Its header was written in the moved form and its
+requirements are the third StrictDoc document (`requirements/ramped_biquad.sdoc`), its limits
+measured and pinned there (CAT-RAMPED-BIQUAD-011 to 013 and 015): a swell under a constant input
+that falls more slowly than the click, rows between two filters that are no design and can be
+louder than either, stability while they move, which is not proven, and coefficients further apart
+than the format's largest value, whose ramp is not finite. Its ratchet rows are
+`ramped_biquad_rest`, whose output is `recursive`'s, and `ramped_biquad_ramp`, a new filter before
+every block.
+Then the maintainer's choices of 2026-12-06, on an exploration whose findings are
+`docs/sketches/fixed-ramp/` (R1 to R13, throwaway evidence as the third band's are), in one pull
+request. `ramped_biquad` is in every format `biquad` is: in q15, q31 and Q4.27 a ramp runs at the
+larger of the two filters' gain shifts, its rows integers computed from the goal with steps of
+Q2.60, and every channel's last joint and its previous value are taken to the shift of the rows
+that read them where the ramp starts and where it ends, so a jump of length 0 keeps the output's
+level where `biquad`'s does not (CAT-RAMPED-BIQUAD-016). And a fixed-point section's overflow is a
+value template parameter of `biquad`, `butterworth` and the two ramped stages, `biquad_overflow {
+unchecked, saturates }` (`biquad.h`): `unchecked`, the default, wraps as the kernel always has;
+`saturates` clamps a joint to its word in `detail/iir_fixed.h`'s saturating sections, a coarse sum
+of the products' top bits deciding first, the same bits wherever no joint leaves its word
+(CAT-IIR-FIXED-004, CAT-BIQUAD-018); a float or double stage takes only the default. The limits
+measured for both (CAT-BIQUAD-010, 013, 017 and 020; CAT-RAMPED-BIQUAD-018 to 020): saturating
+keeps an overload's sign where wrapping inverts it; a redesign under a live signal can leave
+either arithmetic wrong until a reset; the fixed-point ramp leaves a constant all but alone, keeps
+the battery's adjustments inside the word, and between unlike filters can take a joint past it.
+Its battery is `tests/test_ramped_biquad_fixed.cpp`, in an image of its own with the float one,
+`catenae_tests_ramped_biquad`: with it the main image passed the M55's 2 MB of code at the audit
+level. Hexagon's clang 19.1.5 miscompiled the ramp's start inlined into one of its tests at -O3,
+its post-RA scheduler renaming a register into a pair whose other half was live, and that test's
+helper is out of line since (findings R13; whether the toolchain moves is the maintainer's).
 
 ## How to work here
 

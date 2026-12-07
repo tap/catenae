@@ -178,3 +178,45 @@ its own. Q15's taps make a filter whose difference from the golden design follow
 hands its output back as `float`, whose rounding is most of Q31's distance above about
 -36 dBFS and of Q4.27's near full scale. The notebook now says so and draws both as reference
 curves (`notebooks/what_arithmetic_costs.ipynb`, `guide/src/figures/what_arithmetic_costs/`).
+
+## Findings 37 and 38, drawn
+
+On branch `ccr-ccd245b7-spjknc`, each figure in its notebook (or by hand, for a structure), each
+notebook checked by `python3 scripts/notebooks.py check NAME`. No guide page shows the new figures
+yet: a page is written by the Fable model (D53), and each waits for it.
+
+Finding 37, point by point:
+
+- `what_arithmetic_costs`: above. The library is not at fault, and the notebook draws the two
+  reasons the fixed-point curves rise.
+- `rate_and_latency`, first figure: the legend is off the fundamental and the 5th harmonic's
+  alias at 0.326, and each harmonic is labelled where it folds (`b30bc19`).
+- `rate_and_latency`, third figure: each half-band is on its own output rate's axis (`b30bc19`).
+- `dynamics`: the static curves are each stage's settled gain against a steady tone's level, the
+  knee shaded and the line at 0 dB drawn (`0e1d703`).
+- `audio_callback`, third figure: the flushed zeros are left out, and the figure says where they
+  start, frame 380 (`62db4a1`).
+- `long_filters`: the notebook prints and asserts both the design's 80 dB from 0.111 of the rate
+  and the 90.1 dB from 0.13 (`2d9825e`).
+- `rate_within_a_family`, guard band: the stop edge at 0.4530 and 70 dB are drawn, and the
+  stopband's lobes magnified; the second, at 0.471, is 0.014 dB short of 70 (`54bff21`).
+- `two_clocks`: the backlog has a scale of its own, and the estimate's axis shows the clamp's
+  1,500 ppm (`f8d756f`).
+- `bursts_and_buffering`: two panels, each axis named, no series under another (`3063e1c`).
+- The printed `[ figure ]` lines are gone (`d82eb15`).
+- The pages' notebook links to `blob/main` resolve: the notebooks are on `main`.
+
+Finding 38's ten plots are drawn: the dynamics burst (`0e1d703`); the spectral gate's bins
+(`ee58f75`) and the squared windows against the natural code's 1.5 (`8e0eb5d`); the PPM on the
+EBU bursts (`04b6113`); the loudness programme and a peak between samples (`6b32b04`); dither on
+the edges (`9686638`); two_clocks' estimate in its three stages (`f8d756f`) and the block beat in
+the output's spectrum, pushes of 47 standing in for frame-by-frame ones, which take minutes
+through ctypes (`6de8d01`); the half-bands with a passband inset (`54bff21`), bridge's filter with
+one phase picked out (`c03e465`) and tones stepped across its band (`0b3879c`); the long filter's
+click (`2d9825e`); the annotated aliases (`b30bc19`) and the round trip's response (`99637e1`);
+and instructions an output by format and core, read from `bench/baselines.json` (`cc8a873`).
+
+Every chapter now has a figure drawn for it but Test signals, whose notebook is CG's and not yet
+written. The structure figures are drawn by hand: the memory map, the two meetings, the FFT
+engines, the two gates and About's map of the library (`605edf0`, `1034591`, `9a7bac5`,
+`963dd9e`, `912c7da`).

@@ -246,7 +246,8 @@ symbol binding (`LD_BIND_NOW=1 clang-22 --version`). The same commands with
 
 The last row is the source `capi/CMakeLists.txt` builds with `-mllvm -enable-pipeliner=false`,
 compiled by the build's own command without it. At `4acf9f4` the whole battery built with 22.1.8
-under the leg's `-Weverything -Werror` warns of nothing, and its 1553 tests pass at boundary.
+under the leg's `-Weverything -Werror` warns of nothing, and its 1553 tests pass at boundary and
+at audit.
 Moving the pin is a change of its own: the leg and the ratchet's `hexagon` key install the three
 libraries, and every `hexagon` record moves with it, re-recorded from the Bench run that measures
 it (126 counts in `bench/baselines.json`, 338 figures of 26 probe sets in `bench/ceilings.json`,

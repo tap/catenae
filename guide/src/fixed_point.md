@@ -162,8 +162,9 @@ as another integer type with its value unchanged, which the audit check level ch
 
 In fixed point the compressor, the limiter and the expander work in an integer log
 domain. A level is in bits, not decibels, held as Q8.24, and `log2` and `exp2` are
-polynomials over integers. No call leaves for `logf`, and no FPU is used. The designs
-are tables of integers that `make()` wrote:
+polynomials over integers. No call leaves for `logf`, and no FPU is used. The leveler
+runs there too: its level is that `log2` and its gain that `exp2`, as
+[Leveling](leveling.md) shows. The designs are tables of integers that `make()` wrote:
 
 ```cpp
 {{#include ../../examples/dynamics_tables.h:q31}}

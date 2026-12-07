@@ -72,6 +72,12 @@ async, +200 ppm, 120 s: locked at 2.39 s, quiet at 5.94 s, estimate +200.00 ppm 
 async, -200 ppm, 120 s: locked at 1.59 s, quiet at 4.52 s, estimate -200.00 ppm over the last 10 s; 0 underruns, 0 overruns, 0 resyncs; backlog within 4.7 frames of 128 once locked
 ```
 
+![The handoff's fill and async's backlog over both runs. At +200 ppm the handoff fills to 10 resyncs and at -200 ppm drains to 17 underruns; async's backlog settles about the target, 128, and stays.](figures/two_clocks/frames_held.svg)
+
+The upper panel is the handoff's fill after each pull, drawn as the mean of each 4 ms,
+with the target dotted. The lower one, on a scale of its own, is `async`'s smoothed
+backlog in the same two runs: it settles about 128 within a few seconds.
+
 `async` has three parts.
 
 - **A ring**, like the handoff's: `push` on one thread, `pull` on the other.
@@ -126,17 +132,24 @@ in float, 158.2 in double, 76.1 in q15 and 158.1 in q31 (`ctest -R ConverterQual
 
 ### What was given up
 
-- **The block beat.** A push of 48 and a pull of 64 beat. At 200 ppm the stream gains
-  9.6 frames a second, and the backlog a pull sees steps by 16 frames, the largest
-  block that divides both 48 and 64, every 1.67 s.
-  The servo cannot tell that step from the clocks moving, so the estimate follows it.
-  Once quiet it swings from +180.07 to +216.30 ppm about the true 200 (the notebook, 60
-  to 120 s), and the output's timing stays within 8 µs of its mean, 0.38 of a frame. A
-  one-second sine fit counts that as error: 48.6 dB at 997.01 Hz, float and q15 alike,
-  where the card's frame-by-frame scenario gives 142.3 dB. A larger step at a slower
-  beat swings it further: 32 beside 32 steps by 32 frames every 3.33 s. The card pins 48 beside 64 within 25 ppm and 32 beside 32 within
-  150 (`async.WholeBlocksThatBeatSlowlyMoveTheEstimate`). Frame-sized or fast-beating
-  pushes and pulls do not have it.
+- **The block beat.** A push of 48 and a pull of 64 beat. At 200 ppm the stream gains 9.6
+  frames a second, and the backlog a pull sees steps by 16 frames, the largest block that
+  divides both 48 and 64, every 1.67 s. The servo cannot tell that step from the clocks
+  moving, so the estimate follows it. Once quiet it swings from +180.07 to +216.30 ppm
+  about the true 200 (the notebook, 60 to 120 s), and the output's timing stays within 8
+  µs of its mean, 0.38 of a frame. A one-second sine fit counts that as error: 48.6 dB at
+  997.01 Hz, float and q15 alike, where the card's frame-by-frame scenario gives 142.3 dB.
+  A larger step at a slower beat swings it further: 32 beside 32 steps by 32 frames every
+  3.33 s. The card pins 48 beside 64 within 25 ppm and 32 beside 32 within 150
+  (`async.WholeBlocksThatBeatSlowlyMoveTheEstimate`). Frame-sized or fast-beating pushes
+  and pulls do not have it.
+
+![The estimate at +200 ppm. Acquiring, it swings between the clamp's limits of ±1,500 ppm; tracking, it follows the backlog's steps; quiet, it swings from +180.07 to +216.30 ppm once a beat.](figures/two_clocks/estimate.svg)
+
+The upper panel is the first 12 s, through the servo's three stages, with the clamp's
+limits dotted: in track the estimate follows each step and twice reaches the clamp. The
+lower one is 60 to 120 s, quiet: one swing about the true 200 every beat.
+
 - **A lock in every case.** It may stay in acquisition, still served, where pulls and
   pushes repeat only every few thousand frames (31 beside 32), or behind a block larger
   than its request. Wrap that block in `steady<>`. A far clock alone does not keep it

@@ -121,6 +121,17 @@ namespace detail {
             return true;
         }
 
+        /// A one-pole's step a in Q0.32, rounded half away from 0, held as its coefficient 2^32 - a,
+        /// exp(-1 / tau), which a time of 0 makes 0; false where a rounds to 0.
+        bool coefficient_q0_32(double step, std::uint32_t& coefficient) noexcept {
+            const long long a = std::llround(std::ldexp(step, 32));
+            if (a <= 0) {
+                return false;
+            }
+            coefficient = static_cast<std::uint32_t>(4294967296LL - a);
+            return true;
+        }
+
         /// A knee of half width `half` bits (Q8.24): 2^29 / half as a mantissa in [2^30,
         /// 2^31) and a shift, so that t x mantissa >> shift is t / (2W) in Q0.31; zeros for a
         /// hard knee.
@@ -283,6 +294,35 @@ namespace detail {
         dynamics_one_pole(spec.attack_frames, alpha, n.attack_step);
         dynamics_one_pole(spec.release_frames, alpha, n.release_step);
         return n;
+    }
+
+    expected<agc_fixed_scalars, status> agc_fixed_scalars_of(const agc_scalars& x, int power_bits) noexcept {
+        agc_fixed_scalars q{};
+        q.target   = bits_q8_24(x.target);
+        q.max_gain = bits_q8_24(x.max_gain);
+        q.min_gain = bits_q8_24(x.min_gain);
+        // The gate in the power's units, rounded half away from 0; from 2^62 units it is held at
+        // 2^62, which no power reaches, as a gate above every power is in float.
+        const double units = std::ldexp(x.gate, power_bits);
+        const double most  = std::ldexp(1.0, 62);
+        q.gate             = units >= most ? k_agc_gate_most : static_cast<std::uint64_t>(std::round(units));
+        const bool moves   = coefficient_q0_32(x.mean_step, q.mean_coefficient)
+                           && coefficient_q0_32(x.gate_step, q.gate_coefficient)
+                           && coefficient_q0_32(x.attack_step, q.attack_coefficient)
+                           && coefficient_q0_32(x.release_step, q.release_coefficient);
+        if (q.max_gain >= k_dynamics_fixed_makeup || q.gate == 0u || !moves) {
+            return unexpected(status::out_of_range);
+        }
+        return q;
+    }
+
+    bool agc_weight_q2_14(double weight, std::uint16_t& word) noexcept {
+        const long long w = std::llround(weight * 16384.0);
+        if (w > 65535 || (weight > 0.0 && w == 0)) {
+            return false;
+        }
+        word = static_cast<std::uint16_t>(w);
+        return true;
     }
 
 } // namespace detail

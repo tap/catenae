@@ -11,22 +11,28 @@
 /// family's; `make()` rounds its numbers and the weights to S once and then checks, in S, what
 /// rounding can break. `from_table()` takes numbers already made and checks them: a table that
 /// fails does not initialise a constant, and at run time reaches `check::table_rejected`. In q15,
-/// q31 and Q4.27 the design names its spec and its weights and nothing else yet: its numbers
-/// arrive with the integer arithmetic, and until then `make()` and `from_table()` do not compile.
+/// q31 and Q4.27 the numbers are integers, each rounded half away from 0 from the double design:
+/// levels in bits of amplitude as Q8.24, the gate in the power's units of 2^-P of full scale
+/// squared (P = 52 - ceil(log2 Ch)), each time held as exp(-1 / tau) in Q0.32, 2^32 less its
+/// step, and each weight in Q2.14. `make()` refuses there too what the integers cannot hold.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
 /// | Spec       | target, the two gain limits and the gate in dB; integration, gate, attack, release frames |
-/// | Numbers    | target and limits in nepers, the gate a mean square, four steps, a weight per channel    |
+/// | Numbers    | target and limits in nepers, the gate a mean square, four steps, a weight per channel;   |
+/// |            | in fixed point bits in Q8.24, the gate in units, four coefficients in Q0.32, Q2.14       |
 /// | Refuses    | `invalid_argument`: a NaN, an infinity, a limit on the wrong side of 0, a negative time, |
 /// |            | a negative weight, every weight 0; `out_of_range`: a level past 200 dB, a gate below     |
-/// |            | -190 dB, a weight or a step that rounding to S makes infinite, 0 or subnormal            |
+/// |            | -190 dB, a weight or a step that rounding to S makes infinite, 0 or subnormal; in fixed  |
+/// |            | point a most gain from 4 bits, a gate whose units round to 0, a weight whose word is     |
+/// |            | 65536 or more or rounds to 0 from above it, a time whose step rounds to 0 in Q0.32       |
 /// | Table      | `from_table()`: finite, the gate above 0, the limits on their sides of 0, each step in   |
-/// |            | (0, 1] and normal, the weights not negative and not all 0                                |
+/// |            | (0, 1] and normal, the weights not negative and not all 0; in fixed point the target and |
+/// |            | the least gain within 200 dB, the most gain below 4 bits, the gate in [1, 2^62] units    |
 /// | Cost       | `make()` runs on the caller's stack, outside the audio path: a few `exp` and `expm1`     |
-/// | Formats    | float and double; q15, q31 and Q4.27 name the design and do not make one yet             |
+/// | Formats    | float, double, q15, q31 and Q4.27                                                        |
 ///
-/// Its requirements, @reqref{CAT-AGC-DESIGN-001} to @reqref{CAT-AGC-DESIGN-005}, are in
+/// Its requirements, @reqref{CAT-AGC-DESIGN-001} to @reqref{CAT-AGC-DESIGN-008}, are in
 /// `requirements/agc.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -125,6 +131,23 @@ struct agc_numbers {
 };
 
 
+/// An agc's numbers in fixed point (the card's formats), in the order of the floating ones. Each
+/// coefficient is exp(-1 / tau) in Q0.32, 2^32 less the step its time is rounded to, and 0 for a
+/// time of 0.
+template <std::size_t Ch>
+struct agc_numbers<std::int32_t, Ch> {
+    std::int32_t                  target;              ///< the target less the reference, bits in Q8.24
+    std::uint64_t                 gate;                ///< the gate less the reference, in the power's units
+    std::int32_t                  max_gain;            ///< bits in Q8.24, 0 or above and below 4 bits
+    std::int32_t                  min_gain;            ///< bits in Q8.24, 0 or below
+    std::uint32_t                 mean_coefficient;    ///< exp(-1 / integration_frames) in Q0.32
+    std::uint32_t                 gate_coefficient;    ///< the envelope's
+    std::uint32_t                 attack_coefficient;  ///< the falling gain's
+    std::uint32_t                 release_coefficient; ///< the rising gain's
+    std::array<std::uint16_t, Ch> weights;             ///< each channel's weight in Q2.14, not all 0
+};
+
+
 namespace detail {
 
     /// The eight numbers of an agc_spec in double, which the channel count does not touch.
@@ -142,6 +165,47 @@ namespace detail {
     /// An agc spec's numbers in double, or the status that refuses it (src/dynamics_design.cpp):
     /// every `invalid_argument` of the spec before any `out_of_range`.
     expected<agc_scalars, status> agc_scalars_of(const agc_spec& spec) noexcept;
+
+    /// ceil(log2 n), for n of at least 1.
+    constexpr int agc_ceil_log2(std::size_t n) noexcept {
+        int bits = 0;
+        while ((std::size_t{1} << static_cast<unsigned>(bits)) < n) {
+            ++bits;
+        }
+        return bits;
+    }
+
+    /// P: full scale squared is 2^P of the power's units, over `Ch` channels.
+    template <std::size_t Ch>
+    inline constexpr int k_agc_power_bits = 52 - agc_ceil_log2(Ch);
+
+    /// s: a weighted square in Q4.27 and Q2.14 is 2^s of the power's units.
+    template <std::size_t Ch>
+    inline constexpr int k_agc_power_shift = 16 + agc_ceil_log2(Ch);
+
+    /// 2^62 units: a gate at it is above every power, so no mean reaches it.
+    inline constexpr std::uint64_t k_agc_gate_most = std::uint64_t{1} << 62u;
+
+    /// The eight numbers in fixed point, which the channel count touches only through P.
+    struct agc_fixed_scalars {
+        std::int32_t  target;              ///< bits in Q8.24
+        std::uint64_t gate;                ///< the power's units
+        std::int32_t  max_gain;            ///< bits in Q8.24
+        std::int32_t  min_gain;            ///< bits in Q8.24
+        std::uint32_t mean_coefficient;    ///< Q0.32
+        std::uint32_t gate_coefficient;    ///< Q0.32
+        std::uint32_t attack_coefficient;  ///< Q0.32
+        std::uint32_t release_coefficient; ///< Q0.32
+    };
+
+    /// Double numbers in fixed point, the gate in units of 2^-`power_bits` of full scale squared,
+    /// each rounded half away from 0 (src/dynamics_design.cpp); `out_of_range` for a most gain
+    /// from 4 bits, a gate whose units round to 0 or a step that rounds to 0.
+    expected<agc_fixed_scalars, status> agc_fixed_scalars_of(const agc_scalars& x, int power_bits) noexcept;
+
+    /// A weight in Q2.14 rounded half away from 0, or false for a word of 65536 or more, or of 0
+    /// from a weight above 0 (src/dynamics_design.cpp).
+    bool agc_weight_q2_14(double weight, std::uint16_t& word) noexcept;
 
     /// Whether a step is a one-pole's: in (0, 1], and normal, so that no step is subnormal.
     template <typename T>
@@ -164,46 +228,36 @@ namespace detail {
                && agc_step(n.mean_step) && agc_step(n.gate_step) && agc_step(n.attack_step) && agc_step(n.release_step);
     }
 
-    /// What an agc design names in a floating format: its numbers' type.
-    template <typename S, std::size_t Ch, bool = format_traits<S>::is_fixed_point>
-    struct agc_design_names {
-        using value_type   = storage_t<S>;                ///< what its numbers are held in
-        using numbers_type = agc_numbers<value_type, Ch>; ///< the numbers
-    };
-
-    /// In fixed point, nothing yet: the integer numbers arrive with the integer arithmetic.
-    template <typename S, std::size_t Ch>
-    struct agc_design_names<S, Ch, true> {};
-
-    /// What an agc design holds: its numbers, or in fixed point an empty stand-in.
-    template <typename S, std::size_t Ch, bool = format_traits<S>::is_fixed_point>
-    struct agc_held_numbers {
-        using type = agc_numbers<storage_t<S>, Ch>;
-    };
-
-    /// The stand-in a fixed-point design holds.
-    struct agc_no_numbers {};
-
-    template <typename S, std::size_t Ch>
-    struct agc_held_numbers<S, Ch, true> {
-        using type = agc_no_numbers;
-    };
+    /// Whether numbers are an agc's in fixed point: the table's check.
+    template <std::size_t Ch>
+    constexpr bool agc_valid(const agc_numbers<std::int32_t, Ch>& n) noexcept {
+        bool any = false;
+        for (std::size_t c = 0; c < Ch; ++c) {
+            any = any || n.weights[c] > 0u;
+        }
+        return any && fixed_level(n.target) && fixed_level(n.min_gain) && n.min_gain <= 0 && n.max_gain >= 0
+               && n.max_gain < k_dynamics_fixed_makeup && n.gate >= 1u && n.gate <= k_agc_gate_most;
+    }
 
 } // namespace detail
 
 
 /// An agc's design over `Ch` channels in S: made only by `make()` or `from_table()`.
 template <typename S, std::size_t Ch>
-class agc_design : public detail::agc_design_names<S, Ch> {
+class agc_design {
     static_assert(std::is_same<S, float>::value || std::is_same<S, double>::value || std::is_same<S, q15>::value
                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value,
                   "catenae: an agc is float, double, q15, q31 or Q4.27");
+    static_assert(Ch >= 1 && (!format_traits<S>::is_fixed_point || Ch <= 65536),
+                  "catenae: a fixed-point agc has at most 65536 channels, so that its power's shift, "
+                  "16 + ceil(log2 Ch), is at most 32");
     static constexpr bool k_is_fixed = format_traits<S>::is_fixed_point;
-    using held_type                  = typename detail::agc_held_numbers<S, Ch>::type;
 
   public:
-    using spec_type    = agc_spec;               ///< what make() takes
-    using weights_type = std::array<double, Ch>; ///< each channel's weight, as make() takes them
+    using value_type   = detail::dynamics_value_t<S>; ///< what its numbers are held in
+    using numbers_type = agc_numbers<value_type, Ch>; ///< the numbers
+    using spec_type    = agc_spec;                    ///< what make() takes
+    using weights_type = std::array<double, Ch>;      ///< each channel's weight, as make() takes them
 
     /// The design for `spec`, every channel weighed 1. Outside the audio path.
     static expected<agc_design, status> make(const agc_spec& spec) noexcept {
@@ -217,71 +271,81 @@ class agc_design : public detail::agc_design_names<S, Ch> {
     /// The design for `spec` and a weight for each channel (the card's statuses). Outside the
     /// audio path.
     static expected<agc_design, status> make(const agc_spec& spec, const weights_type& weights) noexcept {
-        static_assert(!k_is_fixed, "catenae: a fixed-point agc arrives with its integer arithmetic: its contract is "
-                                   "declared, and it does not run, make or take a table yet");
-        if constexpr (!k_is_fixed) {
-            using sample        = storage_t<S>;
-            bool weights_finite = true;
-            bool any            = false;
-            for (const double w : weights) {
-                weights_finite = weights_finite && detail::dynamics_finite(w) && w >= 0.0;
-                any            = any || w > 0.0;
-            }
-            const expected<detail::agc_scalars, status> exact = detail::agc_scalars_of(spec);
-            if (!exact && exact.error() == status::invalid_argument) {
-                return unexpected(status::invalid_argument);
-            }
-            if (!weights_finite || !any) {
-                return unexpected(status::invalid_argument);
-            }
-            if (!exact) {
-                return unexpected(exact.error());
-            }
-            const detail::agc_scalars& x = *exact;
-            held_type                  n{};
-            n.target       = static_cast<sample>(x.target);
-            n.gate         = static_cast<sample>(x.gate);
-            n.max_gain     = static_cast<sample>(x.max_gain);
-            n.min_gain     = static_cast<sample>(x.min_gain);
-            n.mean_step    = static_cast<sample>(x.mean_step);
-            n.gate_step    = static_cast<sample>(x.gate_step);
-            n.attack_step  = static_cast<sample>(x.attack_step);
-            n.release_step = static_cast<sample>(x.release_step);
-            for (std::size_t c = 0; c < Ch; ++c) {
-                n.weights[c] = static_cast<sample>(weights[c]);
-            }
-            if (!detail::agc_valid(n)) {
-                return unexpected(status::out_of_range);
-            }
-            return agc_design(n);
+        bool weights_finite = true;
+        bool any            = false;
+        for (const double w : weights) {
+            weights_finite = weights_finite && detail::dynamics_finite(w) && w >= 0.0;
+            any            = any || w > 0.0;
         }
-        else {
+        const expected<detail::agc_scalars, status> exact = detail::agc_scalars_of(spec);
+        if (!exact && exact.error() == status::invalid_argument) {
             return unexpected(status::invalid_argument);
         }
+        if (!weights_finite || !any) {
+            return unexpected(status::invalid_argument);
+        }
+        if (!exact) {
+            return unexpected(exact.error());
+        }
+        numbers_type n{};
+        if constexpr (k_is_fixed) {
+            const expected<detail::agc_fixed_scalars, status> fixed =
+                detail::agc_fixed_scalars_of(*exact, detail::k_agc_power_bits<Ch>);
+            if (!fixed) {
+                return unexpected(fixed.error());
+            }
+            const detail::agc_fixed_scalars& x = *fixed;
+            n.target                           = x.target;
+            n.gate                             = x.gate;
+            n.max_gain                         = x.max_gain;
+            n.min_gain                         = x.min_gain;
+            n.mean_coefficient                 = x.mean_coefficient;
+            n.gate_coefficient                 = x.gate_coefficient;
+            n.attack_coefficient               = x.attack_coefficient;
+            n.release_coefficient              = x.release_coefficient;
+            for (std::size_t c = 0; c < Ch; ++c) {
+                if (!detail::agc_weight_q2_14(weights[c], n.weights[c])) {
+                    return unexpected(status::out_of_range);
+                }
+            }
+        }
+        else {
+            const detail::agc_scalars& x = *exact;
+            n.target                     = static_cast<value_type>(x.target);
+            n.gate                       = static_cast<value_type>(x.gate);
+            n.max_gain                   = static_cast<value_type>(x.max_gain);
+            n.min_gain                   = static_cast<value_type>(x.min_gain);
+            n.mean_step                  = static_cast<value_type>(x.mean_step);
+            n.gate_step                  = static_cast<value_type>(x.gate_step);
+            n.attack_step                = static_cast<value_type>(x.attack_step);
+            n.release_step               = static_cast<value_type>(x.release_step);
+            for (std::size_t c = 0; c < Ch; ++c) {
+                n.weights[c] = static_cast<value_type>(weights[c]);
+            }
+        }
+        if (!detail::agc_valid(n)) {
+            return unexpected(status::out_of_range);
+        }
+        return agc_design(n);
     }
 
     /// A design from its numbers, checked: a table that fails does not initialise a constant; at
     /// run time it reaches the handler.
-    static constexpr agc_design from_table(const held_type& numbers) noexcept {
-        static_assert(!k_is_fixed, "catenae: a fixed-point agc arrives with its integer arithmetic: its contract is "
-                                   "declared, and it does not run, make or take a table yet");
-        if constexpr (!k_is_fixed) {
-            detail::check_always(detail::agc_valid(numbers), check::table_rejected);
-        }
+    static constexpr agc_design from_table(const numbers_type& numbers) noexcept {
+        detail::check_always(detail::agc_valid(numbers), check::table_rejected);
         return agc_design(numbers);
     }
 
-    /// The numbers its stage runs; in a floating format only.
-    template <typename T = S, std::enable_if_t<!format_traits<T>::is_fixed_point, int> = 0>
-    constexpr const held_type& numbers() const noexcept {
+    /// The numbers its stage runs.
+    constexpr const numbers_type& numbers() const noexcept {
         return m_numbers;
     }
 
   private:
-    constexpr explicit agc_design(const held_type& numbers) noexcept
+    constexpr explicit agc_design(const numbers_type& numbers) noexcept
     : m_numbers(numbers) {}
 
-    held_type m_numbers;
+    numbers_type m_numbers;
 };
 
 

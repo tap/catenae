@@ -22,7 +22,17 @@
 /// assumes that `in` and `out` are one buffer or do not overlap, that `set_design()` is called
 /// between calls of `run`, and that the host's flush-to-zero setting is the one the build states,
 /// `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks on each call; with it off,
-/// the states go down through the subnormals, slowly on some cores.
+/// the states go down through the subnormals, slowly on some cores. In q31 and Q4.27 the kernel
+/// runs on 64-bit states, 24 bits below the sample's last, saturating at 180 full scales and a
+/// joint between sections at 64, so the stage is a double model of its own words to its output's
+/// rounding, a step settles on its own value and zero input on 0. In q15 it runs on 32-bit states,
+/// 10 bits below, at 45 and 16: from each response's lowest corner it does the same, and below it a
+/// step misses by a few of the sample's last bit and zero input rests within the residue the design
+/// reports. The output saturates at the rail, and a saturated stage comes back to rest. Its words
+/// are Q5.26, so against the ideal design its error is theirs, -76.6 dB of 1 at worst, at 1e-4 of
+/// the rate and Q 100 (-80.2 in q15, at Q 30). A ramp's words follow the same law in integers, and
+/// a frame's `a1` takes two Newton steps from the frame before's, dividing only where the divisor
+/// jumps.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
@@ -36,13 +46,13 @@
 /// | Latency     | not exact: the design's `{nominal, deviation}`, the one it is going to                             |
 /// | Tail        | the design's exact and practical tails and its residue                                             |
 /// | Subnormals  | the host's flush-to-zero setting as the build states it, checked at audit                          |
-/// | Formats     | float and double; q15, q31 and Q4.27 have the type and no `run` yet                                |
+/// | Formats     | float and double; q31 and Q4.27 on 64-bit states saturating at 180; q15 on 32-bit ones, at 45      |
 /// | Contraction | pinned with it off; under a caller's flags an FMA moves a frame's last bits, not a landed word     |
-/// | Limits      | a float dead band; a redesign's transient; no bound with an input; flushed mid-ramp; not finite    |
+/// | Limits      | a float dead band; a transient; no bound with an input; mid-ramp; not finite; words; q15's corners |
 ///
-/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-021}, are in `requirements/svf.sdoc`,
-/// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017}
-/// and @reqref{CAT-SVF-018}.
+/// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-030}, are in `requirements/svf.sdoc`,
+/// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017},
+/// @reqref{CAT-SVF-018}, @reqref{CAT-SVF-023} and @reqref{CAT-SVF-030}.
 //
 // Copyright 2026 Timothy Place
 
@@ -84,7 +94,7 @@ class svf : public one_to_one {
     struct state {
         std::array<row_type, Sections>                               goal;      ///< the design it is at or going to
         std::array<detail::svf_row<detail::svf_step_t<S>>, Sections> step;      ///< a frame's change of each
-        std::array<pair_type, Sections>                              floor;     ///< the lower end of g and of k
+        std::array<detail::svf_ramp_memo<S>, Sections>               memo;      ///< what a ramp keeps beside its steps
         std::array<pair_type, Sections>                              derived;   ///< a1 and a2 now
         std::uint32_t                                                remaining; ///< frames of ramp left
         std::array<std::array<detail::svf_pair<detail::svf_state_t<S>>, Sections>, Ch> ic; ///< ic1 and ic2
@@ -117,7 +127,7 @@ class svf : public one_to_one {
     void reset(state& st) const noexcept {
         st.goal      = m_design.rows();
         st.step      = {};
-        st.floor     = {};
+        st.memo      = {};
         st.derived   = m_design.derived();
         st.remaining = 0;
         st.ic        = {};
@@ -125,10 +135,11 @@ class svf : public one_to_one {
 
     /// Every frame through the sections, ramping when the design has changed.
     std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
-        static_assert(!k_fixed, "catenae: svf runs in float and double; its fixed-point kernel is not written yet");
         if constexpr (detail::k_audit_level) {
             detail::check_audit(out.size() >= in.size(), check::index_out_of_range);
-            detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+            if constexpr (!k_fixed) {
+                detail::check_audit(detail::flush_to_zero_as_stated<value_type>(), check::flush_to_zero);
+            }
         }
         const std::size_t frames = in.size() / Ch;
         if (frames == 0) {
@@ -146,17 +157,13 @@ class svf : public one_to_one {
             --st.remaining;
             std::array<row_type, Sections> rows{};
             for (std::size_t s = 0; s < Sections; ++s) {
-                rows[s] = detail::svf_ramp_row(st.goal[s], st.step[s], st.floor[s], st.remaining);
+                rows[s] = ramp_row(st, s);
                 // The last frame's a1 and a2 are the design's own, copied: a stage that has
                 // landed holds the words of one that never moved, whatever the caller's flags.
-                st.derived[s] = st.remaining == 0 ? m_design.derived()[s] : detail::svf_derived(rows[s][0], rows[s][1]);
+                st.derived[s] = st.remaining == 0 ? m_design.derived()[s] : derived_of(st, s, rows[s]);
             }
             for (std::size_t c = 0; c < Ch; ++c) {
-                value_type v = from[frame * Ch + c];
-                for (std::size_t s = 0; s < Sections; ++s) {
-                    v = detail::svf_frame(rows[s], st.derived[s], st.ic[c][s], v);
-                }
-                to[frame * Ch + c] = v;
+                to[frame * Ch + c] = through(rows, st.derived, st.ic[c], from[frame * Ch + c]);
             }
         }
         if (frame < frames) {
@@ -186,6 +193,69 @@ class svf : public one_to_one {
     }
 
   private:
+    using ic_type = std::array<detail::svf_pair<detail::svf_state_t<S>>, Sections>;
+
+    /// Section `s`'s row with the state's frames of ramp left.
+    static row_type ramp_row(const state& st, std::size_t s) noexcept {
+        if constexpr (k_fixed) {
+            return detail::svf_ramp_row(st.goal[s], st.step[s], st.remaining);
+        }
+        else {
+            return detail::svf_ramp_row(st.goal[s], st.step[s], st.memo[s].floor, st.remaining);
+        }
+    }
+
+    /// A ramp frame's `a1` and `a2` of section `s`'s row. In fixed point, two Newton steps from
+    /// the frame before's `a1` where the divisor moved by at most 2^-8 of itself, else the
+    /// quotient and one step; the divisor kept for the next frame.
+    static pair_type derived_of(state& st, std::size_t s, const row_type& row) noexcept {
+        if constexpr (k_fixed) {
+            const std::uint64_t d      = detail::svf_divisor(row[0], row[1]);
+            const std::uint64_t before = st.memo[s].divisor;
+            const std::uint64_t moved  = d > before ? d - before : before - d;
+            const auto          seed   = static_cast<std::uint32_t>(st.derived[s][0]);
+            const std::uint32_t a1     = moved <= (before >> 8u) ? detail::svf_newton(detail::svf_newton(seed, d), d)
+                                                                 : detail::svf_reciprocal(d);
+            st.memo[s].divisor         = d;
+            return {static_cast<std::int32_t>(a1), detail::svf_a2(row[0], a1)};
+        }
+        else {
+            static_cast<void>(st);
+            static_cast<void>(s);
+            return detail::svf_derived(row[0], row[1]);
+        }
+    }
+
+    /// One frame of one channel through the sections: in fixed point the sample taken into a
+    /// state's format, each joint rounded and saturated at its limit, the output rounded and
+    /// saturated to the sample.
+    static value_type through(const std::array<row_type, Sections>&  rows,
+                              const std::array<pair_type, Sections>& derived, ic_type& ic, value_type x) noexcept {
+        if constexpr (k_fixed) {
+            using state_type                    = detail::svf_state_t<S>;
+            constexpr int                 below = detail::k_svf_below<S>;
+            constexpr std::int64_t        most  = std::numeric_limits<value_type>::max();
+            constexpr std::int64_t        least = std::numeric_limits<value_type>::min();
+            constexpr std::int64_t        joint = detail::k_svf_joint_limit<state_type>;
+            state_type                    v     = detail::shift_left(static_cast<state_type>(x), below);
+            detail::svf_sum_t<state_type> sum{};
+            for (std::size_t s = 0; s < Sections; ++s) {
+                sum = detail::svf_frame(rows[s], derived[s], ic[s], v);
+                if (s + 1 < Sections) {
+                    v = static_cast<state_type>(sum.rounded(26, -joint, joint));
+                }
+            }
+            return static_cast<value_type>(sum.rounded(26 + below, least, most));
+        }
+        else {
+            value_type v = x;
+            for (std::size_t s = 0; s < Sections; ++s) {
+                v = detail::svf_frame(rows[s], derived[s], ic[s], v);
+            }
+            return v;
+        }
+    }
+
     /// A ramp to the design from the numbers the last frame applied, or a jump: where the
     /// design's ramp is 0 frames, and where a number of the state is not finite, from which
     /// every frame of a ramp would not be either.
@@ -194,9 +264,11 @@ class svf : public one_to_one {
         bool                           jump = ramp == 0;
         std::array<row_type, Sections> now{};
         for (std::size_t s = 0; s < Sections; ++s) {
-            now[s] = detail::svf_ramp_row(st.goal[s], st.step[s], st.floor[s], st.remaining);
-            for (const word_type word : now[s]) {
-                jump = jump || !detail::svf_finite(word);
+            now[s] = ramp_row(st, s);
+            if constexpr (!k_fixed) {
+                for (const word_type word : now[s]) {
+                    jump = jump || !detail::svf_finite(word);
+                }
             }
         }
         st.goal = m_design.rows();
@@ -205,13 +277,21 @@ class svf : public one_to_one {
             st.remaining = 0;
             return;
         }
-        const auto count = static_cast<word_type>(ramp);
         for (std::size_t s = 0; s < Sections; ++s) {
-            for (std::size_t j = 0; j < 5; ++j) {
-                st.step[s][j] = (st.goal[s][j] - now[s][j]) / count;
+            if constexpr (k_fixed) {
+                for (std::size_t j = 0; j < 5; ++j) {
+                    st.step[s][j] = detail::svf_ramp_step(now[s][j], st.goal[s][j], ramp);
+                }
+                st.memo[s].divisor = detail::svf_divisor(now[s][0], now[s][1]);
             }
-            for (std::size_t j = 0; j < 2; ++j) {
-                st.floor[s][j] = now[s][j] < st.goal[s][j] ? now[s][j] : st.goal[s][j];
+            else {
+                const auto count = static_cast<word_type>(ramp);
+                for (std::size_t j = 0; j < 5; ++j) {
+                    st.step[s][j] = (st.goal[s][j] - now[s][j]) / count;
+                }
+                for (std::size_t j = 0; j < 2; ++j) {
+                    st.memo[s].floor[j] = now[s][j] < st.goal[s][j] ? now[s][j] : st.goal[s][j];
+                }
             }
         }
         st.remaining = ramp;
@@ -223,13 +303,9 @@ class svf : public one_to_one {
         const std::array<row_type, Sections>  rows    = st.goal;
         const std::array<pair_type, Sections> derived = st.derived;
         for (std::size_t c = 0; c < Ch; ++c) {
-            std::array<pair_type, Sections> ic = st.ic[c];
+            ic_type ic = st.ic[c];
             for (std::size_t f = 0; f < frames; ++f) {
-                value_type v = from[f * Ch + c];
-                for (std::size_t s = 0; s < Sections; ++s) {
-                    v = detail::svf_frame(rows[s], derived[s], ic[s], v);
-                }
-                to[f * Ch + c] = v;
+                to[f * Ch + c] = through(rows, derived, ic, from[f * Ch + c]);
             }
             st.ic[c] = ic;
         }

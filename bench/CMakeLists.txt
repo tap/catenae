@@ -148,6 +148,18 @@ catenae_add_icount(callmax_design_svf_double icount/design_main.cpp
                    DEFINITIONS CATENAE_DESIGN_SVF=1 CATENAE_DESIGN_T=double)
 target_link_libraries(catenae_icount_callmax_design_svf PRIVATE catenae::trap_handler)
 target_link_libraries(catenae_icount_callmax_design_svf_double PRIVATE catenae::trap_handler)
+# And in q31, the count of its sums among it; and the count alone of the three designs on the card.
+catenae_add_icount(callmax_design_svf_q31 icount/design_main.cpp
+                   DEFINITIONS CATENAE_DESIGN_SVF=1 CATENAE_DESIGN_T=catenae::q31)
+target_link_libraries(catenae_icount_callmax_design_svf_q31 PRIVATE catenae::trap_handler)
+foreach(_count IN ITEMS short:0 sharp:1 lowest:2)
+    string(REPLACE ":" ";" _parts "${_count}")
+    list(GET _parts 0 _cname)
+    list(GET _parts 1 _cid)
+    catenae_add_icount(callmax_design_svf_count_${_cname} icount/design_main.cpp
+                       DEFINITIONS CATENAE_DESIGN_SVF=2 CATENAE_DESIGN_COUNT=${_cid} CATENAE_DESIGN_T=catenae::q31)
+    target_link_libraries(catenae_icount_callmax_design_svf_count_${_cname} PRIVATE catenae::trap_handler)
+endforeach()
 # CS's: the state-variable filter at 1, 2 and 4 sections in float, steady and ramping; its
 # design's value() and its run's checks as the design's above.
 foreach(_sections IN ITEMS 1 2 4)
@@ -157,6 +169,21 @@ foreach(_sections IN ITEMS 1 2 4)
                        DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=1)
     target_link_libraries(catenae_icount_svf_${_sections} PRIVATE catenae::trap_handler)
     target_link_libraries(catenae_icount_svf_ramp_${_sections} PRIVATE catenae::trap_handler)
+    # The same in q15, q31 and Q4.27, and in q31 a ramp whose every frame's a1 is a quotient.
+    foreach(_format IN ITEMS q15 q31 q4_27)
+        catenae_add_icount(svf_${_format}_${_sections} icount/svf_main.cpp
+                           DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=0
+                                       CATENAE_SVF_T=catenae::${_format} CATENAE_SVF_FIXED=1)
+        catenae_add_icount(svf_ramp_${_format}_${_sections} icount/svf_main.cpp
+                           DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=1
+                                       CATENAE_SVF_T=catenae::${_format} CATENAE_SVF_FIXED=1)
+        target_link_libraries(catenae_icount_svf_${_format}_${_sections} PRIVATE catenae::trap_handler)
+        target_link_libraries(catenae_icount_svf_ramp_${_format}_${_sections} PRIVATE catenae::trap_handler)
+    endforeach()
+    catenae_add_icount(svf_jump_q31_${_sections} icount/svf_main.cpp
+                       DEFINITIONS CATENAE_SVF_SECTIONS=${_sections} CATENAE_SVF_RAMP=2 CATENAE_SVF_T=catenae::q31
+                                   CATENAE_SVF_FIXED=1)
+    target_link_libraries(catenae_icount_svf_jump_q31_${_sections} PRIVATE catenae::trap_handler)
 endforeach()
 # C6's: the same designs in q31, their L-infinity scaling and Q2.30 rounding included.
 catenae_add_icount(callmax_design_q31_cookbook icount/design_main.cpp
@@ -216,8 +243,9 @@ endforeach()
 # C6's: gain and mix in q31, each ramping when it changes.
 catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
-# programme; and what its make() costs, the worst single call (QEMU keys only).
-foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1)
+# programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
+# call, in float and in q31 (QEMU keys only).
+foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1 agc_q31:2)
     string(REPLACE ":" ";" _parts "${_kind}")
     list(GET _parts 0 _kname)
     list(GET _parts 1 _kid)
@@ -225,6 +253,8 @@ foreach(_kind IN ITEMS agc_f32:0 agc_k_f32:1)
     target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 catenae_add_icount(callmax_design_agc icount/dynamics_design_main.cpp DEFINITIONS CATENAE_DYNAMICS_DESIGN=3)
+catenae_add_icount(callmax_design_q31_agc icount/dynamics_design_main.cpp
+                   DEFINITIONS CATENAE_DYNAMICS_DESIGN=3 CATENAE_DYNAMICS_T=catenae::q31)
 
 # The FFT FIR (C4): the 255-tap low-pass of examples/long_filter.h by fast convolution in a
 # callback, the same taps frame by frame, the worst single callback, and what the spectrum's
@@ -351,8 +381,10 @@ catenae_add_probe(dynamics_fixed probe/dynamics_fixed_probe.cpp)
 catenae_add_probe(fir probe/fir_probe.cpp)
 catenae_add_probe(overdrive probe/overdrive_probe.cpp)
 catenae_add_probe(dynamics probe/dynamics_probe.cpp)
-# The leveler's (D59): the two strips of examples/leveling.h, from tables, the gate's image.
+# The leveler's (D59): the two strips of examples/leveling.h, from tables, the gate's image; and
+# the microphone's strip in q31, its arithmetic Q4.27's, the fixed-point image.
 catenae_add_probe(agc probe/agc_probe.cpp)
+catenae_add_probe(agc_fixed probe/agc_fixed_probe.cpp)
 catenae_add_probe(fft_fir probe/fft_fir_probe.cpp)
 catenae_add_probe(meters probe/meters_probe.cpp)
 catenae_add_probe(loudness probe/loudness_probe.cpp)
@@ -389,7 +421,8 @@ foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_re
                         catenae_stack_dynamics_fixed catenae_probe_fft_fir catenae_stack_fft_fir
                         catenae_probe_designers catenae_stack_designers catenae_probe_meters catenae_stack_meters
                         catenae_probe_loudness catenae_stack_loudness catenae_probe_denoise catenae_stack_denoise
-                        catenae_probe_agc catenae_stack_agc)
+                        catenae_probe_agc catenae_stack_agc catenae_probe_agc_fixed catenae_stack_agc_fixed
+                        catenae_probe_designers_fixed catenae_stack_designers_fixed)
     target_include_directories(${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
 
@@ -445,6 +478,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.AgcImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_agc>)
+    add_test(NAME link_gate.AgcFixedImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_agc_fixed>)
     add_test(NAME link_gate.DynamicsFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_dynamics_fixed>)

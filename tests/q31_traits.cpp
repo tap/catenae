@@ -89,7 +89,7 @@ namespace {
     static_assert(
         contract<catenae::chain<catenae::butterworth<catenae::q31, 2, 4>, catenae::delay<catenae::q31, 2, 4>>>(),
         "a Butterworth in a q31 chain");
-    static_assert(contract<catenae::svf<catenae::q31, 2>>(), "svf in q31: its contract's shape, before its kernel");
+    static_assert(contract<catenae::svf<catenae::q31, 2>>(), "svf in q31: its contract's shape");
     static_assert(contract<catenae::svf<catenae::q15, 1, 4>>(), "a cascade of four svf sections in q15");
     static_assert(contract<catenae::dither<catenae::q31, 2, 24>>(), "dither in q31");
     static_assert(contract<catenae::fir<catenae::q31, 2, 63>>(), "fir in q31, its taps by value");
@@ -123,7 +123,7 @@ namespace {
                   "fir in a q31 chain");
     static_assert(contract<catenae::mix<catenae::q31, 2, 1>>(), "mix in q31, Q1.30 coefficients");
     static_assert(contract<catenae::compressor<catenae::q31, 2>>(), "compressor in q31");
-    static_assert(contract<catenae::agc<catenae::q31, 2>>(), "agc in q31: its contract, before its arithmetic");
+    static_assert(contract<catenae::agc<catenae::q31, 2>>(), "agc in q31: its contract");
     static_assert(contract<catenae::agc<catenae::q31, 2, catenae::biquad<catenae::q4_27, 2, 2>>>(),
                   "agc in q31, its weighting over the detector's Q4.27");
     static_assert(contract<catenae::expander<catenae::q31, 2>>(), "expander in q31");

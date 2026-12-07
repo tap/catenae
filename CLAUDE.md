@@ -275,16 +275,20 @@ signals, so its numbers are the battery's) and the harness's rows (`agc_f32`, `a
 `callmax_design_agc`, the probe set `agc` and `link_gate.AgcImageHasNoSoftwareDouble`, Bench
 run 47717061163's), and the guide's page, Leveling, after Dynamics. Not yet done: the
 fixed-point arithmetic (the third).
-**CM**, FFT lengths beyond powers of two (D60, *proposed* 2026-12-07), is designed and not begun:
-STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, the own floating engines taking
-N = 2^k f with f one of 1, 3, 5 and 15, a multiple of 8, beside the powers of two, whose bits do not
-move, and the windows and the STFT following in `float` and `double`. Its design is
-`docs/design/fft_lengths.md`, over a sketch on the library's own private headers
-(`docs/sketches/fft_lengths/`, throwaway evidence, whose `measure.sh` prints what the document
-quotes); its section 14 lists what is the maintainer's. It was audited on 2026-12-07
-(`docs/audits/2026-12-07-fft-lengths-design.md`, 9 major findings among 45, the mathematics holding;
-the lead's checks are `docs/sketches/fft_lengths/audit_checks.sh`) and is not yet corrected: eight
-choices of that record are the maintainer's first.
+**CM**, FFT lengths beyond powers of two (D60, *proposed* 2026-12-07), is designed and not begun,
+before C9 (the maintainer's choice): STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
+160 and 320, the same at 16 kHz, the own floating engines taking N = 2^k f with f one of 1, 3, 5 and
+15, a multiple of 8, beside the powers of two, whose bits do not move, in place and with no scratch,
+the format entering through `fft_accepts<S>` and `fft_accepts_constant<S>` alone, and the windows
+and the STFT following in `float` and `double`. Its design is `docs/design/fft_lengths.md`, over a
+sketch on the library's own private headers (`docs/sketches/fft_lengths/`, throwaway evidence, whose
+`measure.sh` prints what the document quotes, the revised design's output in `revised.txt`). It was
+audited on 2026-12-07 (`docs/audits/2026-12-07-fft-lengths-design.md`, 9 major findings among 45, the
+mathematics holding; the lead's checks are `docs/sketches/fft_lengths/audit_checks.sh`) and revised
+the same day by the eight choices of that record the maintainer made and by every finding
+(`docs/audits/2026-12-07-fft-lengths-design-response.md`); the design's section 14 lists the
+choices, and a tone's error at a new length, up to 1.18 times the powers of two's worst, is the
+maintainer's to confirm.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

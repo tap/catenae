@@ -55,6 +55,10 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 [Measuring](measuring.md) explains the plugin and the script.
 
+The notebook draws the table as instructions an output, on a log scale.
+
+![Instructions an output for the 63-tap filter, by format and core, on a log scale.](figures/what_arithmetic_costs/instructions.svg)
+
 Read the natural filter against the table.
 
 - **`double` costs 28 times `float` on the M33.** One output is 280 instructions in

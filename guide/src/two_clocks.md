@@ -150,6 +150,16 @@ The upper panel is the first 12 s, through the servo's three stages, with the cl
 limits dotted: in track the estimate follows each step and twice reaches the clamp. The
 lower one is 60 to 120 s, quiet: one swing about the true 200 every beat.
 
+The beat is in the output's spectrum too.
+
+![The output's spectrum within 3 Hz of the tone, 20 to 40 s at +200 ppm. Pushes of 48 beside pulls of 64 put sidebands 0.6 Hz either side at -36.6 dB of the peak; pushes of 47 leave the same bins at -101.8 dB.](figures/two_clocks/beat.svg)
+
+The window is Blackman-Harris. With pushes of 48 the output's timing moves with the
+estimate, and the tone has sidebands 0.6 Hz either side, at -36.6 dB of the peak: the
+error the one-second fit counts. Pushes of 47 share no factor with 64, so the backlog
+steps by one frame at a fast beat the servo does not follow, and the same bins are at
+-101.8 dB.
+
 - **A lock in every case.** It may stay in acquisition, still served, where pulls and
   pushes repeat only every few thousand frames (31 beside 32), or behind a block larger
   than its request. Wrap that block in `steady<>`. A far clock alone does not keep it

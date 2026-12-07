@@ -24,7 +24,8 @@ Wall clock on a shared runner is noise; executed instructions under QEMU's count
 
 Since 2026-12-07 the `hexagon` key is compiled by CodeLinaro clang 22.1.8, and every `hexagon`
 count and figure in this file is Bench run [47820068078](https://github.com/tap/catenae/actions/runs/47820068078)'s, whichever run a
-section names for the other keys; the layout benchmark's tables keep clang 19.1.5's, and say
+section names for the other keys, but the fixed-point state-variable filter's and `svf_ramp_2`,
+which are Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082)'s; the layout benchmark's tables keep clang 19.1.5's, and say
 what 22.1.8 moves.
 
 A scenario is one binary, `catenae_icount_<scenario>` (`bench/icount/`). Its count is the
@@ -1169,6 +1170,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: the fixed-point state-variable filter's 21 workloads, `svf_q15_`, `svf_q31_`, `svf_q4_27_`, `svf_ramp_q15_`, `svf_ramp_q31_`, `svf_ramp_q4_27_` and `svf_jump_q31_` at one, two and four sections, every key, and `callmax_design_svf_q31` and the three `callmax_design_svf_count_` workloads, every key but `host`; `svf_4` and `svf_ramp_2` re-recorded on `m55` | Bench run [47727083376](https://github.com/tap/catenae/actions/runs/47727083376) at `c8da4c9`, 2026-12-07 (`workflow_dispatch` on `claude/svf-fixed-point`): its `measured-<key>.json` artifacts, the counts copied unchanged. The fixed-point stage's first counts, its checksums the same on every key and Q4.27's counts q31's. The M55's two `float` rows had fallen 12.9 % and 13.7 % below their records, past the tolerance, once the stage gained its fixed-point path, their checksums unchanged (Bench run [47651622555](https://github.com/tap/catenae/actions/runs/47651622555) at `9b0e08a` counted the same). Every other count within the tolerance of its record, the records kept, every probe's figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 | `baselines.json`: `svf_q15_1`, `svf_q15_2`, `svf_q15_4`, `svf_ramp_q15_1`, `svf_ramp_q15_2` and `svf_ramp_q15_4`, every key, and `callmax_design_svf_q31` and the three `callmax_design_svf_count_` workloads, every key but `host` | Bench run [47764007144](https://github.com/tap/catenae/actions/runs/47764007144) at `5bc387b`, 2026-12-07 (`workflow_dispatch` on `claude/svf-fixed-point`): its `measured-<key>.json` artifacts, the counts copied unchanged. q15 on 32-bit states: its stage 42 to 61 % below its records steady and 28 to 42 % ramping, its checksums new but for four sections steady, which is the 64-bit kernel's to the bit. The q31 designer's counts are 1.5 to 7.3 times their records: `make()` bounds the residue by the output's response to each rounding (`docs/design/svf.md` 10.11), two responses for one section and 26 section-frames a frame for four, beside the count's 1 and 4. Bench run [47748930047](https://github.com/tap/catenae/actions/runs/47748930047) at `d8527a6`, before main was merged, counted the same. Every other count within the tolerance of its record, the records kept, every probe's figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 | `baselines.json`: every count of `hexagon`; `ceilings.json`: every figure of `hexagon`; the `hexagon` rows of this file's tables and of the guide's | Bench run [47820068078](https://github.com/tap/catenae/actions/runs/47820068078) at `44b0726`, 2026-12-07 (the run of pull request 60): its `measured-hexagon.json` and `ceilings-measured-hexagon.json`, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. Re-recorded because the key's compiler moved from CodeLinaro clang 19.1.5 to 22.1.8 (`docs/sketches/fixed-ramp/findings.md`, R13). 124 of the 126 counts moved, most of them down: the dynamics designers' `make()` by 46 to 49 % (`callmax_design_limiter` 1,447 to 743 packets), the float dynamics by 37 to 46 % (the strip by 42 %, 107,403,921 to 62,317,567) and `recursive_q15` by 44 %; the most up `guard_band_f32`, 2,271,111 to 2,767,113 (+21.8 %), and `recursive`, `ramped_biquad_rest` and `down2_f32` by 10 to 12 %. Every workload printed the checksum it printed with 19.1.5, the 123 it shares with Bench run [47661591160](https://github.com/tap/catenae/actions/runs/47661591160) and the leveler's three with Bench run [47717061163](https://github.com/tap/catenae/actions/runs/47717061163), so no output's bits moved, and C++20 and C++23 counted equal to C++17. The other keys' counts and figures are not re-recorded: the pull request changes no source the bench builds |
+| `baselines.json`: `hexagon`'s 25 fixed-point state-variable filter workloads, `svf_q15_`, `svf_q31_`, `svf_q4_27_`, `svf_ramp_q15_`, `svf_ramp_q31_`, `svf_ramp_q4_27_` and `svf_jump_q31_` at one, two and four sections, `callmax_design_svf_q31` and the three `callmax_design_svf_count_` workloads, and `svf_ramp_2`; the `hexagon` rows of the state-variable filter's tables | Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082) at `925fbe3`, 2026-12-07 (the run of pull request 60 after main's merge): its `measured-hexagon.json`, the counts copied. Main brought the 25 as clang 19.1.5 had counted them (Bench runs 47727083376 and 47764007144); with 22.1.8 they moved by -12.8 % (`svf_q15_2`) to +3.6 % (`callmax_design_svf_count_lowest`), six of them past the tolerance, and `svf_ramp_2`, counted by 22.1.8 at `44b0726` before the stage gained its fixed-point path, rose 5.3 %. Every checksum is the one the other keys print, the 126 shared with Bench run 47820068078 its own, and C++20 and C++23 counted equal to C++17; the ceilings held at every figure |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1313,7 +1315,7 @@ counted C++20 and C++23 equal to C++17.
 | `m4f` | 3,763,106 | 5,239,227 | 8,554,477 | 5,732,077 | 9,246,162 | 21,941,279 |
 | `m33` | 3,765,110 | 5,245,232 | 8,685,518 | 5,601,083 | 9,379,166 | 19,898,296 |
 | `m55` | 3,501,113 | 5,785,236 | 8,509,510 | 5,591,087 | 9,720,170 | 22,427,286 |
-| `hexagon` | 2,053,916 packets | 3,593,254 packets | 6,995,531 packets | 3,478,916 packets | 4,822,249 packets | 8,927,306 packets |
+| `hexagon` | 2,053,916 packets | 3,593,254 packets | 6,995,531 packets | 3,478,916 packets | 5,077,249 packets | 8,927,306 packets |
 | `host` | 5,338,176 | 7,945,174 | 13,553,183 | 8,549,139 | 13,226,127 | 25,201,063 |
 
 On the M33 a stereo frame costs 58.8, 82.0 and 135.7 instructions steady at one, two and four
@@ -1324,7 +1326,9 @@ frame alone and 43.8 at four sections there, and on the M4F and M55 it grows the
 count, 1.53 to 1.61 times steady. The M55's `svf_4` and `svf_ramp_2` are Bench run
 [47727083376](https://github.com/tap/catenae/actions/runs/47727083376)'s, 12.9 % and 13.7 % below
 the first records once the stage gained its fixed-point path, their checksums unchanged; its
-other four within the tolerance of theirs.
+other four within the tolerance of theirs. Hexagon's `svf_ramp_2` is Bench run
+[47861319082](https://github.com/tap/catenae/actions/runs/47861319082)'s, 5.3 % above clang 22.1.8's first record, at `44b0726`, for
+the same reason, its checksum unchanged; its other five within the tolerance of theirs.
 
 #### In fixed point
 
@@ -1336,7 +1340,8 @@ section whose `k` is above 1 takes the quotient and one Newton step for its `a1`
 take two steps from the frame before's (`bench/icount/svf_main.cpp` says which). All from Bench run
 [47727083376](https://github.com/tap/catenae/actions/runs/47727083376) at `c8da4c9` but q15's, on
 its 32-bit states, which are Bench run
-[47764007144](https://github.com/tap/catenae/actions/runs/47764007144)'s at `5bc387b`; each checksum
+[47764007144](https://github.com/tap/catenae/actions/runs/47764007144)'s at `5bc387b`, and
+Hexagon's, clang 22.1.8's, which are Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082)'s at `925fbe3`; each checksum
 the same on every key: steady `577f7eca9807c2f9`, `305c5af0b8bcff33` and `77975236cebbe89b` in
 q15, `a401e45ea2d147f9`, `7f25aa803c1f60ad` and `1e9f55579f204a04` in q31; ramping
 `1562fc79b35a04b0`, `884f423d4760063f` and `d1b119eff3a92e05`, and `f70a63bf9a49d642`,
@@ -1351,7 +1356,7 @@ C++23 equal to C++17.
 | `m4f` | 15,185,558 | 28,804,411 | 57,735,876 | 28,261,782 | 55,735,666 | 122,894,017 |
 | `m33` | 15,185,564 | 29,053,416 | 57,605,885 | 29,418,787 | 56,504,671 | 125,321,026 |
 | `m55` | 15,959,567 | 31,822,499 | 62,249,336 | 30,316,789 | 57,534,674 | 128,008,026 |
-| `hexagon` | 4,337,510 packets | 8,518,720 packets | 16,514,985 packets | 9,938,915 packets | 20,258,126 packets | 41,071,440 packets |
+| `hexagon` | 3,971,512 packets | 7,427,722 packets | 16,509,987 packets | 9,680,917 packets | 19,737,128 packets | 40,046,441 packets |
 | `host` | 11,398,761 | 20,029,813 | 38,243,957 | 23,180,747 | 45,739,770 | 97,768,942 |
 
 | Key | `svf_ramp_q15_1` | `svf_ramp_q15_2` | `svf_ramp_q15_4` | `svf_ramp_q31_1` | `svf_ramp_q31_2` | `svf_ramp_q31_4` |
@@ -1360,7 +1365,7 @@ C++23 equal to C++17.
 | `m4f` | 26,023,327 | 58,835,220 | 110,454,051 | 38,846,311 | 87,950,261 | 169,753,582 |
 | `m33` | 26,340,896 | 58,509,421 | 110,252,292 | 38,845,315 | 89,989,266 | 170,337,591 |
 | `m55` | 27,272,296 | 60,369,347 | 117,341,696 | 39,840,319 | 91,210,269 | 183,698,592 |
-| `hexagon` | 8,025,515 packets | 16,511,729 packets | 40,615,002 packets | 13,878,919 packets | 27,468,134 packets | 65,222,456 packets |
+| `hexagon` | 8,289,517 packets | 15,924,731 packets | 40,406,003 packets | 13,557,921 packets | 26,755,136 packets | 64,182,458 packets |
 | `host` | 20,724,589 | 42,716,000 | 82,412,799 | 33,111,345 | 71,835,501 | 142,459,578 |
 
 | Key | `svf_jump_q31_1` | `svf_jump_q31_2` | `svf_jump_q31_4` |
@@ -1369,7 +1374,7 @@ C++23 equal to C++17.
 | `m4f` | 40,679,705 | 89,875,739 | 175,491,582 |
 | `m33` | 40,661,655 | 91,894,616 | 175,990,823 |
 | `m55` | 41,720,595 | 92,795,299 | 188,009,168 |
-| `hexagon` | 21,303,287 packets | 34,901,310 packets | 87,171,988 packets |
+| `hexagon` | 21,110,161 packets | 34,188,312 packets | 86,131,926 packets |
 | `host` | 31,002,719 | 69,657,869 | 135,938,526 |
 
 `docs/design/svf.md` 10.9 gives these a frame, a channel and a section, beside `biquad` and the
@@ -1429,7 +1434,8 @@ design rounded to the words and its sums counted, and `callmax_design_svf_count_
 and `_lowest` are each one q31 `make()` of a low-pass at 0.01 of Q 0.7071, at 0.01 of Q 20 and at
 1e-4 of Q 100, whose practical tails, the frames the count and the residue's responses run, are
 341, 9,049 and 4,512,891. From Bench run
-[47764007144](https://github.com/tap/catenae/actions/runs/47764007144), the checksums the same on
+[47764007144](https://github.com/tap/catenae/actions/runs/47764007144), Hexagon's row clang
+22.1.8's from Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082), the checksums the same on
 every key (`c81b8338f57e98a0`, `201e247684343224`, `38790778e194b3dc` and `4bc52172824bc19b`):
 
 | Key | `callmax_design_svf_count_short` | `callmax_design_svf_count_sharp` | `callmax_design_svf_count_lowest` | `callmax_design_svf_q31` |
@@ -1438,7 +1444,7 @@ every key (`c81b8338f57e98a0`, `201e247684343224`, `38790778e194b3dc` and `4bc52
 | `m4f` | 91,191 | 1,876,377 | 925,190,948 | 303,428,768 |
 | `m33` | 91,468 | 1,885,344 | 929,704,103 | 304,283,575 |
 | `m55` | 93,349 | 1,922,324 | 947,756,456 | 305,005,678 |
-| `hexagon` | 48,516 packets | 771,008 packets | 374,606,426 packets | 137,524,556 packets |
+| `hexagon` | 48,549 packets | 797,161 packets | 388,147,409 packets | 136,439,499 packets |
 
 ### The FIR filters
 

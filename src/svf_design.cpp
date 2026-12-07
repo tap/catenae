@@ -505,19 +505,19 @@ namespace detail {
             R d;     ///< what the input gives the output
         };
 
-        /// Those numbers for words that are damped. With q = g a2 and h = 1 - a1 - q the
-        /// transition's trace is 2 (a1 - q) and its determinant 1 - 2 h, so its poles are
-        /// a1 - q +- sqrt(h^2 - 4 a1 q): complex where that is negative, of radius sqrt(1 - 2 h);
-        /// else real, 1 less the upper being 2 q (1 + 2 a1 / (h + r)) and 1 plus the lower
-        /// 2 a1 (1 + 2 q / (h + r)), each a sum of positive terms. Nothing here subtracts nearly
-        /// equal numbers, and nothing passes through a pole radius.
+        /// Those numbers for words that are damped, whose `1 - a1 - g a2` is `h`, exactly as the
+        /// words hold it. With q = g a2 the transition's trace is 2 (a1 - q) and its determinant
+        /// 1 - 2 h, so its poles are a1 - q +- sqrt(h^2 - 4 a1 q): complex where that is negative,
+        /// of radius sqrt(1 - 2 h); else real, 1 less the upper being 2 q (1 + 2 a1 / (h + r)) and
+        /// 1 plus the lower 2 a1 (1 + 2 q / (h + r)), each a sum of positive terms. Nothing here
+        /// subtracts nearly equal numbers, and nothing passes through a pole radius.
         template <typename R>
-        CATENAE_NOINLINE section_numbers<R> numbers_of(const svf_row<R>& row, const svf_pair<R>& derived) noexcept {
+        CATENAE_NOINLINE section_numbers<R> numbers_of(const svf_row<R>& row, const svf_pair<R>& derived,
+                                                       R h) noexcept {
             const R g    = row[0];
             const R k    = row[1];
             const R a1   = derived[0];
             const R a2   = derived[1];
-            const R h    = svf_half_damping(g, a1, a2);
             const R q    = g * a2;
             const R disc = h * h - static_cast<R>(4) * a1 * q;
             R       away = R{0};
@@ -599,6 +599,26 @@ namespace detail {
             return whole + 2 * sections.size();
         }
 
+        /// One section's numbers, into `n`, and what its output can be held at under flush-to-zero,
+        /// in units of the smallest normal value, from what its input can be, `feed`; `least` takes
+        /// the least of the sections' levels. Out of line, so that the caller's frame holds the
+        /// sections' numbers and not this arithmetic as well.
+        template <typename R>
+        CATENAE_NOINLINE R section_held(const svf_row<R>& row, const svf_pair<R>& derived, section_numbers<R>& n,
+                                        R feed, R& least) noexcept {
+            n             = numbers_of(row, derived, svf_half_damping(row[0], derived[0], derived[1]));
+            const R g     = row[0];
+            const R total = smaller(n.kappa / n.away, R{1} / (n.rho * n.away) + k_root_two<R> / (n.away * n.away));
+            const R ic2   = static_cast<R>(6) * g + static_cast<R>(5);
+            const R level = total * std::sqrt(static_cast<R>(49) + ic2 * ic2);
+            const R state = R{2} * level + total * n.b * feed;
+            const R v1    = (derived[0] + derived[1]) * state + derived[1] * feed + static_cast<R>(3);
+            const R v2    = state + g * v1 + R{2};
+            least         = smaller(least, level);
+            return magnitude(row[2]) * feed + magnitude(row[3]) * v1 + magnitude(row[4]) * v2 + static_cast<R>(5);
+        }
+
+
         /// The tails and the residue of the words. Under flush-to-zero a result below the
         /// smallest normal value, t, becomes 0: a frame is then the exact frame with something
         /// added to each state, at most 7 t to ic1 and (6 g + 5) t to ic2, and the kernel being
@@ -615,18 +635,7 @@ namespace detail {
             R                                 least = std::numeric_limits<R>::max();
             R                                 feed  = R{0};
             for (std::size_t s = 0; s < rows.size(); ++s) {
-                all[s]                      = numbers_of(rows[s], derived[s]);
-                const section_numbers<R>& n = all[s];
-                const R                   g = rows[s][0];
-                const R total = smaller(n.kappa / n.away, R{1} / (n.rho * n.away) + k_root_two<R> / (n.away * n.away));
-                const R ic2   = static_cast<R>(6) * g + static_cast<R>(5);
-                const R level = total * std::sqrt(static_cast<R>(49) + ic2 * ic2);
-                const R state = R{2} * level + total * n.b * feed;
-                const R v1    = (derived[s][0] + derived[s][1]) * state + derived[s][1] * feed + static_cast<R>(3);
-                const R v2    = state + g * v1 + R{2};
-                feed          = magnitude(rows[s][2]) * feed + magnitude(rows[s][3]) * v1 + magnitude(rows[s][4]) * v2
-                       + static_cast<R>(5);
-                least = smaller(least, level);
+                feed = section_held(rows[s], derived[s], all[s], feed, least);
             }
             const span<const section_numbers<R>> sections(all.data(), rows.size());
             numbers.tail_frames           = tail_for(sections, k_range_nepers<R> - std::log(least));
@@ -721,16 +730,303 @@ namespace detail {
             return numbers;
         }
 
+        // --- Fixed point: the words, their tails and their count --------------------------------
+        //
+        // A fixed-point design is the float one rounded to the words, in float: the words'
+        // damping is taken from the integers exactly, and the forms of the tails then run in
+        // float from it, with the two roundings of a frame where a float frame has its flushes.
+
+        /// 2^-26 and 2^-30: what a row's word and a1's are worth.
+        constexpr float k_row_lsb  = 1.490116119384765625e-8f;
+        constexpr float k_pair_lsb = 9.31322574615478515625e-10f;
+
+        /// The frames the count adds before it carries a partial sum into its total, so that no
+        /// sum of millions of terms is made one term at a time.
+        constexpr std::size_t k_count_block = 4096;
+
+        /// 2^-100: below it the count takes a state as 0.
+        constexpr float k_count_floor = 7.88860905e-31f;
+
+        /// x rounded to the nearest integer, a tie to the even one, for x of magnitude below 2^31:
+        /// the truncation and what it left, each exact.
+        std::int64_t nearest(float x) noexcept {
+            const auto  whole = static_cast<std::int64_t>(x);
+            const float rest  = x - static_cast<float>(whole);
+            const bool  odd   = whole % 2 != 0;
+            // Past a half, away; at a half exactly, the one of the two that is even.
+            if (rest > 0.5f || (!(rest < 0.5f) && odd)) {
+                return whole + 1;
+            }
+            if (rest < -0.5f || (!(rest > -0.5f) && odd)) {
+                return whole - 1;
+            }
+            return whole;
+        }
+
+        /// A float row's words, each rounded to Q5.26, a high shelf's m2 then 1 less its m0, so
+        /// that its gain at DC is 1 in the words; false where a word's magnitude is 32 or more,
+        /// or `g` or `k` rounds to 0. A mix the formulas make 0, 1, -1 or -2 is exact, and one
+        /// they make `-k` is the negation of `k`'s word, a tie being rounded to the even integer
+        /// either way.
+        bool words_of(svf_response response, const svf_row<float>& row, svf_row<std::int32_t>& words) noexcept {
+            constexpr std::int64_t      most = std::numeric_limits<std::int32_t>::max();
+            std::array<std::int64_t, 5> w{};
+            for (std::size_t j = 0; j < 5; ++j) {
+                if (!(magnitude(row[j]) < 32.0f)) {
+                    return false;
+                }
+                w[j] = nearest(row[j] * 67108864.0f);
+            }
+            if (response == svf_response::high_shelf) {
+                w[4] = std::int64_t{k_svf_row_one} - w[2];
+            }
+            for (std::size_t j = 0; j < 5; ++j) {
+                if (w[j] > most || w[j] < -most) {
+                    return false;
+                }
+                words[j] = static_cast<std::int32_t>(w[j]);
+            }
+            return words[0] > 0 && words[1] > 0;
+        }
+
+        /// The words as numbers, a1 and a2 among them, and their `1 - a1 - g a2` from the
+        /// integers, exactly in 56 fraction bits and then rounded once to a float.
+        struct fixed_section {
+            svf_row<float>  row;
+            svf_pair<float> pair;
+            float           h;
+        };
+
+        fixed_section as_numbers(const svf_row<std::int32_t>& words, const svf_pair<std::int32_t>& pair) noexcept {
+            fixed_section out{};
+            for (std::size_t j = 0; j < 5; ++j) {
+                out.row[j] = static_cast<float>(words[j]) * k_row_lsb;
+            }
+            out.pair[0]             = static_cast<float>(pair[0]) * k_pair_lsb;
+            out.pair[1]             = static_cast<float>(pair[1]) * k_pair_lsb;
+            const std::int64_t half = (std::int64_t{k_svf_pair_one} - pair[0]) * std::int64_t{k_svf_row_one}
+                                      - static_cast<std::int64_t>(words[0]) * pair[1];
+            out.h = static_cast<float>(half) * (k_row_lsb * k_pair_lsb);
+            return out;
+        }
+
+        /// The sum of the magnitudes of the output's response over `frames` frames to 1 added at
+        /// frame 0 to one node of section `from`, through it and the sections after it, run in
+        /// float from the words: `node` 0 its input, which is a joint's, 1 its `v1` and 2 its `v2`.
+        float response_sum(span<const fixed_section> words, std::size_t from, int node, std::size_t frames) noexcept {
+            std::array<svf_pair<float>, 4> ic{};
+            float                          total = 0.0f;
+            float                          block = 0.0f;
+            for (std::size_t n = 0; n < frames; ++n) {
+                const float hit = n == 0 ? 1.0f : 0.0f;
+                float       v0  = node == 0 ? hit : 0.0f;
+                for (std::size_t s = from; s < words.size(); ++s) {
+                    const fixed_section& w  = words[s];
+                    svf_pair<float>&     st = ic[s];
+                    const bool           at = s == from;
+                    const float          v3 = v0 - st[1];
+                    const float          v1 = w.pair[0] * st[0] + w.pair[1] * v3 + (at && node == 1 ? hit : 0.0f);
+                    const float          v2 = st[1] + w.row[0] * v1 + (at && node == 2 ? hit : 0.0f);
+                    st[0]                   = 2.0f * v1 - st[0];
+                    st[1]                   = 2.0f * v2 - st[1];
+                    v0                      = w.row[2] * v0 + w.row[3] * v1 + w.row[4] * v2;
+                    // As in the count: a state below 2^-100 is 0, so that no subnormal is computed.
+                    st[0] = magnitude(st[0]) < k_count_floor ? 0.0f : st[0];
+                    st[1] = magnitude(st[1]) < k_count_floor ? 0.0f : st[1];
+                }
+                block += magnitude(v0);
+                if ((n + 1) % k_count_block == 0) {
+                    total += block;
+                    block = 0.0f;
+                }
+            }
+            return total + block;
+        }
+
+        /// The tails of fixed words: the exact tail the frames in which every state falls from its
+        /// limit, 180/256 of its word, to a 1,024th of the sample's last bit; the practical tail
+        /// the frames to 120 dB.
+        CATENAE_NOINLINE void fixed_tails_of(span<const fixed_section> words, const svf_fixed_format& format,
+                                             svf_numbers& numbers) noexcept {
+            std::array<section_numbers<float>, 4> all{};
+            for (std::size_t s = 0; s < words.size(); ++s) {
+                all[s] = numbers_of(words[s].row, words[s].pair, words[s].h);
+            }
+            const span<const section_numbers<float>> sections(all.data(), words.size());
+            // From 180 2^(word - 8) of a state's last bit to 2^(below - 10) of it, the word's bits
+            // being below + headroom + storage - 1: ln 180 + (headroom + storage + 1) ln 2.
+            constexpr float ln_180        = 5.19295685f;
+            const auto      doublings     = static_cast<float>(format.headroom + format.storage + 1);
+            numbers.tail_frames           = tail_for(sections, ln_180 + doublings * (2.0f * k_half_ln_two<float>));
+            numbers.practical_tail_frames = tail_for(sections, k_practical_nepers<float>);
+        }
+
+        /// The residue of fixed words after the exact tail, in the format's units: the most the
+        /// output's integer can then be, 0 where that is 0. The output is bounded by the kernel's
+        /// roundings, each section's `v1` and `g v1` and each joint off by at most half a state's
+        /// last bit, each run to the output through the sections after it over `frames` frames, a
+        /// part in 1,024 more; and by what the states can still hold, a 1,024th of the sample's
+        /// last bit each, through each section's `c` and `d`.
+        CATENAE_NOINLINE float fixed_residue_of(span<const fixed_section> words, const svf_fixed_format& format,
+                                                std::size_t frames) noexcept {
+            float rounding = 0.0f;
+            for (std::size_t from = 0; from < words.size(); ++from) {
+                for (int node = from == 0 ? 1 : 0; node < 3; ++node) {
+                    rounding += 0.5f * response_sum(words, from, node, frames);
+                }
+            }
+            // Powers of two, each exact in a float: a 1,024th of the sample's last bit in a state's,
+            // a state's last bit in the sample's, and the sample's in the format's units.
+            const float level = static_cast<float>(std::uint64_t{1} << static_cast<unsigned>(format.below - 10));
+            const float below = 1.0f / static_cast<float>(std::uint64_t{1} << static_cast<unsigned>(format.below));
+            const float unit  = 1.0f / static_cast<float>(std::uint64_t{1} << static_cast<unsigned>(format.fraction));
+            float       left  = 0.0f;
+            for (const fixed_section& w : words) {
+                const section_numbers<float> n = numbers_of(w.row, w.pair, w.h);
+                left                           = n.c * k_root_two<float> * level + n.d * left;
+            }
+            return std::floor((rounding * 1.0009765625f + left) * below + 0.5f) * unit;
+        }
+
+        /// The count's running state: each section's two states, and the sums of the magnitudes
+        /// of its two states and of what it hands on, this block's and those before it.
+        struct count_sums {
+            std::array<svf_pair<float>, 4>      ic;
+            std::array<std::array<float, 3>, 4> block;
+            std::array<std::array<float, 3>, 4> total;
+        };
+
+        /// One frame of the impulse response through each section, from `v0`, its magnitudes added
+        /// to the block's sums.
+        inline void count_frame(span<const fixed_section> words, float v0, count_sums& sums) noexcept {
+            for (std::size_t s = 0; s < words.size(); ++s) {
+                const fixed_section& w  = words[s];
+                svf_pair<float>&     ic = sums.ic[s];
+                const float          v3 = v0 - ic[1];
+                const float          v1 = w.pair[0] * ic[0] + w.pair[1] * v3;
+                const float          v2 = ic[1] + w.row[0] * v1;
+                ic[0]                   = 2.0f * v1 - ic[0];
+                ic[1]                   = 2.0f * v2 - ic[1];
+                v0                      = w.row[2] * v0 + w.row[3] * v1 + w.row[4] * v2;
+                // A state that has fallen below 2^-100 adds nothing a sum can hold: it is zero
+                // here, so that a thread that does not flush to zero computes no subnormal, at a
+                // hundred times the cost on some cores.
+                ic[0] = magnitude(ic[0]) < k_count_floor ? 0.0f : ic[0];
+                ic[1] = magnitude(ic[1]) < k_count_floor ? 0.0f : ic[1];
+                sums.block[s][0] += magnitude(ic[0]);
+                sums.block[s][1] += magnitude(ic[1]);
+                sums.block[s][2] += magnitude(v0);
+            }
+        }
+
+        /// The block's sums moved into the totals, and whether a state's total or a joint's, a part
+        /// in 1,024 more, passes its limit, in full scales.
+        inline bool passes_limits(std::size_t count, count_sums& sums, float state, float joint_limit) noexcept {
+            constexpr float scale = 1.0009765625f;
+            for (std::size_t s = 0; s < count; ++s) {
+                for (std::size_t j = 0; j < 3; ++j) {
+                    sums.total[s][j] += sums.block[s][j];
+                    sums.block[s][j] = 0.0f;
+                }
+                const bool joint = s + 1 < count && sums.total[s][2] * scale > joint_limit;
+                if (sums.total[s][0] * scale > state || sums.total[s][1] * scale > state || joint) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// Whether a fixed design's states and joints stay within their limits for every input
+        /// within full scale: the sums of the magnitudes of the impulse responses from the input
+        /// to each section's two states and to each joint, run in float from the words over
+        /// `frames` frames, a part in 1,024 more, against 180/256 and 64/256 of the state's word,
+        /// 180 and 64 full scales at 8 bits of headroom and 45 and 16 at 6.
+        CATENAE_NOINLINE bool within_limits(span<const fixed_section> words, std::size_t frames,
+                                            const svf_fixed_format& format) noexcept {
+            const float scale = static_cast<float>(std::uint64_t{1} << static_cast<unsigned>(format.headroom)) / 256.0f;
+            const float state = 180.0f * scale;
+            const float joint = 64.0f * scale;
+            count_sums  sums{};
+            for (std::size_t n = 0; n < frames; ++n) {
+                count_frame(words, n == 0 ? 1.0f : 0.0f, sums);
+                if (((n + 1) % k_count_block == 0 || n + 1 == frames)
+                    && passes_limits(words.size(), sums, state, joint)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /// The float design's rows rounded to the words, `a1` and `a2` by the reciprocal, the
+        /// words checked and each section's numbers for the count; the float design's numbers,
+        /// or the status. Out of line, so that its float rows are not in the frame of the
+        /// designer that counts. The float design is made through `svf_designed`, whose comment
+        /// says why.
+        CATENAE_NOINLINE expected<svf_numbers, status> words_of_float(const svf_request<float>&    request,
+                                                                      span<svf_row<std::int32_t>>  rows,
+                                                                      span<svf_pair<std::int32_t>> derived,
+                                                                      span<fixed_section>          sections) noexcept {
+            const std::size_t                   count = rows.size();
+            std::array<svf_row<float>, 4>       made{};
+            std::array<svf_pair<float>, 4>      pairs{};
+            const expected<svf_numbers, status> designed_float = svf_designed(
+                request, span<svf_row<float>>(made.data(), count), span<svf_pair<float>>(pairs.data(), count));
+            if (!designed_float) {
+                return unexpected(designed_float.error());
+            }
+            for (std::size_t s = 0; s < count; ++s) {
+                if (!words_of(request.response, made[s], rows[s]) || !svf_sum_fits(rows[s])) {
+                    return unexpected(status::out_of_range);
+                }
+                derived[s] = svf_derived(rows[s][0], rows[s][1]);
+                if (!svf_damped(rows[s][0], rows[s][1], derived[s][0], derived[s][1])) {
+                    return unexpected(status::out_of_range);
+                }
+                sections[s] = as_numbers(rows[s], derived[s]);
+            }
+            return *designed_float;
+        }
+
+        /// The fixed-point design: the float one's rows rounded to the words, the count made, and
+        /// the numbers of those words with the float design's latency.
+        expected<svf_numbers, status> designed_fixed(const svf_request<float>& request, const svf_fixed_format& format,
+                                                     span<svf_row<std::int32_t>>  rows,
+                                                     span<svf_pair<std::int32_t>> derived) noexcept {
+            const std::size_t                   count = rows.size();
+            std::array<fixed_section, 4>        sections{};
+            const expected<svf_numbers, status> made =
+                words_of_float(request, rows, derived, span<fixed_section>(sections.data(), count));
+            if (!made) {
+                return unexpected(made.error());
+            }
+            const span<const fixed_section> words(sections.data(), count);
+            svf_numbers                     numbers = {made->nominal_latency, made->latency_deviation, 0, 0, 0.0f};
+            fixed_tails_of(words, format, numbers);
+            if (!within_limits(words, numbers.practical_tail_frames, format)) {
+                return unexpected(status::out_of_range);
+            }
+            numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
+            return numbers;
+        }
+
     } // namespace
 
-    expected<svf_numbers, status> svf_designed(const svf_request<float>& request, span<svf_row<float>> rows,
-                                               span<svf_pair<float>> derived) noexcept {
+    // Out of line, so that the fixed-point designer that calls it does not take it in and give
+    // `designed<float>` a second caller: with one, that is inlined here, as a float image has it.
+    CATENAE_NOINLINE expected<svf_numbers, status>
+    svf_designed(const svf_request<float>& request, span<svf_row<float>> rows, span<svf_pair<float>> derived) noexcept {
         return designed<float>(request, rows, derived);
     }
 
     expected<svf_numbers, status> svf_designed(const svf_request<double>& request, span<svf_row<double>> rows,
                                                span<svf_pair<double>> derived) noexcept {
         return designed<double>(request, rows, derived);
+    }
+
+    expected<svf_numbers, status> svf_designed_fixed(const svf_request<float>& request, const svf_fixed_format& format,
+                                                     span<svf_row<std::int32_t>>  rows,
+                                                     span<svf_pair<std::int32_t>> derived) noexcept {
+        return designed_fixed(request, format, rows, derived);
     }
 
 } // namespace detail

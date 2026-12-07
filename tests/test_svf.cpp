@@ -442,8 +442,8 @@ namespace {
                 for (std::size_t j = 0; j < 5; ++j) {
                     EXPECT_EQ(mine.st.step[s][j], (to.rows()[s][j] - start.rows()[s][j]) / static_cast<sample>(ramp));
                 }
-                EXPECT_EQ(mine.st.floor[s][0], std::min(start.rows()[s][0], to.rows()[s][0]));
-                EXPECT_EQ(mine.st.floor[s][1], std::min(start.rows()[s][1], to.rows()[s][1]));
+                EXPECT_EQ(mine.st.memo[s].floor[0], std::min(start.rows()[s][0], to.rows()[s][0]));
+                EXPECT_EQ(mine.st.memo[s].floor[1], std::min(start.rows()[s][1], to.rows()[s][1]));
             }
             mine.run(in, 61, in.size() - 61, out);
             for (std::size_t n = 61; n < in.size(); ++n) {
@@ -486,7 +486,7 @@ namespace {
         slow.stage.set_design(to_high);
         static_cast<void>(slow.run(one_frame));
         const std::array<sample, 5> word =
-            catenae::detail::svf_ramp_row(slow.st.goal[0], slow.st.step[0], slow.st.floor[0], slow.st.remaining);
+            catenae::detail::svf_ramp_row(slow.st.goal[0], slow.st.step[0], slow.st.memo[0].floor, slow.st.remaining);
         EXPECT_NEAR(static_cast<double>(word[0]), 0.3 + 1.4 / 1000.0, 1e-6);
     }
 
@@ -1063,12 +1063,11 @@ namespace {
         static_assert(constant.design().tail_frames() == 100, "a stage is a constant");
     }
 
-    // In fixed point the stage has its type and the contract's shape; until its kernel is
-    // written its make() is unsupported, and its run() does not compile
-    // (compile_fail/svf_fixed_run.cpp).
+    // In fixed point the stage has the contract's shape: two 64-bit states a section a channel
+    // and a row of int32, and make() makes it.
     //
     // @relation(CAT-SVF-021, scope=function)
-    TEST(svf, InFixedPointItHasItsShapeAndNoRunYet) {
+    TEST(svf, InFixedPointItHasItsShape) {
         using fixed = catenae::svf<catenae::q31, 2, 4>;
         static_assert(catenae::stage_traits<fixed>::opted_in, "a stage");
         static_assert(catenae::stage_traits<catenae::svf<catenae::q15, 1>>::opted_in, "in q15");
@@ -1080,12 +1079,8 @@ namespace {
         static_assert(std::is_same<decltype(fixed::state::goal), std::array<std::array<std::int32_t, 5>, 4>>::value,
                       "a row of int32");
         static_assert(std::is_trivially_copyable<fixed::state>::value, "plain storage");
-        const auto made_stage = fixed::make(spec<catenae::q31>(svf_response::lowpass, 0.1));
-        ASSERT_FALSE(made_stage.has_value());
-        EXPECT_EQ(made_stage.error(), status::unsupported);
-        const auto in_q15 = catenae::svf<catenae::q15, 1>::make(spec<catenae::q15>(svf_response::highpass, 0.1));
-        ASSERT_FALSE(in_q15.has_value());
-        EXPECT_EQ(in_q15.error(), status::unsupported);
+        EXPECT_TRUE(fixed::make(spec<catenae::q31>(svf_response::lowpass, 0.1)).has_value());
+        EXPECT_TRUE((catenae::svf<catenae::q15, 1>::make(spec<catenae::q15>(svf_response::highpass, 0.1)).has_value()));
     }
 
 } // namespace

@@ -452,7 +452,8 @@ pinned to CodeLinaro's clang 22.1.8, with Ubuntu's libc++ installed beside it, s
 and its 22.1.8 hosted on musl do not run on the runner. With it the two tests and the C ABI are
 built as they are elsewhere, every workload prints the checksum it printed with 19.1.5, and its
 `hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's, the fixed-point
-state-variable filter's, which reached main beside it, Bench run 47861319082's.
+state-variable filter's, which reached main beside it, Bench run 47861319082's, and the
+leveler's in fixed point Bench run 47907675227's.
 
 ## How to work here
 

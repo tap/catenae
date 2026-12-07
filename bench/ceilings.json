@@ -81,7 +81,7 @@
       },
       "image.rodata": {
         "ceiling": 256,
-        "recorded": 216
+        "recorded": 191
       },
       "image.text": {
         "ceiling": 10368,
@@ -446,8 +446,8 @@
         "recorded": 36
       },
       "core.text": {
-        "ceiling": 17408,
-        "recorded": 16892
+        "ceiling": 17472,
+        "recorded": 16960
       },
       "image.bss": {
         "ceiling": 320,
@@ -458,12 +458,12 @@
         "recorded": 4
       },
       "image.rodata": {
-        "ceiling": 11968,
-        "recorded": 11568
+        "ceiling": 11776,
+        "recorded": 11392
       },
       "image.text": {
-        "ceiling": 74496,
-        "recorded": 72308
+        "ceiling": 71680,
+        "recorded": 69560
       },
       "startup.functions": {
         "ceiling": 0,
@@ -482,8 +482,8 @@
         "recorded": 72
       },
       "unit.text": {
-        "ceiling": 8768,
-        "recorded": 8492
+        "ceiling": 9024,
+        "recorded": 8748
       }
     },
     "dynamics": {

@@ -2,7 +2,7 @@
   "hexagon": {
     "agc_f32": 19969487,
     "agc_k_f32": 21126329,
-    "agc_q31": 10078429,
+    "agc_q31": 10014430,
     "async_f32": 26812975,
     "async_q15": 27350518,
     "async_q31": 41621406,
@@ -32,7 +32,7 @@
     "callmax_design_k_weighting_q31": 5022917,
     "callmax_design_limiter": 743,
     "callmax_design_ppm": 4561902,
-    "callmax_design_q31_agc": 5041,
+    "callmax_design_q31_agc": 2824,
     "callmax_design_q31_butterworth_16": 12491767,
     "callmax_design_q31_butterworth_2": 1204788,
     "callmax_design_q31_butterworth_4": 2082209,

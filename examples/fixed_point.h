@@ -1,6 +1,7 @@
 /// @file fixed_point.h
-/// @brief A codec's path in q31 from end to end, and the same path in float: a 20 Hz high-pass
-/// and the dynamics strip between the codec's 24-bit words (guide: Fixed point).
+/// @brief A codec's path in q31 from end to end, with its sections wrapping and saturating, and
+/// the same path in float: a 20 Hz high-pass and the dynamics strip between the codec's 24-bit
+/// words (guide: Fixed point).
 //
 // Copyright 2026 Timothy Place
 //
@@ -51,6 +52,16 @@ namespace example {
                                            | catenae::pack<wire::s24le_in32_msb, 2>{};
     using codec_path_q31_t = decltype(codec_path_q31);
     // ANCHOR_END: path_q31
+
+    // ANCHOR: path_q31_saturating
+    /// The same path with the high-pass's joints clamped at their word where the default wraps
+    /// them. No joint of this path leaves its word, so its output is the same bits.
+    inline constexpr auto codec_path_q31_saturating =
+        catenae::unpack<wire::s24le_in32_msb, 2>{}
+        | catenae::biquad<catenae::q31, 2, 1, catenae::biquad_overflow::saturates>{rumble_q31} | dynamics_strip_q31
+        | catenae::pack<wire::s24le_in32_msb, 2>{};
+    using codec_path_q31_saturating_t = decltype(codec_path_q31_saturating);
+    // ANCHOR_END: path_q31_saturating
 
     // ANCHOR: path_float
     /// The same path in float: the words converted in and out, the same designs as float tables.

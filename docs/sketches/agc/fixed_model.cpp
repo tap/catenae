@@ -8,9 +8,9 @@
 // The integer method, per frame, of a detector's copy x_c in Q4.27 (a q15 sample shifted left 12,
 // a q31 one shifted right 4 and rounded half up, a Q4.27 one as it is):
 //
-//   p     = sum_c (w_c x_c x_c) >> s                w_c in Q2.14, s = 16 + c, c = ceil(log2 Ch), each
-//                                                   product exact (78 bits) and floored: full scale's
-//                                                   power is 2^P, P = 52 - c, and p is below 2^62
+//   p     = (sum_c w_c x_c x_c) >> s                w_c in Q2.14, s = 16 + c, c = ceil(log2 Ch), the
+//                                                   sum exact and floored once: full scale's power
+//                                                   is 2^P, P = 52 - c, and p is below 2^62
 //   q, m  = one-poles of p, each with its remainder  y += floor((a (p - y) + r) / 2^32), r the rest
 //   while q >= gate and m >= gate:
 //     level = (log2(m) - P) / 2                     bits of amplitude, Q8.24, floored
@@ -20,7 +20,8 @@
 //   out_c = apply_q4_27(in_c, applied)              one rounding, saturated; at g = 0 the input
 //
 // Every step a is Q0.32 in (0, 2^32], 2^32 for a time of 0, and is held as its complement 2^32 - a,
-// a uint32. One argument runs one section: split, widths, limits, silence, settle, stall, rise,
+// a uint32. The method is as revised after the audit of 2026-12-07; its sections keep the forms it
+// audited beside the revised ones where a finding compares them. One argument runs one section: split, widths, limits, silence, settle, stall, rise,
 // static, steps, kweight, programme; and what the audit of 2026-12-07 measured: rest, floor, edges,
 // bounds, exp2, highpass, workspace. fixed_measure.sh builds it and runs it.
 
@@ -131,7 +132,7 @@ namespace {
     }
 
     u64 step_q0_32(double tau) {
-        return tau > 0 ? static_cast<u64>(std::nearbyint(std::ldexp(pole(tau), 32))) : (u64{1} << 32);
+        return tau > 0 ? static_cast<u64>(std::llround(std::ldexp(pole(tau), 32))) : (u64{1} << 32);
     }
 
     int ceil_log2(int ch) {
@@ -144,6 +145,7 @@ namespace {
 
     template <int Ch>
     struct fixed_numbers {
+        static_assert(Ch >= 1 && Ch <= 65536, "the power's shift, 16 + ceil(log2 Ch), is at most 32");
         i32                 target, max_gain, min_gain; // Q8.24 bits of amplitude
         u64                 gate;                       // the power's units, 2^-P of full scale squared
         u64                 mean_step, gate_step, attack_step, release_step; // a, Q0.32, in (0, 2^32]
@@ -153,8 +155,9 @@ namespace {
         bool                ok;
     };
 
+    // Rounded half away from 0, as the dynamics family rounds its numbers.
     i32 bits_q8_24(double db) {
-        return static_cast<i32>(std::nearbyint(db / bit_db * one));
+        return static_cast<i32>(std::llround(db / bit_db * one));
     }
 
     template <int Ch>
@@ -166,16 +169,23 @@ namespace {
         n.target            = bits_q8_24(sp.target_db - sp.reference_db);
         n.max_gain          = bits_q8_24(sp.max_gain_db);
         n.min_gain          = bits_q8_24(sp.min_gain_db);
-        const double gate   = std::nearbyint(std::pow(10.0, (sp.gate_db - sp.reference_db) / 10.0) * std::ldexp(1.0, n.P));
+        // The gate in units, rounded half away from 0; at 2^62 units or more it is held at 2^62, which
+        // no mean reaches (the power is below it), as a gate above every power is in float.
+        const double units  = std::pow(10.0, (sp.gate_db - sp.reference_db) / 10.0) * std::ldexp(1.0, n.P);
+        const double gate   = units >= std::ldexp(1.0, 62) ? std::ldexp(1.0, 62) : std::round(units);
         n.gate              = static_cast<u64>(gate);
         n.mean_step         = step_q0_32(sp.integration);
         n.gate_step         = step_q0_32(sp.gate_time);
         n.attack_step       = step_q0_32(sp.attack);
         n.release_step      = step_q0_32(sp.release);
-        n.ok                = n.max_gain < 4 * one && gate >= 1.0 && gate < std::ldexp(1.0, 62);
+        // Each refusal is of the rounded word: the most gain at 4 bits or more; a gate whose units
+        // round to 0 (choice F-B); a weight that rounds to 4 or more, or one above 0 that rounds to 0;
+        // a time whose step rounds to 0 (choice F-A).
+        n.ok = n.max_gain < 4 * one && n.gate >= 1;
         for (int k = 0; k < Ch; ++k) {
-            n.weights[k] = static_cast<u32>(std::nearbyint(w[k] * 16384.0));
-            n.ok         = n.ok && w[k] < 4.0 && (w[k] == 0.0 || n.weights[k] > 0);
+            const long long word = std::llround(w[k] * 16384.0);
+            n.ok                 = n.ok && word <= 65535 && (w[k] == 0.0 || word > 0);
+            n.weights[k]         = static_cast<u32>(std::min<long long>(word, 65535));
         }
         n.ok = n.ok && n.mean_step > 0 && n.gate_step > 0 && n.attack_step > 0 && n.release_step > 0;
         n.mean_c    = static_cast<u32>((u64{1} << 32) - n.mean_step);
@@ -243,7 +253,7 @@ namespace {
         bool              rest = true;       // the gain's rest is carried
         bool              floored_means = false;
         bool              truncated_power = false;
-        bool              floor_once      = false; // the power floored after the sum, not a channel at a time
+        bool              floor_once      = true; // the power floored after the sum; false, a channel at a time, as audited
         long              moved = 0;
 
         // The power, each weight times its square exactly (a 62-bit square and a 16-bit weight are
@@ -741,6 +751,45 @@ namespace {
         }
     }
 
+    // K-weighting in Q4.27 over a Q4.27 input above full scale, which is its own copy: a 10 kHz
+    // sine's mean square out against double's.
+    void kweight_headroom() {
+        std::printf("kweight: a Q4.27 input above full scale, 10 kHz, through K-weighting in Q4.27, its mean square less double's, dB\n ");
+        const auto kd = catenae::k_weighting_design<double>::make(fs);
+        const auto kq = catenae::k_weighting_design<catenae::q4_27>::make(fs);
+        if (!kd || !kq) {
+            std::printf("  K-weighting refused\n");
+            return;
+        }
+        for (double fsc : {10.0, 11.0, 12.0, 14.0, 15.99}) {
+            auto   cq = catenae::chain(catenae::biquad<catenae::q4_27, 2, 2>{*kq});
+            auto   cd = catenae::chain(catenae::biquad<double, 2, 2>{*kd});
+            auto   mq = std::make_unique<catenae::memory_of<decltype(cq)>>();
+            auto   md = std::make_unique<catenae::memory_of<decltype(cd)>>();
+            double sq = 0, sd = 0;
+            cq.reset(mq->state);
+            cd.reset(md->state);
+            for (long k = 0; k < 48000; k += 64) {
+                std::array<i32, 128>    xq{};
+                std::array<double, 128> xd{};
+                for (int i = 0; i < 64; ++i) {
+                    for (int c = 0; c < 2; ++c) {
+                        xq[2 * i + c] = raw_of(fmt::q4_27, fsc * std::sin(2 * pi * 10000 * (k + i) / fs));
+                        xd[2 * i + c] = value_of(fmt::q4_27, xq[2 * i + c]);
+                    }
+                }
+                cq.process(*mq, xq, xq);
+                cd.process(*md, xd, xd);
+                for (int i = 0; k >= 4800 && i < 128; ++i) {
+                    sq += value_of(fmt::q4_27, xq[i]) * value_of(fmt::q4_27, xq[i]);
+                    sd += xd[i] * xd[i];
+                }
+            }
+            std::printf(" %.2f full scales %+.3f;", fsc, 10 * std::log10(sq / sd));
+        }
+        std::printf("\n");
+    }
+
     // The programme over level steps, stereo, K-weighted, each format beside double: the gain and
     // the output.
     void programme_steps() {
@@ -890,15 +939,16 @@ namespace {
         for (int ch : {1, 2, 3, 4, 5, 8, 16}) {
             const int c = ceil_log2(ch);
             const int P = 52 - c;
-            std::printf("  Ch %2d: P %2d, the power's LSB %.2f dB of full scale squared; the least gate (one LSB) %.2f dB\n", ch,
-                        P, -10 * std::log10(std::ldexp(1.0, P)), 10 * std::log10(std::ldexp(1.0, -P)));
+            std::printf("  Ch %2d: P %2d, the power's LSB %.2f dB of full scale squared; the least gate (half an LSB, made at one) "
+                        "%.2f dB\n",
+                        ch, P, -10 * std::log10(std::ldexp(1.0, P)), 10 * std::log10(std::ldexp(1.0, -P - 1)));
         }
         std::printf("  the gate rounded to the power's units, at Ch 1 (P 52) and Ch 2 (P 51), the worst error:\n");
         for (double g : {-156.0, -150.0, -140.0, -130.0, -120.0, -100.0, -70.0}) {
             std::printf("    %+7.1f dB:", g);
             for (int P : {52, 51}) {
                 const double units = std::pow(10.0, g / 10.0) * std::ldexp(1.0, P);
-                const double kept  = std::nearbyint(units);
+                const double kept  = std::round(units);
                 std::printf("  %12.1f units, rounded %+.4f dB", units, kept >= 1 ? 10 * std::log10(kept / units) : -999.0);
             }
             std::printf("\n");
@@ -931,7 +981,9 @@ namespace {
                         ap > 0 ? "" : " (0: the input muted)");
         }
         std::printf("  the most gain: below 4 bits, %.4f dB (exp2_q4_27's domain, Q4.27's 16)\n", 4 * bit_db);
-        std::printf("  a weight: below 4 in Q2.14, and a positive one at least 2^-15 (%.3e), which rounds to 1\n", std::ldexp(1.0, -15));
+        std::printf("  a weight: below 4 - 2^-15 (%.15f), which rounds to 65536 in Q2.14, and a positive one at least 2^-15 (%.3e), "
+                    "which rounds to 1\n",
+                    4 - std::ldexp(1.0, -15), std::ldexp(1.0, -15));
         for (double tau : {1.0, 1e3, 1e5, 1e6, 1e7, 1e8, 1e9, 6.2e9, 8.5e9, 8.6e9}) {
             const u64    a  = step_q0_32(tau);
             const double ta = a > 0 ? -1.0 / std::log1p(-std::ldexp(static_cast<double>(a), -32)) : 0;
@@ -1029,9 +1081,10 @@ namespace {
         fixed_agc<Ch>  each{n};
         fixed_agc<Ch>  once{n};
         double_agc<Ch> d(sp, w);
-        once.floor_once = true;
+        each.floor_once = false;
+        d.take_steps(n);
         noise  r{3};
-        double se = 0, so = 0, sd = 0;
+        double se = 0, so = 0, sd = 0, below = 0, above = 0;
         for (long k = 0; k < 480000; ++k) {
             std::array<i32, Ch>    x{};
             std::array<double, Ch> v{};
@@ -1043,15 +1096,19 @@ namespace {
             once.step(x.data());
             d.step(v.data());
             if (k >= 96000) {
+                const double exact = d.m * std::ldexp(1.0, n.P);
                 se += static_cast<double>(each.m);
                 so += static_cast<double>(once.m);
-                sd += d.m * std::ldexp(1.0, n.P);
+                sd += exact;
+                below = std::max(below, exact - static_cast<double>(once.m));
+                above = std::max(above, static_cast<double>(once.m) - exact);
             }
         }
         std::printf("  Ch %2d at %+.0f dB each (%+.1f dB summed), gate %+.0f dB (%llu units): the gain moved on %6ld frames a channel at a "
-                    "time, %6ld once, double's %6ld; the mean over the last 8 s against double's %+7.2f dB and %+.2f dB\n",
+                    "time, %6ld once, double's %6ld; the mean over the last 8 s against double's %+7.2f dB and %+.2f dB; floored "
+                    "once, on any frame at most %.2f units under double's and %.2f over\n",
                     Ch, per_db, per_db + 10 * std::log10(static_cast<double>(Ch)), gate_db, static_cast<unsigned long long>(n.gate),
-                    each.moved, once.moved, d.moved, 10 * std::log10(se / sd), 10 * std::log10(so / sd));
+                    each.moved, once.moved, d.moved, 10 * std::log10(se / sd), 10 * std::log10(so / sd), below, above);
     }
 
     void floor_section() {
@@ -1076,7 +1133,8 @@ namespace {
         }
         for (double db : {+30.0, +31.0, +200.0}) {
             const auto n = make_fixed<1>(spec{-20, 24, -12, db, 0, 9600, 480, 12000, 150000}, {1.0});
-            std::printf("  a gate at %+.0f dB, one channel: the model %s\n", db, n.ok ? "makes it" : "refuses it");
+            std::printf("  a gate at %+.0f dB, one channel: the model %s, at %llu units\n", db, n.ok ? "makes it" : "refuses it",
+                        static_cast<unsigned long long>(n.gate));
         }
         std::printf("edges: a gate swept in steps of 1e-4 dB over 1 dB, rounded to nearest and at least one unit; the worst error "
                     "against -10 log10(1 - 1 / (2u)), u the gate in units at the sweep's foot\n");
@@ -1085,7 +1143,7 @@ namespace {
                 double worst = 0;
                 for (int i = 0; i <= 10000; ++i) {
                     const double u    = std::pow(10.0, (g + i * 1e-4) / 10.0) * std::ldexp(1.0, P);
-                    const double kept = std::max(1.0, std::nearbyint(u));
+                    const double kept = std::max(1.0, std::round(u));
                     worst             = std::max(worst, std::fabs(10 * std::log10(kept / u)));
                 }
                 const double u0 = std::pow(10.0, g / 10.0) * std::ldexp(1.0, P);
@@ -1313,6 +1371,7 @@ int main(int argc, char** argv) {
     run("static", static_line);
     run("steps", steps);
     run("kweight", kweight);
+    run("kweight", kweight_headroom);
     run("programme", programme_steps);
     run("rest", rest);
     run("floor", floor_section);

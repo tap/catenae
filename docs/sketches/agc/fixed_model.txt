@@ -7,13 +7,13 @@ widths: Ch  5, c 3, s 19, P 49: the largest power 2^61.3219, below 2^62: yes, as
 widths: Ch  8, c 3, s 19, P 49: the largest power 2^62.0000, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
 widths: Ch 16, c 4, s 20, P 48: the largest power 2^62.0000, below 2^62: yes, as 128-bit: equal; a million random frames, 0 differ
 limits: by the channel count, the power's place and the least gate fixed point holds
-  Ch  1: P 52, the power's LSB -156.54 dB of full scale squared; the least gate (one LSB) -156.54 dB
-  Ch  2: P 51, the power's LSB -153.53 dB of full scale squared; the least gate (one LSB) -153.53 dB
-  Ch  3: P 50, the power's LSB -150.51 dB of full scale squared; the least gate (one LSB) -150.51 dB
-  Ch  4: P 50, the power's LSB -150.51 dB of full scale squared; the least gate (one LSB) -150.51 dB
-  Ch  5: P 49, the power's LSB -147.50 dB of full scale squared; the least gate (one LSB) -147.50 dB
-  Ch  8: P 49, the power's LSB -147.50 dB of full scale squared; the least gate (one LSB) -147.50 dB
-  Ch 16: P 48, the power's LSB -144.49 dB of full scale squared; the least gate (one LSB) -144.49 dB
+  Ch  1: P 52, the power's LSB -156.54 dB of full scale squared; the least gate (half an LSB, made at one) -159.55 dB
+  Ch  2: P 51, the power's LSB -153.53 dB of full scale squared; the least gate (half an LSB, made at one) -156.54 dB
+  Ch  3: P 50, the power's LSB -150.51 dB of full scale squared; the least gate (half an LSB, made at one) -153.53 dB
+  Ch  4: P 50, the power's LSB -150.51 dB of full scale squared; the least gate (half an LSB, made at one) -153.53 dB
+  Ch  5: P 49, the power's LSB -147.50 dB of full scale squared; the least gate (half an LSB, made at one) -150.51 dB
+  Ch  8: P 49, the power's LSB -147.50 dB of full scale squared; the least gate (half an LSB, made at one) -150.51 dB
+  Ch 16: P 48, the power's LSB -144.49 dB of full scale squared; the least gate (half an LSB, made at one) -147.50 dB
   the gate rounded to the power's units, at Ch 1 (P 52) and Ch 2 (P 51), the worst error:
      -156.0 dB:           1.1 units, rounded -0.5356 dB           0.6 units, rounded +2.4747 dB
      -150.0 dB:           4.5 units, rounded +0.4541 dB           2.3 units, rounded -0.5150 dB
@@ -35,7 +35,7 @@ limits: by the channel count, the power's place and the least gate fixed point h
      -168.0 dB:           1 in Q4.27, +5.44e+00 dB off
      -170.0 dB:           0 in Q4.27, +0.00e+00 dB off (0: the input muted)
   the most gain: below 4 bits, 24.0824 dB (exp2_q4_27's domain, Q4.27's 16)
-  a weight: below 4 in Q2.14, and a positive one at least 2^-15 (3.052e-05), which rounds to 1
+  a weight: below 4 - 2^-15 (3.999969482421875), which rounds to 65536 in Q2.14, and a positive one at least 2^-15 (3.052e-05), which rounds to 1
   a time of 1.0e+00 frames: step 2714937127 in Q0.32, the time it runs +0.0000 % of its own; a time near it, up to 0.0000 %
   a time of 1.0e+03 frames: step 4292821 in Q0.32, the time it runs -0.0000 % of its own; a time near it, up to 0.0000 %
   a time of 1.0e+05 frames: step 42949 in Q0.32, the time it runs +0.0011 % of its own; a time near it, up to 0.0012 %
@@ -113,6 +113,8 @@ kweight: the programme's leveler, stereo, K-weighted, the level its mean reads l
   q15     997 Hz, 0 dBFS -1.2e-07  10 kHz, 0 dBFS +5.7e-09  10 kHz, -20 dBFS +3.7e-08  100 Hz, -30 dBFS -3.2e-07  noise, -23 dB -6.0e-10  noise, -60 dB -1.4e-07
   q31     997 Hz, 0 dBFS -1.2e-07  10 kHz, 0 dBFS +7.0e-09  10 kHz, -20 dBFS +5.6e-09  100 Hz, -30 dBFS -3.2e-07  noise, -23 dB +1.8e-10  noise, -60 dB +2.6e-08
   Q4.27   997 Hz, 0 dBFS -1.2e-07  10 kHz, 0 dBFS -2.8e-10  10 kHz, -20 dBFS +5.5e-09  100 Hz, -30 dBFS -3.4e-07  noise, -23 dB +2.9e-10  noise, -60 dB -1.4e-08
+kweight: a Q4.27 input above full scale, 10 kHz, through K-weighting in Q4.27, its mean square less double's, dB
+  10.00 full scales +0.000; 11.00 full scales -0.266; 12.00 full scales -0.665; 14.00 full scales -1.566; 15.99 full scales -2.459;
 programme: stereo noise, K-weighted, at -40, -23, -10, -30 and -70 dB for 12 s each
   q15    the gain at each step's end +11.778 -1.369 -12.000 +5.130 +5.142 dB; beside double at worst 2.17e-05 dB;
          the output beside double's at worst -96.2 dB of full scale (0.51 of its LSB), 0 samples past the word;
@@ -152,18 +154,18 @@ rest: a passage of noise at -20 dB, then silence: the frames on which the gain m
   gate           2 units: frames past the float card's bound at worst +129, past tau_q ln(q / (gate - 1)) -203
   gate           1 units: frames past the float card's bound at worst +277, past tau_q (ln q + 1) + 3    -205
 floor: noise in Q4.27 near the power's least unit, the power floored a channel at a time and once
-  Ch 16 at -140 dB each (-128.0 dB summed), gate -140 dB (3 units): the gain moved on 479255 frames a channel at a time, 479349 once, double's 479389; the mean over the last 8 s against double's   -0.60 dB and -0.05 dB
-  Ch 16 at -145 dB each (-133.0 dB summed), gate -140 dB (3 units): the gain moved on 476224 frames a channel at a time, 477737 once, double's 477890; the mean over the last 8 s against double's   -2.13 dB and -0.15 dB
-  Ch 16 at -150 dB each (-138.0 dB summed), gate -140 dB (3 units): the gain moved on      0 frames a channel at a time, 469762 once, double's 470666; the mean over the last 8 s against double's    -inf dB and -0.52 dB
-  Ch  2 at -150 dB each (-147.0 dB summed), gate -156 dB (1 units): the gain moved on 477706 frames a channel at a time, 477743 once, double's 478734; the mean over the last 8 s against double's   -0.41 dB and -0.33 dB
-  Ch  1 at -150 dB each (-150.0 dB summed), gate -156 dB (1 units): the gain moved on 477863 frames a channel at a time, 477863 once, double's 477258; the mean over the last 8 s against double's   -0.13 dB and -0.13 dB
+  Ch 16 at -140 dB each (-128.0 dB summed), gate -140 dB (3 units): the gain moved on 479255 frames a channel at a time, 479349 once, double's 479389; the mean over the last 8 s against double's   -0.60 dB and -0.05 dB; floored once, on any frame at most 1.26 units under double's and 0.19 over
+  Ch 16 at -145 dB each (-133.0 dB summed), gate -140 dB (3 units): the gain moved on 476224 frames a channel at a time, 477737 once, double's 477890; the mean over the last 8 s against double's   -2.13 dB and -0.15 dB; floored once, on any frame at most 1.35 units under double's and 0.00 over
+  Ch 16 at -150 dB each (-138.0 dB summed), gate -140 dB (3 units): the gain moved on      0 frames a channel at a time, 469762 once, double's 470666; the mean over the last 8 s against double's    -inf dB and -0.52 dB; floored once, on any frame at most 0.54 units under double's and 0.48 over
+  Ch  2 at -150 dB each (-147.0 dB summed), gate -156 dB (1 units): the gain moved on 477706 frames a channel at a time, 477743 once, double's 478734; the mean over the last 8 s against double's   -0.41 dB and -0.33 dB; floored once, on any frame at most 0.60 units under double's and 0.53 over
+  Ch  1 at -150 dB each (-150.0 dB summed), gate -156 dB (1 units): the gain moved on 477863 frames a channel at a time, 477863 once, double's 477258; the mean over the last 8 s against double's   -0.13 dB and -0.13 dB; floored once, on any frame at most 0.63 units under double's and 0.55 over
 edges: the gate's least unit and the top of the power's range, less the reference
   Ch  1: one unit -156.54 dB; half a unit -159.55 dB, which rounds to one, 3.01 dB above it; 2^62 units +30.10 dB, 2^64 +36.12 dB
   Ch  2: one unit -153.53 dB; half a unit -156.54 dB, which rounds to one, 3.01 dB above it; 2^62 units +33.11 dB, 2^64 +39.13 dB
   Ch 16: one unit -144.49 dB; half a unit -147.50 dB, which rounds to one, 3.01 dB above it; 2^62 units +42.14 dB, 2^64 +48.16 dB
-  a gate at +30 dB, one channel: the model makes it
-  a gate at +31 dB, one channel: the model refuses it
-  a gate at +200 dB, one channel: the model refuses it
+  a gate at +30 dB, one channel: the model makes it, at 4503599627370496000 units
+  a gate at +31 dB, one channel: the model makes it, at 4611686018427387904 units
+  a gate at +200 dB, one channel: the model makes it, at 4611686018427387904 units
 edges: a gate swept in steps of 1e-4 dB over 1 dB, rounded to nearest and at least one unit; the worst error against -10 log10(1 - 1 / (2u)), u the gate in units at the sweep's foot
   from -130 dB, P 52 (   450.36 units): at worst 0.0048 dB; the bound 0.0048 dB
   from -130 dB, P 51 (   225.18 units): at worst 0.0096 dB; the bound 0.0097 dB
@@ -174,11 +176,11 @@ edges: a gate swept in steps of 1e-4 dB over 1 dB, rounded to nearest and at lea
   from -156 dB, P 52 (     1.13 units): at worst 1.5356 dB; the bound 2.5336 dB
   from -156 dB, P 51 (     0.57 units): at worst 2.4747 dB; the bound 9.3545 dB
 edges: a weight, in Q2.14: the word rounded half to even (nearbyint) and half away from 0 (llround)
-  3.0517578125e-05: 0.50, nearbyint 0, llround 1, which a uint16 holds as 1; the model refuses it
+  3.0517578125e-05: 0.50, nearbyint 0, llround 1, which a uint16 holds as 1; the model makes it
   4.57763671875e-05: 0.75, nearbyint 1, llround 1, which a uint16 holds as 1; the model makes it
   3.9999600000000002: 65535.34, nearbyint 65535, llround 65535, which a uint16 holds as 65535; the model makes it
-  3.999969482421875: 65535.50, nearbyint 65536, llround 65536, which a uint16 holds as 0; the model makes it
-  3.9999899999999999: 65535.84, nearbyint 65536, llround 65536, which a uint16 holds as 0; the model makes it
+  3.999969482421875: 65535.50, nearbyint 65536, llround 65536, which a uint16 holds as 0; the model refuses it
+  3.9999899999999999: 65535.84, nearbyint 65536, llround 65536, which a uint16 holds as 0; the model refuses it
 edges: the most gain, in Q8.24 (4 bits is 67108864, 24.0823996531 dB)
   24.0823000 dB: 67108586; the model makes it
   24.0823995 dB: 67108864; the model refuses it

@@ -54,6 +54,14 @@ library prints other digits.
 `agc::run` in the model has no rests under 2^-64: none of its signals reaches them. `settle`
 has them.
 
+The speech is synthetic: syllables of noise under a raised cosine, four a second, in words
+with gaps of 100 to 400 ms and sentences with pauses of 0.5 to 3 s, each syllable's level
+drawn about the talker's with a standard deviation of 5 dB where a section says so. It has
+the envelope of speech and nothing else of it: no quiet consonants, no pitch, no spectrum.
+The pink noise is three one-poles over white noise; the babble is six of the speech signals
+added. The materials' loudness is ITU-R BS.1770-4's gating over a plain mean square, with no
+K-weighting. No recording was used, and nothing here was listened to.
+
 `make_forms.cpp` tries how the stage's `make()` tells its two forms apart (the design's
 section 3): four constrained templates and one that catches any other call with the
 library's own message.
@@ -77,9 +85,10 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off -Iinclude -Ibuild
 beside the method in double, for the third pull request and its audit. It calls the library's
 log domain and runs its K-weighting in Q4.27 and in double, so it needs the library built as
 above; `fixed_measure.sh` builds it against `build/` (or `BUILD`) and runs it, about a minute
-and a quarter, and `fixed_model.txt` is what it printed with GCC 13.3 on x86-64 Linux. Its
-signals are a xorshift's, the same digits under any library; the reference's `log`, `exp` and
-`pow` are the host's.
+and a quarter, and `fixed_model.txt` is what it printed with GCC 13.3 on x86-64 Linux. Its noise
+is a xorshift's, the same digits under any library; its levels and sines call the host's `pow`
+and `sin`, and its reference, the float equations in double without their rests under 2^-64, the
+host's `log` and `exp`.
 
 ```sh
 docs/sketches/agc/fixed_measure.sh            # every section
@@ -89,28 +98,20 @@ docs/sketches/agc/fixed_measure.sh static     # one section
 | Section | What it shows |
 |---|---|
 | `split` | The one-pole and the gain's step in their complement form, held as 2^32 less the step, against 128-bit arithmetic: the same bits, and neither passes what it moves toward. |
-| `widths` | The power at Q4.27's largest sample and Q2.14's largest weight, for 1 to 16 channels, and a million random frames, against 128-bit arithmetic: below 2^62, and equal. |
+| `widths` | The power at Q4.27's largest sample and Q2.14's largest weight, for 1, 2, 3, 5, 8 and 16 channels, and a million random frames, against 128-bit arithmetic: below 2^62, and equal. |
 | `limits` | By the channel count, the power's place and its least unit; a gate rounded to that unit; `log2_q8_24` against `log2`; the gain applied against the exact gain, down to where it is 0; and a time's step rounded to Q0.32, against the time asked. |
 | `silence` | Ten seconds of zeros: the mean stays 0, the gain never moves and the log never runs. Then silence after a passage: the frames on which the gain still moves, against the float card's bound, and the frames until each mean is exactly 0. |
 | `settle` | A constant for 60 times the release in each format: the envelope and the mean are exactly the power, the gain exactly the gain asked for, and later frames change no bit. |
-| `stall` | The gain's step with its rest carried and floored, at four times: how far each stops short (the first audit's finding 14). |
+| `stall` | The gain's step with its carry kept and floored, at four times: how far each stops short (the first audit's finding 14). |
 | `rise` | The gain's rise against double's, at its release. |
-| `static` | Steady noise from -110 to 0 dB and integrations from 2400 to 2.88 million frames: the mean's level against double's (finding 12), with a mean floored with no rest and a square truncated before its weight beside it. |
+| `static` | Steady noise from -110 to 0 dB and integrations from 2400 to 2.88 million frames: the mean's level against double's (finding 12), with a mean floored with no carry and a square truncated before its weight beside it. |
 | `steps` | The microphone's numbers over level steps in each format: the gain and the output against double's, the frames past the word, the frames on which the gain moves, and the gain against double at the integer's own rounded steps. |
-| `kweight` | The programme's copy through K-weighting in Q4.27, stereo, against double's: sines and noise. |
+| `kweight` | The programme's copy through K-weighting in Q4.27, stereo, against double's: sines and noise; and a Q4.27 input above full scale, which has no headroom. |
 | `programme` | The programme's numbers, K-weighted and stereo, over level steps, as `steps`. |
 | `rest` | What the audit of 2026-12-07 measured from here down. Each mean to exactly 0 in silence from a value in the power's units, at the worst of its carries, and the frames on which the gain moves after a passage with the gate set in units, each against the float card's bound and against the bound in the time a step runs. |
-| `floor` | Noise near the power's least unit, at 16, 2 and 1 channels: the power floored a channel at a time and floored once after the sum, against double. |
+| `floor` | Noise near the power's least unit, at 16, 2 and 1 channels: the power floored a channel at a time, as audited, and floored once after the sum, as revised, against double; and how far the mean floored once is from double's on any frame. |
 | `edges` | What `make()` is given at the integers' edges: the gate's least unit and the top of the power's range, a gate rounded to its units against its bound, a weight's word under two rules of rounding, the most gain's word. |
 | `bounds` | CAT-AGC-015 to 017 at the integer's steps, each against the time asked and against the time its step runs. |
 | `exp2` | `exp2_q4_27` over every gain in Q8.24 from -40 dB to the most, and far below unity against half a unit of Q4.27. |
 | `highpass` | The example's 80 Hz high-pass in q31 ahead of the detector's copy and in Q4.27 after it, against double, on signals at and near full scale. |
 | `workspace` | A weighted fixed-point `agc`'s workspace as the first pull request declares it, beside `float`'s. |
-
-The speech is synthetic: syllables of noise under a raised cosine, four a second, in words
-with gaps of 100 to 400 ms and sentences with pauses of 0.5 to 3 s, each syllable's level
-drawn about the talker's with a standard deviation of 5 dB where a section says so. It has
-the envelope of speech and nothing else of it: no quiet consonants, no pitch, no spectrum.
-The pink noise is three one-poles over white noise; the babble is six of the speech signals
-added. The materials' loudness is ITU-R BS.1770-4's gating over a plain mean square, with no
-K-weighting. No recording was used, and nothing here was listened to.

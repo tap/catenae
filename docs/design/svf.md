@@ -1243,7 +1243,8 @@ fourth item). The count's cost in software float, 964 instructions a frame a sec
 billion at the lowest corner, against which 10.5's answer is a design made ahead and given to
 `from_table()`. Whether the two Newton steps are worth their code, at the savings above (section
 16's last item). And one refusal the model did not have: mixes whose weighted sum the output's
-sum cannot hold exactly (10.3), which no response within its bounds reaches.
+sum cannot hold exactly (10.3), which no response within its bounds reaches. He read it on
+2026-12-07; section 15 has his answers, P1 to P4.
 
 
 ## 11. The requirements
@@ -1599,7 +1600,19 @@ falls under intends. The maintainer read them on 2026-12-06 and kept each as it 
 | O8 | The model when CS is done: kept as a sketch or removed. | Kept until pull request 2 has used it; his choice then. |
 | O9 | The control input (`PLAN.md` section 13), which pull request 4 waits on. | Worked after pull request 3. The first three do not depend on it. |
 
-Nothing of this document is open now but what its pull requests are to measure (section 16).
+**Decided by the maintainer, 2026-12-07**, on reading 10.9:
+
+| | Question | Decided |
+|---|---|---|
+| P1 | Choice F's condition: q15 on the 64-bit kernel, at q31's cost. | Not yet. A q15 kernel of 32-bit states is measured first, at 4 to 8 bits above full scale, for its cost on the Cortex-M cores, its failures (steps, cycles at rest, the lowest frequency of each response) and its accepted set, in `docs/sketches/svf/` and thrown away after; this document then proposes a split and he chooses. The 64-bit q15 stays in the branch until then. |
+| P2 | The count in `make()`, at the cost 10.9 measures. | Kept (10.5). A design needed cheaply on a core without a floating-point unit is made ahead and given to `from_table()`. |
+| P3 | The two Newton steps of a ramp frame, against the quotient. | Kept (10.4). |
+| P4 | Mixes whose weighted sum the output's sum cannot hold exactly. | Refused, by `make()` and `from_table()` (10.3). |
+
+Pull request 2 goes on for q31 and Q4.27 meanwhile, q15's rows open on the cards and in the
+requirements until P1 is decided.
+
+Open now: q15's states (P1), and what the later pull requests are to measure (section 16).
 
 
 ## 16. What would stop the work
@@ -1620,12 +1633,13 @@ Each is a place to stop and report, not to redesign in passing.
   `log` in `float`, which is a larger change and the maintainer's to weigh.
 - **The 64-bit kernel's cost in q15 on the soft-float M4 is refused** (choice F's condition).
   Then q15's column is designed again with 32-bit states and bounds for promises, before any
-  fixed-point code.
+  fixed-point code. *10.9 measured it; P1 measures the 32-bit column before he decides.*
 - **The count in `make()` is refused** at the cost 10.8 measures. Then acceptance is a table
   shipped with the library or a looser closed form with a smaller accepted set, his choice of
-  the two, and 10.5 is rewritten.
+  the two, and 10.5 is rewritten. *Kept at 10.9's cost (P2).*
 - **A fixed-point state or output cycles at rest** in C++ where the model's did not, or a
   saturated stage does not come back. Either changes 10.3, and section 10 is rewritten before
   the code goes on.
 - **The seeded reciprocal is taken on too few frames to be worth its code.** Then a ramp frame
   divides, D58's "without a divide a frame" holds only where 10.8 says, and its sentence says so.
+  *Taken on 97 % of ramp frames, and kept (10.9, P3).*

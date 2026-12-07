@@ -15,7 +15,9 @@
 #include <vector>
 
 #include "catenae/compiler.h"
+#include "catenae/config.h"
 #include "catenae/noise.h"
+#include "flush_to_zero.h"
 
 namespace {
 
@@ -170,6 +172,9 @@ namespace {
 
 
 int main() {
+#if CATENAE_FLUSH_TO_ZERO
+    example::flush_subnormals_on_this_thread(); // once, before the first callback (AOU-008)
+#endif
     bool       ok      = true;
     const auto ungated = make_ungated();
     ok                 = ok && ungated.has_value();

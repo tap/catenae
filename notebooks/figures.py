@@ -5,8 +5,9 @@ Every notebook starts with
 
     figures.install("its_name")
 
-which sets the house style (PLAN.md section 11.1: the icon's teal first, the inks and surfaces of
-guide/src/figures/steady.svg, recessive axes) and wraps plt.show(). A shown figure carries a digest
+which sets the house style (PLAN.md section 11.1: Santa Fe's colours, the icon's turquoise first,
+then terracotta, plum, ochre and sky, on adobe's cream with its brown for ink, the surfaces and inks
+of guide/src/figures/steady.svg, recessive axes) and wraps plt.show(). A shown figure carries a digest
 of the data drawn in its output's metadata,
 
     {"catenae": {"digest": "<16 hex digits> (<n> arrays)"}}
@@ -52,33 +53,34 @@ from cycler import cycler
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-# The inks and surfaces, light and dark: steady.svg's, with a hairline for the grid.
-SURFACE = "#fcfcfb"
-INK = "#0b0b0b"
-INK2 = "#52514e"
-BASE = "#d9d8d2"
-GRID = "#ebeae6"
+# The inks and surfaces, light and dark: adobe's cream and its brown, as steady.svg's, with a
+# hairline for the grid.
+SURFACE = "#faf5ec"
+INK = "#2b1d14"
+INK2 = "#6b5646"
+BASE = "#dccfbd"
+GRID = "#ede4d6"
 
-# The categorical order: teal, orange, violet, then magenta and blue with a second encoding.
-TEAL, ORANGE, VIOLET, MAGENTA, BLUE = "#1e9a98", "#d65a1c", "#6a4ce2", "#d6336c", "#2370cd"
-SERIES = (TEAL, ORANGE, VIOLET, MAGENTA, BLUE)
+# The categorical order: turquoise, terracotta, plum, then ochre and sky with a second encoding.
+TURQUOISE, TERRACOTTA, PLUM, OCHRE, SKY = "#1e9a98", "#c4522c", "#7d4a9a", "#a87a0c", "#2f6aa8"
+SERIES = (TURQUOISE, TERRACOTTA, PLUM, OCHRE, SKY)
 LINESTYLES = ("-", "-", "-", "--", ":")
 
-# An ordered series (super_economy, economy, balanced, transparent): one hue, least to most.
+# An ordered series (super_economy, economy, balanced, transparent): turquoise, least to most.
 TIERS = ("#6dbdba", "#2f9f9c", "#1a7a78", "#0d5150")
 
 # Each light colour and the dark colour that takes its place, by the role it plays.
 DARK = {
-    SURFACE: ("surface", "#1a1a19"),
-    INK: ("ink", "#f0efec"),
-    INK2: ("ink2", "#c3c2b7"),
-    BASE: ("base", "#3a3a37"),
-    GRID: ("grid", "#2c2c2a"),
-    TEAL: ("teal", "#1e9a98"),
-    ORANGE: ("orange", "#e76624"),
-    VIOLET: ("violet", "#9887ef"),
-    MAGENTA: ("magenta", "#e24d8b"),
-    BLUE: ("blue", "#338ced"),
+    SURFACE: ("surface", "#1f1915"),
+    INK: ("ink", "#f3ebdf"),
+    INK2: ("ink2", "#c4b29e"),
+    BASE: ("base", "#4a3d33"),
+    GRID: ("grid", "#2d2520"),
+    TURQUOISE: ("turquoise", "#22a39f"),
+    TERRACOTTA: ("terracotta", "#e2724a"),
+    PLUM: ("plum", "#8f62b8"),
+    OCHRE: ("ochre", "#c08c24"),
+    SKY: ("sky", "#5f9be0"),
     TIERS[0]: ("tier1", "#14605f"),
     TIERS[1]: ("tier2", "#1e9a98"),
     TIERS[2]: ("tier3", "#5cc2bf"),

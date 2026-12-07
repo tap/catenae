@@ -1473,10 +1473,11 @@ shipping code: by the page's notebook, which exports it as SVG into
 example it illustrates (`guide/src/figures/steady.svg`, which a CTest check compares). One
 that shows structure (a chain's stages and ports, where a configuration and a state live) is
 drawn by hand as SVG. One style, `notebooks/figures.py`'s, the same in a notebook as in the
-guide: the icon's teal first and the inks and surfaces of `steady.svg`, a palette checked for
-colour-blind readers in both schemes, values labelled where they first appear, edges and
-tolerances drawn, light and dark, and a title and a text description for a reader who cannot
-see it.
+guide: Santa Fe's colours (the maintainer's choice of 2026-12-07), the icon's turquoise first,
+then terracotta, plum, ochre and sky, on adobe's cream with its brown for ink, `steady.svg`'s
+too, a palette checked for colour-blind readers in both schemes, values labelled where they
+first appear, edges and tolerances drawn, light and dark, and a title and a text description
+for a reader who cannot see it.
 
 One published site carries the guide and the reference, cross-linked. The icon and favicon
 are in `assets/icon/`.

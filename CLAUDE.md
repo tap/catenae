@@ -223,7 +223,7 @@ ceilings, their tables in `bench/README.md` and the page's counts are Bench run 
 copied from its artifacts. CI ran CT's batteries first on its pull request, where AppleClang 21 asked one test
 for a single named return, the sanitizer, Hexagon and CMSIS-DSP jobs took longer limits
 (`.github/workflows/ci.yml`) and Hexagon's clang 19.1.5 miscompiled one test's caller at -O3, whose
-body is out of line since (findings B32); the generator's coefficients for the nonlinear third-bands are
+body was held out of line until the pin moved to 22.1.8 (findings B32); the generator's coefficients for the nonlinear third-bands are
 compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole
 header on x86-64 Linux alone. The requirements' move to StrictDoc reached main first, so CT made
 it in the merge on its pull request: its requirements are `requirements/iir_thirdband.sdoc` and
@@ -253,19 +253,32 @@ each finding). Its row in `PLAN.md` lists its four pull requests. The first is d
 link-stage gate (`bench/probe/svf_float_designer_probe.cpp`), its ratchet scenarios
 (`bench/icount/svf_main.cpp`, and the designer's in `design_main.cpp`), the trial's `svf` removed
 and PLAN.md section 13's question on a float filter's low-frequency gain answered with the
-measured tables. A fixed-point `make()` returns `unsupported` and a fixed-point `run()` does not
-compile until the second: fixed point (q15, q31 and Q4.27, one 64-bit kernel whose two states
-saturate and whose `make()` counts what it accepts, part of this work by the maintainer's word).
-Then the harness and the pages, and a signal-rate cutoff, which waits on the control input of
-section 13.
+measured tables. The second, fixed point, is under way on its branch (part of this work by the
+maintainer's word): q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
+sums exact in limbs of its own (`svf_sum`), its two states saturating at 180 full scales and its
+joint at 64, and q15 on the same kernel over 32-bit states, 6 bits above full scale and 10 below
+the sample, at 45 and 16, its sums exact in an int64; `make()` counting the sums of magnitudes it
+accepts by and refusing mixes whose output sum it cannot hold, its exact tail the frames to a
+1,024th of the sample's last bit and its residue a bound of the output from each of the kernel's
+roundings; `a1` a quotient and a Newton step and a ramp frame's two steps from the frame
+before's, and the ramp's words 10.7's law in integers; its battery is in
+`tests/test_svf_fixed.cpp` and its scenarios in `svf_main.cpp`. The maintainer read what it
+measured (`docs/design/svf.md` 10.9 and 10.10) on 2026-12-07 and answered it (section 15, P1 to
+P6: the count and the two Newton steps kept, such mixes refused, q15 on 32-bit states, accepted
+below a response's lowest corner with the bits it misses stated, CAT-SVF-030, and one pull request
+for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
+is gone (commit 4bdf6f0 holds it). Reading 10.11's costs the same day, he kept the residue's
+bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `make()` 6.2 to 7.3
+times its largest q31 call (P7). It is pull request 59. Then the harness and the pages, and a
+signal-rate cutoff, which waits on the control input of section 13.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
-and CS's D58 reached main first), the leveler `agc`, is under way ahead of what remains of
+and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
 (`catenae/agc_design.h`: `agc_spec`, `agc_numbers` and `agc_design`, its designer in
 `src/dynamics_design.cpp`) and the stage (`catenae/agc.h`: `agc<S, Ch, Weighting, Block>` in
 `float` and `double`, its level taken of the input or of a weighting stage's copy of it, such as
 K-weighting), its requirements in `requirements/agc.sdoc` and its battery in an image of its own,
-`catenae_tests_agc`; in q15, q31 and Q4.27 its contract is declared and it does not run. A stage
+`catenae_tests_agc`. A stage
 with a `design_type` that holds another is constructible from its design together with that
 stage (CAT-STAGE-014). The second is done too: the example (`examples/leveling.h`, a
 microphone's strip and a programme's, each ahead of a `limiter`, their designs as tables that
@@ -273,8 +286,19 @@ microphone's strip and a programme's, each ahead of a `limiter`, their designs a
 (`capi/leveling.cpp`), its notebook (`notebooks/leveling.ipynb`, which draws the battery's
 signals, so its numbers are the battery's) and the harness's rows (`agc_f32`, `agc_k_f32`,
 `callmax_design_agc`, the probe set `agc` and `link_gate.AgcImageHasNoSoftwareDouble`, Bench
-run 47717061163's), and the guide's page, Leveling, after Dynamics. Not yet done: the
-fixed-point arithmetic (the third).
+run 47717061163's), and the guide's page, Leveling, after Dynamics. The third is done too: q15,
+q31 and Q4.27 by an integer method (the detector's copy in Q4.27, the power floored once below
+2^62, the means and the gain stepped by Q0.32 complements with a carry each, the gate in units
+of the power, the level in Q8.24 by `detail/log_domain.h`'s log2 and the gain applied by its
+exp2 in Q4.27), the numbers `agc_numbers<std::int32_t, Ch>`, and its battery
+(`tests/test_agc_fixed.cpp`, in the same image: bit for bit against a model in 128-bit integers
+written again from the requirements; the float battery's limits run in q31 too); the example's
+microphone in q31, its strip in Q4.27 between two converts (`microphone_strip_q31`, its tables
+beside the float ones); the C ABI's q31 rows, the notebook's section, the harness's rows
+(`agc_q31`, `callmax_design_q31_agc`, the probe set `agc_fixed` and
+`link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
+leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
+`docs/sketches/agc/`), where its audits in `docs/audits/` find them.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -422,8 +446,14 @@ the battery's adjustments inside the word, and between unlike filters can take a
 Its battery is `tests/test_ramped_biquad_fixed.cpp`, in an image of its own with the float one,
 `catenae_tests_ramped_biquad`: with it the main image passed the M55's 2 MB of code at the audit
 level. Hexagon's clang 19.1.5 miscompiled the ramp's start inlined into one of its tests at -O3,
-its post-RA scheduler renaming a register into a pair whose other half was live, and that test's
-helper is out of line since (findings R13; whether the toolchain moves is the maintainer's).
+its post-RA scheduler renaming a register into a pair whose other half was live (findings R13).
+The maintainer chose a newer toolchain (2026-12-07): the Hexagon leg and the ratchet's key are
+pinned to CodeLinaro's clang 22.1.8, with Ubuntu's libc++ installed beside it, since its 23.1.2
+and its 22.1.8 hosted on musl do not run on the runner. With it the two tests and the C ABI are
+built as they are elsewhere, every workload prints the checksum it printed with 19.1.5, and its
+`hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's, the fixed-point
+state-variable filter's, which reached main beside it, Bench run 47861319082's, and the
+leveler's in fixed point Bench run 47907675227's.
 
 ## How to work here
 
@@ -558,7 +588,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both |
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
-| Hexagon, under qemu-hexagon | CodeLinaro clang 19 | 17 | CMake, Release | both |
+| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | both |
 | The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both |
 | The notebooks, re-executed in `notebooks/requirements.txt`'s environment, and the scipy reference written again | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |
@@ -631,9 +661,6 @@ a stage is written from (`svf.md`),
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
-quotes. `docs/designs/` holds a stage's working design while it is built: now `agc.md`, the
-leveler of D59, built in `float` and `double` and not yet in fixed point, with the three audits of it (the third of its
-integer method) and the response to each in `docs/audits/` and the models its numbers come from in `docs/sketches/agc/`
-(`measure.sh`, and `fixed_measure.sh` for fixed point),
-throwaway as the other sketch is. The design and the sketch go when the stage's last pull
-request lands.
+quotes. `docs/designs/` holds a stage's working design while it is built, with the models its
+numbers come from under `docs/sketches/`, throwaway as the other sketch is; both go when the
+stage's last pull request lands. There is none now: the leveler's, `agc.md`, went with its third.

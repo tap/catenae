@@ -1,14 +1,16 @@
 /// @file leveling_tables.h
 /// @brief The leveling example's designs as tables in ROM, each beside the spec it was made from:
-/// a microphone's leveler and the high-pass ahead of it, and a programme's (guide: Leveling).
+/// a microphone's leveler and the high-pass ahead of it, in float and in Q4.27, and a programme's
+/// (guide: Leveling).
 //
 // Copyright 2026 Timothy Place
 //
-// The numbers were printed in hexadecimal, so that every bit is written, by make() on the hosted
-// Linux leg's build (GCC 13, glibc's log, exp and expm1), from the specs beside them; the battery
-// checks each table against make() of its spec on every leg (test_agc_design.cpp,
-// TheExampleTablesAreWhatMakeGives). Nothing here runs a designer: an image of these tables links
-// no software double. The times are in frames: at 48 kHz, 48 frames is 1 ms.
+// The numbers were printed, the float ones in hexadecimal so that every bit is written and the
+// Q4.27 ones as integers, by make() on the hosted Linux leg's build (GCC 13, glibc's log, exp,
+// expm1, tan and sin), from the specs beside them; the battery checks each table against make()
+// of its spec on every leg (test_agc_design.cpp, TheExampleTablesAreWhatMakeGives). Nothing here
+// runs a designer: an image of these tables links no software double. The times are in frames: at
+// 48 kHz, 48 frames is 1 ms.
 
 #ifndef CATENAE_EXAMPLES_LEVELING_TABLES_H
 #define CATENAE_EXAMPLES_LEVELING_TABLES_H
@@ -16,6 +18,7 @@
 
 #include "catenae/agc_design.h"
 #include "catenae/biquad_design.h"
+#include "catenae/dynamics_design.h"
 
 namespace example {
 
@@ -52,6 +55,27 @@ namespace example {
         {{{0x1.fc3904p-1f, -0x1.fc3904p+0f, 0x1.fc3904p-1f, -0x1.fc3572p+0f, 0x1.f87928p-1f}}},
         {0x1.e54a56p-9f, 0x1.bc39d2p+6f, 24496, 2494, 0x1p-118f});
     // ANCHOR_END: microphone
+
+    // ANCHOR: microphone_q4_27
+    /// The microphone's three designs in Q4.27, made by make() from the same specs, for its strip
+    /// in q31 (leveling.h). The leveler's target and limits are bits in Q8.24; its gate is in units
+    /// of the power, 2^-52 of full scale's at one channel; its four one-poles' coefficients are
+    /// complements in Q0.32, 2^32 less the step; its weight is 1 in Q2.14. In q31 its numbers are
+    /// the same: they depend on the channels alone.
+    inline constexpr catenae::agc_numbers<std::int32_t, 1> microphone_numbers_q4_27 = {
+        -55732705, 45035996274u, 66879246, -33439623, 4294519927u, 4286028762u, 4294609397u, 4294938663u, {16384}};
+    inline constexpr auto microphone_design_q4_27 =
+        catenae::agc_design<catenae::q4_27, 1>::from_table(microphone_numbers_q4_27);
+
+    /// The high-pass: its row scaled by the L-infinity rule and rounded to Q2.30, no gain shift.
+    inline constexpr auto low_cut_q4_27 = catenae::biquad_design<catenae::q4_27, 1>::from_table(
+        {{{1065820264, -2131640529, 1065820265, -2131582088, 1057957146}}},
+        {0x1.e54a56p-9f, 0x1.bc39d2p+6f, 6340, 2494, 0.0f});
+
+    /// The ceiling of dynamics_tables.h, make({-1 dB, release 2400}), in Q4.27's units.
+    inline constexpr auto ceiling_design_q4_27 =
+        catenae::limiter_design<catenae::q4_27>::from_table({-2786635, 119621677, 2146589050});
+    // ANCHOR_END: microphone_q4_27
 
     // ANCHOR: programme
     /// A stereo programme at 48 kHz, leveled toward -23 LUFS: its level K-weighted, so the reference

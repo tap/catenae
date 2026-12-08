@@ -860,7 +860,9 @@ the sample: steps that settled a bit off, shelves resting at -8 to 7, limit cycl
 headroom rule not a bound, a +24 dB shelf outside its words, its ramp a jump at low frequencies
 and a wrapped state able to ring for good. This section is the design after choices F to I, and
 the model's integer kernel (`class Fixed`) is this section's, bit for bit, in all three formats.
-What it cannot show is cost, which pull request 2 measures before it fixes anything (10.8).
+What it cannot show is cost, which pull request 2 measures before it fixes anything (10.8, and
+what it measured, 10.9); q15 on 32-bit states, measured for P1, is 10.10, and what is built of
+it 10.11.
 
 ### 10.1 Why not the biquad's ladder
 
@@ -913,9 +915,23 @@ out   = saturate to the sample (rnd(acc, 26 + u))     # the last section
 
 Two roundings a section a frame and one more at its output, each of a full-width sum, half up.
 Every shift of a signed value is `shift_right` (DEV-007). The sums are exact in limbs, with no
-128-bit type: `detail/iir_fixed.h`'s `wide_accumulator` is the form, but it truncates toward
-zero and shifts by 1 to 32, so pull request 2 gives it what this kernel needs, rounding half up
-and shifts to 66, as a `constexpr` addition its present users do not see.
+128-bit type. `detail/iir_fixed.h`'s `wide_accumulator` was to be extended for them; pull request
+2 found its limbs the wrong shape, since every product here is an int32 word times an int64
+state, and wrote the kernel's own, `svf_sum` in `detail/svf_kernel.h`: a sum `high 2^32 + low`
+of two int64, each product formed from two of int32 x int32 (the state's high word, read from
+the unsigned word so that a 32-bit target keeps each product 32 x 32, and its low word read as
+signed, with the one correction that makes exact), `low` carried into `high` after two products,
+rounded half up at any shift from 1 to 66. `wide_accumulator` and the biquad's kernel are
+unchanged. The kernel's outputs, states, `a1` and `a2` are the model's bit for bit over 180 runs
+of every format, noise and square drives, saturated and random states among them.
+
+**The output's sum is exact only if it fits.** With the input within 64 full scales, `v1` within
+242 and `v2` within 256, `m0 v0 + m1 v1 + m2 v2` is below 2^95 only where `64 |m0| + 242 |m1| +
+256 |m2|` is below 2^14 full scales; mixes each just under 32, which 10.5's bounds allow, pass it.
+So `make()` and `from_table()` also refuse, with `out_of_range` and `check::table_rejected`, mixes
+whose weighted sum is 2^40 or more in the words, and a mix of -32, whose magnitude no word holds.
+No response within its bounds reaches it: the heaviest, a high shelf of +24 dB whose `m1` is near
+32, weighs under 12,600 full scales. The refusal is for a table's words.
 
 **The two states saturate** (choice G), at 180 full scales, and the joint at 64. Those two
 limits are what keep every node in its word with no further check:
@@ -944,8 +960,12 @@ seven designs from the lowest corner to 0.4 of the rate, resonant ones among the
 where rounding to 32 bits is -197.4; Q4.27's is -172.5 to -173.5, where rounding to its last bit
 is -173.3 (`fixed`). So the kernel's own
 roundings are below the output's in every case run. Against the *ideal* design the error is the
-words': -88 dBFS at worst in each format, at 1e-4 of the rate and Q 50, where `g`'s 2.4e-5 moves a
-sharp peak; the card states that figure and what it is.
+words': -88 dBFS at worst in each format in the model, at 1e-4 of the rate and Q 50, where `g`'s
+2.4e-5 moves a sharp peak. The battery's figure, which the card states, is lower, since it runs a
+tone at 0.98713 of the corner, inside the peak, and Q 100 beside Q 50: -76.6 dB of 1 in each format
+at Q 100 and -77.8 at Q 50, for a tone whose ideal output is half of 1; the stage against its own
+words' model is within 0.1 dB of its output's rounding in every case there (CAT-SVF-022, 023,
+`build/tests/catenae_tests_svf --gtest_filter='*ModelOfItsWords*:*IdealDesign*'`).
 
 **A step settles on its input, exactly.** Low-passes at 1e-4 and 1e-3 of the rate, Q 0.5, 0.7071
 and 1 and four sections, steps of full scale either way, of 1 LSB either way, of 327 and -7345
@@ -969,8 +989,9 @@ within `d >> 8` of the frame before's, two Newton steps from the frame before's 
 the first way. The test is made every frame, on the two `d`s, and costs a subtraction and a
 comparison. Through 300 random ramps of 1 to 16,384 frames between random ends, 452,492 frames
 in all, the result is within 1.20 LSB on every frame; 439,969 frames took the two steps and
-12,523 the quotient (`fixed`). What each way costs on the soft-float M4 and on Hexagon, which has
-no divide instruction, is 10.8's.
+12,523 the quotient (`fixed`). What each way costs on each core is 10.9's: the two steps are the
+cheaper by 22 to 30 instructions a section on the Cortex-M cores and by 116 on Hexagon, which
+has no divide instruction.
 
 ### 10.5 What `make()` accepts
 
@@ -983,7 +1004,9 @@ own bound over-states a resonant cascade of four by two orders. So `make()` coun
 
 - it runs the cascade's impulse response in the designer's `float`, from the words, over the
   frames of the design's practical tail, summing the magnitudes of each section's two states and
-  of each joint;
+  of each joint, a block of 4,096 frames at a time into the totals; a state that falls below
+  2^-100 is set to 0, which no sum can feel, so that a thread that does not flush to zero computes
+  no subnormal through the long tails, which pull request 2 found many times slower on the host;
 - it refuses, with `out_of_range`, a design in which a state's sum times `1 + 2^-10` passes 180
   or a joint's passes 64.
 
@@ -992,11 +1015,12 @@ stacked ones among them (`fixed`), which the `2^-10` covers a thousand times. An
 therefore never saturates on an input within full scale, while it is steady.
 
 **The cost** is the design's, not a constant: 9,049 frames for a low-pass at 0.01 and Q 20, and
-4.5 million at 1e-4 and Q 100, each a dozen operations a section in `float` (`fixed`). On a core
-with a floating-point unit the first is a millisecond's work; in software float, and at the
-lowest corners, it is not something to do between two blocks. The card states the count as a
-formula (the practical tail's frames times the sections), pull request 2 measures it on the
-soft-float M4, and a design that must be made cheaply there is made ahead and kept as a table,
+4.5 million at 1e-4 and Q 100 (`fixed`), each frame about 80 instructions a section on a core
+with a floating-point unit, 35 on Hexagon and 964 in software float (10.9). So the first is
+731,262 instructions on the M4F and 9.0 million on the soft-float M4, and the second 354 million
+and 4.35 billion: at the lowest corners, and in software float, it is not something to do
+between two blocks. The card states the count as a formula (the practical tail's frames times
+the sections), and a design that must be made cheaply there is made ahead and kept as a table,
 which `from_table()` takes without counting (4.2). This is the one place a design of this stage
 is not a few thousand operations, and D58's sentence on the designer's cost says so.
 
@@ -1027,6 +1051,13 @@ Two and four sections: the largest resonance of 0, 0.5, 0.7, 0.8, 0.85, 0.9, 0.9
 At resonance 0 nothing is near a limit: the largest state of any of them is 26.2 full scales (a
 `peak` of four sections at 0.4) and the largest joint 5.7.
 
+The stage's own `make()`, which counts in `float` where the model counted in double, gives every
+entry of these tables, and at 0.4 of the rate accepts a bell of +24 dB to Q 10, a low shelf to 70
+and a high shelf to 20 (`svf_fixed.TheAcceptedSetIsItsTables`). Each one-section design at the
+set's edge, driven in the stage by its own worst input, keeps its states within the limit: at
+most 176.2 full scales, 0.979 of it, a low-pass at 0.3 and Q 80, and 127.4 at 0.01 and Q 100
+(`svf_fixed.NoAcceptedDesignSaturatesOnItsWorstInput`).
+
 **What acceptance does not cover.** A design is accepted at rest. While it ramps, and after a
 jump, no bound on the states is proven (8.4), and an input past full scale, which Q4.27 can
 carry, is past the premise. In each case the states saturate and the filter comes back (10.3):
@@ -1053,14 +1084,17 @@ two roundings, each at most half the state's last bit, so the frame is the exact
 of those bits added to `ic1` and `g + 1` to `ic2`, and the same sums give a bound on where the
 states rest and on what the output can then be. The exact tail is 7.2's for the nepers from the
 limit, 180 full scales, down to that level. `flush_residue()` is 0 where the output's bound is under
-half the sample's last bit, and the bound, in full scales, where it is not. Over 114 designs (four
+half the sample's last bit, and the bound, in the format's own units, where it is not: a q15's or
+a q31's full scale, and Q4.27's 1, which is a sixteenth of its range. Over 114 designs (four
 responses at five corners from 1e-4 to 0.4 and Qs from 0.5 to 100, cascades of four, low shelves of
-+24 dB) it is 0 for all 114 in q15, whose states have 40 bits below the sample, and for 107 in q31
++24 dB) it was 0 for all 114 in q15 on the 64-bit kernel, 40 bits below the sample, and for 107 in q31
 and in Q4.27, the largest of the other seven being 7.9 of the sample's last bit (`fixed`). Measured,
 the output from zero input is 0 in every run of every format, shelves of +24 dB and Q to 64 among
 them, 32 runs each, and the states at rest are at most 0.102 of their bound. So a residue above 0
 here is a bound that could not be brought under half a bit, not a limit cycle that was seen; the
-audit's limit cycles at Q 64 were the 9 bits.
+audit's limit cycles at Q 64 were the 9 bits. 10.11 replaces this bound and the exact tail in
+every fixed format, by one of the output from each rounding, under which all 114 are 0 in q31 and
+Q4.27.
 
 The alternative, an integer designer with a table for `tan`, would buy the last bits of `g`'s
 precision at the cost of the table; the maintainer chose `float`.
@@ -1095,6 +1129,367 @@ The model has run this section's arithmetic. It cannot run its cost.
 Each result is a test that prints its table and a line on the card. Where one differs from the
 model, the model is corrected first and this section with it.
 
+### 10.9 What pull request 2 measured
+
+The counts are Bench run 47651622555's, at `9b0e08a`, copied from its `measured-<key>.json`
+artifacts: the ratchet's own scenarios (`bench/icount/svf_main.cpp` and `design_main.cpp`),
+counted on each key as `bench/README.md` says, `scripts/icount.py --key KEY --build-dir BUILD
+--plugin PLUGIN --report-only` with `--prefix catenae_icount_svf_` or `--prefix
+catenae_icount_callmax_design_svf`; the soft-float M4's were counted here first and are the run's
+to the instruction. They are baselined from Bench run 47727083376 at `c8da4c9` (`bench/README.md`),
+whose stage counts are these to the instruction and whose design counts are within 40 of them,
+the fixed-point designer having been split in two to keep its frame within the core's 512 bytes. The tests are
+`catenae_tests_svf --gtest_filter='svf_fixed*'`, whose tables these are; the emulated legs run a
+smaller grid of each.
+
+**1. The kernel** (choice F's condition). A steady scenario is 1,000 blocks of 64 stereo frames
+through a Butterworth low-pass at 0.1 of the rate, its input half its format's full scale. The
+figure is the count divided by 64,000 frames, two channels and the sections: instructions a
+frame, a channel and a section. Beside it, `butterworth<S, 2, 4>`, whose two sections are
+`recursive_q15` and `recursive_q31`, and the `float` stage:
+
+| Core | q15, 1 | 2 | 4 | q31 and Q4.27, 1 | 2 | 4 | `biquad` q15 | `biquad` q31 | `float`, 1 | 2 | 4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| M4, soft float | 210 | 206 | 228 | 222 | 215 | 227 | 34 | 145 | 685 | 623 | 593 |
+| M4F | 214 | 212 | 240 | 221 | 218 | 240 | 35 | 145 | 29 | 20 | 17 |
+| M33 | 207 | 217 | 239 | 230 | 221 | 245 | 35 | 148 | 29 | 20 | 17 |
+| M55 | 215 | 221 | 254 | 237 | 225 | 250 | 37 | 145 | 27 | 23 | 17 |
+| Hexagon | 77 | 79 | 80 | 78 | 79 | 80 | 21 | 35 | 16 | 14 | 14 |
+| x86-64 host | 172 | 175 | 191 | 181 | 179 | 191 | 31 | 74 | 42 | 31 | 26 |
+
+Q4.27's counts and checksums are q31's at every section count, since the kernel is one and the two
+formats' shifts are the same 24 bits; q15's, on the 64-bit kernel measured here before P1, are
+within a tenth of q31's, its 40 bits changing the shifts and not the work. On the Cortex-M cores the fixed stage is six to seven times `biquad` in
+q15 and 1.5 to 1.7 times it in q31; a third of the `float` stage in software float, and 7 to 15
+times it where there is a floating-point unit. On Hexagon it is 2.2 to 2.3 times `biquad` in q31 and
+five or six times `float`.
+
+**Its ramp.** A ramp scenario sets the design to the low-pass at 0.05 and at 0.1 by turns before
+each block, over a ramp of 128 frames, so that every frame ramps. What a ramp adds, a frame and a
+section, its row and reciprocal made once for both channels (the ramp's count less the steady
+one's, divided by 64,000 frames and the sections):
+
+| Core | q15, 1 | 2 | 4 | q31, 1 | 2 | 4 | `float`, 1 | 2 | 4 |
+|---|---|---|---|---|---|---|---|---|---|
+| M4, soft float | 162 | 277 | 188 | 156 | 260 | 183 | 728 | 706 | 718 |
+| M4F | 148 | 265 | 184 | 165 | 252 | 183 | 31 | 31 | 52 |
+| M33 | 166 | 269 | 189 | 147 | 262 | 176 | 29 | 32 | 44 |
+| M55 | 165 | 299 | 218 | 149 | 263 | 218 | 33 | 31 | 56 |
+| Hexagon | 62 | 56 | 94 | 62 | 56 | 94 | 23 | 11 | 8 |
+| x86-64 host | 160 | 201 | 174 | 155 | 204 | 175 | 50 | 41 | 44 |
+
+**2. The count.** Each `callmax_design_svf_count_` scenario is one q31 `make()`, the float design
+included, of the card's three examples: a low-pass at 0.01 of Q 0.7071 (its practical tail 341
+frames), at 0.01 of Q 20 (9,049) and at 1e-4 of Q 100 (4,512,891). Beside them, the largest call
+of `callmax_design_svf_q31` (a low-pass of one section, a peak of two and a low-pass of four at
+0.001, 0.05 and 0.2, and a bell and a morph) and of the same set in `float`. A frame of the count
+is the lowest's count less the short one's, over the frames between them:
+
+| Core | short, 341 frames | sharp, 9,049 | lowest, 4,512,891 | a frame, lowest | the q31 set's largest call | the float set's |
+|---|---|---|---|---|---|---|
+| M4, soft float | 609,708 | 9,014,441 | 4,351,249,328 | 964 | 572,173,240 | 856,068 |
+| M4F | 47,697 | 731,262 | 354,308,979 | 79 | 47,831,251 | 50,158 |
+| M33 | 47,993 | 740,248 | 358,822,153 | 80 | 48,686,083 | 50,002 |
+| M55 | 49,862 | 777,216 | 376,874,494 | 84 | 49,408,219 | 51,065 |
+| Hexagon | 31,843 | 336,351 | 157,987,353 | 35 | 18,857,683 | 36,069 |
+
+A fixed design's `make()` is its count: the q31 set's largest call is 48 million instructions on
+the Cortex-M cores with a floating-point unit, where the `float` set's is 50,000. 10.5 said a dozen
+operations a frame and a millisecond's work for the sharp design; it now says what was counted.
+10.11 counts `make()` again with the residue's responses beside the count.
+
+**3. The reciprocal.** The `jump` scenarios ramp in q31 toward the low-pass at 0.02 and at 0.2 by
+turns, each ramp redirected half way, so that `g` runs, after the first blocks, between 0.284 and
+0.505 and moves by 0.0035 a frame. A section's divisor then moves by more than 2^-8 of itself a frame where its `k`
+is above 1, and takes the quotient, and by less where it is below, and takes the two steps:
+every section at one, the first of two (`k` 1.85; the second's is 0.77) and the first three of
+four (the fourth's is 0.39). What the quotient costs more than the two steps, a frame of a
+section that takes it (the jump's count less the ramp's, over 64,000 frames, the sections and
+that share):
+
+| Core | 1 section, every one | 2, the first | 4, the first three |
+|---|---|---|---|
+| M4, soft float | +30 | +30 | +30 |
+| M4F | +29 | +30 | +30 |
+| M33 | +28 | +30 | +29 |
+| M55 | +29 | +25 | +22 |
+| Hexagon | +116 | +116 | +114 |
+| x86-64 host | -33 | -34 | -34 |
+
+On every core but the M55 the three section counts agree, which checks the shares; the M55's
+fall to 22 at four sections. On the Cortex-M cores the quotient is a
+call to the runtime's 64-bit division (`__aeabi_uldivmod`), and Hexagon has no divide
+instruction; on x86-64 it is one instruction, whose latency a count does not weigh. In 10.4's
+random ramps the two steps were taken on 97 % of the frames. The code they add is the test and a
+second call of `svf_newton`, which the quotient's path calls once.
+
+**4. The steps, the saturation and zero input**, in q15, q31 and Q4.27, over grids wider than the
+model's:
+
+- *A step settles on its input exactly* (`svf_fixed_formats/*.AStepSettlesOnItsInputExactly`,
+  CAT-SVF-024). Low-passes at 1e-4, 1e-3, 0.01, 0.1, 0.3 and 0.45 of the rate, at Q 0.5, 0.7071,
+  1, 4 and 20 and as the Butterworth of order 8, each given eight steps (full scale either way,
+  the last bit either way, 327, -7345 and two random levels), each held for the design's tail:
+  every one settles on its input's own value in every format. So 1e-4, the fixed formats' lowest
+  corner, is the lowest frequency each holds by its steps.
+- *A saturated stage comes back* (`ASaturatedStageComesBackToRest`, CAT-SVF-027). Thirteen
+  designs from 1e-4 at Q 0.5 to 0.49 at Q 100, refused ones among them, each as a low-pass,
+  high-pass, band-pass and peak, driven into the limit and then given zero input: each reaches an
+  output of 0 that stays, in at most 0.35 of the frames its poles take to decay from the limit in
+  q15 and 0.56 in q31 and Q4.27 (a high-pass at 1e-4 and Q 0.5, both).
+- *After its tail the output from zero input is its residue*
+  (`AfterItsTailTheOutputFromZeroInputIsItsResidue`, CAT-SVF-025). Eight designs, from a
+  low-pass at 1e-4 to a high-pass at 0.49, a notch at Q 64 and an all-pass among them, after
+  full-scale noise: each design's residue is 0 in every format, and its output for the tail and as
+  long again after it is 0.
+
+**5. The accepted set** is 10.5's tables from the stage's own `make()`, and no accepted design of
+one section comes nearer the limit on its worst input than 0.979 of it; 10.5 gives both, with
+their tests.
+
+**What the maintainer reads.** Choice F's condition: q15 at 206 to 254 instructions a frame, a
+channel and a section on the Cortex-M cores, against 34 to 37 for `biquad`'s q15 (section 16's
+fourth item). The count's cost in software float, 964 instructions a frame a section and 4.35
+billion at the lowest corner, against which 10.5's answer is a design made ahead and given to
+`from_table()`. Whether the two Newton steps are worth their code, at the savings above (section
+16's last item). And one refusal the model did not have: mixes whose weighted sum the output's
+sum cannot hold exactly (10.3), which no response within its bounds reaches. He read it on
+2026-12-07; section 15 has his answers, P1 to P4.
+
+
+### 10.10 q15 on 32-bit states (P1)
+
+The maintainer asked, before he chooses q15's states (P1, section 15), for a q15 kernel of 32-bit
+states measured at 4 to 8 bits above full scale (H). `docs/sketches/svf/q15_32/` was that sketch,
+throwaway evidence as the model is, removed once P1 was decided; it stands at commit 4bdf6f0
+(`git worktree add DIR 4bdf6f0`). It was 10.3's kernel with the word 2^31 in place of 2^63, words
+Q5.26, `a1` and `a2` Q1.30, every rounding half up, the states saturating at 180/256 of the word
+and the joint at 64/256 of it, `v2` clamped to the word; its ramp is the stage's own (10.7, the two
+Newton steps). A state holds 16 - H bits below the sample's last, so its limits are 180 2^H / 256
+and 64 2^H / 256 full scales: H 8 has the 64-bit kernel's limits with 8 bits below the sample where
+that has 40. A model of it on `model.py`'s `Fixed` measures what 10.3 to 10.6 measured; a host
+battery runs `tests/test_svf_fixed.cpp`'s procedures at each H; the C++ kernel is the model's, bit
+for bit, in 45 runs, 16 of them saturating. Its `README.md` has every command; those below run in
+that commit's `docs/sketches/svf/q15_32`, `B` being the battery `measure_q15_32.sh host` builds.
+
+**Cost does not depend on H.** The code differs only in its shifts' amounts. Instructions a
+frame, a channel and a section, net of the harness, by `docs/sketches/svf/measure_q15_32.sh cores
+PLUGIN`, which counts `svf_main.cpp`'s q15 scenarios with the 32-bit stage in the library's place:
+
+| Core | 32-bit, steady (1, 2, 4 sections) | 32-bit, ramp | 64-bit q15, steady | 64-bit q15, ramp | `biquad` q15 |
+|---|---|---|---|---|---|
+| M4, soft float | 91, 95, 96 | 182, 200, 192 | 203, 202, 226 | 284, 341, 320 | 30.5 |
+| M4F | 93, 98, 96 | 180, 200, 193 | 207, 209, 238 | 281, 341, 330 | 31.5 |
+| M33 | 93, 98, 96 | 180, 204, 198 | 200, 214, 237 | 283, 348, 331 | 31.5 |
+| M55 | 94, 98, 97 | 183, 208, 203 | 210, 218, 252 | 292, 367, 361 | 34.5 |
+
+The 32-bit kernel costs 0.41 to 0.47 of the 64-bit one steady and 0.56 to 0.64 ramping, and three
+times `biquad`'s q15. It is not tuned: its clamps compile to pairs of compares and `v2` stays
+64-bit into a 64 x 64 product.
+
+**What H buys and costs.** Each row from 1e-3 of the rate up settles a step exactly at every H
+but 7 and 8, which miss by a bit at 1e-3; at 1e-4 no H settles every row exactly, the worst miss
+1 bit at H 4, 6 at H 6 and 15 at H 8 (`$B steps`). Per response, the lowest corner of 12 from
+1e-4 to 0.4 above which each step settles and zero input after noise comes to 0 (`$B lowest`):
+
+| Response | H 4 | H 5 | H 6 | H 7 | H 8 |
+|---|---|---|---|---|---|
+| low-pass, Q 0.7071 | 2e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
+| high-pass and band-pass, Q 0.7071 | 1e-4 | 2e-4 | 5e-4 | 1e-3 | 2e-3 |
+| peak, Q 0.7071 | 2e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
+| all-pass, Q 0.7071 | 5e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
+| bell, Q 1 | 5e-4 | 1e-3 | 2e-3 | 5e-3 | 5e-3 |
+| low shelf, Q 0.7071 | 5e-3 | 0.01 | 0.01 | 0.02 | 0.05 |
+| high shelf, Q 0.7071 | 1e-3 | 2e-3 | 5e-3 | 5e-3 | 0.01 |
+
+The notch's, and each response's at Q 10, are at or below the low-pass's. Below its corner a
+design settles within a few of the sample's last bits and rests on as many: at H 6 at most 15 off
+and 22 at rest, a low shelf's. After full-scale noise the output from zero input
+is 1 bit at 1e-4 at every H and 0 elsewhere to H 7; at H 8 a low-pass at 0.01 and Q 100, a
+band-pass at 0.1 and Q 100 and a peak at 0.1 and Q 64 cycle over three values a bit apart
+(`$B zero`). Driven into saturation
+over 52 designs, those that come back take at most 0.81 (H 4) to 0.94 (H 8) of the decay from the
+limit; 1 does not come back at H 4, 8 at H 5, 10 at H 6, 14 at H 7 and 33 at H 8, and at H 5 to 7
+those that cycle are at Q 100, which the count at that H refuses, while at H 8 a peak at 0.01 and
+Q 100 that it accepts cycles over 11 values (`$B saturation`). 10.6's residue bound is under half
+a bit for 47 of its 114 designs at H 4, 30 at H 6 and 14 at H 8, where the 64-bit kernel's is for
+all 114 (`python3 q15_32.py residue`): in the state's last bit it is the same, and the 64-bit
+kernel's 40 bits below the sample are what hide it. Against a double model of the words the error
+is the 64-bit kernel's, -100.1 to -101.2 dBFS, at H 4 to 6, and -97.0 at H 7 and -95.7 at H 8 at
+worst, at 1e-4 (`python3 q15_32.py error`).
+
+**The accepted set** (`python3 q15_32.py accepted`). The limits are 11.25 and 4 full scales at H 4,
+22.5 and 8 at H 5, 45 and 16 at H 6, 90 and 32 at H 7, and the 64-bit kernel's 180 and 64 at H 8,
+whose set is 10.5's, row for row. The largest Q accepted at one section:
+
+| H | 0.01 | 0.1 | 0.2 | 0.25 | 0.3 | 0.35 | 0.4 | 0.45 | 0.48 | 0.49 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | 8 | 8 | 6 | 4 | 4 | 2 | 2 | 1 | 0 | 0 |
+| 5 | 15 | 15 | 10 | 10 | 10 | 6 | 4 | 2 | 1 | 0 |
+| 6 | 30 | 30 | 25 | 20 | 20 | 15 | 10 | 4 | 2 | 1 |
+| 7 | 70 | 60 | 50 | 40 | 40 | 30 | 20 | 10 | 4 | 2 |
+| 8 | 100 | 100 | 100 | 80 | 80 | 60 | 40 | 20 | 8 | 4 |
+
+At H 6 a bell of +24 dB is accepted to Q 8 at 0.01 and 0.1, 4 at 0.25 and 2 at 0.4, where the
+64-bit kernel takes 25, 25, 20 and 10; four sections of a peak to a resonance of 0.8, 0.8, 0.7 and
+0 at those corners.
+
+**The split proposed: H 6**, 6 bits above full scale and 10 below the sample, if q15 takes 32-bit
+states. Cost being the same at every H, H trades the accepted set against the low frequencies. At
+H 6 the error is still the 64-bit kernel's, steps settle exactly from 1e-3 of the rate, no
+cycle at rest appears in any grid, and the only cycles after saturation are at Q 100, which its
+count refuses. H 7 loses a bit at 1e-3 and 3 dB of error at 1e-4, and is the 9 bits below the
+sample at which the audit saw limit cycles at Q 64; H 8 cycles inside its own accepted set. H 5
+and H 4 halve the accepted set again, each to bring the lowest corners down a step of the grid.
+
+What it would change, against the 64-bit q15 that is built: about half the instructions; Q to 30
+at one section where that takes 100, and the smaller sets above; and four promises restated for
+q15, a step exact (CAT-SVF-024) and a residue of 0 after noise (025) from a lowest corner per
+response, the table above's H 6 column, below which each is a stated number of bits; the residue
+bound stated where it is not under half a bit; and the return from saturation (027) for the
+designs its count accepts. A design needing a Q of 100, or a corner below the table's, is a q31
+stage's, at the 64-bit kernel's cost, which is what q15 on the 64-bit kernel costs now.
+
+
+### 10.11 q15 on 32-bit states: what is built
+
+The maintainer chose 10.10's proposal (P1, section 15): q15 runs on 32-bit states at H 6, and the
+64-bit q15 goes. Below a response's lowest corner `make()` still accepts the design, and the card,
+the requirements and `flush_residue()` say what it does there (P5). This section is what pull
+request 2 builds from those two answers.
+
+**The kernel.** 10.3's frame over an int32 state, its word 2^31: a q15 sample is taken up 10 bits,
+so a state's full scale is 2^25, 6 bits under the word's top, and the output is the sum rounded
+36 bits down. The limits are the 64-bit kernel's as parts of the word, 180/256 for a state and
+64/256 for a joint, which are 45 and 16 full scales at H 6; so 10.3's bounds on each node hold as
+they stand, `v3` within 61 full scales, `v1` within 60.4 and `v2` clamped to the word. Every
+product is int32 x int32 and every sum is exact in an int64: `v1`'s within 2^61 by the limits,
+the audit's check unchanged, and the output's below 2^63 by the same test of the mixes,
+`64 |m0| + 242 |m1| + 256 |m2|` below 2^40 in the words, its units 2^23 where the 64-bit kernel's
+are 2^55. No limb sum is needed. q31 and Q4.27 keep the 64-bit kernel; the words, the ramp and the
+reciprocal are the same in all three formats.
+
+**The count** is 10.5's against each format's limits: 45 and 16 full scales in q15, 180 and 64 in
+q31 and Q4.27. q15's accepted set is then 10.10's H 6 row: Q to 30 at one section at 0.01 and 0.1,
+a bell of +24 dB to Q 8.
+
+**The residue.** 10.6's bound is of where the states can rest in their own last bit, through the
+sums of the norms of the transition's powers. Ten bits below the sample it is not under half the
+sample's last bit for 84 of its 114 designs (10.10), where the output was seen to rest on at most
+22. The bound built instead, in every fixed format, is of the output, from each rounding the
+kernel makes. A frame rounds `v1` and `g v1` to a state's last bit, and each joint rounds what it
+hands on; each is off by at most half that bit. Between its roundings the kernel is linear, so
+the output from zero input is what the states held when the input stopped, run through the exact
+filter, plus each rounding error run through the filter from where it is made. Its rest is then
+at most
+
+    B = sum over sections s:  1/2 |h(v1 of s -> y)|_1 + 1/2 |h(g v1 of s -> y)|_1
+        + sum over joints j:   1/2 |h(input of section j + 1 -> y)|_1
+
+in a state's last bit, with `h` the impulse response from that node to the output through the
+sections after it. `make()` runs these responses in `float` from the words over the practical
+tail, as the count runs the input's, and takes a part in 1,024 more: two responses for one
+section, 7 section-frames a frame for two and 26 for four, beside the count's 1, 2 and 4.
+
+**The exact tail** becomes the frames in which every state falls from its limit to a 1,024th of the
+sample's last bit, by 7.2's recurrence: 21.1 nepers in q15 and 33.6 in q31 and Q4.27, where 10.6's
+was 43.3 less the logarithm of the level. What the states then hold gives the output at most L,
+through each section's `c` and `d` of 7.1. `flush_residue()` is the most the output's integer can
+then be, `floor((B (1 + 2^-10) + L) / 2^below + 1/2)` of the sample's last bit, in the format's
+units; 0 where that is 0.
+
+Measured by the sketch at H 6 (`$B rest`, the exact form above against the product of each
+section's own sums with the later sections' gains, and the largest output at rest after four
+seeds of full-scale noise), the bound holds in every design. In the sample's last bit at 1e-4 it
+is 4.2 and 3.7 for a low-pass and a high-pass at Q 0.7071, 118.8 at Q 30, 9.0 for an all-pass,
+59.0 for a bell of +24 dB and 28.2 for a high shelf, against rests of 1, 2, 2, 4, 5 and 15; a low
+shelf's 56.1 at 2e-4 against 22. It scales as the corner's reciprocal, so at 1e-3 it is about a
+tenth of those; at 0.01 it is under half a bit but at Q 30 and for the bell and the low shelf of
++24 dB, and at 0.1 it is under half a bit in every design the count accepts. The product form is
+as tight at one section and about ten times looser for four of an all-pass, which is why the
+exact one is built. In q31 and Q4.27, 14 bits further down, the same designs give at most 0.05 of
+the sample's last bit, Q 100 among them, so their residue is 0 at all 114 where 10.6's left seven
+at up to 7.9.
+
+**What the battery and the requirements say of q15.** From each response's lowest corner, 10.10's
+H 6 column, to 0.45, a step settles exactly (CAT-SVF-024) and zero input after noise comes to 0
+(CAT-SVF-025). Below that corner they state what the sketch measured (`$B lowest`):
+
+| Response | Lowest corner | Below it: a step's miss, the rest after noise | B at 1e-4, Q 0.7071 |
+|---|---|---|---|
+| low-pass, Q 0.7071 | 1e-3 | 2, 2 | 4.2 |
+| low-pass, Q 10 | 5e-4 | 2, 2 | |
+| high-pass | 5e-4 | 2, 2 | 3.7 |
+| band-pass | 5e-4 | 2, 1 | 3.2 |
+| peak | 1e-3 | 4, 3 | 6.7 |
+| notch, Q 0.7071 | 5e-4 | 2, 1 | 4.5 |
+| all-pass, Q 0.7071 | 1e-3 | 4, 2 | 9.0 |
+| bell, +24 dB, Q 1 | 2e-3 | 6, 3 | 59.0 |
+| low shelf, +24 dB | 0.01 | 15, 22 | 56.1, at 2e-4 |
+| high shelf, +24 dB | 5e-3 | 7, 15 | 28.2 |
+
+Each in the sample's last bit; the high-pass's and band-pass's rows hold at Q 0.7071 and 10, the
+bell's at Q 1. The library's battery measures them again, with its own `flush_residue()`, and the
+requirements quote its figures. The error against a double
+model of the words is 10.10's at H 6, -100.1 to -101.2 dBFS (CAT-SVF-022, whose reason changes to
+10 bits below the sample). The states saturate at 45 full scales and the joint at 16 (026), and
+the return from saturation (027) is to 0 from a response's lowest corner and to within the
+residue below it, for the designs q15's count accepts: of the ten at H 6 that the sketch saw not
+come back to 0, seven hold 2 or 3 of the last bit at 1e-4, below their corners, and three cycle
+over three values at Q 100, which the count refuses. The shape (021) says a q15 stage
+holds two int32 states a section a channel.
+
+**As built**, the library's battery measured them again
+(`build/tests/catenae_tests_svf --gtest_filter='svf_fixed*'`).
+The lowest corners are the sketch's, and a notch and an all-pass at Q 10 have none, settling and
+resting at 0 from 1e-4. Below them a step misses by, and the output rests at, at most 2 and 1 of the
+sample's last bit for a low-pass, 2 and 2 for a high-pass, a band-pass and a notch, 4 and 3 for a
+peak, 4 and 4 for an all-pass, 6 and 2 for a bell, 12 and 13 for a high shelf and 15 and 19 for a
+low shelf (CAT-SVF-030). Over 147 designs the residue `make()` reports is the floor of B as a
+double computes it from the words, with the half added, or one more: 0 in q31 and Q4.27 at every
+design, and in q15 0 from 0.1 of the rate and 3 to 348 at 1e-4, where it is 4 for a low-pass at Q
+0.7071, 119 at Q 30, 238 for a peak at Q 30 and 348 for a low-pass of four sections at resonance
+0.9 (CAT-SVF-DESIGN-030). The error against a double model of the words is -100.1 to -101.1 dB of 1
+(CAT-SVF-022), and on the worst input of the largest Q accepted at one section the states reach
+44.2 full scales of 45, at 0.49 and Q 1 (CAT-SVF-DESIGN-027).
+
+**What it costs, as built.** Bench run 47764007144 at `5bc387b` counted the ratchet's q15 scenarios
+on the 32-bit kernel as 10.9 says, its counts copied from the run's `measured-<key>.json` artifacts
+and baselined (`bench/README.md`). Instructions a frame, a channel and a section, counted as 10.9's
+first table is, and what a ramp adds a frame and a section, as its second is:
+
+| Core | q15, 1 | 2 | 4 | a ramp adds, 1 | 2 | 4 |
+|---|---|---|---|---|---|---|
+| M4, soft float | 117 | 112 | 112 | 173 | 234 | 199 |
+| M4F | 119 | 113 | 113 | 169 | 235 | 206 |
+| M33 | 119 | 113 | 113 | 174 | 230 | 206 |
+| M55 | 125 | 124 | 122 | 177 | 223 | 215 |
+| Hexagon | 34 | 33 | 32 | 58 | 62 | 94 |
+| x86-64 host | 89 | 78 | 75 | 146 | 177 | 173 |
+
+Steady it is 0.47 to 0.58 of the 64-bit q15 10.9 counted on the Cortex-M cores, 0.40 to 0.44 on
+Hexagon, and 3.2 to 3.4 times `biquad`'s q15 on the Cortex-M cores; what a ramp adds is 0.75 to 1.14
+of what it added on the 64-bit kernel, its row and reciprocal the same work in either.
+
+`make()` runs the residue's responses beside the count, over the same practical tail. Counted as
+10.9's count is, by the same run:
+
+| Core | short, 341 frames | sharp, 9,049 | lowest, 4,512,891 | a frame, lowest | the q31 set's largest call |
+|---|---|---|---|---|---|
+| M4, soft float | 1,178,331 | 24,068,520 | 11,845,300,972 | 2,625 | 3,840,698,276 |
+| M4F | 91,191 | 1,876,377 | 925,190,948 | 205 | 303,428,768 |
+| M33 | 91,468 | 1,885,344 | 929,704,103 | 206 | 304,283,575 |
+| M55 | 93,349 | 1,922,324 | 947,756,456 | 210 | 305,005,678 |
+| Hexagon | 48,516 | 771,008 | 374,606,426 | 83 | 137,524,556 |
+
+A frame of the lowest design is 2.4 to 2.7 times 10.9's, the count's one response and the residue's
+two for its one section, and the q31 set's largest call 6.2 to 7.3 times, the responses of four
+sections being 26 section-frames a frame beside the count's 4: on the M33 304 million instructions,
+where the count alone was 48.7 million. In q31 and Q4.27 the residue they bound is 0 at every design
+measured above; the maintainer kept them there (P7).
+
+What this leaves the later pull requests: none of it. The C ABI's q15 rows and the pages are
+pull request 3's, as they were.
 
 ## 11. The requirements
 
@@ -1344,8 +1739,9 @@ run 47618714793, whose figures `bench/README.md` tabulates on every key).
 1. 10.8's measurements, each a test or a bench scenario that prints its table, and this
    document's section 10 corrected where one differs, the maintainer reading it before the rest
    (it is where D47's "new design" is spent, and where choice F's condition is met or not).
-2. `detail/svf_kernel.h`: the integer kernel and the reciprocal, over `detail/shift.h` and
-   `detail/iir_fixed.h`'s `wide_accumulator`, extended as 10.3 says.
+2. `detail/svf_kernel.h`: the integer kernel and the reciprocal, over `detail/shift.h`, its sums
+   in an accumulator of its own (10.3: `wide_accumulator`'s limbs are not the shape its products
+   take).
 3. `svf_design.h` and `src/svf_design.cpp`: the words, the rounding, the count, the refusals,
    the fixed tails and residue. `svf.h`: the integer ramp. `svf_fixed_run.cpp` removed and
    `make()`'s `unsupported` with it.
@@ -1448,7 +1844,36 @@ falls under intends. The maintainer read them on 2026-12-06 and kept each as it 
 | O8 | The model when CS is done: kept as a sketch or removed. | Kept until pull request 2 has used it; his choice then. |
 | O9 | The control input (`PLAN.md` section 13), which pull request 4 waits on. | Worked after pull request 3. The first three do not depend on it. |
 
-Nothing of this document is open now but what its pull requests are to measure (section 16).
+**Decided by the maintainer, 2026-12-07**, on reading 10.9:
+
+| | Question | Decided |
+|---|---|---|
+| P1 | Choice F's condition: q15 on the 64-bit kernel, at q31's cost. | Not yet. A q15 kernel of 32-bit states is measured first, at 4 to 8 bits above full scale, for its cost on the Cortex-M cores, its failures (steps, cycles at rest, the lowest frequency of each response) and its accepted set, in `docs/sketches/svf/` and thrown away after; this document then proposes a split and he chooses. The 64-bit q15 stays in the branch until then. |
+| P2 | The count in `make()`, at the cost 10.9 measures. | Kept (10.5). A design needed cheaply on a core without a floating-point unit is made ahead and given to `from_table()`. |
+| P3 | The two Newton steps of a ramp frame, against the quotient. | Kept (10.4). |
+| P4 | Mixes whose weighted sum the output's sum cannot hold exactly. | Refused, by `make()` and `from_table()` (10.3). |
+
+Pull request 2 goes on for q31 and Q4.27 meanwhile, q15's rows open on the cards and in the
+requirements until P1 is decided.
+
+**Decided by the maintainer, 2026-12-07**, on reading 10.10:
+
+| | Question | Decided |
+|---|---|---|
+| P1 | q15's states: the 64-bit kernel, or 32-bit states at a headroom 10.10 measures. | 32-bit states at 6 bits above full scale and 10 below the sample (10.10's proposal); the 64-bit q15 goes. |
+| P5 | What q15's `make()` does below a response's lowest corner, 10.10's table. | It accepts the design, its lowest frequency staying 1e-4 as q31's; the card and the requirements state, per response, how many bits a step misses and what it rests at below that corner, and `flush_residue()` reports the rest. |
+| P6 | How pull request 2 goes up. | One pull request, q15 built on its branch beside q31 and Q4.27. |
+
+**Decided by the maintainer, 2026-12-07**, on reading 10.11's costs:
+
+| | Question | Decided |
+|---|---|---|
+| P7 | Whether `make()` in q31 and Q4.27 runs the residue's responses, at 6.2 to 7.3 times the q31 set's largest call, where the residue they bound is 0 at every design measured, or states that residue as 0. | Kept, as built: the bound is computed in every fixed format. A design needed cheaply is made ahead and given to `from_table()`, which runs neither the count nor the responses. |
+
+Open now: what the later pull requests are to measure (section 16). 10.11 is what pull request 2
+builds of P1 and P5: q15's kernel, its count, and a residue bound from the kernel's roundings that
+reports a few of the sample's last bits where 10.6's gave up to four full scales at 1e-4 with 10
+bits below the sample, used in all three fixed formats.
 
 
 ## 16. What would stop the work
@@ -1469,12 +1894,13 @@ Each is a place to stop and report, not to redesign in passing.
   `log` in `float`, which is a larger change and the maintainer's to weigh.
 - **The 64-bit kernel's cost in q15 on the soft-float M4 is refused** (choice F's condition).
   Then q15's column is designed again with 32-bit states and bounds for promises, before any
-  fixed-point code.
+  fixed-point code. *10.9 measured it; P1 chose the 32-bit column 10.10 measured (10.11).*
 - **The count in `make()` is refused** at the cost 10.8 measures. Then acceptance is a table
   shipped with the library or a looser closed form with a smaller accepted set, his choice of
-  the two, and 10.5 is rewritten.
+  the two, and 10.5 is rewritten. *Kept at 10.9's cost (P2).*
 - **A fixed-point state or output cycles at rest** in C++ where the model's did not, or a
   saturated stage does not come back. Either changes 10.3, and section 10 is rewritten before
   the code goes on.
 - **The seeded reciprocal is taken on too few frames to be worth its code.** Then a ramp frame
   divides, D58's "without a divide a frame" holds only where 10.8 says, and its sentence says so.
+  *Taken on 97 % of ramp frames, and kept (10.9, P3).*

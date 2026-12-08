@@ -176,8 +176,7 @@ if(CATENAE_BARE_METAL)
     target_sources(catenae_tests PRIVATE bare_metal/interrupt.cpp)
 endif()
 # The FFT battery sweeps to 2^20 hosted. Lengths above 65536 are the hosted legs' only: under
-# Hexagon's emulator it stops at 65536 (and its clang 19 crashes compiling the long-length test),
-# and a bare-metal leg's RAM holds no 65536-point double frame, nor its flash every table, so it
+# Hexagon's emulator it stops at 65536, and a bare-metal leg's RAM holds no 65536-point double frame, nor its flash every table, so it
 # stops at 4096.
 if(CATENAE_BARE_METAL)
     target_compile_definitions(catenae_tests PRIVATE CATENAE_TEST_MAX_FFT_N=4096)
@@ -297,7 +296,8 @@ catenae_add_gtest_executable(catenae_tests_svf
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_svf.cpp
-        test_svf_design.cpp)
+        test_svf_design.cpp
+        test_svf_fixed.cpp)
 target_include_directories(catenae_tests_svf PRIVATE support fixtures)
 
 
@@ -308,7 +308,8 @@ catenae_add_gtest_executable(catenae_tests_agc
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_agc.cpp
-        test_agc_design.cpp)
+        test_agc_design.cpp
+        test_agc_fixed.cpp)
 target_include_directories(catenae_tests_agc PRIVATE support fixtures ../examples)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band

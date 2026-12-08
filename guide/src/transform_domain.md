@@ -67,7 +67,7 @@ are instructions, on Hexagon packets.
 | `m4f` | 29,519,587 | 55,913 |
 | `m33` | 29,475,064 | 55,814 |
 | `m55` | 27,938,592 | 53,117 |
-| `hexagon` | 20,153,120 | 39,322 |
+| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 20,234,622 | 39,483 |
 
 On the Cortex-M33 that is 461 instructions a frame, and 29,475 a callback on average: the
 total divided by 64,000 and by 1000. The worst callback, the one that completes a hop, is
@@ -76,7 +76,9 @@ worst on the M33 (`callmax_fft_f32_512`), so the two transforms are 34,302 of it
 deadline is met by the worst callback, so 55,814 is the number to budget.
 
 The numbers are from
-[bench run 46102211148](https://github.com/tap/catenae/actions/runs/46102211148),
+[bench run 46102211148](https://github.com/tap/catenae/actions/runs/46102211148), and
+Hexagon's row, with clang 22.1.8, from
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078); both are
 recorded in `bench/README.md`. These reproduce the M33's counts;
 [Measuring](measuring.md) explains the script.
 

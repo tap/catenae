@@ -125,8 +125,10 @@ up, the notebook measures -131.8 dB of the peak for `float`, -75.4 dB for Q15 an
 
 The harness runs each direction at economy, stereo, over 1000 calls of 64 frames in. The
 counts are instructions executed, or packets on Hexagon, from
-[bench run 46637913972](https://github.com/tap/catenae/actions/runs/46637913972); the
-commands are those above.
+[bench run 46637913972](https://github.com/tap/catenae/actions/runs/46637913972), and
+Hexagon's row, built with clang 22.1.8, from
+[bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078); the commands
+are those above.
 
 | Key | `bridge_up_f32` | `bridge_up_q15` | `bridge_up_q31` | `bridge_down_f32` | `bridge_down_q15` | `bridge_down_q31` |
 |---|--:|--:|--:|--:|--:|--:|
@@ -134,7 +136,7 @@ commands are those above.
 | `m4f` | 31,246,091 | 35,605,277 | 61,994,240 | 35,072,134 | 42,401,588 | 76,340,283 |
 | `m33` | 31,432,652 | 35,978,930 | 61,853,414 | 35,214,928 | 42,594,478 | 76,297,983 |
 | `m55` | 31,248,150 | 30,828,449 | 51,370,714 | 33,692,547 | 36,124,894 | 63,053,371 |
-| `hexagon` | 9,515,155 | 11,611,144 | 11,848,240 | 10,447,452 | 13,906,836 | 14,068,250 |
+| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 9,516,156 | 11,681,804 | 11,847,241 | 10,536,454 | 13,967,038 | 14,067,251 |
 | `host` | 36,162,633 | 42,315,469 | 55,143,021 | 13,471,654 | 50,215,841 | 68,008,974 |
 
 - **On the M33, a sample written is 225.6 instructions up and 299.4 down**, in `float`.

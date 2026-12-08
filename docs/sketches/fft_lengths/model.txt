@@ -1,0 +1,88 @@
+# docs/sketches/fft_lengths/measure.sh, GCC 13.3, x86-64 Linux; speed pinned with taskset -c 2,
+# POCKETFFT at 2b80f5e; then CXX=clang++-18 measure.sh compile. See README.md.
+same: f = 1 against src/fft_trig.h, every first-octant angle of 2^3 to 2^20: 262161 angles, 0 differ
+accuracy f =  1: 18 lengths      8 to 1048576,   262143 angles: 64-bit mantissas within  12.34 units (worst at k = 42143 of 524288); floats not correctly rounded 0 (worst 0.5000 ulp); doubles within 0.5036 ulp
+accuracy f =  3: 16 lengths     24 to  786432,   196605 angles: 64-bit mantissas within  12.50 units (worst at k = 63241 of 786432); floats not correctly rounded 0 (worst 0.5000 ulp); doubles within 0.5036 ulp
+accuracy f =  5: 15 lengths     40 to  655360,   163835 angles: 64-bit mantissas within  11.87 units (worst at k = 52397 of 655360); floats not correctly rounded 0 (worst 0.5000 ulp); doubles within 0.5036 ulp
+accuracy f = 15: 14 lengths    120 to  983040,   245745 angles: 64-bit mantissas within  11.82 units (worst at k = 19605 of 491520); floats not correctly rounded 0 (worst 0.5000 ulp); doubles within 0.5032 ulp
+compile: fft.cpp 22.532302877 s, 1444336 bytes of text and data
+compile: tables.cpp 12.315850389 s, 2084456 bytes of text and data
+compile: tables.cpp to 16384 only 2.782700881 s, 523928 bytes of text and data
+lengths: constant tables to 65536: 48 lengths, of which 33 new (powers of two: 15); make() to 2^20: 45 new
+lengths: new, with ms at 48 kHz: 24 (0.5) 48 (1) 96 (2) 120 (2.5) 192 (4) 240 (5) 384 (8) 480 (10) 768 (16) 960 (20) 1536 (32) 1920 (40) 3072 (64) 3840 (80) 6144 (128) 7680 (160)
+lengths: new, every one to 65536: 24 40 48 80 96 120 160 192 240 320 384 480 640 768 960 1280 1536 1920 2560 3072 3840 5120 6144 7680 10240 12288 15360 20480 24576 30720 40960 49152 61440
+lengths: new constants the windows would hold (16 to 8192): 24
+tables: constant values per format, every length to 65536: powers of two (4 to 65536) 114974; new 173702 (x1.51), or 419302 with the radix-f twiddles stored (x3.65)
+tables: values of T at N: 120: 66 128: 112 480: 246 512: 484 960: 498 1024: 932 1920: 1014 2048: 1828
+accuracy: the post table at f = 1 against srdif::fill_tables, 8 to 65536, float and double: 0 differ
+accuracy: twiddles read from the post table against stored, every new length to 65536 (33), float and double forward: 0 differ
+accuracy: white noise in [-1, 1), seeds 1 to 3; rms = ||X - X*|| / ||X*||, max = max|X - X*| / max|X*|, trip = max|x - x'| (x in [-1, 1)), worst of the seeds
+     N   f | float rms       max      trip | double rms       max      trip
+    96   3 |  9.79e-08  1.25e-07  2.38e-07 |  1.96e-16  2.62e-16  4.44e-16
+   120  15 |  1.01e-07  1.11e-07  2.38e-07 |  1.89e-16  1.88e-16  4.44e-16
+   128   1 |  9.48e-08  1.09e-07  2.38e-07 |  1.65e-16   1.9e-16  4.44e-16
+   160   5 |  1.09e-07  1.14e-07  2.98e-07 |  2.12e-16  2.07e-16     5e-16
+   240  15 |  1.11e-07  1.52e-07  2.98e-07 |  2.22e-16   3.2e-16  6.66e-16
+   256   1 |   1.1e-07  1.34e-07  3.58e-07 |  1.85e-16  2.44e-16  4.44e-16
+   384   3 |  1.16e-07  1.33e-07  2.51e-07 |  1.93e-16  3.44e-16  4.44e-16
+   480  15 |  1.18e-07  1.44e-07  4.17e-07 |  2.08e-16  2.61e-16  6.94e-16
+   512   1 |   1.1e-07   1.4e-07  2.98e-07 |  1.94e-16  2.73e-16  6.11e-16
+   640   5 |  1.16e-07  1.64e-07  3.13e-07 |   2.1e-16  2.76e-16  6.66e-16
+   960  15 |  1.26e-07  1.54e-07  3.28e-07 |  2.14e-16  2.73e-16  6.11e-16
+  1024   1 |  1.18e-07  1.55e-07  2.98e-07 |  2.12e-16  2.17e-16  5.55e-16
+  1536   3 |  1.23e-07  1.48e-07  3.58e-07 |  2.18e-16  2.47e-16  6.66e-16
+  1920  15 |  1.26e-07  1.52e-07  4.17e-07 |  2.36e-16   2.8e-16  7.77e-16
+  2048   1 |  1.19e-07  1.76e-07  3.58e-07 |  2.14e-16  2.37e-16  6.66e-16
+  2560   5 |  1.24e-07  1.45e-07  3.58e-07 |  2.35e-16  2.92e-16  7.77e-16
+  3840  15 |   1.3e-07  1.62e-07  4.17e-07 |  2.33e-16  2.83e-16  7.77e-16
+  4096   1 |  1.28e-07  1.42e-07  3.87e-07 |  2.29e-16  3.45e-16  8.33e-16
+  7680  15 |  1.35e-07  1.57e-07  4.17e-07 |  2.43e-16  2.72e-16  8.88e-16
+  8192   1 |  1.31e-07   1.6e-07  3.58e-07 |  2.33e-16  2.39e-16  6.66e-16
+speed float: ns per forward, the fastest of 21 batches, and ns / (N log2 N)
+     120 stored         465.3 ns  0.561
+     120 sketch         518.5 ns  0.626   pocketfft      256.8 ns  0.310   ratio 2.02
+     128 own            442.7 ns  0.494   pocketfft      235.5 ns  0.263   ratio 1.88
+     240 stored         867.7 ns  0.457
+     240 sketch         981.8 ns  0.517   pocketfft      525.9 ns  0.277   ratio 1.87
+     256 own            672.2 ns  0.328   pocketfft      510.0 ns  0.249   ratio 1.32
+     480 stored        1707.9 ns  0.399
+     480 sketch        1814.5 ns  0.424   pocketfft     1148.9 ns  0.269   ratio 1.58
+     512 own           1357.4 ns  0.295   pocketfft     1068.3 ns  0.232   ratio 1.27
+     960 stored        3600.6 ns  0.379
+     960 sketch        4066.3 ns  0.428   pocketfft     2421.2 ns  0.255   ratio 1.68
+    1024 own           3632.8 ns  0.355   pocketfft     3233.3 ns  0.316   ratio 1.12
+    1920 stored       10157.7 ns  0.485
+    1920 sketch       10917.6 ns  0.521   pocketfft     7171.8 ns  0.342   ratio 1.52
+    2048 own           8149.9 ns  0.362   pocketfft     6624.4 ns  0.294   ratio 1.23
+    3840 stored       16012.8 ns  0.350
+    3840 sketch       17887.5 ns  0.391   pocketfft    11875.6 ns  0.260   ratio 1.51
+    4096 own          14434.8 ns  0.294   pocketfft    13390.1 ns  0.272   ratio 1.08
+    7680 stored       42226.9 ns  0.426
+    7680 sketch       40563.7 ns  0.409   pocketfft    25615.7 ns  0.258   ratio 1.58
+    8192 own          30557.3 ns  0.287   pocketfft    48688.7 ns  0.457   ratio 0.63
+speed double: ns per forward, the fastest of 21 batches, and ns / (N log2 N)
+     120 stored         812.7 ns  0.980
+     120 sketch         966.1 ns  1.166   pocketfft      493.0 ns  0.595   ratio 1.96
+     128 own            416.3 ns  0.465   pocketfft      482.9 ns  0.539   ratio 0.86
+     240 stored         814.6 ns  0.429
+     240 sketch         930.1 ns  0.490   pocketfft      490.4 ns  0.258   ratio 1.90
+     256 own            538.2 ns  0.263   pocketfft      472.2 ns  0.231   ratio 1.14
+     480 stored        1466.3 ns  0.343
+     480 sketch        1654.7 ns  0.387   pocketfft     1191.6 ns  0.279   ratio 1.39
+     512 own           1242.8 ns  0.270   pocketfft     1126.1 ns  0.244   ratio 1.10
+     960 stored        3117.2 ns  0.328
+     960 sketch        3569.1 ns  0.375   pocketfft     2424.0 ns  0.255   ratio 1.47
+    1024 own           2782.6 ns  0.272   pocketfft     2305.5 ns  0.225   ratio 1.21
+    1920 stored        7097.3 ns  0.339
+    1920 sketch        7808.0 ns  0.373   pocketfft     5397.2 ns  0.258   ratio 1.45
+    2048 own           6136.5 ns  0.272   pocketfft     8114.0 ns  0.360   ratio 0.76
+    3840 stored       18912.3 ns  0.414
+    3840 sketch       19125.6 ns  0.418   pocketfft    13627.7 ns  0.298   ratio 1.40
+    4096 own          13702.2 ns  0.279   pocketfft    13015.7 ns  0.265   ratio 1.05
+    7680 stored       41317.1 ns  0.417
+    7680 sketch       42047.1 ns  0.424   pocketfft    29946.0 ns  0.302   ratio 1.40
+    8192 own          34714.6 ns  0.326   pocketfft    41720.1 ns  0.392   ratio 0.83
+--- clang++-18:
+compile: fft.cpp 27.714607921 s, 1470354 bytes of text and data
+compile: tables.cpp 58.755497900 s, 2084424 bytes of text and data
+compile: tables.cpp to 16384 only 14.503099806 s, 523896 bytes of text and data

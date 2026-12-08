@@ -83,6 +83,9 @@ and @ref mailbox_contract.
 | **segment** | The N consecutive frames of input that one transform reads: an STFT's, which becomes one frame of its spectrum, N being the STFT's length, and an overlap-save filter's, two of its blocks. |
 | **hop** | The frames from one segment's start to the next: an STFT writes a frame of its spectrum each hop. An analyzer's hop (`hop_frames`) is the frames from one result to the next. |
 | **window** | The N weights a segment is multiplied by before its transform, and again after its inverse (`catenae::window`). An analyzer's `window_frames` is not one: it is a count, the frames one result is taken over. |
+| **the set** | The FFT's lengths that are not powers of two: 2^k times 3, 5 or 15, a multiple of 8, from 24 to 2^20, which the own float and double engines take beside the powers of two (`fft_accepts<S>`). 480 and 960 are 10 and 20 ms at 48 kHz, 160 and 320 the same at 16 kHz. |
+| **radix-f pass** | A transform's first step at a length of the set, N = 2 f L: an f-point transform (f being 3, 5 or 15) down each of L columns of the frame's N/2 values, each output turned by its twiddle, ahead of the power of two's kernel on each block of L. |
+| **cycle leader** | The least index of a cycle of the transpose that ends a transform at a length of the set: from it the cycle's values are moved in place with one temporary, and the length's table lists each leader. |
 
 ## A build
 

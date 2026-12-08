@@ -8,9 +8,11 @@ IMPORT_FROM_FILE: catenae.sgra
 
 [TEXT]
 STATEMENT: >>>
-What the real FFT (``include/catenae/fft.h``) promises: plans of a power-of-two length N that
-transform N real samples in place into their N/2 + 1 bins and back, over constant tables or a
-caller's storage, on catenae's own engines or on the back end a build chooses for a format.
+What the real FFT (``include/catenae/fft.h``) promises: plans of a length N the format takes, a
+power of two and, on the own engines in float and double, also 2^k times 3, 5 or 15 that is a
+multiple of 8, that transform N real samples in place into their N/2 + 1 bins and back, over
+constant tables or a caller's storage, on catenae's own engines or on the back end a build chooses
+for a format.
 <<<
 
 [REQUIREMENT]
@@ -23,7 +25,8 @@ It writes the N/2 + 1 bins of sum x[n] exp(-i 2 pi k n / N) x 2^-``fft_forward_e
 DC to Nyquist, with the imaginary parts of DC and Nyquist zero, within the floor its battery pins
 against a double-length reference (in q15 and q31, the samples and the bins read as fractions of
 full scale), and on a back end within the tolerance its parity battery pins against the double
-one.
+one. The floor is the format's, the same at every length it takes; and a constant input leaves
+every bin but DC exactly zero at every length of the set, as at every power of two.
 <<<
 RATIONALE: >>>
 Every bin is stored, the zero imaginary parts of DC and Nyquist included, so a stage that works on
@@ -55,8 +58,9 @@ TITLE: The own engines' bits
 KIND: Promise
 WHEN: The own engines transform, in float, double, q15 or q31.
 THEN: >>>
-Their output bits are a function of the input and the length alone, pinned per length from 4 to
-2^20.
+Their output bits are a function of the input and the length alone, pinned per length the
+format takes: every power of two from 4 to 2^20, and in float and double every length of the set
+from 24 to 983,040.
 <<<
 RATIONALE: >>>
 The own engines are the reference the back ends are measured against. Their tables are computed
@@ -76,16 +80,22 @@ A plan is asked for at a length: n at run time by ``make()``, or N as a constant
 THEN: >>>
 ``make()`` accepts a length exactly when ``fft_accepts<S>(n)`` and returns ``status::out_of_range``
 otherwise and ``status::size_mismatch`` for a workspace below ``fft_workspace_size<S>(n)``;
-``of<N>()`` compiles exactly when ``fft_accepts_constant<S>(N)``. ``fft_accepts<S>(n)`` is a power
-of two from 4 to 2^20 on the own engines, from 4 to 65536 on vDSP, and on CMSIS-DSP from 32 to
-4096 in float and to 8192 in q15 and q31; ``fft_accepts_constant<S>(N)`` the same, to 65536 on the
-own engines.
+``of<N>()`` compiles exactly when ``fft_accepts_constant<S>(N)``. ``fft_accepts<S>(n)`` is, on the
+own engines, a power of two from 4 to 2^20, and in float and double also 2^k times 3, 5 or 15, a
+multiple of 8, from 24 to 2^20: 960 and 983,040 are taken, 20, 968 and 1,966,080 are not; so q31
+at 960 is ``status::out_of_range`` and does not compile as a constant. It is a power of two from 4
+to 65536 on vDSP, and on CMSIS-DSP from 32 to 4096 in float and to 8192 in q15 and q31.
+``fft_accepts_constant<S>(N)`` is the same, to 65536 at a power of two and to 16384 at a length of
+the set on the own engines: 15360 compiles, 20480 does not. ``fft_supports`` and
+``fft_has_tables`` are the powers of two every format takes.
 <<<
 RATIONALE: >>>
 There is no silent fallback: a length outside the engine's range is refused where it is chosen,
 when the program compiles for a template argument and by a status at run time, rather than run on
-another engine. The own engines' constant tables end at 65536; a plan made at run time goes on to
-2^20.
+another engine. The set's lengths are the frames of 10 and 20 ms at 48 and 16 kHz (480, 960, 160,
+320) and their doublings; fixed point keeps the powers of two, whose forward halves at each stage
+so that a spectrum's format is a function of its length. The own engines' constant tables end at
+65536, and at 16384 at a length of the set; a plan made at run time goes on to 2^20.
 <<<
 
 [REQUIREMENT]
@@ -171,4 +181,60 @@ and neither does a q15 inverse.
 RATIONALE: >>>
 A plan is a constant shared by threads, so no transform has a buffer of its own: what it needs
 beside the frame is the caller's. A q15 spectrum is for analysis only, so it has no inverse.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-011
+TITLE: A tone's error at a length of the set
+KIND: Limit
+WHEN: >>>
+A forward in float or double at a length of the set to 8192 transforms a tone of a random frequency
+and phase, its error the rms of the bins' distance from a transform of the same samples in a wider
+format.
+<<<
+THEN: >>>
+The worst over 900 tones at each length stands up to 1.15 times the worst at the powers of two from
+16 to 8192 in float, and 1.18 times in double.
+<<<
+RATIONALE: >>>
+The radix-3 and radix-5 pass ahead of the kernel adds roundings a power of two's transform does
+not have. A tone shows a transform's error more than white noise does, at every length, so the
+limit is stated over tones.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-012
+TITLE: What an image links
+KIND: Promise
+WHEN: >>>
+An image transforms only by constant plans at powers of two, or holds a plan made at run time.
+<<<
+THEN: >>>
+The first holds no symbol of the transform at the set's lengths; the second holds both transforms,
+whatever length it makes. On the Cortex-M legs, whose link keeps only what is reached,
+``link_gate.PowerOfTwoFftImagesLinkNoMixedPath`` holds the spectral gate's and the long filter's
+images to the first, and ``link_gate.APlanMadeAtRunTimeLinksTheMixedPath`` the fft probe's to the
+second.
+<<<
+RATIONALE: >>>
+A constant plan has its length in its type and calls that length's transform alone, so an image
+that never names a length of the set pays nothing for it. A plan made at run time knows its length
+only when it runs, so it can reach either.
+<<<
+
+[REQUIREMENT]
+UID: CAT-FFT-013
+TITLE: A table at a length of the set
+KIND: Promise
+WHEN: A float or double table at a length of the set is built, as a constant or by ``make()``.
+THEN: >>>
+Each cosine and sine it holds is correctly rounded in float and within 0.5036 of an ulp in double,
+from the same integer trigonometry as a power of two's; the radix-3 and radix-5 modules' constants
+sin 2 pi/3, sqrt 5 / 4, sin 2 pi/5 and sin 4 pi/5 are correctly rounded, zero where the length has
+no such factor; the kernel's twiddles are those of the power of two 2L's table, bit for bit, where
+the length is 2 f L; and the transpose's cycles are listed by their least index each.
+<<<
+RATIONALE: >>>
+The tables are integer arithmetic, so their bits are the same on every host, and the kernel shared
+with the powers of two runs on the same values they do.
 <<<

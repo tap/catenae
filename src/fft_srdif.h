@@ -62,6 +62,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "catenae/compiler.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "fft_trig.h"
@@ -142,15 +143,23 @@ namespace detail {
             }
         }
 
-        /// C_k = (1 + i W_n^k) / 2 for k in [0, n/4), interleaved: n/2 values at t.
-        static constexpr void fill_post(T* t, std::size_t n) noexcept {
+        /// C_k = (1 + i W_n^k) / 2 for k in [0, n/4), interleaved: n/2 values at t. Out of line,
+        /// so make() does not spend src/fft.cpp's growth budget for inlining, which GCC would
+        /// otherwise take from the kernel's butterflies.
+        CATENAE_NOINLINE static constexpr void fill_post(T* t, std::size_t n) noexcept {
+            fill_post_from(t, n, fft_trig::power_of_two_source{log2_of(n)});
+        }
+
+        /// The same at any multiple of 8, each first-octant angle b of n's grid read from
+        /// angle(b) (src/fft_mixed.h gives a mixed length's).
+        template <typename Angles>
+        static constexpr void fill_post_from(T* t, std::size_t n, const Angles& angle) noexcept {
             const std::size_t quarter = n / 4u;
             const std::size_t octant  = n / 8u;
-            const int         lg      = log2_of(n);
             t[0]                      = T(0.5);
             t[1]                      = T(0.5);
             for (std::size_t b = 1u; b <= octant; ++b) {
-                const fft_trig::octant_values v = fft_trig::first_octant(b, lg);
+                const fft_trig::octant_values v = angle(b);
                 // k = b: re = (1 - sin) / 2, im = cos / 2.
                 t[2u * b]      = fft_trig::to_sample<T>(fft_trig::halved(v.one_minus_sin));
                 t[2u * b + 1u] = fft_trig::to_sample<T>(fft_trig::halved(v.cos));

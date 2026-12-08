@@ -1,0 +1,110 @@
+modules: f =  3 in place and in order against a __float128 DFT, 1000 random columns each sense: largest error 4.71e-16 (exp(+i)), 5.35e-16 (exp(-i))
+modules: f =  5 in place and in order against a __float128 DFT, 1000 random columns each sense: largest error 9.7e-16 (exp(+i)), 7.83e-16 (exp(-i))
+modules: f = 15 in place and in order against a __float128 DFT, 1000 random columns each sense: largest error 1.91e-15 (exp(+i)), 1.58e-15 (exp(-i))
+modules: a constant through the forward, the -1/4 form, every new length to 65536 (33): every other bin 0 at 33 in float and 33 in double; the largest other bin to DC 0 in float, 0 in double (float at 160: 0, at 960: 0)
+modules: a constant through the forward, Singleton's form, every new length to 65536 (33): every other bin 0 at 23 in float and 33 in double; the largest other bin to DC 7.44e-09 in float, 0 in double (float at 160: 0, at 960: 7.43e-09)
+constants: sin 2pi/3, sqrt 5 / 4, sin 2pi/5 and sin 4pi/5 from the trigonometry on each grid, every new length to 2^20 (45), float and double: 0 not correctly rounded
+constants: sqrt 5 / 4 is 0x1.1e3779b97f4a8p-1 in double, 0x1.1e377ap-1 in float
+cycles: N =    160, f =  5:   2 leaders, 2 values of T; finding them takes 296 steps (3.7 per value of M)
+cycles: N =    320, f =  5:   4 leaders, 4 values of T; finding them takes 747 steps (4.7 per value of M)
+cycles: N =    480, f = 15:   2 leaders, 2 values of T; finding them takes 1317 steps (5.5 per value of M)
+cycles: N =    960, f = 15:   2 leaders, 2 values of T; finding them takes 2866 steps (6.0 per value of M)
+cycles: N =   1920, f = 15:  28 leaders, 28 values of T; finding them takes 3996 steps (4.2 per value of M)
+cycles: N =   7680, f = 15:  14 leaders, 14 values of T; finding them takes 26352 steps (6.9 per value of M)
+cycles: N =  15360, f = 15:  28 leaders, 28 values of T; finding them takes 47985 steps (6.2 per value of M)
+cycles: the leaders by the test against brute force, every new length to 2^20: 0 differ
+cycles: to 65536 (33 lengths): at most 70 leaders (at 61440), 372 in all; to 2^20, at most 1330 (at 327680)
+cycles: finding them takes at most 16.0 steps per value of M (at 491520)
+cycles: the transpose in place against the gather, every new length to 65536 (33): 0 values differ
+sizes: the new lengths to 16384 (27): 43875 values of T a format (the audited layout's 43658), of which 244 are cycle leaders and 27 their counts; the powers of two 4 to 65536 hold 114974
+sizes: the most leaders at a constant length: 44, at 1280
+sizes: values of T at N: 120: 67 128: 112 160: 87 256: 260 320: 181 512: 484 480: 247 960: 499 1024: 932 1920: 1041 2048: 1828
+inplace: the forward in place against the pass into a scratch and the gather, every new length to 65536 (33), float and double: 0 differ in any bit
+inplace: the inverse returns 1 at every one (0 do not); the round trip of noise in [-1, 1) within 5.66e-07 in float, 1.01e-15 in double
+floor: the __float128 reference against a direct DFT at 96: within 1.31e-32
+floor: the __float128 reference against a direct DFT at 120: within 1e-32
+floor: the __float128 reference against a direct DFT at 160: within 2.12e-32
+floor: rms = ||X - X*|| / ||X*||, X* the DFT of the input as rounded to the format; the worst of three seeds of white noise in [-1, 1) and of 900 tones (a random frequency and phase each, generator seeded 1000 + N); f = 5 and 15 in the -1/4 form and, after the bar, Singleton's
+     N   f |     float     tones |    double     tones ||   S float     tones |  S double     tones
+    16   1 |  9.08e-08  1.29e-07 |  1.17e-16  2.34e-16
+    24   3 |  9.49e-08  1.65e-07 |  1.43e-16  3.04e-16
+    32   1 |  7.54e-08  1.55e-07 |  1.46e-16   3.2e-16
+    40   5 |  8.33e-08  1.83e-07 |  1.75e-16   3.1e-16 ||  8.68e-08  1.65e-07 |  1.62e-16  2.82e-16
+    48   3 |  8.54e-08  1.62e-07 |  1.57e-16  3.23e-16
+    64   1 |  1.01e-07  1.47e-07 |  1.66e-16  2.63e-16
+    80   5 |  9.91e-08  1.71e-07 |  1.86e-16  4.03e-16 ||  9.89e-08  1.82e-07 |  1.83e-16  3.26e-16
+    96   3 |  9.62e-08   1.8e-07 |  1.96e-16  3.38e-16
+   120  15 |  1.07e-07  1.57e-07 |  1.83e-16  2.93e-16 ||  9.92e-08  1.62e-07 |   1.8e-16  3.25e-16
+   128   1 |  9.29e-08  1.85e-07 |  1.65e-16  2.93e-16
+   160   5 |  1.03e-07  1.88e-07 |  1.93e-16  3.77e-16 ||  1.05e-07   1.9e-07 |  1.96e-16  3.74e-16
+   192   3 |  1.06e-07  1.99e-07 |  1.88e-16  3.66e-16
+   240  15 |  1.06e-07  1.63e-07 |  1.97e-16   3.3e-16 ||  1.04e-07  1.68e-07 |  2.12e-16  3.67e-16
+   256   1 |  1.07e-07  1.66e-07 |  1.85e-16  2.84e-16
+   320   5 |  1.11e-07  1.73e-07 |  2.21e-16  3.31e-16 ||  1.07e-07  1.87e-07 |  2.21e-16  4.14e-16
+   384   3 |  1.14e-07  2.11e-07 |  1.93e-16  3.26e-16
+   480  15 |  1.15e-07  1.81e-07 |  2.07e-16  3.16e-16 ||  1.15e-07  1.72e-07 |  2.04e-16     3e-16
+   512   1 |  1.07e-07  1.72e-07 |  1.94e-16  3.53e-16
+   640   5 |  1.12e-07  1.96e-07 |  2.27e-16  3.58e-16 ||  1.13e-07  1.95e-07 |  2.07e-16  3.22e-16
+   768   3 |  1.17e-07   1.9e-07 |  2.08e-16  3.52e-16
+   960  15 |   1.2e-07  1.71e-07 |   2.2e-16  3.53e-16 ||   1.2e-07  1.76e-07 |  2.16e-16  3.14e-16
+  1024   1 |  1.15e-07  1.69e-07 |  2.12e-16  3.33e-16
+  1280   5 |  1.21e-07  1.83e-07 |  2.19e-16  3.53e-16 ||  1.21e-07  1.87e-07 |  2.24e-16  3.63e-16
+  1536   3 |  1.22e-07  2.09e-07 |  2.18e-16  4.18e-16
+  1920  15 |  1.25e-07  1.87e-07 |  2.32e-16  3.09e-16 ||  1.22e-07  1.86e-07 |  2.34e-16  3.08e-16
+  2048   1 |  1.18e-07  1.78e-07 |  2.14e-16  3.25e-16
+  2560   5 |  1.24e-07  1.94e-07 |  2.32e-16  4.03e-16 ||  1.23e-07  2.06e-07 |  2.31e-16  3.62e-16
+  3072   3 |  1.28e-07  2.01e-07 |  2.28e-16  3.45e-16
+  3840  15 |  1.31e-07  1.77e-07 |   2.4e-16  3.62e-16 ||  1.28e-07  1.96e-07 |  2.37e-16  3.65e-16
+  4096   1 |  1.26e-07  1.84e-07 |  2.29e-16  3.21e-16
+  5120   5 |   1.3e-07  1.95e-07 |   2.4e-16  3.96e-16 ||  1.29e-07  2.04e-07 |  2.43e-16  3.93e-16
+  6144   3 |  1.32e-07  2.13e-07 |  2.38e-16  3.96e-16
+  7680  15 |  1.34e-07  1.92e-07 |  2.47e-16   3.4e-16 ||  1.32e-07  1.92e-07 |  2.44e-16  3.33e-16
+  8192   1 |   1.3e-07  1.81e-07 |  2.37e-16  3.49e-16
+floor: the worst over noise and tones, float | double: the powers of two 16 to 8192 1.85e-07 | 3.53e-16; the new lengths 24 to 7680, the -1/4 form 2.13e-07 | 4.18e-16; f = 5 and 15 in Singleton's form 2.06e-07 | 4.14e-16
+floor: f = 5 and 15 alone (the lengths with a radix-5 module), float | double: the -1/4 form 1.96e-07 | 4.03e-16, Singleton's 2.06e-07 | 4.14e-16
+floor: over noise alone, float | double: the powers of two 1.3e-07 | 2.37e-16; the new lengths 1.34e-07 | 2.47e-16
+inplace_speed float: ns per forward, the fastest of 21 batches; per N log2 N against the power of two above
+       N   in place    scratch pow2 above |  ratio   scr.
+     120      650.7      525.0      330.4 |   2.13   1.72
+     240      984.6      960.4      906.3 |   1.17   1.14
+     480     2535.4     2447.8     1713.7 |   1.59   1.54
+     960     4342.7     3880.0     4060.2 |   1.15   1.03
+    1920     9451.8     8737.6     9082.3 |   1.12   1.03
+    3840    21573.4    20043.3    19596.1 |   1.18   1.10
+    7680    44573.8    43745.9    42731.6 |   1.12   1.10
+inplace_speed double: ns per forward, the fastest of 21 batches; per N log2 N against the power of two above
+       N   in place    scratch pow2 above |  ratio   scr.
+     120      557.9      511.9      549.1 |   1.10   1.01
+     240     1152.0     1075.9     1410.6 |   0.88   0.82
+     480     2503.4     2537.8     4087.4 |   0.66   0.67
+     960     7155.5     5254.0     8114.7 |   0.95   0.70
+    1920    13562.7    12989.2    22331.5 |   0.65   0.63
+    3840    32919.3    32480.5    44071.6 |   0.80   0.79
+    7680    98281.3   106239.3   102736.6 |   1.03   1.11
+counts float: N =   120: in place    8630, scratch    8345,   128:    4933; per N log2 N to 128: in place 1.89, scratch 1.83
+counts float: N =   240: in place   17209, scratch   16591,   256:   11467; per N log2 N to 256: in place 1.62, scratch 1.56
+counts float: N =   480: in place   30954, scratch   29771,   512:   26030; per N log2 N to 512: in place 1.28, scratch 1.23
+counts float: N =   960: in place   66547, scratch   64185,  1024:   58628; per N log2 N to 1024: in place 1.22, scratch 1.18
+counts float: N =  1920: in place  144526, scratch  139675,  2048:  130041; per N log2 N to 2048: in place 1.20, scratch 1.16
+counts float: N =  3840: in place  313064, scratch  303655,  4096:  286241; per N log2 N to 4096: in place 1.18, scratch 1.14
+counts float: N =  7680: in place  672863, scratch  654019,  8192:  624236; per N log2 N to 8192: in place 1.16, scratch 1.13
+counts double: N =   120: in place    9767, scratch    9475,   128:    5051; per N log2 N to 128: in place 2.09, scratch 2.03
+counts double: N =   240: in place   19386, scratch   18713,   256:   12250; per N log2 N to 256: in place 1.71, scratch 1.65
+counts double: N =   480: in place   35204, scratch   33834,   512:   28210; per N log2 N to 512: in place 1.35, scratch 1.29
+counts double: N =   960: in place   76109, scratch   73320,  1024:   65029; per N log2 N to 1024: in place 1.26, scratch 1.21
+counts double: N =  1920: in place  165167, scratch  159421,  2048:  145995; per N log2 N to 2048: in place 1.22, scratch 1.17
+counts double: N =  3840: in place  362726, scratch  351450,  4096:  325716; per N log2 N to 4096: in place 1.20, scratch 1.16
+counts double: N =  7680: in place  781546, scratch  758915,  8192:  716940; per N log2 N to 8192: in place 1.17, scratch 1.14
+stack: g++ -O3: 0 frames over 512 bytes; the largest of the engine's own: 176 B; of any: 272 B
+stack: g++ -O2: 0 frames over 512 bytes; the largest of the engine's own: 144 B; of any: 240 B
+stack: g++ -Os: 0 frames over 512 bytes; the largest of the engine's own: 192 B; of any: 304 B
+stack: clang++-18 -O3: 0 frames over 512 bytes; the largest of the engine's own: 120 B; of any: 200 B
+stack: clang++-18 -O2: 0 frames over 512 bytes; the largest of the engine's own: 120 B; of any: 200 B
+stack: clang++-18 -Os: 0 frames over 512 bytes; the largest of the engine's own: 168 B; of any: 200 B
+form: g++, the fixed tables' form: 4.278432350 s, 526532 bytes of text and data, 54 sections
+form: g++, the library tables' form: 10.735995635 s, 526532 bytes of text and data, 54 sections
+form: g++: the two forms' sections the same in name and bytes: yes
+form: clang++-18, the fixed tables' form: 15.429228308 s, 526500 bytes of text and data, 54 sections
+form: clang++-18, the library tables' form: 20.290630923 s, 526500 bytes of text and data, 54 sections
+form: clang++-18: the two forms' sections the same in name and bytes: yes
+form: 27 lengths, 9449 first-octant angles evaluated once for both formats (18898 when each format evaluates its own)

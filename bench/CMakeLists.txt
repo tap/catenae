@@ -85,6 +85,13 @@ catenae_add_icount(fft_q15_512 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=cat
 catenae_add_icount(fft_q31_512 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=catenae::q31 CATENAE_FFT_N=512)
 catenae_add_icount(callmax_fft_q31_512 icount/fft_main.cpp
                    DEFINITIONS CATENAE_FFT_T=catenae::q31 CATENAE_FFT_N=512 CATENAE_ICOUNT_BRACKET=1)
+# CM's: the same at 960 = 2^6 x 15, 20 ms at 48 kHz, and at 1024, the power of two above it, whose
+# count per N log2 N the first is read against (docs/design/fft_lengths.md 5.6). The own float
+# engine's alone: no back end takes 960.
+if(CATENAE_FFT_F32 STREQUAL "own")
+    catenae_add_icount(fft_f32_960 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=float CATENAE_FFT_N=960)
+    catenae_add_icount(fft_f32_1024 icount/fft_main.cpp DEFINITIONS CATENAE_FFT_T=float CATENAE_FFT_N=1024)
+endif()
 catenae_add_icount(recursive icount/recursive_main.cpp)
 target_include_directories(catenae_icount_recursive PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 # C6's: the same cascade in q15 and q31, from their tables (examples/lowpass_table.h).
@@ -372,6 +379,10 @@ catenae_add_probe(fft probe/fft_probe.cpp)
 # C6's: q15's and q31's transforms of 512 from the constant tables, and a q31 plan made at run
 # time; the fixed-point FFT's image for the link-stage gate.
 catenae_add_probe(fft_fixed probe/fft_fixed_probe.cpp)
+# CM's: a float transform of 960 both ways from the constant tables, the own engine's alone.
+if(CATENAE_FFT_F32 STREQUAL "own")
+    catenae_add_probe(fft_set probe/fft_set_probe.cpp)
+endif()
 catenae_add_probe(recursive probe/recursive_probe.cpp)
 # C6's: the fixed-point recursion from its tables, the gate's image; and its designers' cost.
 catenae_add_probe(recursive_fixed probe/recursive_fixed_probe.cpp)
@@ -520,6 +531,22 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SvfImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_svf>)
+    # CAT-FFT-012: the images whose transforms are constant plans at powers of two (the spectral
+    # gate's, the long filter's) hold no symbol of the transform at the lengths with a factor 3 or
+    # 5; the fft probe, whose plan made at run time reaches either, holds it, which shows the
+    # pattern finds the path where it is. The own float engine's alone.
+    if(CATENAE_FFT_F32 STREQUAL "own")
+        set(_mixed_path "run_(forward|inverse)_mixed|5mixedI[fd]E")
+        add_test(NAME link_gate.PowerOfTwoFftImagesLinkNoMixedPath
+                 COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --refuse ${_mixed_path}
+                         $<TARGET_FILE:catenae_probe_denoise> $<TARGET_FILE:catenae_probe_fft_fir>)
+        add_test(NAME link_gate.APlanMadeAtRunTimeLinksTheMixedPath
+                 COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py --expect-refusal
+                         --refuse ${_mixed_path} $<TARGET_FILE:catenae_probe_fft>)
+        add_test(NAME link_gate.FftSetImageHasNoSoftwareDouble
+                 COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                         $<TARGET_FILE:catenae_probe_fft_set>)
+    endif()
     if(CATENAE_HARDWARE_DOUBLE)
         add_test(NAME link_gate.HardwareDoubleIsInvisible
                  COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py

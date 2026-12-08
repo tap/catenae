@@ -307,6 +307,40 @@ beside the float ones); the C ABI's q31 rows, the notebook's section, the harnes
 `link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
 leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
 `docs/sketches/agc/`), where its audits in `docs/audits/` find them.
+**CM**, FFT lengths beyond powers of two (D60, *proposed* 2026-12-07), is under way, before C9 (the maintainer's choice): STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
+160 and 320, the same at 16 kHz, the own floating engines taking N = 2^k f with f one of 1, 3, 5 and
+15, a multiple of 8, beside the powers of two, whose bits do not move, in place and with no scratch,
+the format entering through `fft_accepts<S>` and `fft_accepts_constant<S>` alone, and the windows
+and the STFT following in `float` and `double`. Its design is `docs/design/fft_lengths.md`, over a
+sketch on the library's own private headers (`docs/sketches/fft_lengths/`, throwaway evidence, whose
+`measure.sh` prints what the document quotes, the revised design's output in `revised.txt`). It was
+audited on 2026-12-07 (`docs/audits/2026-12-07-fft-lengths-design.md`, 9 major findings among 45, the
+mathematics holding; the lead's checks are `docs/sketches/fft_lengths/audit_checks.sh`) and revised
+the same day by the eight choices of that record the maintainer made and by every finding
+(`docs/audits/2026-12-07-fft-lengths-design-response.md`); the design's section 14 lists the
+choices, and a tone's error at a new length, up to 1.15 times the powers of two's worst in `float`
+and 1.18 in `double`, the maintainer confirmed on 2026-12-08 as CAT-FFT-011 states it.
+Its first part is written: the engine. `src/fft_mixed.h` is the radix-3, 5 or 15 pass (Good and
+Thomas's map for 15), the kernel on each of the f blocks, the transpose in place by its cycle leaders
+and the post-pass, a constant plan calling only its length's path and a plan made at run time
+choosing by its length; its tables follow the post-pass's (the module's four constants, the kernel's
+own table of length 2L, the transpose's count and leaders), its angles within 0.5036 ulp in double
+and correctly rounded in float (CAT-FFT-013). The windows and the STFT are held at powers of two
+until the second part. Its battery is an image of its own, `catenae_tests_fft_lengths`: the set
+against the predicates, a compensated DFT, the pins at every length the image runs
+(`tests/support/fft_fingerprints.h`, the "[ fingerprint ]" lines, the same under GCC 13 and Clang
+18), and the tones limit (CAT-FFT-011, 900 tones a length: 1.032 in float and 1.158 in double); the
+power of two pins did not move. Two link-gate tests on the Arm legs hold the mixed path out of a
+power-of-two image and in one that makes a plan at run time (CAT-FFT-012, `scripts/link_gate.py
+--refuse`). The engine is compiled in a unit of its own, `src/fft_mixed.cpp`: beside the
+power-of-two kernel in `src/fft.cpp` it spent GCC's growth budget for inlining, and the M55 counted
+the powers of two a third higher, the same bits (Bench run 47961073548). The same run counted
+Hexagon's 960 at 1.81 times 1024 per N log2 N, so the pass was tuned, no bit moving: each column's
+twiddles a quarter turn at a time, a loop each with its rotation fixed, and the transpose's next
+index f j - (M - 1)(j / L). The ratchet's `fft_f32_960` and `fft_f32_1024`, the probe `fft_set` and
+the `fft` probe's ceilings are Bench run 47986160689's, 960 at 1.13 to 1.49 times 1024 per N log2 N
+(Hexagon's the highest). A power of two's trigonometry has an entry of its own that divides nothing,
+so a fixed-point plan made at run time links no division (`src/fft_trig.h`).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -672,7 +706,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`),
+a stage is written from (`svf.md`, `fft_lengths.md`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

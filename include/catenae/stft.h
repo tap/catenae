@@ -177,6 +177,8 @@ class stft {
     static_assert(detail::stft_geometry<S, N, Hop>(),
                   "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
                   "half of it");
+    static_assert(detail::fft_power_of_two(N),
+                  "catenae: an STFT's segment is a power of two until its windows take the FFT's other lengths");
 
   public:
     static constexpr std::size_t bins = N / 2 + 1;             ///< per channel, DC to Nyquist
@@ -340,6 +342,8 @@ class istft {
     static_assert(detail::stft_geometry<S, N, Hop>(),
                   "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
                   "half of it");
+    static_assert(detail::fft_power_of_two(N),
+                  "catenae: an STFT's segment is a power of two until its windows take the FFT's other lengths");
 
   public:
     static constexpr std::size_t bins = N / 2 + 1;             ///< per channel, DC to Nyquist

@@ -147,7 +147,7 @@ namespace detail {
         /// so make() does not spend src/fft.cpp's growth budget for inlining, which GCC would
         /// otherwise take from the kernel's butterflies.
         CATENAE_NOINLINE static constexpr void fill_post(T* t, std::size_t n) noexcept {
-            fill_post_from(t, n, fft_trig::octant_source{log2_of(n), 1u});
+            fill_post_from(t, n, fft_trig::power_of_two_source{log2_of(n)});
         }
 
         /// The same at any multiple of 8, each first-octant angle b of n's grid read from

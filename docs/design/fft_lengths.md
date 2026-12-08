@@ -140,14 +140,16 @@ bits are a function of the length alone on every target and no maths library is 
 
 **The change.** At N = f 2^L the angle is 2 pi (k / f) / 2^L. `first_octant(k, L, f)` divides P
 by f before anything else reads it: Q = floor(P / f), a 128-bit value divided by a small odd
-number in 64-bit words (no `__int128`, which MSVC lacks; it matches `__int128`'s division on 16
-million random dividends for every divisor below 2^32 and is constexpr in C++17), and every
-statement after it is the library's with Q for P. Its precondition is k <= f 2^L / 8 and
-f 2^L <= 2^33: at k = 1 the smallest angle is f times smaller than the power of two's, and past
-2^33 its square no longer holds the 7 bits Horner's rule reads (at f = 3 it wraps from
-f 2^L = 2^33.58). Nothing the library reaches is near it. At f = 1 nothing is divided and the
-statements are the library's: every table of a power of two keeps its bits. The truncated
-constant's relative error of 2^-63 becomes 1.13, 3.04 and 3.04 times it at f = 3, 5 and 15.
+number in 16-bit digits, each digit's dividend below 2^32 (no `__int128`, which MSVC lacks, and no
+64-bit division, a library routine on a 32-bit core; constexpr in C++17), and every statement
+after it is the library's with Q for P. Its precondition is k <= f 2^L / 8 and f 2^L <= 2^33: at
+k = 1 the smallest angle is f times smaller than the power of two's, and past 2^33 its square no
+longer holds the 7 bits Horner's rule reads (at f = 3 it wraps from f 2^L = 2^33.58). Nothing the
+library reaches is near it. A power of two has its own entry, `first_octant(k, L)`, which divides
+nothing, so every table of a power of two keeps its bits and an image that makes only a power of
+two's tables, such as a fixed-point plan's, links no division. The two entries are inlined where
+they are called, over one core out of line that both share. The truncated constant's relative
+error of 2^-63 becomes 1.13, 3.04 and 3.04 times it at f = 3, 5 and 15.
 
 **Checked** (`trig`, and `audit_checks.sh trig21` to 2^21):
 

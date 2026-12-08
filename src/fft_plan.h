@@ -77,7 +77,7 @@ namespace detail {
         std::array<fft_trig::octant_values, N / 8u + 1u> angles{};
         constexpr std::size_t                            f = fft_odd_part(N);
         for (std::size_t b = 0u; b <= N / 8u; ++b) {
-            angles[b] = fft_trig::first_octant(b, fft_log2(N / f), f);
+            angles[b] = fft_trig::first_octant(b, fft_log2(N / f), static_cast<std::uint32_t>(f));
         }
         return angles;
     }

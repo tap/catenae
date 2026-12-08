@@ -14,8 +14,10 @@ text results, and each figure's digest, which notebooks/figures.py puts in its o
 images, execution counts and other metadata are not compared. A figure the guide shows is exported
 as guide/src/figures/<notebook>/<name>.svg: each run writes them into a scratch directory, which
 `execute` moves into place, replacing the notebook's directory whole, and `check` compares, file by
-file and byte for byte. The environment is notebooks/requirements.txt's,
-and the shared target the one CATENAE_C_LIBRARY names, or build/capi's.
+file and byte for byte. The environment is notebooks/requirements.txt's, with the font the figures
+are drawn in, Inter (Ubuntu 24.04's fonts-inter), and the shared target the one CATENAE_C_LIBRARY
+names, or build/capi's. Without Inter matplotlib draws in another font, whose text's extents move
+every figure's layout, so neither command runs.
 """
 from __future__ import annotations
 
@@ -129,11 +131,26 @@ def compare(committed, fresh, name: str) -> list[str]:
     return problems
 
 
+def has_inter() -> bool:
+    """Whether matplotlib finds Inter itself, not a fallback for it."""
+    from matplotlib import font_manager
+
+    try:
+        font_manager.findfont(font_manager.FontProperties(family="Inter"), fallback_to_default=False)
+    except ValueError:
+        return False
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("execute", "check"))
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
+    if not has_inter():
+        print("the figures are drawn in Inter, which matplotlib does not find: install it "
+              "(on Ubuntu, apt-get install fonts-inter)", file=sys.stderr)
+        return 1
     failed = []
     for path in notebooks(args.names):
         committed = nbformat.read(path, as_version=4)

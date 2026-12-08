@@ -548,7 +548,8 @@ python3 scripts/check_requirements.py                        # the trace: requir
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
-pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
+pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
+sudo apt-get install fonts-inter                             # the figures' font (Inter), then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment

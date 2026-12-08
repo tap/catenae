@@ -25,7 +25,8 @@ A figure the guide shows is also written as SVG:
 writes guide/src/figures/<notebook>/gain_reduction.svg, or the same path under the directory
 CATENAE_FIGURES names (scripts/notebooks.py points it at a scratch directory and compares or moves
 what is written there). The SVG is byte-stable for a given environment (notebooks/requirements.txt
-pins it), carries its title and a text description for a reader who cannot see it, and draws in the
+pins it, and the font, Inter, is Ubuntu 24.04's fonts-inter 4.0+ds-1, its glyphs unhinted, since
+the layout follows the text's extents), carries its title and a text description for a reader who cannot see it, and draws in the
 dark palette where the reader's system asks for a dark scheme. Every colour in an exported figure
 must be the house palette's: export() refuses any other, so that dark mode cannot miss one.
 
@@ -130,6 +131,8 @@ STYLE = {
     "legend.fontsize": 9,
     "legend.labelcolor": INK2,
     "text.color": INK,
+    "font.family": ["Inter", "sans-serif", "DejaVu Sans"],
+    "text.hinting": "no_hinting",
     "svg.fonttype": "none",
     "svg.hashsalt": "catenae",
 }

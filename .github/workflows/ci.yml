@@ -616,6 +616,14 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/notebooks"
           "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r notebooks/requirements.txt
 
+      # The figures are drawn in Inter, whose text's extents set every figure's layout
+      # (notebooks/figures.py); pip does not carry it.
+      - name: The figures' font
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends fonts-inter
+          dpkg-query -W fonts-inter
+
       - name: Execute every notebook again and compare
         run: '"$RUNNER_TEMP/notebooks/bin/python" scripts/notebooks.py check'
 

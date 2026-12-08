@@ -253,8 +253,8 @@ each finding). Its row in `PLAN.md` lists its four pull requests. The first is d
 link-stage gate (`bench/probe/svf_float_designer_probe.cpp`), its ratchet scenarios
 (`bench/icount/svf_main.cpp`, and the designer's in `design_main.cpp`), the trial's `svf` removed
 and PLAN.md section 13's question on a float filter's low-frequency gain answered with the
-measured tables. The second, fixed point, is under way on its branch (part of this work by the
-maintainer's word): q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
+measured tables. The second is done too, pull request 59: fixed point (part of this work by the
+maintainer's word), q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
 sums exact in limbs of its own (`svf_sum`), its two states saturating at 180 full scales and its
 joint at 64, and q15 on the same kernel over 32-bit states, 6 bits above full scale and 10 below
 the sample, at 45 and 16, its sums exact in an int64; `make()` counting the sums of magnitudes it
@@ -269,7 +269,15 @@ below a response's lowest corner with the bits it misses stated, CAT-SVF-030, an
 for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
 is gone (commit 4bdf6f0 holds it). Reading 10.11's costs the same day, he kept the residue's
 bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `make()` 6.2 to 7.3
-times its largest q31 call (P7). It is pull request 59. Then the harness and the pages, and a
+times its largest q31 call (P7). The third is done too, the harness and the pages under the one
+name `filter_sweep` (`svf.md` 14.3): the probe set `svf`, the guide's low-pass from its table with a
+design posted through a mailbox (`bench/probe/svf_probe.cpp`, `link_gate.SvfImageHasNoSoftwareDouble`,
+its ceilings Bench run 47857373010's, `hexagon`'s with clang 22.1.8 Bench run 47960778983's); `examples/filter_sweep.cpp`, a control thread sweeping the
+cutoff by posting designs through a mailbox while the audio thread ramps to each, its tables checked
+against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filter_sweep.cpp`); the
+executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the
+sweep with a ramp and without against a filter designed every frame, the low-frequency gain and
+dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. Then a
 signal-rate cutoff, which waits on the control input of section 13.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
@@ -565,7 +573,8 @@ whoever writes the code. The guide's reader and its three-step chapter shape are
 ## Git
 
 - Commit messages follow the log: a one-line subject that says what changed, then a body in
-  plain sentences. Work so far has gone straight to `main`.
+  plain sentences. A change reaches `main` through a pull request whose three gates passed
+  (Build and test, below); nothing is pushed to `main` itself.
 - Push only when the session has been told it may, and never open a pull request unless asked.
 
 ## Build and test
@@ -648,13 +657,23 @@ A pull request builds C++17 alone on the Linux and Windows legs too (the maintai
 2026-12-05); a push to main and a run on demand build C++20 and 23 beside it. The account runs
 20 jobs at once, and those six legs were a third of a pull request's CI. D2 is then checked on
 main after each merge, and by `bench.yml`, whose workloads compile at all three on every run.
-A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
-2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
-`CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and
-`docs.yml` still run, and check and build the ones they read (the guide's pages,
-`docs/contracts/`, `docs/assumptions.md`, `docs/deviations.md`); no workflow reads the rest.
-`README.md` and the guide's figures are not in the list: a build compiles the first and a CTest
-check reads the second. `bench/README.md` is not either, by choice: it is the harness's record.
+A change to prose alone builds and measures nothing (the maintainer's choice of 2026-12-05): when
+every file a push or a pull request changes is `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `STYLE.md`,
+under `docs/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
+(`scripts/prose_only.py`), says so and its other jobs are skipped, and `bench.yml` is skipped by a
+path filter over the same list. `style.yml` and `docs.yml` still run, and check and build the
+ones they read (the guide's pages, `docs/contracts/`, `docs/assumptions.md`,
+`docs/deviations.md`); no workflow reads the rest. `README.md` and the guide's figures are not in
+the list: a build compiles the first and a CTest check reads the second. `bench/README.md` is not
+either, by choice: it is the harness's record.
+`main` takes a change through a pull request alone, and requires one check of each of `ci.yml`,
+`style.yml` and `docs.yml` (the maintainer's choice of 2026-12-08): its last job, `CI gate`,
+`Style gate` or `Docs gate`, which needs every other job of its workflow and passes when each
+passed, or was skipped by its own condition (in `ci.yml`, a change to prose alone; in `docs.yml`,
+the deployment off main). `ci.yml` skips by a job and not by a path filter because a check whose
+workflow a filter skips stays pending. `bench.yml` is not required. The scripts' battery holds
+each gate's `needs` to every other job of its workflow and `bench.yml`'s list to
+`prose_only.py`'s; a new job is added to its gate's `needs` in the change that brings it.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the

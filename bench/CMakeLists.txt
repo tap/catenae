@@ -424,7 +424,10 @@ catenae_add_probe(iir_thirdband probe/iir_thirdband_probe.cpp)
 # CS's: a designer that works in float and the stage ramping to what it made, the first gated
 # image that links a designer (D36 as D58 extends it).
 catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
-foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer)
+# And the stage alone, the filter of examples/filter_sweep.h from its table, a design posted
+# through a mailbox and ramped to: the gate's image of the audio path, with no designer.
+catenae_add_probe(svf probe/svf_probe.cpp)
+foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_link_libraries(catenae_probe_${_probe} PRIVATE catenae::trap_handler) # as the workloads above
@@ -530,6 +533,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SvfFloatDesignerHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_svf_float_designer>)
+    add_test(NAME link_gate.SvfImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_svf>)
     # CAT-FFT-012: the images whose transforms are constant plans at powers of two (the spectral
     # gate's, the long filter's) hold no symbol of the transform at the lengths with a factor 3 or
     # 5; the fft probe, whose plan made at run time reaches either, holds it, which shows the

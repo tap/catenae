@@ -183,10 +183,11 @@ curves (`notebooks/what_arithmetic_costs.ipynb`, `guide/src/figures/what_arithme
 
 On branch `ccr-ccd245b7-spjknc`, each figure in its notebook (or by hand, for a structure), each
 notebook checked by `python3 scripts/notebooks.py check NAME`. The pages place them, each written
-by the Fable model (D53) in a commit of its own, from `0b3506a` to `b544d76`; every page is within
-its 1600 words, and those that were full were shortened to make room. Every chapter now shows at
-least one figure except Test signals, which waits on its notebook. Two figures are drawn and not
-yet placed, for want of words: `audio_callback`'s tails and `rate_and_latency`'s round trip.
+by the Fable model (D53) in a commit of its own, from `0b3506a` to `b544d76`; every page was
+within its 1600 words, and those that were full were shortened to make room. The maintainer then
+raised the budget to 1700 words (2026-12-08), and the two figures that had waited for words,
+`audio_callback`'s tails and `rate_and_latency`'s round trip, are placed too. Every chapter now
+shows at least one figure except Test signals, which waits on its notebook.
 
 Finding 37, point by point:
 

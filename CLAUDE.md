@@ -307,7 +307,7 @@ beside the float ones); the C ABI's q31 rows, the notebook's section, the harnes
 `link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
 leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
 `docs/sketches/agc/`), where its audits in `docs/audits/` find them.
-**CM**, FFT lengths beyond powers of two (D60, *proposed* 2026-12-07), is under way, before C9 (the maintainer's choice): STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
+**CM**, FFT lengths beyond powers of two (D60, accepted 2026-12-08), is done, before C9 (the maintainer's choice), in two pull requests, 62 and 64: STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
 160 and 320, the same at 16 kHz, the own floating engines taking N = 2^k f with f one of 1, 3, 5 and
 15, a multiple of 8, beside the powers of two, whose bits do not move, in place and with no scratch,
 the format entering through `fft_accepts<S>` and `fft_accepts_constant<S>` alone, and the windows

@@ -22,8 +22,7 @@ with a gain in front that was turned until the meter looked right.
 
 ## What it costs on the target
 
-No number is claimed here: none was measured, and the generators' own counts and sizes
-wait for the bench. What the three functions cost is of another kind.
+The three functions cost in four ways.
 
 - **A `float` phase drifts.** Left to grow, it loses a bit of resolution each time it
   doubles, until the increment no longer moves it. Wrapped by subtraction, it rounds at
@@ -191,6 +190,40 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --target catenae_example_test_signals
 build/examples/catenae_example_test_signals
 ```
+
+### What a frame costs
+
+The harness runs each generator, stereo, over 1000 callbacks of 64 frames. The numbers are
+[bench run 47980779055](https://github.com/tap/catenae/actions/runs/47980779055)'s, in
+`bench/README.md`. These reproduce the M33's counts, then its sizes
+([Measuring](measuring.md) has the scripts).
+
+```sh
+cmake -S . -B build-17 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
+      -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
+cmake --build build-17
+scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
+```
+
+```sh
+cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
+      -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
+cmake --build build-size
+scripts/ceilings.py measure --key m33 --build-dir build-size
+```
+
+- **A frame of `tone` is 41 instructions on the M33**, of `noise` 29, of the example's
+  source 146, of the pilot 81, its programme's noise included. On the M55 the source
+  is 209; on the soft-float M4 the tone is 713, the source 3,770.
+- **On the M33 the source holds a state of 104 bytes and a workspace of 516**, the
+  pilot's chain 28 and 1,032. Each callback reaches 176 bytes of stack, static and
+  painted; their code is 874 and 826 bytes. The link-stage gate finds no software
+  `double`.
+- **`pink_noise`'s `make()` is 803,888 instructions on the M33 at worst**, and 304 bytes
+  of stack by the static measure, 280 painted. It works in `double`, software on that
+  core; on the M55, whose unit has `double`, it is 17,009. One `make()` on the M33 costs
+  5,511 frames of the pink noise, 0.11 s at 48 kHz: hence `design_the_source` before the
+  audio starts.
 
 ## What a generator is not
 

@@ -1009,11 +1009,14 @@ takes it from there. catenae is built so that this is possible and cheap.
   classes and boundary values; a change to a contract header or a kernel is reviewed with a
   retained record.
 - **What `main` holds has passed, and its evidence is kept** (the maintainer's choices of
-  2026-12-08). `main` takes a change through a pull request alone, refuses a force-push and its
-  deletion, and requires the last job of `ci.yml`, `style.yml` and `docs.yml`, each of which
-  passes only when every other job of its workflow passed or was skipped by its own condition.
-  GitHub does not let a pull request's author approve it, so no approval count is required: the
-  record of review is the merge and the audits. A baseline is a dated tag, `baseline-YYYY-MM-DD`,
+  2026-12-08). `ci.yml`, `style.yml` and `docs.yml` each end with a gate job that passes only
+  when every other job of its workflow passed or was skipped by its own condition: the one check
+  of each that a protected `main` would require. `main` is not protected for now (the
+  maintainer's choice the same day), so a change reaching it through a pull request whose three
+  gates passed is a convention, not a setting. The protection, when it is applied, takes a
+  change through a pull request alone, requires the three gates, and refuses a force-push and
+  the branch's deletion; GitHub does not let a pull request's author approve it, so it requires
+  no approval count, and the record of review is the merge and the audits. A baseline is a dated tag, `baseline-YYYY-MM-DD`,
   on a commit of `main` whose gates passed, with a release carrying that commit's test results
   (JUnit), the bench record and the site's build, which outlive the 90 days GitHub keeps an
   artifact; the version stays 0.0.0 until the maintainer releases. An audit's finding not yet

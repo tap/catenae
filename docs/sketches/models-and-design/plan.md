@@ -783,11 +783,15 @@ assessment's level depends on:
   and the gate passes. The list and its effect are the maintainer's choice of 2026-12-05,
   unchanged. `bench.yml` is not required and keeps its `paths-ignore`.
 - **Protect `main`.** A pull request is required, the three gates must pass, and force-pushes and
-  deletion are refused. The lead applies it through the REST API, showing the maintainer the exact
-  request and with his word at the time (his choice of 2026-12-08). GitHub does not let a pull
-  request's author approve it, and the pull requests here are opened under his account, so an
+  deletion are refused. The lead was to apply it through the REST API, showing the maintainer the
+  exact request and with his word at the time (his choice of 2026-12-08). GitHub does not let a
+  pull request's author approve it, and the pull requests here are opened under his account, so an
   approval count cannot be required without a second reviewer. The record of review stays the
-  merge and the audits.
+  merge and the audits. *Deferred:* the gates landed (pull request 63) and the maintainer gave his
+  word to the request, with `enforce_admins` on and `strict` off, but the session's GitHub proxy
+  refused the write (HTTP 403), and the maintainer chose the same day to leave `main` unprotected
+  for the time being. `PLAN.md` section 8 and `CLAUDE.md` say so (pull request 65); the request
+  stands, for him to apply when he chooses.
 - **Tag a baseline with its reports.** A dated tag, `baseline-YYYY-MM-DD`, on a commit of `main`
   whose gates passed, and a release that carries its CI runs' test results (JUnit), the bench
   record and the site's build, so the evidence outlives the 90 days GitHub keeps an artifact. The
@@ -795,8 +799,8 @@ assessment's level depends on:
 - **File the open findings as issues.** Each audit finding not yet done gets an issue that links to
   its record. The audit stays the finding's home, and the issue its status.
 
-It is done when the gates are green on `main`, the protection is on, a baseline is released, and
-this audit's open findings are filed. Each step outside the repository's files is outward-facing
+It is done when the gates are green on `main`, a baseline is released, and this audit's open
+findings are filed; the protection waits on the maintainer (above). Each step outside the repository's files is outward-facing
 and is taken with the maintainer's word at the time.
 
 **The milestone CA.** Its name is the maintainer's. Each pull request ends with its checks green on

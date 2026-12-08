@@ -11,7 +11,7 @@ delay matters more than phase. This page is about 48 kHz and five rates of its f
 ## What you would naturally write
 
 You would design the filter when the program starts: a Kaiser-windowed sinc, in double,
-into a table you allocate. One function serves every ratio and every quality.
+into a table you allocate. One function serves every ratio and quality.
 
 For a monitor path, where a player hears the delay, you would shorten that filter, and
 lose its rejection.
@@ -32,11 +32,10 @@ frames, `up2_f32` is 27,050,511 instructions on the M33, 105.7 a sample written,
 ([Bench run 45922339828](https://github.com/tap/catenae/actions/runs/45922339828)).
 
 **Its delay is half its length.** The half-band up is 39 taps and 19 frames late at
-96 kHz. The half-band down is 9.5 frames late at 48 kHz. A shorter filter is sooner and
+96 kHz, the half-band down 9.5 at 48 kHz. A shorter filter is sooner and
 rejects less; a linear-phase filter cannot be both.
 
-These reproduce the M33's counts, then its sizes; [Measuring](measuring.md) explains
-them:
+These reproduce the M33's counts, then its sizes ([Measuring](measuring.md)):
 
 ```sh
 cmake -S . -B build-17 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
@@ -57,7 +56,9 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 The counts and sizes below are from
 [Bench run 46637913972](https://github.com/tap/catenae/actions/runs/46637913972), the
 stage by 3's from
-[Bench run 47521691455](https://github.com/tap/catenae/actions/runs/47521691455); the
+[Bench run 47521691455](https://github.com/tap/catenae/actions/runs/47521691455), and
+Hexagon's row, with clang 22.1.8, from
+[Bench run 47820068078](https://github.com/tap/catenae/actions/runs/47820068078); the
 responses are the notebook's. Each workload is one stage at economy, stereo, 1000 calls
 of 64 frames in.
 
@@ -165,7 +166,7 @@ Float; instructions, or packets on Hexagon:
 | `m4f` | 18,255,521 | 70,637,385 | 3,864,095 | 3,456,867 | 6,786,984 | 5,983,279 | 3,607,647 |
 | `m33` | 18,393,701 | 71,019,313 | 3,864,100 | 3,456,872 | 6,915,021 | 5,791,281 | 4,036,349 |
 | `m55` | 24,627,738 | 94,630,345 | 3,741,109 | 3,202,875 | 8,925,023 | 5,664,295 | 3,782,352 |
-| `hexagon` | 10,661,369 | 32,716,340 | 975,324 | 1,313,695 | 2,271,111 | 3,138,695 | 1,353,153 |
+| [`hexagon`](https://github.com/tap/catenae/actions/runs/47820068078) | 10,150,367 | 26,557,369 | 972,323 | 1,281,696 | 2,767,113 | 3,139,696 | 1,374,488 |
 | `host` | 14,311,101 | 67,839,689 | 5,844,276 | 3,954,174 | 10,058,162 | 8,356,376 | 4,317,248 |
 
 On the M33, a sample written costs 215.6 instructions through the 2/3 stage and 138.7
@@ -196,9 +197,9 @@ Each format's floor against double fed the same rounded input, at economy, the l
 difference over the peak: for the FIR half-band up, float -134.7 dB, Q15 -87.8 and Q31
 -186.7; for the recursive one, -137.6, -93.8 and -187.8; for the stage up by 3, -133.7,
 -93.8 and -185.5. `double` and the fixed formats give the same bits on every target CI
-runs, and the battery holds each stage to a pin. `float` adds in `float`, as
-[What arithmetic costs](what_arithmetic_costs.md) explains, and is held to `double`
-within its floor.
+runs, and the battery holds each stage to a pin. `float` adds in `float`
+([What arithmetic costs](what_arithmetic_costs.md)) and is held to `double` within its
+floor.
 
 The example runs on every CI leg:
 
@@ -230,7 +231,7 @@ filter in Q31 costs 7.69 times float on the M33: its sections run on 64-bit join
 Q2.60.
 
 A stage such as the 2/3 one does not return n frames for n:
-[Bursts and buffering](bursts_and_buffering.md) is about that. A rate outside the family
+see [Bursts and buffering](bursts_and_buffering.md). A rate outside the family
 is [Between 44.1 and 48 kHz](between_44k1_and_48k.md).
 
 The cards are in [`resample.h`](api/resample_8h.html),

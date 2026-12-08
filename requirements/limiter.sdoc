@@ -88,7 +88,7 @@ UID: CAT-LIMITER-006
 TITLE: A sample that is not finite
 KIND: Limit
 WHEN: A sample is a NaN or an infinity.
-THEN: Its own output is not finite; on Hexagon (clang 19) it is held within the ceiling instead.
+THEN: Its own output is not finite; on Hexagon (CodeLinaro clang 19.1.5 and 22.1.8) it is held within the ceiling instead.
 
 [REQUIREMENT]
 UID: CAT-LIMITER-007

@@ -353,7 +353,7 @@ dividing N and at most N/2, so 960 by 320 is legal; `guard_bits` is q31's alone.
 in `catenae_tests_fft_lengths` at 960 by 480, 320 and 240, 480 by 240, 320 by 160 and 1920 by
 480, the pair within the powers of two's floors (5.36e-7 and 1.11e-15 at worst, CAT-STFT-003).
 The C ABI has the pairs at 960 by 480 and 320 (`pair_960_*`), the notebook a section at 960, and
-the ratchet `stft_f32_960`, whose baseline waits for a bench run.
+the ratchet `stft_f32_960`, its baseline Bench run 48054125781's.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

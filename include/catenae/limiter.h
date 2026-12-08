@@ -18,7 +18,7 @@
 /// the FPU has single precision only (the M4F, the M33); where it has double (the M55) they take
 /// the double path in hardware, and no image links a software double.
 ///
-/// In q15, q31 and Q4.27 the window runs in integers: r in bits as Q8.24 on a grid of 2^-12 bit,
+/// In q15, q31 and Q4.27 the window runs in integers: r in bits as Q7.24 on a grid of 2^-12 bit,
 /// the release floored, the gain 2^-y the integer log domain's Q4.27, as in `compressor`, and the
 /// ceiling 2^T in the sample's units, rounded down; below the threshold the output is the line, bit
 /// for bit. It assumes a finite input: a caller who cannot vouch for its input puts `sanitize`
@@ -95,7 +95,7 @@ class limiter : public one_to_one {
     static constexpr auto        k_ahead_32 = static_cast<std::uint32_t>(Lookahead);
 
     /// A grid step, nepers (2^-12) in a floating format; unused in fixed point, whose grid is
-    /// 2^12 of Q8.24's steps.
+    /// 2^12 of Q7.24's steps.
     static constexpr level_type k_step =
         k_is_fixed ? level_type{0} : level_type{1} / static_cast<level_type>(detail::k_limiter_grid);
 
@@ -234,7 +234,7 @@ class limiter : public one_to_one {
         st.slot               = next(st.slot);
         const std::uint32_t a = (st.sum + k_ahead_32) / static_cast<std::uint32_t>(k_window);
         if constexpr (k_is_fixed) {
-            // The mean in Q8.24, exact: a grid step is 2^12 of its LSBs.
+            // The mean in Q7.24, exact: a grid step is 2^12 of its LSBs.
             const auto mean = static_cast<std::int32_t>(a * k_limiter_grid);
             st.released     = detail::larger(mean, detail::one_pole_step(st.released, mean, n.release));
         }

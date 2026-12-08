@@ -56,7 +56,7 @@ q31 and Q4.27 profile; the second runs `biquad`, `butterworth`, K-weighting, the
 the PPM in q15, q31 and Q4.27, DspTap's integer recursion ported (`detail/iir_fixed.h`), `make()`
 scaling the sections by the L-infinity rule with a gain shift for a numerator past Q2.30; the
 third runs `gain` and `mix` in q15, q31 and Q4.27, a Q4.27 level and linear ramps, and the
-compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q8.24,
+compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q7.24,
 log2 and exp2 by polynomials that `tools/tablegen` writes); the fourth gives every format the
 scratch its engine takes (`fft_scratch_size`, carried in `stft`, `istft` and the FFT FIR's
 workspace), the CMSIS-DSP adapters for float, q15 and q31 (`src/fft_cmsis.cpp`, each holding
@@ -297,7 +297,7 @@ signals, so its numbers are the battery's) and the harness's rows (`agc_f32`, `a
 run 47717061163's), and the guide's page, Leveling, after Dynamics. The third is done too: q15,
 q31 and Q4.27 by an integer method (the detector's copy in Q4.27, the power floored once below
 2^62, the means and the gain stepped by Q0.32 complements with a carry each, the gate in units
-of the power, the level in Q8.24 by `detail/log_domain.h`'s log2 and the gain applied by its
+of the power, the level in Q7.24 by `detail/log_domain.h`'s log2 and the gain applied by its
 exp2 in Q4.27), the numbers `agc_numbers<std::int32_t, Ch>`, and its battery
 (`tests/test_agc_fixed.cpp`, in the same image: bit for bit against a model in 128-bit integers
 written again from the requirements; the float battery's limits run in q31 too); the example's

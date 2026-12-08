@@ -57,7 +57,7 @@ namespace {
 
     constexpr double k_bit_db = 6.0205999132796239042747778944899; // 20 log10 2: a bit of amplitude in dB
     constexpr double k_db     = 8.6858896380650365530225783783321; // 20 / ln 10: nepers to dB
-    constexpr i32    k_one    = 16777216;                          // a bit in Q8.24
+    constexpr i32    k_one    = 16777216;                          // a bit in Q7.24
     constexpr i32    k_unity  = 134217728;                         // 1 in Q4.27
     constexpr u64    k_low    = 0xFFFFFFFFu;
     constexpr u64    k_2_32   = u64{1} << 32u;
@@ -109,7 +109,7 @@ namespace {
         return std::ldexp(static_cast<double>(x), -catenae::format_traits<S>::fraction_bits);
     }
 
-    /// A gain in Q8.24 bits, in dB.
+    /// A gain in Q7.24 bits, in dB.
     double gain_db(i32 g) {
         return static_cast<double>(g) / static_cast<double>(k_one) * k_bit_db;
     }
@@ -225,7 +225,7 @@ namespace {
         return static_cast<i32>(g + floor_32(t));
     }
 
-    /// log2(m) in Q8.24 (CAT-AGC-046): the 32 bits from m's leading one, and their place.
+    /// log2(m) in Q7.24 (CAT-AGC-046): the 32 bits from m's leading one, and their place.
     i64 log2_of(u64 m) {
         int place = 63;
         while (((m >> static_cast<unsigned>(place)) & 1u) == 0u) {
@@ -233,7 +233,7 @@ namespace {
         }
         const u32 top = place >= 31 ? static_cast<u32>(m >> static_cast<unsigned>(place - 31))
                                     : static_cast<u32>(m << static_cast<unsigned>(31 - place));
-        return static_cast<i64>(catenae::detail::log2_q8_24(top)) + static_cast<i64>(place - 31) * k_one;
+        return static_cast<i64>(catenae::detail::log2_q7_24(top)) + static_cast<i64>(place - 31) * k_one;
     }
 
     /// The model of one stage over `Ch` channels.
@@ -263,7 +263,7 @@ namespace {
             return floor_by(sum, shift);
         }
 
-        /// The level of m in Q8.24 (CAT-AGC-046).
+        /// The level of m in Q7.24 (CAT-AGC-046).
         static i32 level_of(u64 m) {
             return static_cast<i32>(floor_div(log2_of(m) - static_cast<i64>(power_bits) * k_one, 2));
         }
@@ -820,7 +820,7 @@ namespace {
             r.run(&v, &v, 1);
             const double covered = (static_cast<double>(r.st.gain) - static_cast<double>(from)) / distance;
             const double off     = std::fabs(covered - (1.0 - std::exp(-static_cast<double>(n) / tau)));
-            // Within 1e-6 of the distance or one unit of Q8.24, whichever is more.
+            // Within 1e-6 of the distance or one unit of Q7.24, whichever is more.
             worst = std::max(worst, off / std::max(1e-6, 1.0 / std::fabs(distance)));
         }
         return worst;

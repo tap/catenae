@@ -69,7 +69,7 @@ KIND: Promise
 WHEN: The format is float, or q15, q31 or Q4.27, beside the double stage on the same input.
 THEN: >>>
 The float stage follows the double one within the bound its battery states. In q15, q31 and
-Q4.27 the stage runs the same equations in integers, in bits as Q8.24: the level is log2 of the
+Q4.27 the stage runs the same equations in integers, in bits as Q7.24: the level is log2 of the
 largest magnitude against full scale (silence -32 bits), each one-pole is
 y += (2^31 - alpha)(x - y) / 2^31 floored, toward less reduction, and the gain 2^(M - y) is in
 Q4.27, each sample one rounding of its product, saturated; and it follows the double stage

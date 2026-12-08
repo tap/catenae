@@ -43,7 +43,7 @@ namespace {
 
     constexpr double k_db_per_bit    = 6.0205999132796239042747778944899; // 20 log10 2
     constexpr double k_db_per_neper  = 8.6858896380650365530225783783321; // 20 / ln 10
-    constexpr double k_q8_24         = 16777216.0;                        // 2^24
+    constexpr double k_q7_24         = 16777216.0;                        // 2^24
     const double     k_inf           = std::numeric_limits<double>::infinity();
     constexpr bool   k_print_measure = false; ///< true prints each comparison's worst, to pin it
 
@@ -133,7 +133,7 @@ namespace {
                     d.output = std::fmax(d.output, std::fabs(static_cast<double>(o[c]) / k - od[c]));
                 }
             }
-            const double fixed_db = applied(a, 0) / k_q8_24 * k_db_per_bit;
+            const double fixed_db = applied(a, 0) / k_q7_24 * k_db_per_bit;
             const double exact_db = applied(b, 0) * k_db_per_neper;
             d.reduction_db        = std::fmax(d.reduction_db, std::fabs(fixed_db - exact_db));
         }
@@ -150,10 +150,10 @@ namespace {
         const auto c = catenae::compressor_design<TypeParam>::make({-20.0, 4.0, 6.0, 240.0, 4800.0, 6.0});
         ASSERT_TRUE(c.has_value());
         const auto& n = c->numbers();
-        EXPECT_EQ(n.threshold, std::lround(-20.0 / k_db_per_bit * k_q8_24));
-        EXPECT_EQ(n.half_knee, std::lround(3.0 / k_db_per_bit * k_q8_24));
+        EXPECT_EQ(n.threshold, std::lround(-20.0 / k_db_per_bit * k_q7_24));
+        EXPECT_EQ(n.half_knee, std::lround(3.0 / k_db_per_bit * k_q7_24));
         EXPECT_EQ(n.above, std::lround(0.75 * 1073741824.0));
-        EXPECT_EQ(n.makeup, std::lround(6.0 / k_db_per_bit * k_q8_24));
+        EXPECT_EQ(n.makeup, std::lround(6.0 / k_db_per_bit * k_q7_24));
         EXPECT_EQ(n.attack, std::lround(std::exp(-1.0 / 240.0) * 2147483648.0));
         EXPECT_EQ(n.release, std::lround(std::exp(-1.0 / 4800.0) * 2147483648.0));
         // The knee's mantissa and shift give t / (2W) in Q0.31: at t = W, one half.
@@ -169,13 +169,13 @@ namespace {
         // The limiter's ceiling is 2^T in the sample's units, rounded down.
         const auto l = catenae::limiter_design<TypeParam>::make({-1.0, 2400.0});
         ASSERT_TRUE(l.has_value());
-        const double t = static_cast<double>(std::lround(-1.0 / k_db_per_bit * k_q8_24)) / k_q8_24;
+        const double t = static_cast<double>(std::lround(-1.0 / k_db_per_bit * k_q7_24)) / k_q7_24;
         EXPECT_EQ(l->numbers().ceiling, static_cast<std::int32_t>(std::floor(std::exp2(t) * full_scale<TypeParam>())));
         // The expander's R - 1 in Q16.16, and a gate at a ratio of infinity.
         const auto e = catenae::expander_design<TypeParam>::make({-45.0, 4.0, 6.0, 40.0, 48.0, 2400, 4800.0});
         ASSERT_TRUE(e.has_value());
         EXPECT_EQ(e->numbers().below, 3 * 65536);
-        EXPECT_EQ(e->numbers().range, std::lround(40.0 / k_db_per_bit * k_q8_24));
+        EXPECT_EQ(e->numbers().range, std::lround(40.0 / k_db_per_bit * k_q7_24));
         EXPECT_EQ(e->numbers().hold, 2400u);
         const auto gate = catenae::expander_design<TypeParam>::make({-45.0, k_inf, 0.0, 60.0, 0.0, 240, 480.0});
         ASSERT_TRUE(gate.has_value());

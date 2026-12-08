@@ -772,7 +772,7 @@ Proposed text for the maintainer, applied once he accepts it:
 
 ## 9. The work, change by change
 
-**CP, before the milestone (choice K).** A small change apart from CM, for the record an
+**CP, before the milestone (choice K).** A small change apart from CA, for the record an
 assessment's level depends on:
 - **Gate jobs.** `ci.yml`, `style.yml` and `docs.yml` each gain a last job, `gate`, that needs
   every other job of its workflow and fails unless each succeeded or was skipped on purpose. GitHub
@@ -799,7 +799,7 @@ It is done when the gates are green on `main`, the protection is on, a baseline 
 this audit's open findings are filed. Each step outside the repository's files is outward-facing
 and is taken with the maintainer's word at the time.
 
-**The milestone CM.** Its name is the maintainer's. Each pull request ends with its checks green on
+**The milestone CA.** Its name is the maintainer's. Each pull request ends with its checks green on
 every leg it touches.
 
 | PR | Contents | Done when |
@@ -812,7 +812,7 @@ every leg it touches.
 | 5. Parents | `write_parents.py` and its check. The overrides, family by family, reviewed by the maintainer. The trace fails on a missing Parent and on an unresolved `children`. | The trace gates Parents and every `CAT-LIB`. |
 | 6. agc | `design/agc.md` from `e35c621`'s `docs/designs/agc.md` (audited three times), brought to the code as built by PR #58, its C++ models replaced by the bridge where the C++ now exists. It declares the units of `detail/dynamics_kernel.h`, which the dynamics family's notebook will cite. Its constraints labelled. | It passes the design workflow in its budget. |
 
-**After CM (choice G).** A new design ships its notebook in its own change (section 8, 11.4): CS's
+**After CA (choice G).** A new design ships its notebook in its own change (section 8, 11.4): CS's
 next pull requests change `design/svf.md`. Each of the rest of section 6.2's table is written when
 its component next changes in design, or by C9, and each is audited before it lands.
 
@@ -845,10 +845,10 @@ review. Choice G moves most of that past this milestone.
 
 ## 11. What it does to an assessment
 
-A guess from the repository alone, as the first one was, after CM. It is A1's estimate of the plan
+A guess from the repository alone, as the first one was, after CA. It is A1's estimate of the plan
 as first written, corrected for the choices:
 
-| Practice | Before | After CM | Why, and what F would take |
+| Practice | Before | After CA | Why, and what F would take |
 |---|---|---|---|
 | SWE.2 BP1 | L | L | One checked work product for the static architecture. F would need each part's interface stated in the model as the card states it. |
 | SWE.2 BP2 | L | L | The lifecycles and threads in one place, tied to the operations and requirements by check 9. F would need `steady`, the servo and the ramps, which are in notebooks only where those have been written. |
@@ -884,7 +884,7 @@ assumed or recommended.
 |---|---|---|
 | O1 | The six detail documents: notebooks or StrictDoc? | StrictDoc, as constraints (choice C) |
 | O2 | Units as MyST targets, or a StrictDoc document per notebook? | Anchors in the notebook (choice I) |
-| O3 | The milestone's name and the decision's number | CM, and the next free number when it lands |
+| O3 | The milestone's name and the decision's number | CA, and the next free number when it lands. The answer of 2026-12-08 was CM, which the FFT lengths' milestone (D60, pull request 62) had taken; the maintainer chose CA the same day |
 | O4 | `docs/sketches/svf/model.py` once the notebook carries it | Its code moves into the notebook's cells, run in `double`; `model_as_audited.py` and `audit_checks.py` stay in `docs/sketches/svf/` as the audit's record |
 | O5 | Requirement titles or identifiers alone in a notebook | Titles, in cells whose outputs are not compared |
 | O6 | The "Out" list | A `[TEXT]` node of `library.sdoc` |

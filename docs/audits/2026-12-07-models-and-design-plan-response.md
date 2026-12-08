@@ -51,6 +51,10 @@ are one unit each. For the level-2 change (O8):
 - baselines are dated tags;
 - the protection is applied by the lead through the REST API, with his word at the time.
 
+The milestone's name (O3) was answered CM. The FFT lengths' milestone (D60, pull request 62) had
+already taken that name, so the maintainer chose CA the same day. The audit's two mentions of CM
+are the record and keep it; the plan says CA.
+
 One question was worded with a slip that did not bear on the answer. O6 gave the charter's "Out"
 list as "no plugin host, no graph scheduler, and so on". The list's own words are "a run-time
 graph: no dynamic routing, no plug-in host, no patch format" among five others.

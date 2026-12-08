@@ -46,11 +46,11 @@ namespace detail {
         /// A window's grid, its length f 2^l with f odd: 1 at a power of two, else 3, 5 or 15.
         struct window_grid {
             int           l; ///< the power of two's exponent, 3 or more
-            std::uint64_t f; ///< the odd factor
+            std::uint32_t f; ///< the odd factor
 
             /// The grid's length.
             constexpr std::uint64_t size() const noexcept {
-                return f << static_cast<unsigned>(l);
+                return std::uint64_t{f} << static_cast<unsigned>(l);
             }
 
             /// The grid of twice the length: the square-root Hann's.
@@ -65,7 +65,7 @@ namespace detail {
             while (((n >> static_cast<unsigned>(l)) & 1u) == 0u) {
                 ++l;
             }
-            return {l, std::uint64_t{n >> static_cast<unsigned>(l)}};
+            return {l, narrow<std::uint32_t>(n >> static_cast<unsigned>(l))};
         }
 
         /// The first octant's values computed where they are asked for: make()'s source, at

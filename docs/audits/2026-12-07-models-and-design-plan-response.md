@@ -182,7 +182,7 @@ Numbers are the audit's; sections are the plan's.
 | 15, ratings | 11, A1's estimates; 6.2, a component below the rule as one unit; 6.4, a unit's location checked |
 | 16, no level raised | Choice K: 1, what it does not do; 9, CP |
 | 17, effort | 10, estimates per item |
-| 18, upkeep before the freeze | Choice G: 8's 11.4 row; 9, after CM; 12 |
+| 18, upkeep before the freeze | Choice G: 8's 11.4 row; 9, after CA; 12 |
 | 19, unaudited backfills | Choices G and H: 6.3 item 3; 8's 11.4 row; PR 3's audit of `threads` |
 | 20, CI time | 6.6; 14 |
 | 21, workflows | Choice J: 6.6 |

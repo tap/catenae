@@ -207,7 +207,7 @@ calls: the table's first row, the M4 without an FPU, at 3,952 instructions a fra
 
 In `q15`, `q31` and Q4.27 the leveler is integers end to end: the detector's copy in
 Q4.27, the power an integer, the two means one-poles stepped in Q0.32 with a carry each,
-the gate in units of the power, the level in bits as Q8.24 by the `log2` of the
+the gate in units of the power, the level in bits as Q7.24 by the `log2` of the
 compressor's [log domain](fixed_point.md#the-dynamics-need-no-libm), and the gain applied
 by its `exp2`. No `logf`, no `expf`, no FPU.
 

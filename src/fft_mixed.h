@@ -181,7 +181,7 @@ namespace detail {
         /// The table at a mixed length n, its angles computed as they are read: for make().
         static constexpr void fill_tables(T* t, std::size_t n) noexcept {
             const std::size_t f = fft_odd_part(n);
-            fill_from(t, n, fft_trig::octant_source{fft_log2(n / f), f});
+            fill_from(t, n, fft_trig::octant_source{fft_log2(n / f), static_cast<std::uint32_t>(f)});
         }
 
         /// The forward transform of the n real samples held as a[0 .. n/2) into the n/2 + 1

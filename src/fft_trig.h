@@ -15,10 +15,11 @@
 //
 // Method (first_octant). theta = 2 pi k / (f 2^L), 0 < k <= f 2^L / 8, f odd, is formed as
 // the 128-bit product P = k floor(2 pi 2^61) (a relative error of 2^-63 from the truncated
-// constant), divided by f in 64-bit words, Q = floor(P / f), and read as Q0.64 (absolute) for
+// constant), divided by f in 16-bit digits, Q = floor(P / f), and read as Q0.64 (absolute) for
 // y = theta^2 and normalized (relative) for the products that keep precision at small angles.
-// At f = 1 nothing is divided and Q is P, so a power of two's values are the same bits as
-// before the factor; at f = 3, 5 and 15 the angle's relative error is 1.13, 3.04 and 3.04 times
+// A power of two's grid has its own entry, first_octant(k, L), which divides nothing and reads
+// P as Q, so its values are the same bits as before the factor and an image that makes only a
+// power of two's tables links no division; at f = 3, 5 and 15 the angle's relative error is 1.13, 3.04 and 3.04 times
 // 2^-63. Horner's rule in Q0.64 gives
 // tc = (1 - cos) / y and ts = (1 - sin / theta) / y from the Maclaurin coefficients 1/(2j)!
 // (j <= 10) and 1/(2j + 1)! (j <= 9), each floor(2^64 / n!); every intermediate is positive
@@ -42,6 +43,7 @@
 #include <limits>
 #include <type_traits>
 
+#include "catenae/compiler.h"
 #include "catenae/namespace.h"
 
 CATENAE_BEGIN_NAMESPACE
@@ -147,31 +149,34 @@ namespace detail {
             std::uint64_t lo;
         };
 
-        /// floor(v / d) for 0 < d < 2^32, by long division in 32-bit digits: each partial
-        /// remainder is below d, so a digit's dividend fits 64 bits.
-        constexpr wide_uint divided(wide_uint v, std::uint64_t d) noexcept {
-            const std::uint64_t qh = v.hi / d;
-            const std::uint64_t rh = v.hi % d;
-            const std::uint64_t t1 = (rh << 32u) | (v.lo >> 32u);
-            const std::uint64_t q1 = t1 / d;
-            const std::uint64_t r1 = t1 % d;
-            const std::uint64_t t0 = (r1 << 32u) | (v.lo & 0xffffffffu);
-            return {qh, (q1 << 32u) | (t0 / d)};
+        /// floor(v / d) for 0 < d < 2^16, by long division in 16-bit digits: each partial
+        /// remainder is below d, so a digit's dividend is below 2^32 and each division is a 32-bit
+        /// one, an instruction on the M profile's cores where a 64-bit one is a library routine.
+        constexpr wide_uint divided(wide_uint v, std::uint32_t d) noexcept {
+            std::uint32_t r = 0u;
+            wide_uint     q{0u, 0u};
+            for (unsigned i = 0u; i < 8u; ++i) {
+                const std::uint64_t word  = i < 4u ? v.hi : v.lo;
+                const unsigned      shift = 48u - 16u * (i % 4u);
+                const std::uint32_t t     = (r << 16u) | static_cast<std::uint32_t>((word >> shift) & 0xffffu);
+                std::uint64_t&      out   = i < 4u ? q.hi : q.lo;
+                out                       = (out << 16u) | (t / d);
+                r                         = t % d;
+            }
+            return q;
         }
 
-        /// The four values at theta = 2 pi k / (f 2^log2n).
-        /// @pre f odd, 0 <= k <= f 2^log2n / 8, 3 <= log2n and f 2^log2n <= 2^33.
-        constexpr octant_values first_octant(std::uint64_t k, int log2n, std::uint64_t f = 1u) noexcept {
-            if (k == 0u) {
+        /// The four values at theta = 2 pi Q 2^-(61 + log2n), from Q as first_octant forms it: Q is
+        /// 0 at k = 0 alone.
+        constexpr octant_values octant_at(const wide_uint& q, int log2n) noexcept {
+            if (q.hi == 0u && q.lo == 0u) {
                 return {{std::uint64_t{1} << 63u, -63}, {0u, 0}, {0u, 0}, {std::uint64_t{1} << 63u, -63}};
             }
             constexpr maclaurin c = make_maclaurin();
-            // P = k (2 pi 2^61), exact in 128 bits, and Q = floor(P / f); theta = Q 2^-(61 + log2n).
-            const wide_uint     p    = {mul_hi(k, k_two_pi_q61), k * k_two_pi_q61};
-            const wide_uint     q    = f == 1u ? p : divided(p, f);
+            // theta = Q 2^-(61 + log2n).
             const std::uint64_t p_hi = q.hi;
             const std::uint64_t p_lo = q.lo;
-            // theta in Q0.64 (absolute): Q >> (log2n - 3); k <= f 2^(log2n - 3) keeps it below 2^64.
+            // theta in Q0.64 (absolute): Q >> (log2n - 3), below 2^64 in the first octant.
             const auto          s       = static_cast<unsigned>(log2n - 3);
             const std::uint64_t theta_q = s == 0u ? p_lo : (p_lo >> s) | (p_hi << (64u - s));
             // theta with relative precision: Q's top 64 bits.
@@ -205,10 +210,34 @@ namespace detail {
             return r;
         }
 
-        /// The first octant of a grid as the tables read it, computed at each angle asked for.
+        /// The four values at theta = 2 pi k / 2^log2n: a power of two's grid, nothing divided.
+        /// @pre 0 <= k <= 2^log2n / 8 and 3 <= log2n <= 33.
+        CATENAE_ALWAYS_INLINE constexpr octant_values first_octant(std::uint64_t k, int log2n) noexcept {
+            // P = k (2 pi 2^61), exact in 128 bits.
+            return octant_at({mul_hi(k, k_two_pi_q61), k * k_two_pi_q61}, log2n);
+        }
+
+        /// The four values at theta = 2 pi k / (f 2^log2n), P divided by f first: Q = floor(P / f).
+        /// @pre f odd and below 2^16, 0 <= k <= f 2^log2n / 8, 3 <= log2n and f 2^log2n <= 2^33.
+        CATENAE_ALWAYS_INLINE constexpr octant_values first_octant(std::uint64_t k, int log2n,
+                                                                   std::uint32_t f) noexcept {
+            return octant_at(divided({mul_hi(k, k_two_pi_q61), k * k_two_pi_q61}, f), log2n);
+        }
+
+        /// The first octant of a power of two's grid as the tables read it, computed at each
+        /// angle asked for.
+        struct power_of_two_source {
+            int log2n; ///< L of the grid 2^L
+
+            constexpr octant_values operator()(std::uint64_t k) const noexcept {
+                return first_octant(k, log2n);
+            }
+        };
+
+        /// The first octant of a grid f 2^L as the tables read it, computed at each angle asked for.
         struct octant_source {
             int           log2n; ///< L of the grid f 2^L
-            std::uint64_t f;     ///< its odd factor
+            std::uint32_t f;     ///< its odd factor
 
             constexpr octant_values operator()(std::uint64_t k) const noexcept {
                 return first_octant(k, log2n, f);

@@ -251,7 +251,8 @@ for every divisor of the group.
   point needs them; the signed shifts stay `detail`'s. Two generators given one seed draw one
   sequence, by design: a seed reproduces, no salt is added, and the cards say so. The harness
   is built at `boundary` alone, and a configure that asks for it at `audit` stops with the
-  reason. A guide page's budget is 1600 words, where it was 1500.
+  reason. A guide page's budget is 1700 words (the maintainer's choice of 2026-12-08), where
+  it was 1600 and before that 1500.
 - **The layout of a file** (the maintainer's choices, 2026-12-03, from his own edit of
   `mix.h`). A function with a body is never on one line; constructor initializers stand at the
   constructor's indent; two blank lines set off each definition at the left margin and the

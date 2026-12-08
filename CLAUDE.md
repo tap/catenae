@@ -329,7 +329,7 @@ stage. `narrow`, `round_sat` and `clamp_sat` are public (`catenae/narrow.h`, bro
 `catenae/stage.h`), so library code writes them unqualified; the signed shifts stay in `detail`.
 An explicit seed reproduces: two generators given one draw one sequence, and no salt is added.
 The bench is built at `boundary` only, and `-DCATENAE_BUILD_BENCH=ON -DCATENAE_CHECKS=audit` is
-refused at configure. A guide page's budget is 1600 words.
+refused at configure. A guide page's budget is 1700 words (1600 until 2026-12-08).
 And the layout of a file, the maintainer's choices of 2026-12-03 from his own edit of `mix.h`
 (`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
 initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each

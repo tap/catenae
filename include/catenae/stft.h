@@ -8,8 +8,9 @@
 /// multiplies it by w again, overlap-adds it, and divides each sample by sum_m w(n - m Hop)^2: the
 /// least-squares signal of a modified spectrum, and the input itself of an unmodified one (Griffin
 /// and Lim, "Signal estimation from modified short-time Fourier transform", IEEE Trans. ASSP 32(2),
-/// 1984). Its `reset` computes the Hop divisors from the window, scaled by 2/N, in S; in q31 each
-/// is a mantissa and a shift, from the exact squares in integer arithmetic. In q31 the inverse is
+/// 1984). Its `reset` computes the Hop divisors from the window, scaled by 2/N, in S, a factor
+/// exact at a power of two and rounded once at another length; in q31 each is a mantissa and a
+/// shift, from the exact squares in integer arithmetic. In q31 the inverse is
 /// block floating, and `istft` applies its exponent as a shift before the overlap-add, so no stage
 /// between the two sees one. Both view their window's table, so a window made into a caller's
 /// storage must outlive them.
@@ -17,7 +18,8 @@
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|
 /// | Ports       | `stft`: `port<S, Ch>` into `spectrum<S, Ch, N/2 + 1>`; `istft` the reverse                         |
-/// | Geometry    | a segment of N frames, a power of two from 16 to 65536, each `Hop`; Hop divides N, at most N/2     |
+/// | Geometry    | a segment of N frames each `Hop`; Hop divides N and is at most N/2                                 |
+/// | Segment     | a power of two from 16 to 65536; float and double also 2^k times 3, 5 or 15 to 15360               |
 /// | Ratio       | `stft`: 1/Hop, input group Hop, (Hop - 1)/Hop behind; `istft`: Hop/1, a hop at a time              |
 /// | Configured  | a `window_design<S, N>`, a view of its table, or a named window's constant: `window::hann`         |
 /// | State       | `stft`: the segments and the hop's count, at rest zero; `istft`: overlap-add, divisors, `reset`    |
@@ -51,10 +53,11 @@ namespace detail {
     CATENAE_BEGIN_FFT_NAMESPACE
 
     /// What an STFT's geometry must be, asserted where a stage is formed: a length the format's
-    /// FFT engine takes as a constant plan (`fft_accepts_constant`).
+    /// FFT engine takes as a constant plan (`fft_accepts_constant`), so in float and double on the
+    /// own engines a power of two or 2^k times 3, 5 or 15, and a window of it.
     template <typename S, std::size_t N, std::size_t Hop>
     constexpr bool stft_geometry() noexcept {
-        return fft_accepts_constant<S>(N) && N >= window_min_size && Hop >= 1 && N % Hop == 0 && 2 * Hop <= N;
+        return fft_accepts_constant<S>(N) && window_accepts<S>(N) && Hop >= 1 && N % Hop == 0 && 2 * Hop <= N;
     }
 
     /// log2 of a power of two.
@@ -175,10 +178,8 @@ template <typename S, std::size_t N, std::size_t Hop, std::size_t Ch>
 class stft {
     static_assert(Ch >= 1, "catenae: an STFT has at least one channel");
     static_assert(detail::stft_geometry<S, N, Hop>(),
-                  "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
-                  "half of it");
-    static_assert(detail::fft_power_of_two(N),
-                  "catenae: an STFT's segment is a power of two until its windows take the FFT's other lengths");
+                  "catenae: an STFT's segment is a constant FFT length of its format from 16 to 65536, in float and "
+                  "double also 2^k times 3, 5 or 15 to 15360, its hop dividing it and at most half of it");
 
   public:
     static constexpr std::size_t bins = N / 2 + 1;             ///< per channel, DC to Nyquist
@@ -340,10 +341,8 @@ class istft {
     static_assert(!std::is_same<S, q15>::value,
                   "catenae: a q15 spectrum is for analysis only: there is no istft in q15 (D38)");
     static_assert(detail::stft_geometry<S, N, Hop>(),
-                  "catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most "
-                  "half of it");
-    static_assert(detail::fft_power_of_two(N),
-                  "catenae: an STFT's segment is a power of two until its windows take the FFT's other lengths");
+                  "catenae: an STFT's segment is a constant FFT length of its format from 16 to 65536, in float and "
+                  "double also 2^k times 3, 5 or 15 to 15360, its hop dividing it and at most half of it");
 
   public:
     static constexpr std::size_t bins = N / 2 + 1;             ///< per channel, DC to Nyquist
@@ -365,8 +364,9 @@ class istft {
     static constexpr bool        has_exact_latency = true;                       ///< every frequency alike
     static constexpr ratio       exact_latency{0, 1}; ///< a segment's first Hop frames, with its spectrum
 
-    /// The overlap-add's guard bits in q31: log2(N / Hop), for the sum of N / Hop frames.
-    static constexpr int guard_bits = detail::stft_log2(N / Hop);
+    /// The overlap-add's guard bits in q31: log2(N / Hop), for the sum of N / Hop frames; 0 in
+    /// float and double, whose N / Hop need not be a power of two.
+    static constexpr int guard_bits = format_traits<S>::is_fixed_point ? detail::stft_log2(N / Hop) : 0;
 
     /// What one instance remembers.
     using state = detail::istft_state<value_type, Ch * N, Hop, format_traits<S>::is_fixed_point>;

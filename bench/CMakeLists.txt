@@ -312,6 +312,11 @@ endforeach()
 # worst single callback (QEMU keys only).
 catenae_add_icount(stft_q31 icount/stft_q31_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=0)
 catenae_add_icount(callmax_stft_q31 icount/stft_q31_main.cpp DEFINITIONS CATENAE_ICOUNT_BRACKET=1)
+# A segment of the FFT's set (CM): the float STFT pair of 960 every 480 in steady, on the own
+# float engine alone, as the FFT's rows at 960.
+if(CATENAE_FFT_F32 STREQUAL "own")
+    catenae_add_icount(stft_f32_960 icount/stft_f32_main.cpp)
+endif()
 
 # The asynchronous converter (C8): a stereo converter on the balanced bank, a callback's push and
 # pull of 64 frames, in float, Q15 and Q31, and the float pull's worst single call (QEMU keys only).

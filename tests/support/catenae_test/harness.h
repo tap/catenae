@@ -384,8 +384,12 @@ namespace catenae_test {
     ::testing::AssertionResult chunking_is_bit_exact(const Stage& configuration, std::size_t frames = 1500) {
         const auto                                     in = input_for<Stage>(frames, 8);
         std::vector<typename driver<Stage>::out_value> whole;
-        driver<Stage>                                  once(configuration, 0);
-        once.run(in, 0, frames, whole);
+        // Its own scope, so its state and workspace are gone before a chunked driver's: a 1920-frame
+        // STFT pair's are 33 KB, and two at once pass the M4's and M33's 64 KB stack.
+        {
+            driver<Stage> once(configuration, 0);
+            once.run(in, 0, frames, whole);
+        }
         for (std::uint32_t seed = 10; seed < 16; ++seed) {
             std::vector<typename driver<Stage>::out_value> pieces;
             driver<Stage>                                  d(configuration, 0);

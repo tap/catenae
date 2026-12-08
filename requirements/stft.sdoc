@@ -53,27 +53,37 @@ THEN: >>>
 It reproduces its input N - Hop frames later within the floor its battery states, and its tails
 are exact with no residue. On the own engines that floor is 6e-7 of full scale in float and
 1.2e-15 in double, over noise within [-1, 1], at the battery's geometries: N = 16 by a hop of 8,
-and N = 512 by hops of 256, 128 and 64.
+and N = 512 by hops of 256, 128 and 64; and at segments of the FFT's set, 960 by hops of 480, 320
+and 240, 480 by 240, 320 by 160 and 1920 by 480.
 <<<
 RATIONALE: >>>
 The tails are exact because zeros in transform to zeros: after them, every segment still to be
 written holds only zeros. The floors are measured at those geometries; a longer segment sums more
-rounding into each frame, and its floor is its own.
+rounding into each frame, and its floor is its own. At the set's segments, where the factor 2/N is
+rounded once, the worst over the six windows is 5.36e-7 in float and 1.11e-15 in double, both
+Blackman-Harris at 960 by 480: the ``[ floor ]`` lines of
+``build/tests/catenae_tests_fft_lengths --gtest_filter='stft_set*'``. A hop of a third is among
+them.
 <<<
 
 [REQUIREMENT]
 UID: CAT-STFT-004
 TITLE: The geometry
 KIND: Promise
-WHEN: A geometry's hop does not divide N, or is above N/2; or an ``istft`` is in q15.
+WHEN: >>>
+A geometry's hop does not divide N, or is above N/2; or its segment is not a length its format's
+FFT takes as a constant plan, with a window of it; or an ``istft`` is in q15.
+<<<
 THEN: >>>
 It does not compile: at N = 512 a hop of 100 does not and one of 128 does, and an ``istft`` of hop
-512 does not and one of 256 does.
+512 does not and one of 256 does; in float at N = 960 a hop of 500 does not and one of 320 does;
+and in q15 and q31 a segment of 960 does not where one of 1024 does.
 <<<
 RATIONALE: >>>
 A hop that divides N and is at most N/2 puts every frame in two segments at least, so a window
-that is 0 at n = 0 leaves no phase a zero sum of squares to divide by. A q15 spectrum is for
-analysis only.
+that is 0 at n = 0 leaves no phase a zero sum of squares to divide by. A segment of the FFT's set
+is float's and double's on the own engines, the only engines that take it, and a window of it is
+theirs alone; a back end's segments are its powers of two. A q15 spectrum is for analysis only.
 <<<
 
 [REQUIREMENT]

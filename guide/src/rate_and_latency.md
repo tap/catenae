@@ -156,6 +156,11 @@ Above, the bare chain's two largest values, frames 23 and 24, differ by 6.0e-08,
 rounding. Below, the peak is frame 24 alone, and the largest asymmetry about it is
 1.5e-08.
 
+![The response of oversample<4> around a stage that changes nothing, in dB against cycles per sample at the base rate: flat to 3/8, the passband's edge, and -6.03 dB at 1/2; below, the passband magnified.](figures/rate_and_latency/round_trip.svg)
+
+The same click's spectrum says it of every frequency: the delay is 24.000000 frames from 0
+to 1/2 of the rate. The level stays within 0.0045 dB to 3/8, and is -6.03 dB at 1/2.
+
 ### The dry path
 
 ```cpp

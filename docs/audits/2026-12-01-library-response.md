@@ -186,8 +186,9 @@ notebook checked by `python3 scripts/notebooks.py check NAME`. The pages place t
 by the Fable model (D53) in a commit of its own, from `0b3506a` to `b544d76`; every page was
 within its 1600 words, and those that were full were shortened to make room. The maintainer then
 raised the budget to 1700 words (2026-12-08), and the two figures that had waited for words,
-`audio_callback`'s tails and `rate_and_latency`'s round trip, are placed too. Every chapter now
-shows at least one figure except Test signals, which waits on its notebook.
+`audio_callback`'s tails and `rate_and_latency`'s round trip, are placed too. Test signals,
+whose notebook is CG's last part (`61494f1`), places its figure, pink noise's octaves and the
+clip's tilt (`3ceb43c`), so every chapter now shows at least one figure.
 
 Finding 37, point by point:
 
@@ -220,7 +221,7 @@ one phase picked out (`c03e465`) and tones stepped across its band (`0b3879c`); 
 click (`2d9825e`); the annotated aliases (`b30bc19`) and the round trip's response (`99637e1`);
 and instructions an output by format and core, read from `bench/baselines.json` (`cc8a873`).
 
-Every chapter now has a figure drawn for it but Test signals, whose notebook is CG's and not yet
-written. The structure figures are drawn by hand: the memory map, the two meetings, the FFT
+Every chapter now has a figure drawn for it, Test signals' the last, from its notebook
+(`notebooks/test_signals.ipynb`, `61494f1`). The structure figures are drawn by hand: the memory map, the two meetings, the FFT
 engines, the two gates and About's map of the library (`605edf0`, `1034591`, `9a7bac5`,
 `963dd9e`, `912c7da`).

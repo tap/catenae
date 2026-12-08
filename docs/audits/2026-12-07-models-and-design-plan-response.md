@@ -32,6 +32,30 @@ all eleven as recommended, by interview.
 | K | The level-2 items | First, as a small change apart from the milestone: `main` protected by a CI gate, a baseline tagged with its reports, open findings as issues | finding 16 |
 
 
+## The plan's open questions, answered
+
+The revised plan left O3 to O6, O8 and O9 open, each with an assumption. The maintainer answered
+them on 2026-12-08, by interview, each as assumed or recommended; the plan's section 13 has the
+table. Of the depth rule's judgements (O9):
+- neither a greedy correction loop, nor headroom without feedback, nor a method carried only
+  through a helper counts;
+- a generator's own search does;
+- one side of a two-thread contract counts for a stage;
+- a shared kernel is declared once, in the first notebook written that uses it.
+
+That leaves fifteen notebooks over 43 headers. `true_peak_meter`, `fft_fir`, `stft` and `window`
+are one unit each. For the level-2 change (O8):
+- `ci.yml`, `style.yml` and `docs.yml` each gain a gate job, which `main` requires;
+- `ci.yml`'s prose-only skip moves from its path filter into a job, since GitHub leaves a check
+  from a workflow skipped by its path filter pending;
+- baselines are dated tags;
+- the protection is applied by the lead through the REST API, with his word at the time.
+
+One question was worded with a slip that did not bear on the answer. O6 gave the charter's "Out"
+list as "no plugin host, no graph scheduler, and so on". The list's own words are "a run-time
+graph: no dynamic routing, no plug-in host, no patch format" among five others.
+
+
 ## What was done without a decision, and why none was needed
 
 Each of these corrects what the plan said of the repository or of a tool, or follows a fix the

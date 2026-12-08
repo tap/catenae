@@ -7,8 +7,8 @@
 K of that day. The response (`docs/audits/2026-12-07-models-and-design-plan-response.md`) says
 what was done about each finding. This is a proposal: nothing here is decided until the
 maintainer accepts it into `PLAN.md`, and where the two differ `PLAN.md` is right. It records his
-choices (section 2), says what would be built on them and in what order, and lists what is still
-his to decide (section 13). Each claim of the repository is quoted with the command that
+choices (section 2), says what would be built on them and in what order, and records his answers
+to its open questions (section 13). Each claim of the repository is quoted with the command that
 reproduces it (section 14).
 
 In one line: **SysML v2 for the architecture, executed notebooks for the detailed design of the
@@ -28,7 +28,7 @@ Contents:
 10. What it costs.
 11. What it does to an assessment.
 12. What would stop it.
-13. What is open.
+13. What was open, and the answers.
 14. The numbers.
 
 
@@ -536,50 +536,62 @@ Check 10 of section 5.4 reads that row against the template parameters the heade
 
 The verdict for each of the 91 headers is recorded with its evidence (a line of the card or the
 code for each criterion met) in PR 1, in `design/README.md`, and moves into the model's parts in
-PR 4. A draft, from the evidence an agent gathered under these words (section 14):
+PR 4. The table below is what PR 1 records: an agent's reading under these words, with its
+evidence (section 14).
 
-Criteria marked "?" are met only as a judgement under these words: they read two ways, and
-`depth_verdicts.md` gives both readings. The plan assumes a judgement is not met until the
-maintainer settles each kind of it in PR 1 (O9). "When" is choice G.
+Where the words read two ways, the maintainer settled each kind of case on 2026-12-08 (section
+13, O9):
+- **A greedy correction loop** that hands out unit steps until a residual is zero is not (a).
+- **A search that a generator runs** is (a) even where it designs at carried pins, as `rational`'s
+  does. A search that ran only in another library is covered by (e).
+- **Headroom without feedback** is not (b).
+- **A method carried only through a helper** a component uses is not (e). The helper's owner
+  explains it.
+- **One side of a two-thread contract** is (d) for a stage (`feeding`, `fed_by`, `async_servo`),
+  not for traits or macros.
+- **Components that share a kernel** keep their own notebooks. The kernel's units are declared in
+  the first notebook written that covers a component using it, and later notebooks cite them. Its
+  owner in the model does not change.
 
-| Notebook | Components; what they own | Met | Judgement | When |
-|---|---|---|---|---|
-| `svf` | `svf`, `svf_design`; `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | e? | Pilot, PR 3 |
-| `threads` | `handoff`, `mailbox`, `feeding`, `fed_by` | d; e (`handoff`, SampleRateTap's ring, no literature cited) | d? for `feeding` and `fed_by`, each one side | Pilot, PR 3 |
-| `agc` | `agc`, `agc_design` | b (a mean's floor carried inside its recursion) | its kernel is the dynamics family's (O9) | PR 6 |
-| `dynamics` | `compressor`, `limiter`, `expander`, `dynamics_design`; `detail/dynamics_kernel.h`, `src/dynamics_design.cpp` | b | | Later |
-| `biquad` | `biquad`, `biquad_design`, `ramped_biquad`; `detail/biquad_kernel.h`, `iir_fixed.h`, `recursive_tail.h`, `src/biquad_design.cpp` | a (the latency scans and their golden-section refinement), b, e (DspTap's fixed-point sections and tail) | `loudness_*` and `guard_band` share its kernel | Later |
-| `loudness` | `loudness_meter`, `loudness_design`; `src/loudness_design.cpp` | a (through `biquad_design`), b | e? | Later |
-| `ppm` | `ppm_meter`, `ppm_design`; `src/ppm_design.cpp` | a (the attack found by an Illinois search), b | | Later |
-| `windowed_sums` | `rms_meter`, `autocorrelation`, `cross_correlation`; `detail/meter.h`, `src/meter.cpp` | b (a window's sum with s = floor(log2 Window) bits of headroom) | | Later |
-| `rational` | `resample`, `rational_chain`, `nyquist_tables`, `profile`; `detail/rational_pins.h`; the Nyquist generator | e | a? (the generator searches but designs at carried pins; greedy correction loops) | Later |
-| `fir` | `fir`, `fir_design`, `sample_traits`; `detail/fir_kernel.h`, `src/fir_design.cpp` | e | a? (greedy correction loops) | Later |
-| `bridge` | `bridge`, `bridge_chain`, `bridge_tables`; `detail/bridge_pins.h` | e | a? (the search ran in SampleRateTap; none runs here) | Later |
-| `iir_rate` | `iir_halfband`, `iir_thirdband`, `iir_cascade`, `iir_phase`, `iir_tables`, `guard_band`; `detail/iir_allpass.h`; the designers in `tools/tablegen/` | a (Lawson's reweighted least squares), b, e | | Later |
-| `async` | `async`, `async_bank`, `async_servo`; `detail/async_resampler.h`; `src/async_bank_*.cpp`, `async_servo.cpp` | d, e | a? (a fixed two-pass fit), b? (a step rounded inside the servo's loop) | Later |
-| `fft` | `fft`; `src/fft*.cpp`, `src/fft*.h` | e | b? (scaling within one call, no state across calls) | Later |
-| `pink_noise` | `pink_noise`; `src/pink_noise_design.cpp` | a | | Later |
-| `true_peak` | `true_peak_meter` | | b? | Only if PR 1 reads it as met |
-| `fft_fir` | `fft_fir`, `fft_fir_design` | | a?, e? | Only if PR 1 reads it as met |
-| `stft` | `stft`, `window` | | b?, e? (the windows are closed forms) | Only if PR 1 reads it as met |
+"When" is choice G.
 
-Fifteen notebooks on the firm criteria, three more on judgements, 48 headers in all. Each of the
-other 43 is one unit: 41 meet no criterion, and `compiler` and `junction_traits` meet one only as a
-judgement. They are:
+| Notebook | Components; what they own | Met | When |
+|---|---|---|---|
+| `svf` | `svf`, `svf_design`; `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | Pilot, PR 3 |
+| `threads` | `handoff`, `mailbox`, `feeding`, `fed_by` | d; e (`handoff`, SampleRateTap's ring, no literature cited) | Pilot, PR 3 |
+| `agc` | `agc`, `agc_design`; it declares the units of `detail/dynamics_kernel.h`, which it shares | b (a mean's floor carried inside its recursion) | PR 6 |
+| `dynamics` | `compressor`, `limiter`, `expander`, `dynamics_design`; `src/dynamics_design.cpp`; it cites the kernel's units | b | Later |
+| `biquad` | `biquad`, `biquad_design`, `ramped_biquad`; `detail/biquad_kernel.h`, `iir_fixed.h`, `recursive_tail.h`, `src/biquad_design.cpp` | a (the latency scans and their golden-section refinement), b, e (DspTap's fixed-point sections and tail) | Later |
+| `loudness` | `loudness_meter`, `loudness_design`; `src/loudness_design.cpp` | a (through `biquad_design`), b | Later |
+| `ppm` | `ppm_meter`, `ppm_design`; `src/ppm_design.cpp` | a (the attack found by an Illinois search), b | Later |
+| `windowed_sums` | `rms_meter`, `autocorrelation`, `cross_correlation`; `detail/meter.h`, `src/meter.cpp` | b (each rounded square added into a hop's running sum, with s = floor(log2 Window) bits of headroom) | Later |
+| `rational` | `resample`, `rational_chain`, `nyquist_tables`, `profile`; `detail/rational_pins.h`; the Nyquist generator | a (the generator's taps-per-phase search), e | Later |
+| `fir` | `fir`, `fir_design`, `sample_traits`; `detail/fir_kernel.h`, `src/fir_design.cpp` | e | Later |
+| `bridge` | `bridge`, `bridge_chain`, `bridge_tables`; `detail/bridge_pins.h` | e (its search ran in SampleRateTap) | Later |
+| `iir_rate` | `iir_halfband`, `iir_thirdband`, `iir_cascade`, `iir_phase`, `iir_tables`, `guard_band`; `detail/iir_allpass.h`; the designers in `tools/tablegen/` | a (Lawson's reweighted least squares), b, e | Later |
+| `async` | `async`, `async_bank`, `async_servo`; `detail/async_resampler.h`; `src/async_bank_*.cpp`, `async_servo.cpp` | d, e | Later |
+| `fft` | `fft`; `src/fft*.cpp`, `src/fft*.h` | e | Later |
+| `pink_noise` | `pink_noise`; `src/pink_noise_design.cpp` | a | Later |
+
+These are fifteen notebooks over 43 headers. Two judgements are left, each changing no notebook:
+whether `async_bank`'s fixed two-pass fit is (a), and the letters of `iir_cascade` and `iir_phase`
+inside their group. Each is settled when its notebook is written.
+
+The other 48 headers are one unit each:
 - the umbrella;
 - the contract layer but `sample_traits`;
 - composition;
 - the simple stages (`gain` and `mix` recompute their level from the goal each frame, so their
   rounding is not inside a recursion);
-- `oversample`, `peak_meter`, `tone`, `noise` and `impulse_train`.
+- `oversample`, `peak_meter`, `true_peak_meter`, `fft_fir`, `fft_fir_design`, `stft`, `window`,
+  `tone`, `noise` and `impulse_train`.
 
 **Compared with the draft the audit read:**
 - `agc` and the dynamics family lose (a): their designer has no loop.
-- `ppm` and `true_peak` leave the loudness group: they share only `detail/meter.h`'s readings.
-- The windowed sums are new, by (b)'s second clause.
-- `rational` loses (b), and its (a) is a judgement. `fir`, with `sample_traits`, is a group of its
-  own.
-- `fft_fir` and `stft` keep only judgements.
+- `ppm` leaves the loudness group: it shares only `detail/meter.h`'s readings.
+- The windowed sums are new.
+- `rational` loses (b). `fir`, with `sample_traits`, is a group of its own.
+- `fft_fir`, `stft` and `window` meet nothing, and the loudness group loses `true_peak_meter`.
 - `biquad` gains (e), and `threads` gains (e) for `handoff`.
 
 ### 6.3 What a design notebook holds
@@ -762,19 +774,30 @@ Proposed text for the maintainer, applied once he accepts it:
 
 **CP, before the milestone (choice K).** A small change apart from CM, for the record an
 assessment's level depends on:
-- **Protect `main`.** A pull request is required, and named checks must pass: the summary jobs of
-  `ci.yml`, `style.yml` and `docs.yml`. This is a repository setting, the maintainer's to make.
-  GitHub does not let a pull request's author approve it, and the pull requests here are opened
-  under his account, so an approval count cannot be required without a second reviewer. The record
-  of review stays the merge and the audits.
-- **Tag a baseline with its reports.** A tag, and a release that carries its CI run's test results
-  (JUnit), the bench record and the site's build, so the evidence outlives the 90 days GitHub keeps
-  an artifact.
+- **Gate jobs.** `ci.yml`, `style.yml` and `docs.yml` each gain a last job, `gate`, that needs
+  every other job of its workflow and fails unless each succeeded or was skipped on purpose. GitHub
+  leaves a check pending when its workflow is skipped by a path filter, so a required check cannot
+  come from a workflow with `paths-ignore`. `ci.yml`'s prose-only skip therefore moves from
+  `paths-ignore` into a first job, `changes`, which reads the files the push or the pull request
+  changes against the same list. On a change to prose alone every other job is skipped, as today,
+  and the gate passes. The list and its effect are the maintainer's choice of 2026-12-05,
+  unchanged. `bench.yml` is not required and keeps its `paths-ignore`.
+- **Protect `main`.** A pull request is required, the three gates must pass, and force-pushes and
+  deletion are refused. The lead applies it through the REST API, showing the maintainer the exact
+  request and with his word at the time (his choice of 2026-12-08). GitHub does not let a pull
+  request's author approve it, and the pull requests here are opened under his account, so an
+  approval count cannot be required without a second reviewer. The record of review stays the
+  merge and the audits.
+- **Tag a baseline with its reports.** A dated tag, `baseline-YYYY-MM-DD`, on a commit of `main`
+  whose gates passed, and a release that carries its CI runs' test results (JUnit), the bench
+  record and the site's build, so the evidence outlives the 90 days GitHub keeps an artifact. The
+  version stays 0.0.0 until the maintainer chooses to release.
 - **File the open findings as issues.** Each audit finding not yet done gets an issue that links to
   its record. The audit stays the finding's home, and the issue its status.
 
-It is done when the protection is on, a baseline is released, and this audit's open findings are
-filed. Each step is outward-facing and is taken with the maintainer's word at the time.
+It is done when the gates are green on `main`, the protection is on, a baseline is released, and
+this audit's open findings are filed. Each step outside the repository's files is outward-facing
+and is taken with the maintainer's word at the time.
 
 **The milestone CM.** Its name is the maintainer's. Each pull request ends with its checks green on
 every leg it touches.
@@ -783,11 +806,11 @@ every leg it touches.
 |---|---|---|
 | 1. The levels | Section 8's text for PR 1. The grammar's kind Constraint and `VERIFIED_BY`. `requirements/library.sdoc` (about 30, the "Out" list as text). The decision rows naming them. The trace resolving each verification (section 4.3). The allocator scan in `link_gate`. The depth verdicts with their evidence (`design/README.md`). | The trace gates every `CAT-LIB` except `children` ones, which it reports. The scan passes on every probe image. The site shows `library.sdoc`. |
 | 2. The model's pilot | `models/` with the contract layer, the recursive filters' family (so it meets the svf notebook), the lifecycles with check 9, `handoff`'s threads and the variation points. Both candidate tools in one CI job, over the nine snippets. `check_model.py` gating the slice and reporting the rest. The slice's views on the site. The findings (`M1`, `M2`, …) in `docs/sketches/models-and-design/findings.md`. | Each criterion of 5.5 is measured for both tools. |
-| 3. The notebooks' pilot | `design/`. The pairing and execution checks of 6.1. `catenae_design` and its Python side, with the checks of 6.5. Unit anchors and `@design` in the trace. `design.yml`, and `/design/` on the site. `design/svf.md` from `docs/design/svf.md` and `model.py`, its long sweeps as data and its float figures from the C++, with the references of section 8. `design/threads.md`, a backfill written from the code, audited, its audit and response under `docs/audits/`. Each notebook's constraints labelled. Two seeded changes on a scratch branch, each run recorded: a defect in the svf kernel, which the notebook must catch, and a change of method in a unit that keeps its outputs, whose result (expected: nothing catches it) D60 states. | Both notebooks pass the design workflow in their budget. svf's fails on the seeded defect. The second seed's result is recorded. |
+| 3. The notebooks' pilot | `design/`. The pairing and execution checks of 6.1. `catenae_design` and its Python side, with the checks of 6.5. Unit anchors and `@design` in the trace. `design.yml`, and `/design/` on the site. `design/svf.md` from `docs/design/svf.md`, with `model.py`'s code moved into its cells and run in `double`, its long sweeps as data and its float figures from the C++, with the references of section 8. `design/threads.md`, a backfill written from the code, audited, its audit and response under `docs/audits/`. Each notebook's constraints labelled. Two seeded changes on a scratch branch, each run recorded: a defect in the svf kernel, which the notebook must catch, and a change of method in a unit that keeps its outputs, whose result (expected: nothing catches it) D60 states. | Both notebooks pass the design workflow in their budget. svf's fails on the seeded defect. The second seed's result is recorded. |
 | Review | The maintainer judges both pilots against their criteria: the tool pinned or the model stopped, and the notebooks' form kept or changed. Recorded as a decision. | |
 | 4. The whole model | Every file owned, from `families.py`'s draft. The dependencies declared and gated, with no cycle between packages. Every document named. The allocation complete, with each part's default parents. The depth verdicts moved from `design/README.md` into the parts. The junctions' and mailboxes' lifecycles. All views. | `check_model.py` gates everything. |
 | 5. Parents | `write_parents.py` and its check. The overrides, family by family, reviewed by the maintainer. The trace fails on a missing Parent and on an unresolved `children`. | The trace gates Parents and every `CAT-LIB`. |
-| 6. agc | `design/agc.md` from `e35c621`'s `docs/designs/agc.md` (audited three times), brought to the code as built by PR #58, its C++ models replaced by the bridge where the C++ now exists. Its constraints labelled. | It passes the design workflow in its budget. |
+| 6. agc | `design/agc.md` from `e35c621`'s `docs/designs/agc.md` (audited three times), brought to the code as built by PR #58, its C++ models replaced by the bridge where the C++ now exists. It declares the units of `detail/dynamics_kernel.h`, which the dynamics family's notebook will cite. Its constraints labelled. | It passes the design workflow in its budget. |
 
 **After CM (choice G).** A new design ships its notebook in its own change (section 8, 11.4): CS's
 next pull requests change `design/svf.md`. Each of the rest of section 6.2's table is written when
@@ -852,20 +875,22 @@ The capability levels do not move, as section 1 says.
 | The labelling finds few constraints | Then the notebooks are where the methods are written down for the first time; that is the finding to record, not a failure. |
 
 
-## 13. What is open
+## 13. What was open, and the answers
 
-| # | Question | The plan's assumption until he answers |
+The maintainer answered every open question on 2026-12-08, by interview, each as the plan
+assumed or recommended.
+
+| # | Question | Answer |
 |---|---|---|
+| O1 | The six detail documents: notebooks or StrictDoc? | StrictDoc, as constraints (choice C) |
+| O2 | Units as MyST targets, or a StrictDoc document per notebook? | Anchors in the notebook (choice I) |
 | O3 | The milestone's name and the decision's number | CM, and the next free number when it lands |
-| O4 | Whether `docs/sketches/svf/model.py` stays once the notebook carries it (`svf.md`'s O8 left it to him) | It moves into the notebook in `double`; `model_as_audited.py` and `audit_checks.py` stay as the audit's record |
-| O5 | Whether a notebook prints requirement titles or identifiers alone | Titles: the `where-it-sits` cells are not compared, so a changed title costs nothing |
-| O6 | The "Out" list as text, or as requirements of a new kind | Text |
-| O8 | The baseline tag's name and the checks `main` requires (CP) | The maintainer names them when CP is done |
-| O9 | The depth rule's judgements, each kind once (`depth_verdicts.md` section 5): a greedy correction loop or a search that designs at carried pins as (a); a state with headroom but no feedback as (b); a method carried only through a helper as (e); one side of a junction as (d); and whether components that share a kernel share a notebook (`agc` with the dynamics family, the loudness meter and the guard band filter with `biquad`, `stft` and `fft_fir` with `fft`) | Not met, and not shared: fifteen notebooks, `agc` on its own |
-
-O1, O2 and O7 of the plan as first written are answered: the six detail documents stay in
-StrictDoc (choice C); a unit is an anchor in its notebook, not a StrictDoc document (choice I);
-the audit and its response are under `docs/audits/`.
+| O4 | `docs/sketches/svf/model.py` once the notebook carries it | Its code moves into the notebook's cells, run in `double`; `model_as_audited.py` and `audit_checks.py` stay in `docs/sketches/svf/` as the audit's record |
+| O5 | Requirement titles or identifiers alone in a notebook | Titles, in cells whose outputs are not compared |
+| O6 | The "Out" list | A `[TEXT]` node of `library.sdoc` |
+| O7 | Where the plan's audit and response go | `docs/audits/` |
+| O8 | The checks `main` requires, and the baseline's name | A gate job in each of `ci.yml`, `style.yml` and `docs.yml`, the prose-only skip moved into a job; dated tags, `baseline-YYYY-MM-DD`; the protection applied by the lead through the REST API with his word at the time (section 9) |
+| O9 | The depth rule's judgements | As section 6.2 states them: neither a greedy loop, nor headroom without feedback, nor a helper's method counts; a generator's search does; one side counts for a stage; a shared kernel is declared once |
 
 
 ## 14. The numbers

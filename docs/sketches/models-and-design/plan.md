@@ -2,63 +2,111 @@
 
 # An architecture model and design notebooks: the plan
 
-2026-12-07, at `77d0171` (main after PR #58). A proposal: nothing here is decided until the
-maintainer accepts it into `PLAN.md`, and where the two differ `PLAN.md` is right. It records the
-maintainer's choices of 2026-12-07 (section 2), says what would be built on them and in what order,
-and lists what is still his to decide (section 13). It is written to be audited, so each claim of
-the repository is quoted with the command that reproduces it (section 14).
+2026-12-07, at `77d0171` (main after PR #58), revised 2026-12-08 after its audit
+(`docs/audits/2026-12-07-models-and-design-plan.md`, 47 findings) by the maintainer's choices A to
+K of that day. The response (`docs/audits/2026-12-07-models-and-design-plan-response.md`) says
+what was done about each finding. This is a proposal: nothing here is decided until the
+maintainer accepts it into `PLAN.md`, and where the two differ `PLAN.md` is right. It records his
+choices (section 2), says what would be built on them and in what order, and lists what is still
+his to decide (section 13). Each claim of the repository is quoted with the command that
+reproduces it (section 14).
 
 In one line: **SysML v2 for the architecture, executed notebooks for the detailed design of the
-units**, each checked against the code by CI, and requirements in StrictDoc at two levels.
+units that need one**, each checked against the code, and requirements in StrictDoc at two levels,
+the library's verified as the components' are.
 
-Contents: 1 what it answers; 2 what was chosen; 3 the levels; 4 the library's requirements; 5 the
-architecture model; 6 the design notebooks; 7 what a requirement states; 8 what changes in the
-rules; 9 the milestone, pull request by pull request; 10 what it costs; 11 what it does to an
-assessment; 12 what would stop it; 13 what is open; 14 the numbers.
+Contents:
+1. What it answers.
+2. What was chosen.
+3. The levels.
+4. The library's requirements.
+5. The architecture model.
+6. The design notebooks.
+7. Constraints.
+8. What changes in the rules.
+9. The work, change by change.
+10. What it costs.
+11. What it does to an assessment.
+12. What would stop it.
+13. What is open.
+14. The numbers.
 
 
 ## 1. What it answers
 
 A question of 2026-12-07 asked how an Automotive SPICE 4.0 assessment would read this repository,
 and then how it would rate SWE.2 (software architectural design) and SWE.3 (software detailed
-design and unit construction). The answer, from the repository alone and per base practice
-(N, P, L, F: not, partly, largely, fully achieved), was a guess of L for most practices, with
-these findings:
+design and unit construction). The ratings are N, P, L and F (not, partly, largely and fully
+achieved). The answer, from the repository alone and per base practice, was a guess of L for most
+practices, with these findings:
 
 | Practice | Finding | Guess |
 |---|---|---|
-| SWE.2 BP1, static aspects | No architecture overview. The parts are described across `PLAN.md` (1,746 lines that mix decisions, milestones and measurements), seven contract pages and 91 cards; nothing lists the headers and sources by layer or says what may depend on what. | L |
+| SWE.2 BP1, static aspects | No architecture overview. The parts are described across `PLAN.md` (1,746 lines that mix decisions, milestones and measurements), seven contract pages and 91 cards. Nothing lists the headers and sources by layer, or says what may depend on what. | L |
 | SWE.2 BP2, dynamic aspects | A state's lifecycle and the threads are described in D49, D9, D19, D44 and the contract pages, but not in one place, and there is no state or sequence view. | L |
-| SWE.2 BP4, traceability to requirements | There are no software requirements above the components: the charter (section 2) has no identifiers and the 94 requirement documents have 0 Parent relations, so the requirements come from the architecture instead of being allocated to it. | P |
-| SWE.3 BP1, static design | "Software unit" is not defined, and the depth is uneven: two stages had design documents and the rest have a card and their requirements. | L |
+| SWE.2 BP4, traceability to requirements | There are no software requirements above the components. The charter (section 2) has no identifiers, and the 94 requirement documents have 0 Parent relations, so the requirements come from the architecture instead of being allocated to it. | P |
+| SWE.3 BP1, static design | "Software unit" is not defined, and the depth is uneven: two stages had design documents, and the rest have a card and their requirements. | L |
 | SWE.3 BP2, dynamic design | Apart from those two documents, how a stage, its kernel and its designer work together is visible mostly in the code. | P to L |
-| SWE.3 BP4, consistency and traceability | Requirements and detailed design are one artifact and the levels are not defined; and design documents are deleted. `docs/designs/agc.md` (1,361 lines, audited three times) was removed with PR #58, as `CLAUDE.md` required, and stands only in history at `e35c621`. | P |
+| SWE.3 BP4, consistency and traceability | Requirements and detailed design are one artifact and the levels are not defined. A working design under `docs/designs/` is deleted when its stage's last pull request lands: `agc.md` (1,361 lines, audited three times) went with PR #58 and stands only in history at `e35c621`. `docs/design/svf.md` is not under that rule. | P |
 
-It does not answer the process findings of the same assessment: no recorded approvals or
-independent review (SUP.1, PA 2.2), no baselines and test evidence that expires with GitHub's 90
-days (SUP.8, SWE.4 to 6), no problem or change records (SUP.9, SUP.10), no estimates (MAN.3).
-Those need branch protection, tags with their reports and issues, and are outside this plan.
+**What it does not do.** It does not raise a capability level on its own (finding 16). SWE.2 is at
+level 1 before and after it, and SWE.3 reaches level 1 at most. Level 2 needs every base practice
+at F, and also the process attributes of level 2:
+- recorded approvals and independent review (SUP.1, PA 2.2);
+- baselines whose test evidence outlives GitHub's 90 days (SUP.8, SWE.4 to SWE.6);
+- problem and change records (SUP.9, SUP.10);
+- estimates (MAN.3).
+
+The cheap part of that is the change CP of section 9, done first and apart from this milestone
+(choice K). The rest stays out of scope, as `PLAN.md` section 8 defers a safety plan and an
+assessment.
+
+So each part has to pay for itself in what it does for the library:
+- **The library's requirements** state what catenae as a whole promises, each with how it is
+  verified. Today the whole is promised only in prose, and "no heap" has no test.
+- **The model** is the one place that says which component owns which file and what may include
+  what. A script holds it to the code, so a change that crosses a layer is caught.
+- **The design notebooks** keep the method behind a numeric contract: why a designer searches as
+  it does, and why a fixed-point state has the width it has. Each is written down once, checked
+  against the C++ it describes, and not deleted when the stage lands.
 
 
 ## 2. What was chosen
 
-The maintainer's choices of 2026-12-07, by interview. Each was the recommended option.
+**The maintainer's choices of 2026-12-07,** by interview. Each was the recommended option. A row
+marked "revised" was changed by the choices of 2026-12-08 that follow.
 
 | # | Question | Chosen |
 |---|---|---|
 | 1 | Is a detailed design kept? | Yes: design notebooks are a kept kind of document, changed with the code they describe. The rule that deletes a design when its stage's last pull request lands goes. |
-| 2 | What are a component and a unit? | A component is one public header. Its units are the parts inside it with a design of their own: the designer's `make()`, the kernel, the run loop and state. The model describes components; the notebooks describe units. |
-| 3 | Which components get a notebook? | Those that meet written criteria (section 6.2), about 10 to 15, backfilled in order of priority; the rule is written so an assessor sees why the rest have none. |
-| 4 | What does a requirement state? | Only what is observable at the component's interface (section 7). A formula stays where its result is observable; internal structure moves to the notebook, in one sweep. |
-| 5 | How does a notebook reach a unit? | Through a test-only shared library that may call `catenae::detail`, built by the notebooks job, never installed or exported. The public C ABI and `capi/exports.txt` do not change. |
+| 2 | What are a component and a unit? | A component is one public header. Its units are the parts inside it with a design of their own: the designer's `make()`, the kernel, the run loop and state. The model describes components; the notebooks describe units. A component below the depth rule is one unit (choice F). |
+| 3 | Which components get a notebook? | Those that meet written criteria (section 6.2). *Revised by F and G:* the criteria are tightened, and the backfills are written when their component next changes, or at C9. |
+| 4 | What does a requirement state? | *Revised by C:* requirements are not moved. A THEN that fixes bits through a method is labelled a constraint (section 7), in each notebook's pull request. |
+| 5 | How does a notebook reach a unit? | Through a test-only shared library that may call `catenae::detail`. It is built by the design workflow and is never installed or exported. The public C ABI and `capi/exports.txt` do not change. |
 | 6 | What does the SysML v2 model own? | Structure and behaviour: parts and ports per header, grouped by family; the dependencies allowed between them; the junction's two threads; a state's lifecycle; the build's variants; which library requirement each part serves. No equations and no numbers. |
-| 7 | Which SysML v2 tool? | Chosen in the pilot: two candidates run on the same slice and one is pinned against written criteria (section 5.5). |
-| 8 | Requirements above the headers? | `requirements/library.sdoc`: the charter's promises and the cross-cutting rules, with identifiers. Every component requirement gets a Parent among them, and the model allocates each to the parts that serve it. |
-| 9 | The first notebook | `svf`: `docs/design/svf.md` and its numpy model, `docs/sketches/svf/model.py`. |
-| 10 | The notebook's file | MyST Markdown as the source, paired by jupytext with the executed `.ipynb`, both committed; CI checks the pair and re-executes. |
+| 7 | Which SysML v2 tool? | Chosen in the pilot. *Revised by E:* the candidates and the first criterion are as section 5.5 now states them. |
+| 8 | Requirements above the headers? | `requirements/library.sdoc`. *Revised by A, B and D:* each has its verification, a decision names the library requirements it led to, and the Parent links are generated from the model. |
+| 9 | The first notebook | `svf`. *Revised by H:* with `threads` beside it. |
+| 10 | The notebook's file | MyST Markdown as the source, paired by jupytext with the executed `.ipynb`. Both are committed; CI checks the pair and re-executes. |
 | 11 | Where | `design/` at the root, beside `models/`. `docs/design/svf.md` moves into it. |
-| 12 | When | The pilots first, ahead of what remains of CS (its harness and pages, a signal-rate cutoff) and of CG (the generators' ratchet rows, C ABI section and notebook), so CS's next pull request changes the notebook. |
+| 12 | When | The pilots first, ahead of what remains of CS (its harness and pages, a signal-rate cutoff) and of CG (the generators' ratchet rows, C ABI section and notebook). *Revised by G and K:* the change CP comes before them, and the backfills follow their components. |
 | 13 | Published? | Yes: the site gains a Design section and the model's views. |
+
+**The maintainer's choices of 2026-12-08,** on the audit. Each was the audit's recommendation.
+
+| Choice | Findings | Chosen | Where |
+|---|---|---|---|
+| A | 1, 2 | The levels are mapped to the assessment model's work products: `CAT-LIB` is SWE.1, and a component's requirements are its behaviour in the architecture, verified by its battery (SWE.5). Each `CAT-LIB` names how it is verified, the trace resolves it (SWE.6), and a scan of the link stage gives "no heap" a test. | 3, 4.1, 4.3 |
+| B | 4 | Decisions name the library requirements they led to, as rule 3 reads. A requirement gives its reason in words. The generators' scope waits on D55's acceptance. | 4.1, 8 |
+| C | 3, 12 | Label, don't move: a constraint is a kind of requirement, applied in each notebook's pull request. The six detail documents stay in StrictDoc. | 7 |
+| D | 5 | One source for the allocation: each part names its default parents by kind, with overrides; a generator writes the Parent relations; a check holds each Parent to its part's `satisfy` set. | 4.2, 5.4 |
+| E | 6 to 9 | SysML is kept, with these changes: families drawn from the include graph, with no cycle between them; native `satisfy` with `reqId`; a check ties the lifecycle and the threads to the code and the requirements; criterion 1 as exact snippets; the second candidate chosen by criterion 1, OpenSysML admitted. | 5 |
+| F | 14 | The depth rule is tightened and (c) is dropped. A component below it is one unit whose card states its ranges and units, which a check reads. The table is redone with evidence in PR 1. | 6.2 |
+| G | 17 to 19 | svf, agc and every new design now. The rest when their component next changes in design, or at C9, each audited. | 8, 9 |
+| H | 19, 37 | The pilot is svf and `threads`, with a change of method seeded that keeps the outputs. | 9 |
+| I | 11 | A unit is anchored by a raw `<a id>`, rendered by nbconvert. | 6.4 |
+| J | 21 | The design notebooks and the model have a workflow of their own. | 6.6 |
+| K | 16 | The level-2 items come first, as a small change apart from this milestone. | 9 |
 
 
 ## 3. The levels
@@ -68,27 +116,54 @@ trace to one another in both directions. catenae's, after this plan:
 
 | Level | What it is | Its specification | Its design | Its verification |
 |---|---|---|---|---|
-| The library | catenae as built: the headers, the compiled core (`src/`), the C ABI (`capi/`) | `requirements/library.sdoc`, `CAT-LIB-nnn` (section 4) | The architecture model, `models/` (section 5) | The battery on every leg, the compile-fail and link tests, the ratchet and the ceilings |
-| A component | One public header in `include/catenae/` (91 today), with the detail headers and compiled sources it owns, or a contract page's concept (stage, chain, junction, mailbox, analyzer, generator, the C ABI) | Its document in `requirements/`, as today, each requirement with a Parent in `library.sdoc` | Its card; its part in `models/`; its notebook in `design/` where section 6.2 gives one | Its battery: tests that cite its requirements with `@relation` |
-| A unit | A part of a component with a design of its own: a designer's `make()` and the source that computes it, a kernel, the run loop and the state it keeps, a table and the generator that writes it | Its design element in the component's notebook, with an identifier `CAT-<AREA>-U<nn>` (section 6.4) | The same notebook; below the depth rule, the card and the code | Tests that cite its identifier with `@design`, and the notebook's assertions of the C++ against the design |
+| The library | catenae as built: the headers, the compiled core (`src/`), the C ABI (`capi/`) | `requirements/library.sdoc`, `CAT-LIB-nnn` (section 4) | The architecture model, `models/` (section 5) | Each requirement's own verification (section 4.1), resolved by the trace |
+| A component | One public header in `include/catenae/` (91 today) with the detail headers and compiled sources it owns, or a contract page's concept (stage, chain, junction, mailbox, analyzer, generator, the C ABI) | Its document in `requirements/`, as today, each requirement with a generated Parent in `library.sdoc` | Its part in `models/`; its card | Its battery: tests that cite its requirements with `@relation` |
+| A unit | Below the depth rule, the component itself. Above it, a part with a design of its own: a designer's `make()` and the source that computes it, a kernel, the run loop and the state it keeps, a table and the generator that writes it | Below the rule, the component's card and requirements. Above it, its design element in the component's notebook, with an identifier `CAT-<AREA>-U<nn>` (section 6.4) | The same | Tests that cite the unit's identifier with `@design`, which run on every leg, and the notebook's assertions of the C++ against the design |
 
-**Ownership.** Each of the 23 detail headers, the 29 sources and headers of `src/` and the files of
-`capi/` belongs to exactly one component, recorded in the model (section 5.3). One that several
-components use (`detail/bits.h`, `detail/shift.h`, `detail/log_domain.h`) belongs to the component
-that defines its contract and is a dependency of the others. `tools/tablegen/` and
-`tools/reference/` are not library code: a generator's method is the design of the table it writes
-and is described in the notebook of the component that owns the table.
+**The assessment model's work products.** These are the PAM 4.0 information items, and the reading
+the audit found fits (finding 2). ASPICE 4.0 has no component requirements: a component's
+behaviour is part of the architecture (item 04-04, "individual functional and non-functional
+behavior of the software component"), verified at SWE.5.
 
-**The trace**, every arrow checked by a script (sections 4.3, 5.4, 6.4):
+| What | Information item | Process |
+|---|---|---|
+| `library.sdoc` | 17-00 Requirement | SWE.1 |
+| Each `CAT-LIB` verification as the trace resolves it | 08-60 Verification measure; 15-52 Verification results | SWE.6 |
+| `models/` | 04-04 Software architecture | SWE.2 |
+| A component's requirements and card | 04-04, the component's behaviour | SWE.2 |
+| A component's battery (`@relation`) | 08-60; 15-52 | SWE.5 |
+| A design notebook; a card below the depth rule | 04-05 Software detailed design | SWE.3 |
+| The code | 11-05 Software unit | SWE.3 |
+| Tests citing units (`@design`), notebook assertions | 08-60; 15-52 | SWE.4 |
+| A requirement of kind Constraint | 17-00, a design constraint | the level it is written at |
+| The scripts' reports (the trace, `check_model.py`, the pairing) | 13-51 Consistency evidence | SWE.1 to SWE.6, BP traceability |
+
+**Ownership.** Each file of `include/catenae/` and `src/` but the umbrella, 142 of them, belongs
+to exactly one family and one component (section 5.2; `families.py` checks it). The umbrella,
+`catenae.h`, stands above them all.
+- **A shared detail header** (`detail/shift.h`, `detail/with.h`, `detail/made.h`, `detail/bits.h`)
+  belongs to the component that defines its contract, and is a dependency of the others. Where no
+  component does, it belongs to the contract layer.
+- **The generated `catenae/config.h`** comes from `tools/config/config.h.in`, which belongs to
+  `compiler`.
+- **`capi/`** is one component. The 15 headers of `examples/` it compiles are outside the library,
+  and its part names them as such.
+- **`tools/tablegen/` and `tools/reference/`** are not library code. A generator's method is the
+  design of the table it writes, and is described where that table's component is.
+
+**The trace.** Every arrow is checked by a script (sections 4.3, 5.4 and 6.4):
 
 ```
-CAT-LIB-nnn  <--Parent--  CAT-<AREA>-nnn  <--@relation--  a test
-     ^                         ^      \--@reqref--  the header's card
-     | satisfies               | names its document
-models/ part  --owns-->  header, detail headers, sources
-     ^
-     | "where it sits"
-design/<name>.md  --declares-->  CAT-<AREA>-Unn  <--@design--  a test, a notebook assertion
+CAT-LIB-nnn  <--Parent (generated)--  CAT-<AREA>-nnn  <--@relation--  a test
+  |    ^                                  ^      \--@reqref--  the header's card
+  |    | satisfy                          | names its document
+  |  models/ part  --owns-->  header, detail headers, sources
+  |    ^
+  |    | "where it sits"
+  |  design/<name>.md  --declares-->  CAT-<AREA>-Unn  <--@design--  a test, a notebook assertion
+  |
+  +--VERIFIED_BY--> its children's tests | a test's @relation | a CI job | an inspection record
+D-nn (PLAN.md section 1) --names--> CAT-LIB-nnn
 ```
 
 
@@ -97,47 +172,77 @@ design/<name>.md  --declares-->  CAT-<AREA>-Unn  <--@design--  a test, a noteboo
 ### 4.1 What `library.sdoc` holds
 
 A new StrictDoc document under the existing grammar (`requirements/catenae.sgra`), with
-identifiers `CAT-LIB-nnn`, each a WHEN and a THEN with its reason in words, as every other
-requirement is. It is written from what `PLAN.md` already decides; it decides nothing new, and
-each requirement's RATIONALE names the decision it comes from (a requirement may: rule 3 of
-section 11.2 bars decision numbers from a header, not from a requirement's reason).
+identifiers `CAT-LIB-nnn`. Each is a WHEN and a THEN with its reason in words, as every other
+requirement is. It is written from what `PLAN.md` already decides, and decides nothing new.
 
-A draft of its titles, to be written in full in the first pull request:
+**The grammar gains two things:**
+- **A third KIND, `Constraint`,** beside `Promise` and `Limit` (section 7).
+- **A field `VERIFIED_BY`,** which the trace requires of a `CAT-LIB` requirement and refuses on any
+  other. It takes one value per line:
+  - `test`: one or more tests cite it with `@relation`, as any requirement is cited.
+  - `children`: every requirement whose Parent it is, is cited by a test.
+  - `job <workflow>/<job id>`: a CI job that runs on every pull request. The trace checks that the
+    workflow defines the job.
+  - `inspection <path>`: a record in the repository that says what was inspected, by whom and when.
+    The trace checks that the file exists and names the requirement.
 
-| Group | Requirements (draft) | From |
-|---|---|---|
-| Scope | 1:1 stages (filters, gain, delay, mixing, nonlinearities, dynamics without a side chain); stages that change rate by a compile-time L/M; format, layout and wire conversion; transform-domain regions; the chain and its combinators; analyzers; generators and test signals; junctions, the asynchronous converter among them; mailboxes; conversion within a rate family and between 44.1 and 48 kHz | section 2 "In", D16, D55 |
-| Memory and failure | No heap, ever; builds and runs with `-fno-exceptions -fno-rtti`; what can fail returns a `status` or an `expected`, outside the audio path; processing neither allocates, waits nor fails | D21, D22 |
-| Shape | Channel counts, formats, ratios and layouts are compile-time; a chain is a type and its joints are proven when it is formed; a stage publishes how its output arrives | D6, D10, D13, D29, D35, D42 |
-| State | A configuration is a small trivially copyable constant; state and workspace are plain aggregates, in `.bss` when static; all-zero storage means not yet reset | D34, D49, D50, D54 |
-| Checks | Checks where a caller's buffers enter, always on; the library's own promises at a level the build chooses | D27 |
-| Threads | Two threads meet only through a junction or a mailbox, one thread on each side | D19, D44 |
-| Numbers | Each format's numeric contract is stated as numbers and pinned; `double` is the golden model, `float` the default, fixed point a tag over integers | D24, D36 |
-| Build | Strict C++17, the same files clean at 17, 20 and 23; templates whose numbers matter are headers and the rest one static library; FFT back ends chosen per sample type at build time; the C ABI is a manifest | D2, D4, D28, D45 |
-| Targets and cost | The battery passes on each leg of section 8; each stage's instruction count, size and stack are measured and gated | section 8 |
+**Where decisions are named (choice B).** No RATIONALE names a decision. Rule 3 of section 11.2
+reads "a decision of section 1 names the requirements it led to, not the other way round", so PR 1
+adds to each decision row of `PLAN.md` the `CAT-LIB` identifiers it led to.
 
-About 30 requirements. The charter's "Out" list is not a set of requirements (it states what the
-library is not, not a failure mode); it becomes a `[TEXT]` node of the same document.
+**A draft of its titles,** to be written in full in PR 1:
 
-### 4.2 Parent links
+| Group | Requirements (draft) | Kind | Verified by |
+|---|---|---|---|
+| Scope | 1:1 stages (filters, gain, delay, mixing, nonlinearities, dynamics without a side chain); stages that change rate by a compile-time L/M; format, layout and wire conversion; transform-domain regions; the chain and its combinators; analyzers; junctions, the asynchronous converter among them; mailboxes; conversion within a rate family and between 44.1 and 48 kHz; the measurement harness. Generators and test signals join when D55 is accepted (it is *Proposed*). | Promise | `children` |
+| Memory and failure | No heap, ever. It builds and runs with `-fno-exceptions -fno-rtti`. What can fail returns a `status` or an `expected`, outside the audio path. Processing neither allocates, waits nor fails. | Promise | "No heap" by `test`, through a scan of the link stage: no object of the compiled core, and no translation unit of a probe image, references `malloc`, `calloc`, `realloc`, `free`, `aligned_alloc` or an `operator new` or `delete`. The scan reads undefined symbols, so a C library's own start-up does not count. It is a `link_gate` case beside `HasNoSoftwareDouble`. The build flags by `job`, the legs of section 8; the rest by `children`. |
+| Shape | Channel counts, formats, ratios and layouts are compile-time. A chain is a type, and its joints are proven when it is formed. A stage publishes how its output arrives. | Promise | `test` (the compile-fail battery) and `children` |
+| State | A configuration is a small trivially copyable constant. State and workspace are plain aggregates, in `.bss` when static. All-zero storage means not yet reset. | Promise | `test` and `children` |
+| Checks | Checks where a caller's buffers enter, always on; the library's own promises at a level the build chooses. | Promise | `test` (the link tests at both levels) |
+| Threads | Two threads meet only through a junction or a mailbox, one thread on each side. | Promise | `children`; the sanitizer leg by `job` |
+| Numbers | Each format's numeric contract is stated as numbers and pinned. `double` is the golden model, `float` the default, fixed point a tag over integers. | Promise | `children` |
+| Build | Strict C++17, the same files clean at 17, 20 and 23. | Promise | `job` |
+| Build | Templates whose numbers matter are headers and the rest one static library. FFT back ends are chosen per sample type at build time. The C ABI is a manifest. | Constraint (finding 36) | `inspection` of the model, whose check 2 holds the files to it |
+| Targets | The library builds and its battery passes on each target of section 8. | Promise | `job`, one line per leg |
+| Cost | Each stage's instructions, size and stack on each target are measured, and a change that moves one past its tolerance or ceiling fails until its record is changed with a reason. | Promise | `job` (the ratchet and the ceilings) |
 
-Every one of the 650 requirements in today's 94 documents gets at least one `Parent` relation to
-a `CAT-LIB` requirement, the three of `measure.sdoc` among them (they are the battery's
-instruments', `tests/support/catenae_test/analysis.h`, and their parent is the requirement that
-each format's numbers are pinned). The grammar already declares the relation and no document uses it. StrictDoc shows
-each library requirement with its children on the site.
+About 30 requirements. The charter's "Out" list is not a set of requirements: it states what the
+library is not, not a failure mode. It becomes a `[TEXT]` node of the same document.
 
-The links are written family by family by agents in one pull request (section 9, PR 5), and the
-maintainer reviews each family's list before it is committed. Most are mechanical: a gain
-requirement's parent is the scope requirement for 1:1 stages and, for its ramp, the one that
-processing does not fail.
+### 4.2 Parent links, generated (choice D)
+
+Every component requirement gets a Parent among the `CAT-LIB` requirements, and none is written
+by hand. Each component's part in the model names its default parents by kind, as metadata: the
+`CAT-LIB` identifiers a Promise, a Limit and a Constraint of its document descend from. An
+override names one requirement and its parents. For example, `gain`'s Promises descend from the
+1:1 scope requirement, and its ramp requirement also from "processing does not fail".
+
+A generator, `scripts/write_parents.py`, reads the model and writes each requirement's `Parent`
+relations into `requirements/*.sdoc`. `--check` fails when a document is not its output, as the
+tables' checks do. A5 estimated about 100 overrides; PR 5 measures it, and the maintainer reviews
+each family's defaults and overrides before they are committed.
+
+`measure.sdoc`'s three requirements are the battery's instruments
+(`tests/support/catenae_test/analysis.h`), not the library's. They take no Parent, and the trace
+says so by name.
+
+StrictDoc fails a dangling Parent (A3 found this with 0.33.0), so Parents arrive whole, in one pull
+request, with the generator.
 
 ### 4.3 What the trace checks
 
-`scripts/check_requirements.py` gains: every Parent resolves to a `CAT-LIB` identifier; once PR 5
-lands, every component requirement has one; every `CAT-LIB` requirement has at least one child and
-is satisfied by at least one part of the model (read from section 5.4's check). Before PR 5 the
-first two are reported and not failed.
+`scripts/check_requirements.py` gains these checks:
+- Every Parent resolves to a `CAT-LIB` identifier, and every component requirement other than
+  `measure.sdoc`'s has one.
+- Every `CAT-LIB` requirement has a `VERIFIED_BY` that resolves, and no other requirement has one.
+- Every `CAT-LIB` requirement whose verification is `children` has at least one child.
+- Every `CAT-LIB` requirement is satisfied by at least one part of the model (read from check 4 of
+  section 5.4).
+
+From PR 1, `test`, `job` and `inspection` fail when they do not resolve. A `children` verification
+cannot resolve before PR 5 brings the Parents. Until then the trace reports each such requirement
+with its count of children, and fails on it from PR 5. This is the only requirement the plan
+exempts, and the exemption ends at a stated pull request.
 
 
 ## 5. The architecture model
@@ -147,85 +252,112 @@ first two are reported and not failed.
 | It owns | It does not own |
 |---|---|
 | A `part def` for each component, its ports typed by the contract layer's `port def`s, its template parameters as attributes without values | A number: a latency, a Q format, a count, a tolerance (the cards and the tests) |
-| Which files each component owns (section 3) | A requirement's text (StrictDoc); the model holds identifiers only |
+| Which files each component owns (section 3) | A requirement's text (StrictDoc): the model holds identifiers only |
 | The families as packages, and the `dependency` relations allowed between parts and packages | An equation or an algorithm (the notebooks) |
-| A state's lifecycle as a `state def`: all-zero, reset, processing, flushing, and a design set between calls | A chain a caller writes: C++'s types already prove every joint, and modelling chains would add nothing |
+| The lifecycles, as `state def`s: a stage's (not yet reset, ready, flushing, and a design set between calls), and a junction's and a mailbox's, which rest at zero and keep no such word (D49) | A chain a caller writes: C++'s types already prove every joint |
 | The two threads of a junction and of a mailbox, as occurrences with their messages | The build's mechanics; only its variation points |
-| The variation points: the check level, the FFT back end per format, flush-to-zero | |
-| Which `CAT-LIB` requirement each part satisfies | |
+| The variation points: the check level, the FFT back end per format, flush-to-zero, the C++ standard | The dynamics inside one component (`steady`'s priming, the servo's modes, a ramp's law): a unit's design, in its notebook |
+| Which `CAT-LIB` requirements each part satisfies, and its default parents by kind | |
 
-### 5.2 Files
+### 5.2 Files and families
 
 ```
 models/
-  catenae.sysml          the root package: the library as a part, its families, its variation points
-  contracts.sysml        the port defs, sample formats, stage, chain, junction, analyzer, generator, mailbox
-  lifecycle.sysml        a state's lifecycle; a design set between calls
+  catenae.sysml          the root: the library as a part holding a usage of each family; the umbrella; the variation points
+  contracts.sysml        the port defs, sample formats, stage, chain, junction, analyzer, generator, mailbox; the metadata defs
+  lifecycle.sysml        a stage's lifecycle; a junction's and a mailbox's
   threads.sysml          a junction's and a mailbox's two threads
-  families/<family>.sysml  one per family, a part def per component with its files and its requirements
-  requirements.sysml     generated from library.sdoc: one requirement usage per CAT-LIB, its id and title only
+  families/<family>.sysml  one per family: a part def and a part usage per component, its files and its requirements
+  requirements.sysml     generated from library.sdoc: one requirement usage per CAT-LIB, its id as the reqId, its title
 ```
 
-`requirements.sysml` is generated, as the tables are, and checked to be its generator's output, so
-`satisfy` relations are native SysML and the text still has one home. Whether this or metadata on
-the parts (`@Satisfies { uid = "CAT-LIB-003"; }`) reads better and checks more simply is one of the
-pilot's findings.
+**The families.** They are drawn from the include graph, not from the components' purposes
+(finding 6). They form layers with no cycle between them:
+- `docs/sketches/models-and-design/families.py` reads every quoted include of the public headers,
+  the detail headers and `src/` (local includes such as `"bessel_i0.h"` among them);
+- over the 142 files, the umbrella aside, it finds no file owned twice or by none, and no cycle
+  between families;
+- the contracts are the lowest layer. Composition, simple stages, recursive filters, FIR and
+  transforms and generators rest on them alone. Dynamics rests on simple stages, analyzers on
+  recursive filters, rate conversion on both, and threads and clocks on FIR and transforms (the
+  table's last column; section 14).
 
-A draft of the families, which PR 4 fixes:
+| Family | Components, and the detail headers and sources they own | Depends on |
+|---|---|---|
+| Contracts | `namespace`, `compiler` (and `tools/config/config.h.in`), `version`, `check`, `fwd`, `span`, `expected`, `ratio`, `port`, `sample_format`, `sample_traits`, `narrow`, `table_view`, `named`, `one_to_one`, `stage`, `stage_traits`, `junction_traits`, `analyzer_traits`, `generator_traits`, `chain`; `detail/shift.h`, `bits.h`, `with.h`, `made.h`, `residue.h`, `views.h`, `arrival.h`, `detect.h`; `src/version.cpp`, `src/handler/trap.cpp` | — |
+| Composition | `parallel`, `steady`, `planar_section`, `emit`, `inject`, `tap` | Contracts |
+| Simple stages | `map`, `gain`, `delay`, `interleave`, `convert`, `mix`, `dither`, `sanitize`, `wire`, `pack`, `unpack`; `detail/log_domain.h`, `log_domain_tables.h`; `src/wire.cpp` | Contracts |
+| Recursive filters | `biquad`, `biquad_design`, `ramped_biquad`, `svf`, `svf_design`; `detail/biquad_kernel.h`, `iir_fixed.h`, `recursive_tail.h`, `svf_kernel.h`; `src/biquad_design.cpp`, `svf_design.cpp` | Contracts |
+| Dynamics and level | `compressor`, `limiter`, `expander`, `dynamics_design`, `agc`, `agc_design`; `detail/dynamics_kernel.h`; `src/dynamics_design.cpp` | Contracts, Simple |
+| FIR and transforms | `fir`, `fir_design`, `fft`, `fft_fir`, `fft_fir_design`, `stft`, `window`; `detail/fir_kernel.h`, `fft_fir_kernel.h`; `src/fft*.cpp`, `src/fft*.h`, `fir_design.cpp`, `window.cpp`, `bessel_i0.h` | Contracts |
+| Analyzers | `peak_meter`, `rms_meter`, `ppm_meter`, `ppm_design`, `true_peak_meter`, `loudness_meter`, `loudness_design`, `autocorrelation`, `cross_correlation`; `detail/meter.h`; `src/meter.cpp`, `loudness_design.cpp`, `ppm_design.cpp` | Contracts, Recursive |
+| Generators | `tone`, `noise`, `pink_noise`, `impulse_train`; `detail/xorshift.h`; `src/pink_noise_design.cpp` | Contracts |
+| Rate conversion | `resample`, `oversample`, `profile`, `nyquist_tables`, `rational_chain`, `iir_halfband`, `iir_thirdband`, `iir_cascade`, `iir_phase`, `iir_tables`, `guard_band`, `bridge`, `bridge_chain`, `bridge_tables`; `detail/rational_pins.h`, `bridge_pins.h`, `iir_allpass.h` | Contracts, Simple, Recursive |
+| Threads and clocks | `handoff`, `mailbox`, `feeding`, `fed_by`, `async`, `async_bank`, `async_servo`; `detail/async_resampler.h`; `src/async_bank_*.cpp`, `async_servo.cpp` | Contracts, FIR (`bessel_i0.h`) |
+| The C ABI | `capi/` as one component, its manifest the parts it instantiates | every family |
+| The umbrella | `catenae.h`, above every family | every family |
 
-| Family | Components |
-|---|---|
-| Contracts and vocabulary | `stage`, `stage_traits`, `junction_traits`, `analyzer_traits`, `generator_traits`, `port`, `ratio`, `span`, `expected`, `check`, `compiler`, `namespace`, `fwd`, `sample_format`, `sample_traits`, `narrow`, `table_view`, `one_to_one`, `named`, `profile`, `version`, `catenae` |
-| Composition | `chain`, `parallel`, `steady`, `planar_section`, `oversample`, `emit`, `inject`, `tap` |
-| Simple stages | `map`, `gain`, `delay`, `interleave`, `convert`, `mix`, `dither`, `sanitize`, `wire`, `pack`, `unpack` |
-| Recursive filters | `biquad`, `biquad_design`, `ramped_biquad`, `svf`, `svf_design` |
-| FIR and transforms | `fir`, `fir_design`, `fft`, `fft_fir`, `fft_fir_design`, `stft`, `window` |
-| Dynamics and level | `compressor`, `limiter`, `expander`, `dynamics_design`, `agc`, `agc_design` |
-| Analyzers | `peak_meter`, `rms_meter`, `ppm_meter`, `ppm_design`, `true_peak_meter`, `loudness_meter`, `loudness_design`, `autocorrelation`, `cross_correlation` |
-| Generators | `tone`, `noise`, `pink_noise`, `impulse_train` |
-| Rate conversion | `resample`, `nyquist_tables`, `rational_chain`, `iir_halfband`, `iir_thirdband`, `iir_cascade`, `iir_phase`, `iir_tables`, `guard_band`, `bridge`, `bridge_chain`, `bridge_tables` |
-| Threads and clocks | `handoff`, `mailbox`, `feeding`, `fed_by`, `async`, `async_bank`, `async_servo` |
-| The C ABI | `capi/` as one component, its manifest the parts it instantiates |
+**Compared with the draft the audit read:**
+- `chain` and `stage` are in the contracts. `stage.h` includes `chain.h`: a stage's header includes
+  the chain.
+- `oversample` and `profile` are in rate conversion. `oversample.h` includes `resample.h`, and
+  `profile.h` includes `detail/rational_pins.h`.
+- The integer log domain is in the simple stages, where `gain` applies its Q4.27 level. Dynamics
+  builds on it, and `agc` uses `convert` and `sanitize`.
+- The umbrella is a part above every family.
+
+A generated file is owned by its generator's output list, not by a glob: `src/async_bank_*.cpp`
+would also take in the hand-written `async_bank_design.cpp` (note 45).
 
 ### 5.3 A sketch
 
-Not yet run through a parser; the pilot's first task is to make it parse.
+The form below is A2's, from the audit. It validates with no error on the OMG pilot 0.63.1 and on
+OpenSysML 0.13.0, by A2's runs, and the OpenMBEE reader reads its allocation as `satisfied ...
+reqId/shortName: CAT-LIB-001 by RecursiveFilters::svf`. Its points:
+- the requirement usage carries the identifier as its `reqId`, `<'CAT-LIB-001'>`, in the generated
+  package;
+- `satisfy` refers to that usage by its identifier and names a part *usage* (`svf`), not a
+  definition;
+- the metadata definitions are the contract layer's;
+- a note is `doc /* ... */`, which the model keeps, not `//`, which it drops;
+- the port has a directed feature, so its conjugate means something.
 
 ```sysml
+package CatenaeLibraryRequirements {
+    requirement <'CAT-LIB-001'> oneToOneStages;
+}
 package CatenaeContracts {
     private import ScalarValues::*;
-
     enum def SampleFormat { float32; float64; q15; q31; q4_27; }
-
+    item def Frames;
     port def AudioPort {
+        out item frames : Frames;
         attribute format : SampleFormat;
         attribute channels : Natural;
     }
-
     part def Stage {
-        port input : AudioPort;
-        port output : ~AudioPort;
+        port input : ~AudioPort;
+        port output : AudioPort;
     }
+    metadata def Owns { attribute paths : String[1..*]; }
+    metadata def Specified { attribute document : String; }
 }
-
 package RecursiveFilters {
     private import CatenaeContracts::*;
     private import CatenaeLibraryRequirements::*;
-
-    metadata def Owns { attribute paths : String[1..*]; }
-    metadata def Specified { attribute document : String; }
-
     part def Svf :> Stage {
         @Owns { paths = ("include/catenae/svf.h", "include/catenae/detail/svf_kernel.h"); }
         @Specified { document = "requirements/svf.sdoc"; }
     }
-    satisfy requirement LIB_ONE_TO_ONE_STAGES by Svf;
+    part svf : Svf;
+    satisfy 'CAT-LIB-001' by svf;
 }
-
 package Lifecycle {
+    item def Reset;
+    item def Flush;
     state def StateLifecycle {
         entry; then notReset;
-        state notReset;     // all-zero storage
+        state notReset { doc /* all-zero storage */ }
         state ready;
         state flushing;
         transition first notReset accept Reset then ready;
@@ -235,312 +367,510 @@ package Lifecycle {
 }
 ```
 
-### 5.4 The check that keeps it true
+The metadata for default parents (section 4.2) and for what a transition pins (check 9) is not in
+the sketch. Its form is the pilot's first task, validated on both tools before anything is built
+on it.
 
-A model nobody checks drifts from the code, so `scripts/check_model.py` (with its self-tests in
-`scripts/tests/`, as the other checks have) fails on:
+### 5.4 The checks that keep it true
 
-1. **The tool.** The pinned tool reports an error or a warning on any file of `models/`.
-2. **Coverage.** A file under `include/catenae/`, `src/` or `capi/` that no part owns, or that two
-   own; a path the model names that does not exist. Generated files (`*_tables.h`,
-   `src/async_bank_*.cpp`) are owned like any other.
-3. **Dependencies.** An `#include` of a catenae file from a file of one part to a file of another,
-   where the model declares no dependency between them or their packages. Includes are read from
-   the sources, as `check_detail.py` reads them; `stage.h`, which a stage's header includes and which
-   brings the contract layer, is a dependency on the contracts family and no other.
-4. **Requirements.** A component part that names no document; a document in `requirements/` that no
-   part names (other than `library.sdoc` and `measure.sdoc`, the battery's instruments'); a `CAT-LIB` requirement no part satisfies; a cited
-   identifier no document declares; `requirements.sysml` that is not its generator's output.
-5. **Variants.** The variation points' variants are not the build's: the values of
-   `CATENAE_CHECKS`, of each `CATENAE_FFT_<FORMAT>`, and `CATENAE_FLUSH_TO_ZERO`, read from the
-   CMake sources.
-6. **The umbrella.** The parts marked public are not the 90 headers `catenae/catenae.h` includes
-   (`check_umbrella.py` keeps that list whole already; this ties it to the model).
+A model nobody checks drifts from the code, so `scripts/check_model.py`, with its self-tests in
+`scripts/tests/`, fails on any of these:
 
-It runs in `style.yml`, which runs on every push and pull request; during the pilot it gates only
-the slice and reports the rest.
+1. **The tool.** The pinned tool reports an error or a warning on any file of `models/`, by exit
+   status and with a file and a line. If the tool gives neither, a wrapper does: the OMG pilot's
+   interpreter exits 0 on an error and locates it by cell (A2), so pinning the pilot means a
+   wrapper.
+2. **Coverage.** A file under `include/catenae/`, `src/`, `tools/config/` or `capi/` that no part
+   owns, or that two own. A path the model names that does not exist. A generated file is named
+   by its generator's output list.
+3. **Dependencies.** An include of any form (`"catenae/..."`, or a local one as `src/` writes
+   them) from a file of one part to a file of another, where the model declares no dependency
+   between them or their packages. A dependency between packages in both directions, directly or
+   through others. The umbrella part is exempt, as the top.
+4. **Requirements.**
+   - A component part names its document, a shared document, or none with a reason. Today
+     `catenae`, `stage_traits`, `junction_traits`, `analyzer_traits`, `generator_traits`,
+     `agc_design`, `iir_phase` and `nyquist_tables` have no document of their own stem (finding
+     27).
+   - A document in `requirements/` that no part names, other than `library.sdoc` and
+     `measure.sdoc`.
+   - A `CAT-LIB` requirement no part satisfies, or a part that satisfies none.
+   - A `satisfy` that declares a requirement instead of naming one, or names one outside the
+     generated package.
+   - A `requirements.sysml` that is not its generator's output.
+5. **Variants.** The variation points' variants are not the build's. The values of
+   `CATENAE_CHECKS`, of each `CATENAE_FFT_<FORMAT>`, of `CATENAE_FLUSH_TO_ZERO` and of the C++
+   standard are read from all three places that define them: `CMakeLists.txt`, `wscript`
+   (`FFT_CHOICES`) and `scripts/amalgamate.py`.
+6. **The umbrella.** The parts marked public are not the 90 headers `catenae/catenae.h` includes.
+7. **Parents.** A Parent the generator wrote that is not among its part's `satisfy` set, which an
+   override could name.
+8. **The seeded defects.** The tool's misses that criterion 1 records (section 5.5), checked here
+   instead. A cyclic specialization is one, if the pilot is pinned.
+9. **The lifecycles and the threads.**
+   - Each transition's accepted item names an operation of the contract it models: `reset`,
+     `flush`, `set_design` for a stage, `restart` for a junction. The check finds the member
+     function in the contract's header.
+   - Each transition names the requirement that pins it, and a test cites that requirement.
+   - Each message of a thread names a member function of its component and a requirement.
+
+   This is what makes the views more than drawings: a renamed operation or an unpinned transition
+   fails (finding 9).
+10. **Ranges.** A part below the depth rule whose card's `Limits` row does not name each template
+    parameter of its class template other than the sample type, with a range, or say "none".
+
+It runs in `style.yml`, which runs on pushes to `main` and on pull requests, and in the design
+workflow (section 6.6). During the pilot it gates only the slice and reports the rest.
 
 ### 5.5 Choosing the tool
 
-The pilot runs two candidates on the same slice: the OMG's reference implementation
-(SysML-v2-Pilot-Implementation, Java) and one open-source Python implementation, chosen at the
-pilot's start by criterion 5. A commercial tool (Syside) is a candidate only if its terms allow
-running it in CI without a paid licence. The maintainer pins one against these, each measured and
-recorded:
+The pilot runs two candidates on the same slice:
+- the OMG's reference implementation (SysML-v2-Pilot-Implementation, Java);
+- the headless validator that best meets criterion 1, of any language. A2's measurements
+  (the audit's note 39) put OpenSysML (Go, Apache-2.0) there. The pilot measures it again.
 
-1. **Conformance.** It accepts the slice with no error and no warning, and reports each of ten
-   seeded defects (an undefined type, a redefinition of a missing feature, a transition to a
-   missing state, a port conjugation that does not match, a duplicate name, an import of a
-   missing package, a `satisfy` of a missing requirement, a metadata attribute of the wrong type,
-   a cyclic specialization, a syntax error), each on its own line.
+A commercial tool (Syside) is a candidate only if its terms allow running it in CI without a paid
+licence, and A2 found that they do not. The maintainer pins one against these criteria, each
+measured and recorded:
+
+1. **Conformance.** It accepts the slice with no error and no warning. Nine seeded defects are
+   written as exact snippets in `models/tests/`, each with the diagnostic expected:
+   1. an undefined type;
+   2. a redefinition of a missing feature;
+   3. a transition to a missing state;
+   4. a duplicate name;
+   5. an import of a missing package;
+   6. a `satisfy` of a missing requirement;
+   7. a metadata attribute of the wrong type;
+   8. a cyclic specialization;
+   9. a syntax error.
+
+   It must report each, or `check_model.py` must (check 8), and the record says which. A port
+   conjugation that does not match is dropped: A2 did not establish that the specification makes
+   it an error. A duplicate name reported as a warning counts, since check 1 fails on warnings.
 2. **CI.** It runs on `ubuntu-24.04` without a licence server or network beyond its pinned
-   download (version and digest), and validates the slice in under two minutes.
+   download (version and digest), and validates the slice in under two minutes. A2's runs: the
+   pilot 7.2 s and 11.6 s, OpenSysML 0.15 s and 0.21 s, on 40 and 989 lines.
 3. **Readable.** `check_model.py` can read parts, metadata, dependencies and `satisfy` relations
    from it, through an API or an export, without parsing SysML itself.
 4. **Views.** It, or a reader of its output with graphviz, draws the views of section 5.6 as SVG
    without a display.
-5. **Continuity.** An OSI licence, or terms that allow CI use; a release in the last six months.
-   catenae has no licence (D33), so only the tool's use in CI is at stake, not distribution.
+5. **Continuity.** An OSI licence, or terms that allow CI use; a release in the last six months;
+   and the project's history and backing, stated (note 40: three candidates first appeared after
+   May 2026). catenae has no licence (D33), so only the tool's use in CI is at stake, not
+   distribution.
 6. **Writable by an agent.** An agent writes the second family's file with the tool's messages as
-   its only feedback; the number of rounds to a clean file is recorded.
+   its only feedback, and the number of rounds to a clean file is recorded.
 
-If no candidate meets 1 to 3, the model stops and the fallback of section 12 is taken.
+If no candidate meets criteria 1 to 3, the model stops and the fallback of section 12 is taken.
 
 ### 5.6 Views
 
-Generated from the model, never drawn by hand, and published under `/architecture/`: the families
-and the dependencies allowed between them; the contract layer; a state's lifecycle; a junction's
-two threads; the variation points. A family's view is generated on demand for its notebook's first
-section. This changes section 11.1's rule that a figure of structure is drawn by hand as SVG, for
-these views alone.
+The views are generated from the model, never drawn by hand, and published under `/architecture/`:
+- the families and the dependencies allowed between them;
+- the contract layer;
+- the lifecycles;
+- a junction's two threads;
+- the variation points.
+
+A family's view is generated on demand for a notebook's first section. This changes section
+11.1's rule that a figure of structure is drawn by hand as SVG, for these views alone.
+`check_links.py` reads links inside an SVG as well as an HTML page (finding 23).
 
 
 ## 6. The design notebooks
 
 ### 6.1 Form
 
-`design/<name>.md` is the source: a MyST Markdown notebook (jupytext's `md:myst` format), prose,
-equations and code cells, which reads and diffs as `svf.md` does today. `design/<name>.ipynb`
-beside it is the executed notebook, committed, written by `scripts/notebooks.py execute
-design/<name>` (which converts the Markdown with jupytext and executes the result). CI checks that
-the `.ipynb`'s sources are jupytext's reading of the Markdown, then re-executes it and compares its
-text outputs and figure digests with the committed ones, as it does the guide's 18 notebooks.
+**The files.** `design/<name>.md` is the source: a MyST Markdown notebook (jupytext's `md:myst`
+format) of prose, equations and code cells, which reads and diffs as `svf.md` does today.
+`design/<name>.ipynb` beside it is the executed notebook, committed.
+`scripts/notebooks.py execute design/<name>` writes it: it reads the Markdown with jupytext,
+carries over the committed notebook's cell ids, and executes. jupytext is pinned in the
+notebooks' environment and used from there locally too, since its version is written into the
+Markdown's header (A3 saw 1.16.4 and 1.19.8 differ).
 
-A design notebook has no word budget (rule 4 of section 11.2 is for the README, the cards and the
-guide). It has the rule that keeps the guide's notebooks honest instead: a number is printed by a
-cell from the code or the model, never typed.
+**The checks (finding 10).**
+- **The pair** is compared by `jupytext.compare.compare_notebooks(..., fmt="md:myst",
+  compare_ids=False)`. A3 found that it passes a notebook another jupytext version wrote, and the
+  lead found that it fails both tamperings A3 found passing a whole-notebook comparison. A tag
+  `skip-execution` or `raises-exception` is refused.
+- **Execution** is of the Markdown's reading, so what runs is what is reviewed. A count of code
+  cells that differs from the committed notebook's fails.
+- **Outputs** are compared as the guide's notebooks' are: text outputs and figure digests. The
+  cells of section 6.3 item 1 are tagged `where-it-sits`. They execute, so a broken reference
+  fails, but their outputs are not compared, so a changed title does not force a re-execution
+  (finding 12).
+
+**What no check reads.** Prose is not compared, and a change of method that keeps the outputs
+passes every check (finding 12). The pilot seeds one and records what catches it (section 9), and
+D60 says so. A design notebook has no word budget: rule 4 of section 11.2 is for the README, the
+cards and the guide. It keeps the guide's notebooks' rule instead: a number is printed by a cell
+from the code or the model, never typed.
 
 ### 6.2 The depth rule
 
-A component, or a group of components that share one design (a stage and its designer; a family
-that shares a kernel), gets a notebook when at least one of these holds:
+A component, or a group of components that share one design (a stage and its designer, or a family
+that shares a kernel), gets a notebook when at least one of these holds (choice F):
 
-- **(a)** its designer computes a design by a method chosen among alternatives, not by a closed
-  form a cited standard gives;
-- **(b)** it has a fixed-point arithmetic of its own: more than one rounding point, guard bits, or
-  saturation inside a recursion;
-- **(c)** its correctness rests on internal structure that no observable requirement states, so
-  the sweep of section 7 moves something out of its requirements;
-- **(d)** it runs on two threads or two clocks;
-- **(e)** it is carried from another library and the literature it cites does not fully state its
-  method.
+- **(a)** Its designer searches or iterates. The designer is a `make()`, a function in `src/` that
+  computes a design, or a generator in `tools/tablegen/` that writes its tables. An iterative
+  method counts: a search, a bisection, a reweighted least squares, a count run until a value falls
+  to a stated level. Evaluating closed forms once does not, nor does calling a numeric function that
+  loops inside (a Bessel I0 series, a Taylor sine, an FFT).
+- **(b)** In fixed point, it rounds inside a recursion (a value rounded and fed back into a state
+  the next frame reads), or it keeps a state across calls that is wider than the sample, with a
+  stated bound on its growth.
+- **(d)** It runs on two threads or two clocks.
+- **(e)** It is carried from another library (`NOTICE.md`), and the literature cited does not
+  fully state its method.
 
-Otherwise its card, its requirements and its code are its design, and its part in the model says
-so: `@Design { notebook = "none"; }` beside the criterion it was judged against. The verdict for
-each of the 91 is recorded in the model in PR 4. A draft:
+The old (c), that the requirements' sweep moves something out, is dropped: section 7 no longer
+moves anything. The letters are kept so the audit's references still read.
 
-| Notebook | Components | Criteria |
-|---|---|---|
-| `svf` (the pilot) | `svf`, `svf_design`; `detail/svf_kernel.h`, `src/svf_design.cpp` | a, b |
-| `agc` | `agc`, `agc_design`; restored from `e35c621` | a, b |
-| `dynamics` | `compressor`, `limiter`, `expander`, `dynamics_design`; `detail/dynamics_kernel.h`, `detail/log_domain.h` | a, b, c |
-| `biquad` | `biquad`, `biquad_design`, `ramped_biquad`; `detail/biquad_kernel.h`, `detail/iir_fixed.h`, `detail/recursive_tail.h` | a, b |
-| `rational` | `fir`, `fir_design`, `resample`, `rational_chain`, `nyquist_tables`; `detail/fir_kernel.h`, the table generator | a, b, e |
-| `iir_rate` | `iir_halfband`, `iir_thirdband`, `iir_cascade`, `iir_phase`, `iir_tables`, `guard_band`; `detail/iir_allpass.h`, the designers in `tools/tablegen/` | a, b, e |
-| `bridge` | `bridge`, `bridge_chain`, `bridge_tables` | a, e |
-| `async` | `async`, `async_bank`, `async_servo`; `detail/async_resampler.h` | a, d, e |
-| `fft` | `fft`; `src/fft*.cpp`, the integer engine and the back ends | b, e |
-| `fft_fir` | `fft_fir`, `fft_fir_design` | a, b |
-| `stft` | `stft`, `window` | a, b |
-| `loudness` | `loudness_meter`, `loudness_design`, `true_peak_meter`, `ppm_meter`, `ppm_design` | a, b |
-| `threads` | `handoff`, `mailbox`, `feeding`, `fed_by` | d |
-| `pink_noise` | `pink_noise`; `src/pink_noise_design.cpp` | a |
+**Below the rule, a component is one unit** (item 11-05 allows "a software element at the lowest
+level … which is decided not to be further subdivided"). Its card, its requirements and its code
+are its design. Its card's table states each template parameter's and each design member's range
+and unit, or "none" (the `Limits` row, as `delay.h`'s states "`Frames` from 1 to 2^32 - 1").
+Check 10 of section 5.4 reads that row against the template parameters the header declares.
 
-Fourteen. `gain` and `mix` are near (b) in fixed point (a Q4.27 level and a ramp) and are judged
-in PR 4.
+The verdict for each of the 91 headers is recorded with its evidence (a line of the card or the
+code for each criterion met) in PR 1, in `design/README.md`, and moves into the model's parts in
+PR 4. A draft, from the evidence an agent gathered under these words (section 14):
+
+Criteria marked "?" are met only as a judgement under these words: they read two ways, and
+`depth_verdicts.md` gives both readings. The plan assumes a judgement is not met until the
+maintainer settles each kind of it in PR 1 (O9). "When" is choice G.
+
+| Notebook | Components; what they own | Met | Judgement | When |
+|---|---|---|---|---|
+| `svf` | `svf`, `svf_design`; `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | e? | Pilot, PR 3 |
+| `threads` | `handoff`, `mailbox`, `feeding`, `fed_by` | d; e (`handoff`, SampleRateTap's ring, no literature cited) | d? for `feeding` and `fed_by`, each one side | Pilot, PR 3 |
+| `agc` | `agc`, `agc_design` | b (a mean's floor carried inside its recursion) | its kernel is the dynamics family's (O9) | PR 6 |
+| `dynamics` | `compressor`, `limiter`, `expander`, `dynamics_design`; `detail/dynamics_kernel.h`, `src/dynamics_design.cpp` | b | | Later |
+| `biquad` | `biquad`, `biquad_design`, `ramped_biquad`; `detail/biquad_kernel.h`, `iir_fixed.h`, `recursive_tail.h`, `src/biquad_design.cpp` | a (the latency scans and their golden-section refinement), b, e (DspTap's fixed-point sections and tail) | `loudness_*` and `guard_band` share its kernel | Later |
+| `loudness` | `loudness_meter`, `loudness_design`; `src/loudness_design.cpp` | a (through `biquad_design`), b | e? | Later |
+| `ppm` | `ppm_meter`, `ppm_design`; `src/ppm_design.cpp` | a (the attack found by an Illinois search), b | | Later |
+| `windowed_sums` | `rms_meter`, `autocorrelation`, `cross_correlation`; `detail/meter.h`, `src/meter.cpp` | b (a window's sum with s = floor(log2 Window) bits of headroom) | | Later |
+| `rational` | `resample`, `rational_chain`, `nyquist_tables`, `profile`; `detail/rational_pins.h`; the Nyquist generator | e | a? (the generator searches but designs at carried pins; greedy correction loops) | Later |
+| `fir` | `fir`, `fir_design`, `sample_traits`; `detail/fir_kernel.h`, `src/fir_design.cpp` | e | a? (greedy correction loops) | Later |
+| `bridge` | `bridge`, `bridge_chain`, `bridge_tables`; `detail/bridge_pins.h` | e | a? (the search ran in SampleRateTap; none runs here) | Later |
+| `iir_rate` | `iir_halfband`, `iir_thirdband`, `iir_cascade`, `iir_phase`, `iir_tables`, `guard_band`; `detail/iir_allpass.h`; the designers in `tools/tablegen/` | a (Lawson's reweighted least squares), b, e | | Later |
+| `async` | `async`, `async_bank`, `async_servo`; `detail/async_resampler.h`; `src/async_bank_*.cpp`, `async_servo.cpp` | d, e | a? (a fixed two-pass fit), b? (a step rounded inside the servo's loop) | Later |
+| `fft` | `fft`; `src/fft*.cpp`, `src/fft*.h` | e | b? (scaling within one call, no state across calls) | Later |
+| `pink_noise` | `pink_noise`; `src/pink_noise_design.cpp` | a | | Later |
+| `true_peak` | `true_peak_meter` | | b? | Only if PR 1 reads it as met |
+| `fft_fir` | `fft_fir`, `fft_fir_design` | | a?, e? | Only if PR 1 reads it as met |
+| `stft` | `stft`, `window` | | b?, e? (the windows are closed forms) | Only if PR 1 reads it as met |
+
+Fifteen notebooks on the firm criteria, three more on judgements, 48 headers in all. Each of the
+other 43 is one unit: 41 meet no criterion, and `compiler` and `junction_traits` meet one only as a
+judgement. They are:
+- the umbrella;
+- the contract layer but `sample_traits`;
+- composition;
+- the simple stages (`gain` and `mix` recompute their level from the goal each frame, so their
+  rounding is not inside a recursion);
+- `oversample`, `peak_meter`, `tone`, `noise` and `impulse_train`.
+
+**Compared with the draft the audit read:**
+- `agc` and the dynamics family lose (a): their designer has no loop.
+- `ppm` and `true_peak` leave the loudness group: they share only `detail/meter.h`'s readings.
+- The windowed sums are new, by (b)'s second clause.
+- `rational` loses (b), and its (a) is a judgement. `fir`, with `sample_traits`, is a group of its
+  own.
+- `fft_fir` and `stft` keep only judgements.
+- `biquad` gains (e), and `threads` gains (e) for `handoff`.
 
 ### 6.3 What a design notebook holds
 
-1. **Where it sits.** Read from the sources when it runs, never copied: the family's view from the
-   model, with the components it covers; each component's requirements (identifier and title)
-   from `requirements/*.sdoc`, each with the tests that cite it from their markers; each card's
-   table from its header.
-2. **The units.** Each unit with its identifier as a MyST target, its interface, its valid ranges
-   and their units (frames, nepers, dB, Q formats), what it keeps, and where it is (file and
-   function).
+1. **Where it sits.** Read from the sources when it runs, never copied, and tagged
+   `where-it-sits`:
+   - the family's view from the model, with the components it covers;
+   - each component's requirements (identifier and title) from `requirements/*.sdoc`, each with
+     the tests that cite it from their markers;
+   - each card's table from its header.
+2. **The units.** Each unit with its anchor and identifier (section 6.4), its interface, its valid
+   ranges and their units (frames, nepers, dB, Q formats), what it keeps, and where it is (file and
+   function, read by the trace).
 3. **The design and why.** The method and its derivation, the literature it is written from, and
-   each alternative set aside, with a labelled prototype where one was measured.
-4. **The code against the design.** The C++ unit, through the bridge, and the design's model where
-   there is one, on the same inputs, on the same axes, with an assertion and its tolerance for each
+   each alternative set aside, with a labelled prototype where one was measured. A backfill whose
+   alternatives were never recorded says so, and invents none (finding 19).
+4. **The code against the design.** The C++ unit through the bridge, and the design's model where
+   there is one, on the same inputs and the same axes, with an assertion and its tolerance for each
    comparison. A model is labelled as a model; the C++ is always shown.
 5. **How it behaves in time.** Latency, tails, a ramp, a design set between calls, the component's
-   part of a state's lifecycle.
+   part of its lifecycle.
 6. **Its limits.** Each Limit requirement with a figure that shows it.
-7. **What is open.**
+7. **Its constraints.** Each requirement of kind Constraint with the method it fixes (section 7).
+8. **What is open.**
 
-**The model's place.** A design model (svf's numpy, agc's C++ programs) is a second implementation.
-Before the C++ exists it is the prototype. After, it stays only where it is an independent
-reference, as `tools/reference/`'s scipy is, or where a change is being designed that the C++ does
-not have yet; elsewhere the notebook plots the C++ alone beside the design's equations.
+**The model's place.** A design model (svf's numpy, agc's C++ programs) is a second
+implementation:
+- Before the C++ exists, it is the prototype.
+- After, it stays only where it is an independent reference, as `tools/reference/`'s scipy is, or
+  where a change is being designed that the C++ does not have yet. Elsewhere the notebook plots the
+  C++ alone beside the design's equations.
+- A float figure comes from the C++, whose bits are the battery's. A numpy model runs in `double`:
+  its float32 results moved with the host's vector unit in A3's runs (finding 13). Each data file
+  records numpy's version and its dispatch.
 
 ### 6.4 Unit identifiers and the trace
 
-A unit's identifier is `CAT-<AREA>-U<nn>` (`CAT-SVF-U03`), declared once as a MyST target before
-its heading in the Markdown. It has two digits and a `U` so the requirement pattern
-(`CAT-...-nnn`) never matches it. A test that verifies a unit cites it with
-`// @design(CAT-SVF-U03)`, beside any `@relation` it carries; StrictDoc does not read it. A
-notebook's assertion cell cites the units it checks with the same marker in a comment.
+**The identifier.** A unit's identifier is `CAT-<AREA>-U<nn>` (`CAT-SVF-U03`), declared once as
+`<a id="CAT-SVF-U03"></a>` on the line before its heading (choice I). nbconvert passes the anchor
+through (A3), so a link to `#CAT-SVF-U03` resolves on the site, and GitHub shows nothing. It has
+two digits and a `U` so the requirement pattern (`CAT-...-nnn`) never matches it.
 
-The trace (`check_requirements.py`, or a `check_design.py` beside it) fails on: a unit identifier
-declared twice; one that no test and no assertion cell cites; an `@design` marker that no notebook
-declares. Its rule that every test cites a requirement becomes: every test cites a requirement or a
-unit.
+**Citing a unit.** A test that verifies a unit cites it with `// @design(CAT-SVF-U03)` above the
+test, as `@relation` is placed, beside any `@relation` it carries. StrictDoc does not read it. A
+notebook's assertion cell, tagged `assert`, cites the units it checks with the same marker in a
+comment. A component below the depth rule has no unit identifiers: its tests cite its
+requirements.
+
+**What the trace fails on** (`check_requirements.py`, or a `check_design.py` beside it):
+- a unit declared twice;
+- a unit that no battery test cites. A notebook's assertion is verification on the Linux host
+  alone, so it adds to a test on every leg and never replaces one;
+- an `@design` marker that is not above a test, or names no declared unit;
+- a notebook that cites a unit outside an `assert` cell;
+- a unit's location (file and function) that does not exist.
+
+Its rule that every test cites a requirement becomes: every test cites a requirement or a unit.
+The site's results include the tests that cite only units (finding 26).
 
 ### 6.5 The bridge
 
 `design/bridge/*.cpp` are compiled into `catenae_design`, a shared library built only with
-`-DCATENAE_BUILD_DESIGN=ON`: never installed, not in `capi/exports.txt`, no ABI promised, free to
-include `catenae/detail/`. It is compiled with the battery's flags, contraction off, so its bits
-are the battery's, at the boundary level. It is held to the style checks, the guards, the naming and
-`clang-tidy`, and is exempt from `check_detail.py` as the tests are. Its Python side,
+`-DCATENAE_BUILD_DESIGN=ON`. It is never installed, it is not in `capi/exports.txt`, it promises no
+ABI, and it may include `catenae/detail/`. It is compiled with the battery's flags, contraction
+off, so its bits are the battery's, at the boundary level. Its Python side,
 `design/catenae_design_py.py`, loads it by ctypes and shares its loader with
 `notebooks/catenae_py.py`.
 
-### 6.6 CI and its time
+**The checks it is held to.** The plan names each change (finding 22):
+- `scripts/tidy.sh` configures with `-DCATENAE_BUILD_DESIGN=ON`;
+- `design` joins `CODE_DIRS` in `scripts/checks_common.py`, which `check_layout.py`'s list
+  extends, and `check_naming.py`'s directories;
+- it is exempt from `check_detail.py`, as the tests are.
 
-The notebooks job (`ci.yml`) took 11 min 29 s on main's run 47853011776. Fourteen notebooks in it
-would pass its 30-minute limit, so the design notebooks run in a job of their own beside it, with
-`catenae_design` built and `notebooks/requirements.txt` gaining jupytext. Each design notebook's
-default path must execute within three minutes on that runner. A sweep longer than that (svf's
-model takes about a quarter of an hour in full, `svf.md` section 13) writes its results to a
-committed data file under `design/data/`, which the notebook reads; `scripts/notebooks.py execute
---full` writes it again, and a push to `main` checks that it is still the full run's output, as
-C++20 and 23 are checked there.
+A3's prototype built clean under GCC 13 `-Werror` and Clang 18 `-Weverything`, was clean under
+`clang-tidy`, and loaded beside `libcatenae_c.so`. Section 11.1 and D46 say notebooks reach the
+library through its C ABI. They gain the exception: a design notebook reaches its units through
+this bridge, and the guide's notebooks stay on the C ABI (finding 35).
 
-`design/` is not under `docs/`, so a change to it runs `ci.yml`.
+### 6.6 CI and its time (choice J)
+
+**The workflow.** A workflow of its own, `design.yml`, builds `catenae_design`, runs
+`check_model.py` and executes the design notebooks. It runs on changes to:
+- `design/**`, `models/**`, `include/**`, `src/**` and `requirements/**`;
+- `CMakeLists.txt` and `cmake/**`;
+- `scripts/notebooks.py` and `notebooks/requirements.txt`.
+
+`ci.yml` and `bench.yml` add `design/**` and `models/**` to the paths they ignore, so a change to a
+notebook's prose alone runs neither (finding 21).
+
+**Time.** Each notebook is a job of a matrix with its own timeout, so the 30-minute limit
+applies to each notebook and not to their sum. The wall time of each notebook's default path is measured by
+`scripts/notebooks.py` and fails above three minutes (finding 20). For scale, at `77d0171`:
+- the guide's 18 notebooks executed in 1 min 34 s;
+- the third-band rows' generator took 6 min 26 s of the same 9 min 01 s job (run 47903786908).
+
+svf's fast sections took about 146 s on A3's host, so its `latency` and `fixed` sections take the
+data path.
+
+**Long sweeps.** A sweep longer than the budget writes its results to a committed data file under
+`design/data/`, which the notebook reads. `scripts/notebooks.py execute --full` writes it again.
+svf's model takes about a quarter of an hour in full (`svf.md` section 13). The design workflow
+runs a notebook's full sweep on a pull request that changes a file the model says its components
+own, so a stale data file is found before the merge, not on `main` after it (finding 25).
 
 ### 6.7 On the site
 
-`scripts/build_site.sh` renders each committed `.ipynb` with nbconvert (pinned in
-`tools/strictdoc/requirements.txt`'s environment or one of its own) under `/design/`, without
-executing, and the model's views under `/architecture/`; `check_links.py` covers both. A card whose
-component has a notebook gains one line under its requirements line, "Its design is
-`design/<name>.md`.", linked to the rendered page.
+`scripts/build_site.sh` renders each committed `.ipynb` under `/design/`, and the model's views
+under `/architecture/`, with nbconvert from the notebooks' environment, without executing. Its
+details (finding 23):
+- `TagRemovePreprocessor` is configured for `remove-input`;
+- the build fails on nbconvert's warnings, as it does on StrictDoc's;
+- `check_links.py` covers both sections.
+
+A card whose component has a notebook gains one line under its requirements line, "Its detailed
+design is `design/<name>.md`.", linked to the rendered page. The word "detailed" keeps it apart
+from a stage's design, its configuration.
 
 
-## 7. What a requirement states
+## 7. Constraints (choice C)
 
-**The rule.** A requirement's THEN states only what can be checked at the component's interface:
-its inputs and outputs (to the bit where its contract fixes bits), its design and what it reports
-(latency, tail, residue, a status), its compile-time properties and its measured cost. A formula
-stays when every quantity it names is one of those or is defined in the requirement from them. A
-quantity that exists only inside the component (a state word, the grid of an intermediate value, a
-window's algorithm, the layout of a table, the order of operations where the bits do not show it)
-is a unit's design: it moves to the notebook, and the tests that pinned it cite the unit.
+**Requirements are not moved.** A THEN that fixes bits through a method is ASPICE's design
+constraint, a requirement that "implies a design decision" (item 17-00). Examples:
+- the grid of an intermediate value;
+- a carry;
+- the Q format of a state;
+- an order of operations the bits show.
 
-**What it moves, and what it does not.** catenae's contracts fix output bits (`PLAN.md` D24, D36),
-so a formula that defines the output from the input and the design is observable and stays.
-CAT-LIMITER-001, which defines each frame's gain through a reduction rounded to 2^-12 neper, a
-maximum over L + 1 frames and a mean, names only quantities it defines from the input and the
-design: it stays. What moves is the method behind such a promise (that the maximum is kept by
-Lemire's streaming algorithm, how a sum is carried in limbs), which today is in RATIONALE fields,
-cards or nowhere. So the sweep may move far fewer requirements than it rewords, and the notebooks
-gain the method more than they take statements. The first step of the sweep is the list, by
-family, with each verdict, before anything moves.
+Such a requirement is labelled `KIND: Constraint` and keeps its text, its tests and its document.
+Its generated Parent is the library's requirement on numbers. The component's notebook explains the
+method it fixes and cites its identifier (section 6.3 item 7).
+
+**When.** Labelling happens in each notebook's pull request, for the components that notebook
+covers, and not in one sweep. A component with no notebook keeps its requirements as they are: its
+card and requirements are its design.
+
+**What is left out.** The earlier rule cited D24 and D36 for a claim they do not make, and it
+decided CAT-LIMITER-001 both ways (finding 3). It is dropped. Nothing leaves the requirements, so
+nothing moves into a notebook where no check reads it.
+
+**Kinds.** A requirement has one kind. A Limit stays a Limit even when its quantity is internal:
+CAT-BIQUAD-014 is a Limit unobservable at the output, and rule 2 of section 11.2 makes each limit
+on a card a requirement of kind Limit. In this library the caller owns the state type (D34), so a
+state word is on the interface; whether a requirement on one is a Constraint is the notebook's
+author's call, reviewed with it.
+
+**How many.** A1 counted 32 THENs that name an internal Q format. A4's sample of every tenth
+requirement put the share that names internal structure at 22 to 28 %. Those are the scale of what
+the labelling reaches, across the components that get notebooks.
 
 **The six detail documents.** `biquad_kernel`, `fir_kernel`, `iir_fixed`, `log_domain`,
-`async_resampler` and `shift` (21 requirements) specify units, not components. Under choice 4 they
-become unit design elements of their notebooks (open question O1).
+`async_resampler` and `shift` (21 requirements) stay in StrictDoc. Their requirements are labelled
+when their notebook's pull request comes. `shift`'s, CAT-SHIFT-001, belongs to the contract layer,
+which has no notebook, and stays as it is (finding 38).
 
 
 ## 8. What changes in the rules
 
-Proposed text for the maintainer, applied in PR 1 once he accepts it:
+Proposed text for the maintainer, applied once he accepts it:
 
-| Where | Change |
-|---|---|
-| D32 | Four kinds of document become six: the README, the guide, the reference, the record, **the architecture model** (`models/`, SysML v2) and **the design notebooks** (`design/`), each of the last two kept and changed with the code it describes. The requirements are at two levels, the library's (`library.sdoc`) and each component's. |
-| D46 | The site carries the model's views (`/architecture/`) and the rendered design notebooks (`/design/`). |
-| D60, new | The levels and their homes (section 3); what a requirement states (section 7); the depth rule (6.2); unit identifiers and `@design` (6.4); the test-only bridge (6.5); the tool pinned after the pilot (5.5). |
-| 11.1 | Two rows: the architecture (what are the parts, how may they depend and interact, which requirement does each serve; for the maintainer, a reviewer, an assessor; SysML v2, its views generated) and a design notebook (how does this component work inside, why this way, and does the code do what the design says; same readers; MyST, executed against the C++). The figures rule excepts the model's views. |
-| 11.2 | Rule 2: the card's Design line. Rule 1: the model holds identifiers and structure, never a requirement's text or a number. |
-| 11.4 | A component that meets the depth rule ships its notebook, and its part in the model, in the same change as its code, written by the code's author (D53 covers the guide alone). |
-| `CLAUDE.md` | The rule that `docs/designs/` is deleted when a stage's last pull request lands goes; `models/`, `design/`, `check_model.py` and the commands join the map. |
-| Glossary | Rows for *component*, *unit*, *design notebook*, *part* (the model's) and *library requirement*. |
-| `docs/contracts/conventions.md` | Parent relations, unit identifiers, `@design`. |
-| Workflows | `style.yml` runs `check_model.py`; `ci.yml` gains the design notebooks' job; `docs.yml` builds the two new sections. |
+| Where | Change | In |
+|---|---|---|
+| D32 | Four kinds of document become six: the README, the guide, the reference, the record, **the architecture model** (`models/`, SysML v2) and **the design notebooks** (`design/`). Each of the last two is kept and changed with the code it describes. Requirements are at two levels, the library's (`library.sdoc`, each with its verification) and each component's (Parents generated), and of three kinds: Promise, Limit and Constraint. | PR 1 |
+| D46 | The site carries the model's views (`/architecture/`) and the rendered design notebooks (`/design/`). A design notebook reaches its units through the test-only bridge; the guide's notebooks stay on the C ABI. | PR 1 |
+| A new decision (D60, or the next free number when it lands) | The levels and their homes, with the assessment model's items (section 3); constraints (section 7); the depth rule (6.2); unit anchors and `@design` (6.4); the bridge (6.5); the tool pinned after the pilot (5.5); generated Parents (4.2); the design workflow (6.6); what no check reads (6.1). It names the `CAT-LIB` requirements it led to. | PR 1, the tool in the review |
+| Section 1's rows | Each decision names the `CAT-LIB` identifiers it led to (rule 3). | PR 1 |
+| Section 8 | The change CP (section 9) and what it records. | CP |
+| Section 10 | A row for this milestone, its pull requests and the maintainer's choices (note 44). | PR 1 |
+| 11.1 | Two rows. The architecture: what the parts are, how they may depend and interact, which requirement each serves; for the maintainer, a reviewer, an assessor; SysML v2, its views generated. A design notebook: how a component works inside, why this way, and whether the code does what the design says; same readers; MyST, executed against the C++. The figures rule excepts the model's views. | PR 1 |
+| 11.2 | Rule 2: the card's "Its detailed design is …" line, and the `Limits` row of a component below the depth rule. Rule 1: the model holds identifiers and structure, never a requirement's text or a number. | PR 1 |
+| 11.4 | A new component that meets the depth rule ships its notebook, and its part in the model, in the same change as its code. An existing component that meets it gets its notebook in the change that next changes its design, or by C9. Each notebook is audited before it lands, as svf's and agc's designs were. The notebook is written by the code's author (D53 covers the guide alone). | PR 1 |
+| `CLAUDE.md` | The rule that `docs/designs/` is deleted when a stage's last pull request lands goes. `models/`, `design/`, `check_model.py`, `write_parents.py` and the commands join the map. | PR 1 |
+| Glossary | Rows for *component*, *software unit*, *design notebook* (told apart from a stage's *design*, as *profile*'s two senses are), *part* (the model's), *library requirement* and *constraint*. The pages write "software unit" wherever "unit" alone could be read as a unit of processing or of measure (finding 33). | PR 1 |
+| `docs/contracts/conventions.md` | Generated Parents, `VERIFIED_BY`, the kind Constraint, unit anchors, `@design`. | PR 1 |
+| Workflows | `style.yml` runs `check_model.py` and `write_parents.py --check`. `design.yml` is new. `ci.yml` and `bench.yml` ignore `design/**` and `models/**`. `docs.yml` builds the two new sections. | PR 2, 3, 5 |
+| The references to `docs/design/svf.md` | Changed to `design/svf.md` in the pull request that moves it: `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `trial/README.md`, `bench/README.md` and the sketch scripts. The audits are records and keep their paths (finding 34). svf's section 11, which restates 58 of its 60 requirements, gives way to the generated cells, and its typed numbers of sections 10.9 to 10.11 to printed ones (finding 32). | PR 3 |
 
 
-## 9. The milestone, pull request by pull request
+## 9. The work, change by change
 
-Called CM here; its name is the maintainer's. Each pull request ends with its checks green on every
-leg it touches.
+**CP, before the milestone (choice K).** A small change apart from CM, for the record an
+assessment's level depends on:
+- **Protect `main`.** A pull request is required, and named checks must pass: the summary jobs of
+  `ci.yml`, `style.yml` and `docs.yml`. This is a repository setting, the maintainer's to make.
+  GitHub does not let a pull request's author approve it, and the pull requests here are opened
+  under his account, so an approval count cannot be required without a second reviewer. The record
+  of review stays the merge and the audits.
+- **Tag a baseline with its reports.** A tag, and a release that carries its CI run's test results
+  (JUnit), the bench record and the site's build, so the evidence outlives the 90 days GitHub keeps
+  an artifact.
+- **File the open findings as issues.** Each audit finding not yet done gets an issue that links to
+  its record. The audit stays the finding's home, and the issue its status.
+
+It is done when the protection is on, a baseline is released, and this audit's open findings are
+filed. Each step is outward-facing and is taken with the maintainer's word at the time.
+
+**The milestone CM.** Its name is the maintainer's. Each pull request ends with its checks green on
+every leg it touches.
 
 | PR | Contents | Done when |
 |---|---|---|
-| 1. The levels | Section 8's text in `PLAN.md` and `CLAUDE.md`; the glossary rows; `conventions.md`; `requirements/library.sdoc` (about 30, plus the "Out" list as text); `check_requirements.py` reading Parent relations, reporting what is missing | The site shows `library.sdoc`; the trace reports 650 requirements without a parent and fails on none |
-| 2. The model's pilot | `models/` with the contract layer, the recursive filters' family (so it meets the svf notebook), the lifecycle, a junction's threads (`handoff` as the instance) and the variation points; both candidate tools in one CI job with the ten seeded defects; `check_model.py` gating the slice and reporting the rest; the slice's views on the site; the findings (`M1`, `M2`, ...) in `docs/sketches/models-and-design/findings.md` | Each criterion of 5.5 measured for both tools |
-| 3. The notebooks' pilot | `design/`: jupytext pinned, `scripts/notebooks.py` over `design/` with the pairing check, `catenae_design` and its Python side, unit identifiers and `@design` in the trace, the design notebooks' CI job, `/design/` on the site; `design/svf.md` from `docs/design/svf.md` and `model.py`, its long sweeps as data, svf's tests citing its units where the sweep says; a defect seeded into the svf kernel on a scratch branch, which the notebook must catch, its run recorded | svf's notebook passes CI in its budget and fails on the seeded defect |
-| Review | The maintainer judges both pilots against their criteria: the tool pinned or the model stopped; the notebook's form kept or changed. Recorded as a decision. | |
-| 4. The whole model | Every file owned; the dependencies declared and gated; every document named; the allocation complete; the depth verdict on every part; all views | `check_model.py` gates everything |
-| 5. Parent links and the list | Every component requirement's Parent, family by family, reviewed by the maintainer; the trace fails on a missing one; section 7's list of verdicts by family | The trace gates Parents; the list is accepted |
-| 6 to 18. The notebooks | One a pull request, in the order of 6.2's table after svf: `agc` from `e35c621`, then `dynamics`, `biquad`, `iir_rate`, `rational`, `bridge`, `async`, `fft`, `fft_fir`, `stft`, `loudness`, `threads`, `pink_noise`. Each moves what section 7's list moves for its components, re-points their tests and adds the card's Design line | Each notebook passes CI in its budget |
+| 1. The levels | Section 8's text for PR 1. The grammar's kind Constraint and `VERIFIED_BY`. `requirements/library.sdoc` (about 30, the "Out" list as text). The decision rows naming them. The trace resolving each verification (section 4.3). The allocator scan in `link_gate`. The depth verdicts with their evidence (`design/README.md`). | The trace gates every `CAT-LIB` except `children` ones, which it reports. The scan passes on every probe image. The site shows `library.sdoc`. |
+| 2. The model's pilot | `models/` with the contract layer, the recursive filters' family (so it meets the svf notebook), the lifecycles with check 9, `handoff`'s threads and the variation points. Both candidate tools in one CI job, over the nine snippets. `check_model.py` gating the slice and reporting the rest. The slice's views on the site. The findings (`M1`, `M2`, …) in `docs/sketches/models-and-design/findings.md`. | Each criterion of 5.5 is measured for both tools. |
+| 3. The notebooks' pilot | `design/`. The pairing and execution checks of 6.1. `catenae_design` and its Python side, with the checks of 6.5. Unit anchors and `@design` in the trace. `design.yml`, and `/design/` on the site. `design/svf.md` from `docs/design/svf.md` and `model.py`, its long sweeps as data and its float figures from the C++, with the references of section 8. `design/threads.md`, a backfill written from the code, audited, its audit and response under `docs/audits/`. Each notebook's constraints labelled. Two seeded changes on a scratch branch, each run recorded: a defect in the svf kernel, which the notebook must catch, and a change of method in a unit that keeps its outputs, whose result (expected: nothing catches it) D60 states. | Both notebooks pass the design workflow in their budget. svf's fails on the seeded defect. The second seed's result is recorded. |
+| Review | The maintainer judges both pilots against their criteria: the tool pinned or the model stopped, and the notebooks' form kept or changed. Recorded as a decision. | |
+| 4. The whole model | Every file owned, from `families.py`'s draft. The dependencies declared and gated, with no cycle between packages. Every document named. The allocation complete, with each part's default parents. The depth verdicts moved from `design/README.md` into the parts. The junctions' and mailboxes' lifecycles. All views. | `check_model.py` gates everything. |
+| 5. Parents | `write_parents.py` and its check. The overrides, family by family, reviewed by the maintainer. The trace fails on a missing Parent and on an unresolved `children`. | The trace gates Parents and every `CAT-LIB`. |
+| 6. agc | `design/agc.md` from `e35c621`'s `docs/designs/agc.md` (audited three times), brought to the code as built by PR #58, its C++ models replaced by the bridge where the C++ now exists. Its constraints labelled. | It passes the design workflow in its budget. |
 
-CS's next pull requests (its harness and pages; the cutoff at signal rate) change `design/svf.md`
-with their code, as section 8's 11.4 row requires.
+**After CM (choice G).** A new design ships its notebook in its own change (section 8, 11.4): CS's
+next pull requests change `design/svf.md`. Each of the rest of section 6.2's table is written when
+its component next changes in design, or by C9, and each is audited before it lands.
 
 
 ## 10. What it costs
 
-These are estimates, not measurements, so they are given as sizes and not as time.
+Sizes, and an estimate of time. The estimate is the lead's and is not measured. It is drawn from
+A5's anchors in the log:
+- CS's design, its audit and its first pull request took about 44 hours of one session;
+- the move to StrictDoc took about 36 hours over three pull requests and a review;
+- the library's whole history is 58 pull requests in 14 days.
 
-| Work | Size |
-|---|---|
-| `library.sdoc` | About 30 requirements, each with its reason |
-| Parent links | 650 relations, about one to three per requirement |
-| The model | The pilot slice a few hundred lines; the whole model under a thousand, a guess the pilot corrects |
-| `check_model.py` and its self-tests | Of the size of `check_requirements.py` |
-| svf's notebook | `svf.md`'s 1,906 lines and `model.py`'s 1,307, less sections 14 to 16 (the pull requests, the decisions, what would stop the work), which are `PLAN.md`'s |
-| agc's notebook | `agc.md`'s 1,361 lines at `e35c621` and its C++ models, which the notebook calls through the bridge or retires for the C++ |
-| Twelve more notebooks | Written from the code, the cards, the requirements, the audits and `NOTICE.md`'s sources; each several hundred lines |
-| CI | One more job, under 14 × 3 minutes of execution on a pull request; one more on main for the full sweeps |
-| Each later change | A component's notebook and its part change with its code |
+A5 put the plan as first written at 11 to 26 session-days and 21 to 54 hours of the maintainer's
+review. Choice G moves most of that past this milestone.
+
+| Work | Size | Estimate |
+|---|---|---|
+| CP | A setting, a tag and release, one issue per open finding | Under a session-day; an hour of the maintainer's |
+| PR 1 | About 30 requirements, the grammar, the trace's resolution, the scan, 91 verdicts with evidence | 1 to 2 session-days; 2 to 4 hours |
+| PR 2 | A slice of a few hundred lines, two tools, nine snippets, `check_model.py` over the slice | 1 to 2 session-days; 1 to 2 hours |
+| PR 3 | The machinery; svf's 1,906 and 1,307 lines converted; `threads` written from the code and audited | 3 to 5 session-days; 3 to 6 hours |
+| Review | Two pilots judged | 1 to 2 hours |
+| PR 4 | The rest of the model, under a thousand lines (a guess the pilot corrects); 745 include edges to declare | 1 to 2 session-days; 2 to 3 hours |
+| PR 5 | A generator, defaults for 91 parts, about 100 overrides | 1 session-day; 3 to 6 hours |
+| PR 6 | agc's 1,361 lines brought to the code as built | 1 to 2 session-days; 1 to 2 hours |
+| The milestone, CP to PR 6 | | About 9 to 15 session-days; 14 to 26 hours |
+| Each later backfill | A notebook written from the code, the card, the requirements, the audits and `NOTICE.md`'s sources, and its audit | 1 to 3 session-days and 1 to 3 hours each, when its component changes or by C9 |
+| Each later change | A component's notebook and its part change with its code | Part of that change |
 
 
 ## 11. What it does to an assessment
 
-A guess from the repository alone, as the first one was, if the plan is carried out:
+A guess from the repository alone, as the first one was, after CM. It is A1's estimate of the plan
+as first written, corrected for the choices:
 
-| Practice | Before | After | Why |
+| Practice | Before | After CM | Why, and what F would take |
 |---|---|---|---|
-| SWE.2 BP1 | L | F | One work product for the static architecture, checked against the files and includes |
-| SWE.2 BP2 | L | F | The lifecycle and the threads in one place, with views |
-| SWE.2 BP4 | P | L to F | Library requirements, allocated to parts, every component requirement with a parent |
-| SWE.3 BP1 | L | F | The unit defined; depth set by a written rule |
-| SWE.3 BP2 | P to L | L | Dynamic behaviour in each notebook, for the components that have one |
-| SWE.3 BP4 | P | L | Levels defined; units with identifiers that tests cite; design kept and checked against the code |
+| SWE.2 BP1 | L | L | One checked work product for the static architecture. F would need each part's interface stated in the model as the card states it. |
+| SWE.2 BP2 | L | L | The lifecycles and threads in one place, tied to the operations and requirements by check 9. F would need `steady`, the servo and the ramps, which are in notebooks only where those have been written. |
+| SWE.2 BP4 | P | L | Library requirements allocated to parts, generated Parents checked against `satisfy`, each `CAT-LIB` verified. |
+| SWE.2 BP5 | P | P | Agreement needs approvals that CP cannot require (section 9). |
+| SWE.3 BP1 | L | L | The unit defined, the depth set by a rule with evidence, and below it the card's ranges and units checked. F after the backfills, by C9. |
+| SWE.3 BP2 | P to L | L | Dynamic behaviour in svf, `threads` and agc. Later, in each backfill. |
+| SWE.3 BP4 | P | L | Levels defined; units with identifiers that tests cite and locations that are checked; constraints linked to their notebooks; the design kept. |
 
-The process findings of section 1 stand, and with them capability level 2.
+The capability levels do not move, as section 1 says.
 
 
 ## 12. What would stop it
 
 | Risk | Then |
 |---|---|
-| No SysML v2 tool meets criteria 1 to 3 | The model stops after PR 2. The fallback is a component map in a plain data file (TOML), `check_model.py` over it, and a Markdown architecture page with generated views; SWE.2 reaches about the same place without SysML. |
+| No SysML v2 tool meets criteria 1 to 3 | The model stops after PR 2. The fallback is a component map in a plain data file (TOML), `check_model.py` over it (checks 2 to 7 read only what such a map holds), and a Markdown architecture page with generated views. Check 9 and the lifecycles' views are lost with SysML. |
+| The pinned tool has no exit status or file locations | A wrapper, budgeted in PR 2 (check 1). |
 | A notebook cannot meet its three minutes even with its sweeps as data | Its slow cells move to a generator under `tools/reference/` with `--check`, as the third-band rows did. |
 | The pairing makes changes harder to review, not easier | The pilot's review drops the `.ipynb` from the commit and builds it in CI only. |
-| Outputs that differ between hosts | The guide's notebooks already print digests of figures, not images; a design notebook that prints a float prints it at a stated precision. |
-| The upkeep for one maintainer | The depth rule is the lever: fewer notebooks, each kept. A notebook the maintainer would not keep is not written. |
-| The sweep finds the requirements already mostly observable | Then it rewords and moves little, and the notebooks are the place the methods are written down for the first time; that is the finding to record, not a failure. |
+| Outputs that differ between hosts | Float figures come from the C++. A numpy model runs in `double` and records its dispatch. |
+| Upkeep before the freeze | Choice G: notebooks for svf, `threads`, agc and new designs only, until a component changes or C9. Of the 212 commits since 2026-12-01, 71 touched the files of the first draft's fourteen groups (A5). |
+| A backfill invents its alternatives | Its audit, and the rule that it says where none were recorded. |
+| The labelling finds few constraints | Then the notebooks are where the methods are written down for the first time; that is the finding to record, not a failure. |
 
 
 ## 13. What is open
 
 | # | Question | The plan's assumption until he answers |
 |---|---|---|
-| O1 | The six detail documents (21 requirements): unit design elements in notebooks, or unit specifications kept in StrictDoc? | Notebooks, by choice 4 |
-| O2 | Unit identifiers as MyST targets with `@design`, or a StrictDoc document of unit design per notebook? | MyST targets |
-| O3 | The milestone's name and the decision's number | CM and D60 |
-| O4 | Whether `docs/sketches/svf/model.py` stays once the notebook carries it (`svf.md`'s O8 left it to him) | It moves into the notebook; `model_as_audited.py` and `audit_checks.py` stay as the audit's record |
-| O5 | Whether a notebook prints requirement titles (re-executed when a title changes) or identifiers alone | Titles |
+| O3 | The milestone's name and the decision's number | CM, and the next free number when it lands |
+| O4 | Whether `docs/sketches/svf/model.py` stays once the notebook carries it (`svf.md`'s O8 left it to him) | It moves into the notebook in `double`; `model_as_audited.py` and `audit_checks.py` stay as the audit's record |
+| O5 | Whether a notebook prints requirement titles or identifiers alone | Titles: the `where-it-sits` cells are not compared, so a changed title costs nothing |
 | O6 | The "Out" list as text, or as requirements of a new kind | Text |
-| O7 | Where the plan's audit and its response go | `docs/audits/2026-12-07-models-and-design-plan.md` and its response |
+| O8 | The baseline tag's name and the checks `main` requires (CP) | The maintainer names them when CP is done |
+| O9 | The depth rule's judgements, each kind once (`depth_verdicts.md` section 5): a greedy correction loop or a search that designs at carried pins as (a); a state with headroom but no feedback as (b); a method carried only through a helper as (e); one side of a junction as (d); and whether components that share a kernel share a notebook (`agc` with the dynamics family, the loudness meter and the guard band filter with `biquad`, `stft` and `fft_fir` with `fft`) | Not met, and not shared: fifteen notebooks, `agc` on its own |
+
+O1, O2 and O7 of the plan as first written are answered: the six detail documents stay in
+StrictDoc (choice C); a unit is an anchor in its notebook, not a StrictDoc document (choice I);
+the audit and its response are under `docs/audits/`.
 
 
 ## 14. The numbers
 
-Each from the tree at `77d0171` unless it says otherwise, run from the repository's root.
+Each is from the tree at `77d0171`, run from the repository's root, unless it says otherwise.
 
 | Number | Command |
 |---|---|
@@ -548,6 +878,7 @@ Each from the tree at `77d0171` unless it says otherwise, run from the repositor
 | 90 of them in the umbrella | `grep -c '#include "catenae/' include/catenae/catenae.h` |
 | 23 detail headers | `ls include/catenae/detail/*.h \| wc -l` |
 | 23 sources and 6 headers in `src/` | `find src -name '*.cpp' \| wc -l`; `find src -name '*.h' \| wc -l` |
+| 142 files in the families, none owned twice or by none, no cycle between families, and their layers | `python3 docs/sketches/models-and-design/families.py` |
 | 94 requirement documents | `ls requirements/*.sdoc \| wc -l` |
 | 650 requirements, 110 of them Limits | `grep -h '^UID:' requirements/*.sdoc \| wc -l`; `grep -h '^KIND: Limit' requirements/*.sdoc \| wc -l` |
 | 0 Parent relations | `grep -h 'TYPE: Parent' requirements/*.sdoc \| wc -l` |
@@ -556,6 +887,8 @@ Each from the tree at `77d0171` unless it says otherwise, run from the repositor
 | 60 requirements of `svf` and `svf_design` | `grep -c '^UID:' requirements/svf.sdoc requirements/svf_design.sdoc` |
 | `svf.md` 1,906 lines, `model.py` 1,307 | `wc -l docs/design/svf.md docs/sketches/svf/model.py` |
 | `agc.md` 1,361 lines at `e35c621` | `git show e35c621:docs/designs/agc.md \| wc -l` |
-| The notebooks job, 11 min 29 s | `gh api repos/tap/catenae/actions/runs/47853011776/jobs --jq '.jobs[] \| select(.name \| test("Notebooks")) \| [.started_at, .completed_at]'` |
+| The notebooks job at `77d0171`: 9 min 01 s; its 18 notebooks executed in 1 min 34 s; the third-band rows 6 min 26 s | `gh api repos/tap/catenae/actions/runs/47903786908/jobs --jq '.jobs[] \| select(.name \| test("Notebooks")) \| .started_at, .completed_at, (.steps[] \| [.name, .started_at, .completed_at] \| @tsv)'` |
 | 18 guide notebooks | `ls notebooks/*.ipynb \| wc -l` |
 | `PLAN.md` 1,746 lines | `wc -l < PLAN.md` |
+| The depth verdicts, per header with a line of evidence for each criterion | `docs/sketches/models-and-design/depth_verdicts.md`, an agent's reading of the code, four verdicts checked by the lead (its preface) |
+| The audit's checks of the plan as first written | `python3 docs/sketches/models-and-design/audit_checks.py` |

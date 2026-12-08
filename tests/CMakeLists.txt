@@ -298,7 +298,8 @@ catenae_add_gtest_executable(catenae_tests_svf
         test_svf.cpp
         test_svf_design.cpp
         test_svf_fixed.cpp)
-target_include_directories(catenae_tests_svf PRIVATE support fixtures)
+# test_svf_design.cpp reads the example's two designs (examples/filter_sweep.h).
+target_include_directories(catenae_tests_svf PRIVATE support fixtures ../examples)
 
 
 # agc, the leveler: its equations, its design and its limits. An image of its own: catenae_tests

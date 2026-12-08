@@ -10,18 +10,21 @@
 /// are q31's, with Q2.30 coefficients, each section truncated toward zero and the output, the
 /// last joint times 2^k, rounded once (Jackson 1969, 1970). A design set between calls applies
 /// to the state as it stands: under a live signal the change is a transient, which this
-/// stage does not smooth; `ramped_biquad` ramps to it. A recursion delays each frequency its own
-/// way, so the latency is not exact. In fixed point a joint has a word, 4 full scales in q15 and 8
-/// in q31: `make()` scales the sections so that no full-scale sine in the steady state takes one
-/// past 4, but a sine's onset at a low Q near +12 dB, a square wave, an input matched to a
+/// stage does not smooth; `ramped_biquad` ramps to it. In fixed point the last joint's history
+/// stays at the gain shift that wrote it, so a design of another shift reads it at 2^(new - old)
+/// times its level, a quarter from a shift of 2 to 0; `ramped_biquad` with a ramp of 0 frames is
+/// the same jump with that history taken to the new shift. A recursion delays each frequency its
+/// own way, so the latency is not exact. In fixed point a joint has a word, 4 full scales in q15
+/// and 8 in q31: `make()` scales the sections so that no full-scale sine in the steady state takes
+/// one past 4, but a sine's onset at a low Q near +12 dB, a square wave, an input matched to a
 /// resonance or a redesign under a live signal can. Past it a joint wraps, by default
 /// (`biquad_overflow::unchecked`), or, with `biquad_overflow::saturates`, is clamped there, the
-/// same bits wherever no joint leaves its word: where a wrapped joint inverts the output, a
-/// clamped one clips it, at a coarse sum and a compare a section more; neither brings back every
-/// section a redesign has disturbed. It assumes that `in` and `out` are one buffer or
-/// do not overlap and, in float and double, that the host's flush-to-zero setting is the one the
-/// build states, `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks where a
-/// control bit governs S; with it off, the state decays to a residue of a few subnormals.
+/// same bits wherever no joint leaves its word: where a wrapped joint inverts the output, a clamped
+/// one clips it, at a coarse sum and a compare a section more; neither brings back every section a
+/// redesign has disturbed. It assumes that `in` and `out` are one buffer or do not overlap and, in
+/// float and double, that the host's flush-to-zero setting is the one the build states,
+/// `CATENAE_FLUSH_TO_ZERO`, on by default, which the audit level checks where a control bit governs
+/// S; with it off, the state decays to a residue of a few subnormals.
 ///
 /// | Contract    |                                                                                                    |
 /// |-------------|----------------------------------------------------------------------------------------------------|

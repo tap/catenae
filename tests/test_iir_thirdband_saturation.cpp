@@ -436,14 +436,9 @@ namespace {
     /// response's magnitudes sum to, it is the double stage's joint on the same drive, so it has
     /// not wrapped, and no joint passes 8 full scales on the way. From there zeros leave every
     /// joint exactly zero within the stage's tail.
-    //
-    // Out of line. Inlined into its caller, Hexagon's clang 19.1.5 at -O3 kept the frame count of
-    // `process`, 1, in a register it had since overwritten, and the stage wrote past `sink` (CI run
-    // 47545252804; the same source passes with that back end's optimizations off).
     template <typename Shape>
-    CATENAE_NOINLINE void
-    joint_holds_its_worst_case(const std::vector<typename Shape::stage::input_port::value_type>& x, std::size_t j,
-                               double level, double& largest) {
+    void joint_holds_its_worst_case(const std::vector<typename Shape::stage::input_port::value_type>& x, std::size_t j,
+                                    double level, double& largest) {
         using v        = typename Shape::stage::input_port::value_type;
         using stage    = typename Shape::stage;
         using chain_t  = catenae::chain<stage>;

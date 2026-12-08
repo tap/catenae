@@ -658,7 +658,9 @@ the file pass at `-O3` and at `-O2`; with it the image's 81 tests pass at bounda
 battery's 1268 at audit, which the leg had not reached (the leg's two commands in
 `.github/workflows/ci.yml`, with `qemu-hexagon` 8.2.2). The library's code is not changed, and no library code has
 been seen miscompiled: the stage did what its caller's span told it. Whether the pinned toolchain
-moves is the maintainer's.
+moves is the maintainer's. CodeLinaro's clang 22.1.8 does not fault at `b32cc1a` and 19.1.5 still
+does (`docs/sketches/fixed-ramp/findings.md`, R13, with the commands); the pin moved to 22.1.8,
+and `joint_holds_its_worst_case` is an ordinary function again.
 
 
 **B33. Without flush-to-zero the residue holds to a drive of 10^30 full scales in `float` and 10^290

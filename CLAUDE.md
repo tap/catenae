@@ -223,7 +223,7 @@ ceilings, their tables in `bench/README.md` and the page's counts are Bench run 
 copied from its artifacts. CI ran CT's batteries first on its pull request, where AppleClang 21 asked one test
 for a single named return, the sanitizer, Hexagon and CMSIS-DSP jobs took longer limits
 (`.github/workflows/ci.yml`) and Hexagon's clang 19.1.5 miscompiled one test's caller at -O3, whose
-body is out of line since (findings B32); the generator's coefficients for the nonlinear third-bands are
+body was held out of line until the pin moved to 22.1.8 (findings B32); the generator's coefficients for the nonlinear third-bands are
 compared on the arm64 leg too (`tablegen.IirThirdbandDesignsAreTheDesignersOutput`), the whole
 header on x86-64 Linux alone. The requirements' move to StrictDoc reached main first, so CT made
 it in the merge on its pull request: its requirements are `requirements/iir_thirdband.sdoc` and
@@ -446,8 +446,14 @@ the battery's adjustments inside the word, and between unlike filters can take a
 Its battery is `tests/test_ramped_biquad_fixed.cpp`, in an image of its own with the float one,
 `catenae_tests_ramped_biquad`: with it the main image passed the M55's 2 MB of code at the audit
 level. Hexagon's clang 19.1.5 miscompiled the ramp's start inlined into one of its tests at -O3,
-its post-RA scheduler renaming a register into a pair whose other half was live, and that test's
-helper is out of line since (findings R13; whether the toolchain moves is the maintainer's).
+its post-RA scheduler renaming a register into a pair whose other half was live (findings R13).
+The maintainer chose a newer toolchain (2026-12-07): the Hexagon leg and the ratchet's key are
+pinned to CodeLinaro's clang 22.1.8, with Ubuntu's libc++ installed beside it, since its 23.1.2
+and its 22.1.8 hosted on musl do not run on the runner. With it the two tests and the C ABI are
+built as they are elsewhere, every workload prints the checksum it printed with 19.1.5, and its
+`hexagon` records, with the guide's Hexagon rows, are Bench run 47820068078's, the fixed-point
+state-variable filter's, which reached main beside it, Bench run 47861319082's, and the
+leveler's in fixed point Bench run 47907675227's.
 
 ## How to work here
 
@@ -582,7 +588,7 @@ and the header checks each time; the measurements are of the shipping level, `bo
 | Linux arm64, native and under TSan, a job each | the runner's GCC | 17 | CMake | both |
 | Cortex-M4 (soft float), M4F, M33, M55, under qemu-system-arm | arm-none-eabi-gcc | 17 | CMake, MinSizeRel (-Os, --gc-sections) | both |
 | The FFT back ends: the M55 with CMSIS-DSP (float, q15, q31 on Helium) and the M33 (q15, q31), under qemu-system-arm; macOS with vDSP (float, double) | arm-none-eabi-gcc; AppleClang | 17 | CMake, MinSizeRel; CMake and waf, Release | both |
-| Hexagon, under qemu-hexagon | CodeLinaro clang 19 | 17 | CMake, Release | both |
+| Hexagon, under qemu-hexagon | CodeLinaro clang 22 | 17 | CMake, Release | both |
 | The amalgamation | GCC 13 | 17 | CMake over `catenae.cpp`, and the compiler alone | both |
 | The notebooks, re-executed in `notebooks/requirements.txt`'s environment, and the scipy reference written again | GCC 13, Python 3.12 | 17 | CMake, Release, the shared target | boundary |
 | Coverage | Clang 18 | 17 | CMake, Release | boundary |

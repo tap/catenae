@@ -34,6 +34,13 @@ namespace detail {
     template <typename S>
     inline constexpr bool k_fft_fixed = std::is_same<S, q15>::value || std::is_same<S, q31>::value;
 
+    /// A mixed length's tables in a caller's storage, computed as they are read: for make().
+    /// Defined in src/fft_mixed.cpp, with the mixed engine's other compiled code.
+    void fill_mixed_tables(float* t, std::size_t n) noexcept;
+
+    /// The same in double.
+    void fill_mixed_tables(double* t, std::size_t n) noexcept;
+
     /// The tables of one length in a caller's storage, built by the format's engine.
     template <typename S>
     constexpr void fill_fft_tables(storage_t<S>* t, std::size_t n) noexcept {
@@ -47,7 +54,7 @@ namespace detail {
             srdif<S>::fill_tables(t, n);
         }
         else {
-            mixed<S>::fill_tables(t, n);
+            fill_mixed_tables(t, n);
         }
     }
 

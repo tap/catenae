@@ -692,6 +692,14 @@ the maintainer's rule of 2026-12-06.
   lengths on that leg come down; the hosted legs still run them all.
 - **Speed.** If the ratchet's count at 960 is above 1.6 times 1024's per N log2 N on any key, the
   pass is tuned before the second pull request builds on it; nothing in the contract depends on it.
+  Bench run 47961073548 counted 1.81 on Hexagon (54,998,754 packets at 960 against 30,754,294 at
+  1024), whose packets the twiddles' quarter-turn switch and the transpose's index broke up. The
+  pass was tuned in the first pull request, no bit moving: each column's twiddles are taken a
+  quarter turn at a time, each its own loop with its rotation fixed, and the transpose's next index
+  is f j - (M - 1)(j / L). The same run counted the power-of-two transforms on the M55 31 to 38 %
+  above their baselines: in `src/fft.cpp`, the mixed engine had spent GCC's growth budget for
+  inlining, and the kernel's butterflies were no longer inlined. The mixed engine is compiled in a
+  unit of its own, `src/fft_mixed.cpp`.
 - **A run-time plan's growth.** If the cost to every image that makes a plan, about 2 KB in `make()`
   and 7 KB of path a format, is too much for an image that only ever transforms at powers of two, a
   build without the new lengths would be a new build option: the maintainer's to decide, not this

@@ -3,8 +3,9 @@
 //
 // Copyright 2026 Timothy Place
 //
-// A private header of the compiled core, instantiated for float and double in fft.cpp beside
-// fft_srdif.h, whose kernel, permutation and real post-pass it runs unchanged.
+// A private header of the compiled core, instantiated for float and double in fft_mixed.cpp, a
+// unit apart from the power-of-two transforms' (that file says why), over fft_srdif.h's kernel,
+// permutation and real post-pass, which it runs unchanged.
 //
 // At N = 2M, M = f L (f = 3, 5 or 15, L a power of two from 4), the complex transform of the
 // N/2 values z is Cooley and Tukey's index map: with n = L n1 + n2 and k = k1 + f k2 (n1, k1 < f;
@@ -33,8 +34,9 @@
 // the values never leaving the frame and at most five live.
 //
 // The twiddles W_M^(n2 k1) = W_N^(2 n2 k1) are read from the post table as the pass runs, the
-// angle walked in quarter turns and a remainder r < N/4: cos = 2 Im C_r and sin = 2 Im C_(N/4 - r),
-// then turned exactly. These are the bits fft_srdif.h's unit() reads for the kernel's twiddles.
+// angle walked a quarter turn at a time, each its own loop, and a remainder r < N/4: cos = 2 Im
+// C_r and sin = 2 Im C_(N/4 - r), then turned exactly by the quarter turn's rotation. These are
+// the bits fft_srdif.h's unit() reads for the kernel's twiddles.
 //
 // The table at a mixed length, in T: post, the post-pass's C_k for k < N/4 (N/2 values) from the
 // trigonometry at f (fft_trig.h); the module constants sin 2 pi/3, K, sin 2 pi/5 and sin 4 pi/5,
@@ -319,45 +321,76 @@ namespace detail {
             }
         }
 
-        /// Outputs k1 = 1 to f - 1 at a[k1 st] times W_M^(n2 k1), conjugated in the inverse.
-        template <bool Inverse>
-        CATENAE_FFT_MIXED_SCALAR static void twiddle(cx* a, std::size_t st, std::size_t f, std::size_t n2,
-                                                     const T* post, std::size_t n) noexcept {
-            const std::size_t quarter = n / 4u;
-            std::size_t       turns   = 0u;
-            std::size_t       r       = 0u;
-            for (std::size_t k1 = 1u; k1 < f; ++k1) {
-                r += 2u * n2;
-                while (r >= quarter) {
-                    r -= quarter;
-                    ++turns;
-                }
-                T c  = T(2) * post[2u * r + 1u];
-                T sn = r == 0u ? T(0) : T(2) * post[2u * (quarter - r) + 1u];
-                switch (turns & 3u) {
-                case 1u: {
-                    const T t0 = c;
-                    c          = -sn;
-                    sn         = t0;
-                    break;
-                }
-                case 2u:
-                    c  = -c;
-                    sn = -sn;
-                    break;
-                case 3u: {
-                    const T t0 = c;
-                    c          = sn;
-                    sn         = -t0;
-                    break;
-                }
-                default:
-                    break;
-                }
-                const T  wi = Inverse ? -sn : sn;
-                const cx x  = a[k1 * st];
-                a[k1 * st]  = {x.re * c - x.im * wi, x.re * wi + x.im * c};
+        /// x times the twiddle whose cosine and sine at r, Q quarter turns on, are cr and sr: times
+        /// i per quarter turn, (c, s), (-s, c), (-c, -s), (s, -c), and conjugated in the inverse.
+        template <bool Inverse, unsigned Q>
+        CATENAE_FFT_MIXED_SCALAR static void times(cx& x, T cr, T sr) noexcept {
+            T c  = cr;
+            T sn = sr;
+            if constexpr (Q == 1u) {
+                c  = -sr;
+                sn = cr;
             }
+            else if constexpr (Q == 2u) {
+                c  = -cr;
+                sn = -sr;
+            }
+            else if constexpr (Q == 3u) {
+                c  = sr;
+                sn = -cr;
+            }
+            const T  wi = Inverse ? -sn : sn;
+            const cx v  = x;
+            x           = {v.re * c - v.im * wi, v.re * wi + v.im * c};
+        }
+
+        /// The outputs from k1 on whose angles lie in quarter turn Q, r of n's grid past its start
+        /// and rising by step: the cosine at r is 2 im_r, the sine 2 im_(n/4 - r), and 0 at r = 0,
+        /// where only the quarter turn's first output can lie. Returns the first output past the
+        /// quarter turn, r then counted from the next one.
+        template <bool Inverse, unsigned Q>
+        CATENAE_FFT_MIXED_SCALAR static std::size_t
+        quadrant(cx* CATENAE_RESTRICT a, std::size_t st, std::size_t f, std::size_t k1, std::size_t& r,
+                 std::size_t step, const T* CATENAE_RESTRICT post, std::size_t quarter) noexcept {
+            if (k1 < f && r == 0u) {
+                times<Inverse, Q>(a[k1 * st], T(2) * post[1u], T(0));
+                ++k1;
+                r += step;
+            }
+            while (k1 < f && r < quarter) {
+                times<Inverse, Q>(a[k1 * st], T(2) * post[2u * r + 1u], T(2) * post[2u * (quarter - r) + 1u]);
+                ++k1;
+                r += step;
+            }
+            if (k1 < f) {
+                r -= quarter;
+            }
+            return k1;
+        }
+
+        /// Outputs k1 = 1 to f - 1 at a[k1 st] times W_M^(n2 k1), conjugated in the inverse.
+        ///
+        /// The angle 2 n2 k1 of n's grid rises with k1 and stays below a turn (2 n2 k1 < 2 L f =
+        /// n), so the outputs are taken a quarter turn at a time, each its own loop with its
+        /// rotation fixed; at n2 = 0 every angle is 0.
+        template <bool Inverse>
+        CATENAE_FFT_MIXED_SCALAR static void twiddle(cx* CATENAE_RESTRICT a, std::size_t st, std::size_t f,
+                                                     std::size_t n2, const T* CATENAE_RESTRICT post,
+                                                     std::size_t n) noexcept {
+            if (n2 == 0u) {
+                const T one = T(2) * post[1u];
+                for (std::size_t k1 = 1u; k1 < f; ++k1) {
+                    times<Inverse, 0u>(a[k1 * st], one, T(0));
+                }
+                return;
+            }
+            const std::size_t quarter = n / 4u;
+            const std::size_t step    = 2u * n2;
+            std::size_t       r       = step;
+            std::size_t       k1      = quadrant<Inverse, 0u>(a, st, f, 1u, r, step, post, quarter);
+            k1                        = quadrant<Inverse, 1u>(a, st, f, k1, r, step, post, quarter);
+            k1                        = quadrant<Inverse, 2u>(a, st, f, k1, r, step, post, quarter);
+            static_cast<void>(quadrant<Inverse, 3u>(a, st, f, k1, r, step, post, quarter));
         }
 
         /// The radix-f pass, in place: column n2 is a[n2], a[L + n2], ... a[(f - 1) L + n2].
@@ -387,21 +420,32 @@ namespace detail {
             }
         }
 
-        /// The transpose in place: each cycle followed from its leader with one temporary.
+        /// The transpose in place: each cycle followed from its leader with one temporary. The
+        /// next index, fft_transposed's, is taken as f j - (M - 1) (j / L): the two products
+        /// are independent, so a step of the cycle waits on one of them, not on a mask, a
+        /// product and a sum.
         CATENAE_NOINLINE static void transpose(const T* tables, std::size_t n, cx* a) noexcept {
-            const shape    s       = shape_of(n);
-            const T* const count   = tables + count_at(n);
-            const auto     cycles  = static_cast<std::size_t>(count[0]);
-            const T* const leaders = count + 1;
+            const shape       s       = shape_of(n);
+            const std::size_t m1      = (s.f << s.log2l) - 1u;
+            const T* const    count   = tables + count_at(n);
+            const auto        cycles  = static_cast<std::size_t>(count[0]);
+            const T* const    leaders = count + 1;
             for (std::size_t c = 0u; c < cycles; ++c) {
                 const auto  first = static_cast<std::size_t>(leaders[c]);
                 cx          held  = a[first];
-                std::size_t j     = fft_transposed(first, s.f, s.log2l);
+                std::size_t j     = s.f * first - m1 * (first >> s.log2l);
+                // Two steps a turn, the value in hand alternating between held and moved.
                 while (j != first) {
-                    const cx next = a[j];
-                    a[j]          = held;
-                    held          = next;
-                    j             = fft_transposed(j, s.f, s.log2l);
+                    const cx moved = a[j];
+                    a[j]           = held;
+                    j              = s.f * j - m1 * (j >> s.log2l);
+                    if (j == first) {
+                        held = moved;
+                        break;
+                    }
+                    held = a[j];
+                    a[j] = moved;
+                    j    = s.f * j - m1 * (j >> s.log2l);
                 }
                 a[first] = held;
             }

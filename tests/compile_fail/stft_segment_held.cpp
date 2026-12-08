@@ -2,6 +2,7 @@
 //
 // A float STFT whose segment is 960, against one of 1024: the FFT takes 960, and the STFT holds
 // back from it until the windows do.
+// Requires: CATENAE_FFT_F32=own
 // @relation(CAT-STFT-004, scope=line)
 // Expect: catenae: an STFT's segment is a power of two until its windows take the FFT's other lengths
 

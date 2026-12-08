@@ -32,6 +32,7 @@ outline are arithmetic, each given with its formula.
 | S8 | A gain is linear. In fixed point it is Q4.27, as `gain`'s level is: ±16, up to +24.08 dB, signed for ring modulation. In `float` and `double` it is any value. |
 | S9 | An exponential law is in octaves below Nyquist, o = log2 c, converted to a frequency by one stage, so every stage that takes a frequency takes one unit. In fixed point octaves are Q7.24, the log domain's word, ±128 octaves. The conversion rounds its result to q31. Q4.27's ±16 octaves were refused: 0.1 Hz at 48 kHz is log2(24000 / 0.1) = 17.9 octaves below Nyquist. |
 | S10 | The log domain's word, called Q8.24, is a sign, 7 integer and 24 fraction bits: Q7.24 by the count `q4_27` uses. It is renamed (commit b6fdf25), and no bit moved. |
+| S11 | The MIDI queue carries Universal MIDI Packets, MIDI 2.0's format (M2-104-UM). A UART carries MIDI 1.0's byte stream, the only MIDI specified over one, so its parser turns those bytes into packets; USB MIDI 2.0, a network session or a host's own packets enter the same queue. A packet is 32 to 128 bits, so a queue of fixed capacity holds any message, SysEx in 64-bit pieces. |
 
 Three of T2's four costs fall to these: a control has its own format (S5, S7, S8); it is a port
 of its own, so the audio stays in place; and it carries no hertz, so a design holds no rate. Its
@@ -59,7 +60,10 @@ input. A control of more than one channel. Events inside a call.
   streams, events and their quantization to blocks, audio signals used as control.
 - E. Brandt, "Hard sync without aliasing" (ICMC 2001): why sync is carried as the master's
   phase rather than a pulse.
-- The MIDI 1.0 Detailed Specification: the parser of section 8.
+- The MIDI 1.0 Detailed Specification: the UART's byte stream, which section 8's parser reads.
+- MIDI Association and AMEI, M2-104-UM, *Universal MIDI Packet (UMP) Format and MIDI 2.0
+  Protocol*, version 1.1.2 (2023): the packets section 8's queue carries, the translation from
+  MIDI 1.0's messages, and the jitter-reduction timestamps Q9 may lean on.
 - A. Simper (2013), and V. Zavalishin, *The Art of VA Filter Design* (2020), chapters 3 and 4:
   the filter while `g` moves. These are `svf.md`'s.
 - L. N. Trefethen, *Approximation Theory and Approximation Practice* (2013): the exp2
@@ -162,9 +166,13 @@ On the M4, M4F, M33 and M55 under QEMU, and Hexagon, by the ratchet's count:
    detector reads each frame's largest magnitude, so max(|L|, |R|) gives the gain a stereo key
    would. The leveler weights and filters each channel before its mean square, so it needs one.
 2. **The UART's MIDI queue.** A primitive beside the mailbox: ordered, losing nothing, of a fixed
-   capacity, never waiting, its overflow counted. The parser: running status, and real-time
-   bytes inside a message. Each message stamped in the audio's frames, and applied at the next
-   call or after a fixed delay of one block (Q9). Its battery on the bare-metal legs, after
+   capacity, never waiting, its overflow counted. What it carries is a Universal MIDI Packet
+   (S11), whatever the source. The UART's parser reads MIDI 1.0's bytes: running status,
+   real-time bytes inside a message, and SysEx, which it cuts into 64-bit packets. Whether it
+   carries MIDI 1.0's messages as they are or translates them into the MIDI 2.0 protocol is Q10.
+   Each packet is stamped in the audio's frames, and applied at the next call or after a fixed
+   delay of one block (Q9). MIDI 2.0's controllers and pitch bend are 32-bit values, which a q31
+   control takes without loss. Its battery runs on the bare-metal legs, after
    `tests/bare_metal/interrupt.cpp`.
 3. **Generators.** D55 amended so a generator may declare a control port, which makes T3's
    `vco` and `vco_driven` one type. An oscillator's FM, a frequency, and its sync, the master's
@@ -186,6 +194,7 @@ On the M4, M4F, M33 and M55 under QEMU, and Hexagon, by the ratchet's count:
 | Q7 | In fixed point, a design that carries the range of `g` it was accepted over, against `make()` asked for the range it will be driven over. |
 | Q8 | Whether a design's ramp runs beside a control, or a stage with a control takes its new designs at once. |
 | Q9 | MIDI from the UART: applied at the next call (the lowest latency, up to a block of jitter) or after one block (no jitter). |
+| Q10 | Inside a packet, MIDI 1.0's messages carried as they are, or translated into the MIDI 2.0 protocol by M2-104-UM's rules, so a stage reads one protocol. |
 
 
 ## 10. Pull requests, as a candidate

@@ -677,6 +677,9 @@ gates passed is a convention; the workflows' comments speak of the gates as `mai
 stays pending, which would hold a required check. `bench.yml` would not be required. The scripts' battery holds
 each gate's `needs` to every other job of its workflow and `bench.yml`'s list to
 `prose_only.py`'s; a new job is added to its gate's `needs` in the change that brings it.
+Each hosted leg uploads its ctest results as JUnit (`junit-<compiler>-<std>`, both check levels)
+and the Docs job its cited tests' (`junit-requirements`): the reports a baseline's release
+carries (PLAN.md section 8).
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the

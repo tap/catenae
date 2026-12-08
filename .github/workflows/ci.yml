@@ -641,8 +641,12 @@ jobs:
     runs-on: ubuntu-24.04
     # With the converters' quality images the job took 17 minutes (run 47267253268), and on a
     # slower runner the build alone took 16 and it ran out of 20 (run 47358415482): it had 30.
-    # With the recursive stages by 3 it took 23 of them (run 47571717897): it has 35.
-    timeout-minutes: 35
+    # With the recursive stages by 3 it took 23 of them (run 47571717897): it had 35. With the
+    # FFT's new lengths, whose constant tables add some 12 seconds to the core's compile and so
+    # to each link test that builds it again, and on a slower runner, the build took 23 and the
+    # battery 11, and it ran out of 35 in the report (run 47986160626, beside 19 for main in run
+    # 47954632030): it has 55.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 

@@ -574,7 +574,8 @@ whoever writes the code. The guide's reader and its three-step chapter shape are
 
 - Commit messages follow the log: a one-line subject that says what changed, then a body in
   plain sentences. A change reaches `main` through a pull request whose three gates passed
-  (Build and test, below); nothing is pushed to `main` itself.
+  (Build and test, below), by convention while `main` is not protected; nothing is pushed to
+  `main` itself.
 - Push only when the session has been told it may, and never open a pull request unless asked.
 
 ## Build and test
@@ -666,12 +667,14 @@ ones they read (the guide's pages, `docs/contracts/`, `docs/assumptions.md`,
 `docs/deviations.md`); no workflow reads the rest. `README.md` and the guide's figures are not in
 the list: a build compiles the first and a CTest check reads the second. `bench/README.md` is not
 either, by choice: it is the harness's record.
-`main` takes a change through a pull request alone, and requires one check of each of `ci.yml`,
-`style.yml` and `docs.yml` (the maintainer's choice of 2026-12-08): its last job, `CI gate`,
-`Style gate` or `Docs gate`, which needs every other job of its workflow and passes when each
-passed, or was skipped by its own condition (in `ci.yml`, a change to prose alone; in `docs.yml`,
-the deployment off main). `ci.yml` skips by a job and not by a path filter because a check whose
-workflow a filter skips stays pending. `bench.yml` is not required. The scripts' battery holds
+`ci.yml`, `style.yml` and `docs.yml` each end with a gate, `CI gate`, `Style gate` or `Docs
+gate`, which needs every other job of its workflow and passes when each passed, or was skipped by
+its own condition (in `ci.yml`, a change to prose alone; in `docs.yml`, the deployment off main):
+the one check of each that a protected `main` would require. `main` is not protected for now (the
+maintainer's choice of 2026-12-08), so a change reaching it through a pull request whose three
+gates passed is a convention; the workflows' comments speak of the gates as `main` requiring them.
+`ci.yml` skips by a job and not by a path filter because a check whose workflow a filter skips
+stays pending, which would hold a required check. `bench.yml` would not be required. The scripts' battery holds
 each gate's `needs` to every other job of its workflow and `bench.yml`'s list to
 `prose_only.py`'s; a new job is added to its gate's `needs` in the change that brings it.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits

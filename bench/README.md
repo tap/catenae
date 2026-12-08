@@ -950,6 +950,36 @@ Probe `svf_float_designer`: each cell is the recorded figure / its ceiling, in b
 | `code.make` | 14,274 / 14,720 | 10,794 / 11,136 | 10,584 / 10,944 | 9,930 / 10,240 |  |
 | `code.process` | 3,270 / 3,392 | 1,626 / 1,728 | 1,550 / 1,600 | 1,558 / 1,664 |  |
 | `code.reset` | 554 / 576 | 554 / 576 | 482 / 512 | 482 / 512 |  |
+
+Probe `svf`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 1,784 / 1,856 | 1,784 / 1,856 | 1,784 / 1,856 | 1,784 / 1,856 | 1,052 / 1,088 |
+| `image.data` | 1,420 / 1,472 | 1,420 / 1,472 | 1,420 / 1,472 | 1,420 / 1,472 | 56 / 64 |
+| `image.rodata` | 140 / 192 | 140 / 192 | 140 / 192 | 140 / 192 | 63 / 128 |
+| `image.text` | 10,200 / 10,560 | 8,728 / 9,024 | 8,592 / 8,896 | 8,608 / 8,896 | 9,036 / 9,344 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 768 / 832 | 768 / 832 | 768 / 832 | 768 / 832 | 768 / 832 |
+| `unit.data` | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 |
+| `unit.rodata` | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 |
+| `unit.text` | 1,262 / 1,344 | 1,250 / 1,344 | 1,234 / 1,280 | 1,248 / 1,344 | 1,600 / 1,664 |
+| `sizeof.design` | 52 / 64 | 52 / 64 | 52 / 64 | 52 / 64 |  |
+| `sizeof.state` | 84 / 128 | 84 / 128 | 84 / 128 | 84 / 128 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.post.measured` | 16 / 24 | 16 / 24 | 16 / 24 | 16 / 24 |  |
+| `stack.post.static` | 16 / 24 | 16 / 24 | 16 / 24 | 16 / 24 |  |
+| `stack.process.measured` | 196 / 208 | 180 / 192 | 180 / 192 | 180 / 192 |  |
+| `stack.process.static` | 256 / 264 | 220 / 232 | 224 / 232 | 224 / 232 |  |
+| `stack.reset.measured` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `stack.reset.static` | 36 / 40 | 36 / 40 | 40 / 48 | 40 / 48 |  |
+| `code.post` | 100 / 128 | 100 / 128 | 92 / 128 | 92 / 128 |  |
+| `code.process` | 2,864 / 3,008 | 1,250 / 1,344 | 1,242 / 1,280 | 1,254 / 1,344 |  |
+| `code.reset` | 242 / 256 | 242 / 256 | 242 / 256 | 242 / 256 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1170,7 +1200,9 @@ and true peak, the K-weighting a table in ROM and the gating's log10 float's
 window and transforms are the core's float constants and plan and whose gate's design is a constant
 (`catenae_probe_denoise`, `link_gate.DenoiseImageHasNoSoftwareDouble`), and the leveler, the
 example's two strips from their tables, whose per-frame `log` and `exp` are float's `logf` and
-`expf` (`catenae_probe_agc`, `link_gate.AgcImageHasNoSoftwareDouble`). The `designers`
+`expf` (`catenae_probe_agc`, `link_gate.AgcImageHasNoSoftwareDouble`), and the state-variable filter,
+the guide's low-pass from its table and a design posted through a mailbox
+(`catenae_probe_svf`, `link_gate.SvfImageHasNoSoftwareDouble`). The `designers`
 probe links `make()` and so its software double on purpose, and the gate does not read it.
 It also proves itself on two fixtures on every Arm key (`bench/link_gate/`, CTest label
 `link_gate`). On the M55, GCC's default FPU has double precision, so a double product is an
@@ -1231,6 +1263,8 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: every count of `hexagon`; `ceilings.json`: every figure of `hexagon`; the `hexagon` rows of this file's tables and of the guide's | Bench run [47820068078](https://github.com/tap/catenae/actions/runs/47820068078) at `44b0726`, 2026-12-07 (the run of pull request 60): its `measured-hexagon.json` and `ceilings-measured-hexagon.json`, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. Re-recorded because the key's compiler moved from CodeLinaro clang 19.1.5 to 22.1.8 (`docs/sketches/fixed-ramp/findings.md`, R13). 124 of the 126 counts moved, most of them down: the dynamics designers' `make()` by 46 to 49 % (`callmax_design_limiter` 1,447 to 743 packets), the float dynamics by 37 to 46 % (the strip by 42 %, 107,403,921 to 62,317,567) and `recursive_q15` by 44 %; the most up `guard_band_f32`, 2,271,111 to 2,767,113 (+21.8 %), and `recursive`, `ramped_biquad_rest` and `down2_f32` by 10 to 12 %. Every workload printed the checksum it printed with 19.1.5, the 123 it shares with Bench run [47661591160](https://github.com/tap/catenae/actions/runs/47661591160) and the leveler's three with Bench run [47717061163](https://github.com/tap/catenae/actions/runs/47717061163), so no output's bits moved, and C++20 and C++23 counted equal to C++17. The other keys' counts and figures are not re-recorded: the pull request changes no source the bench builds |
 | `baselines.json`: `hexagon`'s 25 fixed-point state-variable filter workloads, `svf_q15_`, `svf_q31_`, `svf_q4_27_`, `svf_ramp_q15_`, `svf_ramp_q31_`, `svf_ramp_q4_27_` and `svf_jump_q31_` at one, two and four sections, `callmax_design_svf_q31` and the three `callmax_design_svf_count_` workloads, and `svf_ramp_2`; the `hexagon` rows of the state-variable filter's tables | Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082) at `925fbe3`, 2026-12-07 (the run of pull request 60 after main's merge): its `measured-hexagon.json`, the counts copied. Main brought the 25 as clang 19.1.5 had counted them (Bench runs 47727083376 and 47764007144); with 22.1.8 they moved by -12.8 % (`svf_q15_2`) to +3.6 % (`callmax_design_svf_count_lowest`), six of them past the tolerance, and `svf_ramp_2`, counted by 22.1.8 at `44b0726` before the stage gained its fixed-point path, rose 5.3 %. Every checksum is the one the other keys print, the 126 shared with Bench run 47820068078 its own, and C++20 and C++23 counted equal to C++17; the ceilings held at every figure |
 | `baselines.json`: `hexagon`'s `agc_q31` and `callmax_design_q31_agc`; `ceilings.json`: `hexagon`'s probe sets `agc_fixed` and `designers_fixed`; the `hexagon` cells of the leveler's fixed-point tables | Bench run [47907675227](https://github.com/tap/catenae/actions/runs/47907675227) at `eb25edc`, 2026-12-07 (the run of pull request 60 after main's second merge): its `measured-hexagon.json` and `ceilings-measured-hexagon.json`, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. Main brought them as clang 19.1.5 had measured them (Bench run 47747251111); with 22.1.8 `agc_q31` is 0.6 % lower and `callmax_design_q31_agc` 44 % lower (5,041 to 2,824 packets), and of `designers_fixed`, which gained the leveler's designer, `image.text` is 69,560 bytes against 72,308. Every checksum is the one the other keys print, the 151 shared with Bench run 47861319082 its own, and C++20 and C++23 counted equal to C++17; `designers` and `svf_float_designer` moved by at most 160 bytes a figure, inside their ceilings, and keep their records |
+| `ceilings.json`: the probe set `svf`, every key but `host` | Bench run [47857373010](https://github.com/tap/catenae/actions/runs/47857373010) at `3b74a90`, 2026-12-07 (`workflow_dispatch` on `ccr-8b95b4d0-qn12ro`): its `ceilings-measured-<key>.json` artifacts, the ceilings computed by `scripts/ceilings.py`'s rule. The state-variable filter's probe from a table, its first figures, which failed that run's gate for want of a record and are recorded as measured. Every count within the tolerance of its record, the records kept, every figure of another probe set within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.SvfImageHasNoSoftwareDouble` among its tests. The commits after it change the example, the battery, the C ABI and the notebook, nothing the probe builds |
+| `ceilings.json`: `hexagon`'s probe set `svf` | Bench run [47960778983](https://github.com/tap/catenae/actions/runs/47960778983) at `d5cf264`, 2026-12-08 (the run of pull request 61 after main's merge): its `ceilings-measured-hexagon.json`, the figures copied and the ceilings computed by `scripts/ceilings.py`'s rule. The probe set came measured with clang 19.1.5 (Bench run 47857373010); main's merge moved the key to clang 22.1.8 (pull request 60), with which `image.text` is 9,036 B where it was 9,028 and `image.rodata` 63 B where it was 88, the set's other figures and both ceilings unchanged. Every count within the tolerance of its record, the records kept, every other figure within its ceiling, C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key |
 | `baselines.json`: `fft_f32_960` and `fft_f32_1024`, every key; `ceilings.json`: the probe set `fft_set`, and the `fft` probe's figures, every key but `host` | Bench run [47986160689](https://github.com/tap/catenae/actions/runs/47986160689) at `e7662e3`, 2026-12-08 (the run of pull request 62): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The first counts at 960 and 1024, each with one checksum on every key, 960 at 1.13 (`m4-softfp`) to 1.49 (`hexagon`) times 1024 per N log2 N; the `fft` probe's `make()` builds the mixed lengths' tables too, so its code, core, image and stack figures rose (on the M33 `code.make` from 2,388 to 3,968 B and its static stack from 540 to 828 B) and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, the `fft_fixed` probe's `make_q31` among them once `ba34f7f` took the division out of a power of two's trigonometry (Bench run 47961073548 had counted it at 2,762 B of code and 620 B of stack on the M4F, against ceilings of 2,048 and 608); C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the coverage job's time limit, nothing the bench builds |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
@@ -1441,6 +1475,13 @@ C++23 equal to C++17.
 `docs/design/svf.md` 10.9 gives these a frame, a channel and a section, beside `biquad` and the
 `float` stage, and what the jumps' quotient costs against the two steps; 10.11 gives q15's on its
 32-bit states.
+
+The probe set `svf` is the guide's filter, `examples/filter_sweep.h`'s low-pass on a stereo bus
+from its table in ROM, with a design posted through a mailbox and taken at the top of the callback
+(`bench/probe/svf_probe.cpp`). On the M33 its state is 84 bytes and its design 52, the callback
+that takes a design and processes reaches 1,242 bytes of code and 224 bytes of stack static, 180
+painted, and the image links nothing of the core and no software double
+(`link_gate.SvfImageHasNoSoftwareDouble`): the ramp's divide by the frames left is float's.
 
 ### What a recursive design's make() costs
 

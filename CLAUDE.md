@@ -143,8 +143,14 @@ and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_trai
 `trial/`: two of TapTools' kernels (`delay`, `vco`; its `svf` went when CS's landed) as throwaway
 stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
-`trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
-C ABI section and notebook, which CI measures and records.
+`trial/README.md` for the maintainer to decide. Its third part is done too: the example's chains are
+constants in `examples/test_signals.h`, the C ABI has a section for them (`capi/test_signals.cpp`:
+the example's four chains, a tone in `float` and `double` and white noise), the notebook
+(`notebooks/test_signals.ipynb`) measures the page's numbers and draws its figure, the clip's tilt,
+and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
+`callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
+`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
+the maintainer's: D55's shape and the trial's five decisions.
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a

@@ -27,8 +27,10 @@ count and figure in this file is Bench run [47820068078](https://github.com/tap/
 section names for the other keys, but the fixed-point state-variable filter's and `svf_ramp_2`,
 which are Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082)'s, and
 the leveler's in fixed point (`agc_q31`, `callmax_design_q31_agc` and the probe sets `agc_fixed`
-and `designers_fixed`), which are Bench run [47907675227](https://github.com/tap/catenae/actions/runs/47907675227)'s; the layout benchmark's tables keep clang 19.1.5's, and say
-what 22.1.8 moves.
+and `designers_fixed`), which are Bench run [47907675227](https://github.com/tap/catenae/actions/runs/47907675227)'s, and the generators' (their five
+workloads and the probe sets `generators` and `designers`), which are Bench run
+[47980779055](https://github.com/tap/catenae/actions/runs/47980779055)'s; the layout benchmark's tables keep clang 19.1.5's, and
+say what 22.1.8 moves.
 
 A scenario is one binary, `catenae_icount_<scenario>` (`bench/icount/`). Its count is the
 whole run under QEMU, start-up included; a `callmax_` scenario's count is its worst single
@@ -498,16 +500,16 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 15,372 / 15,872 | 14,644 / 15,104 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 7,464 / 7,744 | 7,456 / 7,680 | 7,456 / 7,680 | 16,504 / 17,024 | 17,432 / 17,984 |
-| `image.text` | 75,480 / 77,760 | 74,264 / 76,544 | 73,980 / 76,224 | 53,420 / 55,040 | 98,392 / 101,376 |
+| `image.rodata` | 7,480 / 7,744 | 7,472 / 7,744 | 7,472 / 7,744 | 16,520 / 17,024 | 17,432 / 17,984 |
+| `image.text` | 80,024 / 82,432 | 79,000 / 81,408 | 78,708 / 81,088 | 56,428 / 58,176 | 103,096 / 106,240 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 4,448 / 4,608 | 4,448 / 4,608 | 4,448 / 4,608 | 4,448 / 4,608 | 4,284 / 4,416 |
-| `core.text` | 28,006 / 28,864 | 28,232 / 29,120 | 28,212 / 29,120 | 21,150 / 21,824 | 37,508 / 38,656 |
+| `core.text` | 28,606 / 29,504 | 28,896 / 29,824 | 28,876 / 29,760 | 21,606 / 22,272 | 38,600 / 39,808 |
 | `unit.bss` | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 | 14,356 / 14,848 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 64 |
-| `unit.rodata` | 1,308 / 1,408 | 1,308 / 1,408 | 1,308 / 1,408 | 1,308 / 1,408 | 1,092 / 1,152 |
-| `unit.text` | 10,406 / 10,752 | 10,516 / 10,880 | 10,516 / 10,880 | 9,394 / 9,728 | 14,936 / 15,424 |
+| `unit.rodata` | 1,324 / 1,408 | 1,324 / 1,408 | 1,324 / 1,408 | 1,324 / 1,408 | 1,092 / 1,152 |
+| `unit.text` | 10,466 / 10,816 | 10,576 / 10,944 | 10,576 / 10,944 | 9,454 / 9,792 | 15,116 / 15,616 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
 | `stack.agc.measured` | 560 / 584 | 560 / 584 | 560 / 584 | 424 / 440 |  |
@@ -538,11 +540,13 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.k_weighting.static` | 2,264 / 2,336 | 2,240 / 2,312 | 2,240 / 2,312 | 2,072 / 2,136 |  |
 | `stack.limiter.measured` | 264 / 272 | 280 / 296 | 280 / 296 | 208 / 216 |  |
 | `stack.limiter.static` | 284 / 296 | 300 / 312 | 300 / 312 | 232 / 240 |  |
+| `stack.pink_noise.measured` | 288 / 304 | 280 / 296 | 280 / 296 | 212 / 224 |  |
+| `stack.pink_noise.static` | 312 / 328 | 304 / 320 | 304 / 320 | 256 / 264 |  |
 | `stack.ppm.measured` | 400 / 416 | 416 / 432 | 424 / 440 | 296 / 312 |  |
 | `stack.ppm.static` | 1,108 / 1,144 | 1,108 / 1,144 | 1,108 / 1,144 | 952 / 984 |  |
 | `stack.svf.measured` | 800 / 824 | 800 / 824 | 800 / 824 | 800 / 824 |  |
 | `stack.svf.static` | 952 / 984 | 884 / 912 | 884 / 912 | 884 / 912 |  |
-| `stack.svf_double.measured` | 1,320 / 1,360 | 1,424 / 1,472 | 1,424 / 1,472 | 1,312 / 1,352 |  |
+| `stack.svf_double.measured` | 1,328 / 1,368 | 1,424 / 1,472 | 1,424 / 1,472 | 1,312 / 1,352 |  |
 | `stack.svf_double.static` | 1,532 / 1,584 | 1,516 / 1,568 | 1,516 / 1,568 | 1,416 / 1,464 |  |
 | `code.agc` | 10,716 / 11,072 | 11,086 / 11,456 | 11,062 / 11,456 | 4,356 / 4,544 |  |
 | `code.butterworth_16` | 17,612 / 18,176 | 17,322 / 17,856 | 17,322 / 17,856 | 9,416 / 9,728 |  |
@@ -558,9 +562,10 @@ Probe `designers`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `code.fir_q15_255` | 14,144 / 14,592 | 14,692 / 15,168 | 14,592 / 15,040 | 7,274 / 7,552 |  |
 | `code.k_weighting` | 20,144 / 20,800 | 19,890 / 20,544 | 19,862 / 20,480 | 10,798 / 11,136 |  |
 | `code.limiter` | 5,900 / 6,080 | 5,962 / 6,144 | 5,974 / 6,208 | 1,998 / 2,112 |  |
+| `code.pink_noise` | 6,942 / 7,168 | 7,250 / 7,488 | 7,230 / 7,488 | 2,382 / 2,496 |  |
 | `code.ppm` | 13,138 / 13,568 | 13,502 / 13,952 | 13,526 / 13,952 | 6,686 / 6,912 |  |
-| `code.svf` | 13,794 / 14,208 | 10,314 / 10,624 | 10,176 / 10,496 | 9,522 / 9,856 |  |
-| `code.svf_double` | 19,816 / 20,416 | 20,492 / 21,120 | 20,476 / 21,120 | 10,870 / 11,200 |  |
+| `code.svf` | 13,818 / 14,272 | 10,358 / 10,688 | 10,220 / 10,560 | 9,566 / 9,856 |  |
+| `code.svf_double` | 19,824 / 20,480 | 20,512 / 21,184 | 20,496 / 21,120 | 10,914 / 11,264 |  |
 
 Probe `dynamics`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -647,6 +652,38 @@ Probe `agc_fixed`: each cell is the recorded figure / its ceiling, in bytes (sta
 | `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
 | `code.microphone_q31` | 1,748 / 1,856 | 1,768 / 1,856 | 1,768 / 1,856 | 1,772 / 1,856 |  |
 | `code.reset` | 242 / 256 | 242 / 256 | 242 / 256 | 242 / 256 |  |
+
+Probe `generators`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,696 / 2,816 | 2,696 / 2,816 | 2,696 / 2,816 | 2,696 / 2,816 | 1,964 / 2,048 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 236 / 256 | 236 / 256 | 236 / 256 | 236 / 256 | 159 / 192 |
+| `image.text` | 10,328 / 10,688 | 8,792 / 9,088 | 8,684 / 8,960 | 8,768 / 9,088 | 9,164 / 9,472 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,680 / 1,792 | 1,680 / 1,792 | 1,680 / 1,792 | 1,680 / 1,792 | 1,680 / 1,792 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 148 / 192 | 148 / 192 | 148 / 192 | 148 / 192 | 148 / 192 |
+| `unit.text` | 1,380 / 1,472 | 1,324 / 1,408 | 1,324 / 1,408 | 1,406 / 1,472 | 1,952 / 2,048 |
+| `sizeof.pilot_state` | 28 / 64 | 28 / 64 | 28 / 64 | 28 / 64 |  |
+| `sizeof.pilot_workspace` | 1,032 / 1,088 | 1,032 / 1,088 | 1,032 / 1,088 | 1,032 / 1,088 |  |
+| `sizeof.source_state` | 104 / 128 | 104 / 128 | 104 / 128 | 104 / 128 |  |
+| `sizeof.source_workspace` | 516 / 576 | 516 / 576 | 516 / 576 | 516 / 576 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.pilot.measured` | 216 / 224 | 176 / 184 | 176 / 184 | 176 / 184 |  |
+| `stack.pilot.static` | 240 / 248 | 176 / 184 | 176 / 184 | 176 / 184 |  |
+| `stack.reset.measured` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.reset.static` | 28 / 32 | 28 / 32 | 32 / 40 | 32 / 40 |  |
+| `stack.source.measured` | 264 / 272 | 176 / 184 | 176 / 184 | 176 / 184 |  |
+| `stack.source.static` | 264 / 272 | 176 / 184 | 176 / 184 | 176 / 184 |  |
+| `code.pilot` | 2,448 / 2,560 | 826 / 896 | 826 / 896 | 898 / 960 |  |
+| `code.reset` | 266 / 320 | 266 / 320 | 266 / 320 | 266 / 320 |  |
+| `code.source` | 2,570 / 2,688 | 874 / 960 | 874 / 960 | 930 / 960 |  |
 
 Probe `fft_fir`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -1205,6 +1242,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: every count of `hexagon`; `ceilings.json`: every figure of `hexagon`; the `hexagon` rows of this file's tables and of the guide's | Bench run [47820068078](https://github.com/tap/catenae/actions/runs/47820068078) at `44b0726`, 2026-12-07 (the run of pull request 60): its `measured-hexagon.json` and `ceilings-measured-hexagon.json`, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. Re-recorded because the key's compiler moved from CodeLinaro clang 19.1.5 to 22.1.8 (`docs/sketches/fixed-ramp/findings.md`, R13). 124 of the 126 counts moved, most of them down: the dynamics designers' `make()` by 46 to 49 % (`callmax_design_limiter` 1,447 to 743 packets), the float dynamics by 37 to 46 % (the strip by 42 %, 107,403,921 to 62,317,567) and `recursive_q15` by 44 %; the most up `guard_band_f32`, 2,271,111 to 2,767,113 (+21.8 %), and `recursive`, `ramped_biquad_rest` and `down2_f32` by 10 to 12 %. Every workload printed the checksum it printed with 19.1.5, the 123 it shares with Bench run [47661591160](https://github.com/tap/catenae/actions/runs/47661591160) and the leveler's three with Bench run [47717061163](https://github.com/tap/catenae/actions/runs/47717061163), so no output's bits moved, and C++20 and C++23 counted equal to C++17. The other keys' counts and figures are not re-recorded: the pull request changes no source the bench builds |
 | `baselines.json`: `hexagon`'s 25 fixed-point state-variable filter workloads, `svf_q15_`, `svf_q31_`, `svf_q4_27_`, `svf_ramp_q15_`, `svf_ramp_q31_`, `svf_ramp_q4_27_` and `svf_jump_q31_` at one, two and four sections, `callmax_design_svf_q31` and the three `callmax_design_svf_count_` workloads, and `svf_ramp_2`; the `hexagon` rows of the state-variable filter's tables | Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082) at `925fbe3`, 2026-12-07 (the run of pull request 60 after main's merge): its `measured-hexagon.json`, the counts copied. Main brought the 25 as clang 19.1.5 had counted them (Bench runs 47727083376 and 47764007144); with 22.1.8 they moved by -12.8 % (`svf_q15_2`) to +3.6 % (`callmax_design_svf_count_lowest`), six of them past the tolerance, and `svf_ramp_2`, counted by 22.1.8 at `44b0726` before the stage gained its fixed-point path, rose 5.3 %. Every checksum is the one the other keys print, the 126 shared with Bench run 47820068078 its own, and C++20 and C++23 counted equal to C++17; the ceilings held at every figure |
 | `baselines.json`: `hexagon`'s `agc_q31` and `callmax_design_q31_agc`; `ceilings.json`: `hexagon`'s probe sets `agc_fixed` and `designers_fixed`; the `hexagon` cells of the leveler's fixed-point tables | Bench run [47907675227](https://github.com/tap/catenae/actions/runs/47907675227) at `eb25edc`, 2026-12-07 (the run of pull request 60 after main's second merge): its `measured-hexagon.json` and `ceilings-measured-hexagon.json`, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. Main brought them as clang 19.1.5 had measured them (Bench run 47747251111); with 22.1.8 `agc_q31` is 0.6 % lower and `callmax_design_q31_agc` 44 % lower (5,041 to 2,824 packets), and of `designers_fixed`, which gained the leveler's designer, `image.text` is 69,560 bytes against 72,308. Every checksum is the one the other keys print, the 151 shared with Bench run 47861319082 its own, and C++20 and C++23 counted equal to C++17; `designers` and `svf_float_designer` moved by at most 160 bytes a figure, inside their ceilings, and keep their records |
+| `baselines.json`: `tone_f32`, `noise_f32`, `pink_noise_f32` and `pilot_f32`, every key, and `callmax_design_pink_noise`, every key but `host`; `ceilings.json`: the probe set `generators`, and the `designers` probe's figures, every key but `host` | Bench run [47980779055](https://github.com/tap/catenae/actions/runs/47980779055) at `61494f1`, 2026-12-08 (`workflow_dispatch` on `ccr-ccd245b7-spjknc`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The generators' first figures; the `designers` probe gained pink noise's `make()`, so its image, core and unit figures rose (on the M33 `core.text` from 28,212 to 28,876 B and `image.text` from 73,980 to 78,708 B) and are recorded as measured, its other calls' figures moving by at most 44 B. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, `svf_float_designer`'s moving by at most 160 B and its records kept; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.GeneratorsImageHasNoSoftwareDouble` among its tests. The commits after it change the guide, the notebooks' style and font, CI's notebooks job and these records, nothing the bench builds |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1679,6 +1717,56 @@ same runs:
 
 In q31 `make()` makes the double design and rounds it to the card's fixed numbers: on the M33 it
 costs 1.17 times float's.
+
+### The generators
+
+`tone_f32`, `noise_f32`, `pink_noise_f32` and `pilot_f32` run 1000 callbacks of 64 stereo frames
+in place (`bench/icount/generators_main.cpp`): `tone_f32` a tone of 1 kHz at 48 kHz and an
+amplitude of 0.5 at the head of a chain, `noise_f32` white noise from its own seed,
+`pink_noise_f32` the source of `examples/test_signals.h`, pink noise at its default design and a
+gain, and `pilot_f32` the example's pilot, a gain of 0.5 and a tone 60 dB below full scale added
+under a programme of noise that the workload makes from a linear congruential sequence in the
+counted region. Each folds the first and last values written each call into a checksum. `noise_f32`
+prints `210b94f8429ac18f` on every key; the tone, the pink noise and the pilot print
+`fcd89edd14b5f804`, `892a24cbc13fe593` and `21fd4709cfcb265a` where the compiler fuses no
+multiply-add (the soft-float M4, x86-64), `9b776355a9966f80`, `c97d6cfc6e01987b` and
+`3c77fbb00dac09d5` where it does (the M4F, M33 and Hexagon), and the M55 the second set but for
+its pink noise, `9619a12408f1d812`. From Bench run [47980779055](https://github.com/tap/catenae/actions/runs/47980779055); every key counted
+C++20 and C++23 equal to C++17.
+
+| Key | `tone_f32` | `noise_f32` | `pink_noise_f32` | `pilot_f32` |
+|---|--:|--:|--:|--:|
+| `m4-softfp` | 45,610,129 | 8,186,658 | 241,264,900 | 74,805,073 |
+| `m4f` | 2,690,669 | 1,850,670 | 9,585,718 | 5,120,119 |
+| `m33` | 2,626,676 | 1,852,676 | 9,335,725 | 5,189,155 |
+| `m55` | 2,690,679 | 1,789,679 | 13,378,825 | 4,097,162 |
+| `hexagon` | 1,234,827 packets | 982,824 packets | 3,432,647 packets | 1,628,584 packets |
+| `host` | 1,610,042 | 2,279,028 | 12,478,044 | 3,623,122 |
+
+A run writes 64,000 stereo frames, so on the M33 a frame of the tone costs 41 instructions, of
+white noise 29, of pink noise 146 and of the pilot 81, its programme's noise included; on the
+M55 the pink noise costs 209, and on the soft-float M4 the tone 713 and the pink noise 3,770. On
+the M33 the example's source (pink noise and a gain, stereo) holds a state of 104 bytes and a
+workspace of 516, the pilot (the gain and the tone) 28 and 1,032 bytes; each callback reaches 176
+bytes of stack, static and painted, and its code is 874 and 826 bytes
+(`bench/probe/generators_probe.cpp`, the probe set `generators`). The link-stage gate finds no
+software `double` in the image (`link_gate.GeneratorsImageHasNoSoftwareDouble`), on every Arm
+key.
+
+`callmax_design_pink_noise` makes six designs, RMS levels of 0.01, 0.1 and 0.5 at crest factors
+of 3 and 12 dB, and counts the worst single `make()` (QEMU keys only). The designer works in
+`double`, the clip level found by bisection over a clipped Gaussian's crest factor
+(`src/pink_noise_design.cpp`), so a core whose floating-point unit is single precision takes it
+in software, as the soft-float M4 does. The stack is the `designers` probe's, static then
+painted, in bytes. The checksum of what `make()` returned, `78f6d015e1fa761a`, is the same on
+every key. From the same run:
+
+| `make()` | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` | stack, `m33` |
+|---|--:|--:|--:|--:|--:|--:|
+| `pink_noise_design` | 802,732 | 803,649 | 803,888 | 17,009 | 93,178 packets | 304 / 280 |
+
+On the M33 one `make()` costs as many instructions as 5,511 frames of the pink noise, 0.11 s of
+audio at 48 kHz: the example makes its design before the audio starts.
 
 ### The FFT FIR
 

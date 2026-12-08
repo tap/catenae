@@ -120,6 +120,25 @@
     R(microphone_q31, gain, float, 1) \
     R(microphone_leveler_q31, gain, float, 1)
 
+/* notebooks/filter_sweep.ipynb: the filter of examples/filter_sweep.h, one section of the state-variable
+   filter in float and double made from any response and reading the row it is going to, four
+   sections in float, and biquad's order-2 Butterworth beside them. */
+#define CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R) \
+    X(sweep, float, 2, float, 2, 128, 16, 128, 16, 576, 16, sweep) \
+    X(svf_float, float, 1, float, 1, 128, 16, 128, 16, 320, 16, svf_float) \
+    X(svf_double, double, 1, double, 1, 128, 16, 192, 16, 576, 16, svf_double) \
+    X(svf_four_float, float, 1, float, 1, 192, 16, 320, 16, 320, 16, svf_four_float) \
+    X(butterworth_float, float, 1, float, 1, 64, 16, 64, 16, 320, 16, butterworth_float) \
+    M(sweep, make, (double frequency, unsigned ramp_frames), (frequency, ramp_frames)) \
+    M(svf_float, make, (int response, double frequency, double q, double gain_db, double position, \
+      unsigned ramp_frames), (response, frequency, q, gain_db, position, ramp_frames)) \
+    M(svf_double, make, (int response, double frequency, double q, double gain_db, double position, \
+      unsigned ramp_frames), (response, frequency, q, gain_db, position, ramp_frames)) \
+    M(svf_four_float, make, (int response, double frequency, double resonance), (response, frequency, resonance)) \
+    M(butterworth_float, make, (double frequency), (frequency)) \
+    R(svf_float, row, float, 5) \
+    R(svf_double, row, double, 5)
+
 /* notebooks/long_filters.ipynb: the 255-tap low-pass of examples/long_filter.h. */
 #define CATENAE_C_LONG_FILTERS(X, J, M, D, P, R) \
     X(long_direct, float, 2, float, 2, 64, 16, 4096, 16, 576, 16, long_direct) \
@@ -157,7 +176,7 @@
     R(programme_meters, true_peak, float, 1)
 
 /* notebooks/transform_domain.ipynb: the spectral gate's region of examples/spectral_gate.h, and the STFT pair
-   at 512 by three hops in float and double, under a named window or Kaiser's. */
+   at 512 by three hops and at 960 by two in float and double, under a named window or Kaiser's. */
 #define CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R) \
     X(gate, float, 1, float, 1, 64, 16, 5696, 16, 4416, 16, gate) \
     X(denoise, float, 1, float, 1, 64, 16, 6720, 16, 5184, 16, denoise) \
@@ -167,18 +186,30 @@
     X(pair_128_f64, double, 1, double, 1, 64, 16, 9280, 16, 8768, 16, pair_128_f64) \
     X(pair_64, float, 1, float, 1, 64, 16, 4416, 16, 4416, 16, pair_64) \
     X(pair_64_f64, double, 1, double, 1, 64, 16, 8768, 16, 8768, 16, pair_64_f64) \
+    X(pair_960_480, float, 1, float, 1, 64, 16, 9664, 16, 8000, 16, pair_960_480) \
+    X(pair_960_480_f64, double, 1, double, 1, 64, 16, 19264, 16, 15936, 16, pair_960_480_f64) \
+    X(pair_960_320, float, 1, float, 1, 64, 16, 9024, 16, 8000, 16, pair_960_320) \
+    X(pair_960_320_f64, double, 1, double, 1, 64, 16, 17984, 16, 15936, 16, pair_960_320_f64) \
     M(pair_256, window, (uint8_t shape), (shape)) \
     M(pair_256_f64, window, (uint8_t shape), (shape)) \
     M(pair_128, window, (uint8_t shape), (shape)) \
     M(pair_128_f64, window, (uint8_t shape), (shape)) \
     M(pair_64, window, (uint8_t shape), (shape)) \
     M(pair_64_f64, window, (uint8_t shape), (shape)) \
+    M(pair_960_480, window, (uint8_t shape), (shape)) \
+    M(pair_960_480_f64, window, (uint8_t shape), (shape)) \
+    M(pair_960_320, window, (uint8_t shape), (shape)) \
+    M(pair_960_320_f64, window, (uint8_t shape), (shape)) \
     D(pair_256, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
     D(pair_256_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
     D(pair_128, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
     D(pair_128_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
     D(pair_64, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
-    D(pair_64_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta))
+    D(pair_64_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_480, kaiser, 1984, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_480_f64, kaiser, 3904, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_320, kaiser, 1984, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_320_f64, kaiser, 3904, 16, 0, 16, (double beta), (beta))
 
 /* notebooks/fixed_point.ipynb: the codec path of examples/fixed_point.h in q31 and in float, and one
    high-pass section in float, q15 and q31 made at any frequency, beside its double model. */
@@ -271,6 +302,7 @@
     CATENAE_C_EDGES(X, J, M, D, P, R)                                                                                  \
     CATENAE_C_DYNAMICS(X, J, M, D, P, R)                                                                               \
     CATENAE_C_LEVELING(X, J, M, D, P, R)                                                                               \
+    CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R)                                                                           \
     CATENAE_C_LONG_FILTERS(X, J, M, D, P, R)                                                                           \
     CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R)                                                                       \
     CATENAE_C_WRITING_A_STAGE(X, J, M, D, P, R)                                                                        \

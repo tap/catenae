@@ -16,12 +16,14 @@
 #   m4f        Cortex-M4F, fpv4-sp-d16            mps2-an386   GCC
 #   m33        Cortex-M33, single-precision FPU   mps2-an505   GCC
 #   m55        Cortex-M55, Helium                 mps3-an547   GCC
-#   hexagon    Hexagon v68 + HVX-128              qemu-hexagon CodeLinaro clang 19 (counts packets)
+#   hexagon    Hexagon v68 + HVX-128              qemu-hexagon CodeLinaro clang 22 (counts packets)
 #   host       x86-64                             callgrind    GCC 13, glibc's dispatch pinned
 name: Bench
 
 # A change to prose alone measures nothing: when every file a push or a pull request changes is
-# one of those listed, the workflow is skipped, as ci.yml is (which says why each is listed).
+# one of those listed, the workflow is skipped, as ci.yml's jobs are (ci.yml says why each is
+# listed, and the scripts' battery holds the list to scripts/prose_only.py's). This workflow is
+# not one `main` requires, so a path filter can skip it.
 # bench/README.md is not listed, though nothing here reads it (style.yml checks its table): it
 # is the harness's record, and a change to the records is one this workflow runs on.
 on:
@@ -85,8 +87,8 @@ jobs:
       # CodeLinaro toolchain, both digest-pinned (DspTap's and SampleRateTap's pins).
       QEMU_SRC_URL: https://download.qemu.org/qemu-8.2.2.tar.xz
       QEMU_SRC_SHA256: "847346c1b82c1a54b2c38f6edbd85549edeb17430b7d4d3da12620e2962bc4f3"
-      HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/19.1.5/clang+llvm-19.1.5-cross-hexagon-unknown-linux-musl.tar.zst
-      HEXAGON_TOOLCHAIN_SHA256: "55b41922318f6331590ab7baa7f5dbdd99c109327a9c44a52c5e9878fab148c1"
+      HEXAGON_TOOLCHAIN_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/22.1.8/clang+llvm-22.1.8-cross-hexagon-unknown-linux-musl.tar.zst
+      HEXAGON_TOOLCHAIN_SHA256: "bda9462a5eee4357d217341042b26c18b0d57d31ad21875e67e1286e7223a6c9"
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -111,9 +113,13 @@ jobs:
       - name: Install valgrind
         if: matrix.key == 'host'
         run: scripts/apt_install.sh --no-install-recommends valgrind
+      # The toolchain's compiler links libc++ and ships none for its host: Ubuntu's is beside it,
+      # as on the Hexagon test leg (ci.yml).
       - name: Install the Hexagon build dependencies
         if: matrix.key == 'hexagon'
-        run: scripts/apt_install.sh --no-install-recommends libglib2.0-dev pkg-config ninja-build flex bison zstd python3-venv
+        run: >
+          scripts/apt_install.sh --no-install-recommends libglib2.0-dev pkg-config ninja-build flex
+          bison zstd python3-venv libc++1 libc++abi1 libunwind-18
 
       # Neither Ubuntu's nor CodeLinaro's qemu-hexagon enables TCG plugins, so this key builds
       # its own from the pinned release, cached on the image and the digest.

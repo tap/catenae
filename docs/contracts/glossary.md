@@ -19,7 +19,9 @@ and @ref mailbox_contract.
 | **format** | The type a sample is held in, and its scale: `float`, `double`, or a fixed-point tag over an integer (`q15`, `q31`, `q4_27`). Also *sample format*. |
 | **wire format** | How samples sit in bytes outside a chain: their width, their packing and their byte order (`catenae::wire`). Only `unpack` reads one and only `pack` writes one (D8). |
 | **native format** | The sample format a wire format unpacks to and packs from: `q15` for 16-bit, `q31` for 24- and 32-bit (D29). |
+| **full scale** | The level 1.0, in every format: the edge of q15's and q31's range, -1 to +1 less an LSB, and a sixteenth of Q4.27's, which holds -16 to +16 less an LSB, its four integer bits headroom above full scale. *dBFS* is a level in decibels against it. |
 | **level** | A signal's magnitude, or a gain's: linear, 1.0 being full scale, unless dB is written. The build's *check level* is always written with both words. |
+| **word** | A value as a stage holds it: in a fixed format, the integer a sample, a coefficient or a joint is stored in, and that integer's range. A value *past its word* is one its integer cannot hold, and wraps or is clamped there. A wire format's samples, integers in bytes, are words too. |
 | **rail** | A fixed format's largest or smallest word, +1 less an LSB and -1 in a fractional format: where an output past full scale saturates, never wrapping to the other sign. |
 | **wrap** | A fixed-point value past its word read modulo the word, as two's complement does: past the largest it comes back near the smallest, its sign inverted. A fixed-point recursion's joint past its word wraps unless the stage is asked to saturate (`biquad_overflow`). |
 | **crest factor** | A signal's peak over its RMS, in dB: 3.01 for a sine, 4.77 for uniform noise, and whatever a `pink_noise`'s design sets from 3 to 12. |
@@ -40,7 +42,8 @@ and @ref mailbox_contract.
 | **golden model** | The `double` profile: nothing in it rounds, and the other profiles are measured against it (D24). |
 | **half-band**, **third-band** | A lowpass filter that serves a change of rate by 2 or by 3: its response turns at the lower rate's Nyquist frequency, 1/4 or 1/6 of the higher rate, and its stopband is what the change folds onto its passband. The recursive ones are two or three allpass paths (`iir_halfband`, `iir_thirdband`). A third-band's stopband is the band about 1/3 of the higher rate alone, and its card states what it leaves above that. |
 | **kernel** | The inner loop a stage runs, written once and shared by the stages over it: the biquad kernel, the FIR kernel. |
-| **row** | A state-variable filter section's five numbers, `g`, `k` and its three mixes: what `svf_design` holds a section as, and what a ramp moves. Never the seven words a stage holds, which add `a1` and `a2` derived from the row. |
+| **row** | Two things, told apart by the filter. A biquad section's *row* is its five coefficients, b0, b1, b2, a1 and a2, its poles those of 1 + a1 z^-1 + a2 z^-2: what `biquad_design` holds a section as, in Q2.30 in fixed point, and what `ramped_biquad`'s ramp moves. A state-variable filter section's *row* is its five numbers, `g`, `k` and its three mixes: what `svf_design` holds a section as, and what a ramp moves. Never the seven words that stage holds, which add `a1` and `a2` derived from the row. |
+| **gain shift** | A fixed-point biquad design's k, 0 to 3: the least power of two `make()` takes out of the last section's numerator to put it in Q2.30, which the kernel puts back, the output being the last joint times 2^k. A ramp between designs of two gain shifts runs at the larger (`ramped_biquad`). |
 | **mix** | One of a state-variable filter section's three weights, `m0`, `m1` and `m2`, of its input, its band-pass node and its low-pass node, whose sum is its output. Written as code, `mix` is the stage that mixes channels. |
 | **damping** | What a frame of a state-variable filter section takes from the determinant of its transition: `2 k a2` for its row, `2 (1 - a1 - g a2)` for the words a stage holds, which both makers check against it. |
 | **morph** | The state-variable filter's response that walks five *stops* by its `position`, blending the mixes of two neighbours between them. |
@@ -64,6 +67,7 @@ and @ref mailbox_contract.
 | Word | Meaning |
 |---|---|
 | **chain** | Stages composed with `a \| b \| c` into one stage, its joints proven when its type is formed. |
+| **joint** | Two things, told apart by what is joined. A chain's *joint* is where one stage's output port meets the next stage's input port, proven when the chain's type is formed: the two ports are one type. A fixed-point recursion's *joint* is the value one of its sections hands the next, the last section's being the output before its gain shift. It is held wider than a sample, in `biquad` as Q2.29 in q15 and Q2.60 in q31 and Q4.27, so its word is 4 full scales in q15 and 8 in q31, and in Q4.27 eight times its largest value. |
 | **strip** | A chain that is one signal path from an input to an output, after a mixing desk's channel strip: the guide's example. A word of the guide's; the library has no type of that name. |
 | **generator** | What writes a signal and reads nothing: a configuration and a state with an output port and no input (D55). `emit` and `inject` put one in a chain. |
 | **analyzer** | What reads a signal and writes none: a configuration and a state with an input port, and results read between calls (D11). `tap` puts one in a chain. |
@@ -79,6 +83,9 @@ and @ref mailbox_contract.
 | **segment** | The N consecutive frames of input that one transform reads: an STFT's, which becomes one frame of its spectrum, N being the STFT's length, and an overlap-save filter's, two of its blocks. |
 | **hop** | The frames from one segment's start to the next: an STFT writes a frame of its spectrum each hop. An analyzer's hop (`hop_frames`) is the frames from one result to the next. |
 | **window** | The N weights a segment is multiplied by before its transform, and again after its inverse (`catenae::window`). An analyzer's `window_frames` is not one: it is a count, the frames one result is taken over. |
+| **the set** | The FFT's lengths that are not powers of two: 2^k times 3, 5 or 15, a multiple of 8, from 24 to 2^20, which the own float and double engines take beside the powers of two (`fft_accepts<S>`). 480 and 960 are 10 and 20 ms at 48 kHz, 160 and 320 the same at 16 kHz. |
+| **radix-f pass** | A transform's first step at a length of the set, N = 2 f L: an f-point transform (f being 3, 5 or 15) down each of L columns of the frame's N/2 values, each output turned by its twiddle, ahead of the power of two's kernel on each block of L. |
+| **cycle leader** | The least index of a cycle of the transpose that ends a transform at a length of the set: from it the cycle's values are moved in place with one temporary, and the length's table lists each leader. |
 
 ## A build
 

@@ -9,6 +9,9 @@
 //   catenae_icount_fft_f32_512    float, N = 512     CATENAE_FFT_T=float, CATENAE_FFT_N=512
 //   catenae_icount_fft_f32_2048   float, N = 2048
 //   catenae_icount_fft_f64_512    double, N = 512
+//   catenae_icount_fft_f32_960    float, N = 960 = 2^6 x 15: the radix-15 pass ahead of the
+//                                 split-radix kernel (src/fft_mixed.h), 1,092 frames
+//   catenae_icount_fft_f32_1024   float, N = 1024, the power of two above it
 //   catenae_icount_fft_q15_512    q15, N = 512: the forward alone, through a static scratch (D38:
 //                                 a Q15 spectrum has no inverse)
 //   catenae_icount_fft_q31_512    q31, N = 512: the fixed forward and the block-floating inverse

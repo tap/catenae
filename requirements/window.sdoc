@@ -10,7 +10,9 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What the windows (``include/catenae/window.h``) promise: five named periodic windows as constants
 of the compiled core, Kaiser's and any named one made by ``make()``, and ``window_design<S, N>``,
-the view of N/2 + 1 values that ``stft`` and ``istft`` hold, the same bits on every target.
+the view of N/2 + 1 values that ``stft`` and ``istft`` hold, the same bits on every target. In
+every format a window's length is a power of two; in float and double it is also one of the FFT's
+lengths 2^k times 3, 5 or 15, so that an STFT's segment can be 480 or 960 frames.
 <<<
 
 [REQUIREMENT]
@@ -25,14 +27,21 @@ THEN: >>>
 Each named window is its formula, within the rounding to S of a double computed from exact
 cosines, and the table's bits are ``make()``'s; Kaiser's is its formula within float's or double's
 rounding, and in q15 and q31 within half an LSB, 1.0 held at the largest value and a value past
-w[0] below one LSB held at one.
+w[0] below one LSB held at one. Kaiser's argument 1 - (2n / N - 1)^2 is computed as 4 n (N - n) /
+N^2 from two integers: exact at a power of two, and rounded once at a length 2^k times 3, 5 or 15,
+where the window holds the same bound. Every window's bits are pinned per length and format: the
+powers of two's from 16 to 65536 in the four formats, the set's from 24 to 15360 in float and
+double, each fingerprint over the five named windows and Kaiser's at beta 0, 2.5, 8.6 and 50.
 <<<
 RATIONALE: >>>
 The cosines are the FFT's own, from integer arithmetic, and each sum is written in 1 - cos so that
 no term cancels; it is computed in double and rounded to S once, so a table and ``make()`` give the
 same bits on every target. A fixed-point value is the double rounded half away from zero, and a
 value past w[0] below one LSB is held at one LSB (Hann's first 10 at 8192 in q15, a large beta's
-tails), so a made window is one ``from_table`` takes.
+tails), so a made window is one ``from_table`` takes. Kaiser's argument from integers is the value
+the formula's own arithmetic gives at a power of two, so the windows' bits did not move when the
+lengths 2^k times 3, 5 or 15 came; at those lengths 2n / N - 1 is itself rounded, and a reference
+that reads the same rounded t would not see its error.
 <<<
 
 [REQUIREMENT]
@@ -56,11 +65,32 @@ TITLE: The constants' lengths
 KIND: Promise
 WHEN: A named window's constant is asked for at a length N, in float, double, q15 or q31.
 THEN: >>>
-It exists only at a power of two from 16 to 8192; another length does not compile: 8192 compiles,
-16384 does not.
+It exists where ``window_accepts_constant<S>(N)``: in float and double a power of two from 16 to
+8192 or 2^k times 3, 5 or 15, a multiple of 8, from 24 to 8192; in q15 and q31 a power of two from
+16 to 8192. Another length does not compile: 8192 and, in float, 7680 compile; 16384, 15360 and 968
+do not, nor q15 at 960. ``window_has_table(n)`` answers for the powers of two.
 <<<
 RATIONALE: >>>
 Each table is a section of its own, so an image linked with section garbage collection keeps only
-those it names; without it, all 200 are 737,460 bytes. ``make()`` builds a named window at any
-FFT length, with the constants' bits.
+those it names; without it, all 440 are 1,870,020 bytes, the 200 at powers of two 737,460 of them
+(``size -A`` over ``src/window.cpp``'s object in a Release build, GCC 13 on x86-64). ``make()`` builds a
+named window at any length a window takes, with the constants' bits. The set's 24 constants to 8192
+are each a whole or half millisecond at 16 kHz, and 16 of them at 48 kHz.
+<<<
+
+[REQUIREMENT]
+UID: CAT-WINDOW-004
+TITLE: A window's lengths
+KIND: Promise
+WHEN: A ``window_design<S, N>`` is formed, from a constant, by ``make()`` or from a table.
+THEN: >>>
+It exists where ``window_accepts<S>(N)``: in every format a power of two from 16 to 65536, and in
+float and double also 2^k times 3, 5 or 15, a multiple of 8, from 24 to 16384. Another length does
+not compile: in float 960 and 15360 do, 968 and 20480 do not; q15 and q31 at 960 do not. The
+predicate asks the format alone, not the build's FFT engine.
+<<<
+RATIONALE: >>>
+The window's lengths are the format's own FFT engine's, to the longest constant plan, so every
+segment an STFT can take has its window. Asking the format and not the engine keeps a window at
+8192 on a build whose float FFT is CMSIS-DSP's, which ends at 4096; the STFT asks the engine.
 <<<

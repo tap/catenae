@@ -790,8 +790,8 @@ namespace {
         std::vector<float>                  in(2 * 4000, 0.25f);
         in[2 * 100]    = std::numeric_limits<float>::quiet_NaN();
         const auto out = run_once(stage, in);
-        // Its own output is not finite; on Hexagon (clang 19) the last hold returns the ceiling
-        // for it instead (the card's limit, seen in CI run 46004893911).
+        // Its own output is not finite; on Hexagon (CodeLinaro clang 19.1.5 and 22.1.8) the last
+        // hold returns the ceiling for it instead (the card's limit, seen in CI run 46004893911).
         const auto own = [](float v) {
 #if defined(__hexagon__)
             return std::fabs(v) <= 0x1.c8520ap-1f;

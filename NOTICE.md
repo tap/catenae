@@ -144,7 +144,7 @@ The trial's files below are throwaway: nothing under `include/` or `src/` includ
 - QEMU's `qemu-plugin.h` (v8.2.2, GPL-2.0-or-later) and QEMU 8.2.2's source, digest-verified,
   only to build the counting plugin and a plugin-enabled `qemu-hexagon` for the ratchet: CI
   tools, never shipped and never linked into catenae.
-- The CodeLinaro Hexagon toolchain 19.1.5 (BSD-3-Clause), digest-verified.
+- The CodeLinaro Hexagon toolchain 22.1.8 (BSD-3-Clause), digest-verified.
 - mdBook v0.4.40 (MPL-2.0), digest-verified, to build the guide.
 
 ## The license of the carried files, as they had it there

@@ -502,11 +502,11 @@ Markdown's header (A3 saw 1.16.4 and 1.19.8 differ).
   fails, but their outputs are not compared, so a changed title does not force a re-execution
   (finding 12).
 
-**What no check reads.** Prose is not compared, and a change of method that keeps the outputs
-passes every check (finding 12). The pilot seeds one and records what catches it (section 9), and
-D60 says so. A design notebook has no word budget: rule 4 of section 11.2 is for the README, the
-cards and the guide. It keeps the guide's notebooks' rule instead: a number is printed by a cell
-from the code or the model, never typed.
+**What no check reads.** Prose is not compared, and a change of method that keeps the outputs passes
+every check (finding 12). The pilot seeds one and records what catches it (section 9), and the
+milestone's decision says so. A design notebook has no word budget: rule 4 of section 11.2 is for
+the README, the cards and the guide. It keeps the guide's notebooks' rule instead: a number is
+printed by a cell from the code or the model, never typed.
 
 ### 6.2 The depth rule
 
@@ -756,7 +756,7 @@ Proposed text for the maintainer, applied once he accepts it:
 |---|---|---|
 | D32 | Four kinds of document become six: the README, the guide, the reference, the record, **the architecture model** (`models/`, SysML v2) and **the design notebooks** (`design/`). Each of the last two is kept and changed with the code it describes. Requirements are at two levels, the library's (`library.sdoc`, each with its verification) and each component's (Parents generated), and of three kinds: Promise, Limit and Constraint. | PR 1 |
 | D46 | The site carries the model's views (`/architecture/`) and the rendered design notebooks (`/design/`). A design notebook reaches its units through the test-only bridge; the guide's notebooks stay on the C ABI. | PR 1 |
-| A new decision (D60, or the next free number when it lands) | The levels and their homes, with the assessment model's items (section 3); constraints (section 7); the depth rule (6.2); unit anchors and `@design` (6.4); the bridge (6.5); the tool pinned after the pilot (5.5); generated Parents (4.2); the design workflow (6.6); what no check reads (6.1). It names the `CAT-LIB` requirements it led to. | PR 1, the tool in the review |
+| A new decision (the next free number when it lands) | The levels and their homes, with the assessment model's items (section 3); constraints (section 7); the depth rule (6.2); unit anchors and `@design` (6.4); the bridge (6.5); the tool pinned after the pilot (5.5); generated Parents (4.2); the design workflow (6.6); what no check reads (6.1). It names the `CAT-LIB` requirements it led to. | PR 1, the tool in the review |
 | Section 1's rows | Each decision names the `CAT-LIB` identifiers it led to (rule 3). | PR 1 |
 | Section 8 | The change CP (section 9) and what it records. | CP |
 | Section 10 | A row for this milestone, its pull requests and the maintainer's choices (note 44). | PR 1 |
@@ -810,7 +810,7 @@ every leg it touches.
 |---|---|---|
 | 1. The levels | Section 8's text for PR 1. The grammar's kind Constraint and `VERIFIED_BY`. `requirements/library.sdoc` (about 30, the "Out" list as text). The decision rows naming them. The trace resolving each verification (section 4.3). The allocator scan in `link_gate`. The depth verdicts with their evidence (`design/README.md`). | The trace gates every `CAT-LIB` except `children` ones, which it reports. The scan passes on every probe image. The site shows `library.sdoc`. |
 | 2. The model's pilot | `models/` with the contract layer, the recursive filters' family (so it meets the svf notebook), the lifecycles with check 9, `handoff`'s threads and the variation points. Both candidate tools in one CI job, over the nine snippets. `check_model.py` gating the slice and reporting the rest. The slice's views on the site. The findings (`M1`, `M2`, …) in `docs/sketches/models-and-design/findings.md`. | Each criterion of 5.5 is measured for both tools. |
-| 3. The notebooks' pilot | `design/`. The pairing and execution checks of 6.1. `catenae_design` and its Python side, with the checks of 6.5. Unit anchors and `@design` in the trace. `design.yml`, and `/design/` on the site. `design/svf.md` from `docs/design/svf.md`, with `model.py`'s code moved into its cells and run in `double`, its long sweeps as data and its float figures from the C++, with the references of section 8. `design/threads.md`, a backfill written from the code, audited, its audit and response under `docs/audits/`. Each notebook's constraints labelled. Two seeded changes on a scratch branch, each run recorded: a defect in the svf kernel, which the notebook must catch, and a change of method in a unit that keeps its outputs, whose result (expected: nothing catches it) D60 states. | Both notebooks pass the design workflow in their budget. svf's fails on the seeded defect. The second seed's result is recorded. |
+| 3. The notebooks' pilot | `design/`. The pairing and execution checks of 6.1. `catenae_design` and its Python side, with the checks of 6.5. Unit anchors and `@design` in the trace. `design.yml`, and `/design/` on the site. `design/svf.md` from `docs/design/svf.md`, with `model.py`'s code moved into its cells and run in `double`, its long sweeps as data and its float figures from the C++, with the references of section 8. `design/threads.md`, a backfill written from the code, audited, its audit and response under `docs/audits/`. Each notebook's constraints labelled. Two seeded changes on a scratch branch, each run recorded: a defect in the svf kernel, which the notebook must catch, and a change of method in a unit that keeps its outputs, whose result (expected: nothing catches it) the milestone's decision states. | Both notebooks pass the design workflow in their budget. svf's fails on the seeded defect. The second seed's result is recorded. |
 | Review | The maintainer judges both pilots against their criteria: the tool pinned or the model stopped, and the notebooks' form kept or changed. Recorded as a decision. | |
 | 4. The whole model | Every file owned, from `families.py`'s draft. The dependencies declared and gated, with no cycle between packages. Every document named. The allocation complete, with each part's default parents. The depth verdicts moved from `design/README.md` into the parts. The junctions' and mailboxes' lifecycles. All views. | `check_model.py` gates everything. |
 | 5. Parents | `write_parents.py` and its check. The overrides, family by family, reviewed by the maintainer. The trace fails on a missing Parent and on an unresolved `children`. | The trace gates Parents and every `CAT-LIB`. |

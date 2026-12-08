@@ -1,0 +1,227 @@
+{
+ "chain3_split": {
+  "checksum": "0264c636bb46089d",
+  "mean": 4969.0,
+  "worst": 4969
+ },
+ "chain3_whole": {
+  "checksum": "0264c636bb46089d",
+  "mean": 4595.0,
+  "worst": 4595
+ },
+ "chain6_split": {
+  "checksum": "597528e284a88136",
+  "mean": 10431.0,
+  "worst": 10431
+ },
+ "chain6_whole": {
+  "checksum": "597528e284a88136",
+  "mean": 9166.0,
+  "worst": 9166
+ },
+ "ctl_extra_f32_2": {
+  "checksum": "21456949d31e559b",
+  "mean": 6236.0,
+  "worst": 6236
+ },
+ "ctl_fit_f32_1": {
+  "checksum": "1a165eda1a134501",
+  "mean": 3956.0,
+  "worst": 3956
+ },
+ "ctl_fit_f32_2": {
+  "checksum": "21456949d31e559b",
+  "mean": 6298.0,
+  "worst": 6298
+ },
+ "ctl_fit_f32_8": {
+  "checksum": "100a77b9e1740151",
+  "mean": 23826.0,
+  "worst": 23826
+ },
+ "ctl_fit_fast_q31_1": {
+  "checksum": "2fe9098c44f7489d",
+  "mean": 52665.84,
+  "worst": 52802
+ },
+ "ctl_fit_fast_q31_2": {
+  "checksum": "e9b31bd8d8a03ee8",
+  "mean": 82915.305,
+  "worst": 83093
+ },
+ "ctl_fit_fast_q31_8": {
+  "checksum": "094640d991efd2e3",
+  "mean": 262721.86,
+  "worst": 263162
+ },
+ "ctl_fit_q15_1": {
+  "checksum": "c4075dd3f41c6cca",
+  "mean": 34927.54,
+  "worst": 35562
+ },
+ "ctl_fit_q15_2": {
+  "checksum": "cb77bf77bd263987",
+  "mean": 52540.805,
+  "worst": 53456
+ },
+ "ctl_fit_q15_8": {
+  "checksum": "bbe3f3976b0022f8",
+  "mean": 141931.87,
+  "worst": 143849
+ },
+ "ctl_fit_q31_1": {
+  "checksum": "83b7ebc66d2c8a67",
+  "mean": 49123.615,
+  "worst": 49517
+ },
+ "ctl_fit_q31_2": {
+  "checksum": "ff08e45225fd701f",
+  "mean": 79694.29,
+  "worst": 80100
+ },
+ "ctl_fit_q31_8": {
+  "checksum": "1d6a69dc9971a7db",
+  "mean": 260824.73,
+  "worst": 261876
+ },
+ "ctl_fit_ramp_f32_2": {
+  "checksum": "bdc41cfbf6219e3f",
+  "mean": 7651.0,
+  "worst": 7651
+ },
+ "ctl_fit_ramp_q31_2": {
+  "checksum": "6b4df8022322904f",
+  "mean": 84566.585,
+  "worst": 84780
+ },
+ "ctl_g_f32_2": {
+  "checksum": "21456949d31e559b",
+  "mean": 4346.0,
+  "worst": 4346
+ },
+ "ctl_g_q31_2": {
+  "checksum": "ff08e45225fd701f",
+  "mean": 74380.67,
+  "worst": 74785
+ },
+ "ctl_tan_f32_1": {
+  "checksum": "1a572bbd4a573e5d",
+  "mean": 7162.0,
+  "worst": 7162
+ },
+ "ctl_tan_f32_2": {
+  "checksum": "17ef6d510840525e",
+  "mean": 9119.0,
+  "worst": 9119
+ },
+ "ctl_tan_f32_8": {
+  "checksum": "1c2c5313536a209f",
+  "mean": 26576.0,
+  "worst": 26576
+ },
+ "g_fit_f32": {
+  "checksum": "5817e4d3aa9c4e4f",
+  "mean": 1806.0,
+  "worst": 1806
+ },
+ "g_fit_q31": {
+  "checksum": "e92e99226ca9f395",
+  "mean": 6545.64,
+  "worst": 6647
+ },
+ "g_tan_f32": {
+  "checksum": "b1e973b0b68f9133",
+  "mean": 4683.0,
+  "worst": 4683
+ },
+ "octaves_fit_f32": {
+  "checksum": "96a1ceb903ea71fc",
+  "mean": 2447.0,
+  "worst": 2447
+ },
+ "octaves_fit_q31": {
+  "checksum": "d15be193bfebc221",
+  "mean": 3981.0,
+  "worst": 3981
+ },
+ "octaves_libm_f32": {
+  "checksum": "74e75eb71b79c2f8",
+  "mean": 17736.0,
+  "worst": 17736
+ },
+ "svf_ramp_f32_1": {
+  "checksum": "cb257a3f7cd6756e",
+  "mean": 5805.785,
+  "worst": 5806
+ },
+ "svf_ramp_f32_2": {
+  "checksum": "67a4381bae7fea3b",
+  "mean": 7991.74,
+  "worst": 7992
+ },
+ "svf_ramp_f32_8": {
+  "checksum": "511eb01218d4765c",
+  "mean": 26879.76,
+  "worst": 26880
+ },
+ "svf_ramp_q31_1": {
+  "checksum": "ed95ea7ac1b8a895",
+  "mean": 56637.07,
+  "worst": 56837
+ },
+ "svf_ramp_q31_2": {
+  "checksum": "affb3a1151c84d8c",
+  "mean": 89332.39,
+  "worst": 89603
+ },
+ "svf_ramp_q31_8": {
+  "checksum": "6707854c01bd38b2",
+  "mean": 275834.97,
+  "worst": 276364
+ },
+ "svf_steady_f32_1": {
+  "checksum": "812f0b49fd57f439",
+  "mean": 1758.0,
+  "worst": 1758
+ },
+ "svf_steady_f32_2": {
+  "checksum": "0264c636bb46089d",
+  "mean": 3933.0,
+  "worst": 3933
+ },
+ "svf_steady_f32_8": {
+  "checksum": "58d63d3ff0636309",
+  "mean": 15127.0,
+  "worst": 15127
+ },
+ "svf_steady_q15_1": {
+  "checksum": "39215ff58d603e80",
+  "mean": 14123.58,
+  "worst": 14325
+ },
+ "svf_steady_q15_2": {
+  "checksum": "a067708c62a48940",
+  "mean": 27777.98,
+  "worst": 28272
+ },
+ "svf_steady_q15_8": {
+  "checksum": "22c4df0f6c9edda0",
+  "mean": 110982.88,
+  "worst": 111997
+ },
+ "svf_steady_q31_1": {
+  "checksum": "11237a90d51ad2e2",
+  "mean": 28512.82,
+  "worst": 28618
+ },
+ "svf_steady_q31_2": {
+  "checksum": "cdd9c621f7b9e9c7",
+  "mean": 55591.16,
+  "worst": 55769
+ },
+ "svf_steady_q31_8": {
+  "checksum": "6070ae540cb513dc",
+  "mean": 214646.08,
+  "worst": 215026
+ }
+}

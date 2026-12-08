@@ -278,7 +278,12 @@ against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filt
 executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the
 sweep with a ramp and without against a filter designed every frame, the low-frequency gain and
 dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. Then a
-signal-rate cutoff, which waits on the control input of section 13.
+signal-rate cutoff, which waits on the control input of section 13. That input, and events, are
+designed in `docs/design/control.md`: what the maintainer settled on 2026-12-08 (its S1 to S24),
+the design written out over a throwaway sketch (`docs/sketches/control/`, a model, a skeleton over
+the library's kernel and its counts on the four Cortex-M keys and Hexagon), and the ten questions
+writing it out raised (its section 9, Q11 to Q20). It is not yet audited or decided, nothing of
+it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -672,7 +677,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`),
+a stage is written from (`svf.md`; `control.md`, not yet decided),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

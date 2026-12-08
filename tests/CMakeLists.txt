@@ -301,15 +301,19 @@ catenae_add_gtest_executable(catenae_tests_svf
 target_include_directories(catenae_tests_svf PRIVATE support fixtures)
 
 
-# The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit. An
-# image of its own: catenae_tests has passed the M55's 2 MB of code three times. Its lengths end
-# where the battery's do: 2^20 hosted, 65536 under Hexagon's emulator, and on a bare-metal leg 960
-# in both formats and 1920 in float, whose frames and tables its RAM and flash hold.
+# The FFT at the lengths 2^k times 3, 5 or 15 (CM): their transforms, bits, tables and limit, the
+# windows at those lengths with every window's pins, and the STFT at the segments 960, 480, 320
+# and 1920. An image of its own: catenae_tests has passed the M55's 2 MB of code three times. Its
+# lengths end where the battery's do: 2^20 hosted, 65536 under Hexagon's emulator, and on a
+# bare-metal leg 960 in both formats and 1920 in float, whose frames, tables and windows its RAM
+# and flash hold.
 catenae_add_gtest_executable(catenae_tests_fft_lengths
     SOURCES
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
-        test_fft_lengths.cpp)
+        test_fft_lengths.cpp
+        test_stft_lengths.cpp
+        test_window_lengths.cpp)
 target_include_directories(catenae_tests_fft_lengths PRIVATE support fixtures)
 if(CATENAE_BARE_METAL)
     target_compile_definitions(catenae_tests_fft_lengths PRIVATE CATENAE_TEST_MAX_FFT_N=4096)

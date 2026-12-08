@@ -1827,7 +1827,16 @@ cost alone is 34,302 (twice `callmax_fft_f32_512`, below). On the M33 the region
 bytes and its workspace 5,148 (`sizeof.state`, `sizeof.workspace` in the `denoise` probe's table),
 its `process` reaches 648 bytes of stack static and 632 painted, and the image keeps 2,964 bytes of
 the core's constants: the Hann window's 257 floats at 512 and the transform's tables at 512, section
-garbage collection leaving the other 99 windows' tables (491,640 bytes in all) out.
+garbage collection leaving the core's other windows out: 99 tables in float and double then, 491,640
+bytes in all, and 339 since the windows took the FFT's set, 1,624,200 bytes (`nm -S` over
+`src/window.cpp`'s object, GCC 13 on x86-64).
+
+`stft_f32_960` runs the pair alone at a segment of the FFT's set, `stft<float, 960, 480, 1> |
+istft<float, 960, 480, 1>`, 20 ms at 48 kHz by a hop of half, under Hann in `steady`, mono, in 1000
+callbacks of 64 frames of noise within a quarter of full scale (`bench/icount/stft_f32_main.cpp`):
+64,000 frames are 133 hops, each running the forward and the inverse at 960 (CM). It is the own float
+engine's alone, no back end taking 960, and its baseline is recorded from the first bench run of the
+change that adds it, named in the table of runs.
 
 ### The floating FFT
 

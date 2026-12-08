@@ -317,7 +317,7 @@ Thomas's map for 15), the kernel on each of the f blocks, the transpose in place
 and the post-pass, a constant plan calling only its length's path and a plan made at run time
 choosing by its length; its tables follow the post-pass's (the module's four constants, the kernel's
 own table of length 2L, the transpose's count and leaders), its angles within 0.5036 ulp in double
-and correctly rounded in float (CAT-FFT-013). The windows and the STFT are held at powers of two
+and correctly rounded in float (CAT-FFT-013). The windows and the STFT were held at powers of two
 until the second part. Its battery is an image of its own, `catenae_tests_fft_lengths`: the set
 against the predicates, a compensated DFT, the pins at every length the image runs
 (`tests/support/fft_fingerprints.h`, the "[ fingerprint ]" lines, the same under GCC 13 and Clang
@@ -326,6 +326,19 @@ power of two pins did not move. Two link-gate tests on the Arm legs hold the mix
 power-of-two image and in one that makes a plan at run time (CAT-FFT-012, `scripts/link_gate.py
 --refuse`). The ratchet's `fft_f32_960` and `fft_f32_1024`, the probe `fft_set` and the `fft`
 probe's ceilings wait for the bench run that records them.
+Its second part is written too: the windows and the STFT. In `float` and `double` a window takes
+the set to 16384 (`window_accepts<S>`, and `window_accepts_constant<S>` for a named window's
+constant, to 8192: the set's 24 lengths from 24 to 7680 in `src/window.cpp` beside the powers of
+two, whose bits did not move), each asking the format and not the build's engine; Kaiser's
+argument is 4i(n - i)/n^2 from integers, exact at a power of two (CAT-WINDOW-001, 003, 004). Every
+window's bits are pinned (`tests/support/window_fingerprints.h`, the "[ window pin ]" lines). The
+STFT takes a segment where `fft_accepts_constant<S>(N)` and `window_accepts<S>(N)` hold, its hop
+dividing N and at most N/2, so 960 by 320 is legal; `guard_bits` is q31's alone. Its battery
+(`tests/test_stft_lengths.cpp`, over `tests/stft_support.h`, which `test_stft.cpp` shares) runs
+in `catenae_tests_fft_lengths` at 960 by 480, 320 and 240, 480 by 240, 320 by 160 and 1920 by
+480, the pair within the powers of two's floors (5.36e-7 and 1.11e-15 at worst, CAT-STFT-003).
+The C ABI has the pairs at 960 by 480 and 320 (`pair_960_*`), the notebook a section at 960, and
+the ratchet `stft_f32_960`, whose baseline waits for a bench run.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

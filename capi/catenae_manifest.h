@@ -157,7 +157,7 @@
     R(programme_meters, true_peak, float, 1)
 
 /* notebooks/transform_domain.ipynb: the spectral gate's region of examples/spectral_gate.h, and the STFT pair
-   at 512 by three hops in float and double, under a named window or Kaiser's. */
+   at 512 by three hops and at 960 by two in float and double, under a named window or Kaiser's. */
 #define CATENAE_C_TRANSFORM_DOMAIN(X, J, M, D, P, R) \
     X(gate, float, 1, float, 1, 64, 16, 5696, 16, 4416, 16, gate) \
     X(denoise, float, 1, float, 1, 64, 16, 6720, 16, 5184, 16, denoise) \
@@ -167,18 +167,30 @@
     X(pair_128_f64, double, 1, double, 1, 64, 16, 9280, 16, 8768, 16, pair_128_f64) \
     X(pair_64, float, 1, float, 1, 64, 16, 4416, 16, 4416, 16, pair_64) \
     X(pair_64_f64, double, 1, double, 1, 64, 16, 8768, 16, 8768, 16, pair_64_f64) \
+    X(pair_960_480, float, 1, float, 1, 64, 16, 9664, 16, 8000, 16, pair_960_480) \
+    X(pair_960_480_f64, double, 1, double, 1, 64, 16, 19264, 16, 15936, 16, pair_960_480_f64) \
+    X(pair_960_320, float, 1, float, 1, 64, 16, 9024, 16, 8000, 16, pair_960_320) \
+    X(pair_960_320_f64, double, 1, double, 1, 64, 16, 17984, 16, 15936, 16, pair_960_320_f64) \
     M(pair_256, window, (uint8_t shape), (shape)) \
     M(pair_256_f64, window, (uint8_t shape), (shape)) \
     M(pair_128, window, (uint8_t shape), (shape)) \
     M(pair_128_f64, window, (uint8_t shape), (shape)) \
     M(pair_64, window, (uint8_t shape), (shape)) \
     M(pair_64_f64, window, (uint8_t shape), (shape)) \
+    M(pair_960_480, window, (uint8_t shape), (shape)) \
+    M(pair_960_480_f64, window, (uint8_t shape), (shape)) \
+    M(pair_960_320, window, (uint8_t shape), (shape)) \
+    M(pair_960_320_f64, window, (uint8_t shape), (shape)) \
     D(pair_256, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
     D(pair_256_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
     D(pair_128, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
     D(pair_128_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
     D(pair_64, kaiser, 1088, 16, 0, 16, (double beta), (beta)) \
-    D(pair_64_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta))
+    D(pair_64_f64, kaiser, 2112, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_480, kaiser, 1984, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_480_f64, kaiser, 3904, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_320, kaiser, 1984, 16, 0, 16, (double beta), (beta)) \
+    D(pair_960_320_f64, kaiser, 3904, 16, 0, 16, (double beta), (beta))
 
 /* notebooks/fixed_point.ipynb: the codec path of examples/fixed_point.h in q31 and in float, and one
    high-pass section in float, q15 and q31 made at any frequency, beside its double model. */

@@ -2,7 +2,7 @@
 //
 // A q15 STFT whose segment is 960, against one of 1024: fixed point keeps the powers of two.
 // @relation(CAT-STFT-004, scope=line)
-// Expect: catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it and at most half
+// Expect: catenae: an STFT's segment is a constant FFT length of its format from 16 to 65536, in float and double also
 
 #include <cstddef>
 

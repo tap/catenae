@@ -247,15 +247,15 @@ Probe `fft`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 |---|--:|--:|--:|--:|--:|
 | `image.bss` | 5,012 / 5,184 | 5,012 / 5,184 | 5,012 / 5,184 | 5,012 / 5,184 | 4,284 / 4,416 |
 | `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
-| `image.rodata` | 2,148 / 2,240 | 2,148 / 2,240 | 2,148 / 2,240 | 2,148 / 2,240 | 2,163 / 2,240 |
-| `image.text` | 19,480 / 20,096 | 17,496 / 18,048 | 17,400 / 17,984 | 17,344 / 17,920 | 20,252 / 20,864 |
+| `image.rodata` | 2,156 / 2,240 | 2,156 / 2,240 | 2,156 / 2,240 | 2,156 / 2,240 | 2,163 / 2,240 |
+| `image.text` | 21,080 / 21,760 | 19,096 / 19,712 | 18,992 / 19,584 | 18,936 / 19,520 | 22,300 / 22,976 |
 | `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `core.rodata` | 2,048 / 2,112 | 2,048 / 2,112 | 2,048 / 2,112 | 2,048 / 2,112 | 2,152 / 2,240 |
-| `core.text` | 10,724 / 11,072 | 9,396 / 9,728 | 9,396 / 9,728 | 9,326 / 9,664 | 12,624 / 13,056 |
+| `core.text` | 12,282 / 12,672 | 10,976 / 11,328 | 10,976 / 11,328 | 10,906 / 11,264 | 14,648 / 15,104 |
 | `unit.bss` | 3,996 / 4,160 | 3,996 / 4,160 | 3,996 / 4,160 | 3,996 / 4,160 | 3,996 / 4,160 |
 | `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| `unit.rodata` | 8 / 64 | 8 / 64 | 8 / 64 | 8 / 64 | 0 / 0 |
+| `unit.rodata` | 16 / 64 | 16 / 64 | 16 / 64 | 16 / 64 | 0 / 0 |
 | `unit.text` | 184 / 192 | 184 / 192 | 184 / 192 | 196 / 256 | 232 / 256 |
 | `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
 | `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
@@ -263,11 +263,36 @@ Probe `fft`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 | `stack.forward.static` | 568 / 592 | 480 / 496 | 480 / 496 | 480 / 496 |  |
 | `stack.inverse.measured` | 568 / 592 | 464 / 480 | 464 / 480 | 464 / 480 |  |
 | `stack.inverse.static` | 568 / 592 | 480 / 496 | 480 / 496 | 480 / 496 |  |
-| `stack.make.measured` | 540 / 560 | 540 / 560 | 540 / 560 | 540 / 560 |  |
-| `stack.make.static` | 540 / 560 | 540 / 560 | 540 / 560 | 540 / 560 |  |
+| `stack.make.measured` | 588 / 608 | 588 / 608 | 588 / 608 | 588 / 608 |  |
+| `stack.make.static` | 828 / 856 | 828 / 856 | 828 / 856 | 844 / 872 |  |
 | `code.forward` | 5,634 / 5,824 | 3,874 / 4,032 | 3,874 / 4,032 | 3,898 / 4,032 |  |
 | `code.inverse` | 5,636 / 5,824 | 3,890 / 4,032 | 3,890 / 4,032 | 3,914 / 4,032 |  |
-| `code.make` | 3,374 / 3,520 | 2,388 / 2,496 | 2,388 / 2,496 | 2,274 / 2,368 |  |
+| `code.make` | 4,968 / 5,120 | 3,968 / 4,096 | 3,968 / 4,096 | 3,854 / 4,032 |  |
+
+Probe `fft_set`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 4,868 / 5,056 | 4,868 / 5,056 | 4,868 / 5,056 | 4,868 / 5,056 | 4,140 / 4,288 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 2,160 / 2,240 | 2,160 / 2,240 | 2,160 / 2,240 | 2,160 / 2,240 | 2,119 / 2,240 |
+| `image.text` | 22,552 / 23,232 | 18,584 / 19,200 | 18,452 / 19,008 | 18,624 / 19,200 | 23,072 / 23,808 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 2,056 / 2,176 | 2,056 / 2,176 | 2,056 / 2,176 | 2,056 / 2,176 | 2,104 / 2,176 |
+| `core.text` | 13,770 / 14,208 | 11,044 / 11,392 | 11,044 / 11,392 | 11,204 / 11,584 | 15,700 / 16,192 |
+| `unit.bss` | 3,852 / 3,968 | 3,852 / 3,968 | 3,852 / 3,968 | 3,852 / 3,968 | 3,852 / 3,968 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 16 / 64 | 16 / 64 | 16 / 64 | 16 / 64 | 0 / 0 |
+| `unit.text` | 128 / 192 | 128 / 192 | 128 / 192 | 136 / 192 | 168 / 192 |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.forward.measured` | 592 / 616 | 488 / 504 | 488 / 504 | 488 / 504 |  |
+| `stack.forward.static` | 616 / 640 | 528 / 544 | 528 / 544 | 528 / 544 |  |
+| `stack.inverse.measured` | 592 / 616 | 488 / 504 | 488 / 504 | 488 / 504 |  |
+| `stack.inverse.static` | 616 / 640 | 528 / 544 | 528 / 544 | 528 / 544 |  |
+| `code.forward` | 8,364 / 8,640 | 5,872 / 6,080 | 5,872 / 6,080 | 5,952 / 6,144 |  |
+| `code.inverse` | 8,374 / 8,640 | 5,888 / 6,080 | 5,888 / 6,080 | 5,968 / 6,208 |  |
 
 Probe `fft_fixed`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
 
@@ -1206,6 +1231,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: every count of `hexagon`; `ceilings.json`: every figure of `hexagon`; the `hexagon` rows of this file's tables and of the guide's | Bench run [47820068078](https://github.com/tap/catenae/actions/runs/47820068078) at `44b0726`, 2026-12-07 (the run of pull request 60): its `measured-hexagon.json` and `ceilings-measured-hexagon.json`, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. Re-recorded because the key's compiler moved from CodeLinaro clang 19.1.5 to 22.1.8 (`docs/sketches/fixed-ramp/findings.md`, R13). 124 of the 126 counts moved, most of them down: the dynamics designers' `make()` by 46 to 49 % (`callmax_design_limiter` 1,447 to 743 packets), the float dynamics by 37 to 46 % (the strip by 42 %, 107,403,921 to 62,317,567) and `recursive_q15` by 44 %; the most up `guard_band_f32`, 2,271,111 to 2,767,113 (+21.8 %), and `recursive`, `ramped_biquad_rest` and `down2_f32` by 10 to 12 %. Every workload printed the checksum it printed with 19.1.5, the 123 it shares with Bench run [47661591160](https://github.com/tap/catenae/actions/runs/47661591160) and the leveler's three with Bench run [47717061163](https://github.com/tap/catenae/actions/runs/47717061163), so no output's bits moved, and C++20 and C++23 counted equal to C++17. The other keys' counts and figures are not re-recorded: the pull request changes no source the bench builds |
 | `baselines.json`: `hexagon`'s 25 fixed-point state-variable filter workloads, `svf_q15_`, `svf_q31_`, `svf_q4_27_`, `svf_ramp_q15_`, `svf_ramp_q31_`, `svf_ramp_q4_27_` and `svf_jump_q31_` at one, two and four sections, `callmax_design_svf_q31` and the three `callmax_design_svf_count_` workloads, and `svf_ramp_2`; the `hexagon` rows of the state-variable filter's tables | Bench run [47861319082](https://github.com/tap/catenae/actions/runs/47861319082) at `925fbe3`, 2026-12-07 (the run of pull request 60 after main's merge): its `measured-hexagon.json`, the counts copied. Main brought the 25 as clang 19.1.5 had counted them (Bench runs 47727083376 and 47764007144); with 22.1.8 they moved by -12.8 % (`svf_q15_2`) to +3.6 % (`callmax_design_svf_count_lowest`), six of them past the tolerance, and `svf_ramp_2`, counted by 22.1.8 at `44b0726` before the stage gained its fixed-point path, rose 5.3 %. Every checksum is the one the other keys print, the 126 shared with Bench run 47820068078 its own, and C++20 and C++23 counted equal to C++17; the ceilings held at every figure |
 | `baselines.json`: `hexagon`'s `agc_q31` and `callmax_design_q31_agc`; `ceilings.json`: `hexagon`'s probe sets `agc_fixed` and `designers_fixed`; the `hexagon` cells of the leveler's fixed-point tables | Bench run [47907675227](https://github.com/tap/catenae/actions/runs/47907675227) at `eb25edc`, 2026-12-07 (the run of pull request 60 after main's second merge): its `measured-hexagon.json` and `ceilings-measured-hexagon.json`, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. Main brought them as clang 19.1.5 had measured them (Bench run 47747251111); with 22.1.8 `agc_q31` is 0.6 % lower and `callmax_design_q31_agc` 44 % lower (5,041 to 2,824 packets), and of `designers_fixed`, which gained the leveler's designer, `image.text` is 69,560 bytes against 72,308. Every checksum is the one the other keys print, the 151 shared with Bench run 47861319082 its own, and C++20 and C++23 counted equal to C++17; `designers` and `svf_float_designer` moved by at most 160 bytes a figure, inside their ceilings, and keep their records |
+| `baselines.json`: `fft_f32_960` and `fft_f32_1024`, every key; `ceilings.json`: the probe set `fft_set`, and the `fft` probe's figures, every key but `host` | Bench run [47986160689](https://github.com/tap/catenae/actions/runs/47986160689) at `e7662e3`, 2026-12-08 (the run of pull request 62): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The first counts at 960 and 1024, each with one checksum on every key, 960 at 1.13 (`m4-softfp`) to 1.49 (`hexagon`) times 1024 per N log2 N; the `fft` probe's `make()` builds the mixed lengths' tables too, so its code, core, image and stack figures rose (on the M33 `code.make` from 2,388 to 3,968 B and its static stack from 540 to 828 B) and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, the `fft_fixed` probe's `make_q31` among them once `ba34f7f` took the division out of a power of two's trigonometry (Bench run 47961073548 had counted it at 2,762 B of code and 620 B of stack on the M4F, against ceilings of 2,048 and 608); C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the coverage job's time limit, nothing the bench builds |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1849,15 +1875,28 @@ The double scenario is software double on the M4, M4F and M33, whose FPUs are si
 precision, and an instruction per operation on the M55 and the host.
 
 `fft_f32_960` runs the same scenario at 960 = 2^6 x 15, 20 ms at 48 kHz, a length with a factor 3
-or 5 (CM, `src/fft_mixed.h`), over 1,092 frames, and `fft_f32_1024` at the power of two above it:
-the first's count per N log2 N is read against the second's, which `docs/design/fft_lengths.md`
-5.6 holds to 1.6 times. Both are the own float engine's alone, no back end taking 960. Their
-baselines, the `fft_set` probe's ceilings and the `fft` probe's figures again (its `make()` builds
-the tables at either kind of length, and its plan reaches both transforms) are recorded from the
-first bench run of the change that adds them, named in the table of runs. The mixed engine is
-compiled in a unit of its own, `src/fft_mixed.cpp`: beside the power-of-two kernel in `src/fft.cpp`
-it spent GCC's growth budget for inlining, and Bench run 47961073548 counted the M55's
-`fft_f32_512` at 110,711,365 against its baseline's 82,942,533, the same bits.
+or 5 (CM, `src/fft_mixed.h`), over 1,092 frames, and `fft_f32_1024` at the power of two above it,
+over 1,024: the first's count per N log2 N is read against the second's, which
+`docs/design/fft_lengths.md` 5.6 holds to 1.6 times, the ratio being (`fft_f32_960` / (1,092 x 960 x
+log2 960)) / (`fft_f32_1024` / (1,024 x 1,024 x 10)). Both are the own float engine's alone, no back
+end taking 960, and each prints one checksum on every key, `0b00e21c7848237d` and
+`e9bee7fa15ce7f48`. From Bench run [47986160689](https://github.com/tap/catenae/actions/runs/47986160689):
+
+| Key | `fft_f32_960` | `fft_f32_1024` | 960 per N log2 N, against 1024 |
+|---|--:|--:|--:|
+| `m4-softfp` | 2,293,659,699 | 2,046,663,859 | 1.13 |
+| `m4f` | 119,426,292 | 89,115,701 | 1.35 |
+| `m33` | 119,579,233 | 88,890,450 | 1.36 |
+| `m55` | 121,778,526 | 91,558,998 | 1.34 |
+| `hexagon` | 45,395,706 packets | 30,754,294 packets | 1.49 |
+| `host` | 143,291,185 | 106,638,371 | 1.36 |
+
+A plan made at run time takes either kind of length, so the `fft` probe's `make()` reaches the mixed engine's table builder too: on the M33 3,968 bytes of
+code against 2,388 before it, and 828 bytes of stack static against 540, while its `forward` and
+`inverse`, from the constant tables of 512, did not move. The mixed engine is compiled in a unit of
+its own, `src/fft_mixed.cpp`: beside the power-of-two kernel in `src/fft.cpp` it spent GCC's growth
+budget for inlining, and Bench run 47961073548 counted the M55's `fft_f32_512` at 110,711,365
+against its baseline's 82,942,533, the same bits.
 
 ### The fixed-point FFT and transform domain
 

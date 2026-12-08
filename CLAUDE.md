@@ -330,7 +330,9 @@ the powers of two a third higher, the same bits (Bench run 47961073548). The sam
 Hexagon's 960 at 1.81 times 1024 per N log2 N, so the pass was tuned, no bit moving: each column's
 twiddles a quarter turn at a time, a loop each with its rotation fixed, and the transpose's next
 index f j - (M - 1)(j / L). The ratchet's `fft_f32_960` and `fft_f32_1024`, the probe `fft_set` and
-the `fft` probe's ceilings wait for the bench run that records them.
+the `fft` probe's ceilings are Bench run 47986160689's, 960 at 1.13 to 1.49 times 1024 per N log2 N
+(Hexagon's the highest). A power of two's trigonometry has an entry of its own that divides nothing,
+so a fixed-point plan made at run time links no division (`src/fft_trig.h`).
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

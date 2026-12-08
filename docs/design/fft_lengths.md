@@ -701,9 +701,12 @@ the maintainer's rule of 2026-12-06.
   is f j - (M - 1)(j / L). The same run counted the power-of-two transforms on the M55 31 to 38 %
   above their baselines: in `src/fft.cpp`, the mixed engine had spent GCC's growth budget for
   inlining, and the kernel's butterflies were no longer inlined. The mixed engine is compiled in a
-  unit of its own, `src/fft_mixed.cpp`.
+  unit of its own, `src/fft_mixed.cpp`. Bench run 47986160689, on the tuned pass in its own unit,
+  counted 1.13 (the soft-float M4) to 1.49 (Hexagon: 45,395,706 packets against 30,754,294), and
+  the power-of-two baselines within the ratchet's tolerance on every key (`bench/README.md`).
 - **A run-time plan's growth.** If the cost to every image that makes a plan, about 2 KB in `make()`
-  and 7 KB of path a format, is too much for an image that only ever transforms at powers of two, a
+  (Bench run 47986160689 counted 1,580 bytes more of the code `make()` reaches on the M33, and 288
+  more of its static stack) and 7 KB of path a format, is too much for an image that only ever transforms at powers of two, a
   build without the new lengths would be a new build option: the maintainer's to decide, not this
   document's.
 - **A leg whose `float` does not round as IEEE 754 says.** The pins on every leg would show it, as

@@ -324,8 +324,13 @@ against the predicates, a compensated DFT, the pins at every length the image ru
 18), and the tones limit (CAT-FFT-011, 900 tones a length: 1.032 in float and 1.158 in double); the
 power of two pins did not move. Two link-gate tests on the Arm legs hold the mixed path out of a
 power-of-two image and in one that makes a plan at run time (CAT-FFT-012, `scripts/link_gate.py
---refuse`). The ratchet's `fft_f32_960` and `fft_f32_1024`, the probe `fft_set` and the `fft`
-probe's ceilings wait for the bench run that records them.
+--refuse`). The engine is compiled in a unit of its own, `src/fft_mixed.cpp`: beside the
+power-of-two kernel in `src/fft.cpp` it spent GCC's growth budget for inlining, and the M55 counted
+the powers of two a third higher, the same bits (Bench run 47961073548). The same run counted
+Hexagon's 960 at 1.81 times 1024 per N log2 N, so the pass was tuned, no bit moving: each column's
+twiddles a quarter turn at a time, a loop each with its rotation fixed, and the transpose's next
+index f j - (M - 1)(j / L). The ratchet's `fft_f32_960` and `fft_f32_1024`, the probe `fft_set` and
+the `fft` probe's ceilings wait for the bench run that records them.
 Its second part is written too: the windows and the STFT. In `float` and `double` a window takes
 the set to 16384 (`window_accepts<S>`, and `window_accepts_constant<S>` for a named window's
 constant, to 8192: the set's 24 lengths from 24 to 7680 in `src/window.cpp` beside the powers of

@@ -62,6 +62,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "catenae/compiler.h"
 #include "catenae/namespace.h"
 #include "catenae/sample_format.h"
 #include "fft_trig.h"
@@ -142,8 +143,10 @@ namespace detail {
             }
         }
 
-        /// C_k = (1 + i W_n^k) / 2 for k in [0, n/4), interleaved: n/2 values at t.
-        static constexpr void fill_post(T* t, std::size_t n) noexcept {
+        /// C_k = (1 + i W_n^k) / 2 for k in [0, n/4), interleaved: n/2 values at t. Out of line,
+        /// so make() does not spend src/fft.cpp's growth budget for inlining, which GCC would
+        /// otherwise take from the kernel's butterflies.
+        CATENAE_NOINLINE static constexpr void fill_post(T* t, std::size_t n) noexcept {
             fill_post_from(t, n, fft_trig::octant_source{log2_of(n), 1u});
         }
 

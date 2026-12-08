@@ -1863,7 +1863,10 @@ the first's count per N log2 N is read against the second's, which `docs/design/
 5.6 holds to 1.6 times. Both are the own float engine's alone, no back end taking 960. Their
 baselines, the `fft_set` probe's ceilings and the `fft` probe's figures again (its `make()` builds
 the tables at either kind of length, and its plan reaches both transforms) are recorded from the
-first bench run of the change that adds them, named in the table of runs.
+first bench run of the change that adds them, named in the table of runs. The mixed engine is
+compiled in a unit of its own, `src/fft_mixed.cpp`: beside the power-of-two kernel in `src/fft.cpp`
+it spent GCC's growth budget for inlining, and Bench run 47961073548 counted the M55's
+`fft_f32_512` at 110,711,365 against its baseline's 82,942,533, the same bits.
 
 ### The fixed-point FFT and transform domain
 

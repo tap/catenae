@@ -99,9 +99,15 @@ are `std::array`s, so the compiler makes both checks and the callback runs none.
 
 The filter stage holds no cutoff. It holds a *design*: the coefficients, already in the
 sample type the filter runs in, and the numbers the stage reports (its latency and tails).
-A design is a small constant, and there are two ways to get one.
 
-The strip starts from the first, a table:
+![The table design's impulse response in float on a logarithmic axis, its two tails marked at frames 69 and 780, and exactly 0 from frame 380.](figures/audio_callback/tails.svg)
+
+The table design reports two tails: 69 frames, from which its impulse response stays more
+than 120 dB below full scale, and 780, from which it is bounded by 2^-118. On a thread
+that flushes to zero it is exactly 0 from frame 380.
+
+A design is a small constant, and there are two ways to get one. The strip starts from the
+first, a table:
 
 ```cpp
 {{#include ../../examples/lowpass_table.h:table}}

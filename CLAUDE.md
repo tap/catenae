@@ -518,7 +518,8 @@ whoever writes the code. The guide's reader and its three-step chapter shape are
 ## Git
 
 - Commit messages follow the log: a one-line subject that says what changed, then a body in
-  plain sentences. Work so far has gone straight to `main`.
+  plain sentences. A change reaches `main` through a pull request whose three gates passed
+  (Build and test, below); nothing is pushed to `main` itself.
 - Push only when the session has been told it may, and never open a pull request unless asked.
 
 ## Build and test

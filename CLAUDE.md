@@ -272,7 +272,7 @@ bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `ma
 times its largest q31 call (P7). The third is done too, the harness and the pages under the one
 name `filter_sweep` (`svf.md` 14.3): the probe set `svf`, the guide's low-pass from its table with a
 design posted through a mailbox (`bench/probe/svf_probe.cpp`, `link_gate.SvfImageHasNoSoftwareDouble`,
-its ceilings Bench run 47857373010's); `examples/filter_sweep.cpp`, a control thread sweeping the
+its ceilings Bench run 47857373010's, `hexagon`'s with clang 22.1.8 Bench run 47960778983's); `examples/filter_sweep.cpp`, a control thread sweeping the
 cutoff by posting designs through a mailbox while the audio thread ramps to each, its tables checked
 against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filter_sweep.cpp`); the
 executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the

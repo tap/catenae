@@ -1377,11 +1377,11 @@
       },
       "image.rodata": {
         "ceiling": 128,
-        "recorded": 88
+        "recorded": 63
       },
       "image.text": {
         "ceiling": 9344,
-        "recorded": 9028
+        "recorded": 9036
       },
       "startup.functions": {
         "ceiling": 0,

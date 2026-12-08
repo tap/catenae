@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <limits>
 #include <type_traits>
@@ -287,6 +288,54 @@ namespace {
         EXPECT_EQ(rom.flush_residue, made.flush_residue);
         EXPECT_NEAR(rom.nominal_latency, made.nominal_latency, 1e-5f);
         EXPECT_NEAR(rom.latency_deviation, made.latency_deviation, 1e-3f);
+    }
+
+    /// |a - b| at most `tolerance`.
+    bool near(std::int64_t a, std::int64_t b, std::int64_t tolerance) {
+        return (a > b ? a - b : b - a) <= tolerance;
+    }
+
+    // @relation(CAT-AGC-DESIGN-004, CAT-AGC-DESIGN-006, scope=function)
+    TEST(agc_design, TheExampleQ427TablesAreWhatMakeGives) {
+        // examples/leveling_tables.h, the microphone's designs in Q4.27: from make() on the hosted
+        // Linux leg, each word within one of its LSBs where another libm rounds the double design
+        // otherwise, the weight and the shift exactly.
+        const auto a = catenae::agc_design<catenae::q4_27, 1>::make(example::microphone_spec);
+        const auto b = catenae::biquad_design<catenae::q4_27, 1>::make(example::low_cut_spec);
+        const auto l = catenae::limiter_design<catenae::q4_27>::make({-1.0, 2400.0});
+        ASSERT_TRUE(a.has_value() && b.has_value() && l.has_value());
+        const auto& at = example::microphone_design_q4_27.numbers();
+        const auto& am = a->numbers();
+        EXPECT_TRUE(near(at.target, am.target, 1) && near(at.max_gain, am.max_gain, 1)
+                    && near(at.min_gain, am.min_gain, 1));
+        EXPECT_TRUE(near(static_cast<std::int64_t>(at.gate), static_cast<std::int64_t>(am.gate), 1));
+        EXPECT_TRUE(near(at.mean_coefficient, am.mean_coefficient, 1)
+                    && near(at.gate_coefficient, am.gate_coefficient, 1)
+                    && near(at.attack_coefficient, am.attack_coefficient, 1)
+                    && near(at.release_coefficient, am.release_coefficient, 1));
+        EXPECT_EQ(at.weights, am.weights);
+        // In q31 the leveler's numbers are the same words.
+        const auto q = catenae::agc_design<catenae::q31, 1>::make(example::microphone_spec);
+        ASSERT_TRUE(q.has_value());
+        EXPECT_TRUE(q->numbers().target == am.target && q->numbers().gate == am.gate
+                    && q->numbers().release_coefficient == am.release_coefficient
+                    && q->numbers().weights == am.weights);
+        for (std::size_t j = 0; j < 5; ++j) {
+            EXPECT_TRUE(near(example::low_cut_q4_27.table()[0][j], b->table()[0][j], 1)) << j;
+        }
+        EXPECT_EQ(example::low_cut_q4_27.gain_shift(), b->gain_shift());
+        const auto& rom  = example::low_cut_q4_27.numbers();
+        const auto& made = b->numbers();
+        EXPECT_NEAR(static_cast<double>(rom.tail_frames), static_cast<double>(made.tail_frames), 1.0);
+        EXPECT_NEAR(static_cast<double>(rom.practical_tail_frames), static_cast<double>(made.practical_tail_frames),
+                    1.0);
+        EXPECT_EQ(rom.flush_residue, made.flush_residue);
+        EXPECT_NEAR(rom.nominal_latency, made.nominal_latency, 1e-5f);
+        EXPECT_NEAR(rom.latency_deviation, made.latency_deviation, 1e-3f);
+        const auto& lt = example::ceiling_design_q4_27.numbers();
+        const auto& lm = l->numbers();
+        EXPECT_EQ(lt.threshold, lm.threshold);
+        EXPECT_TRUE(near(lt.ceiling, lm.ceiling, 1) && near(lt.release, lm.release, 1));
     }
 
 } // namespace

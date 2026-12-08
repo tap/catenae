@@ -1,7 +1,7 @@
 /// @file leveling.cpp
 /// @brief The strips of examples/leveling.h, and what the leveler's two choices buy: a gain that
-/// holds through a pause, and a ceiling at an onset; and a programme brought toward a loudness
-/// (guide: Leveling).
+/// holds through a pause, and a ceiling at an onset, in float and in q31; and a programme brought
+/// toward a loudness (guide: Leveling).
 //
 // Copyright 2026 Timothy Place
 
@@ -16,6 +16,7 @@
 
 #include "catenae/compiler.h"
 #include "catenae/config.h"
+#include "catenae/narrow.h"
 #include "catenae/noise.h"
 #include "flush_to_zero.h"
 
@@ -34,6 +35,21 @@ namespace {
     }
 
     // ANCHOR_END: callback
+
+    // ANCHOR: callback_q31
+    // The microphone in q31, its memory plain storage in .bss as well; its callback takes the
+    // words a codec gives.
+    CATENAE_CONSTINIT catenae::memory_of<example::microphone_strip_q31_t> s_microphone_q31{};
+
+    void reset_microphone_q31() noexcept {
+        example::microphone_strip_q31.reset(s_microphone_q31.state);
+    }
+
+    void microphone_callback_q31(std::array<std::int32_t, 64>& block) noexcept {
+        example::microphone_strip_q31.process(s_microphone_q31, block, block); // in place
+    }
+
+    // ANCHOR_END: callback_q31
 
     // ANCHOR: ungated
     // A leveler whose gain moves on every frame: the same spec with its gate at -100 dB, under any
@@ -109,31 +125,72 @@ namespace {
         return room.rms_db();
     }
 
-    /// A quiet talker at -44 dB for 12 s, then a step of 40 dB for half a second, through the
-    /// microphone's strip in its callback: the talker's level as it leaves over the last second
-    /// before the step, the leveler's gain at the step, and the largest sample after it.
-    void onset(double& quiet_out, double& gain_at_step, double& peak) {
-        reset_microphone();
+    /// What a strip did at an onset: the talker's level as it leaves over the last second before
+    /// the step, the leveler's gain at the step, and the largest sample after it.
+    struct at_an_onset {
+        double quiet = 0.0;
+        double gain  = 0.0;
+        double peak  = 0.0;
+    };
+
+    /// A quiet talker at -44 dB for 12 s, then a step of 40 dB for half a second, through a
+    /// microphone's strip: `callback` runs it over a block of float, `gain` reads its leveler's
+    /// gain in dB.
+    template <typename Callback, typename Gain>
+    at_an_onset onset(Callback callback, Gain gain) {
         source<1>             talker(0x9E3779B9u);
         std::array<float, 64> block{};
         level                 quiet;
-        peak = 0.0;
+        at_an_onset           seen;
         for (std::size_t at = 0; at < 25 * k_rate / 2; at += 64) {
             if (at == 12 * k_rate) {
-                const auto& leveler =
-                    example::microphone_strip_t::stage_state<example::microphone_agc_t>(s_microphone.state);
-                gain_at_step = db(static_cast<double>(leveler.applied));
+                seen.gain = gain();
             }
             talker.fill(at < 12 * k_rate ? -44.0 : -4.0, block);
-            microphone_callback(block);
+            callback(block);
             if (at >= 11 * k_rate && at < 12 * k_rate) {
                 quiet.add(block);
             }
             for (const float x : block) {
-                peak = std::fmax(peak, std::fabs(static_cast<double>(x)));
+                seen.peak = std::fmax(seen.peak, std::fabs(static_cast<double>(x)));
             }
         }
-        quiet_out = quiet.rms_db();
+        seen.quiet = quiet.rms_db();
+        return seen;
+    }
+
+    /// The onset through the microphone's strip in float, in its callback.
+    at_an_onset onset_in_float() {
+        reset_microphone();
+        return onset([](std::array<float, 64>& block) { microphone_callback(block); },
+                     [] {
+                         const auto& leveler =
+                             example::microphone_strip_t::stage_state<example::microphone_agc_t>(s_microphone.state);
+                         return db(static_cast<double>(leveler.applied));
+                     });
+    }
+
+    /// The onset through the microphone's strip in q31, in its callback: the talker's samples
+    /// rounded to Q31's words, those past full scale at the step saturated, and read back as
+    /// float. Its leveler's gain applied is Q4.27.
+    at_an_onset onset_in_q31() {
+        reset_microphone_q31();
+        return onset(
+            [](std::array<float, 64>& block) {
+                std::array<std::int32_t, 64> words{};
+                for (std::size_t i = 0; i < block.size(); ++i) {
+                    words[i] = catenae::round_sat<std::int32_t>(std::ldexp(static_cast<double>(block[i]), 31));
+                }
+                microphone_callback_q31(words);
+                for (std::size_t i = 0; i < block.size(); ++i) {
+                    block[i] = static_cast<float>(std::ldexp(static_cast<double>(words[i]), -31));
+                }
+            },
+            [] {
+                const auto& leveler = example::microphone_strip_q31_t::stage_state<example::microphone_agc_q4_27_t>(
+                    s_microphone_q31.state);
+                return db(std::ldexp(static_cast<double>(leveler.applied), -27));
+            });
     }
 
     CATENAE_CONSTINIT catenae::memory_of<example::programme_strip_t> s_programme{};
@@ -188,15 +245,21 @@ int main() {
         room_ungated, room_gated);
     ok = ok && room_ungated > -40.0 && std::fabs(room_gated + 60.0) < 0.5;
 
-    double quiet = 0.0;
-    double gain  = 0.0;
-    double peak  = 0.0;
-    onset(quiet, gain, peak);
-    const double ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
+    const at_an_onset f       = onset_in_float();
+    const double      ceiling = static_cast<double>(example::ceiling_design.numbers().ceiling);
     std::printf("a talker at -44 dB leaves at %.1f dB; the gain at a 40 dB step %+.1f dB; after it the largest sample "
                 "%.6f, the ceiling %.6f\n",
-                quiet, gain, peak, ceiling);
-    ok = ok && std::fabs(quiet + 20.0) < 1.5 && gain > 20.0 && peak <= ceiling;
+                f.quiet, f.gain, f.peak, ceiling);
+    ok = ok && std::fabs(f.quiet + 20.0) < 1.5 && f.gain > 20.0 && f.peak <= ceiling;
+
+    // In q31 the ceiling is Q4.27's word; float reads a word at most it as at most its own float.
+    const at_an_onset q = onset_in_q31();
+    const double      ceiling_q31 =
+        static_cast<double>(static_cast<float>(std::ldexp(example::ceiling_design_q4_27.numbers().ceiling, -27)));
+    std::printf("in q31: the talker leaves at %.1f dB; the gain at the step %+.1f dB; after it the largest sample "
+                "%.6f, the ceiling %.6f\n",
+                q.quiet, q.gain, q.peak, ceiling_q31);
+    ok = ok && std::fabs(q.quiet - f.quiet) < 0.01 && std::fabs(q.gain - f.gain) < 0.01 && q.peak <= ceiling_q31;
 
     double in_lufs  = 0.0;
     double out_lufs = 0.0;
@@ -208,8 +271,11 @@ int main() {
     const unsigned long work  = sizeof(catenae::workspace_of<example::microphone_strip_t>);
     const unsigned long pv    = sizeof(catenae::state_of<example::programme_strip_t>);
     const unsigned long pw    = sizeof(catenae::workspace_of<example::programme_strip_t>);
-    std::printf("the microphone: a voice %lu bytes, the workspace %lu; the programme: %lu and %lu\n", voice, work, pv,
-                pw);
+    const unsigned long qv    = sizeof(catenae::state_of<example::microphone_strip_q31_t>);
+    const unsigned long qw    = sizeof(catenae::workspace_of<example::microphone_strip_q31_t>);
+    std::printf(
+        "the microphone: a voice %lu bytes, the workspace %lu; in q31, %lu and %lu; the programme: %lu and %lu\n",
+        voice, work, qv, qw, pv, pw);
     std::printf("CATENAE_EXAMPLE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
 }

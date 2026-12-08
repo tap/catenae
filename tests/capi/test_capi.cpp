@@ -482,6 +482,64 @@ namespace {
         }
     }
 
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
+    TEST(capi, ALevelerInQ31MadeFromNumbersIsItsStageAndReadsItsGain) {
+        catenae_c_layout l{};
+        catenae_c_microphone_leveler_q31_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        storage w(l.workspace_size, l.workspace_align);
+        ASSERT_EQ(catenae_c_microphone_leveler_q31_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        std::vector<unsigned char> before(l.configuration_size);
+        std::memcpy(before.data(), c.get(), before.size());
+        // A most gain Q4.27 cannot apply, 24.1 dB, is out of range in fixed point and changes nothing.
+        EXPECT_EQ(catenae_c_microphone_leveler_q31_make(c.get(), l.configuration_size, -20.0, 24.1, -12.0, -50.0,
+                                                        9600.0, 480.0, 12000.0, 150000.0),
+                  CATENAE_C_OUT_OF_RANGE);
+        EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
+        const auto spec = example::microphone_spec.with_gate_db(-100.0);
+        ASSERT_EQ(catenae_c_microphone_leveler_q31_make(c.get(), l.configuration_size, spec.target_db, spec.max_gain_db,
+                                                        spec.min_gain_db, spec.gate_db, spec.integration_frames,
+                                                        spec.gate_frames, spec.attack_frames, spec.release_frames),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_microphone_leveler_q31_init(c.get(), l.configuration_size, s.get(), l.state_size),
+                  CATENAE_C_OK);
+        const auto made = catenae::agc<catenae::q31, 1>::make(spec);
+        ASSERT_TRUE(made);
+        auto chain    = catenae::chain(*made);
+        using chain_t = decltype(chain);
+        static catenae::memory_of<chain_t> s_memory{};
+        chain.reset(s_memory.state);
+        std::uint32_t seed = 11;
+        for (int call = 0; call < 200; ++call) {
+            // Quiet for half the calls, then 30 dB louder: the gain rises, then falls.
+            const std::int32_t           divisor = call < 100 ? 1024 : 32;
+            std::array<std::int32_t, 64> in{};
+            for (std::int32_t& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = static_cast<std::int32_t>(seed) / divisor;
+            }
+            std::array<std::int32_t, 64> via_c{};
+            std::array<std::int32_t, 64> direct{};
+            std::size_t                  written = 0;
+            ASSERT_EQ(catenae_c_microphone_leveler_q31_process(c.get(), l.configuration_size, s.get(), l.state_size,
+                                                               w.get(), l.workspace_size, in.data(), in.size(),
+                                                               via_c.data(), via_c.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            chain.process(s_memory, in, direct);
+            ASSERT_EQ(via_c, direct) << call;
+            float gain = 0.0f;
+            ASSERT_EQ(
+                catenae_c_microphone_leveler_q31_gain(c.get(), l.configuration_size, s.get(), l.state_size, &gain, 1),
+                CATENAE_C_OK);
+            // The gain applied, Q4.27's word, read as an amplitude.
+            const auto applied = static_cast<float>(
+                std::ldexp(static_cast<double>(chain_t::stage_state<0>(s_memory.state).applied), -27));
+            ASSERT_EQ(std::memcmp(&gain, &applied, sizeof gain), 0) << call;
+        }
+    }
+
     // @relation(CAT-CAPI-007, scope=function)
     TEST(capi, ADesignIsMadeIntoTheCallersTable) {
         catenae_c_layout        l{};

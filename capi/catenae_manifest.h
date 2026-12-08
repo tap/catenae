@@ -98,19 +98,27 @@
     X(ceiling_limiter_q31, int32_t, 2, int32_t, 2, 64, 16, 1024, 16, 576, 16, ceiling_limiter_q31) \
     X(floor_gate_q31, int32_t, 2, int32_t, 2, 64, 16, 64, 16, 576, 16, floor_gate_q31)
 
-/* notebooks/leveling.ipynb: the two strips of examples/leveling.h, and each leveler alone. */
+/* notebooks/leveling.ipynb: the two strips of examples/leveling.h, and each leveler alone; the
+   microphone's strip and leveler in q31, their gains read as amplitudes. */
 #define CATENAE_C_LEVELING(X, J, M, D, P, R) \
     X(microphone, float, 1, float, 1, 128, 16, 896, 16, 320, 16, microphone) \
     X(microphone_leveler, float, 1, float, 1, 64, 16, 64, 16, 320, 16, microphone_leveler) \
     X(programme, float, 2, float, 2, 128, 16, 1088, 16, 1088, 16, programme) \
     X(programme_leveler, float, 2, float, 2, 128, 16, 64, 16, 1088, 16, programme_leveler) \
+    X(microphone_q31, int32_t, 1, int32_t, 1, 128, 16, 960, 16, 576, 16, microphone_q31) \
+    X(microphone_leveler_q31, int32_t, 1, int32_t, 1, 64, 16, 64, 16, 320, 16, microphone_leveler_q31) \
     M(microphone_leveler, make, (double target_db, double max_gain_db, double min_gain_db, double gate_db, \
+      double integration_frames, double gate_frames, double attack_frames, double release_frames), \
+      (target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames, attack_frames, release_frames)) \
+    M(microphone_leveler_q31, make, (double target_db, double max_gain_db, double min_gain_db, double gate_db, \
       double integration_frames, double gate_frames, double attack_frames, double release_frames), \
       (target_db, max_gain_db, min_gain_db, gate_db, integration_frames, gate_frames, attack_frames, release_frames)) \
     R(microphone, gain, float, 1) \
     R(microphone_leveler, gain, float, 1) \
     R(programme, gain, float, 1) \
-    R(programme_leveler, gain, float, 1)
+    R(programme_leveler, gain, float, 1) \
+    R(microphone_q31, gain, float, 1) \
+    R(microphone_leveler_q31, gain, float, 1)
 
 /* notebooks/filter_sweep.ipynb: the filter of examples/filter_sweep.h, one section of the state-variable
    filter in float and double made from any response and reading the row it is going to, four

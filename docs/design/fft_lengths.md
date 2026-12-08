@@ -2,7 +2,7 @@
 
 # FFT lengths beyond powers of two: the design
 
-This is the design of D60 (proposed): the FFT, its windows and the STFT at lengths with a factor
+This is the design of D60 (accepted 2026-12-08): the FFT, its windows and the STFT at lengths with a factor
 of 3 or 5, in the detail milestone CM is to be written from. `PLAN.md` says what is decided and
 what CM's pull requests are; this document says how: the lengths, the trigonometry, the tables,
 the transform, the surface, what each user of the FFT does at the new lengths, the requirements,
@@ -21,6 +21,9 @@ pass's frame, the tables' compile under GCC, the test image and the 44.1 kHz rea
 what was done for each. The transform is now in place and takes no scratch; the format enters the
 predicates; the first pull request holds the windows and the STFT at powers of two; 16 kHz is named
 beside 48 kHz.
+
+**Accepted 2026-12-08**, its two pull requests on `main` (62 and 64). CM is done, and this document
+is evidence, as `docs/fit.md` is.
 
 It is a working document. When a pull request lands, what it settled moves to where the library
 keeps such things (the cards, the requirements, the contract pages) and this document says so

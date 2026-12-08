@@ -310,8 +310,8 @@ audited on 2026-12-07 (`docs/audits/2026-12-07-fft-lengths-design.md`, 9 major f
 mathematics holding; the lead's checks are `docs/sketches/fft_lengths/audit_checks.sh`) and revised
 the same day by the eight choices of that record the maintainer made and by every finding
 (`docs/audits/2026-12-07-fft-lengths-design-response.md`); the design's section 14 lists the
-choices, and a tone's error at a new length, up to 1.18 times the powers of two's worst, is the
-maintainer's to confirm.
+choices, and a tone's error at a new length, up to 1.15 times the powers of two's worst in `float`
+and 1.18 in `double`, the maintainer confirmed on 2026-12-08 as CAT-FFT-011 states it.
 Its first part is written: the engine. `src/fft_mixed.h` is the radix-3, 5 or 15 pass (Good and
 Thomas's map for 15), the kernel on each of the f blocks, the transpose in place by its cycle leaders
 and the post-pass, a constant plan calling only its length's path and a plan made at run time

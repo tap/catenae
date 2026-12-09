@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 448" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
+<!-- Copyright 2026 Timothy Place. Drawn by hand: guide/src/measuring.md. -->
+<title id="t">The ratchet and a ceiling, the two gates over every recorded number</title>
+<desc id="d">Two number lines. The ratchet: a workload's count is gated against its baseline in bench/baselines.json, and a count within 3 % of it either way passes; a count more than 3 % above fails as a regression, and a count more than 3 % below fails too, until the baseline is re-recorded. A ceiling: the strip's process uses 40 bytes of stack on the Cortex-M33, recorded in bench/ceilings.json with a ceiling of 48, the figure plus 3 % rounded up to 8 bytes; any figure up to the ceiling passes, however far it falls, and any figure above it fails. A figure of zero is its own ceiling. Under both, a CI run measures and uploads what it measured, the change that moves a number copies it into the record with the reason, and bench/README.md names the run.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path class="arrowhead" d="M0,0 L8,4 L0,8 z"/>
+  </marker>
+</defs>
+<style>
+  .surface { fill: #faf5ec; }
+  .title   { fill: #2b1d14; font-size: 14px; font-weight: 600; }
+  .note    { fill: #6b5646; font-size: 11.5px; }
+  .small   { fill: #6b5646; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .name    { fill: #2b1d14; font-size: 12.5px; font-weight: 600; }
+  .label   { fill: #2b1d14; font-size: 11px; }
+  .pass    { fill: #1e9a98; fill-opacity: 0.14; }
+  .fail    { fill: #c4522c; fill-opacity: 0.14; }
+  .redo    { fill: #a87a0c; fill-opacity: 0.16; }
+  .edge    { stroke: #2b1d14; stroke-width: 1.5; }
+  .axis    { stroke: #6b5646; stroke-width: 1; }
+  .mark    { stroke: #2b1d14; stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .box     { fill: #ede4d6; stroke: #dccfbd; stroke-width: 1; }
+  .link    { stroke: #6b5646; stroke-width: 1.2; fill: none; }
+  .arrowhead { fill: #6b5646; }
+  @media (prefers-color-scheme: dark) {
+    .surface { fill: #1f1915; }
+    .title, .name, .label { fill: #f3ebdf; }
+    .note, .small { fill: #c4b29e; }
+    .pass { fill: #22a39f; fill-opacity: 0.22; }
+    .fail { fill: #e2724a; fill-opacity: 0.22; }
+    .redo { fill: #c08c24; fill-opacity: 0.24; }
+    .edge, .mark { stroke: #f3ebdf; }
+    .axis, .link { stroke: #c4b29e; }
+    .arrowhead { fill: #c4b29e; }
+    .box { fill: #2d2520; stroke: #4a3d33; }
+  }
+</style>
+<rect class="surface" width="720" height="448"/>
+<text class="title" x="24" y="30">Two gates over every recorded number</text>
+<text class="note" x="24" y="48">A count is held on both sides of its baseline. A size or a stack is held from above, by its ceiling.</text>
+
+<!-- The ratchet -->
+<text class="name" x="60" y="86">The ratchet: a count, two-sided at 3 %</text>
+<text class="small" x="60" y="102">Each workload against its baseline in bench/baselines.json, on every key</text>
+<rect class="redo" x="60" y="114" width="150" height="44"/>
+<rect class="pass" x="210" y="114" width="300" height="44"/>
+<rect class="fail" x="510" y="114" width="150" height="44"/>
+<text class="label" x="135" y="132" text-anchor="middle">improved beyond 3 %:</text>
+<text class="label" x="135" y="148" text-anchor="middle">fails until re-recorded</text>
+<text class="label" x="360" y="132" text-anchor="middle">passes</text>
+<text class="label" x="360" y="148" text-anchor="middle">within 3 % either way</text>
+<text class="label" x="585" y="132" text-anchor="middle">a regression:</text>
+<text class="label" x="585" y="148" text-anchor="middle">fails</text>
+<line class="edge" x1="210" y1="110" x2="210" y2="162"/>
+<line class="edge" x1="510" y1="110" x2="510" y2="162"/>
+<line class="axis" x1="60" y1="158" x2="660" y2="158"/>
+<line class="axis" x1="60" y1="158" x2="60" y2="163"/>
+<line class="axis" x1="660" y1="158" x2="660" y2="163"/>
+<line class="edge" x1="360" y1="158" x2="360" y2="166"/>
+<text class="small" x="60" y="178">−6 %</text>
+<text class="small" x="210" y="178" text-anchor="middle">−3 %</text>
+<text class="small" x="360" y="178" text-anchor="middle">the baseline</text>
+<text class="small" x="510" y="178" text-anchor="middle">+3 %</text>
+<text class="small" x="660" y="178" text-anchor="end">+6 %</text>
+
+<!-- A ceiling -->
+<text class="name" x="60" y="218">A ceiling: a size or a stack, one-sided</text>
+<text class="small" x="60" y="234">The strip's process on the M33, its stack in bench/ceilings.json: 40 bytes recorded, a ceiling of 48</text>
+<rect class="pass" x="60" y="246" width="450" height="44"/>
+<rect class="fail" x="510" y="246" width="150" height="44"/>
+<text class="label" x="240" y="264" text-anchor="middle">passes,</text>
+<text class="label" x="240" y="280" text-anchor="middle">however far it falls</text>
+<text class="label" x="585" y="264" text-anchor="middle">above the ceiling:</text>
+<text class="label" x="585" y="280" text-anchor="middle">fails</text>
+<line class="mark" x1="435" y1="242" x2="435" y2="298"/>
+<line class="edge" x1="510" y1="242" x2="510" y2="294"/>
+<line class="axis" x1="60" y1="290" x2="660" y2="290"/>
+<line class="axis" x1="60" y1="290" x2="60" y2="295"/>
+<line class="axis" x1="660" y1="290" x2="660" y2="295"/>
+<text class="small" x="60" y="310">0</text>
+<text class="small" x="431" y="310" text-anchor="end">40, recorded</text>
+<text class="small" x="514" y="310">48, the ceiling</text>
+<text class="small" x="660" y="310" text-anchor="end">64 bytes</text>
+<text class="note" x="60" y="332">The ceiling is the figure plus 3 %, rounded up to 8 bytes for a stack and 64 for a size.</text>
+<text class="note" x="60" y="348">A figure of zero is its own: catenae adds no start-up function to the strip, and one would fail.</text>
+
+<!-- The rule under both -->
+<text class="name" x="60" y="384">Under both: a number is copied, never typed</text>
+<rect class="box" x="60" y="396" width="132" height="40" rx="3"/>
+<text class="small" x="126" y="412" text-anchor="middle">a CI run measures</text>
+<text class="small" x="126" y="427" text-anchor="middle">and uploads the figure</text>
+<rect class="box" x="216" y="396" width="132" height="40" rx="3"/>
+<text class="small" x="282" y="412" text-anchor="middle">the gate fails, or</text>
+<text class="small" x="282" y="427" text-anchor="middle">a change moves it</text>
+<rect class="box" x="372" y="396" width="132" height="40" rx="3"/>
+<text class="small" x="438" y="412" text-anchor="middle">the change copies it in,</text>
+<text class="small" x="438" y="427" text-anchor="middle">with the reason</text>
+<rect class="box" x="528" y="396" width="132" height="40" rx="3"/>
+<text class="small" x="594" y="412" text-anchor="middle">bench/README.md</text>
+<text class="small" x="594" y="427" text-anchor="middle">names the run</text>
+<line class="link" x1="194" y1="416" x2="213" y2="416" marker-end="url(#arrow)"/>
+<line class="link" x1="350" y1="416" x2="369" y2="416" marker-end="url(#arrow)"/>
+<line class="link" x1="506" y1="416" x2="525" y2="416" marker-end="url(#arrow)"/>
+</svg>

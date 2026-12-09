@@ -22,8 +22,7 @@ with a gain in front that was turned until the meter looked right.
 
 ## What it costs on the target
 
-No number is claimed here: none was measured, and the generators' own counts and sizes
-wait for the bench. What the three functions cost is of another kind.
+The three functions cost in four ways.
 
 - **A `float` phase drifts.** Left to grow, it loses a bit of resolution each time it
   doubles, until the increment no longer moves it. Wrapped by subtraction, it rounds at
@@ -51,24 +50,31 @@ generator. It writes one generated frame for each frame that arrives. The arrivi
 are counted and never read: they are the generator's clock.
 
 ```cpp
-{{#include ../../examples/test_signals.cpp:source}}
+{{#include ../../examples/test_signals.h:source}}
 ```
 
 `emit` is 1:1 and in place, and so is `gain`. A chain headed by an `emit`, with every
 stage in place, runs over the buffer it fills: `process(memory, out, out)`. The `emit`
-has a name, `noise`, a type that is only declared: `s_source.stage<noise>()` finds it,
-and `generator()` is what it holds.
+has a name, `example::noise`, a type that is only declared: the chain's
+`stage<example::noise>()` finds it, and `generator()` is what it holds.
 
-The example's one include from the library is `catenae/catenae.h`, which is every public
-header. A header that defines a stage includes `catenae/stage.h`.
+The four chains are constants in a header, `examples/test_signals.h`. Its one include
+from the library is `catenae/catenae.h`, which is every public header. A header that
+defines a stage includes `catenae/stage.h`.
 
 ### A level and a crest factor make a design
 
 `pink_noise`'s RMS level and crest factor are a *spec*. Its *design* is what `make()`
-makes of one, off the audio path, and `make()` can fail. `design_the_source` above is
-called before the audio starts. The example asks for 0.1 RMS, -20 dB re full scale, at a
-crest factor of 6 dB. Then it asks for 2 dB and is refused: a crest factor is from 3 to
-12 dB. The refused call changes nothing.
+makes of one, off the audio path, and `make()` can fail. The header's source is a
+constant, so `examples/test_signals.cpp` sets the design on a copy of it, `s_source`.
+
+```cpp
+{{#include ../../examples/test_signals.cpp:design}}
+```
+
+`design_the_source` is called before the audio starts. The example asks for 0.1 RMS,
+-20 dB re full scale, at a crest factor of 6 dB. Then it asks for 2 dB and is refused: a
+crest factor is from 3 to 12 dB. The refused call changes nothing.
 
 The run's first line is the source, measured over 2^16 frames:
 
@@ -81,7 +87,8 @@ within it, and the largest reaches it. The RMS is 0.23 dB high, so the crest fac
 0.23 dB low. That is the length of the run. 2^16 frames are 1.4 s at 48 kHz, and over a
 short stretch a noise's RMS varies as noise does: by 0.3 dB over 2^18 frames, the card
 says. It holds the level and the crest factor within 0.1 dB over 2^22 frames, 87 s at
-48 kHz.
+48 kHz. The notebook's runs agree: its level is 0.23 dB high over 2^16 frames, 0.04 dB
+low over 2^18 and 0.05 dB high over 2^22.
 
 `tone` and `noise` need no designer: their designs are the few numbers themselves, as a
 `gain`'s is. Their cards answer the costs above.
@@ -89,7 +96,8 @@ says. It holds the level and the crest factor within 0.1 dB over 2^22 frames, 87
 - **`tone`**: the phase is a 32-bit integer that wraps, so the tone never drifts. The
   frequency is realised to a step of 2^-32 of the rate, 11 µHz at 48 kHz. The sine is
   its Taylor series over a quarter wave, 7 terms in `float`. No sample exceeds the
-  amplitude, and in `float` what is not the tone is at least 140 dB below it.
+  amplitude, and in `float` what is not the tone is at least 140 dB below it. The
+  notebook measured 148.0 dB.
 - **`noise`**: xorshift32 (Marsaglia, 2003), a sequence for each channel, from a
   configured seed. The samples are a function of the seed alone, so a test can pin them.
   Every sample is inside the amplitude, and the RMS is the amplitude over the root of 3.
@@ -112,13 +120,18 @@ clip tilts that up. Against the same noise at 12 dB, the octaves move by at most
 +0.03 dB at 9 dB, by +0.25 and -0.1 dB at 6 dB, the top octave most, and by +1.1 and
 -0.5 dB at 3 dB.
 
+![Pink noise's power per octave at a crest factor of 12 dB, level within 0.2 dB, and the same noise at 9, 6 and 3 dB against it: the top octave rises most.](figures/test_signals/tilt.svg)
+
+The figure is the notebook's measurement, within those limits: its top octave rises by
++0.03, +0.22 and +1.02 dB, and at 3 dB its lowest octaves fall by up to 0.31 dB.
+
 ### A pilot under a programme
 
 `inject` is the other stage that holds a generator. It adds the generator's frames to
 the audio passing through.
 
 ```cpp
-{{#include ../../examples/test_signals.cpp:pilot}}
+{{#include ../../examples/test_signals.h:pilot}}
 ```
 
 The tone is 1 kHz at 48 kHz with an amplitude of 0.001, 60 dB below full scale. The
@@ -135,7 +148,7 @@ is 64 generated frames: a call is taken a block at a time.
 ### A click reads a latency
 
 ```cpp
-{{#include ../../examples/test_signals.cpp:click}}
+{{#include ../../examples/test_signals.h:click}}
 ```
 
 An `impulse_train` writes its amplitude every `period` frames and 0 between. With a
@@ -154,11 +167,15 @@ The generators write `float` or `double`. A fixed format is reached through `con
 after the `emit`.
 
 ```cpp
-{{#include ../../examples/test_signals.cpp:sixteen}}
+{{#include ../../examples/test_signals.h:sixteen}}
 ```
 
 This chain reads `float` and writes `q15`, so it cannot run over one buffer. It is given
 a constant block of 64 floats, purely as its clock. Their values are never read.
+
+```cpp
+{{#include ../../examples/test_signals.cpp:sixteen_callback}}
+```
 
 ```text
 tone at 16 bits: frames 0, 16, 32, 48 are 0 32767 0 -32768
@@ -174,6 +191,40 @@ cmake --build build --target catenae_example_test_signals
 build/examples/catenae_example_test_signals
 ```
 
+### What a frame costs
+
+The harness runs each generator, stereo, over 1000 callbacks of 64 frames. The numbers are
+[bench run 47980779055](https://github.com/tap/catenae/actions/runs/47980779055)'s, in
+`bench/README.md`. These reproduce the M33's counts, then its sizes
+([Measuring](measuring.md) has the scripts).
+
+```sh
+cmake -S . -B build-17 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
+      -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
+cmake --build build-17
+scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
+```
+
+```sh
+cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
+      -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON
+cmake --build build-size
+scripts/ceilings.py measure --key m33 --build-dir build-size
+```
+
+- **A frame of `tone` is 41 instructions on the M33**, of `noise` 29, of the example's
+  source 146, of the pilot 81, its programme's noise included. On the M55 the source
+  is 209; on the soft-float M4 the tone is 713, the source 3,770.
+- **On the M33 the source holds a state of 104 bytes and a workspace of 516**, the
+  pilot's chain 28 and 1,032. Each callback reaches 176 bytes of stack, static and
+  painted; their code is 874 and 826 bytes. The link-stage gate finds no software
+  `double`.
+- **`pink_noise`'s `make()` is 803,888 instructions on the M33 at worst**, and 304 bytes
+  of stack by the static measure, 280 painted. It works in `double`, software on that
+  core; on the M55, whose unit has `double`, it is 17,009. One `make()` on the M33 costs
+  5,511 frames of the pink noise, 0.11 s at 48 kHz: hence `design_the_source` before the
+  audio starts.
+
 ## What a generator is not
 
 - **A voice.** A voice that is triggered, or an oscillator whose pitch is a signal, has
@@ -186,3 +237,5 @@ The cards are on the pages of [`emit.h`](api/emit_8h.html),
 [`noise.h`](api/noise_8h.html), [`pink_noise.h`](api/pink__noise_8h.html) and
 [`impulse_train.h`](api/impulse__train_8h.html). The generator contract is
 [its own page](api/generator_contract.html).
+
+[Its notebook](https://github.com/tap/catenae/blob/main/notebooks/test_signals.ipynb) measures this page's numbers again, on the shipping code.

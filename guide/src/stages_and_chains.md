@@ -153,6 +153,14 @@ The second says it is in place: each stage may write over its input, so the chai
 the output buffer can be the input buffer. The third says the strip delays every
 frequency by exactly 32 frames. That is the delay's 32 and nothing from the other two.
 
+![The example strip, measured. Left, a click of 1.0 at frame 0 comes out at frame 32 at 0.5, and nowhere else. Right, over a constant input, a level set from 1 to 0.5 between calls ramps the output from 0.5 to 0.25 over 96 frames, beginning 32 frames later: no step.](figures/stages_and_chains/strip.svg)
+
+The figure is the strip run, each panel the work of its stages. On the left the delay puts
+the click at frame 32, the asserted latency, and the halving step makes it 0.5; the gain,
+at a level of 1, leaves it alone. On the right the gain's ramp is the 96 frames between
+0.5 and 0.25, the delay moves its start 32 frames on, and the largest step from one frame
+to the next within it is 0.002604.
+
 A chain is itself a stage, so a chain can be an operand of `|` like any other. A stage
 from a namespace of your own joins one of the library's the same way; two of your own
 join through `catenae::chain(a) | b`. [Writing a stage](writing_a_stage.md) explains

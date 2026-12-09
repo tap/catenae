@@ -58,6 +58,14 @@ with its copies is the dearer.
 - **The output is the same.** Every pair in the run printed one checksum: the mono
   stage's output over each channel was the interleaved stage's, bit for bit.
 
+![Five stages at six channels on the Cortex-M33, instructions over the stage written for six channels: with planar_section's copies and over buffers already split. The gain 3.62 against 1.185, the strip 1.87 against 1.281, the biquad 1.40 against 1.018, the FIR 1.02 against 0.986, the FFT FIR 1.11 against 1.071.](figures/one_channel_many/ratios.svg)
+
+The figure draws the table's six-channel column, and under each bar the same mono stage
+over buffers already split. The dotted line at 1 is the stage written for six channels.
+With the copies the gain reaches 3.62 and the biquad 1.40; without them the five stand
+between 0.986, the FIR, and 1.281, the strip, and the biquad is at 1.018. The layout
+tables of `bench/README.md` are the record of all five.
+
 The other targets agree in kind. Across the six the benchmark runs on, the copies cost 1.3
 to 8.5 times interleaved for a gain, a delay or a map, and a few per cent for the FIR
 (1.00 to 1.09) and the FFT FIR (1.00 to 1.13). A stage written for C channels is the

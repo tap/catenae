@@ -10,7 +10,7 @@ they are. Its constraint is a second path that must arrive at the same moment as
 first.
 
 The example is a stereo overdrive, `tanh(4x)` on every sample, with the untouched signal
-mixed back in beside it.
+mixed back in.
 
 ## What you would naturally write
 
@@ -34,9 +34,9 @@ sample of a stereo frame. The last argument relaxes the inner pair: at the doubl
 the audio is a smaller part of the band, so a shorter filter does. This is sound, and it
 removes the aliases.
 
-Then the dry path. The four filters delay the overdriven signal, so the dry signal has to
-wait for it. You would work out the delay, or feed the chain a click and count, put a
-delay line of that many frames on the dry path, and add the two.
+Then the dry path. The four filters delay the overdriven signal, so the dry one has to
+wait. You would work out the delay, or feed the chain a click and count, put a delay line
+of that many frames on the dry path, and add the two.
 
 Look at the last line of the listing. The filters' delays are 19/2, 9/4, 9/4 and 19/2
 frames at the base rate, and their sum is 47/2: 23.5 frames. A delay line holds whole
@@ -49,6 +49,11 @@ Oversampling does what it promised. The example measures the aliases of one tone
 cycles in 512 frames at 0.9 of full scale: the power below 3/8 of the rate that is no
 harmonic of the tone, against the tone's own. At the base rate that is -19.0 dB. At four
 times the rate it is -92.9 dB.
+
+![The clipped tone's spectrum at the base rate, where the odd harmonics past half the rate fold back below it, and inside oversample<4>.](figures/rate_and_latency/aliases.svg)
+
+At the base rate the 5th harmonic folds to 0.326 of the rate, at -19.8 dB; inside
+`oversample<4>` that bin is at -94.4 dB.
 
 The price is arithmetic and memory. The harness runs the overdrive of the next section,
 which is this chain and one short delay, over 1000 callbacks of 64 stereo frames: 128,000
@@ -97,14 +102,12 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
 - **It is about ten times dearer without a floating-point unit.** The first row is
   `float` in software, as [What arithmetic costs](what_arithmetic_costs.md) showed.
 
-None of that is a surprise: it is the price of the second number against the first. The
-half frame is the cost nobody chose.
+None of that is a surprise. The half frame is the cost nobody chose.
 
 The wet path is 23.5 frames late. A dry path delayed by 23 frames is half a frame early,
-and by 24 it is half a frame late. No whole delay lines the two up, and they are added
-together half a frame apart. Nothing reports it. The program runs, both paths are heard,
-and the number that was wrong was a comment beside a delay line, or a click counted by
-eye.
+and by 24 half a frame late. No whole delay lines the two up: they are added half a frame
+apart. Nothing reports it. The program runs, and the wrong number was a comment beside a
+delay line, or a click counted by eye.
 
 ## What catenae does instead
 
@@ -145,9 +148,20 @@ rate. Its latency is 24 frames exactly, and the third assertion says so.
 `oversample<2, Stage>` around the same clip is 19 frames, and needs no delay. If no delay
 at an inner rate can make the sum whole, the type does not compile.
 
-The battery checks the number against the signal. Through `oversample<4, ...>` around a
-stage that changes nothing, a click peaks at frame 24, and the response is the same on
-both sides of it (`AnImpulseIsSymmetricAboutTheLatency`).
+The battery checks the number against the signal: through `oversample<4, ...>` around a
+stage that changes nothing, a click peaks at frame 24, the same on both sides
+(`AnImpulseIsSymmetricAboutTheLatency`).
+
+![A click through the four half-bands alone, symmetric about frame 47/2, and inside oversample<4> around a stage that changes nothing, symmetric about frame 24.](figures/rate_and_latency/latency.svg)
+
+Above, the bare chain's two largest values, frames 23 and 24, differ by 6.0e-08, a float
+rounding. Below, the peak is frame 24 alone, and the largest asymmetry about it is
+1.5e-08.
+
+![The response of oversample<4> around a stage that changes nothing, in dB against cycles per sample at the base rate: flat to 3/8, the passband's edge, and -6.03 dB at 1/2; below, the passband magnified.](figures/rate_and_latency/round_trip.svg)
+
+The same click's spectrum says it of every frequency: the delay is 24.000000 frames from 0
+to 1/2 of the rate. The level stays within 0.0045 dB to 3/8, and is -6.03 dB at 1/2.
 
 ### The dry path
 
@@ -210,10 +224,15 @@ quality profiles are in [Changing the rate within a family](rate_within_a_family
 `oversample` is two times or four, and nothing else. `parallel` aligns by whole frames
 only, and has two arms.
 
+![The two half-band designs' responses in dB: up2_outer at twice the base rate, passband to 3/16, stopband from 5/16; up2_inner at four times it, passband to 3/32, stopband from 13/32.](figures/rate_and_latency/half_bands.svg)
+
+The inner one's stopband starts further from its passband: its 19 taps are 72.1 dB down,
+the outer's 39, 73.0.
+
 A rate changer on its own does not return n frames for n, and a call may not bring it a
 whole number of its steps. [Bursts and buffering](bursts_and_buffering.md) is about that.
 
-The cards are on the pages of [`resample.h`](api/resample_8h.html),
+The cards are on [`resample.h`](api/resample_8h.html),
 [`oversample.h`](api/oversample_8h.html) and [`parallel.h`](api/parallel_8h.html).
 
 [Its notebook](https://github.com/tap/catenae/blob/main/notebooks/rate_and_latency.ipynb) measures this page's numbers again, on the shipping code.

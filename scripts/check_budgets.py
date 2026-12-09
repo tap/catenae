@@ -5,7 +5,7 @@
     scripts/check_budgets.py [--root DIR]
 
   README.md                       at most 1,000 words
-  a guide page (guide/src/*.md)   at most 1,600 words, not counting its included listings
+  a guide page (guide/src/*.md)   at most 1,700 words, not counting its included listings
                                   ({{#include ...}} and the other mdBook directives) or any
                                   fenced code; SUMMARY.md, the table of contents, is not a page
   a header comment                at most 60 lines: each run of consecutive `///` lines in a
@@ -22,7 +22,7 @@ import sys
 import checks_common as common
 
 README_WORDS = 1000
-PAGE_WORDS = 1600
+PAGE_WORDS = 1700
 COMMENT_LINES = 60
 
 

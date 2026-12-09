@@ -120,6 +120,23 @@
     R(microphone_q31, gain, float, 1) \
     R(microphone_leveler_q31, gain, float, 1)
 
+/* notebooks/test_signals.ipynb: the four chains of examples/test_signals.h, the source's design
+   made from its RMS and crest factor and its clip read back; a tone in float and in double and a
+   white noise, each alone and made from numbers. */
+#define CATENAE_C_TEST_SIGNALS(X, J, M, D, P, R) \
+    X(pink_source, float, 2, float, 2, 64, 16, 128, 16, 576, 16, pink_source) \
+    X(pilot, float, 2, float, 2, 64, 16, 64, 16, 1088, 16, pilot) \
+    X(click, float, 2, float, 2, 64, 16, 320, 16, 576, 16, click) \
+    X(tone_to_sixteen, float, 1, int16_t, 1, 64, 16, 64, 16, 576, 16, tone_to_sixteen) \
+    X(tone, float, 1, float, 1, 64, 16, 64, 16, 320, 16, tone) \
+    X(tone_f64, double, 1, double, 1, 64, 16, 64, 16, 576, 16, tone_f64) \
+    X(white, float, 1, float, 1, 64, 16, 64, 16, 320, 16, white) \
+    M(pink_source, make, (double rms, double crest_db), (rms, crest_db)) \
+    M(tone, make, (double frequency, double amplitude), (frequency, amplitude)) \
+    M(tone_f64, make, (double frequency, double amplitude), (frequency, amplitude)) \
+    M(white, make, (double amplitude, uint32_t seed), (amplitude, seed)) \
+    R(pink_source, peak, float, 1)
+
 /* notebooks/filter_sweep.ipynb: the filter of examples/filter_sweep.h, one section of the state-variable
    filter in float and double made from any response and reading the row it is going to, four
    sections in float, and biquad's order-2 Butterworth beside them. */
@@ -302,6 +319,7 @@
     CATENAE_C_EDGES(X, J, M, D, P, R)                                                                                  \
     CATENAE_C_DYNAMICS(X, J, M, D, P, R)                                                                               \
     CATENAE_C_LEVELING(X, J, M, D, P, R)                                                                               \
+    CATENAE_C_TEST_SIGNALS(X, J, M, D, P, R)                                                                           \
     CATENAE_C_FILTER_SWEEP(X, J, M, D, P, R)                                                                           \
     CATENAE_C_LONG_FILTERS(X, J, M, D, P, R)                                                                           \
     CATENAE_C_ONE_CHANNEL_MANY(X, J, M, D, P, R)                                                                       \

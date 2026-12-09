@@ -8,7 +8,8 @@
 A figure that shows behaviour is drawn by a script from the output of the example it
 illustrates, and both are committed (PLAN.md section 11.1). The example's trace is CSV, one row a
 call; lines that are not rows of it (the example's last line) are ignored. One style: the icon's
-teal, each value labelled where it first appears, light and dark, and a text description.
+turquoise on adobe's cream (notebooks/figures.py's palette), each value labelled where it first
+appears, light and dark, and a text description.
 """
 import argparse
 import csv
@@ -28,19 +29,21 @@ TOP = 128  # one scale for every lane, in frames
 W, LEFT, RIGHT = 720, 24, 24
 LANE_H, BAR_MAX, TITLE_H, GAP = 136, 56, 40, 28
 STYLE = """<style>
-  .surface { fill: #fcfcfb; }
-  .title   { fill: #0b0b0b; font-size: 14px; font-weight: 600; }
-  .note    { fill: #52514e; font-size: 12px; }
-  .value   { fill: #0b0b0b; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .axis    { fill: #52514e; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .base    { stroke: #d9d8d2; stroke-width: 1; }
+  .surface { fill: #faf5ec; }
+  .title   { fill: #2b1d14; font-size: 14px; font-weight: 600; }
+  .note    { fill: #6b5646; font-size: 12px; }
+  .value   { fill: #2b1d14; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .axis    { fill: #6b5646; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .base    { stroke: #dccfbd; stroke-width: 1; }
   .bar     { fill: #1E9A98; }
   .none    { stroke: #1E9A98; stroke-width: 2; stroke-linecap: round; }
   @media (prefers-color-scheme: dark) {
-    .surface { fill: #1a1a19; }
-    .title, .value { fill: #f0efec; }
-    .note, .axis { fill: #c3c2b7; }
-    .base { stroke: #3a3a37; }
+    .surface { fill: #1f1915; }
+    .title, .value { fill: #f3ebdf; }
+    .note, .axis { fill: #c4b29e; }
+    .base { stroke: #4a3d33; }
+    .bar { fill: #22a39f; }
+    .none { stroke: #22a39f; }
   }
 </style>"""
 

@@ -3,13 +3,12 @@
 # Writing a stage
 
 A stage of your own is a class that declares a fixed set of members, carries a card at the
-top of its header, and passes the same four generic tests the library's stages pass. The
-compiler checks the first, a reader the second, and the battery the third.
+top of its header, and passes the same four generic tests the library's stages pass.
 
 This chapter writes one stage: the first difference, `y[n] = x[n] - x[n - 1]`, per
 channel. It lives in a namespace of its own, `example`, as yours will. Each member is
-documented once, on [the stage contract's page](api/stage_contract.html). This chapter
-says why each group exists.
+documented on [the stage contract's page](api/stage_contract.html); this chapter says why
+each group exists.
 
 ## The contract
 
@@ -20,8 +19,8 @@ Here is the whole stage.
 ```
 
 The class is the stage's *configuration*: a small constant that can be copied freely. This
-one has no data members, because a first difference has nothing to configure. What an
-instance remembers is not in the class but in `state`. The members fall into five groups.
+one has no data members: a first difference has nothing to configure. What an instance
+remembers is in `state`, not the class. The members fall into five groups.
 
 **The ports and the arrival numbers.** `input_port` and `output_port` say what the stage
 reads and writes: here `float` samples, `Ch` channels to a frame. `rate_ratio` says how
@@ -30,27 +29,27 @@ stage that works in blocks writes nothing until a block is full, so its output t
 input and then catches up. `input_group`, `max_shortfall`, `max_lead` and
 `output_quantum` publish that pattern as numbers a chain can compose when it is compiled.
 
-The class writes none of those five numbers. It names a base, `catenae::one_to_one`, which
-declares them for a stage that keeps pace frame by frame: 1:1, a group of 1, no
-shortfall, no lead, a quantum of 1. They are still the stage's numbers, published through
-the base it names, so nothing is inferred from a missing member. A stage that names no
-base declares each member itself, and a member a stage declares is the one read.
+The class writes none of those five numbers: its base, `catenae::one_to_one`, declares
+them for a stage that keeps pace frame by frame: 1:1, a group of 1, no shortfall, no lead,
+a quantum of 1. They are still the stage's numbers, so nothing is inferred from a missing
+member. A stage that names no base declares each itself, and a member a stage declares is
+the one read.
 
 `is_in_place` says the output buffer may be the input buffer. That is why `run` reads
 each sample before it writes one.
 
 **Latency.** `has_exact_latency` says every frequency is delayed alike, and
 `exact_latency` says by how much, as a ratio of output frames. Here it is half a frame.
-The run-time `latency()` carries the same fact as a nominal value and a deviation from
-it, for the stages whose delay varies with frequency.
+The run-time `latency()` carries the same fact as a nominal value and a deviation from it,
+for stages whose delay varies with frequency.
 
 **The state and how it rests.** `state` is everything one instance remembers: here the
 last frame. It is plain storage, with no constructor and no default member initialiser, so
 a static one costs no start-up code. All-zero storage means "not yet reset". The stage
 says how its state comes to rest, in exactly one of two ways. One whose rest is all zero
-declares `rests_at_zero`, as this one does, and is zeroed in place. One whose rest
-depends on its configuration writes a `reset` member instead. `workspace` is what one
-call needs and nothing keeps. This stage needs none and says so with `no_workspace`.
+declares `rests_at_zero`, as this one does, and is zeroed in place. One whose rest depends
+on its configuration writes a `reset` member. `workspace` is what one call needs and
+nothing keeps. This stage needs none: `no_workspace`.
 
 **The work and the counts.** `run` does the arithmetic. It is trusted: it consumes all
 its input, returns the frames it wrote, checks nothing, and cannot fail. A caller's
@@ -72,10 +71,10 @@ frames to -120 dB re full scale. A stage with no latency and no tail names
 
 ### What the compiler does for you
 
-`catenae::stage_traits` reads each of these members. A member that is missing, or of
-the wrong type, fails to compile with one `static_assert` whose message names it. So do the
-rules between members: a state with a constructor, a stage that declares both ways to rest
-or neither, an in-place stage whose counts do not allow it.
+`catenae::stage_traits` reads each of these members. A missing member, or one of the wrong
+type, fails to compile with one `static_assert` whose message names it. So do the rules
+between members: a state with a constructor, a stage that declares both ways to rest or
+neither, an in-place stage whose counts do not allow it.
 
 The traits check a class's shape. A class becomes a stage when its author says so, by
 specialising `catenae::is_stage`:
@@ -86,24 +85,23 @@ specialising `catenae::is_stage`:
 
 ### Joining a chain
 
-With that, the stage joins a chain beside the library's own.
+The stage now joins a chain beside the library's own.
 
 ```cpp
 {{#include ../../examples/writing_a_stage.cpp:chain}}
 ```
 
-The first thing to see is that the stage stands bare on the left of `|`. The `|` that
-builds a chain is declared in the `catenae` namespace, and the compiler finds an operator
-through the namespaces of its operands: here through `gain`'s. Two stages of your own
-namespace find nothing, and that expression does not compile.
-`catenae::chain(first) | second` makes the left operand the library's, a chain of one, and
-every `|` after it has a chain on its left. `using catenae::operator|;` in your own scope
-also works.
+First, the stage stands bare on the left of `|`. The `|` that builds a chain is declared
+in the `catenae` namespace, and the compiler finds an operator through the namespaces of
+its operands: here through `gain`'s. Two stages of your own namespace find nothing, and
+that expression does not compile. `catenae::chain(first) | second` makes the left operand
+the library's, a chain of one, and every `|` after it has a chain on its left.
+`using catenae::operator|;` in your own scope also works.
 
-The second is the `static_assert`. A chain's joints are formed when its type is formed.
-Each output port is matched against the next stage's input port, and a mismatch fails to
-compile with a message that says how they differ. The composed numbers are formed then
-too, so the chain's `exact_latency` can be asserted before it runs: the difference's half
+Second, the `static_assert`. A chain's joints are formed when its type is formed. Each
+output port is matched against the next stage's input port, and a mismatch fails to
+compile with a message saying how they differ. The composed numbers are formed then too,
+so the chain's `exact_latency` can be asserted before it runs: the difference's half
 frame, and nothing from the gain. The details are on
 [the chain contract's page](api/chain_contract.html).
 
@@ -122,10 +120,15 @@ and what it assumes of its caller: here, nothing beyond the stage contract.
 The table's fields follow the groups above: the ports and the ratio, what configures the
 stage, its state and workspace, latency and tail. Two more say what the members cannot.
 `Formats` lists the sample formats the stage is written for. `Limits` lists each known
-failure mode. The first difference has two: at the Nyquist frequency a full-scale input
-comes out at twice full scale, and a NaN or an infinity spoils its own frame and the next.
-A card states the present.
-[The conventions page](api/conventions.html) lists the fields and their order.
+failure mode. The first difference has two: at Nyquist a full-scale input comes out at
+twice full scale, and a NaN or an infinity spoils its own frame and the next. A card
+states the present. [The conventions page](api/conventions.html) lists the fields and
+their order.
+
+![The card measured through the example's chain: a click comes out as 0.5 and -0.5, the gain reaches 1 at Nyquist, a NaN in frame 3 spoils frames 3 and 4.](figures/writing_a_stage/card.svg)
+
+The chain's gain halves everything: the difference's 2 at Nyquist reads 1.00. The click's
+two frames are antisymmetric about half a frame, the card's latency.
 
 A library stage's promises are its requirements, a StrictDoc document:
 `requirements/gain.sdoc` for `gain.h`. A requirement is one promise with one identifier,
@@ -134,16 +137,16 @@ a title, a kind, a `WHEN` and a `THEN`, which name their boundary values, and a
 on a card is such a requirement, pinned by a test. The card's last line links them, each
 as `@reqref{CAT-GAIN-002}`.
 
-A library test cites what it pins with a marker on the comment line directly
-above it, `// @relation(CAT-GAIN-002, scope=function)`, any prose above the marker. A
-compile-fail case writes `scope=line` in its opening comment. A script fails the build
-when a requirement is cited by no test, or a test cites none. StrictDoc lists each
-requirement with its tests, and on the site with their results.
+A library test cites what it pins with a marker on the comment line above it, `//
+@relation(CAT-GAIN-002, scope=function)`, any prose above the marker. A compile-fail case
+writes `scope=line` in its opening comment. A script fails the build when a requirement is
+cited by no test, or a test cites none. StrictDoc lists each requirement with its tests,
+and on the site with their results.
 
-The example declares no requirements, so its card ends at the table, and, being outside
-the library, it is not read by that script. Its generic test's marker cites the stage
-contract's `CAT-STAGE-009` to `012`, which those four functions check. The tests
-after it are named for the promise on the card they pin, as every test is:
+The example declares no requirements, so its card ends at the table, and, outside the
+library, that script does not read it. Its generic test's marker cites the stage
+contract's `CAT-STAGE-009` to `012`, which those four functions check. The tests after it
+are named for the promise on the card they pin, as every test is:
 `PeaksAtTwiceItsInputAtNyquist`, `NonFiniteInputSpoilsTwoFrames`.
 
 ## The battery
@@ -156,7 +159,7 @@ true.
 ```
 
 The first test runs the four generic tests. Each takes the stage's configuration, drives
-its `run` with a deterministic pseudo-random signal, and returns a result that names what
+its `run` with a deterministic pseudo-random signal, and returns a result naming what
 broke.
 
 - **`reset_ignores_storage`** fills the state with garbage, resets it, and compares the
@@ -173,8 +176,8 @@ broke.
   divisions, calls of zero frames included, and requires bit-identical output. It catches
   a stage whose result depends on how its caller's blocks fall.
 
-Every stage and chain in the library runs these tests. Yours calls the same functions
-and is held to the same contract.
+Every stage and chain in the library runs these tests, and yours is held to the same
+contract.
 
 The generic tests know nothing about what a stage computes. A stage that wrote silence
 could pass all four. So the battery ends with the stage's arithmetic and its two limits,

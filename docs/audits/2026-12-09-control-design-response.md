@@ -22,8 +22,9 @@ sketch's `README.md` has each in full.
 
 The audit left seventeen choices to the maintainer, Q21 to Q37, each with the lead's
 recommendation. He answered them on 2026-12-09: sixteen as recommended, and of Q36 he said he
-leaned to the other choice and asked why the first had been recommended. They are the design's
-S35 to S51, in order.
+leaned to the other choice and asked why the first had been recommended. Given the reasons, and
+that they did not hold up, he chose the other the same day. They are the design's S35 to S51, in
+order.
 
 | Choice | The problem | Decided | Where |
 |---|---|---|---|
@@ -42,7 +43,7 @@ S35 to S51, in order.
 | Q33 (15, 35, 37) | `tools/tablegen`'s route cannot write the `double` table as the same text on every host, and the `double` octave stage was right to 5.7e-09. | S47. One Python generator over mpmath in the notebooks' pinned environment, with `--check`. Degree 10 in `double`. The octave stage in `double` gets a polynomial of `double`'s worth. | design 6.3, 5.3, 10 |
 | Q34 (14) | The latency's deviation, widened to the range's ends, did not cover a band-pass. | S48. Widened over every point the design reports at, and a quarter of the rate where the range holds it. | design 6.8 |
 | Q35 (41) | A new design's range took effect at once, beside the old design's `k`. | S49. The clamp is the intersection of the two ranges until the ramp lands. | design 6.4, 6.7 |
-| Q36 (36) | `octaves_to_frequency` in `float` returned exactly 1 below 0 octaves, outside S7's [-1, 1), and stepped down at 0. | S50, **the maintainer's lean and not settled**: exactly 1 at and above 0 octaves in `float` and `double`, so a frequency there is on [-1, 1]. The lead had recommended the largest value below 1; asked why, he found his reasons thin, and the design's section 9 says so. The design is written with the lean, and a word confirms or reverses it. | design 5.3, 6.4, 9 |
+| Q36 (36) | `octaves_to_frequency` in `float` returned exactly 1 below 0 octaves, outside S7's [-1, 1), and stepped down at 0. | S50, **not as recommended**: exactly 1 at and above 0 octaves in `float` and `double`, so a frequency there is on [-1, 1]. The lead had recommended the largest value below 1; asked why, he found his reasons thin, and the design's section 9 has them. | design 5.3, 6.4, 9 |
 | Q37 (20, 25) | "Once a frame" was cited to the ratchet, which is no test and cannot show it; the CS row's "measured by the ratchet before it is chosen" was not met. | S51. A requirement pinned by a fixture that counts what it derives; the ratchet's rows are the record. Step 3 opens with the ratchet's measurement of the fit against `tan`. | design 3.9, 10, 11 |
 
 ## What the revision found that the audit did not have
@@ -136,7 +137,7 @@ difference of the filter's words; at forty time constants the outputs are the sa
 | 33 | The glossary's row for *control* tells the three senses apart; "the rest corner" replaces "the design's own `frequency`"; the unit's row says `level` is signed; the ramp's rows cite CAT-SVF-015. | design 10, 6.1, 3.1, 6.7 |
 | 34 | S44. No 1/32 on a range of one point (*audit* `margin`). | design 6.6 |
 | 35 | Each "within" is over every word or every `float` (`exhaust`, seven sections); where a figure is of a sample the design says of how many. | design 5.3, 6.3 |
-| 36 | S50, the lean. The skeleton's octave conversion has the table's ends, and the table has rows for `float` and `double`. | design 5.3; sketch |
+| 36 | S50. The skeleton's octave conversion has the table's ends, and the table has rows for `float` and `double`. | design 5.3; sketch |
 | 37 | S47. A quotient of degree 10 for `double`, within 1.548 of 2^-53 over 40 million doubles (`exhaust octaves_double`). | design 5.3 |
 | 38 | The lowest end rounds up and the highest down; the words are stated (429,497 and 2,104,533,975); `make()` counts and reports at the fit's word of a control's word. With the quotient rounded the fit at the lowest word is 21,083. | design 6.2 |
 | 39 | S45. The factor is ramped (*audit* `shelf_ramp`). | design 6.5, 6.7 |
@@ -180,4 +181,3 @@ difference of the filter's words; at forty time constants the outputs are the sa
 - The damping of a frame's words under a control (finding 56).
 - The UART's battery under `qemu-system-arm`, the MIDI 1.0 Detailed Specification, and anything
   of 8.1 to 8.5 beyond what the design says of them.
-- S50, which is the maintainer's to confirm.

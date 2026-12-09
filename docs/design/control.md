@@ -14,8 +14,8 @@ document put to him (commit 7bb83ba); on 2026-12-09, S25 to S34 in answer to the
 writing it out raised (commit 5d4b1df); and the same day, S35 to S51 in answer to the seventeen
 choices of its audit. The audit is `docs/audits/2026-12-09-control-design.md`, of this document
 at b30334f: 64 findings, 16 of them major. What was done for each is in
-`docs/audits/2026-12-09-control-design-response.md`. One answer, S50, is the maintainer's lean
-and is marked so: a word from him confirms or reverses it, and section 9 says what turns on it.
+`docs/audits/2026-12-09-control-design-response.md`. Of one of them, Q36, he first gave a lean
+and asked for the recommendation's reasons; he then confirmed it, and it is S50.
 
 Sections 2 to 8 are the design in the detail the work is written from. The maintainer decides it
 as one decision of `PLAN.md` section 1, numbered when it lands; section 2 lists what that
@@ -52,7 +52,7 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S4 | A control is mono: one value a frame drives every channel of its stage. Nothing modulates a stage's channels differently. A key is audio, not a control, and is a later part of this work (section 8). |
 | S5 | A control is a real number in a stated unit, and means the same in every format. The format sets only its range and its step. |
 | S6 | A control is absolute: it is the parameter itself, not a modulation around the design's value. A base, a depth and a law are built upstream, in the chain that makes the control, from what catenae has. |
-| S7 | A frequency is a fraction of Nyquist, c = 2f/fs, on [-1, 1). A negative one is through-zero FM. In every fixed-point stage it is q31, whatever the audio's format: q15's step is fs/65536, which is 23 cents at 55 Hz at 48 kHz. Its q31 word is a 32-bit phase increment, f/fs · 2^32, bit for bit. *By S50, if it is confirmed, a `float` or `double` frequency may also be exactly 1.* |
+| S7 | A frequency is a fraction of Nyquist, c = 2f/fs, on [-1, 1). A negative one is through-zero FM. In every fixed-point stage it is q31, whatever the audio's format: q15's step is fs/65536, which is 23 cents at 55 Hz at 48 kHz. Its q31 word is a 32-bit phase increment, f/fs · 2^32, bit for bit. *By S50 a `float` or `double` frequency may also be exactly 1.* |
 | S8 | A gain is linear. In fixed point it is Q4.27, as `gain`'s level is: ±16, up to +24.08 dB, signed for ring modulation. In `float` and `double` it is any value. |
 | S9 | An exponential law is in octaves below Nyquist, o = log2 c, converted to a frequency by one stage, so every stage that takes a frequency takes one unit. In fixed point octaves are Q7.24, the log domain's word, ±128 octaves. The conversion rounds its result to q31. Q4.27's ±16 octaves were refused: 0.1 Hz at 48 kHz is log2(24000 / 0.1) = 17.9 octaves below Nyquist. |
 | S10 | The log domain's word, called Q8.24, is a sign, 7 integer and 24 fraction bits: Q7.24 by the count `q4_27` uses. It is renamed (commit b6fdf25), and no bit moved. |
@@ -95,7 +95,7 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S47 | The tangent's three tables come from one Python generator over mpmath, in the notebooks' pinned environment, with `--check` in CI, as the near-linear third-bands' rows do (Q33). `double`'s degree is 10 unless the exhaustive measure separates it from 11. The octave stage in `double` gets a polynomial of `double`'s worth from the same generator, since `double` is the golden model. |
 | S48 | A controlled design's latency has its deviation widened over every point the design reports at, and over a quarter of the rate where the range holds it (Q34). |
 | S49 | While a ramp to a new design runs, the stage clamps the control to the intersection of the old range and the new (Q35). |
-| S50 | **The maintainer's lean, not yet settled** (Q36). `octaves_to_frequency` in `float` and `double` gives exactly 1 at and above 0 octaves, so there a frequency is on [-1, 1], and on [-1, 1) in fixed point alone. An o that is not a number gives one that is not. The table of ends has rows for `float` and `double`, and each stage that takes a frequency says on its card what it does at 1. The author had recommended the largest value below 1, and asked why, found his reasons thin (section 9). |
+| S50 | `octaves_to_frequency` in `float` and `double` gives exactly 1 at and above 0 octaves (Q36), so there a frequency is on [-1, 1], and on [-1, 1) in fixed point alone. An o that is not a number gives one that is not. The table of ends has rows for `float` and `double`, and each stage that takes a frequency says on its card what it does at 1. The author had recommended the largest value below 1; asked why, he found his reasons thin, and the maintainer chose this (section 9). |
 | S51 | "Once a frame" is a requirement pinned by a test, a fixture that counts what it derives (Q37). The ratchet's rows are its record, not its proof. Step 3 opens with the ratchet's measurement of the fit against `tan`, so the CS row in `PLAN.md` stands as it reads. |
 
 T2 names four costs of a control carried as one more channel. This design answers three of
@@ -753,7 +753,7 @@ over 40 million doubles (`exhaust octaves_double`). The degree is where the poly
 being the error: before any rounding degree 9 is within 5.4 of 2^-53 and degree 10 within 0.08
 (`octaves`).
 
-**The ends, in `float` and `double`** (S50, the maintainer's lean; `exhaust`, both sections):
+**The ends, in `float` and `double`** (S50; `exhaust`, both sections):
 
 | o | `float` | `double` | |
 |---|--:|--:|---|
@@ -1611,19 +1611,7 @@ Each is designed when its turn comes. What is here is what this design must leav
 
 ## 9. Questions for the maintainer
 
-**One is open: S50.** The maintainer leaned to `octaves_to_frequency` giving exactly 1 in
-`float` and `double`, and asked why the author had recommended the largest value below 1. The
-author's reasons were two: S7 words a frequency as [-1, 1) in every format, and a stage written
-against fixed point's range would then meet no value in `float` that it cannot meet in q31. They
-do not hold up. The type rounds 2^o to 1 over 868 million inputs below 0 unless a clamp follows
-the polynomial (5.3), so the largest value below 1 is an extra step whose only purpose is the
-wording; a stage must say what it does at 1 and above in any case, because a caller's buffer can
-hold any number (6.4 does); and Nyquist is a frequency. This document is written with the lean.
-What turns on it is small and all in 5.3: the last clause of S7's row, the table of ends, a
-sentence on each card of a stage that takes a frequency, and a clamp after the polynomial if it
-is reversed. A word confirms it or reverses it.
-
-**Nothing else is open.** The ten questions the outline asked (commit 7bb83ba) were answered on
+**Nothing is open.** The ten questions the outline asked (commit 7bb83ba) were answered on
 2026-12-08: Q1 is S12, Q2 S13, Q3 S14 and S15, Q4 S16 and S17, Q5 S18, Q6 S19, Q7 S20, Q8 S21,
 Q9 S22 and Q10 S23, and when D55 is decided is S24. The ten that writing the design out raised
 (commit 5d4b1df, whose section 9 has each with what else could have been done) were answered on
@@ -1631,7 +1619,19 @@ Q9 S22 and Q10 S23, and when D55 is decided is S24. The ten that writing the des
 and Q20 S34. The seventeen the audit raised (its last section has each with the lead's
 recommendation) were answered the same day: Q21 to Q37 are S35 to S51, in order. All were taken
 as recommended but two: Q20, where the author recommended leaving S34's combinator out of this
-work and the maintainer put it in, last; and Q36, above.
+work and the maintainer put it in, last; and Q36.
+
+**Q36, where the recommendation was not taken.** The author recommended that
+`octaves_to_frequency` give the largest value below 1 in `float` and `double`. The maintainer
+leaned to exactly 1 and asked for the recommendation's reasons. They were two: S7 words a
+frequency as [-1, 1) in every format, and a stage written against fixed point's range would
+then meet no value in `float` that it cannot meet in q31. They did not hold up. The type rounds
+2^o to 1 over 868 million inputs below 0 unless a clamp follows the polynomial (5.3), so the
+largest value below 1 is an extra step whose only purpose is the wording; a stage must say what
+it does at 1 and above in any case, because a caller's buffer can hold any number (6.4 does);
+and Nyquist is a frequency. With that before him the maintainer chose exactly 1, which is S50.
+What it reaches is small and all in 5.3: the last clause of S7's row, the table of ends, and a
+sentence on each card of a stage that takes a frequency.
 
 **What the revision decided that no answer covers.** Each is this document's, smaller than a
 question, and the maintainer's to overrule by a word:

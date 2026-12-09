@@ -289,10 +289,11 @@ in a document of its own when the rest has landed. It was audited on 2026-12-09
 `docs/sketches/control/audit_checks.py`, over the sketch as it was audited, kept beside the
 revised one as `model_as_audited.py`, `control_sketch_as_audited.h` and
 `control_main_as_audited.cpp`). The maintainer made that record's seventeen choices the same day
-(the document's S35 to S51; of the sixteenth, S50, he gave a lean and no settled answer, and the
-document is written with the lean and says so), and the document and its sketch are revised by
-them (`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding,
-and the document's section 9 lists what the revision decided that no answer covers, his to
+(the document's S35 to S51, sixteen as recommended; S50, that `octaves_to_frequency` gives
+exactly 1 at and above 0 octaves in `float` and `double`, is his own choice over the
+recommendation), and the document and its sketch are revised by them
+(`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding, and
+the document's section 9 lists what the revision decided that no answer covers, his to
 overrule). By them the key and the MIDI queue each get a design document and a decision of their
 own. The design is not decided, nothing of it is built, and no contract header has changed for
 it.

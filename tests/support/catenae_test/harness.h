@@ -33,6 +33,7 @@
 
 #include <gtest/gtest.h>
 
+#include "audio_path.h"
 #include "catenae/chain.h"
 #include "catenae/ratio.h"
 #include "catenae/sample_format.h"
@@ -111,9 +112,10 @@ namespace catenae_test {
                         std::vector<out_value>& out) {
             const std::size_t room = std::max(Stage::max_outputs_for(n), m_configuration.outputs_for(m_state, n));
             m_scratch.assign(room * out_channels, out_value{});
-            const std::size_t written = m_configuration.run(
-                m_state, m_workspace, catenae::span<const value_type>(in.data() + from * in_channels, n * in_channels),
-                catenae::span<out_value>(m_scratch.data(), room * out_channels));
+            const catenae::span<const value_type> input(in.data() + from * in_channels, n * in_channels);
+            const catenae::span<out_value>        output(m_scratch.data(), room * out_channels);
+            const std::size_t                     written =
+                on_audio_path([&]() noexcept { return m_configuration.run(m_state, m_workspace, input, output); });
             out.insert(out.end(), m_scratch.begin(),
                        m_scratch.begin() + static_cast<std::ptrdiff_t>(written * out_channels));
             return written;

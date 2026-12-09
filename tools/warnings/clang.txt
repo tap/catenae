@@ -13,3 +13,4 @@
 -Wno-poison-system-directories
 # A diagnostic about the toolchain's own search path, not the code: AppleClang reports
 # /usr/local/include, which macOS puts on its default path, as unsafe for cross-compilation.
+-Wno-function-effects

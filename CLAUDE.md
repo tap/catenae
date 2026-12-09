@@ -284,8 +284,11 @@ the design written out over a throwaway sketch (`docs/sketches/control/`, a mode
 the library's kernel and its counts on the four Cortex-M keys and Hexagon), and his answers of
 2026-12-09 to the ten questions writing it out raised (its S25 to S34). By the last of them a
 chain that holds the chain that makes its control is this work's last part, mandatory, designed
-in a document of its own when the rest has landed. The design is not yet audited or decided,
-nothing of it is built, and no contract header has changed for it.
+in a document of its own when the rest has landed. It was audited on 2026-12-09
+(`docs/audits/2026-12-09-control-design.md`, 16 major findings; the lead's checks are
+`docs/sketches/control/audit_checks.py`), and the document is not revised until the maintainer has
+made that record's seventeen choices (its Q21 to Q37). The design is not decided, nothing of it is
+built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

@@ -10,6 +10,10 @@ model.py is.
     cmake -S docs/sketches/control -B build-control -DCMAKE_BUILD_TYPE=Release && cmake --build build-control -j4
     python3 docs/sketches/control/audit_checks.py            # every section
     python3 docs/sketches/control/audit_checks.py lookup     # one of the names in SECTIONS
+
+The section `forms` builds for the Cortex-M4F and counts under qemu-system-arm: it wants
+build-control-m4f (the README's command) and CATENAE_INSN_PLUGIN naming tools/qemu_insn_plugin's
+plugin, and says so and is skipped without them. `table` needs mpmath, as model.py's `double` does.
 """
 
 import os
@@ -175,13 +179,14 @@ def states():
             reached = abs(ic1) if j == 0 else abs(ic2)
             if reached > best[0]:
                 best = (reached, len({c for c, _ in seq}))
-        steady = max(M.steady_sum(float(g), k) for g in np.geomspace(ladder[0], ladder[-1], 49))
+        steady = max(M.steady_sum(float(g), k) for g in np.geomspace(ladder[0], ladder[-1], 601))
         return steady, best[0], best[1]
 
     s, r, _ = search(0.3, 0.3, 2.0, rungs=1)
     print("  the search's own control, a ladder of one g: steady %.6f, reached %.6f" % (s, r))
     for lo, hi, q in ((0.02, 0.08, 20.0), (0.02, 0.08, 100.0), (0.2, 0.8, 20.0), (0.01, 0.5, 20.0), (0.1, 0.3, 2.0),
-                      (0.25, 0.45, 3.0), (0.25, 0.45, 10.0)):
+                      (0.25, 0.45, 3.0), (0.25, 0.45, 10.0), (0.42, 0.49, 97.0), (0.42, 0.49, 100.0),
+                      (0.46, 0.498, 100.0), (0.44, 0.49, 20.0)):
         s, r, n = search(lo, hi, q)
         print("  %g to %g of Nyquist, Q %g: steady, worst g %.4f; a g chosen each frame reaches %.4f (%+.1f %%), "
               "%d values of g used" % (lo, hi, q, s, r, 100 * (r / s - 1), n))
@@ -231,8 +236,72 @@ def forms():
               (label + ":", counts[0], counts[1], 100 * (counts[1] / counts[0] - 1)))
 
 
+def count_range():
+    print("range: 6.5's count over a range against the library's own make() inside it")
+    import math
+    sys.path.insert(0, HERE)
+    import model as M
+    k = 1.0 / 93.0
+    sums = {f: M.steady_sum(math.tan(math.pi * f), k) for f in (0.2, 0.25, 0.26)}
+    print("  the model's state sums, Q 93: " + ", ".join("%.3f at %.2f" % (v, f) for f, v in sums.items()))
+    counted = max(sums[0.2], sums[0.26])
+    print("  a range of 0.2 to 0.26 is under an octave, so the count is of its two ends: %.3f, raised by 1/32 %.3f, "
+          "against 180" % (counted, counted * 33 / 32))
+    for q in (4.0, 10.0, 25.0, 100.0):
+        peak = M.steady_sum(1.0, 1.0 / q)
+        near = max(M.steady_sum(math.tan(math.pi * 0.25 * 2.0 ** (s / 16.0)), 1.0 / q) for s in (-1.0, 1.0))
+        print("  Q %g: the sum at a quarter of the rate %.2f; a 16th of an octave either side at most %.2f (%.1f %% below)" %
+              (q, peak, near, 100 * (1 - near / peak)))
+    run_cpp("range")
+
+
+def latency():
+    print("latency: a deviation widened to a range's two ends against the designs between them (6.7)")
+    run_cpp("latency")
+
+
+def shelf_ramp():
+    print("shelf_ramp: a shelf's gain from -12 to +12 dB over 4,800 frames under a held control (6.6)")
+    import math
+
+    def row(kind, corner, db, q=0.7071):
+        a = 10.0 ** (db / 40.0)
+        g, k = math.tan(math.pi * corner), 1.0 / q
+        if kind == "low":
+            return [g / math.sqrt(a), k, 1.0, k * (a - 1.0), a * a - 1.0], 1.0 / math.sqrt(a)
+        return [g * math.sqrt(a), k, a * a, k * (1.0 - a) * a, 1.0 - a * a], math.sqrt(a)
+
+    def run(kind, corner, tone, factor_ramps, frames=4800, before=20000, after=20000):
+        (r0, f0), (r1, f1) = row(kind, corner, -12.0), row(kind, corner, 12.0)
+        g_corner = math.tan(math.pi * corner)
+        ic1 = ic2 = 0.0
+        y = []
+        for n in range(before + frames + after):
+            t = min(max((n - before + 1) / frames, 0.0), 1.0)
+            k, m0, m1, m2 = (r0[j] + (r1[j] - r0[j]) * t for j in (1, 2, 3, 4))
+            factor = f0 + (f1 - f0) * t if factor_ramps else (f0 if n < before else f1)
+            g = g_corner * factor
+            a1 = 1.0 / (1.0 + g * (g + k))
+            a2 = g * a1
+            v0 = 0.25 * math.sin(2.0 * math.pi * tone * n)
+            v1 = a1 * ic1 + a2 * (v0 - ic2)
+            v2 = ic2 + g * v1
+            ic1, ic2 = 2.0 * v1 - ic1, 2.0 * v2 - ic2
+            y.append(m0 * v0 + m1 * v1 + m2 * v2)
+        d2 = [abs(y[n + 1] - 2.0 * y[n] + y[n - 1]) for n in range(1, len(y) - 1)]
+        steady = max(max(d2[before - 4000:before - 2]), max(d2[-4000:]))
+        return max(d2[before - 2:before + frames + 2000]) / steady
+
+    for kind in ("low", "high"):
+        for corner, tone in ((0.01, 0.002), (0.01, 0.01), (0.2, 0.05), (0.2, 0.2)):
+            print("  %-4s shelf at %.2f of the rate, a sine at %.3f: the output's largest second difference over the steady "
+                  "signal's, the factor stepped %.1f, ramped %.1f" %
+                  (kind, corner, tone, run(kind, corner, tone, False), run(kind, corner, tone, True)))
+
+
 SECTIONS = {"lookup": lookup, "holders": holders, "entry": entry, "facts": facts, "held": held, "shelf": shelf,
-            "table": table, "margin": margin, "states": states, "forms": forms}
+            "table": table, "margin": margin, "states": states, "forms": forms, "range": count_range,
+            "latency": latency, "shelf_ramp": shelf_ramp}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(SECTIONS)):

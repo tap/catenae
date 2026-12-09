@@ -14,6 +14,7 @@ Each number the design document quotes is printed by one of the commands below.
 | `host_check.cpp` | The skeleton against the model's words and against the library's own filter, on the host. |
 | `control_main.cpp` | The workloads that are counted, one image a scenario, built as the ratchet's are. |
 | `count.py` | Counts them under QEMU with the ratchet's plugin, between the call markers. |
+| `audit_checks.py`, `audit/` | The lead's checks for the audit of the design (`docs/audits/2026-12-09-control-design.md`), whose record quotes their output: one-file programs against the library, the skeleton and the model as they were audited (`b30334f`). `python3 docs/sketches/control/audit_checks.py SECTION`, the sections `lookup holders entry facts held shelf table margin states forms range latency shelf_ramp`; `forms` counts on the M4F and wants `CATENAE_INSN_PLUGIN` set to the plugin. |
 | `counts_<key>.json` | What `count.py` wrote on each key. |
 | `table.py` | Prints those records as the document's tables. |
 

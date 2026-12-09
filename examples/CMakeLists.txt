@@ -80,6 +80,9 @@ endif()
 if(Threads_FOUND)
     catenae_add_example(threads_and_clocks)
     target_link_libraries(catenae_example_threads_and_clocks PRIVATE Threads::Threads)
+    # A filter that moves: a control thread posts a sweep's designs through a mailbox.
+    catenae_add_example(filter_sweep)
+    target_link_libraries(catenae_example_filter_sweep PRIVATE Threads::Threads)
     # What one would naturally write instead (guide: Threads and clocks), built only under the
     # thread sanitizer, where it passes when the sanitizer reports its data race: it never runs
     # in the battery, and the race is the point.

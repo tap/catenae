@@ -2,7 +2,7 @@
 //
 // An STFT of segments of 512 frames, one every 100: the hop does not divide the segment.
 // @relation(CAT-STFT-004, scope=line)
-// Expect: catenae: an STFT's length is a power of two from 16 to 65536, its hop dividing it
+// Expect: catenae: an STFT's segment is a constant FFT length of its format .*, its hop dividing it
 
 #include "catenae/stft.h"
 

@@ -1,7 +1,7 @@
 /// @file transform_domain.cpp
 /// @brief The C ABI's section for notebooks/transform_domain.ipynb: the spectral gate's region of
-/// examples/spectral_gate.h, bare and in steady<>, and the STFT pair at 512 by three hops in float
-/// and double under any of the five named windows or Kaiser's.
+/// examples/spectral_gate.h, bare and in steady<>, and the STFT pair at 512 by three hops and at 960
+/// by two in float and double under any of the five named windows or Kaiser's.
 //
 // Copyright 2026 Timothy Place
 
@@ -21,20 +21,20 @@ namespace catenae_c_types {
 
     namespace transform {
 
-        template <typename S, std::size_t Hop>
-        using pair_t = decltype(catenae::stft<S, 512, Hop, 1>{catenae::window::hann}
-                                | catenae::istft<S, 512, Hop, 1>{catenae::window::hann});
+        template <typename S, std::size_t N, std::size_t Hop>
+        using pair_t = decltype(catenae::stft<S, N, Hop, 1>{catenae::window::hann}
+                                | catenae::istft<S, N, Hop, 1>{catenae::window::hann});
 
         /// The pair over one window: the analysis and the synthesis both use it.
-        template <typename S, std::size_t Hop>
-        pair_t<S, Hop> pair_over(const catenae::window_design<S, 512>& w) noexcept {
-            return catenae::stft<S, 512, Hop, 1>{w} | catenae::istft<S, 512, Hop, 1>{w};
+        template <typename S, std::size_t N, std::size_t Hop>
+        pair_t<S, N, Hop> pair_over(const catenae::window_design<S, N>& w) noexcept {
+            return catenae::stft<S, N, Hop, 1>{w} | catenae::istft<S, N, Hop, 1>{w};
         }
 
         /// A named window's constant, by its catenae::window_shape.
-        template <typename S>
-        catenae::expected<catenae::window_design<S, 512>, catenae::status> named(std::uint8_t shape) noexcept {
-            using w = catenae::window_design<S, 512>;
+        template <typename S, std::size_t N>
+        catenae::expected<catenae::window_design<S, N>, catenae::status> named(std::uint8_t shape) noexcept {
+            using w = catenae::window_design<S, N>;
             switch (static_cast<catenae::window_shape>(shape)) {
             case catenae::window_shape::hann:
                 return w(catenae::window::hann);
@@ -52,22 +52,22 @@ namespace catenae_c_types {
 
         /// One pair's entry: shipped under Hann; `window` chooses a named one, `kaiser` makes
         /// Kaiser's into the caller's table.
-        template <typename S, std::size_t Hop>
+        template <typename S, std::size_t N, std::size_t Hop>
         struct pair_entry {
-            using type   = pair_t<S, Hop>;
-            using design = catenae::window_design<S, 512>;
+            using type   = pair_t<S, N, Hop>;
+            using design = catenae::window_design<S, N>;
             using value  = typename design::value_type;
 
             static type shipped() noexcept {
-                return pair_over<S, Hop>(design(catenae::window::hann));
+                return pair_over<S, N, Hop>(design(catenae::window::hann));
             }
 
             static catenae::expected<type, catenae::status> window(std::uint8_t shape) noexcept {
-                const auto w = named<S>(shape);
+                const auto w = named<S, N>(shape);
                 if (!w) {
                     return catenae::unexpected(w.error());
                 }
-                return pair_over<S, Hop>(*w);
+                return pair_over<S, N, Hop>(*w);
             }
 
             static constexpr catenae_c_design_layout kaiser_layout() noexcept {
@@ -82,7 +82,7 @@ namespace catenae_c_types {
                 if (!w) {
                     return catenae::unexpected(w.error());
                 }
-                return pair_over<S, Hop>(*w);
+                return pair_over<S, N, Hop>(*w);
             }
         };
 
@@ -106,17 +106,26 @@ namespace catenae_c_types {
         }
     };
 
-    struct pair_256 : transform::pair_entry<float, 256> {};
+    struct pair_256 : transform::pair_entry<float, 512, 256> {};
 
-    struct pair_128 : transform::pair_entry<float, 128> {};
+    struct pair_128 : transform::pair_entry<float, 512, 128> {};
 
-    struct pair_64 : transform::pair_entry<float, 64> {};
+    struct pair_64 : transform::pair_entry<float, 512, 64> {};
 
-    struct pair_256_f64 : transform::pair_entry<double, 256> {};
+    struct pair_256_f64 : transform::pair_entry<double, 512, 256> {};
 
-    struct pair_128_f64 : transform::pair_entry<double, 128> {};
+    struct pair_128_f64 : transform::pair_entry<double, 512, 128> {};
 
-    struct pair_64_f64 : transform::pair_entry<double, 64> {};
+    struct pair_64_f64 : transform::pair_entry<double, 512, 64> {};
+
+    /// 20 ms at 48 kHz, a segment of the FFT's set, by a hop of half and of a third.
+    struct pair_960_480 : transform::pair_entry<float, 960, 480> {};
+
+    struct pair_960_320 : transform::pair_entry<float, 960, 320> {};
+
+    struct pair_960_480_f64 : transform::pair_entry<double, 960, 480> {};
+
+    struct pair_960_320_f64 : transform::pair_entry<double, 960, 320> {};
 
 } // namespace catenae_c_types
 

@@ -2,7 +2,7 @@
 # Copyright 2026 Timothy Place
 """The link-stage gate (D36, PLAN.md section 7.3): no software double in a float image.
 
-    scripts/link_gate.py [--nm TOOL] [--expect-refusal] IMAGE...
+    scripts/link_gate.py [--nm TOOL] [--expect-refusal] [--refuse REGEX]... IMAGE...
 
 -Wdouble-promotion catches a stray double at compile time but cannot see an explicit cast;
 this sees what the linker kept. It runs on named probe images, one per float stage family,
@@ -17,6 +17,12 @@ The list is per ABI: the Arm EABI's run-time helpers (__aeabi_d*, the conversion
 double), libgcc's generic soft-double routines, and the double functions of the C math library
 with newlib's internals beneath them. --expect-refusal inverts the verdict: the gate's own
 test on a fixture that must be refused (bench/link_gate/).
+
+--refuse REGEX refuses too every symbol a regular expression finds in it, mangled: a path an
+image must not link. The FFT's transform at the lengths with a factor 3 or 5 is the first, which
+an image transforming only by constant plans at powers of two leaves out (CAT-FFT-012); run with
+--expect-refusal on an image that makes a plan at run time, the same pattern is shown to find the
+path where it is.
 """
 import argparse
 import re
@@ -51,8 +57,10 @@ LIBM = {
 INTERNAL = re.compile(r"^__(ieee754|kernel)_[a-z0-9_]+$")
 
 
-def refused(name: str) -> bool:
+def refused(name: str, extra: list[re.Pattern[str]]) -> bool:
     if name in AEABI or name in LIBGCC or name in LIBM:
+        return True
+    if any(p.search(name) for p in extra):
         return True
     return bool(INTERNAL.match(name)) and not name.endswith("f")
 
@@ -74,15 +82,19 @@ def main() -> int:
     ap.add_argument("images", nargs="+")
     ap.add_argument("--nm", help="the nm of the image's toolchain (default: arm-none-eabi-nm)")
     ap.add_argument("--expect-refusal", action="store_true", help="pass only if every image is refused")
+    ap.add_argument("--refuse", action="append", default=[], metavar="REGEX",
+                    help="refuse too the symbols this regular expression finds (repeatable)")
     args = ap.parse_args()
+    extra = [re.compile(r) for r in args.refuse]
     nm = find_nm(args.nm)
     verdicts = []
     for image in args.images:
-        found = sorted(s for s in symbols(nm, image) if refused(s))
+        found = sorted(s for s in symbols(nm, image) if refused(s, extra))
+        what = "software-double or double-libm" + (" or refused" if extra else "")
         if found:
-            print(f"{image}: REFUSED, {len(found)} software-double or double-libm symbol(s): {', '.join(found)}")
+            print(f"{image}: REFUSED, {len(found)} {what} symbol(s): {', '.join(found)}")
         else:
-            print(f"{image}: passes, no software-double or double-libm symbol")
+            print(f"{image}: passes, no {what} symbol")
         verdicts.append(bool(found))
     if args.expect_refusal:
         return 0 if all(verdicts) else 1

@@ -21,7 +21,9 @@
 name: Bench
 
 # A change to prose alone measures nothing: when every file a push or a pull request changes is
-# one of those listed, the workflow is skipped, as ci.yml is (which says why each is listed).
+# one of those listed, the workflow is skipped, as ci.yml's jobs are (ci.yml says why each is
+# listed, and the scripts' battery holds the list to scripts/prose_only.py's). This workflow is
+# not one `main` requires, so a path filter can skip it.
 # bench/README.md is not listed, though nothing here reads it (style.yml checks its table): it
 # is the harness's record, and a change to the records is one this workflow runs on.
 on:

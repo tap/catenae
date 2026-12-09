@@ -8,6 +8,7 @@ is committed where the real checks, the formatter or clang-tidy would see it.
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -519,6 +520,127 @@ class PretendArgs(unittest.TestCase):
         with mock.patch.object(ceilings.subprocess, "run", return_value=done):
             area = ceilings.pretend_args("image")
         self.assertEqual(area, {"split_span": 8, "variadic": 12})
+
+
+
+class ProseOnly(Tree):
+    """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
+    git cannot list runs."""
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(SCRIPTS))
+        import prose_only
+        self.prose = prose_only
+
+    def git(self, *args: str) -> str:
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root,
+                              capture_output=True, text=True, check=True)
+        return done.stdout.strip()
+
+    def commit(self, files: dict[str, str]) -> str:
+        write(self.root, files)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+        return self.git("rev-parse", "HEAD")
+
+    def decide(self, *args: str) -> str:
+        done = subprocess.run([sys.executable, str(SCRIPTS / "prose_only.py"), *args], cwd=self.root,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.strip()
+
+    def test_the_list_matches_as_github_s_filters_do(self):
+        prose = ["PLAN.md", "CLAUDE.md", "NOTICE.md", "STYLE.md", "docs/plan.md", "docs/a/b/c.svg",
+                 "guide/src/chain.md", "guide/src/a/b.md"]
+        code = ["README.md", "guide/src/figures/steady.svg", "guide/book.toml", "src/wire.cpp",
+                "docs", "include/catenae/PLAN.md", "bench/README.md", "PLAN.md.orig"]
+        for f in prose:
+            self.assertTrue(self.prose.is_prose([f]), f)
+        for f in code:
+            self.assertFalse(self.prose.is_prose([f]), f)
+        self.assertFalse(self.prose.is_prose([]))
+        self.assertFalse(self.prose.is_prose(["PLAN.md", "src/wire.cpp"]))
+
+    def test_a_pull_request_is_its_merge_commit_against_the_first_parent(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit({"src/a.cpp": "int a;\n", "PLAN.md": "plan\n"})
+        self.commit({"PLAN.md": "plan, revised\n", "docs/x.md": "x\n"})
+        self.assertEqual(self.decide("--event", "pull_request"), "code=false")
+        self.commit({"PLAN.md": "plan, again\n", "src/a.cpp": "int b;\n"})
+        self.assertEqual(self.decide("--event", "pull_request"), "code=true")
+
+    def test_a_push_is_against_the_commit_it_follows(self):
+        self.git("init", "-q", "-b", "main")
+        first = self.commit({"src/a.cpp": "int a;\n"})
+        self.commit({"src/a.cpp": "int b;\n"})
+        self.commit({"guide/src/chain.md": "chain\n"})
+        self.git("remote", "add", "origin", self.root.as_uri())
+        self.assertEqual(self.decide("--event", "push", "--before", first), "code=true")
+        self.assertEqual(self.decide("--event", "push", "--before", self.git("rev-parse", "HEAD^")),
+                         "code=false")
+
+    def test_what_git_cannot_list_is_code(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit({"PLAN.md": "plan\n"})
+        self.commit({"PLAN.md": "plan, revised\n"})
+        self.assertEqual(self.decide("--event", "workflow_dispatch"), "code=true")
+        self.assertEqual(self.decide("--event", "push", "--before", "0" * 40), "code=true")
+        self.assertEqual(self.decide("--event", "push", "--before", ""), "code=true")
+        self.assertEqual(self.decide("--event", "push", "--before", "1" * 40), "code=true")
+        self.assertEqual(self.decide("--event", "pull_request"), "code=false")
+
+
+class Workflows(unittest.TestCase):
+    """The gates `main` requires: each needs every other job of its workflow, ci.yml skips by its
+    first job and not by a path filter, and bench.yml's filter is prose_only.py's list."""
+    WORKFLOWS = SCRIPTS.parent / ".github" / "workflows"
+
+    def jobs(self, name: str) -> dict[str, str]:
+        """Each job's text, by its key, from a workflow's `jobs:` block."""
+        text = (self.WORKFLOWS / name).read_text()
+        body = text[text.index("\njobs:\n"):]
+        keys = list(re.finditer(r"^  ([A-Za-z0-9_-]+):\n", body, re.M))
+        return {m.group(1): body[m.end():(keys[i + 1].start() if i + 1 < len(keys) else len(body))]
+                for i, m in enumerate(keys)}
+
+    def needs(self, job: str) -> list[str]:
+        m = re.search(r"^    needs: (\[[^\]]*\]|\S+)", job, re.M)
+        if not m:
+            return []
+        return [n.strip() for n in m.group(1).strip("[]").split(",")]
+
+    def test_each_gate_needs_every_other_job_and_always_runs(self):
+        for name, title in (("ci.yml", "CI gate"), ("style.yml", "Style gate"), ("docs.yml", "Docs gate")):
+            with self.subTest(workflow=name):
+                jobs = self.jobs(name)
+                self.assertIn("gate", jobs)
+                gate = jobs.pop("gate")
+                self.assertIn(f"    name: {title}\n", gate)
+                self.assertIn("    if: always()\n", gate)
+                self.assertEqual(sorted(self.needs(gate)), sorted(jobs))
+
+    def test_ci_skips_by_its_first_job_and_never_by_a_path_filter(self):
+        text = (self.WORKFLOWS / "ci.yml").read_text()
+        self.assertNotIn("paths-ignore", text)
+        self.assertNotIn("paths:", text)
+        jobs = self.jobs("ci.yml")
+        self.assertIn("scripts/prose_only.py", jobs.pop("changes"))
+        jobs.pop("gate")
+        for key, job in jobs.items():
+            with self.subTest(job=key):
+                self.assertEqual(self.needs(job), ["changes"])
+                self.assertIn("    if: needs.changes.outputs.code == 'true'\n", job)
+
+    def test_bench_filters_by_the_same_list(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import prose_only
+        text = (SCRIPTS.parent / ".github" / "workflows" / "bench.yml").read_text()
+        on = text[text.index("\non:\n"):text.index("\npermissions:")]
+        blocks = re.findall(r"^    paths-ignore:\n((?:      - .*\n)+)", on, re.M)
+        self.assertEqual(len(blocks), 2)  # the push's and the pull request's
+        for block in blocks:
+            self.assertEqual(tuple(re.findall(r"^      - (.*)$", block, re.M)), prose_only.PROSE)
 
 
 if __name__ == "__main__":

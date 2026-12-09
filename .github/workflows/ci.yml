@@ -131,7 +131,8 @@ jobs:
             echo "::group::CMake, C++$std, boundary"
             cmake -S . -B "build-$std-boundary" -DCMAKE_BUILD_TYPE=Release -DCATENAE_CXX_STANDARD=$std -DCATENAE_CHECKS=boundary
             cmake --build "build-$std-boundary" --config Release -j 4
-            ctest --test-dir "build-$std-boundary" -C Release ${{ env.CTEST_COMMON }}
+            ctest --test-dir "build-$std-boundary" -C Release ${{ env.CTEST_COMMON }} \
+              --output-junit "../junit/ctest-$std-boundary.xml"
             echo "::endgroup::"
           done
 
@@ -143,9 +144,20 @@ jobs:
             echo "::group::CMake, C++$std, audit"
             cmake -S . -B "build-$std-audit" -DCMAKE_BUILD_TYPE=Release -DCATENAE_CXX_STANDARD=$std -DCATENAE_CHECKS=audit
             cmake --build "build-$std-audit" --config Release -j 4
-            ctest --test-dir "build-$std-audit" -C Release ${{ env.CTEST_COMMON }}
+            ctest --test-dir "build-$std-audit" -C Release ${{ env.CTEST_COMMON }} \
+              --output-junit "../junit/ctest-$std-audit.xml"
             echo "::endgroup::"
           done
+
+      # Every test's result as JUnit (ctest writes it beside the build trees, in junit/), kept so
+      # that a baseline's release can carry it past the 90 days GitHub keeps an artifact.
+      - name: Upload the test results (JUnit)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: junit-${{ matrix.compiler }}-${{ matrix.std }}
+          path: junit
+          if-no-files-found: error
 
       - name: Fetch waf and GoogleTest (pinned)
         shell: bash

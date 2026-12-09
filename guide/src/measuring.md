@@ -140,6 +140,11 @@ state, on every target, by 1.04 to 5.8 times. Stereo is where it is close.
 
 ### The rule under all four
 
+The ratchet and the ceilings are gates over recorded numbers: a count is held on both
+sides of its baseline, a size or a stack from above, by its ceiling.
+
+![The ratchet's two-sided gate, a ceiling's one-sided gate, and the rule that a number is copied](figures/two_gates.svg)
+
 A number is never typed in. Each CI run uploads what it measured. A change that moves a
 count or a size copies the new figure from that run, in the same change, with the reason.
 `bench/README.md` names the run behind every recorded number.

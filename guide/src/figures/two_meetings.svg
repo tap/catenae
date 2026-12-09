@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 434" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
+<!-- Copyright 2026 Timothy Place. Drawn by hand: guide/src/threads_and_clocks.md and examples/threads_and_clocks.cpp. -->
+<title id="t">Where two threads meet: a mailbox for a value, a junction for frames</title>
+<desc id="d">Above, the mailbox: the control thread writes the whole value into the slot it owns and swaps it with the middle slot; the audio thread swaps the middle slot with the one it owns and reads it, between calls. One atomic word says which slot is where, and the newest value wins. Below, the junction: the producer's thread runs the chain with feeding and pushes at most 64 frames at a time into a handoff ring of 1024 frames; the consumer's thread pulls with fed_by exactly the frames it asks for, at most 256. Pulls pay out once the ring holds its target of 320 frames, 256 plus 64 less one rounded up; a pull that finds more than 448, the target and two pushes, is resynced; an empty ring underruns with silence, and a full one drops the newest frames.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path class="tip" d="M0 0 L10 5 L0 10 Z"/>
+  </marker>
+</defs>
+<style>
+  .surface { fill: #faf5ec; }
+  .title   { fill: #2b1d14; font-size: 14px; font-weight: 600; }
+  .head    { fill: #2b1d14; font-size: 13px; font-weight: 600; }
+  .note    { fill: #6b5646; font-size: 11.5px; }
+  .small   { fill: #6b5646; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .name    { fill: #2b1d14; font-size: 12px; font-weight: 600; }
+  .thread  { fill: #ede4d6; stroke: #dccfbd; stroke-width: 1; }
+  .slot    { fill: #faf5ec; stroke: #1e9a98; stroke-width: 1.5; }
+  .word    { fill: #faf5ec; stroke: #7d4a9a; stroke-width: 1.5; }
+  .ring    { fill: #faf5ec; stroke: #dccfbd; stroke-width: 1; }
+  .fill    { fill: #1e9a98; }
+  .mark    { stroke: #6b5646; stroke-width: 1; stroke-dasharray: 2 3; }
+  .warn    { stroke: #c4522c; stroke-width: 1.5; }
+  .flow    { fill: none; stroke: #6b5646; stroke-width: 1.3; }
+  .tip     { fill: #6b5646; }
+  .rule    { stroke: #dccfbd; stroke-width: 1; }
+  @media (prefers-color-scheme: dark) {
+    .surface, .slot, .word, .ring { fill: #1f1915; }
+    .title, .head, .name { fill: #f3ebdf; }
+    .note, .small { fill: #c4b29e; }
+    .thread { fill: #2d2520; stroke: #4a3d33; }
+    .slot { stroke: #22a39f; }
+    .word { stroke: #8f62b8; }
+    .ring, .rule { stroke: #4a3d33; }
+    .fill { fill: #22a39f; }
+    .mark { stroke: #c4b29e; }
+    .warn { stroke: #e2724a; }
+    .flow { stroke: #c4b29e; }
+    .tip { fill: #c4b29e; }
+  }
+</style>
+<rect class="surface" width="720" height="434"/>
+<text class="title" x="24" y="30">Two threads meet in two places only</text>
+<text class="note" x="24" y="48">Each has one thread on each side, and neither side ever waits.</text>
+
+<!-- The mailbox -->
+<text class="head" x="24" y="82">A value: the mailbox</text>
+<rect class="thread" x="24" y="98" width="128" height="56" rx="4"/>
+<text class="name" x="88" y="122" text-anchor="middle">control thread</text>
+<text class="small" x="88" y="140" text-anchor="middle">post(value)</text>
+<rect class="thread" x="568" y="98" width="128" height="56" rx="4"/>
+<text class="name" x="632" y="122" text-anchor="middle">audio thread</text>
+<text class="small" x="632" y="140" text-anchor="middle">take(f), between calls</text>
+
+<rect class="slot" x="214" y="104" width="84" height="44" rx="3"/>
+<text class="name" x="256" y="123" text-anchor="middle">poster's</text>
+<text class="small" x="256" y="139" text-anchor="middle">slot</text>
+<rect class="slot" x="318" y="104" width="84" height="44" rx="3"/>
+<text class="name" x="360" y="123" text-anchor="middle">middle</text>
+<text class="small" x="360" y="139" text-anchor="middle">slot</text>
+<rect class="slot" x="422" y="104" width="84" height="44" rx="3"/>
+<text class="name" x="464" y="123" text-anchor="middle">taker's</text>
+<text class="small" x="464" y="139" text-anchor="middle">slot</text>
+
+<path class="flow" d="M152 126 H210" marker-end="url(#arrow)"/>
+<text class="small" x="181" y="118" text-anchor="middle">write</text>
+<path class="flow" d="M506 126 H564" marker-end="url(#arrow)"/>
+<text class="small" x="535" y="118" text-anchor="middle">read</text>
+<path class="flow" d="M266 148 C 276 172, 340 172, 350 150" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text class="small" x="308" y="182" text-anchor="middle">post swaps</text>
+<path class="flow" d="M370 150 C 380 172, 444 172, 454 148" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text class="small" x="412" y="182" text-anchor="middle">take swaps</text>
+<rect class="word" x="300" y="190" width="120" height="22" rx="3"/>
+<text class="small" x="360" y="205" text-anchor="middle">one atomic word</text>
+<text class="note" x="24" y="186">Each side touches only</text>
+<text class="note" x="24" y="202">the slot it owns.</text>
+<text class="note" x="568" y="186">The newest value wins:</text>
+<text class="note" x="568" y="202">a state, not a queue.</text>
+
+<line class="rule" x1="24" y1="230" x2="696" y2="230"/>
+
+<!-- The junction -->
+<text class="head" x="24" y="258">Frames: the junction</text>
+<rect class="thread" x="24" y="274" width="128" height="56" rx="4"/>
+<text class="name" x="88" y="298" text-anchor="middle">producer's thread</text>
+<text class="small" x="88" y="316" text-anchor="middle">feeding(ring, …, in)</text>
+<rect class="thread" x="568" y="274" width="128" height="56" rx="4"/>
+<text class="name" x="632" y="298" text-anchor="middle">consumer's thread</text>
+<text class="small" x="632" y="316" text-anchor="middle">fed_by(ring, …, out)</text>
+
+<!-- The ring as its fill, 0 to 1024 frames across 356 px: 0.34765625 px a frame -->
+<rect class="ring" x="182" y="284" width="356" height="36" rx="3"/>
+<rect class="fill" x="182" y="284" width="111.25" height="36" rx="3"/>
+<line class="mark" x1="293.25" y1="276" x2="293.25" y2="328"/>
+<line class="warn" x1="337.75" y1="276" x2="337.75" y2="328"/>
+<text class="small" x="182" y="342">0: underrun, silence</text>
+<text class="small" x="538" y="342" text-anchor="end">1024: overrun, newest dropped</text>
+<text class="small" x="293.25" y="270" text-anchor="middle">target 320</text>
+<text class="small" x="343" y="270" text-anchor="start">448: resync above</text>
+
+<path class="flow" d="M152 302 H178" marker-end="url(#arrow)"/>
+<path class="flow" d="M538 302 H564" marker-end="url(#arrow)"/>
+<text class="note" x="24" y="366">Pushes of at most</text>
+<text class="note" x="24" y="382">64 frames.</text>
+<text class="note" x="568" y="366">Pulls of exactly what</text>
+<text class="note" x="568" y="382">out asks, at most 256.</text>
+<text class="note" x="182" y="366">The target: at least the largest pull plus the</text>
+<text class="note" x="182" y="382">largest push, less one: 256 + 64 − 1 = 319, here 320.</text>
+<text class="note" x="182" y="398">A pull that finds more than the target and two</text>
+<text class="note" x="182" y="414">pushes, 448, is resynced.</text>
+</svg>

@@ -143,8 +143,14 @@ and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_trai
 `trial/`: two of TapTools' kernels (`delay`, `vco`; its `svf` went when CS's landed) as throwaway
 stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
-`trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
-C ABI section and notebook, which CI measures and records.
+`trial/README.md` for the maintainer to decide. Its third part is done too: the example's chains are
+constants in `examples/test_signals.h`, the C ABI has a section for them (`capi/test_signals.cpp`:
+the example's four chains, a tone in `float` and `double` and white noise), the notebook
+(`notebooks/test_signals.ipynb`) measures the page's numbers and draws its figure, the clip's tilt,
+and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
+`callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
+`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
+the maintainer's: D55's shape and the trial's other four decisions.
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -450,7 +456,7 @@ stage. `narrow`, `round_sat` and `clamp_sat` are public (`catenae/narrow.h`, bro
 `catenae/stage.h`), so library code writes them unqualified; the signed shifts stay in `detail`.
 An explicit seed reproduces: two generators given one draw one sequence, and no salt is added.
 The bench is built at `boundary` only, and `-DCATENAE_BUILD_BENCH=ON -DCATENAE_CHECKS=audit` is
-refused at configure. A guide page's budget is 1600 words.
+refused at configure. A guide page's budget is 1700 words (1600 until 2026-12-08).
 And the layout of a file, the maintainer's choices of 2026-12-03 from his own edit of `mix.h`
 (`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
 initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each
@@ -647,7 +653,8 @@ python3 scripts/check_requirements.py                        # the trace: requir
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
-pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
+pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
+sudo apt-get install fonts-inter                             # the figures' font (Inter), then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
@@ -741,7 +748,10 @@ measured it, and the run is named in `bench/README.md`.
 
 Where things are: `include/catenae/` and `src/` are the library (`src/handler/` the default
 handler); `capi/` the C ABI (the manifest, the C header, a definitions file per notebook) and
-`notebooks/` the executed notebooks and their bridge; `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
+`notebooks/` the executed notebooks, their bridge and `figures.py`, the figures' style and the
+export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md section 11.1: a
+notebook is its page's measurement record and the source of its figures, each chapter at least
+one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
 `examples/` what the guide includes (its strip, a stage of the reader's own with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in

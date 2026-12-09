@@ -2,29 +2,41 @@
 # Copyright 2026 Timothy Place
 """Executes the committed notebooks, and checks that they still say what they say.
 
-    scripts/notebooks.py execute [NAME ...]   re-execute in place (after a change they measure)
-    scripts/notebooks.py check [NAME ...]     execute a copy of each, and fail if any cell errs
-                                              or any text output differs from the committed one
+    scripts/notebooks.py execute [NAME ...]   re-execute in place (after a change they measure),
+                                              and write the guide's figures they export again
+    scripts/notebooks.py check [NAME ...]     execute a copy of each, and fail if any cell errs,
+                                              any text output differs from the committed one, or
+                                              any figure it exports is not the committed one
 
 The notebooks drive the shipping C++ through the C ABI (notebooks/catenae_py.py), and each
 asserts the numbers its guide page quotes. A text output is a cell's printed streams and plain
-text results, figures included through their printed digests (notebooks/figures.py); images,
-execution counts and metadata are not compared. The environment is notebooks/requirements.txt's,
-and the shared target the one CATENAE_C_LIBRARY names, or build/capi's.
+text results, and each figure's digest, which notebooks/figures.py puts in its output's metadata;
+images, execution counts and other metadata are not compared. A figure the guide shows is exported
+as guide/src/figures/<notebook>/<name>.svg: each run writes them into a scratch directory, which
+`execute` moves into place, replacing the notebook's directory whole, and `check` compares, file by
+file and byte for byte. The environment is notebooks/requirements.txt's, with the font the figures
+are drawn in, Inter (Ubuntu 24.04's fonts-inter), and the shared target the one CATENAE_C_LIBRARY
+names, or build/capi's. Without Inter matplotlib draws in another font, whose text's extents move
+every figure's layout, so neither command runs.
 """
 from __future__ import annotations
 
 import argparse
 import copy
 import difflib
+import filecmp
+import os
 import pathlib
+import shutil
 import sys
+import tempfile
 
 import nbformat
 from nbclient import NotebookClient
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NOTEBOOKS = ROOT / "notebooks"
+FIGURES = ROOT / "guide" / "src" / "figures"
 TIMEOUT = 600
 
 
@@ -39,10 +51,35 @@ def notebooks(names: list[str]) -> list[pathlib.Path]:
     return chosen
 
 
-def execute(nb):
-    client = NotebookClient(nb, timeout=TIMEOUT, kernel_name="python3", resources={"metadata": {"path": str(NOTEBOOKS)}})
-    client.execute()
+def execute(nb, figures: pathlib.Path):
+    """Executes the notebook with its exported figures written under `figures`."""
+    os.environ["CATENAE_FIGURES"] = str(figures)
+    try:
+        client = NotebookClient(nb, timeout=TIMEOUT, kernel_name="python3",
+                                resources={"metadata": {"path": str(NOTEBOOKS)}})
+        client.execute()
+    finally:
+        del os.environ["CATENAE_FIGURES"]
     return nb
+
+
+def exported(figures: pathlib.Path, name: str) -> tuple[pathlib.Path, list[str]]:
+    """The directory a notebook's run wrote its figures to, and what is wrong with the run's tree."""
+    problems = [f"{name}: exported figures under {d.name}/, not {name}/ (figures.install names the notebook)"
+                for d in figures.iterdir() if d.name != name]
+    return figures / name, problems
+
+
+def compare_figures(written: pathlib.Path, name: str) -> list[str]:
+    """The run's figures against the committed ones, file by file and byte for byte."""
+    committed = FIGURES / name
+    a = {p.name for p in committed.glob("*.svg")} if committed.is_dir() else set()
+    b = {p.name for p in written.glob("*.svg")} if written.is_dir() else set()
+    problems = [f"{name}: guide/src/figures/{name}/{f} is committed and not exported" for f in sorted(a - b)]
+    problems += [f"{name}: guide/src/figures/{name}/{f} is exported and not committed" for f in sorted(b - a)]
+    problems += [f"{name}: guide/src/figures/{name}/{f} differs from what the notebook draws"
+                 for f in sorted(a & b) if not filecmp.cmp(committed / f, written / f, shallow=False)]
+    return problems
 
 
 def text_of(cell) -> list[str]:
@@ -69,7 +106,10 @@ def text_of(cell) -> list[str]:
         end_stream()
         if kind in ("execute_result", "display_data"):
             text = output.get("data", {}).get("text/plain")
-            if text is not None and "image/png" not in output.get("data", {}):
+            if "image/png" in output.get("data", {}):
+                drawn = output.get("metadata", {}).get("catenae", {}).get("digest")
+                lines += [f"[figure] {drawn}"] if drawn else []
+            elif text is not None:
                 lines += [f"[result] {line}" for line in "".join(text).splitlines()]
         elif kind == "error":
             lines += [f"[error] {output.get('ename')}: {output.get('evalue')}"]
@@ -91,26 +131,52 @@ def compare(committed, fresh, name: str) -> list[str]:
     return problems
 
 
+def has_inter() -> bool:
+    """Whether matplotlib finds Inter itself, not a fallback for it."""
+    from matplotlib import font_manager
+
+    try:
+        font_manager.findfont(font_manager.FontProperties(family="Inter"), fallback_to_default=False)
+    except ValueError:
+        return False
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("execute", "check"))
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
+    if not has_inter():
+        print("the figures are drawn in Inter, which matplotlib does not find: install it "
+              "(on Ubuntu, apt-get install fonts-inter)", file=sys.stderr)
+        return 1
     failed = []
     for path in notebooks(args.names):
         committed = nbformat.read(path, as_version=4)
-        if args.command == "execute":
-            fresh = execute(copy.deepcopy(committed))
-            nbformat.write(fresh, path)
-            print(f"executed {path.relative_to(ROOT)}")
-            continue
-        try:
-            fresh = execute(copy.deepcopy(committed))
-        except Exception as e:  # a cell raised: the notebook no longer says what it said
-            failed.append(f"{path.name}: {type(e).__name__}: {str(e).splitlines()[-1] if str(e) else ''}")
-            print(f"FAILED {path.relative_to(ROOT)}")
-            continue
-        problems = compare(committed, fresh, path.name)
+        with tempfile.TemporaryDirectory(prefix="catenae_figures_") as scratch:
+            figures = pathlib.Path(scratch)
+            if args.command == "execute":
+                fresh = execute(copy.deepcopy(committed), figures)
+                written, problems = exported(figures, path.stem)
+                if problems:
+                    failed += problems
+                    print(f"FAILED {path.relative_to(ROOT)}")
+                    continue
+                nbformat.write(fresh, path)
+                shutil.rmtree(FIGURES / path.stem, ignore_errors=True)
+                if written.is_dir():
+                    shutil.copytree(written, FIGURES / path.stem)
+                print(f"executed {path.relative_to(ROOT)}")
+                continue
+            try:
+                fresh = execute(copy.deepcopy(committed), figures)
+            except Exception as e:  # a cell raised: the notebook no longer says what it said
+                failed.append(f"{path.name}: {type(e).__name__}: {str(e).splitlines()[-1] if str(e) else ''}")
+                print(f"FAILED {path.relative_to(ROOT)}")
+                continue
+            written, problems = exported(figures, path.stem)
+            problems += compare(committed, fresh, path.name) + compare_figures(written, path.stem)
         print(f"{'FAILED' if problems else 'ok    '} {path.relative_to(ROOT)}")
         failed += problems
     for problem in failed:

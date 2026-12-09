@@ -27,12 +27,11 @@ under any room, made at run time.
 ### What it costs on the target
 
 - **A pause is turned up.** The example plays a talker for 3 s and then 10 s of the room,
-  at -60 dB. The gain cannot tell the room from a quiet talker: it rises, and the room
-  leaves at -37.4 dB, 22.6 dB louder. After 20 s the gain is at its most, +24.0 dB, and
-  the room leaves at -36.0 dB (the notebook's measurement).
+  at -60 dB. The gain cannot tell the room from a quiet talker, so it rises, and the room
+  leaves at -37.4 dB: 22.6 dB louder than it went in.
 - **An onset arrives before the gain has fallen.** A talker at -44 dB leaves at -20.6 dB,
-  with the gain at +23.5 dB. When the level then steps up by 40 dB the gain is still
-  there: it falls over the attack's 12000 frames.
+  with the gain at +23.5 dB. When the level steps up by 40 dB the gain is still there: it
+  falls over the attack's 12000 frames.
 - **Every frame above -100 dB takes a `log` and an `exp`**, the room's included.
 
 These reproduce the first two:
@@ -52,6 +51,14 @@ the microphone: a voice 844 bytes, the workspace 260; in q31, 904 and 520; the p
 CATENAE_EXAMPLE_DONE ok=1
 ```
 
+The example runs on every CI leg.
+
+![The leveler's gain over a talker for 3 s and then 20 s of the room, with no gate and gated at -50 dB.](figures/leveling/pause.svg)
+
+The notebook leaves the pause for 20 s. With no gate the gain climbs to its most,
++24.0 dB, and the room leaves at -36.0 dB; with the gate the gain holds and the room
+leaves at -60.0 dB.
+
 ### What catenae does instead
 
 The stage runs a *design*, a small constant, made from a *spec* in the caller's units. Here
@@ -65,8 +72,7 @@ The spec names two means of the signal's power. The *envelope*, over `gate_frame
 whether there is signal. The mean over `integration_frames` is the level that is leveled.
 On a frame where both are at or above the gate, the gain moves toward the *gain asked
 for*: the target less the mean's level, held within the limits. On any other it keeps its
-bits. With the gate at -50 dB the room of the first line leaves at -60.0 dB, and a talker
-who resumes finds the gain where it was.
+bits. With the gate at -50 dB a talker who resumes finds the gain where it was.
 
 The gain falls by the attack's time and rises by the release's, the long one: 150000
 frames. A step that small can be under the gain's last bit in `float`, so the stage keeps
@@ -105,6 +111,11 @@ microphone's leveler. The gain comes within 1 dB of where it ends in 0.7 to 0.9 
 and 8.2 to 8.9 s rising. At -5 dB it stops at its least, -12 dB, and the output stays at
 -17.0 dB, 3 dB over the target. At -60 dB, under the gate, it holds +9.4 dB, where -30 dB
 left it.
+
+![Noise at five levels: above, the level in and out against the target and the gate; below, the gain.](figures/leveling/steps.svg)
+
+The gain's slopes are the two times, long rises and short falls; the -60 dB step leaves
+at -50.6 dB.
 
 ## A programme, by its loudness
 
@@ -167,17 +178,21 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
   M33 the microphone's callback reaches 112 bytes of stack by the static measure, 108
   painted, the programme's 176 and the `q31` one's 244.
 - **`make()` is 20,042 instructions on the M33 at worst**, and 604 bytes of stack by the
-  static measure; in `q31`, 23,504 and 628. On the M55,
-  whose unit has `double`, the float one is 635.
+  static measure; in `q31`, 23,504 and 628. On the M55, whose unit has `double`, the float
+  one is 635.
 
 ### What was given up
 
 **A short loud sound costs the speech after it.** The notebook puts 150 ms of noise at
 -6 dB, a cough, half a second into a pause in speech at -36 dB. The gain falls from
 +13.2 dB to -1.0 dB, and the limiter holds the ceiling: the largest sample is 0.891243
-against 0.891251. Against the same speech without the cough it is 11.6 dB quieter 1 s
-after the talker resumes, 10.2 dB at 2 s, 6.5 dB at 4 s and 0.6 dB at 8 s: the gain rises
-only on frames where the talker speaks.
+against 0.891251. Beside the same speech without the cough, it is 11.6 dB quieter 1 s
+after the talker resumes, 10.2 dB at 2 s, 6.5 dB at 4 s and 0.6 dB at 8 s.
+
+![The microphone strip's gain over speech with a cough at 38.3 s and without it.](figures/leveling/cough.svg)
+
+After the cough the gain rises only on frames where the talker speaks: the times count
+the frames on which it moves.
 
 **A leveler is not a loudness normaliser.** A signal that fluctuates settles off the
 target, each material by its own amount. The notebook feeds the programme's strip four
@@ -209,7 +224,7 @@ In `q15`, `q31` and Q4.27 the leveler is integers end to end: the detector's cop
 Q4.27, the power an integer, the two means one-poles stepped in Q0.32 with a carry each,
 the gate in units of the power, the level in bits as Q7.24 by the `log2` of the
 compressor's [log domain](fixed_point.md#the-dynamics-need-no-libm), and the gain applied
-by its `exp2`. No `logf`, no `expf`, no FPU.
+by its `exp2`.
 
 The designs are tables of integers, checked against `make()`, and the strip runs in Q4.27
 between two converts.
@@ -222,18 +237,17 @@ between two converts.
 {{#include ../../examples/leveling.h:microphone_strip_q31}}
 ```
 
-A `q31` leveler would clip at full scale what its gain lifts past it (CAT-AGC-062).
-Q4.27 has headroom, to 16 full scales, until the limiter
-returns the signal under one.
+A `q31` leveler would clip at full scale what its gain lifts past it (CAT-AGC-062). Q4.27
+has headroom, to 16 full scales, until the limiter returns the signal under one.
 
 ```cpp
 {{#include ../../examples/leveling.cpp:callback_q31}}
 ```
 
-The example's third line is the result: the float strip's level and gain, and a largest
-sample of 0.891225. The notebook finds the gain within 1.6e-05 dB of float's over the
-level's steps, and the battery within 1e-5 dB of double's on every frame, over bursts none
-within 0.1 dB of the gate (CAT-AGC-055).
+The example's third line has the float strip's level and gain, and a largest sample of
+0.891225. The notebook finds the gain within 1.6e-05 dB of float's over the level's steps,
+and the battery within 1e-5 dB of double's on every frame, over bursts none within 0.1 dB
+of the gate (CAT-AGC-055).
 
 The harness runs this leveler alone, mono, over 64,000 frames of integer noise stepping
 between -72, -30, -12 and 0 dBFS: 288 instructions a frame on that M4, and 293 on the M33,
@@ -241,9 +255,9 @@ where float's stereo frame is 244.
 
 Fixed point's `make()` refuses more: a most gain from 24.0823996 dB, since Q4.27 holds
 less than 16; a time above 2^33 frames, whose step rounds to 0 in Q0.32; and a gate whose
-units round to 0 (CAT-AGC-DESIGN-007). And a `q31` input clips where it enters: the
-programme's dialogue fed at -16 LUFS reaches 1.23 of full scale, and `q31` clips 610 of
-its samples and reads it at +3.03 LU where float reads +3.06 (CAT-AGC-041).
+units round to 0 (CAT-AGC-DESIGN-007). A `q31` input clips where it enters: the programme's
+dialogue fed at -16 LUFS reaches 1.23 of full scale, and `q31` clips 610 of its samples
+and reads it at +3.03 LU where float reads +3.06 (CAT-AGC-041).
 
 The cards are on the pages of [`agc.h`](api/agc_8h.html) and
 [`agc_design.h`](api/agc__design_8h.html), the words in the [glossary](glossary.md), and

@@ -137,6 +137,13 @@ Together they are the 804 bytes of `.bss` in the table (`sizeof.state` and
 The memory that the object's map hid is memory this map shows: what the strip needs in
 RAM is a number in the link map, known before the image runs.
 
+![Two link maps of one stereo strip on the Cortex-M33. The object: 18,100 bytes of code, 32 of .bss, and 1,360 bytes of heap no section shows, filled before main. catenae's strip: 7,924 bytes of code, its configuration's 12 bytes of .rodata, its state's 288 and its workspace's 516 bytes in .bss, and nothing allocated.](figures/memory_map.svg)
+
+The figure draws the table's two columns as maps; its blocks are not to scale. On the
+left, the object's RAM is 32 bytes of `.bss` and a heap that no section shows. On the
+right, each of the three things has its block: the configuration in flash, the state and
+the workspace in `.bss`, and nothing beside them.
+
 ### Reset
 
 A constructor did two jobs: it found the memory, and it gave the memory its first values.

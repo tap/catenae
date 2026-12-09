@@ -2,7 +2,8 @@
 /// @brief What the designers' make() costs in stack (PLAN.md 3.3: on each design's card): one
 /// cookbook section, the Butterworth at each section count, three FIR designs, the three dynamics
 /// designs, an FFT FIR's spectrum, the EBU's peak programme meter, the K-weighting, the
-/// state-variable filter's four sections in float and in double, and a leveler's design.
+/// state-variable filter's four sections in float and in double, a leveler's design and a pink
+/// noise's.
 //
 // Copyright 2026 Timothy Place
 //
@@ -17,7 +18,9 @@
 // the K-weighting's makes its two sections again and searches their tails, as a cascade's does.
 // The state-variable filter's works in the design's own type (src/svf_design.cpp) and searches
 // nothing; its float image without double is svf_float_designer_probe.cpp. The leveler's is the
-// stereo programme's of examples/leveling_tables.h: a few log10, exp and expm1 in double.
+// stereo programme's of examples/leveling_tables.h: a few log10, exp and expm1 in double. The
+// pink noise's is the example's of examples/test_signals.cpp, 0.1 RMS at a crest factor of 6 dB:
+// a bisection in double through erfc and exp (src/pink_noise_design.cpp).
 // This image links the designers' software double and libm; the recursive and FIR probes are
 // the ones the link-stage gate reads.
 
@@ -31,6 +34,7 @@
 #include "catenae/fft_fir_design.h"
 #include "catenae/fir_design.h"
 #include "catenae/loudness_design.h"
+#include "catenae/pink_noise.h"
 #include "catenae/ppm_design.h"
 #include "catenae/svf_design.h"
 #include "fft_fir_tables.h"
@@ -62,6 +66,7 @@ namespace catenae_probe {
     CATENAE_PROBE_NOINLINE bool probe_svf() noexcept;
     CATENAE_PROBE_NOINLINE bool probe_svf_double() noexcept;
     CATENAE_PROBE_NOINLINE bool probe_agc() noexcept;
+    CATENAE_PROBE_NOINLINE bool probe_pink_noise() noexcept;
 
     namespace {
 
@@ -157,6 +162,10 @@ namespace catenae_probe {
         return catenae::agc_design<float, 2>::make(example::programme_spec).has_value();
     }
 
+    CATENAE_PROBE_NOINLINE bool probe_pink_noise() noexcept {
+        return catenae::pink_noise_design<float>::make(catenae::pink_noise_spec{0.1, 6.0}).has_value();
+    }
+
 } // namespace catenae_probe
 
 
@@ -198,6 +207,8 @@ int main() {
     std::printf("CATENAE_STACK svf_double %lu\n", static_cast<unsigned long>(sd));
     const std::size_t ag = catenae_probe::high_water([&made] { made = catenae_probe::probe_agc() && made; });
     std::printf("CATENAE_STACK agc %lu\n", static_cast<unsigned long>(ag));
+    const std::size_t pn = catenae_probe::high_water([&made] { made = catenae_probe::probe_pink_noise() && made; });
+    std::printf("CATENAE_STACK pink_noise %lu\n", static_cast<unsigned long>(pn));
     const bool ok = made && b16 < catenae_probe::paint_bytes && f255 < catenae_probe::paint_bytes;
     std::printf("CATENAE_PROBE_DONE ok=%d\n", ok ? 1 : 0);
     return ok ? 0 : 1;
@@ -208,7 +219,8 @@ int main() {
         && catenae_probe::probe_fir_63() && catenae_probe::probe_fir_q15_255() && catenae_probe::probe_fir_1023()
         && catenae_probe::probe_compressor() && catenae_probe::probe_limiter() && catenae_probe::probe_expander()
         && catenae_probe::probe_fft_fir_255() && catenae_probe::probe_ppm() && catenae_probe::probe_k_weighting()
-        && catenae_probe::probe_svf() && catenae_probe::probe_svf_double() && catenae_probe::probe_agc();
+        && catenae_probe::probe_svf() && catenae_probe::probe_svf_double() && catenae_probe::probe_agc()
+        && catenae_probe::probe_pink_noise();
     return made ? 0 : 1;
 #endif
 }

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 414" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
+<!-- Copyright 2026 Timothy Place. Drawn by hand: guide/src/fft_back_ends.md. -->
+<title id="t">The FFT engines each sample format can be built over, and one build's choice</title>
+<desc id="d">A grid of the four sample formats against the three engines. The own engine serves float, double, q15 and q31, from 4 to 2^20 points, its output bits pinned for each length; it is the default. CMSIS-DSP serves float from 32 to 4096 points on the Cortex-M55's Helium, and q15 and q31 from 32 to 8192 on the M55 and the M33. vDSP serves float and double, from 4 to 65536 points, on Apple hosts. CMSIS-DSP has no double and vDSP no fixed point. The M55 build chooses CMSIS-DSP for float, q15 and q31 and the own engine for double, and its inline namespace says so: fft_cmsis_own_cmsis_cmsis, where the default build's is fft_own_own_own_own. Over every engine the stage's code is the same and the contract is the same, measured by the parity battery where the hardware is.</desc>
+<style>
+  .surface { fill: #faf5ec; }
+  .title   { fill: #2b1d14; font-size: 14px; font-weight: 600; }
+  .note    { fill: #6b5646; font-size: 11.5px; }
+  .small   { fill: #6b5646; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .name    { fill: #2b1d14; font-size: 12.5px; font-weight: 600; }
+  .code    { fill: #2b1d14; font-size: 11.5px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .chosen-text { fill: #1e9a98; font-size: 11.5px; font-weight: 600; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .cell    { fill: #ede4d6; stroke: #dccfbd; stroke-width: 1; }
+  .none    { fill: none; stroke: #dccfbd; stroke-width: 1; stroke-dasharray: 3 4; }
+  .chosen  { fill: none; stroke: #1e9a98; stroke-width: 2.5; }
+  .rule    { stroke: #dccfbd; stroke-width: 1; }
+  @media (prefers-color-scheme: dark) {
+    .surface { fill: #1f1915; }
+    .title, .name, .code { fill: #f3ebdf; }
+    .note, .small { fill: #c4b29e; }
+    .cell { fill: #2d2520; stroke: #4a3d33; }
+    .none, .rule { stroke: #4a3d33; }
+    .chosen { stroke: #22a39f; }
+    .chosen-text { fill: #22a39f; }
+  }
+</style>
+<rect class="surface" width="720" height="414"/>
+<text class="title" x="24" y="30">One option for each format, one contract for every engine</text>
+<text class="note" x="24" y="48">Chosen when the library is built. The adapter in the compiled core gives a stage the contract's spectrum on each.</text>
+
+<!-- Column heads -->
+<text class="name" x="244" y="88" text-anchor="middle">own</text>
+<text class="small" x="244" y="103" text-anchor="middle">the default</text>
+<text class="name" x="414" y="88" text-anchor="middle">CMSIS-DSP</text>
+<text class="small" x="414" y="103" text-anchor="middle">the consumer's copy</text>
+<text class="name" x="584" y="88" text-anchor="middle">vDSP</text>
+<text class="small" x="584" y="103" text-anchor="middle">Accelerate, on Apple</text>
+
+<!-- Row heads -->
+<text class="name" x="24" y="135">float</text>
+<text class="code" x="24" y="151">CATENAE_FFT_F32</text>
+<text class="name" x="24" y="185">double</text>
+<text class="code" x="24" y="201">CATENAE_FFT_F64</text>
+<text class="name" x="24" y="235">q15</text>
+<text class="code" x="24" y="251">CATENAE_FFT_Q15</text>
+<text class="name" x="24" y="285">q31</text>
+<text class="code" x="24" y="301">CATENAE_FFT_Q31</text>
+
+<!-- own: every format -->
+<rect class="cell" x="164" y="116" width="160" height="42" rx="3"/>
+<text class="small" x="244" y="134" text-anchor="middle">4 to 2^20 points,</text>
+<text class="small" x="244" y="149" text-anchor="middle">its bits pinned</text>
+<rect class="cell" x="164" y="166" width="160" height="42" rx="3"/>
+<text class="small" x="244" y="184" text-anchor="middle">4 to 2^20 points,</text>
+<text class="small" x="244" y="199" text-anchor="middle">its bits pinned</text>
+<rect class="cell" x="164" y="216" width="160" height="42" rx="3"/>
+<text class="small" x="244" y="234" text-anchor="middle">4 to 2^20 points,</text>
+<text class="small" x="244" y="249" text-anchor="middle">its bits pinned</text>
+<rect class="cell" x="164" y="266" width="160" height="42" rx="3"/>
+<text class="small" x="244" y="284" text-anchor="middle">4 to 2^20 points,</text>
+<text class="small" x="244" y="299" text-anchor="middle">its bits pinned</text>
+
+<!-- CMSIS-DSP -->
+<rect class="cell" x="334" y="116" width="160" height="42" rx="3"/>
+<text class="small" x="414" y="134" text-anchor="middle">32 to 4096 points,</text>
+<text class="small" x="414" y="149" text-anchor="middle">Helium on the M55</text>
+<rect class="none" x="334" y="166" width="160" height="42" rx="3"/>
+<text class="small" x="414" y="191" text-anchor="middle">none</text>
+<rect class="cell" x="334" y="216" width="160" height="42" rx="3"/>
+<text class="small" x="414" y="234" text-anchor="middle">32 to 8192 points,</text>
+<text class="small" x="414" y="249" text-anchor="middle">the M55 and the M33</text>
+<rect class="cell" x="334" y="266" width="160" height="42" rx="3"/>
+<text class="small" x="414" y="284" text-anchor="middle">32 to 8192 points,</text>
+<text class="small" x="414" y="299" text-anchor="middle">the M55 and the M33</text>
+
+<!-- vDSP -->
+<rect class="cell" x="504" y="116" width="160" height="42" rx="3"/>
+<text class="small" x="584" y="134" text-anchor="middle">4 to 65536 points</text>
+<text class="small" x="584" y="149" text-anchor="middle">on Apple hosts</text>
+<rect class="cell" x="504" y="166" width="160" height="42" rx="3"/>
+<text class="small" x="584" y="184" text-anchor="middle">4 to 65536 points</text>
+<text class="small" x="584" y="199" text-anchor="middle">on Apple hosts</text>
+<rect class="none" x="504" y="216" width="160" height="42" rx="3"/>
+<text class="small" x="584" y="241" text-anchor="middle">none</text>
+<rect class="none" x="504" y="266" width="160" height="42" rx="3"/>
+<text class="small" x="584" y="291" text-anchor="middle">none</text>
+
+<!-- The M55 build's choice -->
+<rect class="chosen" x="334" y="116" width="160" height="42" rx="3"/>
+<rect class="chosen" x="164" y="166" width="160" height="42" rx="3"/>
+<rect class="chosen" x="334" y="216" width="160" height="42" rx="3"/>
+<rect class="chosen" x="334" y="266" width="160" height="42" rx="3"/>
+
+<text class="note" x="164" y="336">The M55 build's choice, outlined, is in the name of the namespace around every</text>
+<text class="note" x="164" y="353">transform: <tspan class="chosen-text">fft_cmsis_own_cmsis_cmsis</tspan>; the default's is <tspan class="code">fft_own_own_own_own</tspan>.</text>
+<text class="note" x="164" y="378">Over every engine the stage's code is the same, and the parity battery measures the</text>
+<text class="note" x="164" y="395">contract on the leg with the hardware. Each option also takes none.</text>
+</svg>

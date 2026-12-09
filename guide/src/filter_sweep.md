@@ -61,6 +61,13 @@ CATENAE_EXAMPLE_DONE ok=1
 
   The ramp's distance grows with Q, as the corner's peak does. Jumping is about 60 dB
   further at each.
+
+  ![Jumping to each design sits 53 to 67 dB further from the ramped sweep than the ramp is from a filter designed every frame, at every cutoff of the sweep.](figures/filter_sweep/sweep.svg)
+
+  The figure is the Q 4 row, ten callbacks at a time, 640 frames a point, the cutoff on
+  its axis. The buzz is no one moment of the sweep: jumping runs from -52.4 to -35.1 dB
+  and the ramp from -114.7 to -96.5, and at every point the gap is 53.3 to 66.9 dB, its
+  median 61.4.
 - **A design at every frame is not the remedy.** The harness brackets fifteen calls of
   the designer in `float`. Their mean on the M33 is 25,598 instructions and the worst
   50,008; on the M4 without a floating-point unit the worst is 855,987. A stereo frame

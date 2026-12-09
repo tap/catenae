@@ -5,15 +5,23 @@
 This is the design of milestone CC: adaptive cancellation of the path from a reference to a
 microphone. It covers echo, where the reference is the far end, and feedback, where it is the
 loudspeaker feed the system itself plays. It is carried from MuTap and redesigned so the pieces
-compose as catenae's stages do. It proposes D60 (numbered when it lands) and CC's row in `PLAN.md`
-section 10; until the maintainer accepts them, nothing here is decided except what section 2 lists
-as his choices. Where this document and `PLAN.md` disagree, `PLAN.md` is right.
+compose as catenae's stages do. It proposes a decision of `PLAN.md` section 1, *CC's decision*
+below, numbered when it lands (the draft called it D60, which went to the FFT's lengths on
+2026-12-08), and CC's row in `PLAN.md` section 10; until the maintainer accepts them, nothing here
+is decided except what sections 2 and 14 list as his choices. Where this document and `PLAN.md`
+disagree, `PLAN.md` is right.
 
 **Revised after its audit.** The draft (`36a11b5`) was audited the day it was written
 (`docs/audits/2026-12-08-cancellers-design.md`, 58 findings, 25 of them major), before the
 maintainer read it. This revision corrects what had one answer, and writes each of the audit's
 fourteen choices as its recommendation, marked "(choice X)", which section 14 lists and the
-response (`docs/audits/2026-12-08-cancellers-design-response.md`) explains. None of them is decided.
+response (`docs/audits/2026-12-08-cancellers-design-response.md`) explains. On 2026-12-09 the
+maintainer agreed to all fourteen as recommended, and asked that C be read first against the
+control input's design (`docs/design/control.md`, on branch `ccr-8b95b4d0-qn12ro` at `2f10df8`,
+about to be decided; *the control design* below, its rows S1 to S63 and its sections cited as
+"control 3.6"). Read against it, C is narrowed (4.1): what the two gains do is unchanged, and CC's
+decision no longer decides the keyed gain that `PLAN.md` 3.5 leaves open. The narrowing, and what
+else that design changes here (O1; 7.3, 7.4, 7.6, 8.1 and 12.4), are his to confirm.
 
 It is a working document, at the level of the shapes, the contracts, the files, the evidence and
 the order of work. The arithmetic of every carried algorithm is MuTap's at `c6ce7a7` (MuTap's
@@ -48,9 +56,9 @@ with the suppressor's ports, and it is designed after D33 and a dense and GRU ke
 (choice F, section 8). MuTap's wake-word work (`tools/ml/kws/`, `docs/wake-word-*.md`), which stays
 in MuTap's frozen tree (choice N). Fixed point, which section 9.1 sketches and does not design. A
 delay set at run time as a stage of its own (D43 stays deferred; the loop's reference delay is a
-value of its own design, which D60 decides, section 7.2). Anything MuTap has that serves its Max
-externals alone (`afc_stage_ref`'s type erasure, the presets' `sample_rate` field kept "for the
-host").
+value of its own design, which CC's decision decides, section 7.2). Anything MuTap has that serves
+its Max externals alone (`afc_stage_ref`'s type erasure, the presets' `sample_rate` field kept "for
+the host").
 
 **Sources.** The papers MuTap implements, each cited in the header that carries it:
 
@@ -110,12 +118,12 @@ MuTap's `third_party/` is carried (choice E). The banner is catenae's, with no l
 ## 2. What the maintainer chose, 2026-12-08
 
 Before this document was written, in the interview of 2026-12-08. Each is carried where the last
-column says. The audit's choices, which are not yet his, are section 14's.
+column says. The audit's choices, which he made on 2026-12-09, are section 14's.
 
 | | Question | Chosen | Here |
 |---|---|---|---|
 | C1 | What happens to MuTap and MuTap-Max | MuTap is retired, as DspTap and SampleRateTap were (D15): catenae is the one home, MuTap-Max moves onto it, MuTap's library is frozen at a commit `NOTICE.md` names, once catenae's versions pass the carried battery | 13 |
-| C2 | Where the howl guard lives | A policy of the canceller (a template argument), writing guarded residuals; it may move out once control inputs (`PLAN.md` section 13) are decided | 5.8 |
+| C2 | Where the howl guard lives | A policy of the canceller (a template argument), writing guarded residuals; it may move out once control inputs (`PLAN.md` section 13) are decided. The control design, read on 2026-12-09, opens no way out (4.1) | 5.8 |
 | C3 | The feedback reference delay | A value in the combinator's design, its storage sized by a compile-time maximum in its type, changed by `set_design()` between calls; D43 stays deferred | 7.2 |
 | C4 | The learned suppressor | Later, outside this document; its ports are kept open | 1, 6.6 |
 | C5 | Formats | `float` and `double`; what a q31 canceller would need is sketched so the types leave room | 9.1 |
@@ -192,10 +200,39 @@ another way, and each is placed so that none does:
 | the guard's bus stage, after the reverb, reads the guard's ducks | the loop, which holds the canceller, applies the guard's bus gain to `Forward`'s output before the aux channels join (7.5) |
 | `spectral_reverb::reshape()` reads the canceller's path estimate | not carried (choice F); a host that shapes anything from the path reads it from the canceller's state (5.11) |
 
-Two gains here are keyed by another signal: the suppressor's receive guard, by its reference
-channels, and the loop's bus gain, by the guard's statistics of the microphones. `PLAN.md` 3.5
-leaves such a gain undecided and section 2 allows it within one port; D60 decides both, each within
-its own stage (choice C).
+**Gains from a second signal.** Two gains here depend on another signal: the suppressor's receive
+guard on its reference channels (6.3), and the loop's bus gain on the guard's statistics of the
+microphones (7.5). Each is computed and applied inside the stage that reads what it depends on, and
+neither is a key or a control: neither takes a signal at the chain's call, and between stages
+nothing passes but forward. So CC's decision does not decide the gain keyed by a second signal that
+`PLAN.md` 3.5 leaves open (choice C, narrowed on 2026-12-09). The control design gives that
+question to the key, a side port of audio with a design and a decision of its own (S4, S42,
+control 8.1), and two decisions of one question would be two homes for one fact. Neither gain
+would be the key's case if the key were decided first:
+
+- each is latched on its own stage's state, which no signal at the call carries: the receive guard
+  on the suppressor's own `echo_explained` (6.3), the bus gain the deepest duck the guard keeps in
+  the canceller's state (5.8); a control is made upstream, from a signal (S6);
+- the suppressor's references come out of the canceller beside the residual and the estimate they
+  belong to, delayed with them. A signal given at the call lines up with the call's frames, not
+  with the audio as the stages before delayed it (control 3.8); it enters only after stages that
+  are frame-synchronous at a ratio of 1 (control 3.6, which 8.1 gives the key too); and the
+  canceller and the suppressor are block stages, which take no control (control 3.2);
+- in the loop the canceller's references are the loop's own feeds, delayed (7.2), which no caller
+  has.
+
+The bus gain is one value for the whole bus, so in the control design's terms it is a level (S8),
+made inside a holder from one member's state and applied to another member's output. A holder that
+makes a control and hands it to the stage it drives is that design's last part, a chain that holds
+the chain that makes its control (S34, control 8.5), designed in a document of its own once the
+rest of that work has landed. CC does not wait on it: the loop multiplies `Forward`'s output by the
+gain itself (7.5). That document may say whether the loop becomes a case of its combinator, which
+would let a caller place the gain inside `Forward` (O4).
+
+Nor does the control design open a way for the guard out of the canceller, which C2 left open: the
+guard reads the canceller's two statistics of each microphone, which are the canceller's state and
+no port's, and writes a gain for each microphone, where a control is one value that drives every
+channel of its stage (S4). The guard stays a policy.
 
 ### 4.2 Why the canceller is one stage
 
@@ -452,14 +489,29 @@ and ramps through catenae's own libm-free `log2` and `exp2` where a value in dB 
 audio path calls no maths library; the guard's decisions are re-measured and recorded as moved
 (choice I).
 
-**Commands.** MuTap's host calls `clear()` (strikes and level back to 0) and runs a soundcheck
-(`calibrate_begin()`, sampling each microphone's statistics into histograms whose medians plus a
-margin become its thresholds). catenae has one setter, `set_design()`. The proposal (O1): a count
-for `clear` in the design, acted on once when it differs from the count the state last saw, and a
-soundcheck as one value with its own count (idle, sampling, done), so a start and an end posted
-together arrive as one ordered state. `reset()` copies the design's counts into the state, so a
-reset fires no command. The soundcheck's histograms are state; its result is a reading the host
-writes back into the design's thresholds.
+**Commands.** MuTap's host calls `clear()` (strikes and level back to 0, the latch released) and
+runs a soundcheck (`calibrate_begin()` and `calibrate_end()`, `howl_guard.h:403-470`: each
+microphone's two statistics sampled once a block into histograms, whose medians plus a margin
+become its thresholds). Each is a thing that happens, which a design, being a value, cannot say.
+The proposal (O1) is the control design's events (control 4.1): member functions of the
+canceller's configuration that act on its state, `const noexcept`, bounded, allocating nothing,
+called between calls on the thread that runs the chain. They are `clear(state&)`,
+`begin_soundcheck(state&)` and `end_soundcheck(state&)`. The last computes each microphone's
+calibration into a reading in the state (medians, 95th percentiles, maxima and the suggested
+thresholds), bounded by the histograms' size; the host writes the thresholds it keeps back into
+the design by `set_design()`, so MuTap's `calibrate_end(apply)` becomes an event and the one
+setter. The histograms are state (MuTap's are 8 KB a microphone), and `reset()` clears them. An
+event acts from the first block the canceller runs after it, so the events' promise (control 4.2)
+holds for this block stage as for any: an event after frame k acts from the first block that ends
+after frame k, which depends on k and not on how calls divide the frames. In the loop the
+canceller and its state are reached through `loop.canceller()` and `canceller_state(state)` (7.6),
+and in an echo chain through `steady`'s `.inner()` and its state's `inner`, as control 4.1's table
+has it. The draft's proposal, a count for each command in the design acted on when it differed from
+the state's, is dropped: the control design keeps a design and an event apart, `set_design()`
+meaning a value that the same value again leaves unchanged. The C ABI carries no event: neither the
+manifest's six kinds of row nor the control design's seventh (control 3.12) has one. If a notebook
+drives the guard's commands, 12.9 adds a kind for one, a function of an entry's configuration and
+state, and names `PLAN.md` 7.5 and CAT-CAPI-003 as that design's kind does.
 
 The guard's bus stage, which in MuTap ducks the bus after the reverb, is the loop's (7.5): the
 guard publishes the deepest duck among its microphones as a gain in its state.
@@ -473,7 +525,7 @@ Kalman filter's transition, smoothing, initial uncertainty and its decay, regula
 floor, novelty discount and narrowband guard with its hold; or NLMS's step, smoothing,
 regularizations and IPC fields), the prewhitening's (order in use, ridge, lags, warping), the
 shadow's form and numbers, the latch's and rescues' fields, whether to adapt, the guard's policy,
-cap, thresholds and the detector's numbers, and the command counts.
+cap, thresholds and the detector's numbers.
 
 `canceller_design` is a class, made only by `canceller<...>::make(spec)`, which returns the stage
 or a status (CAT-STAGE-017), or by a checked `from_table()` (D37), as `agc_design` is. It holds the
@@ -530,8 +582,8 @@ The path estimate is larger: `canceller<...>::path(const state&, mic, ref, span<
 out)` writes the `Partitions * Block` taps of one path by an inverse transform per partition, in
 the caller's scratch of `2 Block` samples and the transform's workspace. It runs between calls, as
 MuTap's `copy_impulse_response()` does, and is an entry where a caller's numbers and buffers enter,
-so its indices and spans are checked at the boundary level and D60 names it among D27's entries. The
-host takes what it needs from it (the direct path's tap, 7.2).
+so its indices and spans are checked at the boundary level and CC's decision names it among D27's
+entries. The host takes what it needs from it (the direct path's tap, 7.2).
 
 ### 5.12 A non-finite input
 
@@ -614,8 +666,9 @@ The references are read for one thing, receive activity (6.3).
 MuTap's `aec_chain` attenuates the send by a switched loss while the canceller is fresh and the far
 end active, until its own convergence statistic latches (`guard_attenuation_db`, its activity
 ratio, the 0.9 latch over 20 blocks). That is a loss on the send, so it is the suppressor's here,
-latched on the suppressor's own `echo_explained`, which it computes as MuTap's does. It is a gain
-keyed by the stage's own reference channels, which D60 decides (choice C). The canceller's latch
+latched on the suppressor's own `echo_explained`, which it computes as MuTap's does. It depends on
+the stage's own reference channels and its own latch, and is neither a key nor a control (4.1,
+choice C). The canceller's latch
 (5.7) is separate: two statistics on two framings, and the battery prints both.
 
 ### 6.4 Tail, residue, seed
@@ -689,7 +742,7 @@ room and not the buffers. It is measured per session and set by `set_design()` b
 a change empties nothing and the canceller re-converges on the new alignment. The direct path's tap
 is the host's check of it (5.11's `path()`, MuTap's `reference_aligned()`). A delay whose length is
 set at run time is what D43 defers as a stage; this one is a value of the loop's own design within a
-maximum of its type, and D60 decides it as such.
+maximum of its type, and CC's decision decides it as such.
 
 The loop's `make()` takes the canceller, `Forward` and a spec (the delay in seconds, the aux
 routing, whether the loop is closed), and writes the loop period the guard's detector reads, `B +
@@ -701,6 +754,15 @@ When the type is formed: the canceller's input group is B and its format is `For
 is frame-synchronous or a block stage whose input group divides B (so fed a block it writes a block,
 `PLAN.md` 3.2's law), with a ratio of 1:1; and the ports are as 7.1 says. A frame-synchronous chain
 and an `fft_fir` of a block that divides B pass; a decimator does not.
+
+`Forward` takes no control. It runs on whole blocks of the canceller's output, which are not the
+call's own frames, so a control given at the call would have nothing to line up with, as after
+`steady`'s block stage (control 3.6). If the control design is decided as it stands, the loop is
+one of its holders that refuse (control 3.10), with a message of its own beside `feeding`'s and
+`fed_by`'s, `catenae: feedback_loop<> carries no control`, and a compile-fail case. Until that
+design's first part lands, the loop calls `Forward`'s `run` of four arguments, which a stage with a
+control does not have (S35), so it does not compile around one. A stage of `Forward` is moved by
+`set_design()` between calls (7.6), and the bus gain by the loop itself (7.5).
 
 ### 7.4 Arrival, latency, tail, flush
 
@@ -717,8 +779,13 @@ room, `u = -G F^ u`, whose gain is about the room's, and a loop run above its op
 which a stage cannot tell from silence. So (choice A): the design holds `closed`, true by default;
 open, the loop freezes its canceller and bypasses it, `Forward` reading each microphone as its
 residual, and is `Forward` behind a delay line, whose tail it reports; `tail_frames()` is that open
-loop's; D60 exempts a closed loop from CAT-STAGE-019, which the battery checks with the loop open;
-and the card tells a caller to open the loop before a flush.
+loop's; CC's decision exempts a closed loop from CAT-STAGE-019, which the battery checks with the
+loop open; and the card tells a caller to open the loop before a flush.
+
+From outside, the loop is one leaf for the control design's rule of where a control may enter, as
+`steady` is (control 3.6): frame-synchronous at a ratio of 1, it hands the next stage the call's
+own frames. So a stage that takes a control may follow it in a chain, and `latency_before` (control
+3.8) counts the loop's nominal latency ahead of that stage.
 
 ### 7.5 The guard's bus gain
 
@@ -728,9 +795,10 @@ the bus again after the reverb, so that a ducked howl does not keep ringing in a
 bus stage than without, on macOS: `howl_guard.h:185`, `docs/howl-guard.md`). Here the loop applies
 the guard's bus gain to `Forward`'s output, before the aux channels join (choice H). That is after
 all of `Forward`, where MuTap's was before its output delay line; the row is re-measured on the
-battery's own plate (choice E), paired, and O4 asks whether the place stands. The gain is keyed by
-the guard's statistics of the microphones, inside the loop that holds the canceller: D60 decides it
-(choice C).
+battery's own plate (choice E), paired, and O4 asks whether the place stands. The gain depends on
+the guard's statistics of the microphones and is applied inside the loop that holds the canceller,
+so it is neither a key nor a control (4.1, choice C). It is one value for the bus, the deepest of
+the microphones' ramped ducks (5.8), multiplied by the loop and not by a stage of `Forward`.
 
 ### 7.6 State, and reaching inside
 
@@ -738,7 +806,10 @@ The state holds the canceller's state, `Forward`'s state, the ring, and the bloc
 and emitted. `loop.canceller()`, `loop.forward()`, `canceller_state(state)` and
 `forward_state(state)` reach the parts, as `stage<I>()` and `stage_state<I>()` reach a chain's, so a
 host reads the canceller's reading and path, and sets a stage of `Forward` by
-`apply_design<T>(loop.forward(), design)`.
+`apply_design<T>(loop.forward(), design)`. An event reaches a stage inside the loop the same way
+(control 4.1): the guard's `clear` is `loop.canceller().clear(loop.canceller_state(state))`, and a
+stage of `Forward` is reached through `loop.forward()` and `forward_state(state)`. The loop is a row
+of control 4.1's table of holders, in whichever of the two lands second.
 
 ### 7.7 Several feeds
 
@@ -768,7 +839,10 @@ sections in `z^-2`, the quadrature output delayed a frame; a recursive quadratur
 renormalized by a Newton step every few frames; `out = re cos - im sin`. A 1:1 stage, its design
 the shift in hertz at a rate, `set_design()` between calls continuous in phase; a shift of 0 a
 bypass that keeps the chains running, the switch a discontinuity its card states. Its latency is
-not exact (the allpass pair's group delay depends on frequency); its tail the allpass chains'.
+not exact (the allpass pair's group delay depends on frequency); its tail the allpass chains'. It
+takes no control in CC. A shift moved by a signal would be the control design's frequency, a
+fraction of Nyquist that is negative for a shift down (S7), on a stage outside the loop: inside it
+none could reach the shifter (7.3).
 
 **The coefficients.** MuTap's eight are Olli Niemitalo's, from his web page, which states no
 licence (MuTap's `THIRD_PARTY_NOTICES.md` records how they came in). catenae implements from
@@ -811,7 +885,7 @@ reverb engine, and the battery's reverb is a test fixture, a plate written from 
 `float` and `double`, the two MuTap pins. The format is the first template argument, so a later
 fixed-point canceller is the same type. D47 has CI instantiate each stage's contract at q31
 (`tests/q31_traits.cpp`): each new stage's traits compile there, and its arithmetic is refused at
-compile time until a fixed-point design exists, which D60 states.
+compile time until a fixed-point design exists, which CC's decision states.
 
 What a q31 canceller would need, so the types leave room and nothing here forecloses it:
 
@@ -1046,9 +1120,9 @@ minutes; every leg runs the whole suite at both levels, at C++20 and 23 on `main
 every other leg, the audit pass, the C++20 and 23 builds, waf's `--alltests` and `docs.yml` exclude
 the label (`-LE claims`); the site shows their results from that job's artifact, not by running them
 (`scripts/build_site.sh` runs each image `CATENAE_TESTS` names, and `docs.yml` has 30 minutes). This
-departs from `PLAN.md` section 8, where every leg runs both levels: D60 says so, and the CI table in
-`CLAUDE.md` and section 8 gain the row. `CATENAE_TEST_EMULATED` thins the single-seed checks under
-QEMU as it thins other grids, to what 11.5 measures they fit.
+departs from `PLAN.md` section 8, where every leg runs both levels: CC's decision says so, and the
+CI table in `CLAUDE.md` and section 8 gain the row. `CATENAE_TEST_EMULATED` thins the single-seed
+checks under QEMU as it thins other grids, to what 11.5 measures they fit.
 
 ### 11.4 The requirements and the words
 
@@ -1117,7 +1191,10 @@ is the harness's, around a bare `canceller`, as MuTap's tests drive `pem_afc`.
 
 ### 12.4 `feedback_loop` and the guard
 
-`feedback_loop.h`, `howl_guard.h`; the guard's commands by O1; the loop open and closed (choice A);
+`feedback_loop.h`, `howl_guard.h`; the guard's commands by O1 (events need no mechanism, so they
+are written whether or not the control design has landed, and the generic harness checks their
+promise, control 4.2, once it has), and the loop's refusal of a `Forward` with a control once that
+design's first part has landed (7.3); the loop open and closed (choice A);
 the bus gain and the aux routing (7.5, choice H); the battery's plate (choice E). The loop's rows
 (`test_afc_chain.cpp`), the guard's (`docs/howl-guard.md`, `test_howl_guard*.cpp`,
 `test_convergence_stats.cpp`), the reverb mixes' (`test_reverb_*`), each classed (11.1). The guard
@@ -1152,11 +1229,12 @@ decorrelator O6 chooses.
 
 The ratchet's scenarios (the core, the speech and warped cascades, the guard, the loop, the
 suppressor, on catenae's keys), the probes and their ceilings, the link gates for each `float`
-image, the C ABI sections and notebooks named for their pages (`capi/echo.cpp` and
-`notebooks/echo.ipynb`, `capi/feedback.cpp` and `notebooks/feedback.ipynb`, MuTap's `afc_demo` and
-`itu_compliance` notebooks re-written over catenae's C ABI and re-measured), the guide's chapters
-Echo and Feedback (each by a Fable-model agent, D53), `NOTICE.md`'s rows for every carried file,
-`bench.yml`'s time per key with the new scenarios measured, and MuTap's retirement (13).
+image, the C ABI sections and notebooks named for their pages, with a kind of row for an event if a
+notebook drives the guard's commands (5.8) (`capi/echo.cpp` and `notebooks/echo.ipynb`,
+`capi/feedback.cpp` and `notebooks/feedback.ipynb`, MuTap's `afc_demo` and `itu_compliance`
+notebooks re-written over catenae's C ABI and re-measured), the guide's chapters Echo and Feedback
+(each by a Fable-model agent, D53), `NOTICE.md`'s rows for every carried file, `bench.yml`'s time
+per key with the new scenarios measured, and MuTap's retirement (13).
 
 
 ## 13. MuTap's retirement
@@ -1177,15 +1255,16 @@ and from then:
 
 ## 14. What is open
 
-**The audit's choices**, each written into this document as recommended and none decided. The
-response (`docs/audits/2026-12-08-cancellers-design-response.md`) gives each problem and its
-findings.
+**The audit's choices.** The maintainer agreed to all fourteen as recommended on 2026-12-09, and
+asked that C be read first against the control design. Read against it, C is narrowed (4.1), and
+the narrowing is his to confirm; the rest are decided. The response
+(`docs/audits/2026-12-08-cancellers-design-response.md`) gives each problem and its findings.
 
-| | The choice | Recommended | Here |
+| | The choice | Decided | Here |
 |---|---|---|---|
-| A | The loop's size, latency and tail | Frame-synchronous itself, `B - 1` late plus `Forward`'s, no exact latency; its 512 bytes follow `Forward`'s; a closed loop exempt from CAT-STAGE-019 in D60, its reported tail the open loop's | 7.1, 7.4 |
+| A | The loop's size, latency and tail | Frame-synchronous itself, `B - 1` late plus `Forward`'s, no exact latency; its 512 bytes follow `Forward`'s; a closed loop exempt from CAT-STAGE-019 in CC's decision, its reported tail the open loop's | 7.1, 7.4 |
 | B | The detector's coefficients | Computed into the state at `reset()` with no maths library; the design a few numbers | 5.8, 8.2 |
-| C | Gains keyed by a second signal | D60 decides the receive guard and the bus gain, each within its own stage's port | 4.1, 6.3, 7.5 |
+| C | Gains from a second signal | Agreed as recommended: CC's decision decides both as gains keyed within their own stage's port. Narrowed against the control design, to be confirmed: each is computed and applied inside the stage that reads what it depends on, neither a key nor a control, and `PLAN.md` 3.5's keyed gain is left to the key's own decision (S42) | 4.1, 6.3, 7.5 |
 | D | The detector's and the guard's sources | Resonators from the literature; the decisions the stages' own, named on their cards | 1, 8.2 |
 | E | The battery's reverb | A plate written from Dattorro's paper; no FAUST material carried | 11.2 |
 | F | `spectral_reverb` | Not carried | 1, 8 |
@@ -1198,11 +1277,13 @@ findings.
 | M | Comparisons | Paired, on one runner, before MuTap retires, with criteria stated first | 9.3, 10, 12 |
 | N | MuTap's wake-word work | Not in CC; it stays with MuTap | 1 |
 
-**The design's own questions**, the maintainer's, each with a proposal.
+**The design's own questions**, the maintainer's, each with a proposal. None is decided: the
+agreement of 2026-12-09 was to the audit's choices. O1's proposal is revised by the control design,
+and O9's names no number.
 
 | | Question | Proposed |
 |---|---|---|
-| O1 | How a one-shot command (the guard's `clear()`, a soundcheck) reaches a stage, when `set_design()` is the only setter | A count for `clear` and a soundcheck value with its own count in the design, acted on once when they differ from the state's; `reset()` copies them (5.8) |
+| O1 | How a one-shot command (the guard's `clear()`, a soundcheck) reaches a stage, when `set_design()` is the only setter | As the control design's events (control 4.1): `clear`, `begin_soundcheck` and `end_soundcheck`, member functions of the canceller's configuration on its state, between calls; the soundcheck's result a reading the host writes back by `set_design()`. The draft's counts in the design are dropped, since that design keeps a design and an event apart (5.8) |
 | O2 | The frequency shifter's coefficients: Niemitalo's (a web page, no licence stated) or a pair designed from a published method | Designed, by the table generator, from a published method read first; image rejection measured against MuTap's (8.1) |
 | O3 | What an open loop does with its canceller | Frozen and bypassed: its state untouched, each microphone passed as its residual (7.4) |
 | O4 | The guard's bus gain after all of `Forward`, where MuTap's was before the output delay line | Kept after all of `Forward`, the row re-measured (7.5) |
@@ -1210,26 +1291,28 @@ findings.
 | O6 | The echo side's stereo far end: in CC, after several feeds, or a later milestone | In CC's 12.8, with a published decorrelator (Benesty, Morgan and Sondhi's half-wave nonlinearity) and its audibility measured, if 7.7 shows the diagonal form holds; otherwise after a joint update is designed |
 | O7 | A joint update across references | Designed only if 7.7's measurement asks for it |
 | O8 | CC and 1.0: whether C9's freeze waits for `feedback_loop`, a combinator | CC beside C9, nothing of it gating the freeze; `feedback_loop` frozen with its own milestone |
-| O9 | The decision's text and number | D60 as below, numbered when it lands; the charter's "In" list gains adaptive cancellation and the loop |
+| O9 | The decision's text and number | As below, numbered when it lands (D60 went to the FFT's lengths on 2026-12-08); the charter's "In" list gains adaptive cancellation and the loop. The text assumes the control input's decision is made first, as it stands at `2f10df8`: if it is not, its sentence on events and controls goes and O1 is asked again |
 
-**Proposed D60.** Adaptive cancellation is in the charter. `canceller<S, Refs, Mics, Block,
-Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from its reference
-channels to its microphone channels by a partitioned-block frequency-domain adaptive filter, with
-its update rule (`kalman`, `nlms`), its near-end prewhitening and its howl guard as policies;
-`residual_suppressor` follows it on the echo side; `feedback_loop<Canceller, Forward, MaxDelay,
-Aux>` closes a loudspeaker-to-microphone loop around a canceller and a frame-synchronous forward
-chain of ratio 1:1. References and microphones are channels of one port, and between stages nothing
-passes but forward. Two gains are keyed by channels of their own stage's port, which `PLAN.md` 3.5
-left undecided: the suppressor's receive guard, by its references, and the loop's bus gain, by the
-guard inside the canceller it holds. The loop's reference delay is a value of its design within
-`MaxDelay`, a delay set at run time that D43's deferral does not cover. A closed loop has no tail,
-and is exempt from CAT-STAGE-019 while closed; open, it reports `Forward`'s behind its delay line.
-The canceller's `path()` is an entry where a caller's numbers enter, checked at the boundary. Each
-stage's contract compiles at q31 and its arithmetic is refused there; fixed point is deferred. The
-claims batteries run in a job of their own on one Linux leg at `boundary`. `float` and `double`,
-one row of bits on every target, pins taken over designs given as tables. Carried from MuTap at
-`c6ce7a7`, its committed bits matched first where the arithmetic is unchanged, and MuTap retired
-when CC is done.
+**Proposed, CC's decision.** Adaptive cancellation is in the charter. `canceller<S, Refs, Mics,
+Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from its
+reference channels to its microphone channels by a partitioned-block frequency-domain adaptive
+filter, with its update rule (`kalman`, `nlms`), its near-end prewhitening and its howl guard as
+policies; `residual_suppressor` follows it on the echo side; `feedback_loop<Canceller, Forward,
+MaxDelay, Aux>` closes a loudspeaker-to-microphone loop around a canceller and a frame-synchronous
+forward chain of ratio 1:1. References and microphones are channels of one port, and between stages
+nothing passes but forward. Two gains are computed and applied inside the stage that reads what they
+depend on: the suppressor's receive guard, from its references and its own latch, and the loop's bus
+gain, from the guard inside the canceller it holds. Neither is a key or a control, and this decision
+does not decide the gain keyed by a second signal that `PLAN.md` 3.5 leaves open. The guard's
+commands are events, and the loop carries no control into `Forward`. The loop's reference delay is a
+value of its design within `MaxDelay`, a delay set at run time that D43's deferral does not cover. A
+closed loop has no tail, and is exempt from CAT-STAGE-019 while closed; open, it reports `Forward`'s
+behind its delay line. The canceller's `path()` is an entry where a caller's numbers enter, checked
+at the boundary. Each stage's contract compiles at q31 and its arithmetic is refused there; fixed
+point is deferred. The claims batteries run in a job of their own on one Linux leg at `boundary`.
+`float` and `double`, one row of bits on every target, pins taken over designs given as tables.
+Carried from MuTap at `c6ce7a7`, its committed bits matched first where the arithmetic is unchanged,
+and MuTap retired when CC is done.
 
 
 ## 15. What would stop the work

@@ -281,9 +281,11 @@ dead-band tables in `float`); and the guide's page, A filter that moves, after L
 signal-rate cutoff, which waits on the control input of section 13. That input, and events, are
 designed in `docs/design/control.md`: what the maintainer settled on 2026-12-08 (its S1 to S24),
 the design written out over a throwaway sketch (`docs/sketches/control/`, a model, a skeleton over
-the library's kernel and its counts on the four Cortex-M keys and Hexagon), and the ten questions
-writing it out raised (its section 9, Q11 to Q20). It is not yet audited or decided, nothing of
-it is built, and no contract header has changed for it.
+the library's kernel and its counts on the four Cortex-M keys and Hexagon), and his answers of
+2026-12-09 to the ten questions writing it out raised (its S25 to S34). By the last of them a
+chain that holds the chain that makes its control is this work's last part, mandatory, designed
+in a document of its own when the rest has landed. The design is not yet audited or decided,
+nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

@@ -2,17 +2,19 @@
 
 # Controls and events: their design
 
-**Status: written out, not yet audited or decided.** This is the design of a *control*, a signal
-a stage reads beside its audio, and of *events*, the things a design cannot say happened.
+**Status: written out and its questions answered; not yet audited or decided.** This is the
+design of a *control*, a signal a stage reads beside its audio, and of *events*, the things a
+design cannot say happened.
 `PLAN.md` section 13 leaves both open, and the trial found the need for them (`trial/README.md`,
 T1 and T2). The first stage to use them is `svf`, whose cutoff at signal rate waits on them
 (`docs/design/svf.md` 14.4).
 
-Section 1 is what the maintainer settled with the author on 2026-12-08, before anything was
-written: S1 to S11 in discussion, and S12 to S24 in answer to the questions the outline of this
-document put to him (commit 7bb83ba). Sections 2 to 8 are the design in the detail the work is
-written from, and section 9 holds the ten questions writing it out raised, each with a
-recommendation. It is audited next, as `svf.md` was, and then the maintainer decides it as one
+Section 1 is what the maintainer settled with the author: on 2026-12-08, before anything was
+written, S1 to S11 in discussion and S12 to S24 in answer to the questions the outline of this
+document put to him (commit 7bb83ba); and on 2026-12-09, S25 to S34 in answer to the ten
+questions writing it out raised (commit 5d4b1df, whose section 9 has each with what else could
+have been done). Sections 2 to 8 are the design in the detail the work is written from. It is
+audited next, as `svf.md` was, and then the maintainer decides it as one
 decision of `PLAN.md` section 1, numbered when it lands. Where this document and `PLAN.md`
 disagree, `PLAN.md` is right. Nothing here is built, and no contract header has changed.
 
@@ -31,7 +33,7 @@ the M4 without an FPU, the M4F, the M33, the M55 and Hexagon. The counts are the
 skeleton and not of the library's stage: no baseline is made from them.
 
 
-## 1. What was settled on 2026-12-08
+## 1. What was settled, on 2026-12-08 and 2026-12-09
 
 | | Settled |
 |---|---|
@@ -59,6 +61,16 @@ skeleton and not of the library's stage: no baseline is made from them.
 | S22 | A MIDI packet from the UART is applied one block after its stamp (Q9): no jitter, and a block's latency, 64 frames being 1.33 ms at 48 kHz. |
 | S23 | A MIDI 1.0 message from the UART is translated into the MIDI 2.0 protocol on arrival, by M2-104-UM's rules (Q10), so every stage reads one protocol, its controllers and pitch bend 32-bit values that a q31 control takes without loss. |
 | S24 | D55, the generators' contract, is still proposed. This design proposes its amendment, a generator that declares a control port, and the maintainer decides D55's shape and the amendment together when he decides this design. |
+| S25 | A control's unit is stated at the call (Q11): `control<cutoff, unit::frequency>(c)`, which amends S13's form. It does not compile if the stage has no port of that unit, and it tells two controls of one stage apart. It proves that the call and the stage agree, not what the caller's buffer holds; S34 is where that proof becomes whole. |
+| S26 | A plain signal of one channel joins a control input of its sample type (Q12): it becomes a control where a stage takes it as one. A port that states a unit joins only its own unit, or a plain input. So S18's chain compiles as written. |
+| S27 | During a flush a control is held at its last value, and before any frame where the stage's design rests (Q13). `flush` takes no control, and a tail means what it means today. |
+| S28 | A controlled `svf` is `svf<S, Ch, Sections, svf_control::frequency>`, a value template parameter as `biquad_overflow` is, `svf_control::none` the default (Q14). Today's stage keeps its type, bits and cost, and one design type serves both. |
+| S29 | The spec names the control's range in its own unit, cycles per sample, as `lowest_frequency` and `highest_frequency` beside `frequency` (Q15), in every format. A control is a fraction of Nyquist, twice that, and the card and the guide's page say so once, where a reader meets both. |
+| S30 | A controlled design reports its tails and its residue as the largest over its range, and its latency nominal at its own `frequency` with the deviation widened to cover the range (Q16). |
+| S31 | `g` follows a control by the fit. A control that does not move is then not the designed filter bit for bit, which the card states as a Limit that a test pins (Q17). D58's designer and its pins do not move. |
+| S32 | A control outside its range is clamped to it, and one that is not a number is taken as the range's lowest (Q18). |
+| S33 | The library gives a chain that makes a control what S18's needs (Q19): `offset<S, Ch>`, a stage that adds its design's value, saturating in fixed point, and `gain` and `convert` in `q7_24`, in a pull request of their own. |
+| S34 | A chain may hold the chain that makes its control (Q20): a combinator that runs a control chain a block at a time and hands its output to the stage it drives, so that the joint between them is in a type and no buffer passes through the caller's hands. It is part of this work and its last part, after everything section 10 lists before it. It is designed in a document of its own, audited and decided as this one is, and this work is not done until it has landed (8.5, and section 10's last step). |
 
 Three of T2's four costs fall to these: a control has its own format (S5, S7, S8); it is a port
 of its own, so the audio stays in place; and it carries no hertz, so a design holds no rate. Its
@@ -78,9 +90,11 @@ a guide page, as for every milestone.
 oscillator's FM and sync, once D55 is accepted. A delay's time at signal rate, once section 13's
 delay whose length is set at run time is designed.
 
+**Last in this work, by a design of its own** (S34, 8.5). A chain that holds the chain that
+makes its control.
+
 **Out.** A run-time graph (`PLAN.md` section 2). A control at a rate other than its stage's
-input. A control of more than one channel. Events inside a call. A control made inside the chain
-that reads it (Q20).
+input. A control of more than one channel. Events inside a call.
 
 **Sources.** Each was read before it is cited here, and each is cited only for what it says.
 The copies read are named, since two are not the editions the outline named.
@@ -189,15 +203,16 @@ A joint is proven when a chain's type is formed, as an audio joint's format is (
 | Output | Input | The joint |
 |---|---|---|
 | a control port | a control port | compiles when the units and the sample types are the same |
-| a port with no unit, of one channel | a control port | compiles when the sample types are the same (Q12) |
+| a port with no unit, of one channel | a control port | compiles when the sample types are the same (S26) |
 | a control port | a port with no unit, of one channel | compiles when the sample types are the same: a control is a signal, and a meter or a `tap` may read it |
 | a port of more than one channel | a control port | does not compile |
 
 So `tone | gain | offset | octaves_to_frequency` compiles as S18 writes it, a plain signal
 becoming octaves where a stage takes it as octaves; `octaves_to_frequency | octaves_to_frequency`
 does not; and a stage that does not know units, a `gain` after `octaves_to_frequency`, gives a
-plain signal again. The proof this buys is of the joints where both sides state a unit, and
-section 9 says plainly what it does not reach (Q11, Q12).
+plain signal again. The proof this buys is of the joints where both sides state a unit. It
+does not cross a caller's buffer (S25), and a plain signal states none (S26); the joint between
+a control chain and the stage it drives is proven when one chain holds both (S34).
 
 ### 3.4 The chain's call
 
@@ -224,8 +239,8 @@ when the call is compiled, with a message that says which:
 | gives one control twice | `catenae: a control is given twice` |
 | gives a container of another value type | `catenae: a control's values are its port's sample type` |
 
-The unit at the call is Q11: S13 as settled writes `control<cutoff>(span)`, and section 9 says
-why this document adds the unit and what else could be done.
+The unit at the call is S25, which amends S13's `control<cutoff>(span)`: a caller's span has no
+unit, and without one at the call no type would see a frequency meet a frequency.
 
 A chain with no control keeps today's entries and nothing else; a chain with one has no entry
 without controls, so forgetting one does not compile. Every entry that exists takes the
@@ -265,7 +280,7 @@ latency is 3.7's matter. Nothing is asked of the stages after.
 control runs them by its second form of `run`: every control held where the last frame left it,
 or, before any frame, where the stage's design rests (for `svf`, the design's own frequency).
 The tail a controlled stage reports is then a steady stage's, which is what a tail has always
-meant. This is Q13.
+meant (S27).
 
 ### 3.7 Alignment
 
@@ -421,7 +436,7 @@ far below it a step of 2^-24 of itself.
 `using q7_24 = fixed<std::int32_t, 24>;` in `sample_format.h`, beside `q4_27`: a sign, 7 integer
 and 24 fraction bits, the log domain's word (S10). It is an addition to a contract header, so it
 is part of the decision. `fixed<std::int32_t, 24>` is a sample format already, by the template;
-what is new is its name, and the stages that take it (Q19).
+what is new is its name, and the stages that take it (S33).
 
 ### 5.3 `octaves_to_frequency`
 
@@ -480,7 +495,7 @@ template <typename S, std::size_t Ch, std::size_t Sections = 1,
 class svf;
 ```
 
-A value template parameter, as `biquad_overflow` is one (Q14). `svf<S, Ch, Sections>` is today's
+A value template parameter, as `biquad_overflow` is one (S28). `svf<S, Ch, Sections>` is today's
 stage, unchanged in type, bits and cost. `svf<S, Ch, Sections, svf_control::frequency>` declares
 `control_list<control_port<S, unit::frequency>>`, and is made from the same `svf_design<S,
 Sections>`.
@@ -507,7 +522,7 @@ designer's bounds (`svf_min_frequency`, `svf_max_frequency`), one whose lowest i
 highest, and one that does not hold the design's own `frequency`, with `status::out_of_range`.
 
 Their unit is the spec's, cycles per sample, beside `frequency`, and a control's is a fraction
-of Nyquist, which is twice that. This is Q15.
+of Nyquist, which is twice that (S29).
 
 ### 6.3 How `g` follows c
 
@@ -576,7 +591,7 @@ A frame's c is clamped to the design's range before anything is computed from it
 comparisons written so that a c that is not a number takes the range's lowest:
 `c = !(c >= low) ? low : (c > high ? high : c)`. A negative frequency is below the range and
 takes its lowest too: a filter has no through-zero. So no control makes a state that is not
-finite, and the card's row is one sentence (Q18). In fixed point the comparison is of words and
+finite, and the card's row is one sentence (S32). In fixed point the comparison is of words and
 every word is a number.
 
 The designer's bounds are the widest range, in cycles per sample: 1e-4 to 0.4999 in `float`,
@@ -674,7 +689,7 @@ section, the reciprocal being computed every frame already.
 ### 6.7 What a controlled design reports
 
 A design reports a latency, its deviation, two tails and a residue. Over a range each is taken
-over the points `make()` counts at (6.5), in every format (Q16):
+over the points `make()` counts at (6.5), in every format (S30):
 
 - **The tails and the residue**: the largest at any of those points. A flush holds the control
   (3.6), so the stage is steady through its tail, somewhere in the range.
@@ -692,7 +707,7 @@ Candidates for `requirements/svf.sdoc`, each with the test that pins it:
 | | Kind | |
 |---|---|---|
 | Any chunking | Promise | The harness's first check (3.10), with a control that moves every frame. |
-| A control that does not move | Limit | Against the stage designed at that corner (`host_check`, 20,000 stereo frames, two sections). In `float`: 36,365 of 40,000 values differ at 0.1 of the rate, by at most 2.38e-07, and 35,051 at 0.4, by at most 4.17e-07. In q31: none at 0.1; 37,814 at 0.4, by at most 25 of the last bit. In q15: none at 0.1. The fit's `g` and the designer's differ in their last bits (6.3). This is Q17. |
+| A control that does not move | Limit | Against the stage designed at that corner (`host_check`, 20,000 stereo frames, two sections). In `float`: 36,365 of 40,000 values differ at 0.1 of the rate, by at most 2.38e-07, and 35,051 at 0.4, by at most 4.17e-07. In q31: none at 0.1; 37,814 at 0.4, by at most 25 of the last bit. In q15: none at 0.1. The fit's `g` and the designer's differ in their last bits (6.3), and the fit stands (S31). |
 | Out of range, or not a number | Promise | 6.4. |
 | Held through a flush | Promise | 3.6. |
 | Once a frame | Promise | 3.8, by the ratchet's three channel counts. |
@@ -868,98 +883,42 @@ Each is designed when its turn comes. What is here is what this design must leav
    part's to design and to measure.
 4. **A delay's time** at signal rate, once section 13's delay whose length is set at run time is
    designed (S17).
+5. **A chain that holds the chain that makes its control** (S34). The last part of this work,
+   by a design document of its own. With the call's form a filter swept by an LFO is two chains,
+   two memories and a buffer the host owns, sizes and carries between two calls a block, and
+   the unit crosses that buffer unproven (S25). A combinator that holds both runs the control
+   chain into its own workspace and hands the stage each block, as one object, one memory and
+   one call, with the joint in a type. It is built on this design's port and on the stage's own
+   `run`, so nothing here waits on it and nothing here is changed by it. What its document has
+   to decide, none of it decided here:
+   - *What feeds the control chain.* A generator needs nothing: an `emit` counts its input and
+     never reads it. A control taken from the audio, an envelope follower moving a filter, forks
+     the audio to the control chain and to the stage, which is `PLAN.md` section 13's stage with
+     two audio inputs by another door. The document says whether it takes that case, and if so
+     how it stands to that deferred design and to the key's side port, which is built before it.
+   - *What it does in a flush.* S27 holds a control given at the call. A control chain inside
+     could hold or run on, and the tail the chain reports depends on which.
+   - *A control from the call and one from inside*, on one stage or on two stages of one chain.
+   - *Its state and workspace*, a block of control for each stage it drives; where it may sit
+     (`parallel`, `planar_section`, `steady`); events to the control chain, by name; its row in
+     the C ABI; and what the generic harness checks of it.
+   - *The pages it revises.* The example and the guide's page of `svf`'s cutoff are written in
+     the call's form, and are written again in this one where it is the shorter.
 
 
 ## 9. Questions for the maintainer
 
-The ten the outline asked were answered on 2026-12-08: Q1 is S12, Q2 S13, Q3 S14 and S15, Q4 S16
-and S17, Q5 S18, Q6 S19, Q7 S20, Q8 S21, Q9 S22 and Q10 S23, and when D55 is decided is S24.
-Writing the design out raised ten more. Each has the author's recommendation first, and the
-design above is written as if it were taken; none is taken until the maintainer says so.
-
-**Q11. How is a control's unit stated at the call?** S13 writes `control<cutoff>(span)`. A
-caller's span has no unit, and a control never reaches its stage through a joint, so as S13
-stands no frequency ever meets a frequency where a type could prove it: S12's proof would cover
-the octave stage's two ports and nothing else.
-- *Recommended:* `control<cutoff, unit::frequency>(c)`. The call says what the buffer holds, and
-  it does not compile if the stage's port is another unit. It also tells two controls of one
-  stage apart (3.2). It proves that the call and the stage agree, not that the buffer holds
-  what the call says, which is as much as an audio buffer's format is proven today.
-- A buffer whose type has the unit, `control_buffer<float, unit::frequency, 64>`, which the
-  chain that makes the control writes and the chain that takes it reads: the proof then crosses
-  the caller's buffer. It changes the chain's output views, a contract header's, and can be
-  added later beside the recommended form without changing it.
-- S13 as it stands, the unit unchecked at the call.
-
-**Q12. Does a plain signal of one channel join a control input?** S18's chain, `lfo | gain |
-offset | octaves_to_frequency`, joins `offset`'s plain output to an input in octaves.
-- *Recommended:* yes (3.3). A plain signal becomes a control where a stage takes it as one; a
-  port that states a unit joins only its own unit, or a plain input.
-- No: a stage `as<unit::octaves>` must say so first. The caller writes one more word, and it
-  proves only that he wrote it.
-
-**Q13. What does a control read during a flush?**
-- *Recommended:* its last value, held; before any frame, where the design rests (3.6). A tail
-  then means what it means today.
-- `flush` takes the controls too. Every flush of a controlled chain then needs a buffer of
-  controls the length of its tail.
-
-**Q14. How is a controlled `svf` typed?**
-- *Recommended:* a value template parameter, `svf<S, Ch, Sections, svf_control::frequency>`,
-  with `svf_control::none` the default, as `biquad_overflow` is (6.1). Today's stage keeps its
-  type, and one design type serves both.
-- A stage of its own name. Two headers and two cards for one kernel.
-- Every `svf` takes a control. Every filter then runs a frame at a time (7.4) and every call
-  passes a buffer.
-
-**Q15. In what unit does the spec name the control's range?** Every spec in the library gives a
-frequency in cycles per sample, f/fs. S7's control is a fraction of Nyquist, 2f/fs, so that its
-q31 word is a phase increment. The same corner is 0.1 in the spec and 0.2 in the control.
-- *Recommended:* the spec's own, cycles per sample, as `lowest_frequency` and
-  `highest_frequency` beside `frequency` (6.2), since `make()` compares the three. The card and
-  the guide's page state the factor of two once, where a reader meets both.
-- The control's unit for the two new members. One struct then holds two units for a frequency.
-
-**Q16. What does a controlled design report?**
-- *Recommended:* 6.7. The tails and the residue the largest over the range, the latency nominal
-  at the design's own `frequency` with its deviation widened to cover the range.
-- The latency nominal at the range's middle, by octaves.
-
-**Q17. Is a control that does not move the designed filter, bit for bit?** With the fit it is
-not (6.8): in `float` most values differ in their last bits, by at most 4.17e-07 measured, and
-in q31 above a quarter of the rate by at most 25 of the last bit.
-- *Recommended:* the fit, and the difference stated as a Limit with the test that pins it.
-- `tanf` in a `float` stage: the same bits as the design in `float`, for 45.9 instructions a
-  frame more on the M4F and 125.1 packets on Hexagon, and a call into the maths library on the
-  audio path. Fixed point stays as it is.
-- The designer takes `g` by the fit as well, so the two agree in every format. That moves every
-  `svf` design's `g`, and with it D58's pins and the tables of `filter_sweep`; this design does
-  not ask for it.
-
-**Q18. What is a control outside its range, or not a number?**
-- *Recommended:* clamped to the range, and one that is not a number taken as the range's lowest
-  (6.4), by the two comparisons a clamp needs anyway.
-- Left to the caller, with a `sanitize` ahead of the control. A control that is not a number
-  then makes a state that is not.
-
-**Q19. What does the library give a chain that makes a control?** S18's chain needs an `offset`,
-which catenae has not, and in fixed point a path into Q7.24: `convert` and `gain` take q15, q31
-and Q4.27 only.
-- *Recommended:* in this work's second pull request (section 10), `offset<S, Ch>`, a stage that
-  adds its design's value, saturating in fixed point; and `gain` and `convert` in `q7_24`. A
-  fixed-point sweep is then `tone | convert<q31, q7_24> | gain | offset | octaves_to_frequency`.
-- `map` with the caller's own function for the offset, and no arithmetic in Q7.24 until a stage
-  asks for it. A fixed-point control in octaves is then the host's own code.
-
-**Q20. May a chain hold the chain that makes its control?** A combinator that runs a control
-chain a block at a time and hands its output to the stage it drives would put the joint between
-them in a type, where S12's proof is whole, and would take the buffer out of the caller's hands.
-- *Recommended:* not in this work. The call's form is enough for every case S1 names, and an
-  example shows what such a combinator would replace before it is designed.
-- In this work, as a pull request of its own after `svf`'s.
+None is open. The ten the outline asked (commit 7bb83ba) were answered on 2026-12-08: Q1 is S12,
+Q2 S13, Q3 S14 and S15, Q4 S16 and S17, Q5 S18, Q6 S19, Q7 S20, Q8 S21, Q9 S22 and Q10 S23, and
+when D55 is decided is S24. The ten that writing the design out raised (commit 5d4b1df, whose
+section 9 has each with what else could have been done) were answered on 2026-12-09: Q11 is S25,
+Q12 S26, Q13 S27, Q14 S28, Q15 S29, Q16 S30, Q17 S31, Q18 S32, Q19 S33 and Q20 S34. The first
+nine were taken as the author recommended. Q20 was not: the author recommended leaving such a
+combinator out of this work, and the maintainer put it in, last, by a document of its own.
 
 Two names are the maintainer's to change without a question: the tag `unit::level` for S8's
-linear gain (3.1), and `check::control_length` (3.4).
+linear gain (3.1), and `check::control_length` (3.4). A question the audit raises is put here,
+numbered from Q21.
 
 
 ## 10. Pull requests, as a candidate
@@ -972,7 +931,7 @@ linear gain (3.1), and `check::control_length` (3.4).
    requirements (`requirements/control.sdoc`, and what `stage.sdoc`, `chain.sdoc`, `steady.sdoc`,
    `parallel.sdoc` and `planar_section.sdoc` gain), the contract page `docs/contracts/control.md`,
    and the glossary's rows for *control*, *event* and *unit*.
-2. **The units' stages.** `q7_24`; `octaves_to_frequency`; and, by Q19, `offset`, with `gain`
+2. **The units' stages.** `q7_24`; `octaves_to_frequency`; and, by S33, `offset`, with `gain`
    and `convert` in `q7_24`. Their ratchet rows and batteries.
 3. **`svf`'s cutoff at signal rate**, which is CS's fourth: `tools/tablegen`'s tangent table,
    the stage, `make()` over a range, its battery in `catenae_tests_svf`, the ratchet's rows at
@@ -982,6 +941,11 @@ linear gain (3.1), and `check::control_length` (3.4).
    design (S24).
 5. **The key.**
 6. **The UART's MIDI queue.**
+7. **A chain that holds the chain that makes its control** (S34, 8.5). Not optional, and not a
+   pull request yet: its first step is its own design document, `docs/design/`, written when
+   the six above have landed, over what their examples show the call's form costs a reader. It
+   is audited and decided as this document is, and its pull requests are that document's. This
+   work's row in `PLAN.md` stays open until they have landed.
 
 Each has its harness rows, example, C ABI section, notebook and guide page where a reader would
 look for one, as every milestone has. `PLAN.md` section 10 gains this work's row when the

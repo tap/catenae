@@ -295,8 +295,15 @@ recommendation), and the document and its sketch are revised by them
 (`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding).
 Twelve smaller things the revision decided that no answer covered he went through the same day
 and kept, the document's S52 to S63, and its section 9 has no question open. By his answers the
-key and the MIDI queue each get a design document and a decision of their own. The design is
-not decided, nothing of it is built, and no contract header has changed for it.
+key and the MIDI queue each get a design document and a decision of their own. Much having
+changed, he asked for a second audit before deciding, and it was made the same day
+(`docs/audits/2026-12-09-control-design-second.md`, 7 major findings; the lead's checks are
+`docs/sketches/control/audit2_checks.py` and `audit2/`, which keeps a reviewer's prototype of
+the entries as a patch). It found S44's count stepping over a shelf's peaks, whose poles are not
+at the control's corner, S60's figure for the deviation 7.00 % and not 0.13 %, and 3.2's second
+refusal refusing the holders 3.10 carries. Its eleven choices (Q38 to Q48) are the maintainer's
+and not yet made, and the document is not revised until they are. The design is not decided,
+nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

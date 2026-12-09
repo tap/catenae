@@ -858,9 +858,6 @@ mailbox slot that carries a design and each table in ROM, and moved a pin
 own, over an `svf_design` a table made and the four rows above as the table gives them; a test
 holds an example's tables to `make()`, as `tests/test_svf_design.cpp` does today.
 
-The names `svf_controlled_design` and `svf_control_range` are this document's, and the
-maintainer's to change (section 9).
-
 **What the control replaces.** `g`, and with it `a1` and `a2`. The inner design's own `g` is not
 used by the controlled stage at all: before any frame the stage computes `g` from the rest
 corner by the fit (6.3), as it would from a control resting there. So `run_held` is `run` with a
@@ -1667,11 +1664,11 @@ kept all twelve. They are S52 to S63 in section 1:
 | S62 | 6.1, 10 | In `svf_design.h`, whose card is at 57 of its 60 lines. |
 | S63 | 6.6 | The fractions to 12ths with a margin of 1/8; or the count left open until step 3 measures it on a target. |
 
-**Names that are the maintainer's to change without a question.** `unit::level` for S8's linear
-gain (3.1); `check::control_length` (3.5); `run_held` and `generate_held` (S35 gives the held
-form a name, not this one); `control_port_for` and `control_at` (3.1, 3.3); `latency_before`
-(3.8); `svf_controlled_design` and `svf_control_range` (6.1); the manifest's kind `K` and
-`CATENAE_C_CONTROL_LENGTH` (3.12).
+**The names.** The new names were listed here as the maintainer's to change, and on 2026-12-09
+he kept them: `unit::level` for S8's linear gain (3.1); `check::control_length` (3.5);
+`run_held` and `generate_held` (S35 gives the held form a name, and these are the names);
+`control_port_for` and `control_at` (3.1, 3.3); `latency_before` (3.8); `svf_controlled_design`
+and `svf_control_range` (6.1); the manifest's kind `K` and `CATENAE_C_CONTROL_LENGTH` (3.12).
 
 
 ## 10. Pull requests, as a candidate

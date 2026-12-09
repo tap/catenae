@@ -150,7 +150,7 @@ the example's four chains, a tone in `float` and `double` and white noise), the 
 and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
 `callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
 `link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
-the maintainer's: D55's shape and the trial's five decisions.
+the maintainer's: D55's shape and the trial's other four decisions.
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a

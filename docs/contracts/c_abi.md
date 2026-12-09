@@ -87,6 +87,8 @@ committed executed. It loads the shared target through `notebooks/catenae_py.py`
 `catenae_c_manifest()` and gives each entry a `process`, `make`, `design`, `set` and `read`,
 with numpy buffers aligned as the layouts ask. A cell that reproduces a page's number asserts
 it. `scripts/notebooks.py check` runs every notebook again against the built library and fails
-on an assertion or on any text that differs from what is committed; a figure is compared by a
-digest of the arrays it draws, printed beside it. CI runs it on Linux with the Python packages
-`notebooks/requirements.txt` pins.
+on an assertion or on any text that differs from what is committed. A figure is compared by a
+digest of the arrays it draws, kept in its output's metadata, and a figure the guide places by
+its SVG, `guide/src/figures/<notebook>/<name>.svg`, byte for byte. The figures are drawn in
+Inter, whose text's extents set their layout, and the check refuses to run without it. CI runs it
+on Linux with the Python packages `notebooks/requirements.txt` pins and Ubuntu's `fonts-inter`.

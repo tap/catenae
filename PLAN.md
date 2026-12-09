@@ -1507,9 +1507,12 @@ that shows structure (a chain's stages and ports, where a configuration and a st
 drawn by hand as SVG. One style, `notebooks/figures.py`'s, the same in a notebook as in the
 guide: Santa Fe's colours (the maintainer's choice of 2026-12-07), the icon's turquoise first,
 then terracotta, plum, ochre and sky, on adobe's cream with its brown for ink, `steady.svg`'s
-too, a palette checked for colour-blind readers in both schemes, values labelled where they
-first appear, edges and tolerances drawn, light and dark, and a title and a text description
-for a reader who cannot see it.
+too, a palette checked for colour-blind readers in both schemes (by a validator outside the
+repository, whose result `figures.py` records: the first three colours pass on every pair, the
+fourth and fifth only as neighbours, so those two take a dashed and a dotted line), values
+labelled where they first appear, edges and tolerances drawn, light and dark, and for a reader
+who cannot see it a title and a text description in each SVG and alt text where a page places
+it.
 
 One published site carries the guide and the reference, cross-linked. The icon and favicon
 are in `assets/icon/`.

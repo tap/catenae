@@ -72,7 +72,7 @@ Whether the notebooks are meant to teach is still undecided (36).
    ring, the mailbox and the converter (30); then 0.1.0, meaning `project()`'s version, a tag,
    `CHANGELOG.md` and the README's status line (13, 14).
 4. **The decisions that hold work back.** D55's shape, proposed since 2026-12-02. The trial's
-   five (`trial/README.md`, "What to decide"): events and control inputs (T1, T2), which
+   other four (`trial/README.md`, "What to decide", whose first is D55): events and control inputs (T1, T2), which
    `svf`'s signal-rate cutoff also waits on; storage the caller supplies (T5), which is the
    run-time delay of finding 39; `convert` in `double` (T8); and public `with.h` and `made.h`
    (T14). Whether the notebooks teach (36). Whether Hexagon's toolchain moves past clang 19.1.5
@@ -182,9 +182,13 @@ curves (`notebooks/what_arithmetic_costs.ipynb`, `guide/src/figures/what_arithme
 ## Findings 37 and 38, drawn
 
 On branch `ccr-ccd245b7-spjknc`, each figure in its notebook (or by hand, for a structure), each
-notebook checked by `python3 scripts/notebooks.py check NAME`. The pages place them, each written
-by the Fable model (D53) in a commit of its own, from `0b3506a` to `b544d76`; every page was
-within its 1600 words, and those that were full were shortened to make room. The maintainer then
+notebook checked by `python3 scripts/notebooks.py check NAME`. Eleven figures on six pages were
+placed in the commits that drew them, with their notebooks: `d82eb15` (what_arithmetic_costs),
+`0e1d703` (dynamics), `04b6113` (meters), `6b32b04` (loudness), `f8d756f` (two_clocks) and
+`2d9825e` (long_filters). The rest were placed in nineteen commits of their own, from `0b3506a`
+to `1498bf7`, and `b544d76` reworded a sentence of writing_a_stage's. Every page's text in those
+commits was written by the Fable model (D53); every page was within its 1600 words, and those
+that were full were shortened to make room. The maintainer then
 raised the budget to 1700 words (2026-12-08), and the two figures that had waited for words,
 `audio_callback`'s tails and `rate_and_latency`'s round trip, are placed too. Test signals,
 whose notebook is CG's last part (`61494f1`), places its figure, pink noise's octaves and the
@@ -211,7 +215,8 @@ Finding 37, point by point:
   1,500 ppm (`f8d756f`).
 - `bursts_and_buffering`: two panels, each axis named, no series under another (`3063e1c`).
 - The printed `[ figure ]` lines are gone (`d82eb15`).
-- The pages' notebook links to `blob/main` resolve: the notebooks are on `main`.
+- The pages' notebook links to `blob/main` resolve: every notebook is on `main` but
+  `test_signals.ipynb`, which this branch adds and whose link resolves when it merges.
 
 Finding 38's ten plots are drawn: the dynamics burst (`0e1d703`); the spectral gate's bins
 (`ee58f75`) and the squared windows against the natural code's 1.5 (`8e0eb5d`); the PPM on the

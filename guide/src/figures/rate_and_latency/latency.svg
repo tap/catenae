@@ -4,7 +4,7 @@
 <!-- Drawn by notebooks/rate_and_latency.ipynb: scripts/notebooks.py execute rate_and_latency draws it again. -->
 <svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="587.27952pt" height="328.07952pt" viewBox="0 0 587.27952 328.07952" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <title id="title">A click through the half-bands and through oversample&lt;4&gt;</title>
- <desc id="desc">The response to a click on frame 0. Through the four half-bands alone it is symmetric about frame 47/2, its two largest samples frames 23 and 24, equal. Inside oversample&lt;4&gt;, around a stage that changes nothing, the half frame is added and the response is symmetric about frame 24, its peak.</desc>
+ <desc id="desc">The response to a click on frame 0. Through the four half-bands alone it is symmetric about frame 47/2, its two largest samples frames 23 and 24, which differ by 6.0e-08, a float rounding. Inside oversample&lt;4&gt;, around a stage that changes nothing, the half frame is added and the response is symmetric about frame 24, its peak, within 1.5e-08.</desc>
  <defs>
   <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; }
   @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; } }</style>

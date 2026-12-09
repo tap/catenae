@@ -12,9 +12,11 @@ of the data drawn in its output's metadata,
 
     {"catenae": {"digest": "<16 hex digits> (<n> arrays)"}}
 
-a hash of each line's points, each collection's offsets, each image's values and each patch's
-extent, every array rounded to 9 significant digits of its largest magnitude so that noise far
-below what is plotted does not register. A committed figure's PNG is not byte-stable across
+a hash of each line's points, each collection's offsets, segments or paths and values, each
+image's values and each patch's outline in its own coordinates, inset axes with their parent's.
+A point's x and y are each rounded to 9 significant digits of their own largest magnitude, and any
+other array to 9 of its own, so that noise far below what is plotted does not register and a
+change on either axis does. A committed figure's PNG is not byte-stable across
 machines and a text comparison cannot read it; scripts/notebooks.py check compares the digests
 instead, as it compares every printed output, and the reader of the notebook does not see them.
 
@@ -28,7 +30,9 @@ what is written there). The SVG is byte-stable for a given environment (notebook
 pins it, and the font, Inter, is Ubuntu 24.04's fonts-inter 4.0+ds-1, its glyphs unhinted, since
 the layout follows the text's extents), carries its title and a text description for a reader who cannot see it, and draws in the
 dark palette where the reader's system asks for a dark scheme. Every colour in an exported figure
-must be the house palette's: export() refuses any other, so that dark mode cannot miss one.
+must be the house palette's: export() refuses any other, and refuses what carries no colour of its
+own to restyle (black, which matplotlib writes as no fill and the browser fills black, an embedded
+image, a hatch), so that dark mode cannot miss one.
 
 The palette was checked with the data-visualisation validator's six checks (OKLab separation under
 simulated protanopia and deuteranopia, the normal-vision floor, the lightness band and contrast
@@ -141,29 +145,45 @@ _notebook: str | None = None
 
 
 def _rounded(values) -> np.ndarray:
-    a = np.asarray(np.ma.filled(np.ma.asarray(values, dtype=float), np.nan), dtype=float).ravel()
-    finite = np.isfinite(a)
-    out = a.copy()
-    peak = np.max(np.abs(a[finite])) if finite.any() else 0.0
-    if peak > 0.0:
-        step = 10.0 ** (np.floor(np.log10(peak)) - 8)
-        out[finite] = np.round(a[finite] / step) * step + 0.0  # + 0.0 folds -0.0
-    return out
+    a = np.asarray(np.ma.filled(np.ma.asarray(values, dtype=float), np.nan), dtype=float)
+    # Points, (x, y) pairs, a column each: a curve whose x runs to 20,000 and whose y to 0.003 keeps
+    # its y's digits. Anything else, an image's values among them, is rounded as one array.
+    columns = a if a.ndim == 2 and a.shape[1] == 2 else a.reshape(-1, 1)
+    out = columns.copy()
+    for j in range(columns.shape[1]):
+        column = columns[:, j]
+        finite = np.isfinite(column)
+        peak = np.max(np.abs(column[finite])) if finite.any() else 0.0
+        if peak > 0.0:
+            step = 10.0 ** (np.floor(np.log10(peak)) - 8)
+            out[finite, j] = np.round(column[finite] / step) * step + 0.0  # + 0.0 folds -0.0
+    return out.ravel()
+
+
+def _axes(axes):
+    yield axes
+    for child in getattr(axes, "child_axes", []):
+        yield from _axes(child)
 
 
 def _arrays(figure):
-    for axes in figure.get_axes():
-        for line in axes.get_lines():
-            yield line.get_xydata()
-        for collection in axes.collections:
-            yield collection.get_offsets()
-            values = collection.get_array()
-            if values is not None:
-                yield values
-        for image in axes.get_images():
-            yield image.get_array()
-        for patch in axes.patches:
-            yield patch.get_extents().get_points()
+    for parent in figure.get_axes():
+        for axes in _axes(parent):
+            for line in axes.get_lines():
+                yield line.get_xydata()
+            for collection in axes.collections:
+                yield collection.get_offsets()
+                if hasattr(collection, "get_segments"):
+                    yield from collection.get_segments()
+                else:
+                    yield from (path.vertices for path in collection.get_paths())
+                values = collection.get_array()
+                if values is not None:
+                    yield values
+            for image in axes.get_images():
+                yield image.get_array()
+            for patch in axes.patches:
+                yield patch.get_path().transformed(patch.get_patch_transform()).vertices
 
 
 def digest(figure) -> str:
@@ -261,6 +281,31 @@ def _clip_ids(svg: str) -> str:
     return _CLIP.sub(once, svg)
 
 
+_HIDDEN = re.compile(r"<defs>.*?</defs>|<clipPath\b.*?</clipPath>", re.S)
+_TEXT = re.compile(r"<text\b([^>]*)>(.*?)</text>", re.S)
+_DRAWN = re.compile(r"<(?:path|use|rect|circle|ellipse|polygon|polyline|line|tspan)\b([^>]*)>")
+_STYLE = re.compile(r'style="([^"]*)"')
+
+
+def _uncoloured(svg: str) -> list[str]:
+    """What the SVG draws with no colour of its own to restyle. matplotlib writes black as no fill,
+    which the browser fills black on either surface; an image or a hatch keeps its own pixels or
+    colour. A definition (a marker's or a glyph's shape) and a clip are not drawn: what uses them
+    carries the colour."""
+    body = _HIDDEN.sub("", svg)
+    found = [tag for tag in ("<image", "<pattern") if tag in svg]
+
+    def coloured(attributes: str) -> bool:
+        style = _STYLE.search(attributes)
+        return bool(style) and ("fill:" in style.group(1) or "fill-opacity: 0" in style.group(1))
+
+    for text in _TEXT.finditer(body):
+        if "<tspan" not in text.group(2) and not coloured(text.group(1)):
+            found.append(text.group(0)[:80])
+    found += [m.group(0)[:80] for m in _DRAWN.finditer(body) if not coloured(m.group(1))]
+    return found
+
+
 def _restyle(svg: str) -> str:
     """Each palette colour a custom property with its light value as the fallback, the font stack
     the reader's own, and the dark values where the reader's system asks for them."""
@@ -293,6 +338,9 @@ def export(figure, name: str, *, title: str, description: str):
     buffer = io.BytesIO()
     figure.savefig(buffer, format="svg", bbox_inches="tight", pad_inches=0.12, metadata={"Date": None, "Creator": None, "Format": None, "Type": None})
     svg = buffer.getvalue().decode("utf-8")
+    uncoloured = _uncoloured(svg)
+    if uncoloured:
+        raise ValueError(f"drawn with no house colour, so dark mode would miss it: {uncoloured[:3]}")
     svg = _clip_ids(_restyle(svg))
     head, rest = svg.split("<svg ", 1)
     opening, body = rest.split(">", 1)

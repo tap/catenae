@@ -18,7 +18,8 @@ The design proposed its decision as D60, which went to the FFT's lengths on 2026
 
 Fourteen, each with a recommendation. The maintainer agreed to all fourteen, as recommended, on
 2026-12-09, and asked that C be read first against the control input's design, which is about to
-be decided. Read against it, C is narrowed the same day (the last section), for him to confirm.
+be decided. Read against it, C is narrowed the same day (the last section), and he confirmed the
+narrowing.
 "Design" is `docs/design/cancellers.md` at the commit that adds this file, where each is also
 listed (section 14).
 
@@ -132,5 +133,9 @@ brackets:
   it, which bears on O4.
 
 O9's decision text assumes the control input's decision is made first, as read here. If it is not,
-the text's sentence on events and controls goes and O1 is asked again. O1 to O9 are the design's
-own questions and are not decided.
+the text's sentence on events and controls goes and O1 is asked again.
+
+The maintainer confirmed the narrowing the same day, and then decided the design's own questions,
+O1 to O9, each as proposed, O1 as revised above. The design's section 14 lists them, and what still
+waits on something else: O5 on counsel, O6 and O7 on the several-feeds measurement, and the
+decision's sentence on events and controls on the control input's decision.

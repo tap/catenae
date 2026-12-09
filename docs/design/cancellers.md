@@ -20,8 +20,10 @@ maintainer agreed to all fourteen as recommended, and asked that C be read first
 control input's design (`docs/design/control.md`, on branch `ccr-8b95b4d0-qn12ro` at `2f10df8`,
 about to be decided; *the control design* below, its rows S1 to S63 and its sections cited as
 "control 3.6"). Read against it, C is narrowed (4.1): what the two gains do is unchanged, and CC's
-decision no longer decides the keyed gain that `PLAN.md` 3.5 leaves open. The narrowing, and what
-else that design changes here (O1; 7.3, 7.4, 7.6, 8.1 and 12.4), are his to confirm.
+decision no longer decides the keyed gain that `PLAN.md` 3.5 leaves open. He confirmed the
+narrowing the same day, and decided the design's own questions, O1 to O9, each as proposed, O1 as
+that design revised it (section 14). What else it changes here (7.3, 7.4, 7.6, 8.1 and 12.4)
+follows from that design as it stands and was not put to him.
 
 It is a working document, at the level of the shapes, the contracts, the files, the evidence and
 the order of work. The arithmetic of every carried algorithm is MuTap's at `c6ce7a7` (MuTap's
@@ -31,10 +33,10 @@ lands, what it settled moves to the cards, the requirements and the contract pag
 document says so; when CC is done the document is evidence, as `docs/fit.md` is. Its throwaway
 evidence is `docs/sketches/cancellers/`.
 
-Contents: 1 scope and sources; 2 what the maintainer chose; 3 what MuTap has and where it goes;
-4 the shape; 5 `canceller`; 6 `residual_suppressor`; 7 `feedback_loop`; 8 the forward path's
-stages; 9 formats, bits and the oracle; 10 the explorations; 11 the evidence; 12 the pull
-requests; 13 MuTap's retirement; 14 what is open; 15 what would stop the work.
+Contents: 1 scope and sources; 2 what the maintainer chose; 3 what MuTap has and where it goes; 4
+the shape; 5 `canceller`; 6 `residual_suppressor`; 7 `feedback_loop`; 8 the forward path's stages; 9
+formats, bits and the oracle; 10 the explorations; 11 the evidence; 12 the pull requests; 13 MuTap's
+retirement; 14 the choices and what is open; 15 what would stop the work.
 
 
 ## 1. Scope and sources
@@ -173,7 +175,9 @@ modelled rooms: `rir_cabin`, `rir_hall`, `rir_rehearsal`, `rir_studio`) carry wi
 pyroomacoustics pinned, which MuTap's requirements file does not; `tools/capi/` and the notebooks
 become catenae's C ABI sections and notebooks (12.9); `tools/ml/` stays with C4 and its wake-word
 work with MuTap (choice N); `third_party/` is not carried (choice E); MuTap's prior-art record
-(`THIRD_PARTY_NOTICES.md`, the literature search of 2026-10) is section 14's O5.
+(`THIRD_PARTY_NOTICES.md`, the literature search of 2026-10) is carried unchanged as
+`docs/audits/2026-10-mutap-prior-art.md` if counsel sees no reason to keep it out of a published
+repository (O5).
 
 
 ## 4. The shape
@@ -493,7 +497,7 @@ audio path calls no maths library; the guard's decisions are re-measured and rec
 runs a soundcheck (`calibrate_begin()` and `calibrate_end()`, `howl_guard.h:403-470`: each
 microphone's two statistics sampled once a block into histograms, whose medians plus a margin
 become its thresholds). Each is a thing that happens, which a design, being a value, cannot say.
-The proposal (O1) is the control design's events (control 4.1): member functions of the
+By O1 they are the control design's events (control 4.1): member functions of the
 canceller's configuration that act on its state, `const noexcept`, bounded, allocating nothing,
 called between calls on the thread that runs the chain. They are `clear(state&)`,
 `begin_soundcheck(state&)` and `end_soundcheck(state&)`. The last computes each microphone's
@@ -795,7 +799,8 @@ the bus again after the reverb, so that a ducked howl does not keep ringing in a
 bus stage than without, on macOS: `howl_guard.h:185`, `docs/howl-guard.md`). Here the loop applies
 the guard's bus gain to `Forward`'s output, before the aux channels join (choice H). That is after
 all of `Forward`, where MuTap's was before its output delay line; the row is re-measured on the
-battery's own plate (choice E), paired, and O4 asks whether the place stands. The gain depends on
+battery's own plate (choice E), paired. By O4 the place stands, and is looked at again when the
+control design's last part is designed (4.1). The gain depends on
 the guard's statistics of the microphones and is applied inside the loop that holds the canceller,
 so it is neither a key nor a control (4.1, choice C). It is one value for the bus, the deepest of
 the microphones' ramped ducks (5.8), multiplied by the loop and not by a stage of `Forward`.
@@ -826,8 +831,9 @@ measurement, in its own pull request (12.6):
   the time to recover;
 - each, Kalman and NLMS; and the rules for 5.5's three statistics, chosen by it.
 
-What it finds decides whether the diagonal form of 5.5 is enough or a joint update is designed
-(O7).
+What it finds decides whether the diagonal form of 5.5 is enough or a joint update is designed,
+which is designed only if the measurement asks for it (O7), and whether the echo side's stereo far
+end is in CC (O6, 12.8).
 
 
 ## 8. The forward path's stages
@@ -848,9 +854,9 @@ none could reach the shifter (7.3).
 licence (MuTap's `THIRD_PARTY_NOTICES.md` records how they came in). catenae implements from
 published literature (D12). A two-path allpass half-band, shifted by a quarter of the rate, is an
 allpass Hilbert pair, and catenae already designs and carries such half-bands (`iir_tables.h`).
-O2 asks which to use; the proposal is a pair designed from a published method (Regalia, Mitra and
-Vaidyanathan) by the table generator, with its image rejection measured against MuTap's (44.25 dB at
-30 Hz at 48 kHz, `include/mutap/frequency_shifter.h:60`, and the rest of
+By O2 the pair is designed by the table generator from a published method (Regalia, Mitra and
+Vaidyanathan), read before it is written, with its image rejection measured against MuTap's
+(44.25 dB at 30 Hz at 48 kHz, `include/mutap/frequency_shifter.h:60`, and the rest of
 `tests/test_frequency_shifter.cpp:120`'s table).
 
 ### 8.2 `howl_detector<S, Ch, Bands>`
@@ -1210,7 +1216,8 @@ two-microphone rows (`docs/two-mic-afc.md`).
 
 ### 12.6 Several feeds
 
-7.7's measurement, and the rules for 5.5's three statistics. What it finds answers O7.
+7.7's measurement, and the rules for 5.5's three statistics. What it finds decides whether a joint
+update is designed (O7) and whether 12.8 builds the stereo far end (O6).
 
 ### 12.7 `residual_suppressor`, and the echo claims
 
@@ -1222,8 +1229,9 @@ moved rows (5.7), paired.
 
 The pitch search by transform (10.1); catenae's window and noise in the suppressor (10.3); the
 subband measurement (10.2), as a sketch. Each a commit of its own with its moved rows, paired with
-MuTap's classes. The echo side's stereo far end, if O6 puts it in CC, is measured here, with the
-decorrelator O6 chooses.
+MuTap's classes. The echo side's stereo far end is built and measured here if 12.6 finds that the
+diagonal form holds (O6), its decorrelator Benesty, Morgan and Sondhi's half-wave nonlinearity with
+its audibility measured; otherwise it waits for a joint update.
 
 ### 12.9 The harness and the pages
 
@@ -1253,18 +1261,18 @@ and from then:
   needs (the readings, the commands, the path, the C ABI).
 
 
-## 14. What is open
+## 14. The choices, and what is open
 
 **The audit's choices.** The maintainer agreed to all fourteen as recommended on 2026-12-09, and
 asked that C be read first against the control design. Read against it, C is narrowed (4.1), and
-the narrowing is his to confirm; the rest are decided. The response
+he confirmed the narrowing the same day. All fourteen are decided. The response
 (`docs/audits/2026-12-08-cancellers-design-response.md`) gives each problem and its findings.
 
 | | The choice | Decided | Here |
 |---|---|---|---|
 | A | The loop's size, latency and tail | Frame-synchronous itself, `B - 1` late plus `Forward`'s, no exact latency; its 512 bytes follow `Forward`'s; a closed loop exempt from CAT-STAGE-019 in CC's decision, its reported tail the open loop's | 7.1, 7.4 |
 | B | The detector's coefficients | Computed into the state at `reset()` with no maths library; the design a few numbers | 5.8, 8.2 |
-| C | Gains from a second signal | Agreed as recommended: CC's decision decides both as gains keyed within their own stage's port. Narrowed against the control design, to be confirmed: each is computed and applied inside the stage that reads what it depends on, neither a key nor a control, and `PLAN.md` 3.5's keyed gain is left to the key's own decision (S42) | 4.1, 6.3, 7.5 |
+| C | Gains from a second signal | Agreed as recommended: CC's decision decides both as gains keyed within their own stage's port. Then narrowed against the control design, and confirmed: each is computed and applied inside the stage that reads what it depends on, neither a key nor a control, and `PLAN.md` 3.5's keyed gain is left to the key's own decision (S42) | 4.1, 6.3, 7.5 |
 | D | The detector's and the guard's sources | Resonators from the literature; the decisions the stages' own, named on their cards | 1, 8.2 |
 | E | The battery's reverb | A plate written from Dattorro's paper; no FAUST material carried | 11.2 |
 | F | `spectral_reverb` | Not carried | 1, 8 |
@@ -1277,11 +1285,10 @@ the narrowing is his to confirm; the rest are decided. The response
 | M | Comparisons | Paired, on one runner, before MuTap retires, with criteria stated first | 9.3, 10, 12 |
 | N | MuTap's wake-word work | Not in CC; it stays with MuTap | 1 |
 
-**The design's own questions**, the maintainer's, each with a proposal. None is decided: the
-agreement of 2026-12-09 was to the audit's choices. O1's proposal is revised by the control design,
-and O9's names no number.
+**The design's own questions.** The maintainer decided all nine on 2026-12-09, each as proposed,
+after he had made the audit's choices; O1's proposal was the one the control design had revised.
 
-| | Question | Proposed |
+| | Question | Decided |
 |---|---|---|
 | O1 | How a one-shot command (the guard's `clear()`, a soundcheck) reaches a stage, when `set_design()` is the only setter | As the control design's events (control 4.1): `clear`, `begin_soundcheck` and `end_soundcheck`, member functions of the canceller's configuration on its state, between calls; the soundcheck's result a reading the host writes back by `set_design()`. The draft's counts in the design are dropped, since that design keeps a design and an event apart (5.8) |
 | O2 | The frequency shifter's coefficients: Niemitalo's (a web page, no licence stated) or a pair designed from a published method | Designed, by the table generator, from a published method read first; image rejection measured against MuTap's (8.1) |
@@ -1292,6 +1299,11 @@ and O9's names no number.
 | O7 | A joint update across references | Designed only if 7.7's measurement asks for it |
 | O8 | CC and 1.0: whether C9's freeze waits for `feedback_loop`, a combinator | CC beside C9, nothing of it gating the freeze; `feedback_loop` frozen with its own milestone |
 | O9 | The decision's text and number | As below, numbered when it lands (D60 went to the FFT's lengths on 2026-12-08); the charter's "In" list gains adaptive cancellation and the loop. The text assumes the control input's decision is made first, as it stands at `2f10df8`: if it is not, its sentence on events and controls goes and O1 is asked again |
+
+**What is still open.** The decision itself: every choice in it is made, and the text below is the
+maintainer's to accept into `PLAN.md` section 1, with CC's row in section 10, numbered then. Beside
+it, three things wait on something else: O5 on counsel, O6 and O7 on 12.6's measurement, and the
+text's sentence on events and controls on the control input's decision (O9).
 
 **Proposed, CC's decision.** Adaptive cancellation is in the charter. `canceller<S, Refs, Mics,
 Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from its
@@ -1334,8 +1346,8 @@ Each is a place to stop and report, not to redesign in passing.
   MuTap's figures. Then the rescue's statistic is designed again within the canceller, and C6's
   premise is reported as weaker than stated.
 - **Several feeds do not hold** with a shift per feed in the diagonal form (7.7): the loop's stable
-  gain falls below one feed's, or a change of the monitor mix howls. Then O7 is answered before the
-  loop's several-feed rows are fixed, and the types stay as they are.
+  gain falls below one feed's, or a change of the monitor mix howls. Then a joint update is
+  designed (O7) before the loop's several-feed rows are fixed, and the types stay as they are.
 - **A back-end leg fails a limit** (9.2): an adaptive recursion over CMSIS-DSP's or vDSP's transform
   misses a claim group's limit that catenae's own engine meets, as vDSP did for MuTap.
 - **The claims do not fit their job** as 11.5 measures them, split and in parallel. Then the

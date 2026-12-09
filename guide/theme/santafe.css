@@ -177,6 +177,19 @@ table thead th {
     font-weight: 600;
 }
 
+/* mdBook colours a search's mark ground and not its text, which the browser leaves black: 2.3:1
+   on the dark theme's ochre. The page's ink is 11.4:1 on the light mark and 7.0:1 on the dark. */
+mark {
+    color: var(--fg);
+}
+
+/* The browser's placeholder grey is 3.4:1 on the dark search bar; the comment ink is 6.8:1 on the
+   light bar and 5.4:1 on the dark. */
+#searchbar::placeholder {
+    color: var(--sf-comment);
+    opacity: 1;
+}
+
 
 /* Code: highlight.js's classes in the palette, over whichever of mdBook's sheets is on. */
 

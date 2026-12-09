@@ -15,7 +15,9 @@ writing it out raised (commit 5d4b1df); and the same day, S35 to S51 in answer t
 choices of its audit. The audit is `docs/audits/2026-12-09-control-design.md`, of this document
 at b30334f: 64 findings, 16 of them major. What was done for each is in
 `docs/audits/2026-12-09-control-design-response.md`. Of one of them, Q36, he first gave a lean
-and asked for the recommendation's reasons; he then confirmed it, and it is S50.
+and asked for the recommendation's reasons; he then confirmed it, and it is S50. Revising the
+document left twelve smaller things decided by the author that no answer covered; the
+maintainer went through them the same day and kept each, and they are S52 to S63.
 
 Sections 2 to 8 are the design in the detail the work is written from. The maintainer decides it
 as one decision of `PLAN.md` section 1, numbered when it lands; section 2 lists what that
@@ -97,6 +99,18 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S49 | While a ramp to a new design runs, the stage clamps the control to the intersection of the old range and the new (Q35). |
 | S50 | `octaves_to_frequency` in `float` and `double` gives exactly 1 at and above 0 octaves (Q36), so there a frequency is on [-1, 1], and on [-1, 1) in fixed point alone. An o that is not a number gives one that is not. The table of ends has rows for `float` and `double`, and each stage that takes a frequency says on its card what it does at 1. The author had recommended the largest value below 1; asked why, he found his reasons thin, and the maintainer chose this (section 9). |
 | S51 | "Once a frame" is a requirement pinned by a test, a fixture that counts what it derives (Q37). The ratchet's rows are its record, not its proof. Step 3 opens with the ratchet's measurement of the fit against `tan`, so the CS row in `PLAN.md` stands as it reads. |
+| S52 | The rule of where a control may enter reads through `named` (S37) by a walk of its own. `leaves_of`, which the arrival numbers are composed over, is left as it is, so no chain's published numbers move (3.6). |
+| S53 | A control does not overlap `out`: an assumption of use beside AOU-007, checked at the audit level with `check::buffers_overlap`, and not a boundary check (3.5). |
+| S54 | `oversample`, and `steady` at or after its block stage, refuse a stage with a control by 3.6's rule and with its message; neither has a message of its own (3.10). |
+| S55 | An event applied between two calls of a `flush` is not covered by the events' promise (4.1, 4.2). |
+| S56 | `octaves_to_frequency` in `float` and `double` gives 0 where 2^o would be below the type's smallest normal number, so no result is subnormal and none depends on the host's flush-to-zero (5.3). |
+| S57 | Where a ramp's old range and its new one do not meet, S49's intersection being empty, the control is held at the end of the new range nearest the old until the ramp lands (6.4). |
+| S58 | S44's count takes a fraction's side point that is inside the range whether or not the fraction is (6.6). |
+| S59 | The points a controlled design reports at are its range's two ends, two to the octave and a quarter of the rate where the range holds it, in every format. The rate's fractions are for the fixed-point sums alone (6.8). |
+| S60 | S48's deviation, which the denser search finds short by up to 0.13 %, is reported as the largest over its points and the shortfall is a Limit on the card. It is not raised by 1/32 (6.8). |
+| S61 | After a control has moved and come back, `a1` is within one last bit of the designer's quotient and is not made exact: S46's "the same `g` is the same filter" is exact for a control at rest since the reset (6.9). |
+| S62 | The controlled design is in a header of its own, `catenae/svf_controlled_design.h`, with a card of its own (6.1). |
+| S63 | The count is fixed as S44 words it, to 24ths, its cost in the model having been read first: up to 118 times a high range's longest point, and fewer frames than the one point at 1e-4 of the rate that `make()` counts today (6.6). What it costs on a target is measured in step 3. |
 
 T2 names four costs of a control carried as one more channel. This design answers three of
 them, less half of one. A control has its own format (S5, S7, S8), but T2's first cost is "a
@@ -771,8 +785,8 @@ natural end, since the type rounds to it over a span of inputs whether a clamp f
 What it asks of the rest of the design is that each stage that takes a frequency says what it
 does at 1: `svf` clamps to its range, whose highest is below 1 (6.4), and an oscillator's
 increment of half a cycle is Nyquist. A result below the smallest normal number is 0 by the
-stage's own comparison, by this document's choice and not the maintainer's (section 9): a
-subnormal frequency would otherwise depend on the host's flush-to-zero.
+stage's own comparison (S56): a subnormal frequency would otherwise depend on the host's
+flush-to-zero.
 
 **Its cost a frame** (`table`, 3):
 
@@ -1015,8 +1029,8 @@ is 303.2 full scales; with the intersection, 159.8, under the old design's own s
 
 Where the two ranges do not meet there is no intersection. The stage then holds the control at
 the end of the new range nearest the old one until the ramp lands, so nothing steps when it
-does. That rule is this document's, not the maintainer's (section 9), and a ramp between such
-designs is outside what either `make()` counted; the card says so.
+does (S57). A ramp between such designs is outside what either `make()` counted; the card says
+so.
 
 ### 6.5 A shelf
 
@@ -1087,7 +1101,7 @@ counts 173.11 at its larger end, 178.52 raised by 1/32, and is 186.00 at a quart
 - each fraction p/q of the rate with q up to 24 that is inside the range, of which there are 89
   below a half, and a point a 64th of an octave either side of each. A side point that is inside
   the range is counted whether or not its fraction is, so a range that stops just short of a
-  fraction still meets the slope of its peak; that refinement is this document's (section 9).
+  fraction still meets the slope of its peak (S58).
 
 Each is a control's word, and the sum is of the fit's `g` there (6.2). `make()` takes the
 largest of each sum. For a range of one point that is today's count, at one word, and it is
@@ -1278,7 +1292,7 @@ a range of one point, as today.
 
 So the deviation as S48 has it is still short, by what lies between two points: 0.013 of a frame
 in those rows, and 0.13 % in the worst of the 35 (1.547 against 1.549). The card states it as a
-Limit, with that figure; section 9 says what would close it.
+Limit, with that figure, and it is not raised to a bound (S60).
 
 A low-pass's delay at DC grows as its corner falls, so over a wide range the deviation is wide,
 and says so: 3,181.5 frames for a low-pass of Q 10 over 0.001 to 0.1 of the rate.
@@ -1633,23 +1647,25 @@ and Nyquist is a frequency. With that before him the maintainer chose exactly 1,
 What it reaches is small and all in 5.3: the last clause of S7's row, the table of ends, and a
 sentence on each card of a stage that takes a frequency.
 
-**What the revision decided that no answer covers.** Each is this document's, smaller than a
-question, and the maintainer's to overrule by a word:
+**What the revision decided that no answer covered.** Twelve things, each smaller than a
+question, which the author decided in revising the document and listed here for the maintainer
+to overrule. He went through them on 2026-12-09, each with what else could have been done, and
+kept all twelve. They are S52 to S63 in section 1:
 
-| | Where | What was decided |
+| | Where | What else could have been done |
 |---|---|---|
-| a | 3.6 | The rule's walk reads through `named` (S37) by a walk of its own. `leaves_of`, which the arrival numbers are composed over, is left alone, so that no chain's published numbers move. |
-| b | 3.5 | A control does not overlap `out`: an assumption beside AOU-007, checked at the audit level. |
-| c | 3.10 | `oversample`, and `steady` at or after its block stage, are refused by 3.6's rule and message; neither has a message of its own. `feeding` and `fed_by` have one each, and `agc`'s weighting. |
-| d | 4.1 | An event between two calls of a `flush` is not covered by 4.2's promise. |
-| e | 5.3 | Beyond S50's two rows: `octaves_to_frequency` in `float` and `double` gives 0 where 2^o would be below the type's smallest normal number, so no result is subnormal. |
-| f | 6.4 | Where the old range and the new do not meet, the control is held at the new range's end nearest the old until the ramp lands. S49 says the intersection, and here there is none. |
-| g | 6.6 | The count takes a fraction's side point that is inside the range whether or not the fraction is: the search then finds at most 1.97 % above the count, where it finds 2.57 % with the fractions strictly inside. |
-| h | 6.8 | The points a design reports at are the ends, two to the octave and a quarter of the rate; the fractions are for the sums alone. |
-| i | 6.8 | S48's deviation is short of the largest over 4,001 corners by up to 0.13 %, and is stated as a Limit. Raising it by 1/32, as the sums are, would close it at the price of a reported number that is a bound and no longer a largest. |
-| j | 6.9 | After a control has moved and come back, `a1` is within one last bit of the designer's, not the same word in every case; "the same `g` is the same filter" (S46) is exact for a control at rest since the reset. |
-| k | 6.1, 10 | The controlled design is in a header of its own, `catenae/svf_controlled_design.h`, with a card of its own: `svf_design.h`'s card is near its budget. |
-| l | 6.6 | The count is fixed as S44 words it, its cost having been measured first: a range high in the band costs up to 118 times its longest point's, because every point there is short, and fewer frames than the one point at 1e-4 of the rate that `make()` counts today. |
+| S52 | 3.6 | Teach `leaves_of` itself to read through `named`: one walk, and arrival numbers that might move. |
+| S53 | 3.5 | A boundary check in every build, two comparisons a control a call. |
+| S54 | 3.10 | A second message from each holder, after the rule's. |
+| S55 | 4.1 | An assumption of use forbidding an event during a flush, which nothing could check. |
+| S56 | 5.3 | Let a subnormal result through. |
+| S57 | 6.4 | Hold at the old range's nearest end and step when the ramp lands; or the new range from the ramp's first frame. |
+| S58 | 6.6 | The fractions strictly inside the range: 2.57 % short of the search, where this is 1.97 %. |
+| S59 | 6.8 | Report at the fractions too, about ten times the work of a wide range's `make()`. |
+| S60 | 6.8 | Raise the deviation by 1/32, a bound and no longer a largest. |
+| S61 | 6.9 | Take the quotient on the first frame a control stops: a flag in the state and a division at each stop. |
+| S62 | 6.1, 10 | In `svf_design.h`, whose card is at 57 of its 60 lines. |
+| S63 | 6.6 | The fractions to 12ths with a margin of 1/8; or the count left open until step 3 measures it on a target. |
 
 **Names that are the maintainer's to change without a question.** `unit::level` for S8's linear
 gain (3.1); `check::control_length` (3.5); `run_held` and `generate_held` (S35 gives the held

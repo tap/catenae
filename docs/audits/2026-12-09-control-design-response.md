@@ -48,8 +48,10 @@ order.
 
 ## What the revision found that the audit did not have
 
-Each is in the design, and the first six are among the things its section 9 lists for the
-maintainer to overrule by a word.
+Each is in the design. The first six are among twelve things the revision decided that no
+answer covered, which the design's section 9 listed for the maintainer to overrule. He went
+through the twelve on 2026-12-09, each with what else could have been done, and kept them all:
+they are the design's S52 to S63.
 
 - **The count's side points.** S44's count, with the fractions strictly inside the range, is
   found short of a search of 1,920 corners to the octave by at most 2.57 %, over 20,000 ranges

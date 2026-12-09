@@ -292,11 +292,11 @@ revised one as `model_as_audited.py`, `control_sketch_as_audited.h` and
 (the document's S35 to S51, sixteen as recommended; S50, that `octaves_to_frequency` gives
 exactly 1 at and above 0 octaves in `float` and `double`, is his own choice over the
 recommendation), and the document and its sketch are revised by them
-(`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding, and
-the document's section 9 lists what the revision decided that no answer covers, his to
-overrule). By them the key and the MIDI queue each get a design document and a decision of their
-own. The design is not decided, nothing of it is built, and no contract header has changed for
-it.
+(`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding).
+Twelve smaller things the revision decided that no answer covered he went through the same day
+and kept, the document's S52 to S63, and its section 9 has no question open. By his answers the
+key and the MIDI queue each get a design document and a decision of their own. The design is
+not decided, nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

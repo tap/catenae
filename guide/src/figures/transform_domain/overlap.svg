@@ -6,8 +6,8 @@
  <title id="title">The sum of squared windows, and the natural code&#x27;s constant</title>
  <desc id="desc">Above, the periodic Hann window of 512 at a hop of 128: each segment&#x27;s window squared, and their sum, 1.5 at every frame, the constant the natural code divides by. Below, the level of a constant input divided by 1.5 instead of by the sum that covers each frame, across one hop: Hann at 128 is 0 dB; sqrt Hann is +2.50 dB and Hamming +0.50 dB, scaled; Blackman is -1.90 to -1.72 dB and Blackman-Harris -3.79 to -2.74 dB, scaled and rippling at the hop&#x27;s rate; Hann at a hop of 256 swings -9.54 to -3.52 dB. istft divides each frame by its own sum, so every one is 0 dB.</desc>
  <defs>
-  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; }
-  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; } }</style>
+  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; --turquoise-label: #037372; --terracotta-label: #b24219; --plum-label: #7d4a9a; --ochre-label: #866003; --sky-label: #2e69a7; --tier1-label: #1a7270; --tier2-label: #037371; --tier3-label: #0a7270; --tier4-label: #0d5150; }
+  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; --turquoise-label: #22a39f; --terracotta-label: #e2724a; --plum-label: #a779d1; --ochre-label: #c08c24; --sky-label: #5f9be0; --tier1-label: #539896; --tier2-label: #229c9a; --tier3-label: #5cc2bf; --tier4-label: #a3e0dd; } }</style>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
  </defs>
  <g id="figure_1">
@@ -744,7 +744,7 @@ L 345.654269 86.10476
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: middle; fill: var(--ink2, #6b5646)" x="312.533559" y="80.10476" transform="rotate(-0 312.533559 80.10476)">a hop, 128</text>
    </g>
    <g id="text_18">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--turquoise, #1e9a98)" x="49.991517" y="80.10476" transform="rotate(-0 49.991517 80.10476)">each segment's window, squared</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--turquoise-label, #037372)" x="49.991517" y="80.10476" transform="rotate(-0 49.991517 80.10476)">each segment's window, squared</text>
    </g>
    <g id="text_19">
     <text style="font-weight: 700; font-size: 11px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink, #2b1d14)" x="46.427598" y="19.29625" transform="rotate(-0 46.427598 19.29625)">Hann at a hop of 128: the natural code's 1.5</text>
@@ -1080,22 +1080,22 @@ L 578.63952 372.455243
 " style="fill: none; stroke: var(--base, #dccfbd); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_34">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--turquoise, #1e9a98)" x="455.618448" y="264.564267" transform="rotate(-0 455.618448 264.564267)">Hann, 128</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--turquoise-label, #037372)" x="455.618448" y="264.564267" transform="rotate(-0 455.618448 264.564267)">Hann, 128</text>
    </g>
    <g id="text_35">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--terracotta, #c4522c)" x="455.618448" y="230.9955" transform="rotate(-0 455.618448 230.9955)">sqrt Hann, 128</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--terracotta-label, #b24219)" x="455.618448" y="230.9955" transform="rotate(-0 455.618448 230.9955)">sqrt Hann, 128</text>
    </g>
    <g id="text_36">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--plum, #7d4a9a)" x="455.618448" y="248.802758" transform="rotate(-0 455.618448 248.802758)">Hamming, 128</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--plum-label, #7d4a9a)" x="455.618448" y="248.802758" transform="rotate(-0 455.618448 248.802758)">Hamming, 128</text>
    </g>
    <g id="text_37">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ochre, #a87a0c)" x="455.618448" y="279.176188" transform="rotate(-0 455.618448 279.176188)">Blackman, 128</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ochre-label, #866003)" x="455.618448" y="279.176188" transform="rotate(-0 455.618448 279.176188)">Blackman, 128</text>
    </g>
    <g id="text_38">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--sky, #2f6aa8)" x="455.618448" y="290.861536" transform="rotate(-0 455.618448 290.861536)">Blackman-Harris, 128</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--sky-label, #2e69a7)" x="455.618448" y="290.861536" transform="rotate(-0 455.618448 290.861536)">Blackman-Harris, 128</text>
    </g>
    <g id="text_39">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--turquoise, #1e9a98)" x="455.618448" y="299.837161" transform="rotate(-0 455.618448 299.837161)">Hann, 256</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--turquoise-label, #037372)" x="455.618448" y="299.837161" transform="rotate(-0 455.618448 299.837161)">Hann, 256</text>
    </g>
    <g id="text_40">
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink, #2b1d14)" x="54.491415" y="270.706601" transform="rotate(-0 54.491415 270.706601)">istft divides each frame by its own sum: 0 dB under every one</text>

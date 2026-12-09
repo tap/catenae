@@ -806,6 +806,20 @@ and is taken with the maintainer's word at the time.
 **The milestone CA.** Its name is the maintainer's. Each pull request ends with its checks green on
 every leg it touches.
 
+**Where it lands** (the maintainer's choice of 2026-12-09). This plan and every pull request of CA
+land on the branch `architecture`, cut from `main` at `d5951c3`, and stay there until every
+stakeholder is satisfied with the work; one pull request then takes the branch to `main`. The branch
+is kept up to date by merging `main` into it, at the latest before each pull request into it is
+opened. The workflows run on a pull request into any branch, so each of CA's pull requests is
+checked as one into `main` would be. A push to `architecture` runs none of them, so each merge of
+`main` is checked by a run on demand. The site is deployed from `main` alone, so until then the
+model's views and the notebooks are reviewed in the Docs job's built site. GitHub closes an issue
+from a pull request into its default branch only, so issues 68 to 73 are closed by hand as their
+pull requests land. PR 3 moves `docs/design/svf.md` to `design/svf.md` on the branch while CS can
+still change it on `main`; a merge of `main` carries such a change to the moved file by hand where
+git does not follow the move, and CS's pull requests before the branch lands change
+`docs/design/svf.md` (below).
+
 | PR | Contents | Done when |
 |---|---|---|
 | 1. The levels | Section 8's text for PR 1. The grammar's kind Constraint and `VERIFIED_BY`. `requirements/library.sdoc` (about 30, the "Out" list as text). The decision rows naming them. The trace resolving each verification (section 4.3). The allocator scan in `link_gate`. The depth verdicts with their evidence (`design/README.md`). | The trace gates every `CAT-LIB` except `children` ones, which it reports. The scan passes on every probe image. The site shows `library.sdoc`. |
@@ -816,9 +830,10 @@ every leg it touches.
 | 5. Parents | `write_parents.py` and its check. The overrides, family by family, reviewed by the maintainer. The trace fails on a missing Parent and on an unresolved `children`. | The trace gates Parents and every `CAT-LIB`. |
 | 6. agc | `design/agc.md` from `e35c621`'s `docs/designs/agc.md` (audited three times), brought to the code as built by PR #58, its C++ models replaced by the bridge where the C++ now exists. It declares the units of `detail/dynamics_kernel.h`, which the dynamics family's notebook will cite. Its constraints labelled. | It passes the design workflow in its budget. |
 
-**After CA (choice G).** A new design ships its notebook in its own change (section 8, 11.4): CS's
-next pull requests change `design/svf.md`. Each of the rest of section 6.2's table is written when
-its component next changes in design, or by C9, and each is audited before it lands.
+**After CA (choice G),** once `architecture` has reached `main`. A new design ships its notebook in
+its own change (section 8, 11.4): CS's next pull requests change `design/svf.md`. Each of the rest
+of section 6.2's table is written when its component next changes in design, or by C9, and each is
+audited before it lands.
 
 
 ## 10. What it costs

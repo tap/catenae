@@ -6,6 +6,7 @@ raw signed shifts, the suppression count, the requirements trace, the length bud
 the tidy job. Each takes --root, the tree it checks (the repository by default), so its
 self-test (scripts/tests/) can point it at a fixture tree.
 """
+import concurrent.futures
 import json
 import os
 import pathlib
@@ -70,8 +71,11 @@ def find_clang_query() -> str:
 NOTE = re.compile(r'^(?P<file>.+?):(?P<line>\d+):(?P<col>\d+): note: "(?P<bind>\w+)" binds here$')
 
 
-# Files a clang-query run parses at once.
-BATCH = 8
+# Files a clang-query run parses at once, and runs at once: clang-query holds every AST of its
+# batch, and one of the converters' reference batteries is 854 MB, so JOBS runs of BATCH files
+# hold about what one run of 8 did, each run a front end on one core of CI's four.
+BATCH = 2
+JOBS = int(os.environ.get("CHECKS_JOBS", "0")) or os.cpu_count() or 1
 
 
 def clang_query(build: pathlib.Path, files: list[str], matchers: list[str]) -> list[tuple[str, int, str, str]]:
@@ -83,10 +87,16 @@ def clang_query(build: pathlib.Path, files: list[str], matchers: list[str]) -> l
     for matcher in matchers:
         args += ["-c", "set output diag", "-c", f"match {matcher}"]
     found = {}
-    # A batch at a time keeps the command line short and the memory bounded: clang-query holds
-    # every AST of a batch at once, and one of the converters' reference batteries is 854 MB.
-    for start in range(0, len(files), BATCH):
-        proc = subprocess.run(args + files[start:start + BATCH], capture_output=True, text=True)
+    batches = [files[start:start + BATCH] for start in range(0, len(files), BATCH)]
+
+    def run(batch: list[str]) -> subprocess.CompletedProcess:
+        return subprocess.run(args + batch, capture_output=True, text=True)
+
+    # Batches in threads, each waiting on its own clang-query; map gives their results in batch
+    # order, and what they find is sorted below, so the report is the same at any JOBS.
+    with concurrent.futures.ThreadPoolExecutor(max_workers=JOBS) as pool:
+        procs = list(pool.map(run, batches))
+    for proc in procs:
         if proc.returncode != 0 and "binds here" not in proc.stdout:
             sys.stderr.write(proc.stdout + proc.stderr)
             raise SystemExit("clang-query failed (see above)")

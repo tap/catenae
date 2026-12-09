@@ -134,8 +134,8 @@ catenae with either library; where code or a number was carried from one, its co
 `NOTICE.md` still say so, with the commit.
 
 **CG**, generators and the TapTools trial, follows the audit of 2026-12-01 (`docs/audits/2026-12-01-library.md`,
-findings 39 and 41) and is under way. Its first part gives the generator contract (D55, *proposed*:
-the maintainer asked for the concept and has yet to accept its shape): `catenae/generator_traits.h`,
+findings 39 and 41) and is under way. Its first part gives the generator contract (D55, accepted on
+2026-12-09 with D61, which amends it so that a generator may declare control ports): `catenae/generator_traits.h`,
 the stages `emit` and `inject` that put a generator in a chain, the contract page
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
@@ -313,8 +313,14 @@ the margin of 1/32 and under 1/16. So the margin was his to choose again, and he
 same day with what S74 had left open and six smaller things the revision had decided (the
 document's S75 to S82): the margin is 1/16 for every range wider than a point, and a header
 comment's budget becomes 72 lines for every header, his own choice over the recommendation,
-made in the work's third step. Section 9 has no question open.
-The design is not decided, nothing of it is built, and no contract header has changed for it.
+made in the work's third step. With no question open he decided the design the same day: it
+is D61, *Controls and events*, numbered when it lands, and its work is the milestone CC, whose
+row in `PLAN.md` lists the design's pull requests (the contract; the units' stages; `svf`'s
+cutoff at signal rate, which is CS's fourth; the generators' amendment; then the key and the
+MIDI queue by decisions of their own, and last the chain that holds the chain that makes its
+control). By S24 D55 is accepted with it. The rows and sections D61 amends keep their words
+until the pull request that changes the header each describes. Where CC stands to C9's freeze
+he has not yet said. Nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -758,7 +764,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, not yet decided),
+a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, not yet built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

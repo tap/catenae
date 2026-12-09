@@ -2,12 +2,12 @@
 
 # Controls and events: their design
 
-**Status: written out, audited twice, and revised by the maintainer's answers to each audit; not
-yet decided, and no question is open (section 9).** This is the design of a *control*, a
-signal a stage reads beside its audio, and of *events*, the things a design cannot say happened.
-`PLAN.md` section 13 leaves the control input open, and the trial found the need for both
-(`trial/README.md`, T1 and T2). The first stage to use them is `svf`, whose cutoff at signal
-rate waits on them (`docs/design/svf.md` 14.4).
+**Status: decided on 2026-12-09, as D61 of `PLAN.md` section 1 (numbered when it lands), after
+two audits and the maintainer's answers to each. Nothing of it is built.** This is the design of
+a *control*, a signal a stage reads beside its audio, and of *events*, the things a design
+cannot say happened. `PLAN.md` section 13 left the control input open, and the trial found the
+need for both (`trial/README.md`, T1 and T2). The first stage to use them is `svf`, whose cutoff
+at signal rate waits on them (`docs/design/svf.md` 14.4).
 
 Section 1 is what the maintainer settled with the author: on 2026-12-08, before anything was
 written, S1 to S11 in discussion and S12 to S24 in answer to the questions the outline of this
@@ -29,10 +29,12 @@ decision, and it found what it looked for, so the margin came back to him. He ch
 the same day, with the number S74 had left open and six smaller things the second revision had
 decided that no answer covered: S75 to S82, seven as recommended, and S76 his own.
 
-Sections 2 to 8 are the design in the detail the work is written from. The maintainer decides it
-as one decision of `PLAN.md` section 1, numbered when it lands; section 2 lists what that
-decision changes. Where this document and `PLAN.md` disagree, `PLAN.md` is right. Nothing here
-is built, and no contract header has changed.
+Sections 2 to 8 are the design in the detail the work is written from. The maintainer decided it
+on 2026-12-09, with no question open (section 9), as one decision of `PLAN.md` section 1: D61,
+numbered when it lands. Section 2 lists what that decision changes, and by S24 D55 is accepted
+with it. The work's row in `PLAN.md` section 10 is CC. Where this document and `PLAN.md`
+disagree, `PLAN.md` is right. Nothing here is built, and no contract header has changed: each
+changes in the pull request of section 10 that names it.
 
 Each number comes from a throwaway sketch, `docs/sketches/control/`, whose `README.md` gives
 every command in full. In this document a name in parentheses is the command that prints the
@@ -83,7 +85,7 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S21 | `k` and the mixes ramp to a new design over its `ramp_frames` while a control sets `g` every frame (Q8), so a change of Q or of response under modulation does not click. |
 | S22 | A MIDI packet from the UART is applied one block after its stamp (Q9): no jitter, and a block's latency, 64 frames being 1.33 ms at 48 kHz. *S43: at its stamp and a block exactly, which splits the call.* *S72 bears on a voice behind a stage that bursts or changes rate.* |
 | S23 | A MIDI 1.0 message from the UART is translated into the MIDI 2.0 protocol on arrival, by M2-104-UM's rules (Q10), so every stage reads one protocol, its controllers and pitch bend 32-bit values that a q31 control takes without loss. |
-| S24 | D55, the generators' contract, is still proposed. This design proposes its amendment, a generator that declares a control port, and the maintainer decides D55's shape and the amendment together when he decides this design. |
+| S24 | D55, the generators' contract, is still proposed. This design proposes its amendment, a generator that declares a control port, and the maintainer decides D55's shape and the amendment together when he decides this design. *He decided it on 2026-12-09, and D55 is accepted with D61.* |
 | S25 | A control's unit is stated at the call (Q11): `control<cutoff, unit::frequency>(c)`, which amends S13's form. It does not compile if the stage has no port of that unit, and it tells two controls of one stage apart. It proves that the call and the stage agree, not what the caller's buffer holds; S34 is where that proof becomes whole. |
 | S26 | A plain signal of one channel joins a control input of its sample type (Q12): it becomes a control where a stage takes it as one. A port that states a unit joins only its own unit, or a plain input. So S18's chain compiles as written. *S39: these two rows amend D6 and CAT-PORT-003. It is S18's chain up to `octaves_to_frequency` that compiles as written (3.4).* |
 | S27 | During a flush a control is held at its last value, and before any frame where the stage's design rests (Q13). `flush` takes no control, and a tail means what it means today. |
@@ -255,7 +257,7 @@ forms, 8.3). `stage.h`, which brings the new `catenae/unit.h`.
 | D27 | "With fixed-size blocks it is compile-time too." A fixed block's sizes still are. A control's length is in no type, so an entry that takes a fixed block and a control makes one boundary check at run time, `check::control_length` (3.5), and CAT-CHAIN-015 gains the same sentence. The audit level gains S53's check that a control does not overlap the output. |
 | D29 | "A fixed-point port names its Q format in its type." It does: `control_port<Format, Unit>` (S39). The accepted formats gain `q7_24`. |
 | D50 | "The entry is `process(state&, workspace&, in, out)`." A chain that holds a control has entries that take each control after `out`, and no entry without them (3.5). |
-| D55 | Proposed, and decided with this (S24). The sentences the amendment replaces are in 8.3. |
+| D55 | Proposed, and accepted with this (S24). The sentences the amendment replaces are in 8.3. |
 | D58 | Its row lists `svf`'s template arguments and its design; it gains the fourth argument and the controlled design's type (S28, S40). `svf_spec` and `svf_design` are not touched. |
 
 **`PLAN.md`'s sections.** 2, the charter: nothing, by this decision (S42); the key and the MIDI
@@ -2327,8 +2329,8 @@ A delay's time at signal rate (8.4) is not among the seven: it waits on a design
 not make, and S34's "everything section 10 lists" does not wait for it.
 
 Each has its harness rows, example, C ABI section, notebook and guide page where a reader would
-look for one, as every milestone has. `PLAN.md` section 10 gains this work's row when the
-maintainer decides it, and section 13's entry for the control input then points at the decision.
+look for one, as every milestone has. `PLAN.md` section 10 has this work's row, CC, since
+the maintainer decided it, and section 13's entry for the control input points at the decision.
 
 
 ## 11. What would stop the work

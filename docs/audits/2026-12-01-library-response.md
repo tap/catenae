@@ -71,9 +71,10 @@ Whether the notebooks are meant to teach is still undecided (36).
    (31) waits on; `NOTICE.md`'s gaps (28) and DspTap's Ooura caveat (29); the literature for the
    ring, the mailbox and the converter (30); then 0.1.0, meaning `project()`'s version, a tag,
    `CHANGELOG.md` and the README's status line (13, 14).
-4. **The decisions that hold work back.** D55's shape, proposed since 2026-12-02. The trial's
-   other four (`trial/README.md`, "What to decide", whose first is D55): events and control inputs (T1, T2), which
-   `svf`'s signal-rate cutoff also waits on; storage the caller supplies (T5), which is the
+4. **The decisions that hold work back.** D55's shape, proposed since 2026-12-02 (accepted on
+   2026-12-09 with D61). The trial's other four (`trial/README.md`, "What to decide", whose
+   first is D55): events and control inputs (T1, T2), which `svf`'s signal-rate cutoff also
+   waits on (decided on 2026-12-09 as D61, *Controls and events*); storage the caller supplies (T5), which is the
    run-time delay of finding 39; `convert` in `double` (T8); and public `with.h` and `made.h`
    (T14). Whether the notebooks teach (36). Whether Hexagon's toolchain moves past clang 19.1.5
    (B32, R13).
@@ -133,7 +134,7 @@ Then C9.
 | 36 | major | Stands | 18 notebooks and 30 figures, two notebooks with none (`meters`, `one_channel_many`). The guide shows `steady.svg` alone. Not decided. |
 | 37 | minor | Stands | The eleven figures are as they were. |
 | 38 | minor | Stands | None of the ten plots is drawn. |
-| 39 | major | In part | Generators (D55, proposed); ramps (D56's ramped biquad, `svf`'s ramped design); `svf`'s ten responses, a high-pass among them, in `float` and `double`. Still missing: a run-time or fractional delay, `convert` to and from `double`, a multi-rate helper, a side chain or control input, partitioned convolution, and `float`, 8-bit, 20-bit and companded wire formats. |
+| 39 | major | In part | Generators (D55, proposed; accepted with D61 on 2026-12-09); ramps (D56's ramped biquad, `svf`'s ramped design); `svf`'s ten responses, a high-pass among them, in `float` and `double`. Still missing: a run-time or fractional delay, `convert` to and from `double`, a multi-rate helper, a side chain or control input, partitioned convolution, and `float`, 8-bit, 20-bit and companded wire formats. |
 | 40 | minor | Stands | `stft`, `istft` and the windows still have no Q4.27; `fft_fir_any` has no fixed-point form; `dither`'s card still leaves out q15 without saying why. |
 | 41 | major | Done | `trial/` ran `delay` and `vco` (its `svf` gave way to CS), and its findings T1 to T14 are in `trial/README.md`. Its five decisions are open (step 4 above). |
 

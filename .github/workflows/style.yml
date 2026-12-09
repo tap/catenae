@@ -38,11 +38,11 @@ jobs:
   # flags are not theirs.
   clang-tidy:
     runs-on: ubuntu-24.04
-    # One file at a time: 12 to 15 minutes on main (runs 48052985125, 48053052562) and 17 with the
-    # FFT's new lengths (run 48053432303). With the windows' constants at those lengths, which Clang
-    # evaluates in src/window.cpp a minute longer than before, it took 21 on one runner (run
-    # 48075520490) and ran out of 30 on another (run 48054125794): it has 45.
-    timeout-minutes: 45
+    # A clang-tidy a file, as many at once as the runner has processors (scripts/tidy.sh): 7.8
+    # minutes (run 48340315336), where one at a time took 16.8 to 18 on main (runs 48141313959 to
+    # 48189529428) and ran out of 30 on a slower runner (run 48054125794). It has about twice what
+    # it took: 16.
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools
@@ -58,15 +58,12 @@ jobs:
   # each refuses what it exists to refuse.
   checks:
     runs-on: ubuntu-24.04
-    # The naming and shift checks parse every translation unit with clang-query: 12 minutes at C7's
-    # third part (run 46465162070), and bridge's reference batteries (C7's fourth part) about
-    # double each pass, the naming check alone 12.5 minutes (run 46466695969). The job took 26
-    # minutes on main (run 48053052562) and 32 with the FFT's new lengths (run 48053432303); with
-    # the windows' constants at them, src/window.cpp parsing in 92 s where it took 35 (clang-query
-    # 18 on one file), it took 41.5 on one runner (run 48054125794), and on another the naming
-    # check alone took 30.4 and the job ran out of 45 in the shifts (run 48075520490), which take
-    # 0.85 to 0.88 of the naming check's time: it has 75.
-    timeout-minutes: 75
+    # The naming and shift checks parse every translation unit with clang-query, two files a run
+    # and as many runs at once as the runner has processors (scripts/checks_common.py): the job
+    # took 15.75 minutes, the naming check 7.8 and the shifts 6.9 (run 48340315336), where a run of
+    # eight at a time took 32.5 to 34.5 on main (runs 48141313959 to 48189529428) and ran out of 45
+    # on a slower runner (run 48075520490). It has about twice what it took: 32.
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools

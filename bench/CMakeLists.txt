@@ -249,6 +249,17 @@ foreach(_design IN ITEMS compressor:0 limiter:1 expander:2)
 endforeach()
 # C6's: gain and mix in q31, each ramping when it changes.
 catenae_add_icount(gain_mix_q31 icount/gain_mix_main.cpp)
+# The generators (D55): a tone, white noise and pink noise at the head of a chain, and
+# examples/test_signals.h's pilot under a programme, in float; and what the pink noise's make()
+# costs, the worst single call (guide: Test signals).
+foreach(_kind IN ITEMS tone_f32:0 noise_f32:1 pink_noise_f32:2 pilot_f32:3 callmax_design_pink_noise:4)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/generators_main.cpp DEFINITIONS CATENAE_GENERATOR_KIND=${_kid})
+    target_include_directories(catenae_icount_${_kname} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
+endforeach()
+
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
 # programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
 # call, in float and in q31 (QEMU keys only).
@@ -402,6 +413,8 @@ catenae_add_probe(dynamics probe/dynamics_probe.cpp)
 # the microphone's strip in q31, its arithmetic Q4.27's, the fixed-point image.
 catenae_add_probe(agc probe/agc_probe.cpp)
 catenae_add_probe(agc_fixed probe/agc_fixed_probe.cpp)
+# The generators' (D55): examples/test_signals.h's source and pilot, the gate's image.
+catenae_add_probe(generators probe/generators_probe.cpp)
 catenae_add_probe(fft_fir probe/fft_fir_probe.cpp)
 catenae_add_probe(meters probe/meters_probe.cpp)
 catenae_add_probe(loudness probe/loudness_probe.cpp)
@@ -442,6 +455,7 @@ foreach(_probe IN ITEMS catenae_probe_strip catenae_stack_strip catenae_probe_re
                         catenae_probe_designers catenae_stack_designers catenae_probe_meters catenae_stack_meters
                         catenae_probe_loudness catenae_stack_loudness catenae_probe_denoise catenae_stack_denoise
                         catenae_probe_agc catenae_stack_agc catenae_probe_agc_fixed catenae_stack_agc_fixed
+                        catenae_probe_generators catenae_stack_generators
                         catenae_probe_designers_fixed catenae_stack_designers_fixed)
     target_include_directories(${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
 endforeach()
@@ -501,6 +515,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.AgcFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_agc_fixed>)
+    add_test(NAME link_gate.GeneratorsImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_generators>)
     add_test(NAME link_gate.DynamicsFixedImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_dynamics_fixed>)

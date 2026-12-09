@@ -3,6 +3,7 @@
 # The notebooks' Python environment, every package pinned (pip freeze of the environment they were
 # executed in): scripts/notebooks.py check runs them again in it, on CI's ubuntu-24.04 Python, and
 # tools/reference/make_rational_vectors.py --check writes the converters' scipy reference again.
+# The figures' font is not pip's: Inter, Ubuntu 24.04's fonts-inter (apt-get install fonts-inter).
 asttokens==3.0.2
 attrs==26.1.0
 comm==0.2.3

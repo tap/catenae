@@ -15,6 +15,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -30,6 +31,7 @@
 #include "catenae_c.h"
 #include "leveling.h"
 #include "strip.h"
+#include "test_signals.h"
 
 namespace {
 
@@ -537,6 +539,49 @@ namespace {
             const auto applied = static_cast<float>(
                 std::ldexp(static_cast<double>(chain_t::stage_state<0>(s_memory.state).applied), -27));
             ASSERT_EQ(std::memcmp(&gain, &applied, sizeof gain), 0) << call;
+        }
+    }
+
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
+    TEST(capi, ASourceMadeFromNumbersIsTheExamplesAndReadsItsClip) {
+        catenae_c_layout l{};
+        catenae_c_pink_source_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        storage w(l.workspace_size, l.workspace_align);
+        ASSERT_EQ(catenae_c_pink_source_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        std::vector<unsigned char> before(l.configuration_size);
+        std::memcpy(before.data(), c.get(), before.size());
+        // A crest factor below 3 dB and an RMS that is no level are refused and change nothing.
+        EXPECT_EQ(catenae_c_pink_source_make(c.get(), l.configuration_size, 0.1, 2.0), CATENAE_C_OUT_OF_RANGE);
+        EXPECT_EQ(catenae_c_pink_source_make(c.get(), l.configuration_size, 0.0, 6.0), CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
+        // The example's source at 0.1 RMS and 6 dB, against the same chain made here.
+        ASSERT_EQ(catenae_c_pink_source_make(c.get(), l.configuration_size, 0.1, 6.0), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_pink_source_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+        const auto made = catenae::pink_noise_design<float>::make(catenae::pink_noise_spec{0.1, 6.0});
+        ASSERT_TRUE(made);
+        std::remove_const_t<example::noise_source_t> source = example::noise_source;
+        source.stage<example::noise>().generator().set_design(*made);
+        static catenae::memory_of<example::noise_source_t> s_memory{};
+        source.reset(s_memory.state);
+        float peak = 0.0f;
+        ASSERT_EQ(catenae_c_pink_source_peak(c.get(), l.configuration_size, s.get(), l.state_size, &peak, 1),
+                  CATENAE_C_OK);
+        const float clip = made->peak();
+        EXPECT_EQ(std::memcmp(&peak, &clip, sizeof peak), 0);
+        for (int call = 0; call < 50; ++call) {
+            const std::array<float, 64 * 2> clock{}; // counted, never read
+            std::array<float, 64 * 2>       via_c{};
+            std::array<float, 64 * 2>       direct{};
+            std::size_t                     written = 0;
+            ASSERT_EQ(catenae_c_pink_source_process(c.get(), l.configuration_size, s.get(), l.state_size, w.get(),
+                                                    l.workspace_size, clock.data(), clock.size(), via_c.data(),
+                                                    via_c.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            source.process(s_memory, direct, direct);
+            ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
         }
     }
 

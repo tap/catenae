@@ -17,6 +17,9 @@ create-missing = false
 [output.html]
 default-theme = "light"
 preferred-dark-theme = "navy"
+# The adobe palette of the figures, light and dark (theme/santafe.css), and a menu of the two.
+additional-css = ["theme/santafe.css"]
+additional-js = ["theme/santafe.js"]
 no-section-label = true
 # The site is served from the project path on GitHub Pages; the 404 page links through it.
 site-url = "/catenae/"

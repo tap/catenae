@@ -13,6 +13,11 @@
 /// at 7 sections. A design is made by `make()`, which can fail; the default is 0.1 RMS (-20 dB re
 /// full scale) at 12 dB, and the seed is pink noise's own unless one is given.
 ///
+/// `make()` runs outside the audio path, in double. Its worst call at the default 7 sections, over
+/// RMS levels from 0.01 to 0.5 at 3 and 12 dB (Bench run 47980779055), takes 803,888 instructions
+/// on the Cortex-M33, whose double is software, and 17,009 on the M55, with 304 B of stack static
+/// on the M33 and 280 painted.
+///
 /// | Contract   |                                                                                        |
 /// |------------|----------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Ch>` out                                                                      |

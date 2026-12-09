@@ -8,9 +8,15 @@ fraction of that. The price is that its output arrives in blocks. This page is a
 trade: what the long filter costs each way, and what the blocks do to a callback.
 
 The example is a stereo low-pass of 255 taps in `float`: its cutoff at 0.1 cycles per
-sample, 80 dB down in its stopband. The method is overlap-save, from Oppenheim and
-Schafer, "Discrete-Time Signal Processing" (3rd ed., section 8.7.3), and Stockham (1966).
-Nothing is taken from a product.
+sample, and a stopband 80 dB down that starts at 0.111. The method is overlap-save, from
+Oppenheim and Schafer, "Discrete-Time Signal Processing" (3rd ed., section 8.7.3), and
+Stockham (1966). Nothing is taken from a product.
+
+![The long filter's magnitude response in dB against cycles per sample: flat to the cutoff, 0.1, where it is half amplitude; 80 dB down from 0.111, where its stopband starts, shaded to 0.5; and below 90.1 dB from 0.13.](figures/long_filters/response.svg)
+
+The cutoff is the response's half-amplitude point. The design asks for 80 dB, the dotted
+line, and the response is that far down from 0.111 of the rate, where the shading starts.
+Above that it is further down: 90.1 dB from 0.13, the shorter line.
 
 ## A filter of 255 taps
 
@@ -74,6 +80,14 @@ writes nothing until a block's last frame arrives. In calls of 64 frames, three 
 write nothing and the fourth writes 256. A callback must hand back 64 frames every time,
 so the chain wraps the stage in `steady<>`, which evens the output out, 255 frames
 later. [Bursts and buffering](bursts_and_buffering.md) has the terms and the reason.
+
+![A click through the long filter in calls of 64 frames. Above, the frames each call writes: bare, none for three calls and 256 on the fourth; in steady<>, as in the direct form, 64 every call. Below, the output: bare, the 255 taps peaked at frame 127, written only with its block at frame 256; in steady<>, the same taps peaked at 382, each frame written in its own call.](figures/long_filters/the_click.svg)
+
+The figure sends one click through both. Bare, the output is the 255 taps, their peak at
+frame 127, but that frame is written only with its block, when frame 256 has arrived: the
+arrow. In `steady<>` the same taps are 255 frames later, their peak at 382, and frame 382
+is written in its own call, the one that ends at frame 384. The later output is the one a
+callback can use.
 
 It goes in a callback like any other chain.
 

@@ -149,6 +149,12 @@ rule, the least-squares signal of a changed spectrum and the input itself of an
 unchanged one. Its `reset` computes the divisors from the window it holds, one for
 each frame of a hop.
 
+![Dividing by 1.5 returns a constant unchanged only under Hann at a hop of 128; istft returns it under every window.](figures/transform_domain/overlap.svg)
+
+The figure divides a constant by the natural code's 1.5, which returns it unchanged only
+under Hann at a hop of 128. Hamming comes out scaled, 0.50 dB high, and Hann at a hop of
+256 ripples between -9.54 and -3.52 dB. `istft` returns it under every one.
+
 So every window reconstructs at every legal hop. For noise within [-1, 1], `stft | istft`
 returns its input within 4.2e-7 in `float` and 8.9e-16 in `double`, over every window at
 512 by hops of 256, 128 and 64. A legal hop divides the segment and is at most half of
@@ -223,9 +229,12 @@ cmake --build build --target catenae_example_denoise
 build/examples/catenae_example_denoise
 ```
 
-The floor predicts the last line. The tone holds 3 of the 257 bins open, and the other
-254 close to 20 dB down, a hundredth of their power. So (3 + 2.54) / 257 of the noise's
-power is left, 16.7 dB down (`examples/spectral_gate_battery.cpp` states the same).
+![Each bin's mean power in and out of the gate: the noise's bins come out 20.0 dB lower.](figures/transform_domain/gate.svg)
+
+In the figure the tone holds bins 31 to 33 open, its own at -12.05 dB in and out; the
+other 254's median falls from -58.1 dB to -78.1, the floor's 20.0 dB, a hundredth of their
+power. That predicts the last line: (3 + 2.54) / 257 of the noise's power is left, 16.7 dB
+down (`examples/spectral_gate_battery.cpp` states the same).
 
 ### What was given up
 

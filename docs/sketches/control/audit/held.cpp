@@ -53,10 +53,14 @@ static void one(const char* format, double corner, double q) {
     }
     const double designed = static_cast<double>(made->design().rows()[0][0]);
     const double fitted   = static_cast<double>(f.template g_of<sketch::how::fit>(c));
-    std::printf("  %-5s corner %-7g Q %-6g g designed %.9g, fitted %.9g; output peak %.3f; apart by at most %.4g "
-                "(%.1f dB under the peak)\n",
-                format, corner, q, designed, fitted, peak / full, fixed ? apart : apart,
-                apart > 0.0 ? 20.0 * std::log10(apart / peak) : -999.0);
+    std::printf("  %-5s corner %-7g Q %-6g g designed %.9g, fitted %.9g; output peak %.3f of full scale; ", format, corner, q,
+                designed, fitted, peak / full);
+    if (apart > 0.0) {
+        std::printf("apart by at most %.4g (%.1f dB under the peak)\n", apart, 20.0 * std::log10(apart / peak));
+    }
+    else {
+        std::printf("the same output\n");
+    }
 }
 int main() {
     for (const double corner : {1e-4, 0.01, 0.1, 0.4}) {

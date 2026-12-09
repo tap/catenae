@@ -124,8 +124,115 @@ def margin():
           (edge, edge * (1 + 2.0**-10), edge * (1 + 1.0 / 32), limit))
 
 
+def states():
+    print("states: a g chosen every frame against the hardest steady g of its range (6.5)")
+    import math
+    import numpy as np
+    sys.path.insert(0, HERE)
+    import model as M
+
+    def search(lo, hi, q, rungs=9, grid=8192):
+        """Value iteration on the adjoint over the direction of the functional; the policy's sequence
+        is then run forward through the model's own frame(), and that is what is printed."""
+        k = 1.0 / q
+        ladder = np.geomspace(float(M.g_exact(lo)), float(M.g_exact(hi)), rungs)
+        A, B = [], []
+        for g in ladder:
+            a1, a2 = M.derived(float(g), k)
+            A.append(np.array([[2 * a1 - 1, -2 * a2], [2 * g * a1, 1 - 2 * g * a2]]))
+            B.append(np.array([2 * a2, 2 * g * a2]))
+        theta = (np.arange(grid) + 0.5) * math.pi / grid
+        W = np.stack([np.cos(theta), np.sin(theta)], axis=1)
+        gain, nxt, scale = [], [], []
+        for a, b in zip(A, B):
+            gain.append(np.abs(W @ b))
+            w2 = W @ a
+            scale.append(np.hypot(w2[:, 0], w2[:, 1]))
+            ang = np.mod(np.arctan2(w2[:, 1], w2[:, 0]), math.pi)
+            nxt.append(np.minimum((ang / math.pi * grid).astype(int), grid - 1))
+        V = np.zeros(grid)
+        for _ in range(200000):
+            new = np.max([gn + sc * V[nx] for gn, sc, nx in zip(gain, scale, nxt)], axis=0)
+            done = np.max(np.abs(new - V)) < 1e-10 * np.max(new)
+            V = new
+            if done:
+                break
+        policy = np.argmax([gn + sc * V[nx] for gn, sc, nx in zip(gain, scale, nxt)], axis=0)
+        best = (0.0, 0)
+        for j in (0, 1):
+            w = np.array([1.0, 0.0]) if j == 0 else np.array([0.0, 1.0])
+            seq = []
+            for _ in range(60000):
+                if math.hypot(w[0], w[1]) < 1e-13:
+                    break
+                i = min(int(math.fmod(math.atan2(w[1], w[0]) + 2 * math.pi, math.pi) / math.pi * grid), grid - 1)
+                c = int(policy[i])
+                seq.append((c, 1.0 if float(w @ B[c]) >= 0 else -1.0))
+                w = w @ A[c]
+            ic1 = ic2 = 0.0
+            for c, s in reversed(seq):
+                ic1, ic2 = M.frame(float(ladder[c]), k, ic1, ic2, s)
+            reached = abs(ic1) if j == 0 else abs(ic2)
+            if reached > best[0]:
+                best = (reached, len({c for c, _ in seq}))
+        steady = max(M.steady_sum(float(g), k) for g in np.geomspace(ladder[0], ladder[-1], 49))
+        return steady, best[0], best[1]
+
+    s, r, _ = search(0.3, 0.3, 2.0, rungs=1)
+    print("  the search's own control, a ladder of one g: steady %.6f, reached %.6f" % (s, r))
+    for lo, hi, q in ((0.02, 0.08, 20.0), (0.02, 0.08, 100.0), (0.2, 0.8, 20.0), (0.01, 0.5, 20.0), (0.1, 0.3, 2.0),
+                      (0.25, 0.45, 3.0), (0.25, 0.45, 10.0)):
+        s, r, n = search(lo, hi, q)
+        print("  %g to %g of Nyquist, Q %g: steady, worst g %.4f; a g chosen each frame reaches %.4f (%+.1f %%), "
+              "%d values of g used" % (lo, hi, q, s, r, 100 * (r / s - 1), n))
+
+
+def forms():
+    print("forms: the port against the extra channel on the M4F, each with the ramp's bookkeeping or neither (7.2)")
+    import re
+    import shutil
+    plugin = os.environ.get("CATENAE_INSN_PLUGIN")
+    tree = os.environ.get("CATENAE_CONTROL_BUILD_M4F", os.path.join(ROOT, "build-control-m4f"))
+    if not plugin or not shutil.which("arm-none-eabi-g++") or not os.path.isdir(tree):
+        print("  skipped: needs arm-none-eabi-g++, qemu-system-arm, CATENAE_INSN_PLUGIN and build-control-m4f")
+        return
+    header = open(os.path.join(HERE, "control_sketch.h")).read()
+    ramp = header[header.index("            std::array<row_type, Sections> now{};\n            if (st.remaining > 0) {"):
+                  header.index("            for (std::size_t s = 0; s < Sections; ++s) {\n                now[s][0]     = g;")]
+    plain = "            std::array<row_type, Sections> now = st.goal;\n"
+    assert header.count(ramp) == 1 and header.count(plain) == 1
+    variants = {"as recorded": header,
+                "neither carries the ramp": header.replace(ramp, plain),
+                "both carry the ramp": header.replace(plain, ramp)}
+    flags = ["-mcpu=cortex-m4", "-mthumb", "-mfpu=fpv4-sp-d16", "-mfloat-abi=hard", "-ffunction-sections",
+             "-fdata-sections", "-O3", "-DNDEBUG"]
+    for label, text in variants.items():
+        where = tempfile.mkdtemp(prefix="forms-", dir=TMP)
+        open(os.path.join(where, "control_sketch.h"), "w").write(text)
+        for f in ("control_main.cpp", "control_tables.h"):
+            shutil.copy(os.path.join(HERE, f), where)
+        counts = []
+        for kind in (4, 7):
+            obj, elf = os.path.join(where, "k%d.o" % kind), os.path.join(where, "k%d" % kind)
+            subprocess.run(["arm-none-eabi-g++"] + flags + ["-DSK_CH=2", "-DSK_FIXED=0", "-DSK_KIND=%d" % kind, "-DSK_T=float",
+                            "-I" + where, "-I" + os.path.join(ROOT, "tools", "probe"),
+                            "-I" + os.path.join(tree, "catenae", "generated", "include"), "-I" + os.path.join(ROOT, "include"),
+                            "-c", os.path.join(where, "control_main.cpp"), "-o", obj], check=True)
+            subprocess.run(["arm-none-eabi-g++"] + flags + ["--specs=rdimon.specs", "-nostartfiles", "-Wl,--gc-sections",
+                            "-T" + os.path.join(ROOT, "platform", "mps2_an386.ld"), "-x", "c",
+                            os.path.join(ROOT, "platform", "cortexm_startup.c"), "-x", "none", obj,
+                            os.path.join(tree, "catenae", "CMakeFiles", "catenae_trap_handler.dir", "src", "handler", "trap.cpp.obj"),
+                            "-o", elf, os.path.join(tree, "catenae", "libcatenae.a")], check=True)
+            out = subprocess.run(["qemu-system-arm", "-M", "mps2-an386", "-nographic", "-semihosting", "-d", "plugin",
+                                  "-plugin", plugin, "-kernel", elf], capture_output=True, text=True, timeout=600)
+            m = re.search(r"CATENAE_CALL_MAX (\d+) call=(\d+) calls=(\d+) total=(\d+)", out.stdout + out.stderr)
+            counts.append(int(m.group(4)) / int(m.group(3)))
+        print("  %-26s the port %8.1f a call, the extra channel %8.1f: %+.1f %%" %
+              (label + ":", counts[0], counts[1], 100 * (counts[1] / counts[0] - 1)))
+
+
 SECTIONS = {"lookup": lookup, "holders": holders, "entry": entry, "facts": facts, "held": held, "shelf": shelf,
-            "table": table, "margin": margin}
+            "table": table, "margin": margin, "states": states, "forms": forms}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(SECTIONS)):

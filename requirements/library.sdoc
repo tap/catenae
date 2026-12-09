@@ -1,0 +1,454 @@
+[DOCUMENT]
+TITLE: library
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What catenae promises as a library: its headers (``include/catenae/``), its compiled core
+(``src/``) and its C ABI (``capi/``), as built. A requirement of a header's or a contract page's
+document descends from one of these, its Parent, and each of these says by what it is verified, a
+way to a line of its ``VERIFIED_BY``: ``test``, the tests that cite it; ``children``, the tests
+that cite the requirements descended from it; ``job``, a CI job that runs on every pull request;
+or ``inspection``, a record that says what was inspected, by whom and when.
+<<<
+
+[TEXT]
+STATEMENT: >>>
+The scope: what the library has a stage, a junction or a tool for. Generators and the test
+signals are not yet in it: their contract is proposed, and they join this list when it is
+accepted.
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-001
+TITLE: Frame for frame
+KIND: Promise
+WHEN: >>>
+A caller filters, scales, delays, mixes or shapes audio, or compresses, limits, expands or levels
+it by its own level, one frame out for each frame in.
+<<<
+THEN: >>>
+The library has a 1:1 stage for it: filters, gain, delay, mixing, nonlinearities, and dynamics
+without a side chain.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-002
+TITLE: Rate change by a ratio
+KIND: Promise
+WHEN: A caller changes a stream's rate by a ratio L/M known when the program is compiled.
+THEN: The library has stages that convert by L/M, the ratio part of each one's type.
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-003
+TITLE: Formats, layouts and the wire
+KIND: Promise
+WHEN: >>>
+A caller moves samples between sample formats, between interleaved and planar channels, or
+between a chain and the bytes of a wire format.
+<<<
+THEN: >>>
+The library has a stage for each: format conversion, the two layout conversions, and the unpacking
+and packing of the wire formats, the only stages that read or write bytes.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-004
+TITLE: The transform domain
+KIND: Promise
+WHEN: A caller processes audio as frames of a spectrum.
+THEN: >>>
+The library has the transforms into the spectrum and out of it as stages, and stages that work on
+its frames between them, a spectrum's port a kind of its own that no time-domain stage accepts.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-005
+TITLE: The chain and its combinators
+KIND: Promise
+WHEN: A caller composes stages.
+THEN: >>>
+The library composes them into a chain that is a stage itself, and has the combinators that hold
+stages: in parallel over groups of a port's channels, steadied to a frame out for each frame in,
+over each channel of a planar port, oversampled, and named.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-006
+TITLE: Analyzers
+KIND: Promise
+WHEN: A caller measures audio as it passes: its peak, its RMS, its loudness or its correlation.
+THEN: >>>
+The library has analyzers, which read a signal and write none, and a stage that puts one in a
+chain and passes the audio through unchanged.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-007
+TITLE: Junctions
+KIND: Promise
+WHEN: Two call sites on two threads, at one clock or at two independent clocks, exchange audio.
+THEN: The library has junctions that join them, the asynchronous converter among them.
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-008
+TITLE: Mailboxes
+KIND: Promise
+WHEN: A value, such as a new design or a reading, passes from one thread to another.
+THEN: >>>
+The library has a mailbox that carries it: one poster, one taker, the newest value replacing the
+last, and neither side waiting.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-009
+TITLE: Conversion between rates
+KIND: Promise
+WHEN: >>>
+A caller converts between two rates of one family, by a ratio whose L and M are each 2^a 3^b, or
+between 44.1 and 48 kHz.
+<<<
+THEN: >>>
+The library has converters for each, at profiles of stated quality, and the chains of them that
+reach the rates of either family from the other.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-010
+TITLE: The measurement harness
+KIND: Promise
+WHEN: A caller or a maintainer needs a stage's instructions, its size or its stack on a target.
+THEN: >>>
+The repository has a harness that measures them: workloads whose instructions are counted under
+an emulator, probe images whose sizes and stacks are measured, and a gate on what the link stage
+keeps.
+<<<
+VERIFIED_BY: job bench.yml/ratchet
+
+[REQUIREMENT]
+UID: CAT-LIB-011
+TITLE: No heap
+KIND: Promise
+WHEN: Any of the library's code runs: a stage, a designer, a junction, a mailbox or the compiled core.
+THEN: >>>
+Nothing allocates. No object of the compiled core and no translation unit of a probe image
+references ``malloc``, ``calloc``, ``realloc``, ``free``, ``aligned_alloc`` or an ``operator
+new`` or ``delete``. Memory is a state whose size its type fixes, a constant table, or storage the
+caller supplies.
+<<<
+RATIONALE: >>>
+A heap can fail, can take a lock and fragments over time, and a small target may have none; a
+state whose size is a number of its type is known when the program is linked.
+<<<
+VERIFIED_BY: test
+
+[REQUIREMENT]
+UID: CAT-LIB-012
+TITLE: No exceptions and no run-time type information
+KIND: Promise
+WHEN: The library is built, in any of its builds.
+THEN: >>>
+It is compiled with exceptions and run-time type information off (``-fno-exceptions -fno-rtti``,
+or the compiler's equivalent), and its battery passes so built. There is no second
+configuration.
+<<<
+RATIONALE: >>>
+An exception's tables and unwinding cost flash and have no bound on their time; a target that
+cannot afford them is served by the one build every other target uses too.
+<<<
+VERIFIED_BY: >>>
+job ci.yml/hosted
+job ci.yml/sanitizers
+job ci.yml/arm64
+job ci.yml/cortex-m
+job ci.yml/cortex-m-cmsis
+job ci.yml/macos-vdsp
+job ci.yml/hexagon
+job ci.yml/amalgamation
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-013
+TITLE: A failure is returned
+KIND: Promise
+WHEN: An operation can fail, such as a design made from run-time numbers.
+THEN: >>>
+It returns a ``status`` or an ``expected`` value, and it is called outside the audio path: what
+the audio path is given cannot fail.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-014
+TITLE: Processing that cannot fail
+KIND: Promise
+WHEN: A stage, a chain, a junction or a mailbox is called on the audio path.
+THEN: The call neither allocates, waits nor fails: it is ``noexcept``, takes no lock and has no error to return.
+RATIONALE: >>>
+The audio path has a deadline every block, and a call that could wait or fail has no bound on its
+time.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-015
+TITLE: Shape when compiling
+KIND: Promise
+WHEN: A stage, a chain or a junction is written.
+THEN: >>>
+Its channel counts, its sample formats, its ratio and its layouts are numbers and types known when
+compiling, not values at run time.
+<<<
+RATIONALE: >>>
+What the compiler knows it can check, and size, so a mismatch does not survive compilation and
+no buffer is sized at run time.
+<<<
+VERIFIED_BY: >>>
+test
+children
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-016
+TITLE: A chain is a type
+KIND: Promise
+WHEN: A caller composes stages with ``a | b | c``.
+THEN: >>>
+The chain is a type the caller writes, and each joint, one stage's output port meeting the next
+one's input port, is proven when that type is formed: a joint whose two ports differ does not
+compile. Nothing is looked up from a rate pair or built from a description at run time.
+<<<
+VERIFIED_BY: >>>
+test
+children
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-017
+TITLE: How output arrives, published
+KIND: Promise
+WHEN: A stage is read through its traits.
+THEN: >>>
+It publishes how its output arrives (its input group, its largest shortfall and lead, its output
+quantum) and its other capabilities as constants. Nothing is inferred from a member that is
+missing: a stage without one does not compile.
+<<<
+VERIFIED_BY: >>>
+test
+children
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-018
+TITLE: A configuration is a constant
+KIND: Promise
+WHEN: A stage is made.
+THEN: >>>
+It is a configuration: a small trivially copyable constant, at most 512 bytes, which one state or
+many share; what is larger is a table it holds by view.
+<<<
+RATIONALE: >>>
+A constant can live in flash, be copied, be posted through a mailbox and be initialised when
+compiling; what an instance remembers is apart from it.
+<<<
+VERIFIED_BY: >>>
+test
+children
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-019
+TITLE: Plain state and workspace
+KIND: Promise
+WHEN: What an instance remembers, its state, and what a call needs, its workspace, are declared.
+THEN: >>>
+Each is a plain aggregate, with no constructor and no default member initialiser, so a static one
+is in ``.bss``, with no flash and no start-up code.
+<<<
+VERIFIED_BY: >>>
+test
+children
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-020
+TITLE: All zero is not yet reset
+KIND: Promise
+WHEN: A state's storage is all zero.
+THEN: >>>
+It is not yet reset. The configuration resets it in place before its first use, by a reset of
+its own or by zeroing a state that rests at zero, and each stage declares which, exactly one.
+<<<
+VERIFIED_BY: >>>
+test
+children
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-021
+TITLE: Checks where a caller's buffers enter
+KIND: Promise
+WHEN: >>>
+A caller's buffers enter the library: ``process``, ``flush``, ``push``, ``pull``, ``feeding`` or
+``fed_by``.
+<<<
+THEN: >>>
+They are checked in every build, at run time where their sizes are values at run time and when
+compiling where a block is fixed. A joint inside a chain is proven when compiling and costs
+nothing at run time.
+<<<
+VERIFIED_BY: test
+
+[REQUIREMENT]
+UID: CAT-LIB-022
+TITLE: The library's own promises, at a level the build chooses
+KIND: Promise
+WHEN: The library is built at the audit level.
+THEN: >>>
+It checks its own promises as it runs, as well as a caller's buffers. The level is part of the
+namespace the handler's name carries, so code with a check at run time or a call into the
+compiled core does not link against a build of the other level.
+<<<
+VERIFIED_BY: test
+
+[REQUIREMENT]
+UID: CAT-LIB-023
+TITLE: Two threads meet at a junction or a mailbox
+KIND: Promise
+WHEN: Two threads share audio or a value.
+THEN: >>>
+They meet only through a junction or a mailbox, one thread on each side, and the words the two
+sides share are read and written through atomic operations.
+<<<
+VERIFIED_BY: >>>
+children
+job ci.yml/sanitizers
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-024
+TITLE: Contracts as numbers, pinned
+KIND: Promise
+WHEN: A stage states what it does to a signal.
+THEN: >>>
+It states it as numbers, for each format it takes (its latency, its tails and residue, its floors,
+its limits), and a test pins each.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-025
+TITLE: The formats
+KIND: Promise
+WHEN: A stage is instantiated for a sample format.
+THEN: >>>
+``double`` is the golden model; ``float`` is the default, and accumulates in ``float``, so it
+never leaves a single-precision unit; fixed point is a tag over raw integers that names its Q
+format in its type, never a wrapper class.
+<<<
+VERIFIED_BY: children
+
+[REQUIREMENT]
+UID: CAT-LIB-026
+TITLE: Strict C++17
+KIND: Promise
+WHEN: The library, its tests and its examples are compiled at C++17, 20 or 23.
+THEN: >>>
+The same files compile without a warning at each, with one code path and no feature of a later
+standard than C++17, not even behind a test for it.
+<<<
+VERIFIED_BY: >>>
+job ci.yml/hosted
+job bench.yml/ratchet
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-027
+TITLE: Headers and one static library
+KIND: Constraint
+WHEN: The library is built.
+THEN: >>>
+Templates whose compile-time numbers matter are headers, and everything else is compiled once
+into one static library, ``catenae``.
+<<<
+VERIFIED_BY: inspection docs/inspections/2026-12-09-build.md
+
+[REQUIREMENT]
+UID: CAT-LIB-028
+TITLE: FFT back ends chosen when building
+KIND: Constraint
+WHEN: The library is built for a target.
+THEN: >>>
+Its FFT engine for each sample type is chosen when it is built: its own engines by default, and
+CMSIS-DSP or vDSP where the build asks, never vendored. Nothing chooses one at run time.
+<<<
+VERIFIED_BY: inspection docs/inspections/2026-12-09-build.md
+
+[REQUIREMENT]
+UID: CAT-LIB-029
+TITLE: The C ABI is a manifest
+KIND: Constraint
+WHEN: A program in C calls the library.
+THEN: >>>
+It calls named instantiations, a list fixed when the library is built, each exported as C
+functions over storage the caller supplies, with its size and alignment as constants for the
+target. Nothing is chosen at run time behind a handle.
+<<<
+VERIFIED_BY: inspection docs/inspections/2026-12-09-build.md
+
+[REQUIREMENT]
+UID: CAT-LIB-030
+TITLE: Every target
+KIND: Promise
+WHEN: >>>
+The library is built for a target CI runs: x86-64 Linux, Windows and macOS, arm64 Linux, the
+Cortex-M4, M4F, M33 and M55, and the Hexagon.
+<<<
+THEN: It builds at both check levels, and its battery passes at both.
+VERIFIED_BY: >>>
+job ci.yml/hosted
+job ci.yml/arm64
+job ci.yml/cortex-m
+job ci.yml/cortex-m-cmsis
+job ci.yml/macos-vdsp
+job ci.yml/hexagon
+<<<
+
+[REQUIREMENT]
+UID: CAT-LIB-031
+TITLE: Cost measured and held
+KIND: Promise
+WHEN: A change moves a stage's instructions, its size or its stack on a target.
+THEN: >>>
+The move is measured, and a change that moves one past its tolerance or its ceiling fails until
+its record is changed, with the reason.
+<<<
+VERIFIED_BY: job bench.yml/ratchet
+
+[TEXT]
+STATEMENT: >>>
+What the library is not, at least until 1.0. These state what it is not and not a way it fails,
+so they are not requirements.
+
+- Stages with two audio inputs. Two signals meet only as channels of one wider port (``mix``,
+  cross-correlation) or as groups of channels (``parallel``).
+- A graph at run time: no dynamic routing, no plug-in host, no patch format.
+- Channel counts at run time.
+- Pitch shifters and other processes with framing of their own; elastic processes (time-stretch,
+  varispeed).
+- Fixed-point resynthesis in Q15, and a block-floating forward transform.
+- Anything defined by imitating a product rather than by a published method.
+<<<

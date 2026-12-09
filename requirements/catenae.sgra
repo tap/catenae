@@ -17,7 +17,7 @@ ELEMENTS:
     TYPE: String
     REQUIRED: True
   - TITLE: KIND
-    TYPE: SingleChoice(Promise, Limit)
+    TYPE: SingleChoice(Promise, Limit, Constraint)
     REQUIRED: True
   - TITLE: WHEN
     TYPE: String
@@ -26,6 +26,9 @@ ELEMENTS:
     TYPE: String
     REQUIRED: True
   - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: VERIFIED_BY
     TYPE: String
     REQUIRED: False
   RELATIONS:

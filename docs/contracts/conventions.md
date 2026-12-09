@@ -32,33 +32,83 @@ section of the plan and no assumption by number; a deviation's number stays besi
 construct it excuses (below). A run of `///` lines is at most 60 lines of text, a bare `///`
 not counted (`scripts/check_budgets.py`). `include/catenae/gain.h` is the pattern.
 
+Where a component has a design notebook (below, "Software units"), its card has one more line
+under the requirements line, "Its detailed design is `design/<name>.md`.", linked to the rendered
+page: *detailed* keeps it apart from a stage's design, its configuration. A component below the
+depth rule (`design/README.md`) is one software unit, whose card, requirements and code are its
+design; its card's `Limits` row also states each template parameter's and each design member's
+range and unit, or "none", as `delay.h`'s states "`Frames` from 1 to 2^32 - 1".
+
 `@brief` is the card's alone, under `@file`. A declaration's comment opens with its summary
 sentence, which the reference takes as its brief, and a blank line stands above it unless it
 opens its block (`scripts/check_layout.py`, `STYLE.md` sections 2 and 3).
 
 ## Requirements
 
-A requirement is one promise, or one limit, with one identifier, `CAT-<AREA>-<nnn>`. It names
-its classes of input and its boundary values: "512 compiles, 516 does not", not "at most about
-512". An identifier is never reused: a promise withdrawn leaves a gap.
+A requirement is one promise, one limit or one constraint, with one identifier, `CAT-<AREA>-<nnn>`.
+It names its classes of input and its boundary values: "512 compiles, 516 does not", not "at most
+about 512". An identifier is never reused: a promise withdrawn leaves a gap.
 
-A header's requirements are a StrictDoc document, `requirements/<stem>.sdoc` (a contract
-page's are `requirements/<page>.sdoc`, and the measuring instruments' `measure.sdoc`), whose
-grammar is `requirements/catenae.sgra`: each `[REQUIREMENT]` has its `UID`, a `TITLE`, a `KIND`
-(`Promise` or `Limit`), a `WHEN` and a `THEN`, and a `RATIONALE` in words where the reason is
-not plain. A test cites the requirements it pins with a marker on the comment lines directly
-above it, `// @relation(CAT-GAIN-002, scope=function)`, any prose above the marker; a
-compile-fail case or a link probe uses `scope=line` in its opening comment, since StrictDoc
-reads a `scope=file` marker only from a file's first comment line, the banner's. StrictDoc reads
-the markers, lists each requirement with the tests that cite it, and on the site with their
-results (`scripts/build_site.sh`); `@reqref{CAT-GAIN-002}` in a header or on a page links to
-its entry.
+A header's requirements are a StrictDoc document, `requirements/<stem>.sdoc` (a contract page's are
+`requirements/<page>.sdoc`, and the measuring instruments' `measure.sdoc`), whose grammar is
+`requirements/catenae.sgra`: each `[REQUIREMENT]` has its `UID`, a `TITLE`, a `KIND` (`Promise`,
+`Limit` or `Constraint`), a `WHEN` and a `THEN`, and a `RATIONALE` in words where the reason is not
+plain. A Constraint is a requirement that implies a design decision: one that fixes bits through a
+method (the grid of an intermediate value, a carry, the Q format of a state, an order of operations
+the bits show), or how the library is built. It keeps its text, its tests and its document; a
+component's are labelled in the pull request that brings its design notebook, which explains the
+method each fixes. A test cites the requirements it pins with a marker on the comment lines directly
+above it, `// @relation(CAT-GAIN-002, scope=function)`, any prose above the marker; a compile-fail
+case or a link probe uses `scope=line` in its opening comment, since StrictDoc reads a `scope=file`
+marker only from a file's first comment line, the banner's. StrictDoc reads the markers, lists each
+requirement with the tests that cite it, and on the site with their results
+(`scripts/build_site.sh`); `@reqref{CAT-GAIN-002}` in a header or on a page links to its entry.
 
 `scripts/check_requirements.py` fails the build when an identifier is declared twice, when one
 is cited by no test, when a test cites none, when a requirement has no WHEN or THEN, when a
 test names one in words rather than by its marker, when a marker, a test's words or an
 `@reqref` name an identifier no document declares, and when `@req{...}`, the form the
-requirements were written in before these documents, is left in a header or on a page.
+requirements were written in before these documents, is left in a header or on a page. It
+resolves each library requirement's verification too (below).
+
+## Two levels
+
+The library's own requirements are `requirements/library.sdoc`, `CAT-LIB-<nnn>`: what catenae
+has a stage, a junction or a tool for, what none of its code does, and how it is built. Each
+says by what it is verified in a field the others do not have, `VERIFIED_BY`, a way to a line:
+
+| Way | Resolved when |
+|---|---|
+| `test` | a test cites it with `@relation`, as any requirement is cited |
+| `children` | every requirement whose Parent it is, is cited by a test |
+| `job <workflow>/<job id>` | the workflow defines the job and runs on every pull request |
+| `inspection <path>` | the record exists and names it, saying what was inspected, by whom and when |
+
+A requirement of a header's or a contract page's document is a component's, and descends from one
+or more of the library's: its `Parent` relations. They are never written by hand. Each part of
+the architecture model (`models/`) names the library requirements its component's Promises,
+Limits and Constraints descend from, with overrides for single requirements, and a generator,
+`scripts/write_parents.py`, writes them into the documents (the model and the generator come with
+the milestone CA's second to fifth pull requests). The trace fails on a `VERIFIED_BY`
+outside `library.sdoc`, on a library requirement without one or with one that does not resolve,
+and on a Parent that is no library requirement. Until the Parents are written, it reports each
+`children` verification with its count instead of failing on it; the measuring instruments'
+`measure.sdoc` takes no Parent.
+
+## Software units
+
+A component that meets the depth rule (`design/README.md`) has a design notebook,
+`design/<name>.md`, which declares its software units: the parts inside it with a design of their
+own (a designer's `make()`, a kernel, a run loop and the state it keeps, a table and the generator
+that writes it). A unit's identifier is `CAT-<AREA>-U<nn>`, two digits and a `U`, so the
+requirements' pattern never matches it, declared once by an anchor on the line before its heading,
+`<a id="CAT-SVF-U03"></a>`. A test that verifies a unit cites it with `// @design(CAT-SVF-U03)`
+above the test, as `@relation` is placed and beside any it carries, and a notebook's assertion cell,
+tagged `assert`, cites the units it checks the same way. From the pull request that brings the first
+notebooks, the trace fails on a unit declared twice, a unit no test of the battery cites, an
+`@design` marker that stands above no test or names no declared unit, and a unit's location that
+does not exist; every test cites a requirement or a unit. A component below the rule has no unit
+identifiers: its tests cite its requirements.
 
 ## Measured numbers
 

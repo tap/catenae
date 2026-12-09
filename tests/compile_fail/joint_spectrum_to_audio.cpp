@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A spectrum written into a stage that reads audio.
-// @relation(CAT-CHAIN-001, CAT-PORT-003, scope=line)
+// @relation(CAT-CHAIN-001, CAT-PORT-003, CAT-LIB-015, CAT-LIB-016, scope=line)
 // Expect: catenae: a spectrum cannot feed a time-domain port
 
 #include "cf_ports.h"

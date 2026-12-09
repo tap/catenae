@@ -128,7 +128,7 @@ their order.
 ![The card measured through the example's chain: a click comes out as 0.5 and -0.5, the gain reaches 1 at Nyquist, a NaN in frame 3 spoils frames 3 and 4.](figures/writing_a_stage/card.svg)
 
 The chain's gain halves everything: the difference's 2 at Nyquist reads 1.00. The click's
-two frames are symmetric about half a frame, the card's latency.
+two frames are antisymmetric about half a frame, the card's latency.
 
 A library stage's promises are its requirements, a StrictDoc document:
 `requirements/gain.sdoc` for `gain.h`. A requirement is one promise with one identifier,

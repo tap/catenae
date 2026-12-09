@@ -87,7 +87,7 @@ within it, and the largest reaches it. The RMS is 0.23 dB high, so the crest fac
 0.23 dB low. That is the length of the run. 2^16 frames are 1.4 s at 48 kHz, and over a
 short stretch a noise's RMS varies as noise does: by 0.3 dB over 2^18 frames, the card
 says. It holds the level and the crest factor within 0.1 dB over 2^22 frames, 87 s at
-48 kHz. The notebook's runs agree: its level is 0.24 dB high over 2^16 frames, 0.04 dB
+48 kHz. The notebook's runs agree: its level is 0.23 dB high over 2^16 frames, 0.04 dB
 low over 2^18 and 0.05 dB high over 2^22.
 
 `tone` and `noise` need no designer: their designs are the few numbers themselves, as a

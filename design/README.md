@@ -84,7 +84,10 @@ The other 48 headers are one unit each, by the families of
 - the contract layer but `sample_traits` (20): `analyzer_traits`, `chain`, `check`, `compiler`,
   `expected`, `fwd`, `generator_traits`, `junction_traits`, `named`, `namespace`, `narrow`,
   `one_to_one`, `port`, `ratio`, `sample_format`, `span`, `stage`, `stage_traits`, `table_view`,
-  `version`;
+  `version`, with the shared detail headers whose contract no component defines,
+  `detail/shift.h`, `bits.h`, `with.h` and `made.h` (the plan's section 3): `shift`'s requirement,
+  CAT-SHIFT-001, and its 20 includers have their home there, and the contract layer has no
+  notebook (section 7);
 - composition (6): `emit`, `inject`, `parallel`, `planar_section`, `steady`, `tap`;
 - the simple stages (11): `convert`, `delay`, `dither`, `gain`, `interleave`, `map`, `mix`, `pack`,
   `sanitize`, `unpack`, `wire`;

@@ -38,11 +38,11 @@ jobs:
   # flags are not theirs.
   clang-tidy:
     runs-on: ubuntu-24.04
-    # A clang-tidy a file, as many at once as the runner has processors (scripts/tidy.sh): 7.8
-    # minutes (run 48340315336), where one at a time took 16.8 to 18 on main (runs 48141313959 to
-    # 48189529428) and ran out of 30 on a slower runner (run 48054125794). It has about twice what
-    # it took: 16.
-    timeout-minutes: 16
+    # A clang-tidy a file, as many at once as the runner has processors (scripts/tidy.sh): the sweep
+    # took 7.5 minutes on one runner (run 48340315336) and 14.9 on another (run 48349216862), four
+    # at once on each, where one at a time took 16.8 to 18 on main (runs 48141313959 to
+    # 48189529428). Runners differ by twice, so it has twice the slower one's time: 30.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools
@@ -60,10 +60,11 @@ jobs:
     runs-on: ubuntu-24.04
     # The naming and shift checks parse every translation unit with clang-query, two files a run
     # and as many runs at once as the runner has processors (scripts/checks_common.py): the job
-    # took 15.75 minutes, the naming check 7.8 and the shifts 6.9 (run 48340315336), where a run of
-    # eight at a time took 32.5 to 34.5 on main (runs 48141313959 to 48189529428) and ran out of 45
-    # on a slower runner (run 48075520490). It has about twice what it took: 32.
-    timeout-minutes: 32
+    # took 15.75 and 15.6 minutes, the naming check 7.8 and 7.6 and the shifts 6.9 and 6.8 (runs
+    # 48340315336, 48349216862), where a run of eight at a time took 32.5 to 34.5 on main (runs
+    # 48141313959 to 48189529428). A runner twice as slow, as clang-tidy's second was, would take
+    # 31.5, so it has twice that: 60.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools

@@ -101,7 +101,7 @@ own records (DspTap's `platform/README.md` and file headers) give that chain.
 | `scripts/ceilings.py` | `scripts/ceilings.py` | The map and call-graph readers, the disassembly bound and the ceiling rule kept; the figures are C0a's (`.text`, `.rodata`, `.data`, `.bss` apart, the start-up functions and stack, each call's static and painted stack) on every Arm key; call graphs merged across the probe and the compiled core; the pretend-argument area each prologue reserves added to GCC's frames (`pretend_args`) |
 | `scripts/apt_install.sh` | `scripts/apt_install.sh` | The banner only |
 | `scripts/fetch_hexagon_toolchain.sh` | `scripts/fetch_hexagon_toolchain.sh` | The destination is an argument; prints the root the toolchain file reads |
-| `scripts/tidy.sh` | `scripts/tidy.sh` | The compile database is configured with Clang and the bench targets |
+| `scripts/tidy.sh` | `scripts/tidy.sh` | The compile database is configured with Clang and the bench targets; the files are checked in parallel, their output read back in list order |
 | `tools/probe/call_marker.h`, `tools/probe/stack_meter.h` | the same paths | Names and include guards (D40) |
 | `.claude/hooks/session-start.sh`, `.claude/settings.json` | the same paths | No submodule step (catenae has none) |
 | `.github/workflows/ci.yml` (the hosted, sanitizer and Hexagon legs), `.github/workflows/style.yml`, `.github/workflows/docs.yml` | `.github/workflows/ci.yml`, `ci-arm64.yml`, `style.yml`, `book-pages.yml` | Restructured for catenae: C++17, 20 and 23 on every hosted leg with waf beside CMake; the arm64 leg on every pull request; no drift check; no print edition (D46) |

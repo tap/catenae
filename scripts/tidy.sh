@@ -22,6 +22,7 @@
 #   CLANG_TIDY=clang-tidy-18   # binary to use (default: clang-tidy-18, then clang-tidy)
 #   TIDY_BUILD=build-tidy      # compile-database build dir (kept separate from ./build)
 #   TIDY_RECONFIGURE=1         # force a cmake re-configure of the compile database
+#   TIDY_JOBS=4                # files checked at once (default: the processors online)
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -74,11 +75,26 @@ for f in dict.fromkeys(files):
         print(f)")
 fi
 
-echo "== clang-tidy ($tidy) over ${#files[@]} file(s) =="
+# One clang-tidy a file, as many at once as the machine has processors: each is one compiler
+# front end on one core, and one at a time left three of CI's four idle for half an hour. Each
+# file's output goes to a file of its own, read back below in list order, so the log is the
+# sequential sweep's whatever order the files finish in. xargs -0 -n 2 -P is GNU's and BSD's.
+jobs="${TIDY_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}"
+echo "== clang-tidy ($tidy) over ${#files[@]} file(s), $jobs at once =="
+out_dir="$(mktemp -d)"
+trap 'rm -rf "$out_dir"' EXIT
+if [ "${#files[@]}" -gt 0 ]; then
+    i=0
+    for f in "${files[@]}"; do
+        printf '%s\0%s\0' "$i" "$f"
+        i=$((i + 1))
+    done | TIDY_BIN="$tidy" TIDY_DB="$build" TIDY_OUT="$out_dir" xargs -0 -n 2 -P "$jobs" \
+        sh -c '"$TIDY_BIN" -p "$TIDY_DB" "$2" > "$TIDY_OUT/$1" 2>/dev/null || true' sh
+fi
+
 fail=0
-# ${files[@]+...}: an empty list under set -u is an error before bash 4.4.
-for f in ${files[@]+"${files[@]}"}; do
-    out="$("$tidy" -p "$build" "$f" 2>/dev/null || true)"
+for ((i = 0; i < ${#files[@]}; i++)); do
+    out="$(cat "$out_dir/$i")"
     # Test the captured output in-process, never through a pipe. Under pipefail,
     # `printf '%s\n' "$out" | grep -q …` fails whenever grep quits at its first
     # match while printf still has more than a pipe buffer to write (SIGPIPE) —

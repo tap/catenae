@@ -188,7 +188,9 @@ within its 1600 words, and those that were full were shortened to make room. The
 raised the budget to 1700 words (2026-12-08), and the two figures that had waited for words,
 `audio_callback`'s tails and `rate_and_latency`'s round trip, are placed too. Test signals,
 whose notebook is CG's last part (`61494f1`), places its figure, pink noise's octaves and the
-clip's tilt (`3ceb43c`), so every chapter now shows at least one figure.
+clip's tilt (`3ceb43c`). A filter that moves reached the branch from main without one; its
+notebook draws the sweep, callback by callback, in the house style (`253ac9a`), and the page
+places it (`2c31523`). So every chapter now shows at least one figure.
 
 Finding 37, point by point:
 

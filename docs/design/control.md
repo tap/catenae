@@ -1364,18 +1364,27 @@ The step is the margin's own. A range of any width has corners the count did not
 range of one point has none.
 
 What the count misses, against a search of 1,920 corners to the octave from 0.002 to 0.49 of the
-rate, over 20,000 ranges of a 16th of an octave to nearly eight, for each of 32 designs
-(`range`). The search finds a sum above the count's largest by at most:
+rate, 15,239 corners, over 20,000 ranges of a 16th of an octave to nearly eight, for each of 44
+designs (`range`): four of one section, the six responses as cascades of two and of four
+sections at resonance 0 and at 1, four morph cascades, and the two shelves at six gains, whose
+ranges end where the row's `g` is 31.9, the makers' bound in fixed point. The search finds a sum
+above the count's largest by at most:
 
-| What is counted | One section, Q 0.7071 to 100 | Cascades at resonance 0 | Cascades at resonance 1 | Morph cascades |
-|---|---|---|---|---|
-| The two ends and two to the octave, as audited | 10.29 % | 11.48 % | 10.70 % | 20.02 % |
-| With the fractions to 12ths inside the range, a 64th either side | 0.85 % | 4.16 % | 1.75 % | 7.40 % |
-| To 24ths inside the range | 0.39 % | 1.75 % | 1.75 % | 2.57 % |
-| To 24ths, a side point inside the range counted whether or not its fraction is: the count | 0.39 % | 1.06 % | 0.53 % | 1.97 % |
-| To 32nds, the same way | 0.39 % | 0.58 % | 0.42 % | 1.97 % |
+| What is counted | One section, Q 0.7071 to 100 | Cascades at resonance 0 | Cascades at resonance 1 | Morph cascades | Shelves of 6, 12 and 24 dB either way, Q 50 |
+|---|--:|--:|--:|--:|--:|
+| The two ends and two to the octave, as first audited | 10.29 % | 11.48 % | 10.70 % | 20.02 % | 9.82 % |
+| With the fractions to 12ths inside the range, a 64th either side | 0.85 % | 4.16 % | 1.75 % | 7.40 % | 0.80 % |
+| To 24ths inside the range | 0.39 % | 1.75 % | 1.75 % | 2.57 % | 0.23 % |
+| To 24ths, a side point inside the range counted whether or not its fraction is, the fractions the corner's: as audited the second time | 0.39 % | 1.06 % | 0.53 % | 1.97 % | 9.76 % |
+| The same, the fractions the row's `g`'s: the count | 0.39 % | 1.06 % | 0.53 % | 1.97 % | 0.23 % |
+| To 32nds, the same way | 0.39 % | 0.58 % | 0.42 % | 1.97 % | 0.14 % |
 
-RANGE_AFTER_TABLE
+The fourth row is the count as this document was audited a second time. It missed a shelf by
+9.76 %, nearly the 9.82 % of the first count, because its fractions stood where a shelf's poles
+are not. With the fractions the row's `g`'s a shelf is missed by 0.23 %, and no other column
+moves, since for every other response the two counts are one. Every figure of the count's row
+is under 1/32, the largest a morph cascade's 1.97 %, which fractions to 32nds do not lower.
+That is of these 44 designs.
 
 **The search S69 asked for** (`promise`). The table's designs are few, and its morphs are at two
 positions. The second audit found morph cascades at other positions missed by more than 1/32,
@@ -1454,9 +1463,9 @@ There are 89 fractions to 24ths below a half, the lowest 1/24, so a range that h
 counts 267 points for them. The ratio to the longest point is large where the range is high,
 because every point there is short: a range of 0.1 to 0.4 costs 118 times its longest point at
 Q 100 and is 569,530 frames, an eighth of the one point at 1e-4 below. In frames the fractions
-add most where the range holds all of them, about 1.5 million at Q 100 and 11,000 at Q 0.7071
-(the rows from 0.01 and from 0.03, less their counts without the fractions), and a range that
-reaches down to 1e-4 is 4.20 times its longest point with them and 3.87 without.
+add most where the range holds all of them, 1,492,798 at Q 100 and 11,176 at Q 0.7071 in each
+of the four rows that reach 0.49, and a range that reaches down to 1e-4 is 4.20 times its
+longest point with them and 3.87 or 3.86 without.
 
 A point can be long, as it is today: a low-pass of Q 100 at 1e-4 of the rate is 4,513,930 frames
 and one of Q 20 at 0.01 is 9,049. The measure is the model's; what a ranged `make()` costs on a

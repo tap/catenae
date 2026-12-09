@@ -38,7 +38,11 @@ jobs:
   # flags are not theirs.
   clang-tidy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # One file at a time: 12 to 15 minutes on main (runs 48052985125, 48053052562) and 17 with the
+    # FFT's new lengths (run 48053432303). With the windows' constants at those lengths, which Clang
+    # evaluates in src/window.cpp a minute longer than before, it took 21 on one runner (run
+    # 48075520490) and ran out of 30 on another (run 48054125794): it has 45.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools
@@ -56,8 +60,13 @@ jobs:
     runs-on: ubuntu-24.04
     # The naming and shift checks parse every translation unit with clang-query: 12 minutes at C7's
     # third part (run 46465162070), and bridge's reference batteries (C7's fourth part) about
-    # double each pass, the naming check alone 12.5 minutes (run 46466695969).
-    timeout-minutes: 45
+    # double each pass, the naming check alone 12.5 minutes (run 46466695969). The job took 26
+    # minutes on main (run 48053052562) and 32 with the FFT's new lengths (run 48053432303); with
+    # the windows' constants at them, src/window.cpp parsing in 92 s where it took 35 (clang-query
+    # 18 on one file), it took 41.5 on one runner (run 48054125794), and on another the naming
+    # check alone took 30.4 and the job ran out of 45 in the shifts (run 48075520490), which take
+    # 0.85 to 0.88 of the naming check's time: it has 75.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools

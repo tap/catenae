@@ -149,6 +149,16 @@
   "mean": 213191.165,
   "worst": 213873
  },
+ "svf_bare_f32_2": {
+  "checksum": "32a3cfe4d524393c",
+  "mean": 144692.535,
+  "worst": 145091
+ },
+ "svf_bare_q31_2": {
+  "checksum": "cdd9c621f7b9e9c7",
+  "mean": 54438.16,
+  "worst": 54616
+ },
  "svf_ramp_f32_1": {
   "checksum": "0050b1e70fc67df3",
   "mean": 163781.865,
@@ -163,6 +173,36 @@
   "checksum": "45847a9f64c9d9b9",
   "mean": 673821.67,
   "worst": 674735
+ },
+ "svf_ramp_long_f32_1": {
+  "checksum": "0ce9629bd77d6f04",
+  "mean": 161657.04,
+  "worst": 163373
+ },
+ "svf_ramp_long_f32_2": {
+  "checksum": "8a9f4e7d913e2ce3",
+  "mean": 232569.15,
+  "worst": 233689
+ },
+ "svf_ramp_long_f32_8": {
+  "checksum": "9139aacac967c6dd",
+  "mean": 671865.455,
+  "worst": 673422
+ },
+ "svf_ramp_long_q31_1": {
+  "checksum": "afa352f9d87053c0",
+  "mean": 54086.875,
+  "worst": 54956
+ },
+ "svf_ramp_long_q31_2": {
+  "checksum": "ba5982fa1303e98a",
+  "mean": 86279.01,
+  "worst": 87122
+ },
+ "svf_ramp_long_q31_8": {
+  "checksum": "40be89ecc43d9c2b",
+  "mean": 265604.395,
+  "worst": 266264
  },
  "svf_ramp_q31_1": {
   "checksum": "ed95ea7ac1b8a895",

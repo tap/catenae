@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
-"""A model of the controls of docs/design/control.md, as revised after its audit.
+"""A model of the controls of docs/design/control.md, as revised after its two audits.
 
 Throwaway evidence, as docs/sketches/svf/ is: nothing in the library is built from it. Each
 section prints the numbers the design document quotes; the document names the section. The
-model as it was audited is model_as_audited.py, which the audit's checks run over.
+model as it was first audited is model_as_audited.py, which the first audit's checks run over;
+the second audit's (audit2_checks.py) run over this file, whose functions they call give what
+they gave then.
 
-    python3 docs/sketches/control/model.py            # every section, about twenty minutes, most of them `range`
+    python3 docs/sketches/control/model.py            # every section but `tables`, about an hour, most of
+                                                      #   it `range` and `promise`
     python3 docs/sketches/control/model.py units      # one of: check units octaves tangent double states range
-                                                      #   newton shelf ramp tables
+                                                      #   promise newton shelf ramp tables
 
-It needs numpy, and mpmath for `double` and `tables`. It reads the filter's model beside it
+It needs numpy, and mpmath for `octaves`, `double` and `tables`. It reads the filter's model beside it
 (docs/sketches/svf/model.py) for the designer and the integer kernel, and the log domain's polynomial
 from the library's own table (include/catenae/detail/log_domain_tables.h). `tables` writes
 control_tables.h, the coefficients the C++ sketch beside this file is compiled with; no other
-section writes anything. `range` runs four processes.
+section writes anything. `range` and `promise` run four processes.
 """
 
 import math
@@ -34,7 +37,9 @@ import model as svf  # noqa: E402  (the filter's model)
 
 F32, F64 = np.float32, np.float64
 RATE = 48000.0
-C_LOW, C_HIGH_FLOAT, C_HIGH_FIXED = 2e-4, 0.9998, 0.98   # twice svf_min_frequency and svf_max_frequency
+# Twice svf_min_frequency and svf_max_frequency. Fixed point's highest is twice the float nearest 0.49, which
+# is above 0.49: the q31 word 2,104,534,016.
+C_LOW, C_HIGH_FLOAT, C_HIGH_FIXED = 2e-4, 0.9998, 2.0 * float(np.float32(0.49))
 
 
 def cents(ratio):
@@ -317,7 +322,7 @@ def tangent():
             else:
                 worst_rel = max(worst_rel, abs(got / exact_g - 1))
         print(f"  degree {degree}, the quotient {'rounded' if rounded else 'floored'}: over {len(words)} words from {C_LOW} to "
-              f"{C_HIGH_FIXED}, within {worst_low:.2f} LSB of Q5.26 of tan up to a quarter of the rate (g at most 1), "
+              f"{C_HIGH_FIXED:.9g}, within {worst_low:.2f} LSB of Q5.26 of tan up to a quarter of the rate (g at most 1), "
               f"{total / count:+.3f} in the mean, and {worst_lsb:.2f} LSB above it, which is {worst_rel:.1e} of g there")
     q = q_coefficients(fit_r(5))
     for low, high in ((1e-4, 1e-3), (1e-3, 1e-2), (1e-2, 0.1), (0.1, 0.25), (0.25, 0.49)):
@@ -334,7 +339,7 @@ def tangent():
               f"{100 * same[True] / len(corners):.1f}% and at most {apart[True]} LSB apart with the quotient rounded; "
               f"{100 * same[False] / len(corners):.1f}% and {apart[False]} floored")
     q = q_coefficients(fit_r(5))
-    print(f"  the largest word, at c = {C_HIGH_FIXED}: g = {g_fixed(hi, q) / 2 ** 26:.3f} (below 32); "
+    print(f"  the largest word, {hi}, at c = {C_HIGH_FIXED:.9g}: g = {g_fixed(hi, q) / 2 ** 26:.3f} (below 32); "
           f"the smallest, at c = {C_LOW}: {g_fixed(lo, q)} LSB, where one step of Q5.26 is "
           f"{cents(1 + 1 / g_fixed(lo, q)):.2f} cents")
     mono = all(g_fixed(int(c), q) <= g_fixed(int(c) + 1, q) for c in words)
@@ -345,7 +350,7 @@ def tangent():
         apart_lsb, apart_rel = max(apart_lsb, abs(mine - his)), max(apart_rel, abs(mine / his - 1))
     top = C_HIGH_FIXED
     print(f"  against the designer's word, tan in float of the float nearest c, rounded to Q5.26: at most {apart_lsb} LSB apart, "
-          f"{apart_rel:.1e} of the word ({cents(1 + apart_rel):.1e} cents); a float holds c to 2^-25 near 1, which at c = {top} "
+          f"{apart_rel:.1e} of the word ({cents(1 + apart_rel):.1e} cents); a float holds c to 2^-25 near 1, which at c = {top:.9g} "
           f"is {float(g_exact(top + 2 ** -25) - g_exact(top)) * 2 ** 26:.0f} LSB of g")
 
     print("  a fit over octaves: log2 g - o, o = log2 c, which is log2(pi / 2) far below Nyquist and has no bound at it")
@@ -359,7 +364,7 @@ def tangent():
         for degree in (8, 16, 32, 64):
             series = cheb.Chebyshev.interpolate(curve, degree, domain=[o_lo, o_hi])
             line.append(f"degree {degree}: {1200 * np.max(np.abs(series(dense) - curve(dense))):.2g} cents")
-        print(f"    one polynomial from c = {C_LOW} to {top}: " + "; ".join(line))
+        print(f"    one polynomial from c = {C_LOW} to {top:.9g}: " + "; ".join(line))
     seg = []
     for a, b in ((-12.3, -4), (-4, -2), (-2, -1), (-1, math.log2(C_HIGH_FIXED))):
         dense = np.linspace(a, b, 20001)
@@ -477,8 +482,9 @@ def states():
           f"reached {hardest_control(0.3, 0.3, 2.0, rungs=1):.6f}")
     print("  the largest state, in full scales, by the range the control moves over and the section's Q:")
     print("    range (of Nyquist)        Q   steady, worst g   two ends by turns   noise   sine at fs/4   the hardest control found")
-    for lo, hi in ((C_LOW, C_HIGH_FIXED), (0.01, 0.5), (0.02, 0.08), (0.2, 0.8), (0.25, 0.45), (0.42, 0.49), (0.44, 0.49),
-                   (0.46, 0.498)):
+    for lo, hi in ((C_LOW, 0.98), (0.01, 0.5), (0.02, 0.08), (0.2, 0.8), (0.25, 0.45), (0.42, 0.49), (0.44, 0.49),
+                   (0.46, 0.498), (C_LOW, 0.498), (0.05, 0.498), (0.4, 0.56), (C_LOW, 0.58), (0.3, 0.33), (0.3, 0.34),
+                   (0.6, 0.664), (C_LOW, 0.664)):
         for q in (0.7071, 20.0, 100.0):
             k = 1.0 / q
             g_lo, g_hi = float(g_exact(lo)), float(g_exact(hi))
@@ -554,46 +560,100 @@ def rate_fractions(largest):
     return sorted({p / q for q in range(3, largest + 1) for p in range(1, (q + 1) // 2) if math.gcd(p, q) == 1})
 
 
+def fraction_denominators(largest):
+    """Each of rate_fractions(largest)'s denominator in lowest terms."""
+    return np.array([min(q for q in range(3, largest + 1) if abs(f * q - round(f * q)) < 1e-9) for f in rate_fractions(largest)])
+
+
 FRACTIONS, SIDE, PER_OCTAVE = 24, 2.0 ** (1.0 / 64.0), 2
 
 
-def count_points(lo, hi, largest=FRACTIONS):
+def fraction_corners(largest, times=1.0):
+    """The corners at which a row's g is the tangent of one of the rate's fractions to `largest`ths, the
+    row's g being `times` the corner's tangent: the fractions themselves where `times` is 1, which it
+    is for every response but a shelf."""
+    return [math.atan(math.tan(math.pi * f) / times) / math.pi for f in rate_fractions(largest)]
+
+
+def count_points(lo, hi, largest=FRACTIONS, times=1.0):
     """The corners, in cycles per sample, a fixed-point make() counts at over a range (design 6.5): its
-    two ends; two to the octave below the upper one; and each of the rate's fractions to `largest`ths,
-    with the corners a 64th of an octave either side of it, where each of the three is inside the
-    range. A fraction just outside the range gives its side point inside it."""
+    two ends; two to the octave below the upper one; and each corner at which the row's g is the tangent
+    of one of the rate's fractions to `largest`ths, with the corners a 64th of an octave either side of
+    it, where each of the three is inside the range. Such a corner just outside the range gives its
+    side point inside it. `times` is what the row's g is of the corner's tangent: 1 but for a shelf."""
     points = {lo, hi}
     j = 1
     while hi * 2.0 ** (-j / PER_OCTAVE) > lo:
         points.add(hi * 2.0 ** (-j / PER_OCTAVE))
         j += 1
-    for f in rate_fractions(largest):
+    for f in fraction_corners(largest, times):
         points.update(v for v in (f / SIDE, f, f * SIDE) if lo < v < hi)
     return sorted(points)
 
 
-RANGE_CASES = ([("lowpass", 1, q, 0.0, 0.0) for q in (0.7071, 4.0, 25.0, 100.0)]
-               + [(r, n, 0.7071, res, 0.0) for r in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak")
+# A design the searches try: its response, sections, Q (one section's), resonance (a cascade's), morph
+# position and gain in dB (a shelf's).
+SHELVES = [(r, 1, 50.0, 0.0, 0.0, db) for r in ("high_shelf", "low_shelf") for db in (6.0, 12.0, 24.0, -6.0, -12.0, -24.0)]
+RANGE_CASES = ([("lowpass", 1, q, 0.0, 0.0, 0.0) for q in (0.7071, 4.0, 25.0, 100.0)]
+               + [(r, n, 0.7071, res, 0.0, 0.0) for r in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak")
                   for n in (2, 4) for res in (0.0, 1.0)]
-               + [("morph", n, 0.7071, 1.0, pos) for n in (2, 4) for pos in (0.125, 0.5)])
+               + [("morph", n, 0.7071, 1.0, pos, 0.0) for n in (2, 4) for pos in (0.125, 0.5)]
+               + SHELVES)
 DENSE_PER_OCTAVE, DENSE_LOW, DENSE_HIGH = 1920, 0.002, 0.49
+G_LOW_FIXED, G_HIGH_FIXED = 3.1415e-4, 31.9      # detail::k_svf_g_low and k_svf_g_high of svf_design.h, fixed point's
 
 
-def dense_grid():
-    count = int(math.floor(math.log2(DENSE_HIGH / DENSE_LOW) * DENSE_PER_OCTAVE))
+def dense_grid(low=DENSE_LOW):
+    count = int(math.floor(math.log2(DENSE_HIGH / low) * DENSE_PER_OCTAVE))
     return DENSE_HIGH * 2.0 ** (-np.arange(count, -1, -1) / DENSE_PER_OCTAVE)      # ascending, to DENSE_HIGH
 
 
 def range_design(case, f):
-    response, sections, q, resonance, position = case
-    return svf.design(response, float(f), sections, q, resonance, 0.0, position)
+    response, sections, q, resonance, position, gain_db = case
+    return svf.design(response, float(f), sections, q, resonance, gain_db, position)
 
 
-def range_work(case):
-    """One design's sums at every corner of the dense grid, and at each fraction and its two sides."""
-    dense = np.array([cascade_sums(range_design(case, f)) for f in dense_grid()])
-    at = np.array([[cascade_sums(range_design(case, f * s)) for s in (1 / SIDE, 1.0, SIDE)] for f in rate_fractions(32)])
-    return dense, at
+def row_times(case):
+    """What the row's g is of its corner's tangent, by the filter's model: 1, or a shelf's sqrt(A) or its inverse."""
+    return range_design(case, 0.1)[0][0] / math.tan(math.pi * 0.1)
+
+
+def allowed_top(case, grid):
+    """The last corner of the grid at which a fixed-point make() takes the row's g (a shelf's passes 31.9 below 0.49)."""
+    return int(np.searchsorted(row_times(case) * np.tan(math.pi * grid), G_HIGH_FIXED, side="right")) - 1
+
+
+SIDES = (1 / SIDE, 1.0, SIDE)
+
+
+def range_work(case, low=DENSE_LOW):
+    """One design's sums at every corner of the dense grid; at each fraction of the row's g and its two
+    sides; and at each fraction of the corner and its two sides, the count as it was audited the second
+    time, which is the same count for every response but a shelf."""
+    dense = np.array([cascade_sums(range_design(case, f)) for f in dense_grid(low)])
+    times = row_times(case)
+    by_row = np.array([[cascade_sums(range_design(case, f * s)) for s in SIDES] for f in fraction_corners(32, times)])
+    if abs(times - 1.0) < 1e-12:
+        return dense, by_row, by_row
+    by_corner = np.array([[cascade_sums(range_design(case, f * s)) for s in SIDES] for f in rate_fractions(32)])
+    return dense, by_row, by_corner
+
+
+def counted_over(grid, dense, at, corners, denominators, first, last, largest, outside):
+    """The count's largest sums over the range from grid[first] to grid[last]: its two ends, two to the octave
+    below the upper one (taken on the grid), and the fractions' corners to `largest`ths with their sides;
+    `outside` counts a side point inside the range whether or not its fraction's corner is."""
+    lo, hi = grid[first], grid[last]
+    counted = np.maximum(dense[first], dense[last])
+    for j in range(last - DENSE_PER_OCTAVE // PER_OCTAVE, first, -DENSE_PER_OCTAVE // PER_OCTAVE):
+        counted = np.maximum(counted, dense[j])
+    ok = denominators <= largest
+    inside = ok & (corners > lo) & (corners < hi)
+    for column, scale in enumerate(SIDES):
+        where = ok & (corners * scale > lo) & (corners * scale < hi) & (inside | outside)
+        if where.any():
+            counted = np.maximum(counted, at[where, column].max(axis=0))
+    return counted
 
 
 def range_():
@@ -605,7 +665,7 @@ def range_():
         row = [cascade_sums(svf.design("lowpass", f, 1, q))[0] for f in corners]
         print(f"  {q:7.4g} " + " ".join(f"{v:8.2f}" for v in row))
     for q in (4.0, 25.0, 100.0):
-        for f in (1 / 4, 1 / 3, 1 / 6, 1 / 8, 1 / 24, 1 / 40):
+        for f in (1 / 4, 1 / 3, 1 / 6, 1 / 8, 1 / 23, 1 / 24, 1 / 26, 1 / 40):
             peak = cascade_sums(svf.design("lowpass", f, 1, q))[0]
             near = [cascade_sums(svf.design("lowpass", f * 2.0 ** (s / 64.0), 1, q))[0] for s in (-4.0, -1.0, 1.0, 4.0)]
             print(f"  Q {q:g} at 1/{round(1 / f)} of the rate: {peak:.2f}; a 64th of an octave either side {near[1]:.2f} and {near[2]:.2f}, "
@@ -614,7 +674,7 @@ def range_():
     grid = dense_grid()
     steps = len(grid) - 1
     fractions = np.array(rate_fractions(32))
-    denominators = np.array([min(q for q in range(3, 33) if abs(f * q - round(f * q)) < 1e-9) for f in fractions])
+    denominators = fraction_denominators(32)
     print(f"  a search of {DENSE_PER_OCTAVE} corners to the octave from {DENSE_LOW} to {DENSE_HIGH} of the rate, {len(grid)} corners, of "
           f"{len(RANGE_CASES)} designs, against counts over 20,000 ranges of a 16th of an octave to all of it:")
     with multiprocessing.Pool(4) as pool:
@@ -626,35 +686,37 @@ def range_():
         first = int(rng.integers(0, steps - width + 1))
         ranges.append((first, first + width))
 
-    def miss(dense, at, first, last, largest, outside):
-        """How far the dense search's largest is above the count's, the count's 2 to the octave taken on the grid."""
-        lo, hi = grid[first], grid[last]
-        counted = np.maximum(dense[first], dense[last])
-        for j in range(last - DENSE_PER_OCTAVE // PER_OCTAVE, first, -DENSE_PER_OCTAVE // PER_OCTAVE):
-            counted = np.maximum(counted, dense[j])
-        ok = denominators <= largest
-        inside = ok & (fractions > lo) & (fractions < hi)
-        for column, scale in ((0, 1 / SIDE), (1, 1.0), (2, SIDE)):
-            where = ok & (fractions * scale > lo) & (fractions * scale < hi) & (inside | outside)
-            if where.any():
-                counted = np.maximum(counted, at[where, column].max(axis=0))
+    def miss(dense, at, corners, first, last, largest, outside):
+        """How far the dense search's largest is above the count's."""
+        counted = counted_over(grid, dense, at, corners, denominators, first, last, largest, outside)
         top = dense[first:last + 1].max(axis=0)
         return float(np.max(np.where(counted > 0, top / np.where(counted > 0, counted, 1.0) - 1, 0.0)))
 
-    forms = (("the two ends and two to the octave, as audited", 0, False),
-             ("with the fractions to 12ths inside the range, a 64th either side", 12, False),
-             ("to 24ths inside the range", 24, False),
-             ("to 24ths, a side point inside the range counted whether or not its fraction is: the count", 24, True),
-             ("to 32nds, the same way", 32, True))
-    families = (("one section, Q 0.7071 to 100", lambda c: c[1] == 1), ("cascades at resonance 0", lambda c: c[1] > 1 and c[3] == 0.0),
-                ("cascades at resonance 1", lambda c: c[1] > 1 and c[3] == 1.0 and c[0] != "morph"), ("morph cascades", lambda c: c[0] == "morph"))
+    # A form: its name, the fractions' largest denominator, whether a side point counts without its fraction, and
+    # whether the fractions are of the row's g (the count) or of the control's corner (as audited the second time).
+    forms = (("the two ends and two to the octave, as first audited", 0, False, True),
+             ("with the fractions to 12ths inside the range, a 64th either side", 12, False, True),
+             ("to 24ths inside the range", 24, False, True),
+             ("to 24ths, a side point inside the range counted whether or not its fraction is, the fractions the "
+              "corner's: as audited the second time", 24, True, False),
+             ("the same, the fractions the row's g's: the count", 24, True, True),
+             ("to 32nds, the same way", 32, True, True))
+    families = (("one section, Q 0.7071 to 100", lambda c: c[1] == 1 and c[5] == 0.0),
+                ("cascades at resonance 0", lambda c: c[1] > 1 and c[3] == 0.0),
+                ("cascades at resonance 1", lambda c: c[1] > 1 and c[3] == 1.0 and c[0] != "morph"), ("morph cascades", lambda c: c[0] == "morph"),
+                ("shelves of 6, 12 and 24 dB either way, Q 50", lambda c: c[5] != 0.0))
     worst = {}
-    for case, (dense, at) in zip(RANGE_CASES, found):
-        for name, largest, outside in forms:
-            worst[(case, name)] = max(miss(dense, at, first, last, largest, outside) for first, last in ranges)
-    for name, _, _ in forms:
+    for case, (dense, by_row, by_corner) in zip(RANGE_CASES, found):
+        top = allowed_top(case, grid)
+        mine = [(first, min(last, top)) for first, last in ranges if min(last, top) - first >= DENSE_PER_OCTAVE // 16]
+        row_corners = np.array(fraction_corners(32, row_times(case)))
+        for name, largest, outside, of_row in forms:
+            at, corners = (by_row, row_corners) if of_row else (by_corner, fractions)
+            worst[(case, name)] = max(miss(dense, at, corners, first, last, largest, outside) for first, last in mine)
+    for name, _, _, _ in forms:
         line = "; ".join(f"{label} {100 * max(worst[(c, name)] for c in RANGE_CASES if pick(c)):.2f} %" for label, pick in families)
         print(f"    {name}: the search finds a sum above the count's largest by at most: {line}")
+    print(f"    (a shelf's ranges end where its row's g is {G_HIGH_FIXED}, the makers' bound in fixed point)")
 
     print("  what the count costs, by the model's measure of a point's length, its design's tail to a millionth (frames):")
     for lo, hi in ((1e-4, 0.49), (1e-3, 0.49), (0.01, 0.49), (0.03, 0.49), (0.1, 0.4), (0.2, 0.3), (0.02, 0.08), (1e-4, 1e-3), (0.24, 0.26)):
@@ -663,13 +725,227 @@ def range_():
             tails = [svf.tail_bound(svf.design("lowpass", f, 1, q), math.log(1e6)) for f in count_points(lo, hi)]
             old = [svf.tail_bound(svf.design("lowpass", f, 1, q), math.log(1e6)) for f in count_points(lo, hi, 2)]
             line.append(f"Q {q:g}: {sum(tails)} frames, {sum(tails) / max(tails):.2f} times its longest point's "
-                        f"({sum(old) / max(old):.2f} without the fractions)")
+                        f"({sum(old) / max(old):.2f} without the fractions, which add {sum(tails) - sum(old)} frames)")
         print(f"    {lo:g} to {hi:g} of the rate, {len(count_points(lo, hi))} points ({len(count_points(lo, hi, 2))} without the "
               f"fractions): " + "; ".join(line))
     for q, f in ((100.0, 1e-4), (100.0, 0.01), (20.0, 0.01), (20.0, 0.4)):
         words = svf.design("lowpass", f, 1, q)
         print(f"  the frames make() counts for a low-pass of Q {q:g} at {f:g}: {svf.tail_bound(words, math.log(1e6))}")
     print(f"  the fractions to {FRACTIONS}ths below a half: {len(rate_fractions(FRACTIONS))}, the lowest 1/{FRACTIONS}")
+
+
+# --- 5b. The Promise: does a range the count accepts hold a corner past a limit? ---------------------
+
+PROMISE_LOW, MARGIN = 0.02, 1.0 / 32.0
+FORMAT_LIMITS = (("q31", 180.0, 64.0), ("q15", 45.0, 16.0))      # a state's and a joint's, in full scales
+PROMISE_STEPS = (1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 960, 1920)
+
+
+def promise_cases():
+    """The designs `promise` tries beyond `range`'s: morphs at every 16th of a position and three more, and at
+    every hundredth about those three; cascades at resonances between 0 and 1; one section at four Q; and the
+    shelves at a higher Q."""
+    positions = sorted({j / 16 for j in range(1, 16)} | {0.08, 0.34, 0.47})
+    cases = [("morph", n, 0.7071, res, pos, 0.0) for n in (2, 4) for pos in positions for res in (0.9, 0.97, 1.0)]
+    about = sorted({round(centre + j / 100, 2) for centre in (0.08, 0.34, 0.47) for j in range(-3, 4)} - set(positions) - {0.5})
+    cases += [("morph", n, 0.7071, res, pos, 0.0) for n in (2, 4) for pos in about for res in (0.97, 1.0)]
+    cases += [(r, n, 0.7071, res, 0.0, 0.0) for r in ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak")
+              for n in (2, 4) for res in (0.25, 0.5, 0.75, 0.9, 0.97)]
+    cases += [("lowpass", 1, q, 0.0, 0.0, 0.0) for q in (2.0, 10.0, 50.0, 91.0)]
+    cases += [(r, 1, 91.0, 0.0, 0.0, db) for r, _, _, _, _, db in SHELVES]
+    return cases
+
+
+def promise_family(case):
+    response, sections, _, _, _, gain_db = case
+    if gain_db != 0.0:
+        return "shelves, one section"
+    if sections == 1:
+        return "one section"
+    return f"{'morphs' if response == 'morph' else 'the six responses'}, {sections} sections"
+
+
+def promise_name(case):
+    response, sections, q, resonance, position, gain_db = case
+    if sections == 1:
+        return f"{response}, Q {q:g}" + (f", {gain_db:+g} dB" if gain_db != 0.0 else "")
+    return f"{response}, {sections} sections, resonance {resonance:.6g}" + (f", position {position:g}" if response == "morph" else "")
+
+
+def promise_ranges(grid, dense, corners):
+    """The ranges a design is tried over, as pairs of the grid's indices: 20,000 at random, of a 16th of an
+    octave to the whole grid, and about each place the sums stand highest beside a counted fraction (and
+    the highest of all) every pair of PROMISE_STEPS below and above it."""
+    steps = len(grid) - 1
+    rng = np.random.default_rng(5)
+    ranges = []
+    for _ in range(20000):
+        width = int(rng.uniform(DENSE_PER_OCTAVE / 16, steps))
+        first = int(rng.integers(0, steps - width + 1))
+        ranges.append((first, first + width))
+    peaks = set()
+    for column in (0, 1):
+        peaks.add(int(dense[:, column].argmax()))
+        for f in corners:
+            if grid[0] < f < grid[-1]:
+                near = int(np.searchsorted(grid, f))
+                a, b = max(near - DENSE_PER_OCTAVE // 32, 0), min(near + DENSE_PER_OCTAVE // 32, steps)
+                peaks.add(a + int(dense[a:b + 1, column].argmax()))
+    for peak in sorted(peaks):
+        for below in PROMISE_STEPS:
+            for above in PROMISE_STEPS:
+                if peak - below >= 0 and peak + above <= steps:
+                    ranges.append((peak - below, peak + above))
+    return ranges
+
+
+def promise_work(case):
+    """One design over its ranges: for its states and for its joints, the range in which the search's largest
+    sum stands furthest above the count's; and, for each format, the first range the count accepts (each of
+    its two largest, raised by the margin, within its limit) in which a sum of the search passes a limit."""
+    grid = dense_grid(PROMISE_LOW)
+    dense, by_row, _ = range_work(case, PROMISE_LOW)
+    corners = np.array(fraction_corners(32, row_times(case)))
+    denominators = fraction_denominators(32)
+    top_index = allowed_top(case, grid)
+    worst = [(0.0, None), (0.0, None)]
+    broken = {name: None for name, _, _ in FORMAT_LIMITS}
+    count = 0
+    for first, last in promise_ranges(grid, dense, corners[denominators <= FRACTIONS]):
+        last = min(last, top_index)
+        if last <= first:
+            continue
+        count += 1
+        counted = counted_over(grid, dense, by_row, corners, denominators, first, last, FRACTIONS, True)
+        part = dense[first:last + 1]
+        top = part.max(axis=0)
+        for column in (0, 1):
+            if counted[column] > 0 and top[column] / counted[column] - 1 > worst[column][0]:
+                at = first + int(part[:, column].argmax())
+                worst[column] = (float(top[column] / counted[column] - 1),
+                                 (float(grid[first]), float(grid[last]), float(grid[at]), float(counted[column]), float(top[column])))
+        for name, state_limit, joint_limit in FORMAT_LIMITS:
+            limits = np.array([state_limit, joint_limit])
+            if broken[name] is None and np.all(counted * (1 + MARGIN) <= limits) and np.any(top > limits):
+                column = int(np.argmax(top / limits))
+                at = first + int(part[:, column].argmax())
+                broken[name] = (column, float(grid[first]), float(grid[last]), float(grid[at]), float(counted[column]), float(top[column]))
+    return {"case": case, "worst": worst, "broken": broken, "ranges": count}
+
+
+def promise_tune(task):
+    """A design as `case` but for its damping (a cascade's resonance, one section's Q), set so that the sum that
+    stood furthest above the count's stands at `target` at the same corner: by bisection, the sum rising with
+    either. None where it does not reach the target, or stands above it at any damping tried."""
+    case, column, corner, target = task
+    response, sections, q, resonance, position, gain_db = case
+
+    def with_damping(v):
+        return (response, sections, v, resonance, position, gain_db) if sections == 1 else (response, sections, q, v, position, gain_db)
+
+    def peak(v):
+        return max(cascade_sums(range_design(with_damping(v), corner * 2.0 ** (j / DENSE_PER_OCTAVE)))[column] for j in range(-4, 5))
+
+    low, high = (0.5, 100.0) if sections == 1 else (0.0, 1.0)
+    if peak(high) < target or peak(low) > target:
+        return None
+    for _ in range(40):
+        mid = (low + high) / 2
+        low, high = (mid, high) if peak(mid) < target else (low, mid)
+    return with_damping(high)
+
+
+def promise():
+    print("== promise: is there a range the count accepts with a steady corner inside it whose sum passes a limit?")
+    cases = promise_cases()
+    grid = dense_grid(PROMISE_LOW)
+    with multiprocessing.Pool(4) as pool:
+        found = pool.map(promise_work, cases)
+        print(f"  {len(cases)} designs, each over {DENSE_PER_OCTAVE} corners to the octave from {PROMISE_LOW} to {DENSE_HIGH} of the rate "
+              f"({len(grid)} corners) and {min(r['ranges'] for r in found)} to {max(r['ranges'] for r in found)} ranges: 20,000 at random and, "
+              f"about each place the sums stand highest beside a counted fraction, every pair of {len(PROMISE_STEPS)} distances "
+              f"from a 1920th of an octave to an octave below and above it")
+        print("  how far the search's largest sum stands above the count's, at most, by family (a state's; a joint's), and where:")
+        families = []
+        for r in found:
+            if promise_family(r["case"]) not in families:
+                families.append(promise_family(r["case"]))
+        kinds = ("state", "joint")
+        for family in families:
+            mine = [r for r in found if promise_family(r["case"]) == family]
+            line = []
+            for column in (0, 1):
+                best = max(mine, key=lambda r: r["worst"][column][0])
+                miss, where = best["worst"][column]
+                if where is None:
+                    line.append(f"{kinds[column]}s: none")
+                    continue
+                lo, hi, at, counted, top = where
+                line.append(f"{kinds[column]}s {100 * miss:.2f} % ({promise_name(best['case'])}, over {lo:.5f} to {hi:.5f}: "
+                            f"{top:.2f} at {at:.5f}, the count's largest {counted:.2f})")
+            past = sum(1 for r in mine if max(r["worst"][0][0], r["worst"][1][0]) > MARGIN)
+            print(f"    {family}, {len(mine)} designs, {past} of them past 1/32: " + "; ".join(line))
+        every = max(max(r["worst"][0][0], r["worst"][1][0]) for r in found)
+        print(f"  the largest of all: {100 * every:.2f} %; designs past 1/32: "
+              f"{sum(1 for r in found if max(r['worst'][0][0], r['worst'][1][0]) > MARGIN)} of {len(found)}; past 1/16: "
+              f"{sum(1 for r in found if max(r['worst'][0][0], r['worst'][1][0]) > 1 / 16)}")
+        direct = [(r, name) for r in found for name, _, _ in FORMAT_LIMITS if r["broken"][name] is not None]
+        print(f"  of those designs as they stand, an accepted range with a sum past a limit: {len(direct)}")
+        for r, name in direct:
+            column, lo, hi, at, counted, top = r["broken"][name]
+            print(f"    {name}: {promise_name(r['case'])}, over {lo:.5f} to {hi:.5f}: the count's largest {kinds[column]} sum {counted:.3f}, "
+                  f"raised by 1/32 {counted * (1 + MARGIN):.3f}; the search's {top:.3f} at {at:.5f}")
+
+        # The second stage: each design past the margin, its damping set so that its sum stands just past a limit.
+        tasks, labels = [], []
+        for r in found:
+            for column in (0, 1):
+                miss, where = r["worst"][column]
+                if miss > MARGIN:
+                    for name, state_limit, joint_limit in FORMAT_LIMITS:
+                        limit = (state_limit, joint_limit)[column]
+                        tasks.append((r["case"], column, where[2], limit * (1 + (miss - MARGIN) / 2)))
+                        labels.append((name, column, limit))
+        tuned = pool.map(promise_tune, tasks)
+        again = [(t, label) for t, label in zip(tuned, labels) if t is not None]
+        print(f"  each design past 1/32, its damping set (a cascade's resonance, one section's Q) so that the sum that passed "
+              f"stands just above a format's limit: {len(tasks)} to try, {len(again)} that reach the limit")
+        results = pool.map(promise_work, [t for t, _ in again])
+    witnesses = []
+    for r, (_, (name, column, limit)) in zip(results, again):
+        if r["broken"][name] is not None:
+            witnesses.append((r, name))
+    print(f"  of those, an accepted range with a sum past a limit: {len(witnesses)}")
+    shown = set()
+    for r, name in sorted(witnesses, key=lambda w: -w[0]["broken"][w[1]][5] / w[0]["broken"][w[1]][4]):
+        key = (name, promise_family(r["case"]), r["broken"][name][0])
+        if key in shown:
+            continue
+        shown.add(key)
+        column, lo, hi, at, counted, top = r["broken"][name]
+        limit = [v for n, *v in FORMAT_LIMITS if n == name][0][column]
+        print(f"    {name}, limit {limit:g}: {promise_name(r['case'])}, over {lo:.6f} to {hi:.6f} of the rate: the count's largest "
+              f"{kinds[column]} sum {counted:.3f}, raised by 1/32 {counted * (1 + MARGIN):.3f}, so accepted; the search's "
+              f"{top:.3f} at {at:.6f} ({100 * (top / counted - 1):+.2f} %)")
+    if witnesses:
+        tuned_worst = max(max(r["worst"][0][0], r["worst"][1][0]) for r in results)
+        print(f"  (one witness shown for each format, family and kind of sum; the largest miss among the designs so set "
+              f"{100 * tuned_worst:.2f} %)")
+    every = max([every] + [max(r["worst"][0][0], r["worst"][1][0]) for r in results])
+    print(f"  what margin covers what was found: the largest miss of every design here, set or not, is {100 * every:.2f} %; "
+          + "; ".join(f"1/{d} is {100 / d:.3f} %" for d in (32, 16, 8)))
+    print("  what a margin costs one section: the largest Q at which a range that holds the corner is accepted, the sum there")
+
+    def largest_q(corner, limit, margin):
+        low, high = 0.5, 200.0
+        for _ in range(60):
+            mid = (low + high) / 2
+            low, high = (mid, high) if cascade_sums(svf.design("lowpass", corner, 1, mid))[0] * (1 + margin) <= limit else (low, mid)
+        return low
+    for name, state_limit, _ in FORMAT_LIMITS:
+        for corner, label in ((0.25, "a quarter"), (1 / 3, "a third")):
+            line = "; ".join(f"raised by 1/{d}, Q {largest_q(corner, state_limit, 1 / d):.2f}" for d in (32, 16, 8))
+            print(f"    {name}, at {label} of the rate: not raised, Q {largest_q(corner, state_limit, 0.0):.2f}; {line}")
 
 
 # --- 6. The reciprocal under a control --------------------------------------------------------------
@@ -726,9 +1002,9 @@ def newton():
 
 def shelf():
     print("== shelf: the corners a shelf's control may reach, its row's g being the corner's times or over sqrt(A)")
-    for name, f_lo, f_hi in (("float", 1e-4, 0.4999), ("fixed point", 1e-4, 0.49)):
-        g_lo, g_hi = math.tan(math.pi * f_lo), 1.0 / math.tan(math.pi * (0.5 - f_hi))
-        print(f"  {name}: the makers' bounds of g are {g_lo:.6g} to {g_hi:.6g} (corners {f_lo:g} to {f_hi:g} of the rate)")
+    # The makers' bounds of a row's g: detail::k_svf_g_low and k_svf_g_high of svf_design.h.
+    for name, f_lo, f_hi, g_lo, g_hi in (("float", 1e-4, 0.4999, 3.1415e-4, 3184.0), ("fixed point", 1e-4, 0.49, G_LOW_FIXED, G_HIGH_FIXED)):
+        print(f"  {name}: the makers' bounds of a row's g are {g_lo:.6g} to {g_hi:.6g}, and of a corner {f_lo:g} to {f_hi:g} of the rate")
         for db in (6.0, 12.0, 24.0, -6.0, -12.0, -24.0):
             root = 10.0 ** (db / 80.0)                 # sqrt(A), A = 10^(dB / 40)
             for kind, factor in (("high", root), ("low", 1.0 / root)):
@@ -777,6 +1053,49 @@ def ramp_():
         print(f"  from Q {q0:g} over a range to {hi0:g} of the rate to Q {q1:g} over one to {hi1:g}, the control asking {asked:g} "
               f"(steady sums {steady[0]:.1f} before and {steady[1]:.1f} after): " + "; ".join(line))
 
+    def held(k_from, k_to, length, schedule, drive, before=20000, after=20000):
+        """The largest state from a ramp's first frame on: k ramps linearly over length frames, the corner each frame is
+        schedule(n, t) with n counted from the ramp's first frame (negative before it), the input a square at drive."""
+        g_of, ic1, ic2, top = {}, 0.0, 0.0, 0.0
+        for n in range(-before, length + after):
+            t = min(max((n + 1) / length, 0.0), 1.0)
+            corner = schedule(n, t)
+            if corner not in g_of:
+                g_of[corner] = math.tan(math.pi * corner)
+            v0 = 1.0 if math.sin(2 * math.pi * drive * n + 0.1) >= 0 else -1.0
+            ic1, ic2 = frame(g_of[corner], k_from + (k_to - k_from) * t, ic1, ic2, v0)
+            if n >= 0:
+                top = max(top, abs(ic1), abs(ic2))
+        return top
+
+    lengths = (4800, 48000, 1 << 20)
+    print("  two ranges that do not meet, a square at the held corner, by the ramp's length in frames (a state's limit is 180):")
+    for (q0, r0), (q1, r1) in (((100.0, (0.0001, 0.1)), (0.7071, (0.3, 0.4))), ((0.7071, (0.3, 0.4)), (100.0, (0.0001, 0.1)))):
+        k0, k1 = 1.0 / q0, 1.0 / q1
+        old_end, new_end = (r0[1], r1[0]) if r0[1] < r1[0] else (r0[0], r1[1])
+        new_rule = [held(k0, k1, n, lambda m, t: old_end if m < 0 else new_end, new_end) for n in lengths]
+        old_rule = [held(k0, k1, n, lambda m, t: new_end if t >= 1.0 else old_end, old_end) for n in lengths]
+        print(f"    from Q {q0:g} over {r0[0]:g} to {r0[1]:g} of the rate to Q {q1:g} over {r1[0]:g} to {r1[1]:g}: held at the new "
+              f"range's nearest end, {new_end:g}, from the ramp's first frame: " + ", ".join(f"{v:.2f}" for v in new_rule)
+              + f"; at the old range's, {old_end:g}, until it lands: " + ", ".join(f"{v:.2f}" for v in old_rule)
+              + f" (steady sums: the old Q at {old_end:g} {steady_sum(math.tan(math.pi * old_end), k0):.2f} and at {new_end:g} "
+              f"{steady_sum(math.tan(math.pi * new_end), k0):.2f}, the new Q at {old_end:g} "
+              f"{steady_sum(math.tan(math.pi * old_end), k1):.2f} and at {new_end:g} {steady_sum(math.tan(math.pi * new_end), k1):.2f})")
+
+    # A design set while a ramp runs: Q 100 over a range to 0.2, then Q 0.7071 over one to 0.49 with a ramp of 2^20 frames, and
+    # 64 frames later that design set again. The second ramp starts from the k the first had reached.
+    k0, k1, length, again = 1.0 / 100.0, 1.0 / 0.7071, 1 << 20, 64
+    k_at = k0 + (k1 - k0) * again / length
+    for rule, top_during in (("the two ranges of the ramp that runs, the second design's and the third's", 0.49),
+                             ("the intersection of every range set since a ramp last landed", 0.2)):
+        first = held(k0, k_at, again, lambda m, t: 0.2, top_during, after=0)
+        # The second ramp, from k_at; the state the first 64 frames left is small beside what follows, so it starts from rest
+        # on the same square, 20,000 frames of the first ramp's filter ahead of it.
+        second = held(k_at, k1, length, lambda m, t: 0.2 if m < 0 else (0.49 if t >= 1.0 else top_during), top_during)
+        print(f"  a design set while a ramp runs: Q 100 over a range to 0.2 of the rate, then Q 0.7071 over one to 0.49 with a ramp "
+              f"of {length:,} frames, and {again} frames later that design again, the control asking 0.49, a square at the corner "
+              f"held; the clamp {rule}: the largest state {max(first, second):.2f}")
+
 
 # --- 8. The sketch's tables -------------------------------------------------------------------------
 
@@ -802,10 +1121,20 @@ def tables():
     lines += ["", f"/// r, c[0] first: 2^f = 1 + f r(f) on [0, 1), degree {EXP2_DEGREE_F64}, for double, made the same way.",
               f"inline constexpr std::array<double, {EXP2_DEGREE_F64 + 1}> k_exp2_quotient_f64 = {{{{"]
     lines += [f"    {v!r}," for v in exp2]
-    lines += ["}};", "", "} // namespace sketch", "", "#endif // CATENAE_SKETCH_CONTROL_TABLES_H", ""]
+    lines += ["}};"]
+    for degree in (3, 4, 6, 7):
+        lines += ["", f"/// R at degree {degree}, for exhaust's table of the float fit by degree: interpolated in mpmath, rounded once.",
+                  f"inline constexpr std::array<double, {degree + 1}> k_tan_quotient_{degree} = {{{{"]
+        lines += [f"    {float(v)!r}," for v in mp_interpolant(mp_tan_quotient, degree)]
+        lines += ["}};"]
+    lines += ["", "} // namespace sketch", "", "#endif // CATENAE_SKETCH_CONTROL_TABLES_H", ""]
     (HERE / "control_tables.h").write_text("\n".join(lines))
     print("== tables: wrote control_tables.h (R at degree 5 in double and in Q2.30; R at degrees 10 and 11 and the exp2 "
-          "quotient at degree 10, for double)")
+          "quotient at degree 10, for double; R at degrees 3, 4, 6 and 7, for exhaust)")
+    exact = [float(v) for v in mp_interpolant(mp_tan_quotient, 5)]
+    print(f"  degree 5 by numpy's interpolation in double, as written, against mpmath's at 50 digits rounded once: the same six "
+          f"float coefficients {all(F32(a) == F32(b) for a, b in zip(coef, exact))}; the same six Q2.30 words "
+          f"{q == q_coefficients(np.array(exact))}; the same six doubles {all(float(a) == b for a, b in zip(coef, exact))}")
     for i, (v, w) in enumerate(zip(coef, q)):
         print(f"  R[{i}] = {v:+.12f}  {w}")
 
@@ -813,7 +1142,7 @@ def tables():
 def check():
     print("== check: the words the C++ skeleton's host_check prints too")
     q = q_coefficients(fit_r(5))
-    for c in (429497, 1 << 20, 1 << 28, 1 << 30, 1717986918, 2104533975):
+    for c in (429497, 1 << 20, 1 << 28, 1 << 30, 1717986918, 2104533975, 2104534016):
         print(f"  fit_g_q26({c}) = {g_fixed(c, q)}")
     r = exp2_quotient()
     for o in (-1, -(1 << 24), -(3 << 24) - 5000000, -(12 << 24) - 12345, -(31 << 24), -(33 << 24)):
@@ -844,7 +1173,7 @@ def double_():
 
 
 SECTIONS = {"check": check, "units": units, "octaves": octaves, "tangent": tangent, "double": double_, "states": states,
-            "range": range_, "newton": newton, "shelf": shelf, "ramp": ramp_, "tables": tables}
+            "range": range_, "promise": promise, "newton": newton, "shelf": shelf, "ramp": ramp_, "tables": tables}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or [n for n in SECTIONS if n != "tables"]):

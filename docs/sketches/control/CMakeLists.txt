@@ -28,8 +28,10 @@ foreach(_ch 1 2 8)
         ctl_tan_f32_${_ch}:3:float:0:${_ch} ctl_fit_f32_${_ch}:4:float:0:${_ch}
         svf_steady_q31_${_ch}:1:catenae::q31:1:${_ch} svf_ramp_q31_${_ch}:2:catenae::q31:1:${_ch}
         ctl_fit_q31_${_ch}:4:catenae::q31:1:${_ch} ctl_fit_fast_q31_${_ch}:5:catenae::q31:1:${_ch}
-        svf_steady_q15_${_ch}:1:catenae::q15:1:${_ch} ctl_fit_q15_${_ch}:4:catenae::q15:1:${_ch})
+        svf_steady_q15_${_ch}:1:catenae::q15:1:${_ch} ctl_fit_q15_${_ch}:4:catenae::q15:1:${_ch}
+        svf_ramp_long_f32_${_ch}:18:float:0:${_ch} svf_ramp_long_q31_${_ch}:18:catenae::q31:1:${_ch})
 endforeach()
+list(APPEND SK_SCENARIOS svf_bare_f32_2:19:float:0:2 svf_bare_q31_2:19:catenae::q31:1:2)
 
 foreach(_entry IN LISTS SK_SCENARIOS)
     string(REGEX MATCH "^([^:]+):([0-9]+):(.+):([01]):([0-9]+)$" _ "${_entry}")
@@ -43,11 +45,12 @@ endforeach()
 
 # The host's programs: not built for a bare-metal target. host_check holds the skeleton against the
 # model's words and the library's filter, exhaust measures the fits over every word, limit holds a
-# control that does not move against the designed stage, and report_range holds
-# what a design over a range reports against the designs inside it.
+# control that does not move against the designed stage, report_range holds
+# what a design over a range reports against the designs inside it, and promise_witness holds the
+# model's witness of a range the count accepts against the library's make() and its kernel.
 if(NOT CMAKE_CROSSCOMPILING)
     find_package(Threads REQUIRED)
-    foreach(_program host_check exhaust limit report_range)
+    foreach(_program host_check exhaust limit report_range promise_witness)
         add_executable(${_program} ${_program}.cpp)
         target_include_directories(${_program} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
         target_link_libraries(${_program} PRIVATE catenae::catenae catenae::trap_handler Threads::Threads)

@@ -109,43 +109,132 @@ void fit_float() {
                 100.0 * static_cast<double>(all.same) / static_cast<double>(all.count), all.falls);
 }
 
-void fit_double() {
-    std::printf("== exhaust fit_double: g by the fit in double, 40 million doubles c from 2e-5 to 0.99998, half of them\n"
-                "   spread by the logarithm of c and half by that of 1 - c\n");
+/// The float fit at another degree: R by Horner in float, each coefficient the double's nearest float.
+template <std::size_t N>
+float fit_g_at(float c, const std::array<double, N>& r) noexcept {
+    const float u   = c * c;
+    float       acc = static_cast<float>(r[N - 1]);
+    for (std::size_t i = N - 1; i-- > 0;) {
+        acc = static_cast<float>(r[i]) + acc * u;
+    }
+    return (c * acc) / ((1.0f - c) * (1.0f + c));
+}
+
+void fit_degrees() {
+    std::printf("== exhaust fit_degrees: g by the fit in float at each degree, over every float c from 0.0002 to 0.9998\n");
     struct part {
-        long double ten = 0.0L, eleven = 0.0L, tan = 0.0L;
+        long double three = 0.0L, four = 0.0L, five = 0.0L, six = 0.0L, seven = 0.0L;
     };
-    const std::vector<part> parts = over<part>(0, 39999999, [](std::uint64_t i, part& p) {
-        std::mt19937_64 gen(i * 0x9e3779b97f4a7c15ull + 1u);
-        const double    unit  = static_cast<double>(gen() >> 11u) * 0x1.0p-53;
-        const double    low   = 2e-5 * std::exp(unit * std::log(0.5 / 2e-5));
-        const double    c     = (i % 2u) == 0u ? low : 1.0 - low;
+    const std::vector<part> parts = over<part>(bits_of(0.0002f), bits_of(0.9998f), [](std::uint64_t i, part& p) {
+        const float       c     = float_of(static_cast<std::uint32_t>(i));
         const long double exact = tangent(static_cast<long double>(c));
-        p.ten    = std::max(p.ten, std::fabs(static_cast<long double>(sketch::fit_g(c, sketch::k_tan_quotient_f64)) / exact - 1.0L));
-        p.eleven = std::max(p.eleven, std::fabs(static_cast<long double>(sketch::fit_g(c, sketch::k_tan_quotient_f64_11)) / exact - 1.0L));
-        p.tan    = std::max(p.tan, std::fabs(static_cast<long double>(sketch::tan_g(c)) / exact - 1.0L));
+        const auto        off   = [exact](float g) { return std::fabs(static_cast<long double>(g) / exact - 1.0L); };
+        p.three = std::max(p.three, off(fit_g_at(c, sketch::k_tan_quotient_3)));
+        p.four  = std::max(p.four, off(fit_g_at(c, sketch::k_tan_quotient_4)));
+        p.five  = std::max(p.five, off(sketch::fit_g(c)));
+        p.six   = std::max(p.six, off(fit_g_at(c, sketch::k_tan_quotient_6)));
+        p.seven = std::max(p.seven, off(fit_g_at(c, sketch::k_tan_quotient_7)));
     });
     part all;
     for (const part& p : parts) {
-        all.ten    = std::max(all.ten, p.ten);
-        all.eleven = std::max(all.eleven, p.eleven);
-        all.tan    = std::max(all.tan, p.tan);
+        all.three = std::max(all.three, p.three);
+        all.four  = std::max(all.four, p.four);
+        all.five  = std::max(all.five, p.five);
+        all.six   = std::max(all.six, p.six);
+        all.seven = std::max(all.seven, p.seven);
     }
+    const long double unit = 16777216.0L;
+    std::printf("  within, of 2^-24 of the tangent of the float: degree 3 %.2Lf; degree 4 %.3Lf; degree 5 %.3Lf; degree 6 %.3Lf; "
+                "degree 7 %.3Lf\n",
+                all.three * unit, all.four * unit, all.five * unit, all.six * unit, all.seven * unit);
+}
+
+/// A range of one point in fixed point (design 6.2): a float corner's two clamp words, the lowest
+/// rounded up and the highest down as the design was audited, against the one nearest word.
+void one_point() {
+    std::printf("== exhaust one_point: every float corner from 1e-4 to 0.49 of the rate as a range of one point, in q31\n");
+    struct part {
+        std::uint64_t count = 0, crossed = 0, two_g = 0;
+        float         highest_crossed = 0.0f;
+    };
+    const std::vector<part> parts = over<part>(bits_of(1e-4f), bits_of(0.49f), [](std::uint64_t i, part& p) {
+        const float       corner = float_of(static_cast<std::uint32_t>(i));
+        const long double word   = 2.0L * static_cast<long double>(corner) * 2147483648.0L;
+        const auto        up     = static_cast<std::int32_t>(std::ceil(word));
+        const auto        down   = static_cast<std::int32_t>(std::floor(word));
+        ++p.count;
+        if (up > down) {
+            ++p.crossed;
+            p.highest_crossed = std::max(p.highest_crossed, corner);
+            p.two_g += sketch::fit_g_q26(up) != sketch::fit_g_q26(down) ? 1u : 0u;
+        }
+    });
+    part all;
+    for (const part& p : parts) {
+        all.count   += p.count;
+        all.crossed += p.crossed;
+        all.two_g   += p.two_g;
+        all.highest_crossed = std::max(all.highest_crossed, p.highest_crossed);
+    }
+    std::printf("  %" PRIu64 " corners: at %" PRIu64 " the corner is on no q31 word, so the lowest rounded up is one word above the\n"
+                "  highest rounded down (the highest such corner %.9g, 2^-9 being %.9g); at %" PRIu64 " of them the two words give two g\n",
+                all.count, all.crossed, static_cast<double>(all.highest_crossed), 1.0 / 512.0, all.two_g);
+}
+
+void fit_double() {
+    std::printf("== exhaust fit_double: g by the fit in double, two samples of 40 million doubles c from 2e-5 to 0.99998, half\n"
+                "   of each spread by the logarithm of c and half by that of 1 - c\n");
+    struct part {
+        long double ten = 0.0L, eleven = 0.0L, tan = 0.0L, square_ten = 0.0L, square_eleven = 0.0L;
+    };
+    // Two samples of 40 million, by two seeds: the largest of a sample is not the type's, and the second shows by how much
+    // it moves. The root of the mean square is steadier, and is of both together.
+    part all;
+    for (const std::uint64_t seed : {1u, 2u}) {
+        const std::vector<part> parts = over<part>(0, 39999999, [seed](std::uint64_t i, part& p) {
+            std::mt19937_64 gen(i * 0x9e3779b97f4a7c15ull + seed);
+            const double    unit  = static_cast<double>(gen() >> 11u) * 0x1.0p-53;
+            const double    low   = 2e-5 * std::exp(unit * std::log(0.5 / 2e-5));
+            const double    c     = (i % 2u) == 0u ? low : 1.0 - low;
+            const long double exact  = tangent(static_cast<long double>(c));
+            const long double ten    = static_cast<long double>(sketch::fit_g(c, sketch::k_tan_quotient_f64)) / exact - 1.0L;
+            const long double eleven = static_cast<long double>(sketch::fit_g(c, sketch::k_tan_quotient_f64_11)) / exact - 1.0L;
+            p.ten           = std::max(p.ten, std::fabs(ten));
+            p.eleven        = std::max(p.eleven, std::fabs(eleven));
+            p.square_ten    += ten * ten;
+            p.square_eleven += eleven * eleven;
+            p.tan = std::max(p.tan, std::fabs(static_cast<long double>(sketch::tan_g(c)) / exact - 1.0L));
+        });
+        part sample;
+        for (const part& p : parts) {
+            sample.ten    = std::max(sample.ten, p.ten);
+            sample.eleven = std::max(sample.eleven, p.eleven);
+            all.tan       = std::max(all.tan, p.tan);
+            all.square_ten    += p.square_ten;
+            all.square_eleven += p.square_eleven;
+        }
+        std::printf("  the sample of seed %llu: the largest found at degree 10 is %.3Lf of 2^-53, at degree 11 %.3Lf\n",
+                    static_cast<unsigned long long>(seed), sample.ten * 9007199254740992.0L, sample.eleven * 9007199254740992.0L);
+        all.ten    = std::max(all.ten, sample.ten);
+        all.eleven = std::max(all.eleven, sample.eleven);
+    }
+    std::printf("  the root of the mean square over both, in 2^-53: degree 10 %.4Lf, degree 11 %.4Lf\n",
+                std::sqrt(all.square_ten / 80000000.0L) * 9007199254740992.0L, std::sqrt(all.square_eleven / 80000000.0L) * 9007199254740992.0L);
     const long double unit = 9007199254740992.0L;
-    std::printf("  degree 10 within %.3Lf of 2^-53 of the tangent of the double; degree 11 within %.3Lf; tan in double, the host's, %.3Lf\n",
+    std::printf("  the largest found over both: degree 10 %.3Lf of 2^-53 of the tangent of the double; degree 11 %.3Lf; tan in double, the host's, %.3Lf\n",
                 all.ten * unit, all.eleven * unit, all.tan * unit);
 }
 
 void fit_fixed() {
     std::printf("== exhaust fit_fixed: g in Q5.26 by the fit in integers, over every q31 word c from 429,497 (0.0002) to\n"
-                "   2,104,533,975 (0.98)\n");
+                "   2,104,534,016 (twice the float nearest 0.49)\n");
     struct part {
         long double   low_round = 0.0L, low_floor = 0.0L, high_round = 0.0L, high_floor = 0.0L, sum_round = 0.0L, sum_floor = 0.0L;
         long double   rel_round = 0.0L;
         std::uint64_t low = 0, falls = 0, count = 0;
         std::int32_t  most = 0;
     };
-    const std::vector<part> parts = over<part>(429497, 2104533975, [](std::uint64_t i, part& p) {
+    const std::vector<part> parts = over<part>(429497, 2104534016, [](std::uint64_t i, part& p) {
         const auto        c     = static_cast<std::int32_t>(i);
         const long double exact = tangent(static_cast<long double>(c) / 2147483648.0L) * 67108864.0L;
         const std::int32_t r = sketch::fit_g_q26(c), f = sketch::fit_g_q26_floored(c);
@@ -345,6 +434,20 @@ void octaves_double() {
     std::printf("  a quotient of degree 10: within %.3Lf of 2^-53 of 2^o (%.2Le cents), the largest result %.17g; the log domain's\n"
                 "  quotient, degree 5, in double: within %.3Le of 2^o\n",
                 all.own * 9007199254740992.0L, 1200.0L * std::log2(1.0L + all.own), all.top, all.log_domain);
+    // The uniform sample is thin near o = 0: 40 million more, -o spread by its logarithm from 2^-40 to 18.
+    const std::vector<part> near = over<part>(0, 39999999, [](std::uint64_t i, part& p) {
+        std::mt19937_64   gen(i * 0x9e3779b97f4a7c15ull + 11u);
+        const double      unit  = static_cast<double>(gen() >> 11u) * 0x1.0p-53;
+        const double      o     = -std::exp2(-40.0 + unit * (40.0 + std::log2(18.0)));
+        const long double exact = std::exp2(static_cast<long double>(o));
+        p.own                   = std::max(p.own, std::fabs(static_cast<long double>(sketch::octaves_fit(o)) / exact - 1.0L));
+    });
+    long double close = 0.0L;
+    for (const part& p : near) {
+        close = std::max(close, p.own);
+    }
+    std::printf("  a second sample of 40 million, -o spread by its logarithm from 2^-40 to 18: the largest found is %.3Lf of 2^-53\n",
+                close * 9007199254740992.0L);
     const double nan = std::nan("");
     for (const double o : {nan, static_cast<double>(INFINITY), 0.0, -4.9e-324, -1.0, -1022.0, std::nextafter(-1022.0, -2000.0),
                            static_cast<double>(-INFINITY)}) {
@@ -358,9 +461,9 @@ int main(int argc, char** argv) {
     const struct {
         const char* name;
         void (*run)();
-    } sections[] = {{"fit_float", fit_float},         {"fit_double", fit_double},       {"fit_fixed", fit_fixed},
-                    {"fit_words", fit_words},         {"octaves_fixed", octaves_fixed}, {"octaves_float", octaves_float},
-                    {"octaves_double", octaves_double}};
+    } sections[] = {{"fit_float", fit_float},         {"fit_degrees", fit_degrees},     {"fit_double", fit_double},
+                    {"fit_fixed", fit_fixed},         {"fit_words", fit_words},         {"one_point", one_point},
+                    {"octaves_fixed", octaves_fixed}, {"octaves_float", octaves_float}, {"octaves_double", octaves_double}};
     for (const auto& s : sections) {
         bool wanted = argc < 2;
         for (int i = 1; i < argc; ++i) {

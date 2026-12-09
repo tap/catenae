@@ -2,11 +2,12 @@
 
 # Controls and events: their design
 
-**Status: written out, audited, and revised by the maintainer's answers to the audit; not yet
-decided.** This is the design of a *control*, a signal a stage reads beside its audio, and of
-*events*, the things a design cannot say happened. `PLAN.md` section 13 leaves the control input
-open, and the trial found the need for both (`trial/README.md`, T1 and T2). The first stage to
-use them is `svf`, whose cutoff at signal rate waits on them (`docs/design/svf.md` 14.4).
+**Status: written out, audited twice, and revised by the maintainer's answers to each audit; not
+yet decided, and two questions are open (section 9).** This is the design of a *control*, a
+signal a stage reads beside its audio, and of *events*, the things a design cannot say happened.
+`PLAN.md` section 13 leaves the control input open, and the trial found the need for both
+(`trial/README.md`, T1 and T2). The first stage to use them is `svf`, whose cutoff at signal
+rate waits on them (`docs/design/svf.md` 14.4).
 
 Section 1 is what the maintainer settled with the author: on 2026-12-08, before anything was
 written, S1 to S11 in discussion and S12 to S24 in answer to the questions the outline of this
@@ -18,6 +19,13 @@ at b30334f: 64 findings, 16 of them major. What was done for each is in
 and asked for the recommendation's reasons; he then confirmed it, and it is S50. Revising the
 document left twelve smaller things decided by the author that no answer covered; the
 maintainer went through them the same day and kept each, and they are S52 to S63.
+
+Much having changed, he asked for a second audit before deciding. It is
+`docs/audits/2026-12-09-control-design-second.md`, of this document at 2f10df8: 51 findings, 7
+of them major, and eleven choices, which he made the same day and which are S64 to S74. Ten are
+as recommended; S74 is his own. What was done for each finding is in
+`docs/audits/2026-12-09-control-design-second-response.md`. By S69 a search was owed before the
+decision, and it found what it looked for, so one choice has come back to him.
 
 Sections 2 to 8 are the design in the detail the work is written from. The maintainer decides it
 as one decision of `PLAN.md` section 1, numbered when it lands; section 2 lists what that
@@ -32,9 +40,11 @@ number beside it:
 |---|---|
 | (`units`), or any other section of the model | `python3 docs/sketches/control/model.py units` |
 | (`host_check`), (`limit`), (`report_range`) | `build-control/host_check`, and so on, built as the sketch's `README.md` says |
-| (`exhaust`), with a section's name | `build-control/exhaust fit_float`: every word or every float of a range, four threads, about two minutes for all seven sections |
-| (`table`) | `python3 docs/sketches/control/table.py`, over `counts_<key>.json`, which `count.py` wrote under QEMU |
-| (*audit*, with a section's name) | `python3 docs/sketches/control/audit_checks.py lookup`: the audit's checks, over the sketch as it was audited |
+| (`promise_witness`) | `build-control/promise_witness`: the library's `make()` and the kernel over the range the model's `promise` found |
+| (`exhaust`), with a section's name | `build-control/exhaust fit_float`: every word or every float of a range, four threads, about three minutes for all nine sections |
+| (`table`), with the number of its section | `python3 docs/sketches/control/table.py`, over `counts_<key>.json`, which `count.py` wrote under QEMU |
+| (*audit*, with a section's name) | `python3 docs/sketches/control/audit_checks.py lookup`: the first audit's checks, over the sketch as it was audited then |
+| (*audit 2*, with a section's name) | `python3 docs/sketches/control/audit2_checks.py group`: the second audit's checks, over the model and the programs of `audit2/` |
 
 A count is of instructions (of packets on Hexagon) in a call of 64 frames, the mean of 200, on
 the M4 without an FPU, the M4F, the M33, the M55 and Hexagon. The counts are the sketch's, of a
@@ -49,7 +59,7 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | | Settled |
 |---|---|
 | S1 | The motivating case is signals: an oscillator's FM and sync, a filter's frequency moved by a signal, a compressor's side chain. Events are in scope too: a design is a value, so it cannot say that something happened (T1). |
-| S2 | A discrete event (a MIDI message, an envelope's trigger) is applied between calls, on the thread that runs the chain. A host that wants an event at frame k of a call splits the call at k. Every stage gives the same bits however its input is divided into calls (CAT-STAGE-012), so the split is exact, and a call carries no events. |
+| S2 | A discrete event (a MIDI message, an envelope's trigger) is applied between calls, on the thread that runs the chain. A host that wants an event at frame k of a call splits the call at k. Every stage gives the same bits however its input is divided into calls (CAT-STAGE-012), so the split is exact, and a call carries no events. *S72: exact for a stage with only frame-synchronous stages of ratio 1 ahead of it, and a Limit behind any other.* |
 | S3 | MIDI from a UART is part of the plan, as a later milestone of this work (section 8). |
 | S4 | A control is mono: one value a frame drives every channel of its stage. Nothing modulates a stage's channels differently. A key is audio, not a control, and is a later part of this work (section 8). |
 | S5 | A control is a real number in a stated unit, and means the same in every format. The format sets only its range and its step. |
@@ -69,7 +79,7 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S19 | A frequency control sets a shelf's corner, as it sets every other response's (Q6). The stage applies √A from the design's gain (`svf.md` 3.1), a multiply a frame. *By S45 the factor narrows a shelf's range, and is ramped.* |
 | S20 | In fixed point a spec names the lowest and highest frequency its control will reach (Q7). `make()` counts its sums over that range and accepts or refuses it, the design carries it, and the stage clamps the control to it. *S29 made the range every format's, S40 moves it out of the spec into an aggregate of its own, and S44 says what the count is.* |
 | S21 | `k` and the mixes ramp to a new design over its `ramp_frames` while a control sets `g` every frame (Q8), so a change of Q or of response under modulation does not click. |
-| S22 | A MIDI packet from the UART is applied one block after its stamp (Q9): no jitter, and a block's latency, 64 frames being 1.33 ms at 48 kHz. *S43: at its stamp and a block exactly, which splits the call.* |
+| S22 | A MIDI packet from the UART is applied one block after its stamp (Q9): no jitter, and a block's latency, 64 frames being 1.33 ms at 48 kHz. *S43: at its stamp and a block exactly, which splits the call.* *S72 bears on a voice behind a stage that bursts or changes rate.* |
 | S23 | A MIDI 1.0 message from the UART is translated into the MIDI 2.0 protocol on arrival, by M2-104-UM's rules (Q10), so every stage reads one protocol, its controllers and pitch bend 32-bit values that a q31 control takes without loss. |
 | S24 | D55, the generators' contract, is still proposed. This design proposes its amendment, a generator that declares a control port, and the maintainer decides D55's shape and the amendment together when he decides this design. |
 | S25 | A control's unit is stated at the call (Q11): `control<cutoff, unit::frequency>(c)`, which amends S13's form. It does not compile if the stage has no port of that unit, and it tells two controls of one stage apart. It proves that the call and the stage agree, not what the caller's buffer holds; S34 is where that proof becomes whole. |
@@ -77,13 +87,13 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S27 | During a flush a control is held at its last value, and before any frame where the stage's design rests (Q13). `flush` takes no control, and a tail means what it means today. |
 | S28 | A controlled `svf` is `svf<S, Ch, Sections, svf_control::frequency>`, a value template parameter as `biquad_overflow` is, `svf_control::none` the default (Q14). Today's stage keeps its type, bits and cost, and one design type serves both. *S40: it has a design type of its own, which holds an `svf_design`.* |
 | S29 | The spec names the control's range in its own unit, cycles per sample, as `lowest_frequency` and `highest_frequency` beside `frequency` (Q15), in every format. A control is a fraction of Nyquist, twice that, and the card and the guide's page say so once, where a reader meets both. *S40: an aggregate of its own names it, in the same unit, and `svf_spec` gains nothing.* |
-| S30 | A controlled design reports its tails and its residue as the largest over its range, and its latency nominal at its own `frequency` with the deviation widened to cover the range (Q16). *S48 says over what.* |
+| S30 | A controlled design reports its tails and its residue as the largest over its range, and its latency nominal at its own `frequency` with the deviation widened to cover the range (Q16). *S48 says over what.* *S59 and S65 say at which points, and S60 with S65 what the points miss.* |
 | S31 | `g` follows a control by the fit. A control that does not move is then not the designed filter bit for bit, which the card states as a Limit that a test pins (Q17). D58's designer and its pins do not move. *S46 says how the Limit is stated.* |
-| S32 | A control outside its range is clamped to it, and one that is not a number is taken as the range's lowest (Q18). *S49: during a ramp the range is the two designs' intersection.* |
+| S32 | A control outside its range is clamped to it, and one that is not a number is taken as the range's lowest (Q18). *S49: during a ramp the range is the two designs' intersection.* *S66: what is not a number is told by the control's bits. S68: the intersection is of every range since a ramp last landed.* |
 | S33 | The library gives a chain that makes a control what S18's needs (Q19): `offset<S, Ch>`, a stage that adds its design's value, saturating in fixed point, and `gain` and `convert` in `q7_24`, in a pull request of their own. |
 | S34 | A chain may hold the chain that makes its control (Q20): a combinator that runs a control chain a block at a time and hands its output to the stage it drives, so that the joint between them is in a type and no buffer passes through the caller's hands. It is part of this work and its last part, after everything section 10 lists before it. It is designed in a document of its own, audited and decided as this one is, and this work is not done until it has landed (8.5, and section 10's last step). |
 | S35 | A controlled stage's two forms have two names (Q21): `run`, which takes each control after the output, and `run_held`, which takes none and holds every control. It has no `run` of four arguments, so a holder that knows nothing of controls does not compile around it. `controls` stays optional, a stage without the member taking none: an exception to D10's rule that nothing is inferred from a missing member, stated as one. With the held form renamed, a missing list cannot hide a control. |
-| S36 | A holder publishes the controls inside it, each with the stage it belongs to, composed from its members' as arrival numbers are (Q22). `control<T, Unit>(c)` is found through that list. `stage<T>()` and CAT-CHAIN-016 do not change: an event, like a design's setter, is spelled through each holder, as it is today. "At most one control of each unit" is a rule for a stage that runs, not for a holder. |
+| S36 | A holder publishes the controls inside it, each with the stage it belongs to, composed from its members' as arrival numbers are (Q22). `control<T, Unit>(c)` is found through that list. `stage<T>()` and CAT-CHAIN-016 do not change: an event, like a design's setter, is spelled through each holder, as it is today. "At most one control of each unit" is a rule for a stage that runs, not for a holder. *S73: a stage with a control has one type or name in the whole chain.* |
 | S37 | The rule of where a control may enter (3.6) stands as worded, and is said to be sufficient and not exact (Q23). Its walk over a chain's leaves reads through `named`, so a spelling does not change the answer. `up2 \| down2 \| stage` is refused. `steady` and `oversample` are each one leaf, by their own contract. |
 | S38 | `agc`'s weighting, `feeding` and `fed_by` each refuse a stage or a chain with a control, with a message of its own (Q24). A junction that carries a control waits for S34's document. |
 | S39 | The port is `control_port<Format, Unit>`, its first argument the format it carries, with an alias from a stage's sample type (Q25). A joint of two control ports is `is_same`, as every joint is. S26's two rows with a plain port are an amendment of D6 and of CAT-PORT-003, and the decision says so. |
@@ -91,34 +101,46 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S41 | In the C ABI a chain with controls is a row of its own kind, which carries each control's value type (Q27). Each control's pointer comes with its count, and a null pointer or a wrong count is a status. The kind lands with the first section that uses it, in step 3, and the decision names `PLAN.md` 7.5, CAT-CAPI-003 and the notebooks' bridge. |
 | S42 | S4 stands (Q28). The key and the MIDI queue each get a design document and a decision of their own, which reword the charter's two lines with D43, and D19 with D44; this decision amends neither, and says so. The generators' amendment stays in this decision (S24), with the sentences it replaces listed, and `generate` gets the held form. |
 | S43 | S22 stands as settled, no jitter (Q29): a packet is applied at its stamp and a block, which splits the call, and the MIDI part carries the split's price. |
-| S44 | A fixed-point `make()` counts a range at its two ends, at two points to the octave and at the rate's fractions to 24ths with a 64th of an octave either side (Q30). A range of one point is counted as today; a wider one's count is raised by 1/32. Acceptance promises that nothing saturates at any steady corner of the range. Under a moving control the card states a Limit: a state can pass the steady worst case, by 7.5 % in what was found and by no known bound, where the kernel saturates and returns, the witness its test. |
-| S45 | `make()` refuses a range either of whose ends, times a shelf's factor, leaves the makers' bounds of `g`, and the card says a shelf's widest range is narrower by √A (Q31). The factor is a ramped word. |
-| S46 | S31 stands (Q32). The fit's quotient is rounded, and a frame keeps the frame before's `a1` where the divisor did not move, so that the same `g` is the same filter. The Limit is stated as the corner's error, with the output's consequence at stated designs, the worst Q the test runs among them; the harness's check takes its bound from the design. |
-| S47 | The tangent's three tables come from one Python generator over mpmath, in the notebooks' pinned environment, with `--check` in CI, as the near-linear third-bands' rows do (Q33). `double`'s degree is 10 unless the exhaustive measure separates it from 11. The octave stage in `double` gets a polynomial of `double`'s worth from the same generator, since `double` is the golden model. |
-| S48 | A controlled design's latency has its deviation widened over every point the design reports at, and over a quarter of the rate where the range holds it (Q34). |
-| S49 | While a ramp to a new design runs, the stage clamps the control to the intersection of the old range and the new (Q35). |
+| S44 | A fixed-point `make()` counts a range at its two ends, at two points to the octave and at the rate's fractions to 24ths with a 64th of an octave either side (Q30). A range of one point is counted as today; a wider one's count is raised by 1/32. Acceptance promises that nothing saturates at any steady corner of the range. Under a moving control the card states a Limit: a state can pass the steady worst case, by 7.5 % in what was found and by no known bound, where the kernel saturates and returns, the witness its test. *S58 says which side points are counted and S63 fixes the count. S64 places the fractions by the row's `g`. S69 has the margin and its search, which found a range the 1/32 does not cover. The moving control's figure is 10.2 % (6.6).* |
+| S45 | `make()` refuses a range either of whose ends, times a shelf's factor, leaves the makers' bounds of `g`, and the card says a shelf's widest range is narrower by √A (Q31). The factor is a ramped word. *S64: the count's fractions are of the row's `g`, so of the corner times or over the factor.* |
+| S46 | S31 stands (Q32). The fit's quotient is rounded, and a frame keeps the frame before's `a1` where the divisor did not move, so that the same `g` is the same filter. The Limit is stated as the corner's error, with the output's consequence at stated designs, the worst Q the test runs among them; the harness's check takes its bound from the design. *S61 says what holds after a control has moved.* |
+| S47 | The tangent's three tables come from one Python generator over mpmath, in the notebooks' pinned environment, with `--check` in CI, as the near-linear third-bands' rows do (Q33). `double`'s degree is 10 unless the exhaustive measure separates it from 11. The octave stage in `double` gets a polynomial of `double`'s worth from the same generator, since `double` is the golden model. *S70: the Python generator writes committed rows, and the C++ generator the header.* |
+| S48 | A controlled design's latency has its deviation widened over every point the design reports at, and over a quarter of the rate where the range holds it (Q34). *S59 and S65: the point is where the row's `g` is 1. S60 and S65: what lies between the points is a Limit.* |
+| S49 | While a ramp to a new design runs, the stage clamps the control to the intersection of the old range and the new (Q35). *S57 says what is done where they do not meet, and S68 when a design is set while a ramp runs.* |
 | S50 | `octaves_to_frequency` in `float` and `double` gives exactly 1 at and above 0 octaves (Q36), so there a frequency is on [-1, 1], and on [-1, 1) in fixed point alone. An o that is not a number gives one that is not. The table of ends has rows for `float` and `double`, and each stage that takes a frequency says on its card what it does at 1. The author had recommended the largest value below 1; asked why, he found his reasons thin, and the maintainer chose this (section 9). |
-| S51 | "Once a frame" is a requirement pinned by a test, a fixture that counts what it derives (Q37). The ratchet's rows are its record, not its proof. Step 3 opens with the ratchet's measurement of the fit against `tan`, so the CS row in `PLAN.md` stands as it reads. |
+| S51 | "Once a frame" is a requirement pinned by a test, a fixture that counts what it derives (Q37). The ratchet's rows are its record, not its proof. Step 3 opens with the ratchet's measurement of the fit against `tan`, so the CS row in `PLAN.md` stands as it reads. *S71 says what that measurement is, and S70 who writes the tables the row names.* |
 | S52 | The rule of where a control may enter reads through `named` (S37) by a walk of its own. `leaves_of`, which the arrival numbers are composed over, is left as it is, so no chain's published numbers move (3.6). |
 | S53 | A control does not overlap `out`: an assumption of use beside AOU-007, checked at the audit level with `check::buffers_overlap`, and not a boundary check (3.5). |
 | S54 | `oversample`, and `steady` at or after its block stage, refuse a stage with a control by 3.6's rule and with its message; neither has a message of its own (3.10). |
 | S55 | An event applied between two calls of a `flush` is not covered by the events' promise (4.1, 4.2). |
 | S56 | `octaves_to_frequency` in `float` and `double` gives 0 where 2^o would be below the type's smallest normal number, so no result is subnormal and none depends on the host's flush-to-zero (5.3). |
-| S57 | Where a ramp's old range and its new one do not meet, S49's intersection being empty, the control is held at the end of the new range nearest the old until the ramp lands (6.4). |
-| S58 | S44's count takes a fraction's side point that is inside the range whether or not the fraction is (6.6). |
-| S59 | The points a controlled design reports at are its range's two ends, two to the octave and a quarter of the rate where the range holds it, in every format. The rate's fractions are for the fixed-point sums alone (6.8). |
-| S60 | S48's deviation, which the denser search finds short by up to 0.13 %, is reported as the largest over its points and the shortfall is a Limit on the card. It is not raised by 1/32 (6.8). |
+| S57 | Where a ramp's old range and its new one do not meet, S49's intersection being empty, the control is held at the end of the new range nearest the old until the ramp lands (6.4). *S67 keeps it, and says what the card states.* |
+| S58 | S44's count takes a fraction's side point that is inside the range whether or not the fraction is (6.6). *By S64 the fractions are of the row's `g`.* |
+| S59 | The points a controlled design reports at are its range's two ends, two to the octave and a quarter of the rate where the range holds it, in every format. The rate's fractions are for the fixed-point sums alone (6.8). *S65: the point is where the row's `g` is 1, a quarter of the rate for every response but a shelf.* |
+| S60 | S48's deviation, which the denser search finds short by up to 0.13 %, is reported as the largest over its points and the shortfall is a Limit on the card. It is not raised by 1/32 (6.8). *S65: the figure is 7.00 %, and a cascade's residue and a shelf's residue and tails are Limits beside it.* |
 | S61 | After a control has moved and come back, `a1` is within one last bit of the designer's quotient and is not made exact: S46's "the same `g` is the same filter" is exact for a control at rest since the reset (6.9). |
-| S62 | The controlled design is in a header of its own, `catenae/svf_controlled_design.h`, with a card of its own (6.1). |
-| S63 | The count is fixed as S44 words it, to 24ths, its cost in the model having been read first: up to 118 times a high range's longest point, and fewer frames than the one point at 1e-4 of the rate that `make()` counts today (6.6). What it costs on a target is measured in step 3. |
+| S62 | The controlled design is in a header of its own, `catenae/svf_controlled_design.h`, with a card of its own (6.1). *S74: the stage stays in `svf.h`, whose card's budget is raised.* |
+| S63 | The count is fixed as S44 words it, to 24ths, its cost in the model having been read first: up to 118 times a high range's longest point, and fewer frames than the one point at 1e-4 of the rate that `make()` counts today (6.6). What it costs on a target is measured in step 3. *The count is S44's with S58's side points, and since S64 with the fractions placed by the row's `g`.* |
+| S64 | The fractions of S44's count are of the row's `g` (Q38): a design is counted where its row's `g` is the tangent of a fraction of the rate to 24ths, with a 64th of an octave either side. For every response but a shelf that is the control's corner; for a shelf it is that corner over or times √A. A ramp of a shelf's gain moves those corners and stays under the Limit of a ramp's words (6.5 to 6.7). |
+| S65 | The extra point a controlled design reports at is where its row's `g` is 1, a quarter of the rate for every response but a shelf (Q39). The deviation, the residue and the tails stay the largest over the points, and each shortfall is a Limit with the figure of a search that rests at either end and holds cascades and shelves: 7.00 % of the deviation, 1.040 times a cascade's residue, 1.005 times a shelf's, one frame of a shelf's tail. More points to the octave were not taken (6.8). |
+| S66 | The clamp tells a control that is not a number by its bits, as `sanitize` and `agc` do, and `octaves_to_frequency` the same, so S32 holds under a consumer's flags (Q40). What the test costs a frame is counted in step 3 (5.3, 6.4). |
+| S67 | S57 stands (Q41). The card says that `g` steps where such a ramp starts and that a state can reach its limit before it lands; a ramp of 1,048,576 frames is its test (6.4). |
+| S68 | While a ramp runs the clamp is the intersection of every range set since a ramp last landed, so a design set during a ramp narrows it and does not replace it: two words of state (Q42, 6.4). |
+| S69 | The 1/32 stands, and section 11's stop is worded by the Promise (Q43). Before the design is decided the model's search takes morphs at more positions and resonances between 0 and 1 and looks for an accepted range with a steady corner past a limit; if it finds one, the margin is the maintainer's to choose again. *It found one, in q15 (6.6), so the margin is section 9's first question.* |
+| S70 | The tangent's and the octave quotient's tables are made as the third-bands' rows are (Q44): the Python generator writes committed rows under `tools/tablegen/`, the C++ generator carries them into the library's header, and a `tablegen.*` CTest check holds the header on every leg. The CS row then stands as it reads (6.3, section 10). |
+| S71 | Step 3 makes the tables first (Q45). Its opening measurement is of the sketch's two workloads, which may reach the kernel, counted by `bench.yml` on its six keys in a run on demand that gates nothing, and the run is named where the choice is recorded (section 10). |
+| S72 | S2's exactness is stated for a stage with only frame-synchronous stages of ratio 1 ahead of it, which is 3.6's condition (Q46). Behind a stage that bursts or changes rate it is a Limit: the event is early by up to the shortfall ahead. The MIDI part's document says what that does to a voice so placed (4.2). |
+| S73 | A stage with a control has one type or name in the whole chain (Q47). Two entries of one type are refused where the chain's type is formed, with a message of its own; a holder's name does not qualify an entry. A voice used twice is a template over a name (3.3). |
+| S74 | The controlled stage stays in `svf.h` and its statements go on that header's card, whose budget of 60 lines is raised (Q48). The maintainer's own choice: the author had recommended a header and a card of its own for the controlled stage. By how much the budget is raised, and for which headers, is section 9's second question (6.10). |
 
-T2 names four costs of a control carried as one more channel. This design answers three of
-them, less half of one. A control has its own format (S5, S7, S8), but T2's first cost is "a
+T2 names four costs of a control carried as one more channel. This design answers all four,
+less half of the first. A control has its own format (S5, S7, S8), but T2's first cost is "a
 control beside fixed-point audio, or at another rate", and a control at another rate than its
-stage's input stays out of scope. A control is a port of its own, so the audio stays in place.
-And it carries no hertz, so a design holds no rate. T2's fourth, interleaving a host's control
-with the audio, goes with the extra channel. A mono control on a stage of many channels computes
-its coefficients once a frame (S14), which is T12.
+stage's input stays out of scope. A control is a port of its own, so the audio stays in place,
+which is its second. Its third, interleaving a host's control with the audio, goes with the
+extra channel. Its fourth is that "the channel carries Hz or milliseconds, so the design must
+hold the rate": a control carries a fraction of Nyquist, so a design holds no rate. A mono
+control on a stage of many channels computes its coefficients once a frame (S14), which is T12.
 
 
 ## 2. Scope, sources, and what the decision changes
@@ -162,8 +184,9 @@ are named, since two are not the editions the outline named.
   sequencing and sample-and-hold. It is cited for those three things. An event taken at the
   block's edge is his first conversion, and costs nothing. A call split at an event (S2) is his
   second, and S22 as settled is his second too, delayed by a block (S43). S1's signals are his
-  third section. He names no technique of smaller blocks, and this document claims none from
-  him.
+  third section. He names no technique of running smaller blocks, and this document claims
+  none from him; the second audit's reading found a block size of 1 in the chapter once, as
+  what another conversion is equivalent to, and not as a technique (its note 51).
 - E. Brandt, "Hard sync without aliasing", ICMC 2001 (the author's PDF, four pages). Section 1:
   in hard sync "whenever the master cycles around, it resets the phase of the slave
   oscillator". Section 4.2 places an impulse where the slave's phase resets, at a fraction of a
@@ -199,15 +222,18 @@ are named, since two are not the editions the outline named.
 ### 2.3 What the decision changes
 
 The decision is one row of `PLAN.md` section 1. It changes contracts, so it lists them. The
-audit found that the document it read named one of these (finding 8).
+first audit found that the document it read named one of these (finding 8), and the second that
+the list still left out D27, `fwd.h`, two contract pages and a sentence of section 13 (its
+finding 2). They are here.
 
-**Contract headers.** `sample_format.h` (`q7_24`, 5.2). `port.h` (`signal_kind::control`,
-`control_port`, `is_port` and the joint's two new rows, 3.1 and 3.4). `stage_traits.h` (the
-`controls` list, the two forms of `run`, what the traits refuse, 3.2). `chain.h` (the entries
-with controls, the list a holder publishes, the lookup through it, the rule of where a control
-may enter, `latency_before`, 3.3 and 3.5 to 3.8). `check.h` (`check::control_length`, 3.5).
-`generator_traits.h` (a generator's control ports and its two forms, 8.3). `stage.h`, which
-brings the new `catenae/unit.h`.
+**Contract headers.** `sample_format.h` (`q7_24`, 5.2). `fwd.h`, which declares the ports and
+`signal_kind` and so declares the fourth kind's port (`fwd.sdoc` with it). `port.h`
+(`signal_kind::control`, `control_port`, `is_port` and the joint's two new rows, 3.1 and 3.4).
+`stage_traits.h` (the `controls` list, the two forms of `run`, what the traits refuse, 3.2).
+`chain.h` (the entries with controls, the list a holder publishes, the lookup through it, the
+rule of where a control may enter, `latency_before`, 3.3 and 3.5 to 3.8). `check.h`
+(`check::control_length`, 3.5). `generator_traits.h` (a generator's control ports and its two
+forms, 8.3). `stage.h`, which brings the new `catenae/unit.h`.
 
 **Decisions.**
 
@@ -216,6 +242,7 @@ brings the new `catenae/unit.h`.
 | D6 | "Two stages join when one's output port and the next one's input port are the same type." Two joints are added that are not one type: a plain port of one channel into a control port, and a control port into a plain port of one channel (S26, S39, 3.4). CAT-PORT-003 says what D6 says and is amended with it. |
 | D10, with D35 | "Nothing is inferred from a member that is missing." A stage with no `controls` member takes none: an exception, stated as one (S35). D35's numbers are not touched; a holder composes its published controls as it composes them. |
 | D17 | "A port has a signal kind, each its own template." A fourth kind, a control, with its own template. |
+| D27 | "With fixed-size blocks it is compile-time too." A fixed block's sizes still are. A control's length is in no type, so an entry that takes a fixed block and a control makes one boundary check at run time, `check::control_length` (3.5), and CAT-CHAIN-015 gains the same sentence. The audit level gains S53's check that a control does not overlap the output. |
 | D29 | "A fixed-point port names its Q format in its type." It does: `control_port<Format, Unit>` (S39). The accepted formats gain `q7_24`. |
 | D50 | "The entry is `process(state&, workspace&, in, out)`." A chain that holds a control has entries that take each control after `out`, and no entry without them (3.5). |
 | D55 | Proposed, and decided with this (S24). The sentences the amendment replaces are in 8.3. |
@@ -223,21 +250,37 @@ brings the new `catenae/unit.h`.
 
 **`PLAN.md`'s sections.** 2, the charter: nothing, by this decision (S42); the key and the MIDI
 queue reword it in theirs. 3.1, ports: the fourth kind and the two joints. 3.2, what a stage
-declares. 3.4, where checks happen: one boundary code. 4, the chain: its entries with controls.
-5, signal kind. 6.4, generators. 7.5, the C ABI's kinds of row (S41). 10, a row for this work.
-13: the entry for the control input then points at the decision. Section 13 has no entry for
-events (`grep -n -i event PLAN.md` finds none), so there is nothing to repoint; the decision's
-row is where events are first named.
+declares. 3.4, where checks happen: its first row, "The ports are the same type", which the two
+new joints change; its sentence "Only the dynamic-extent overload checks at run time", which a
+fixed block with a control no longer bears out; one boundary code; and S53's audit check at the
+entry. 4, the chain: its entries with controls. 5, signal kind. 6.4, generators. 7.5, the C
+ABI's kinds of row (S41). 10, a row for this work. 11.2, rule 4: the budget of a header's
+comment, for `svf.h` (S74). 13: the entry for the control input then points at the decision.
+Section 13 has no entry for events (`grep -n -i event PLAN.md` finds none), so there is nothing
+to repoint; the decision's row is where events are first named.
+
+**The contract pages.** `docs/contracts/stage.md` gives `run(state&, workspace&, in, out)` as
+the stage's work, and gains the two forms of a controlled stage and the events' promise.
+`docs/contracts/chain.md` gives the fixed block's check as the compiler's, and gains the entries
+with controls and their one check at run time. `docs/contracts/control.md` is new (section 10).
 
 **The plan's words this design departs from, and says so.**
 
 - Section 13 allows a control "only where every stage before it is frame-synchronous". 3.6
   narrows that to frame-synchronous *and of ratio 1*: `up2` is frame-synchronous at 2:1, and a
   stage after it sees twice the call's frames.
+- Section 13 defines the control input "for a control at signal rate or a key", and names "a
+  compressor's key" among its uses. By S4 a key is audio and not a control: this decision's
+  control input is for a control at signal rate alone, and the key's own decision rewords the
+  rest (8.1).
 - The CS row says of the cutoff that what its control carries "is measured by the ratchet before
   it is chosen". S31 chose the fit from this sketch, whose counts make no baseline. S51 keeps the
-  row as it reads: step 3 opens with the ratchet's measurement of the fit against `tan`, and the
-  fit stands or falls by it (section 11).
+  row as it reads, and S71 says how: step 3 opens with a count of the fit against `tan` by
+  `bench.yml` on its six keys, in a run on demand, and the fit stands or falls by it
+  (section 11). The workloads counted are the sketch's and not `bench/`'s, which is held to the
+  public surface and cannot reach the kernel; they gate nothing and make no baseline.
+- The same row has the cutoff follow "through a fit `tools/tablegen` writes". It does: by S70
+  the C++ generator writes the library's header, from rows a Python generator commits.
 - `PLAN.md` 3.3 says "Unit types for a spec's members are not decided". They still are not.
   `unit::frequency` is a control's unit, a fraction of Nyquist, where every spec's `frequency`
   is cycles per sample (S29), so this tag cannot type a spec's member later; a spec's unit, if
@@ -315,6 +358,15 @@ library's or a reader's own, does not compile around a controlled stage. As the 
 audited the held form was that four-argument `run`, and four holders compiled around a
 controlled stage and ran it with its control silently held (*audit* `holders`).
 
+The protection fires where the holder's `run` is instantiated, which is at a call, and not where
+its type is formed: an untaught holder around a controlled stage forms its type, and the chain
+around it publishes no control. So 3.10's compile-fail case for a reader's wrapper makes a call.
+A wrapper that forwards `controls` and has only a `run` of four arguments is refused by the
+first bullet below, as is a stage with both forms and no list, each by the compiler's words for
+the call and without the list being named. One thing gets through: a stage with a `run` that
+takes a control, a `run` of four arguments and no list compiles as a plain stage, and its
+control is never asked for. That is what the missing list's exception costs.
+
 `controls` is optional: `stage_traits<T>` reads a stage without the member as taking none. That
 is an inference from a missing member, which D10 forbids, and it is made here as a stated
 exception (S35): requiring `using controls = control_list<>;` of every stage would touch every
@@ -324,8 +376,14 @@ nothing.
 The traits refuse, each with its message, a stage that declares a list and:
 
 - has no `run` taking its controls, or no `run_held`, or has a `run` of four arguments;
-- is not frame-synchronous (`input_group` 1), so that a call's controls are used up with its
-  input;
+- is a stage that runs, and is not frame-synchronous (`input_group` 1), so that a call's
+  controls are used up with its input. It is asked of a stage that runs and not of a holder. A
+  holder publishes what it holds: a chain that ends in a block stage or a decimator has that
+  stage's input group, with its controlled stage ahead of it, which is what 3.6 allows and what
+  `steady` carries (3.10). As the document was audited a second time the clause was asked of
+  both, and the refusal's compile-fail case and `steady`'s battery could not both have passed
+  (*audit 2* `group`). A block stage that itself declares a control is refused here, and not by
+  3.6's rule;
 - has two controls of one unit. Two controls of one stage are told apart by their units (an
   oscillator's FM is a frequency and its sync a phase), and nothing needs a second name. A
   stage that wants two of one unit needs a name on the port, which this design does not give;
@@ -345,7 +403,8 @@ and the rest of 3.10's table. To the holder around it, a holder is a stage. So i
 controls are inside it, and the audit found that nothing did (findings 1 and 2).
 
 `stage_traits<T>::controls` is, for every stage `T`, a list of entries, each a stage and one of
-its ports:
+its ports. An *entry* in 3.3 and in 3.10's table is a row of this list; in 3.5 it is one of the
+chain's calls, `process` or `flush`, as it is in `PLAN.md`:
 
 ```cpp
 template <typename Stage, typename Port>
@@ -361,7 +420,9 @@ For a stage that runs, the traits make the list from the ports it declares. A ho
 carries controls declares the list itself, composed from its members' in their order, as it
 composes its arrival numbers (S36): a chain's is its stages' lists end to end, a `named` chain's
 is its chain's, `steady`'s is its configuration's. `named<Name, Stage>` over a stage that runs
-is that stage, and its entry carries the `named` type, so the name finds it.
+is that stage, and its entry carries the `named` type, so the name finds it. `emit` and `inject`
+declare their generator's ports as their own (8.3), so the entry's stage is the `emit` or the
+`inject`, and a name on it is what a call gives.
 
 A holder's two forms follow from its list. Its `run` takes one span for each entry, in the
 list's order, and hands each member the spans of that member's entries; its `run_held` takes
@@ -374,8 +435,18 @@ chain's list: the one entry whose stage is `T`, or is `named<T, ...>`, and whose
 `Unit`. The list reaches every stage of every holder that carries, so a stage inside a
 `with_block<16>(...)`, a named chain or a `steady` is found from the outer call. That is a new
 lookup, not `stage<T>()`'s, which looks among a chain's direct members alone and does not change
-(CAT-CHAIN-016; *audit* `lookup`). Two stages of one type anywhere in the list are told apart by
-a name each, as two direct members are today.
+(CAT-CHAIN-016; *audit* `lookup`).
+
+**One type or name in the whole chain (S73).** The list is flat and carries no path, so a stage
+with a control has one type or name in its whole chain. Two entries of one stage and one unit,
+anywhere in the list, are refused where the chain's type is formed, when the holder composes
+its list: `catenae: a stage with a control has one type or name in its chain`. Two such stages
+are told apart by a name each, as two direct members are today. A holder's name does not
+qualify an entry. Today `name<left>(voice) | name<right>(voice)` works, each inner stage reached
+through its holder; with a control inside `voice` it does not compile, and a voice used twice is
+a template over a name, `voice<left>` and `voice<right>`, whose controlled stages carry it. The
+same holds for one name at two depths. As the document was audited a second time such a chain's
+type formed, and the refusal arrived at the first call, which could not be written (finding 9).
 
 ### 3.4 A joint between units
 
@@ -393,21 +464,24 @@ are not: they join two ports that are two types. That is an amendment of D6 and 
 CAT-PORT-003, which both say that two stages join when the two ports are the same type, and the
 decision makes it in those words (S39, 2.3).
 
-So `tone | gain | offset | octaves_to_frequency` compiles, a plain signal becoming octaves
-where a stage takes it as octaves; `octaves_to_frequency | octaves_to_frequency` does not; and
+So `emit(tone) | gain | offset | octaves_to_frequency` compiles, a plain signal becoming octaves
+where a stage takes it as octaves (`tone` is a generator, and enters a chain through `emit`);
+`octaves_to_frequency | octaves_to_frequency` does not; and
 a stage that does not know units, a `gain` after `octaves_to_frequency`, gives a plain signal
 again. The proof this buys is of the joints where both sides state a unit. It does not cross a
 caller's buffer (S25), and a plain signal states none (S26).
 
-**S18's last pipe.** S18 writes `lfo | gain | offset | octaves_to_frequency | filter`. In this
-design that last pipe is not how the control reaches the filter. The chain that makes the
-control ends at `octaves_to_frequency`, and its output is a buffer the caller gives the filter's
-chain as `control<cutoff, unit::frequency>(buffer)`. Written as S18 has it, the last pipe joins
-a control port to the filter's *audio* input by the table's third row: with a mono `float`
-filter it compiles and filters the frequency signal as audio, and with a stereo one it does not
-compile. The third row is S26's and stays; the card of `octaves_to_frequency` and the guide's
-page say what the pipe does. S18's chain becomes one chain, its last joint proven, in S34's
-part.
+**S18's chain as it compiles.** S18 writes `lfo | gain | offset | octaves_to_frequency |
+filter`. Its `lfo` is `emit` of a generator, and the library has generators in `float` and
+`double` alone, so a fixed-point chain of this shape has no source of the library's yet (5.2).
+And in this design the last pipe is not how the control reaches the filter. The chain that makes
+the control ends at `octaves_to_frequency`, and its output is a buffer the caller gives the
+filter's chain as `control<cutoff, unit::frequency>(buffer)`. Written as S18 has it, the last
+pipe joins a control port to the filter's *audio* input by the table's third row: with a mono
+`float` filter it compiles and filters the frequency signal as audio, and with a stereo one it
+does not compile. The third row is S26's and stays; the card of `octaves_to_frequency` and the
+guide's page say what the pipe does. S18's chain becomes one chain, its last joint proven, in
+S34's part.
 
 ### 3.5 The chain's call
 
@@ -419,30 +493,47 @@ auto strip   = gain<float, 2>{0.5f, 0} | cutoff{design} | gain<float, 2>{2.0f, 0
 
 std::array<float, 64> sweep; // one frequency for each frame of the call
 count = strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep));
+// in and out are spans here. Given as fixed blocks of 64 frames the call returns nothing (CAT-CHAIN-015).
 ```
 
 `control<T, Unit>(c)` is a view of `c`, which is any container a span views, with the stage it
 drives and its unit in its type. It is found by 3.3's lookup. Each of these is refused when the
-call is compiled:
+call is compiled. The call's function asks them in the table's order and prints the first that
+fails, so that a wrong unit prints the fourth row's message and not the third's too:
 
-| The call | Its message |
-|---|---|
-| gives no control for an entry of the chain's list | `catenae: a stage of this chain takes a control the call does not give` |
-| gives a control that is no entry of the list, or matches two | `catenae: a control names a stage this chain does not have once` |
-| gives a control whose unit the stage has no port of | `catenae: a control's unit is not one its stage takes` |
-| gives one control twice | `catenae: a control is given twice` |
-| gives a container of another value type | `catenae: a control's values are its port's sample type` |
-| at a fixed block, gives a control whose length is in its type and is not the block's | `catenae: a control's length is the block's frames` |
+| | The call | Its message |
+|---|---|---|
+| 1 | gives a control to a chain that takes none | `catenae: this chain takes no control` |
+| 2 | gives, after `out`, something that is not `control<Stage, Unit>(values)`, such as a container given bare | `catenae: a control is given as control<Stage, Unit>(values)` |
+| 3 | gives a control whose stage is not exactly one controlled stage of the chain: a stage it has not, or has with no control | `catenae: a control names no one controlled stage of this chain` |
+| 4 | gives a control whose stage is one, with a unit that stage has no port of | `catenae: a control's unit is not one its stage takes` |
+| 5 | gives one control twice | `catenae: a control is given twice` |
+| 6 | gives no control for one of the chain's controls | `catenae: a stage of this chain takes a control the call does not give` |
+| 7 | gives a container no span views, or one of another value type | `catenae: a control's values are a contiguous container of its port's sample type` |
+| 8 | at a fixed block, gives a control whose length is in its type and is not the block's | `catenae: a control's length is the block's frames` |
 
-A wrong call prints one of them and not a cascade: each is an assertion of a trait the entry
-forms first, and the entry's body is behind an `if constexpr` on it.
+A wrong call of one of these kinds prints its row's message and not a cascade: each is an
+assertion of a trait the function forms first, and its body is behind an `if constexpr` on it.
+The second audit's prototype reached each of the six rows the table then had with exactly its
+message; the order, the first two rows and the seventh's first half are new here, and step 1's
+compile-fail cases pin all eight. One wrong call is outside the table and prints the compiler's
+own words: a control given ahead of `out`, which no function of the chain takes (253 lines from
+GCC 13 over the prototype).
 
 A chain with no control keeps today's entries and nothing else; a chain with one has no entry
 without controls, so forgetting one does not compile. Every entry that exists takes the
 controls: over spans, over `memory`, over the caller's containers (CAT-CHAIN-019), and the fixed
-block (CAT-CHAIN-015). The audit's prototype of these entries built in C++17 with GCC 13 and
-Clang 18, left today's calls as they are and cost a chain without a control no byte and no
-instruction (the record's "What held"); MSVC was not tried, and step 1 tries it first.
+block (CAT-CHAIN-015).
+
+**What a chain without a control pays.** Nothing, on one condition: such a chain keeps today's
+bodies of `run`, `enter` and `step` as they are, apart from the ones that take controls. Built
+so, the second audit's prototype of these entries (C++17, GCC 13 and Clang 18) gives the
+library's own object code for a chain without a control in six of seven builds, and in the
+seventh, the M4F at `-Os`, the same 867 instructions and 2,364 bytes with one body reordered
+(*audit 2* `nocost`). With every chain sent through the bodies that take controls, with none
+given, all seven change: GCC 13 at `-O3` from 2,323 instructions and 9,123 bytes of `.text` to
+3,034 and 11,864. So step 1 keeps the two apart, and the link-stage gate's ceilings for the
+probes that hold no control are its record. MSVC was not tried, and step 1 tries it first.
 
 **The boundary check.** A control whose length is in no type is checked where the caller's
 buffers enter, in every build: it holds exactly one value for each frame of the input, or
@@ -450,7 +541,9 @@ buffers enter, in every build: it holds exactly one value for each frame of the 
 longer control is as likely a mistake as a shorter one. It is checked after
 `input_not_whole_frames`, whose count it needs, and before `output_too_small`. A fixed-block
 entry makes no run-time check today; with a control whose length is in no type it makes this
-one.
+one. That amends D27, which reads "with fixed-size blocks it is compile-time too", and with it
+`PLAN.md` 3.4's "Only the dynamic-extent overload checks at run time", CAT-CHAIN-015 and the
+chain's contract page, which say the same (2.3).
 
 **Overlap.** A control does not overlap `out`. A chain may run in place, and a stage ahead of
 the one a control drives may then write `out` before that control is read. It is an assumption
@@ -484,10 +577,14 @@ on a spelling: `name<pair>(up2 | down2) | stage` is refused as `up2 | down2 | st
 walk is the rule's own. `leaves_of`, which the arrival numbers are composed over, reads through
 chains alone and is left as it is, so no chain's published numbers move.
 
-`steady`, `oversample`, `parallel` and `planar_section` are each one leaf: each is
-frame-synchronous at a ratio of 1 from outside, by its own contract, and hands the next stage
-the call's frames. A `delay` is frame-synchronous at 1:1 and is allowed before a control; its
-latency is 3.8's matter. Nothing is asked of the stages after.
+`steady` and `oversample` are each one leaf, and each is frame-synchronous at a ratio of 1 from
+outside by its own contract, so it hands the next stage the call's frames. `parallel` and
+`planar_section` are each one leaf too, and are not so by contract: each publishes what it
+holds, `planar_section<2, block_stage<1, 16>>` an input group of 16 and `parallel<up2, up2>` a
+ratio of 2. So the walk reads each leaf's own published `input_group` and ratio and asks nothing
+of its kind: a `parallel` of frame-synchronous stages of ratio 1 is allowed before a control,
+and one of two `up2` is refused. A `delay` is frame-synchronous at 1:1 and is allowed before a
+control; its latency is 3.8's matter. Nothing is asked of the stages after.
 
 The same rule runs inside each holder that carries, over its own members, which is what places
 a control inside `steady` (3.10).
@@ -518,8 +615,17 @@ chain's own `latency()` is. It is a sum made at run time, as that is. It is a co
 chain's type only where every stage ahead has an exact latency, which `fir` and `delay` have and
 `biquad` and `svf` have not (*audit* `facts`).
 
-An event (section 4) is aligned the same way. It acts from the next frame its stage runs, and
-that frame is audio the chain took in `latency_before` frames earlier.
+`latency_before<T>()` finds a stage with a control by 3.3's lookup, through every holder that
+carries, and any other stage among the chain's direct members, as `stage<T>()` does. For a
+stage inside a holder it is the latency of the stages ahead of the holder and of the stages
+ahead of `T` inside it: a holder that carries gives the second sum for each of its entries, as
+it gives its list. The sum is in frames of the rate its stage runs at. For a stage with a
+control that is the call's, by 3.6's rule.
+
+An event (section 4) is aligned the same way where every stage ahead of its stage is
+frame-synchronous and of ratio 1, which is 3.6's condition: it acts from the next frame its
+stage runs, and that frame is audio the chain took in `latency_before` frames earlier. Behind a
+stage that bursts or changes rate that is not so, and 4.2 states it as a Limit (S72).
 
 ### 3.9 Once a frame
 
@@ -562,17 +668,26 @@ each case's control (the case without its defect) compiles in the ordinary build
 | `agc`'s weighting | refused: a weighting runs over a copy of the audio, in blocks of the `agc`'s own | `catenae: agc<>'s weighting takes no control` |
 | `feeding` | refused, until S34's document | `catenae: feeding<> carries no control` |
 | `fed_by` | refused: a pull has no frames of the caller's for a control to line up with | `catenae: fed_by<> carries no control` |
-| a wrapper of the reader's own | does not compile until it is written for controls: there is no `run` of four arguments to call (S35) | a compile-fail case |
+| a wrapper of the reader's own | does not compile until it is written for controls: there is no `run` of four arguments to call (S35) | a compile-fail case that makes a call, since the wrapper's type forms (3.2) |
 
 `chain_body::run` is public, and takes the controls as the entries pass them; the harness's own
 driver is taught with the harness (3.11).
 
+The cancellers' design (`docs/design/cancellers.md` 7.3, on branch `ccr-9a58574d-i0s8qp` and not
+yet on this one) has a holder of its own, `feedback_loop<Canceller, Forward, MaxDelay, Aux>`,
+which refuses a `Forward` that takes a control and is one leaf for 3.6's rule. Its rows in this
+table and in 4.1's are added by whichever of the two designs lands second (8.5).
+
 ### 3.11 The generic harness
 
 `tests/support/catenae_test/harness.h` gains what it checks of any stage with a control, run
-for each such stage as the stage contract's checks are. Its driver calls `run` with controls.
-Three of the checks need to know what the stage's control means, and take that from the stage's
-test:
+for each such stage as the stage contract's checks are. Its driver calls `run` with controls: a
+controlled stage has no `run` of four arguments, so every check the harness makes of any stage
+today runs such a stage with controls its test gives, each a function from a frame's index to
+that control's value. The harness asks the test for two of them. One does not move. The other
+moves every frame, no two neighbouring frames alike, and stays inside the stage's range. Only
+the third check below calls `run_held`. Three of the checks need to know what the stage's
+control means, and take that from the stage's test:
 
 1. **Any chunking** (CAT-STAGE-012, extended): an input and controls that move every frame,
    divided into calls of any sizes, 0 included, give the same bits.
@@ -586,6 +701,10 @@ test:
 5. **A reset** ignores the storage's contents with a control as without (the stage contract's
    own check, run with controls).
 
+Each of the five is run on a fixture broken in the one way it exists to find, as the stage
+contract's page asks of every check of the harness, and so is 4.2's. The fixtures are step 1's
+(section 10).
+
 ### 3.12 The C ABI
 
 The manifest (`PLAN.md` 7.5, `capi/catenae_manifest.h`) gains a seventh kind of row, a chain
@@ -595,7 +714,7 @@ with controls (S41):
 K(name, in type, in values a frame, out type, out values a frame, <the X row's six capacities>,
   shares workspace with, (control declarations), (control names))
 
-K(sweep, float, 2, float, 2, 256, 16, 128, 16, 576, 16, sweep,
+K(swept, float, 2, float, 2, 256, 16, 128, 16, 576, 16, swept,
   (const float* cutoff, size_t cutoff_values), (cutoff, cutoff_values))
 ```
 
@@ -606,12 +725,29 @@ control a pointer with its count. A null pointer is `CATENAE_C_NULL`, and a coun
 the call's frames is a new status, `CATENAE_C_CONTROL_LENGTH`, 10. The C++ boundary check is
 never reached from C: a wrong call is a status, never the handler (CAT-CAPI-005).
 
-What it changes, which the decision names: every section's first line, since
-`CATENAE_C_<NOTEBOOK>(X, J, M, D, P, R)` gains a seventh argument, though no existing row and no
-existing export moves; the texts that count six kinds (`PLAN.md` 7.5, CAT-CAPI-003);
-`catenae_c_manifest()`, which gains a kind of line; and the notebooks' bridge
-(`notebooks/catenae_py.py`), which reads those lines. It lands in step 3, with the first section
-that has such a row and a notebook to test it by.
+The row's name is its own: `sweep` is taken, by `notebooks/filter_sweep.ipynb`'s section. The
+second audit expanded the kind as shown in C11 and in C++17, and it moved no export.
+
+What it changes, which the decision names:
+
+- every section's first line, since `CATENAE_C_<NOTEBOOK>(X, J, M, D, P, R)` gains a seventh
+  argument, though no existing row and no existing export moves;
+- every expander of the manifest, each of which gains the kind: `capi/catenae_c.h`,
+  `catenae_c.cpp`, `catenae_c_definitions.h` and `tests/capi/test_capi.cpp`; and
+  `capi/exports.txt`, which gains the row's exports;
+- `PLAN.md` 7.5, which counts six kinds, and CAT-CAPI-003, which counts the exports of each;
+- CAT-CAPI-001, whose "5 to 9 are the C ABI's own" becomes 5 to 10;
+- `catenae_c_manifest()`, which gains a kind of line;
+- the notebooks' bridge (`notebooks/catenae_py.py`), which reads those lines. Today it has no
+  pointer type and no `size_t`, and it skips a kind of line it does not know without an error.
+  It learns the kind, and from then a line it cannot read is an error.
+
+The row gives each control's value type and the names of its pointer and its count. It gives
+neither the stage a control drives nor its unit: those are in the section's definitions file,
+where the row's chain and its call are written. Whether the manifest's line carries the unit for
+the bridge is step 3's to settle, with the notebook that would read it.
+
+It lands in step 3, with the first section that has such a row and a notebook to test it by.
 
 
 ## 4. Events between calls
@@ -641,10 +777,17 @@ in turn (S36); 3.3's lookup is for a call's controls and is not used here.
 | The stage is | Its configuration | Its state |
 |---|---|---|
 | a member of the chain | `strip.stage<T>()` | `strip.stage_state<T>(memory.state)`, a static member of the chain's type |
-| inside a chain inside it | `strip.stage<Inner>().stage<T>()` | `Inner::stage_state<T>(strip.stage_state<Inner>(memory.state))` |
+| inside a chain inside it | `strip.stage<Inner>().stage<T>()` | `Inner::stage_state<T>(strip.stage_state<Inner>(memory.state))`, where `Inner` is the inner chain's type, `decltype` of it, and not a name's tag |
 | inside `steady` | `.inner()`, then as above | the `steady` state's `inner` |
 | inside `parallel` | `.arm<0>()` or `.arm<1>()`, then as above | the `parallel` state's `a` or `b` |
 | inside `planar_section` | `.mono()`, then as above | `channels[i]`, one state a channel: the event is applied to each, a loop of the caller's |
+
+The second audit compiled and ran each of those five rows. The table has no row for
+`oversample`, for `emit` and `inject`, or for `agc`'s weighting. Each gives what it holds by a
+member (`inner()`, `generator()`, `weighting()`), and `emit`'s and `inject`'s state is their
+generator's own; their rows, with the member of each one's state that holds the inner state,
+were not compiled for this document. They are written and run in step 1 with the five, and a
+voice triggered by an event (8.3) is the first to need `emit`'s.
 
 `catenae::stage<T>(chain)` is in the namespace for code where the chain's type depends on a
 template parameter (CAT-CHAIN-020); `stage_state` has no such form, and this design adds none.
@@ -661,7 +804,25 @@ after it are divided into calls.* With CAT-STAGE-012 it makes S2 exact: a host t
 event at frame k splits its call at k, and the result does not depend on the host's block size.
 The generic harness checks it for a stage whose test gives it the stage's events, a list of
 functions of the configuration and the state; an event with arguments is one function for each
-set of arguments the test tries.
+set of arguments the test tries. A reviewer's program over the library held it with the frames
+either side divided into calls of 96, 1, 7 and 64.
+
+**Where the event falls, and a Limit (S72).** The Promise says the split is exact. It does not
+say the event acts at frame k of the chain's input. It does where every stage ahead of the
+event's stage is frame-synchronous and of ratio 1, which is 3.6's condition: the stage has then
+run exactly the frames before k. Behind any other stage it is a Limit of the chain's, stated
+with the Promise and pinned by a test: the event is early by up to the shortfall ahead of its
+stage. A block stage holds frames back, so the next frame the event's stage runs is the start
+of a burst still held: over `block_stage<2, 16> | env`, an event split at frame 20 first acts on
+input frame 16, and one split at 31 on frame 16 too (the second audit's finding 8, a reviewer's
+program over the library; the test is that chain). Behind a rate change the stage's frames are
+not the call's, and `latency_before` counts them at its own rate (3.8). S22 and S43's "no
+jitter" is therefore a voice's whose stages ahead meet the condition, and the MIDI part's
+document says what a voice placed otherwise gets (8.2).
+
+**What it asks of the caller.** That an event is applied on the thread that runs the chain,
+between its calls, and not during a `flush` (4.1). It is an assumption of use and is registered
+as one, a new AOU in `docs/assumptions.md`, in step 1.
 
 ### 4.3 The price of exactness
 
@@ -683,7 +844,8 @@ adds depends on where it falls, and that the second three stages add more than t
 (finding 46), so no figure a stage is given here. The ratchet's rows for step 1 are a call
 split at each of several frames. What the table shows is the size of the thing: an event at an
 exact frame costs a call's fixed work, some hundreds of instructions on the Cortex-M cores, and
-a larger share of 64 frames on Hexagon.
+a larger share of 64 frames on Hexagon. The sketch does not say why the M4 without an FPU adds
+66 where the M4F adds 381.
 
 A host that takes its events at the block's edge pays nothing, and has up to a block of jitter.
 MIDI from the UART does not do that: by S22 and S43 it has no jitter, so each packet splits a
@@ -726,7 +888,10 @@ far below it a step of 2^-24 of itself.
 `using q7_24 = fixed<std::int32_t, 24>;` in `sample_format.h`, beside `q4_27`: a sign, 7 integer
 and 24 fraction bits, the log domain's word (S10). It is an addition to a contract header, one
 of those 2.3 lists. `fixed<std::int32_t, 24>` is a sample format already, by the template; what
-is new is its name, and the stages that take it (S33).
+is new is its name, and the stages that take it (S33): `offset<S, Ch>`, and `gain` and `convert`
+in `q7_24`. The library has no generator in fixed point, so in a fixed-point chain their source
+is a buffer of the caller's or a `convert` from audio, and not an `emit`; this design adds no
+fixed-point generator.
 
 ### 5.3 `octaves_to_frequency`
 
@@ -767,13 +932,16 @@ over 40 million doubles (`exhaust octaves_double`). The degree is where the poly
 being the error: before any rounding degree 9 is within 5.4 of 2^-53 and degree 10 within 0.08
 (`octaves`).
 
-**The ends, in `float` and `double`** (S50; `exhaust`, both sections):
+**The ends, in `float` and `double`** (S50; `exhaust`, both sections). The stage tells an o that
+is not a number by its bits, as `sanitize` does, and not by a comparison (S66): the stage is a
+header template compiled under its consumer's flags, and under `-ffinite-math-only` a compiler
+may take a comparison with a NaN as it likes (6.4).
 
 | o | `float` | `double` | |
 |---|--:|--:|---|
 | not a number | not a number | not a number | the stage that reads the frequency decides what that means (6.4) |
 | +infinity, 1, 0, -0 | 1 | 1 | Nyquist, exactly |
-| the largest below 0 | 1 | 1 | 2^o rounds to 1 in the type: in `float` at each of the 868,220,927 values nearest below 0 |
+| the largest below 0 | 1 | 1 | in `float` the stage gives 1 at each of the 868,220,927 values nearest below 0. 2^o itself rounds to 1 at 859,351,611 of them, those above log2(1 - 2^-25); at the rest the stage's 1 is inside its 1.809 |
 | -1 | 0.5 | 0.5 | a quarter of the rate, exactly |
 | -126; -1022 | 1.17549435e-38 | 2.2250738585072014e-308 | the type's smallest normal number |
 | anything below that | 0 | 0 | so no result is subnormal |
@@ -836,8 +1004,10 @@ in every word.
 
 `svf<S, Ch, Sections, svf_control::frequency>` declares
 `control_list<control_port_for<S, unit::frequency>>`, and its `design_type` is a type of its
-own, `svf_controlled_design<S, Sections>` (S40). As `ramped_biquad_design` holds a
-`biquad_design` and a ramp's length, it holds:
+own, `svf_controlled_design<S, Sections>` (S40). The design is in a header of its own with a
+card of its own (S62). The stage is in `svf.h`, and what this section sends to a card of the
+stage goes on that header's card, whose budget is raised for it (S74, 6.10). As
+`ramped_biquad_design` holds a `biquad_design` and a ramp's length, it holds:
 
 | | |
 |---|---|
@@ -852,11 +1022,11 @@ gains nothing, and an `svf_control_range<S>`; `real` is the designer's type, as 
 spec. The audit found why one design type could not serve both stages (finding 7): today's stage
 is exactly its design (*audit* `facts`: 72 bytes each for one `float` section, 264 for four in
 `double`), so every word the control needs would have grown every uncontrolled `svf`, each
-mailbox slot that carries a design and each table in ROM, and moved a pin
-(CAT-SVF-DESIGN-014) and the C ABI's sizes. With a second type none of those moves, and
-`svf_design::from_table()` stays as it is. The controlled design has a `from_table()` of its
-own, over an `svf_design` a table made and the four rows above as the table gives them; a test
-holds an example's tables to `make()`, as `tests/test_svf_design.cpp` does today.
+mailbox slot that carries a design and each table in ROM, and moved the size's pin (a
+`static_assert` of the design's test) and the C ABI's sizes. With a second type none of those
+moves, and `svf_design::from_table()` stays as it is. The controlled design has a `from_table()`
+of its own, over an `svf_design` a table made and the four rows above as the table gives them; a
+test holds an example's tables to `make()`, as `tests/test_svf_design.cpp` does today.
 
 **What the control replaces.** `g`, and with it `a1` and `a2`. The inner design's own `g` is not
 used by the controlled stage at all: before any frame the stage computes `g` from the rest
@@ -884,13 +1054,24 @@ safe and plain to hear.
 - in fixed point, a range over which its count finds a sum past a limit (6.6).
 
 **The clamp's words.** In `float` and `double` the two words are twice the range's ends, which
-is exact. In fixed point the lowest end is rounded up to a q31 word and the highest down, so the
-clamp never leaves the range that was asked for; the rest corner is rounded to the nearest and
-then clamped. The fixed-point designer's lowest corner, 1e-4 of the rate, is then the word
-429,497, where the fit gives 21,083, and its highest, 0.49, the word 2,104,533,975, where it
-gives 2,135,438,660, `g` = 31.82 (`exhaust fit_fixed`). Everything `make()` counts and reports
-over a range it computes at the fit's word of a control's word, which is what the stage will
-run, and not at the designer's own `g` for that corner, which can be another word (6.3).
+is exact. In fixed point a range of one point is one word, the nearest q31 word to twice its
+corner, which is the rest corner's word too. A wider range has its lowest end rounded up to a
+q31 word and its highest down, so the clamp never leaves the range that was asked for, and its
+rest corner is rounded to the nearest and then clamped. As the document was audited a second
+time both ends were rounded so whatever the range, which for one corner that is on no word puts
+the lowest one word above the highest: at 28,628,642 of the 103,361,074 `float` corners in the
+designer's bounds, every one below 2^-9 of the rate, the default range among them, and at
+1,405,311 of those the two words give two `g` (`exhaust one_point`). A stage "that does not
+move" would have moved by a word, and S49's intersection of such a range with itself would have
+been empty.
+
+The fixed-point designer's lowest corner, 1e-4 of the rate, is the word 429,497, where the fit
+gives 21,083. Its highest is the `float` nearest 0.49, which is above 0.49: the word
+2,104,534,016, where the fit gives 2,135,440,703, `g` = 31.82 (`exhaust fit_fixed`). Everything
+`make()` counts and reports over a range it computes at the fit's word of a control's word,
+which is what the stage will run, and not at the designer's own `g` for that corner, which can
+be another word (6.3). A range of one point is counted there too, so it is today's count at the
+fit's word and not at the designer's.
 
 ### 6.3 How `g` follows c
 
@@ -911,33 +1092,43 @@ frame, not once a section or a channel.
 **In `float`**, degree 5. Over every `float` c from 0.0002 to 0.9998, 103,693,263 of them
 (`exhaust fit_float`): `g` within 4.608 of 2^-24 of the true tangent of the `float` c, which is
 4.76e-04 cents. The host's `tan` in `float`, as the designer takes it, is within 3.416. The two
-give the same word at 46.1 % of those values. By degree, over a sample of 370,303 of them
-(`tangent`):
+give the same word at 46.1 % of those values. By degree, over every one of them (`exhaust
+fit_degrees`), `g` against the true tangent of the `float` c, in 2^-24 of itself:
 
-| | `g` against the true tangent of the float c | `R` against itself |
-|---|---|---|
-| the fit, degree 3 | within 28.3 of 2^-24 of itself | 1.5e-06 |
-| the fit, degree 4 | 4.6 | 4.5e-08 |
-| the fit, degree 5 | 4.6 | 1.4e-09 |
-| the fit, degree 7 | 4.2 | 9.4e-11 |
+| Degree 3 | 4 | 5 | 6 | 7 |
+|--:|--:|--:|--:|--:|
+| 28.30 | 5.041 | 4.608 | 4.508 | 4.508 |
 
-In `float` degree 4 would serve by this sample: past it the rounding of the products and of the
-division is all that is left. Degree 5 is kept, one multiply and one add more, because it is
-where fixed point stops gaining (below), and one degree for both is one thing to explain.
+Degree 4 is 9 % the worse and degree 6 is 2 % the better: from 5 on, the rounding of the
+products and of the division is nearly all that is left. Degree 5 is kept. It is also where
+fixed point stops gaining (below), and one degree for both is one thing to explain. As audited
+the table was of a sample, on which degrees 4 and 5 read alike, and its column of `R` against
+itself was at degree 7 the model's own reference error.
+
+These are figures of a build that does not contract, as the battery is built. With each Horner
+step fused into a multiply-add, as the sketch's own M4F image has it (`vfma.f32` in its loop),
+the second audit measured the fit within 4.636 and another word at 597,822 of the `float`
+values, 0.6 %; no program of this sketch prints those two. So 4.608 is the battery's number, a
+compiled `make()` and a contracted stage can differ by a word of `g` at that share of controls,
+and the card's Limit (6.9) is stated to cover either.
 
 The `float` fit is not monotone to the last bit: it falls from one `float` c to the next at
 764,294 of the 103,693,263. At the top of the range, c = 0.9998, `g` is 3183.5 and one step of c
 moves it by 3.0e-04 of itself (`tangent`), so there the control's own step is a thousand times
 the method's error.
 
-**In `double`**, degree 10 (S47). Over 40 million doubles across `double`'s own range, 2e-5 to
-0.99998, half spread by the logarithm of c and half by that of 1 - c (`exhaust fit_double`): `g`
-within 4.354 of 2^-53 of the true tangent, where degree 11 is within 4.394 and the host's `tan`
-in `double` within 2.968. The exhaustive measure does not separate 10 from 11, so 10 it is.
+**In `double`**, degree 10 (S47). No measure of `double` is exhaustive, so these are the
+largest found and not bounds. Over two samples of 40 million doubles across `double`'s own
+range, 2e-5 to 0.99998, half of each spread by the logarithm of c and half by that of 1 - c
+(`exhaust fit_double`): the largest error of `g` found is 4.354 of 2^-53 of the true tangent in
+one sample and 4.356 in the other, where degree 11's is 4.394 and 4.561, and the host's `tan` in
+`double` 2.996. A sample's largest moves with the sample and cannot separate the two degrees.
+The root of the mean square does, and favours 10: 1.0274 of 2^-53 against 1.0646 over both
+samples. So 10 it is, for that reason.
 
 **In fixed point**, c in q31 gives `g` in Q5.26 in integers: u = c² in Q0.32, `R` by Horner in
 Q2.30 with each product floored, and one division of 64 bits by 32 whose quotient is rounded
-(S46). Over every word of the clamp's widest range, 2,104,104,479 of them (`exhaust fit_fixed`):
+(S46). Over every word of the clamp's widest range, 2,104,104,520 of them (`exhaust fit_fixed`):
 
 | | To a quarter of the rate, `g` at most 1 | Above it |
 |---|---|---|
@@ -950,10 +1141,16 @@ addition. By degree, over a sample of 299,989 words (`tangent`), the two figures
 polynomial stops being the error. The C++ skeleton gives the model's words (`host_check`,
 `check`).
 
-The function is defined only inside the clamp. Below c = 2^15 its divisor's high word is 0, and
-far enough above the clamp's highest word the quotient passes 2^31. The stage clamps first, and
-at the audit level the function checks both. On the Cortex-M cores the division is a call of
-`__aeabi_uldivmod`, which the counts of section 7 include.
+That sentence does not fix the function to the bit, and three more choices do: u is floored
+to Q0.32, the product c R is floored by three bits, and the divisor is 2^32 - u, shifted to 32
+bits. The sketch's `fit_g_q26` is the definition (`control_sketch.h`); the second audit found
+that a divisor made as a floored product of (1 - c) and (1 + c) gives another word at 12.1 % of
+words. Step 3 writes it as a requirement, with these.
+
+The function is defined only inside the clamp. Below c = 2^15 its divisor's 32-bit word is 0,
+and far enough above the clamp's highest word the quotient passes 2^31. The stage clamps first,
+and at the audit level the function checks both. On the Cortex-M cores the division is a call
+of `__aeabi_uldivmod`, which the counts of section 7 include.
 
 **The fit's word against the designer's.** D58's fixed-point designer takes `g` as `tan` in
 `float` of the corner, rounded to Q5.26, and does not change (S31). Over every `float` corner of
@@ -1002,13 +1199,22 @@ generator all the same, so there is one. The sketch's tables are made the same w
 
 ### 6.4 The clamp, and a control that is not a number
 
-A frame's c is clamped to the design's range before anything is computed from it, by two
-comparisons written so that a c that is not a number takes the range's lowest:
-`c = !(c >= low) ? low : (c > high ? high : c)`. A negative frequency is below the range and
-takes its lowest too: a filter has no through-zero. A c of exactly 1, which
-`octaves_to_frequency` gives in `float` and `double` (S50), is above the range and takes its
-highest. So no control makes a state that is not finite, and the card's row is one sentence
-(S32). In fixed point the comparison is of words and every word is a number.
+A frame's c is clamped to the design's range before anything is computed from it. A c that is
+not a number takes the range's lowest, and the test for it reads c's bits (S66): an exponent
+field of all ones and a fraction that is not zero, as `sanitize` reads them (`sanitize.h`) and
+`agc` does since its audit. Two comparisons then take a c below the range to its lowest and one
+above it to its highest. A negative frequency is below the range and takes its lowest: a filter
+has no through-zero. A c of exactly 1, which `octaves_to_frequency` gives in `float` and
+`double` (S50), is above the range and takes its highest. So no control makes a state that is
+not finite, and the card's row is one sentence (S32). In fixed point the comparison is of words
+and every word is a number.
+
+The test reads the bits because a stage is a header template, compiled under its consumer's
+flags. Written as comparisons alone, `c = !(c >= low) ? low : (c > high ? high : c)`, the clamp
+leans on a comparison with a NaN being false, and under `-ffinite-math-only` or `-ffast-math`
+Clang 18 at `-O2` lets the NaN through it (*audit 2* `nan`). Read from the bits, S32 holds under
+any flags. What the test costs a frame is counted in step 3. The octave stage tests its input
+the same way (5.3).
 
 The designer's bounds are the widest range, in cycles per sample: 1e-4 to 0.4999 in `float`,
 1e-5 to 0.49999 in `double`, and 1e-4 to 0.49 in fixed point, where `g` stays below 32
@@ -1016,18 +1222,37 @@ The designer's bounds are the widest range, in cycles per sample: 1e-4 to 0.4999
 the dead band its card states (CAT-SVF-006): a tone far under a DC is lost at a low corner, and
 a control that takes the corner there takes the stage into it.
 
-**During a ramp** (S49). While a ramp to a new design runs, the clamp is the intersection of the
-old design's range and the new one's, and from the ramp's last frame it is the new one's. Each
-design was accepted over its own range with its own `k`, and the frames of a ramp have a `k`
-between the two; the intersection keeps `g` where both were accepted. One section, a low-pass
-ramping from Q 100 over a range to 0.2 of the rate to Q 0.7071 over a range to 0.49, the control
-asking for 0.49 throughout, 4,800 frames (`ramp`): with the new range at once the largest state
-is 303.2 full scales; with the intersection, 159.8, under the old design's own steady 160.0.
+**During a ramp** (S49, S68). While a ramp runs, the clamp is the intersection of every range
+set since a ramp last landed: the range of the design the stage rested at and of each design set
+since. From the ramp's last frame it is the new design's. Each design was accepted over its own
+range with its own `k`, and the frames of a ramp have a `k` between; the intersection keeps `g`
+where all of them were accepted. One section, a low-pass ramping from Q 100 over a range to 0.2
+of the rate to Q 0.7071 over a range to 0.49, the control asking for 0.49 throughout, 4,800
+frames (`ramp`): with the new range at once the largest state is 303.2 full scales; with the
+intersection, 159.8, under the old design's own steady 160.0.
 
-Where the two ranges do not meet there is no intersection. The stage then holds the control at
-the end of the new range nearest the old one until the ramp lands, so nothing steps when it
-does (S57). A ramp between such designs is outside what either `make()` counted; the card says
-so.
+It is every range since the last landing, and not the last two, because a design can be set
+while a ramp runs: the ramp then starts again from the rows it had reached, whose `k` may still
+be the first design's. The same low-pass, its second design given a ramp of 1,048,576 frames and
+set again 64 frames into it, the control asking for 0.49 (`ramp`): clamped to the second and
+third designs' ranges, both to 0.49, the largest state is 2,446.68 full scales; clamped to the
+intersection of all three, it is 160.00. The stage holds the intersection as two words of its
+state, its lowest and its highest corner, which `set_design` narrows and the landing sets to
+the new design's.
+
+**Where the ranges do not meet** there is no intersection. The stage then holds the control at
+the end of the new range nearest the old one, from the ramp's first frame until it lands, so
+nothing steps when it does (S57, S67). `g` steps where the ramp starts, to a corner the old `k`
+was never counted at, and a state can reach its limit before the ramp lands. One section from
+Q 100 over a range to 0.1 of the rate to Q 0.7071 over 0.3 to 0.4, held at 0.3, a square at
+0.3 through it (`ramp`): the largest state is 47.64 full scales over a ramp of 4,800 frames,
+115.70 over 48,000 and 198.94 over 1,048,576, past q31's limit of 180, the old Q's steady sum
+at 0.3 being 220.22. Holding the old range's end until the landing gives 136.10 at every length
+there, steps at the landing, and fails the other way: from Q 0.7071 over 0.3 to 0.4 to Q 100
+over a range to 0.1 it reaches 214.39 over the long ramp, where S57's rule gives 136.10. No end
+is safe both ways. The card says that such a ramp is outside what either `make()` counted, that
+`g` steps where it starts and that a state can reach its limit before it lands; its test is the
+ramp of 1,048,576 frames, through the kernel, the state stopping at its limit and coming back.
 
 ### 6.5 A shelf
 
@@ -1038,18 +1263,24 @@ each frame's `g` by a factor the design holds: one multiply a frame, a shelf hav
 The factor is 0.5012 to 1.9953 over the ±24 dB the designer allows, so it takes `g` out of the
 makers' bounds near the ends of the range, and in fixed point out of its word: at 0.49 of the
 rate the fit is 31.82 and Q5.26 ends at 32 (*audit* `shelf`). So `make()` refuses a range either
-of whose ends, times the factor, leaves the makers' bounds of `g` (S45), and a shelf's widest
-range is narrower than another response's by the factor (`shelf`):
+of whose ends, times the factor, leaves the makers' bounds of `g` (S45), which are 3.1415e-4 to
+3184 in `float` and 3.1415e-4 to 31.9 in fixed point (`svf_design.h`). A shelf's widest range is
+narrower than another response's by the factor (`shelf`):
 
 | | `float`, corners of the rate | Fixed point |
 |---|---|---|
 | every other response | 0.0001 to 0.4999 | 0.0001 to 0.49 |
-| a high shelf of +6 dB, a low shelf of -6 | 0.0001 to 0.4998811 | 0.0001 to 0.4881166 |
-| a high shelf of +12 dB, a low shelf of -12 | 0.0001 to 0.4998587 | 0.0001 to 0.4858792 |
-| a high shelf of +24 dB, a low shelf of -24 | 0.0001 to 0.4998005 | 0.0001 to 0.4800669 |
-| a low shelf of +6 dB, a high shelf of -6 | 0.0001188502 to its format's highest | the same lowest, to 0.49 |
-| a low shelf of +12 dB, a high shelf of -12 | 0.0001412537 | |
-| a low shelf of +24 dB, a high shelf of -24 | 0.0001995262 | |
+| a high shelf of +6 dB, a low shelf of -6 | 0.0001 to 0.4998812 | 0.0001 to 0.4881462 |
+| a high shelf of +12 dB, a low shelf of -12 | 0.0001 to 0.4998588 | 0.0001 to 0.4859144 |
+| a high shelf of +24 dB, a low shelf of -24 | 0.0001 to 0.4998005 | 0.0001 to 0.4801164 |
+| a low shelf of +6 dB, a high shelf of -6 | 0.0001188467 to 0.4999 | 0.0001188467 to 0.49 |
+| a low shelf of +12 dB, a high shelf of -12 | 0.0001412496 to 0.4999 | 0.0001412496 to 0.49 |
+| a low shelf of +24 dB, a high shelf of -24 | 0.0001995203 to 0.4999 | 0.0001995203 to 0.49 |
+
+**Where a shelf's poles stand.** They are where the row's `g` is, and not at the control's
+corner: with +24 dB a high shelf's poles are at a quarter of the rate when its corner is
+0.147886 of it. What `make()` counts over a range (6.6) and where a design's numbers are taken
+(6.8) are placed by the row's `g` for that reason (S64, S65).
 
 **The factor is a ramped word** (S45). A new design ramps `k` and the mixes; if the factor
 stepped while they ramped, a change of a shelf's gain under a control would step the corner.
@@ -1057,6 +1288,11 @@ From -12 to +12 dB over 4,800 frames at 0.01 of the rate, a sine at 0.002 throug
 output's largest second difference over the steady signal's is 29.1 with the factor stepped and
 1.1 with it ramped for a high shelf, 3.5 and 1.0 for a low one (*audit* `shelf_ramp`). In fixed
 point the factor is Q2.30 and steps as the mixes do.
+
+While the factor ramps, the row's `g` at a given corner is neither design's, so the corners at
+which each `make()` counted move with it. A ramp of a shelf's gain is therefore under 6.7's
+Limit, as any ramp's words are, and that Limit says so (S64). The sums while a factor ramps
+were not searched.
 
 ### 6.6 Fixed point
 
@@ -1085,27 +1321,47 @@ fraction of the rate. At a quarter of the rate it is 2Q exactly. At Q 100 (`rang
 | 1/40 | 127.85 | 127.71 and 127.73 |
 
 The peaks shrink as the denominator grows: 10 % at a quarter, 0.3 % at a 24th, 0.1 % at a 40th.
-The count this document proposed before its audit, at a range's two ends and two points to the
-octave, stepped over them, and the model's grids did too. It accepted a design that the
+They do not shrink evenly: a peak's height goes by its denominator where that is odd and by
+half of it where it is even, so at Q 100 the peak at 1/26 stands 0.23 % above its sides and the
+one at 1/23 0.06 % (`range`). The count below holds 1/23 and not 1/26.
+The count this document proposed before its first audit, at a range's two ends and two points
+to the octave, stepped over them, and the model's grids did too. It accepted a design that the
 library's own `make()` refuses at a corner inside the range: Q 93 over 0.2 to 0.26 of the rate
 counts 173.11 at its larger end, 178.52 raised by 1/32, and is 186.00 at a quarter (*audit*
 `range`).
 
-**The count** (S44). `make()` counts a range at:
+**The count** (S44, S58, S64). `make()` counts a range at:
 
 - its two ends;
 - two points to the octave, counted down from the upper end;
-- each fraction p/q of the rate with q up to 24 that is inside the range, of which there are 89
-  below a half, and a point a 64th of an octave either side of each. A side point that is inside
-  the range is counted whether or not its fraction is, so a range that stops just short of a
-  fraction still meets the slope of its peak (S58).
+- each corner inside the range at which the row's `g` is the tangent of π p/q, p/q a fraction
+  of the rate with q up to 24, of which there are 89 below a half, and a point a 64th of an
+  octave either side of each. A side point that is inside the range is counted whether or not
+  its fraction's corner is, so a range that stops just short of one still meets the slope of
+  its peak (S58).
 
-Each is a control's word, and the sum is of the fit's `g` there (6.2). `make()` takes the
-largest of each sum. For a range of one point that is today's count, at one word, and it is
-compared with the limits as it is today. For a wider range the largest is raised by 1/32 first.
-The 1/32 is not applied to a range of one point because it would move the edge of what is
-accepted today for no reason: 176.2 full scales raised by 1/32 is 181.71, past the limit of 180
-(*audit* `margin`).
+The fractions are of the row's `g` because that is where the poles stand (S64). For every
+response but a shelf the row's `g` is the corner's, and the corner is the fraction itself. A
+shelf's row holds `g` times or over √A (6.5), so its corner is displaced: with +24 dB a high
+shelf is counted where its corner is 0.147886 of the rate, its poles there at a quarter. As
+this document was audited a second time the fractions were of the control's corner for every
+response, and the count stepped over a shelf's peaks as the first count had stepped over
+everyone's. A q31 high shelf of +24 dB and Q 91 over 0.1 to 0.16 of the rate counted 172.22 at
+most, 177.60 raised by 1/32, and was accepted; the library's own `make()` refuses 13 of 6,001
+corners inside it, where the sum is 182.00, and the kernel held at one of them on its worst
+input stands at its limit in 59,590 of 120,000 frames (*audit 2* `shelf`). Counted where the
+row's `g` is at the fraction, that range's largest is 182.00 and it is refused.
+
+Each point is a control's word, and the sum is of the fit's `g` there (6.2); the model's sums
+are at the exact tangent, which is at most 0.08 cents from it (6.3). `make()` takes the largest
+of each sum. For a range of one point that is today's count, at the fit's word, and it is
+compared with the limits as it is today. For a wider range the largest is raised by a margin
+first, which S44 set at 1/32. The margin is not applied to a range of one point because it
+would move the edge of what is accepted today for no reason: 176.2 full scales raised by 1/32
+is 181.71, past the limit of 180 (*audit* `margin`). So there is a step at a range of two
+words: a design accepted at 176.2 at one corner is refused over that corner and its neighbour.
+The step is the margin's own. A range of any width has corners the count did not visit, and a
+range of one point has none.
 
 What the count misses, against a search of 1,920 corners to the octave from 0.002 to 0.49 of the
 rate, over 20,000 ranges of a 16th of an octave to nearly eight, for each of 32 designs
@@ -1119,10 +1375,65 @@ rate, over 20,000 ranges of a 16th of an octave to nearly eight, for each of 32 
 | To 24ths, a side point inside the range counted whether or not its fraction is: the count | 0.39 % | 1.06 % | 0.53 % | 1.97 % |
 | To 32nds, the same way | 0.39 % | 0.58 % | 0.42 % | 1.97 % |
 
-So the count's largest, raised by 1/32, 3.125 %, covers the search at every range and design
-tried. Denominators to 32 lower two of the four families and not the largest. This is a
-measurement over 32 designs and one grid, not a bound, and section 11 says what is done if the
-battery finds a range it does not cover.
+RANGE_AFTER_TABLE
+
+**The search S69 asked for** (`promise`). The table's designs are few, and its morphs are at two
+positions. The second audit found morph cascades at other positions missed by more than 1/32,
+at designs that stood far under their limits (its finding 18). So before the design is decided
+the model looks for what the Promise forbids: a range the count accepts, with a steady corner
+inside it whose sum is past a limit. It takes 252 designs, each over 8,861 corners, 1,920 to
+the octave from 0.02 to 0.49 of the rate, and 67,775 to 93,857 ranges of each: 20,000 at random
+and, about each place the sums stand highest beside a counted fraction, every pair of 21
+distances below and above it, from a 1,920th of an octave to an octave. How far the search's
+largest sum stands above the count's, at most:
+
+| | Designs | Past 1/32 | A state's sum | A joint's |
+|---|--:|--:|--:|--:|
+| Morphs of two sections, at 35 positions, resonances 0.9, 0.97 and 1 | 88 | 11 | 5.43 % | 0.54 % |
+| Morphs of four sections, the same | 88 | 11 | 5.30 % | 0.55 % |
+| The six responses at two sections, five resonances from 0.25 to 0.97 | 30 | none | 1.07 % | 0.54 % |
+| The six responses at four sections | 30 | none | 2.00 % | 0.55 % |
+| One section, a low-pass at Q 2, 10, 50 and 91 | 4 | none | 0.45 % | |
+| The two shelves at six gains, Q 91, counted by the row's `g` | 12 | none | 0.24 % | |
+
+The largest is 5.43 %: a morph of two sections at resonance 1 and position 0.33, over 0.02181 to
+0.25318 of the rate, whose sum is 77.60 at 0.24982 where the count's largest is 73.60. A morph
+cascade's sum peaks about a thousandth of an octave from the fraction, between the fraction and
+its side point, and the count has no point there. 22 of the 252 designs are past 1/32, every
+one a morph cascade, and none is past 1/16.
+
+None of the 252 as it stands has an accepted range with a sum past a limit: the designs that
+miss stand far under their limits, as the audit said. So the search then sets each such
+design's resonance so that the sum that was missed stands just above a format's limit, which 11
+of the 44 can reach, and searches again. In q31 it finds nothing. In q15 it finds ranges of a
+morph of two sections that are accepted and should not be, of which this is one:
+
+- resonance 0.977515, position 0.08, over 0.053785 to 0.254925 of the rate: the count's largest
+  state sum is 43.284 full scales, 44.636 raised by 1/32, under q15's limit of 45, so the range
+  is accepted; the search's largest is 45.459, at 0.249643 (+5.03 %).
+
+The library says the same of it (`promise_witness`). Its q15 `make()` accepts every one of the
+count's 123 points, and refuses 27 of 20,001 corners inside the range, from 0.249335 to
+0.249840. Held at 0.249587, the sums of magnitudes of the kernel's four states are 1.084, 1.081,
+45.070 and 45.476 full scales; on the worst input of the last, the state reaches 45.000 and is
+at its limit in 12 of 120,000 frames.
+
+So with a margin of 1/32 the Promise is not kept, in q15, for a morph cascade of two sections
+near a resonance of 0.98, and section 11's stop is met on paper. By S69 the margin is then the
+maintainer's to choose again. What the search has to say of the choice:
+
+- A margin of 1/16, 6.25 %, covers every design searched here, set or not: the largest miss is
+  5.43 %.
+- What a margin costs is the designs it refuses that never saturate. One section's largest Q
+  over a range that holds a quarter of the rate, where its sum is 2Q: in q31, 90.00 at the one
+  point, 87.27 with 1/32, 84.71 with 1/16 and 80.00 with 1/8; in q15, 22.50, 21.82, 21.18 and
+  20.00. At a third of the rate: 67.50, 65.45, 63.53 and 60.00, and 16.88, 16.36, 15.88 and
+  15.00.
+- The misses past 1/32 are all of morph cascades, so a larger margin for a morph cascade alone
+  would cover what was found and cost the other responses nothing.
+
+This is a search and not a bound, over 252 designs and one grid. Whatever the margin, the
+battery repeats it through the library's own `make()` (section 11).
 
 **What the count costs.** By the model's measure of a point's length, its design's tail to a
 millionth (`range`):
@@ -1153,7 +1464,9 @@ target is measured in step 3, where `callmax_design` rows record it, and the car
 
 **What acceptance promises** (S44). That at no steady corner of the range, for any input within
 full scale, a state or a joint saturates. It is a Promise, and its test runs the kernel at a
-dense set of corners of accepted ranges, each on that corner's worst input.
+dense set of corners of accepted ranges, each on that corner's worst input. With a margin of
+1/32 it is not kept for every design, as the search above found; what the margin becomes is
+section 9's first question, and the Promise's words do not change with it.
 
 **What it does not promise: a moving control.** The count is of a filter at rest at each `g`,
 and a control moves `g` every frame. With no input a moving `g` raises nothing in the states: a
@@ -1191,21 +1504,52 @@ scales (`states`):
 | 0.46 to 0.498 | 0.7071 | 1.41 | 1.3 | 1.3 | 1.3 | 1.41 |
 | | 20 | 38.18 | 10.6 | 10.6 | 10.5 | 39.06 (+2.3 %) |
 | | 100 | 180.40 | 24.2 | 22.9 | 23.8 | 193.99 (+7.5 %) |
+| 0.0002 to 0.498 | 0.7071 | 1.41 | 1.3 | 1.1 | 1.1 | 1.41 |
+| | 20 | 38.18 | 10.1 | 5.9 | 8.0 | 39.76 (+4.1 %) |
+| | 100 | 180.40 | 22.1 | 13.2 | 19.2 | 198.76 (+10.2 %) |
+| 0.05 to 0.498 | 0.7071 | 1.41 | 1.2 | 1.1 | 1.1 | 1.41 |
+| | 20 | 38.18 | 10.4 | 9.0 | 8.9 | 39.73 (+4.0 %) |
+| | 100 | 180.40 | 19.2 | 16.6 | 17.2 | 198.56 (+10.1 %) |
+| 0.4 to 0.56 | 0.7071 | 1.61 | 1.3 | 1.4 | 1.4 | 1.61 |
+| | 20 | 40.00 | 10.8 | 9.8 | 10.4 | 40.83 (+2.1 %) |
+| | 100 | 200.00 | 23.1 | 23.8 | 28.6 | 204.14 (+2.1 %) |
+| 0.0002 to 0.58 | 0.7071 | 1.65 | 1.6 | 1.2 | 1.2 | 1.66 (+0.4 %) |
+| | 20 | 41.56 | 11.8 | 6.9 | 9.7 | 42.70 (+2.8 %) |
+| | 100 | 207.77 | 23.3 | 13.9 | 21.0 | 203.40, under the steady one |
+| 0.3 to 0.33 | 0.7071 | 1.16 | 1.1 | 1.1 | 1.1 | 1.16 |
+| | 20 | 29.46 | 8.5 | 8.5 | 8.7 | 30.18 (+2.4 %) |
+| | 100 | 146.62 | 18.0 | 17.1 | 17.3 | 150.83 (+2.9 %) |
+| 0.3 to 0.34 | 0.7071 | 1.17 | 1.1 | 1.0 | 1.1 | 1.17 (+0.3 %) |
+| | 20 | 30.80 | 8.1 | 8.0 | 8.0 | 30.82 (+0.1 %) |
+| | 100 | 153.96 | 15.1 | 15.7 | 15.2 | 154.05 (+0.1 %) |
+| 0.6 to 0.664 | 0.7071 | 2.00 | 1.7 | 1.8 | 1.8 | 2.00 |
+| | 20 | 51.04 | 13.7 | 13.8 | 13.8 | 52.11 (+2.1 %) |
+| | 100 | 252.92 | 32.4 | 34.4 | 31.0 | 260.12 (+2.8 %) |
+| 0.0002 to 0.664 | 0.7071 | 2.00 | 1.8 | 1.5 | 1.4 | 2.00 |
+| | 20 | 51.04 | 14.0 | 7.5 | 11.0 | 52.83 (+3.5 %) |
+| | 100 | 252.92 | 26.3 | 14.3 | 22.5 | 264.13 (+4.4 %) |
 
-Where the range holds a quarter of the rate, or is far from it, the hardest control is a steady
-one. Where the range lies just to one side of a quarter, a control that sits at the end nearest
-it, with a few frames at the other end to re-phase, locks the resonance to the quarter the
-range excludes, and passes the hardest steady `g` by up to 7.5 %. That is more than the 1/32.
-It is the largest found and not a bound, and it is of one section in the `double` model:
-cascades, joints and q15 were not searched. The search's own check, a ladder of one `g`, returns
-the steady sum.
+A quarter of the rate is 0.5 of Nyquist, a sixth 0.333 and a third 0.667. Where a range holds
+such a fraction well inside it, and at a low Q, the hardest control found is a steady one or
+passes it by little. Where a range ends just short of one, a control that sits at the end
+nearest it, with a few frames elsewhere to re-phase, locks the resonance to the fraction the
+range excludes, and passes the hardest steady `g`: by 10.2 % over 0.0002 to 0.498 of Nyquist at
+Q 100, the largest found, and by 2.9 % and 2.8 % short of a sixth and of a third. It is not
+beside a quarter alone, nor only where the fraction is excluded: a range that holds the
+quarter, 0.4 to 0.56, is passed by 2.1 %. The largest is more than a margin of 1/32 and more
+than one of 1/16. It is the largest found and not a bound, and it is of one section in the
+`double` model, over a ladder of nine values of `g`: cascades, joints, shelves and q15's words
+were not searched, and over 0.0002 to 0.58 at Q 100 the ladder does not hold the steady worst
+`g`, so the search returns less than the steady sum there. The search's own check, a ladder of
+one `g`, returns the steady sum.
 
 The card states it as a Limit (S44): *under a moving control a state can pass the largest sum
-`make()` counted, by 7.5 % in what was found and by no known bound; the kernel then saturates*.
-A state stops at its limit, 180 full scales in q31 and Q4.27 and 45 in q15 (CAT-SVF-026). That
-it comes back is CAT-SVF-027's, for a design that does not move; under a control it is what the
-Limit's test pins, the witness run through the kernel: the sequence the search found, each
-state stopping at its limit and, the control then held, coming back as CAT-SVF-027 has it.
+`make()` counted, by 10.2 % in what was found and by no known bound; the kernel then
+saturates*. A state stops at its limit, 180 full scales in q31 and Q4.27 and 45 in q15
+(CAT-SVF-026). That it comes back is CAT-SVF-027's, for a design that does not move; under a
+control it is what the Limit's test pins, the witness run through the kernel: the sequence the
+search found over 0.0002 to 0.498 of Nyquist, each state stopping at its limit and, the control
+then held, coming back as CAT-SVF-027 has it.
 
 **The reciprocal** (S46). A frame's `a1` is 1/(1 + g(g + k)), a section. The rule has three
 cases: where the divisor is the frame before's, the frame before's `a1` is kept; where it moved
@@ -1240,10 +1584,11 @@ Falling:
 
 "Any" is a corner so low that no fall moves the divisor by 1/256. A sine of 5 Hz over two
 octaves each way about 0.02 of the rate, a vibrato or a slow sweep, takes the two steps at every
-frame, and so does one of 100 Hz over an octave each way. One of 1 kHz over an octave each way
-takes them at 37.5 % of frames about 0.02 and at 4.2 % about 0.2. So a control at audio rate
-costs a division a section a frame, and near Nyquist any control does. What the division costs
-over the two steps is not measured apart on any target here (7.4).
+frame, and so does one of 100 Hz over an octave each way about the same corner. About 0.2 that
+one would not: it moves by up to 628 octaves a second and the table allows 250 there. One of 1
+kHz over an octave each way takes them at 37.5 % of frames about 0.02 and at 4.2 % about 0.2. So
+a control at audio rate costs a division a section a frame, and near Nyquist any control does.
+What the division costs over the two steps is not measured apart on any target here (7.4).
 
 **q15.** The control is q31 and `g` is the same Q5.26 word; the kernel is q15's, on its 32-bit
 states. Its lowest corners keep the limit its card states (CAT-SVF-030).
@@ -1252,12 +1597,20 @@ states. Its lowest corners keep the limit its card states (CAT-SVF-030).
 
 `set_design` on a controlled stage ramps `k`, the mixes and a shelf's factor to the new design's
 over its `ramp_frames`, by today's law, while the control sets `g` every frame (S21, S45). The
-clamp is the two ranges' intersection until the ramp lands (S49, 6.4). The new design's rest
-corner moves nothing while a control runs; it is where a held control would rest after a reset.
+clamp is the intersection of every range set since a ramp last landed (S49, S68, 6.4). The new
+design's rest corner moves nothing while a control runs; it is where a held control would rest
+after a reset.
 
 In fixed point each design was accepted over its own range with its own `k`, and the frames of a
-ramp have words between the two designs', which no `make()` counted (CAT-SVF-015 states that of
-today's ramp).
+ramp have words between the two designs', which no `make()` counted. No requirement of today's
+stage says so of its own ramp: CAT-SVF-015 is of a `float` stage that jumps among designs and
+claims no bound, and CAT-SVF-026 and 027 say what the kernel does when a state reaches its
+limit. The controlled stage states it, as a Limit (6.10): *a ramp's words are no design's, and a
+state can reach its limit during one; the kernel then saturates*. Three things are under it. The
+frames of any ramp between two accepted designs. A ramp of a shelf's gain, whose factor ramps
+too, so the corners at which a shelf's sums peak move through the ramp (6.5, S64). And a ramp
+between ranges that do not meet, where `g` steps at the ramp's first frame (6.4, S67), whose
+ramp of 1,048,576 frames is the Limit's test.
 
 The ramp beside the control adds 23.1 instructions a frame in `float` and 56.7 in q31 on the M4F
 at two channels and two sections (`table`, 6): it is the stepping of `k` and three mixes a
@@ -1267,29 +1620,57 @@ section, the reciprocal being computed every frame already. The skeleton does no
 
 A design reports a latency, its deviation, two tails and a residue. A controlled design reports
 each over its range (S30), at these points, in every format: the range's two ends, two points to
-the octave counted down from the upper end, and a quarter of the rate where the range holds it.
-These are fewer than the points fixed point counts its sums at (6.6): the fractions are there
-for the sums' peaks, which these numbers do not have, and each point is a design's worth of
-work. That is what a `float` or `double` `make()` over a range costs: one design for each point,
-26 of them over fixed point's widest range and a quarter of the rate (6.6's table), and one for
+the octave counted down from the upper end, and the corner at which the row's `g` is 1 where the
+range holds it (S65). That corner is a quarter of the rate for every response but a shelf, and
+for a shelf it is the quarter's corner over or times √A (6.5). These are fewer than the points
+fixed point counts its sums at (6.6): the fractions are there for the sums' peaks, which these
+numbers do not have, and each point is a design's worth of work. That is what a `float` or
+`double` `make()` over a range costs: one design for each point, 27 of them over fixed point's
+widest range, which holds a quarter of the rate (6.6's table counts 26 without it), and one for
 a range of one point, as today.
 
 - **The tails and the residue**: the largest at any of those points. A flush holds the control
-  (3.7), so the stage is steady through its tail, somewhere in the range. Against 4,001 corners
-  of each of 35 `float` designs' ranges the reported tails and residue are the largest found in
-  every row (`report_range`). The quarter of the rate is among the points for the residue's
-  sake: in `float` the residue at the deadbeat row, Q 0.5 at exactly a quarter, is 4.6e-31 where
-  the rest of a range from 0.2 to 0.3 has at most 1.62e-32, and the design reports the larger.
+  (3.7), so the stage is steady through its tail, somewhere in the range.
 - **The latency**: nominal at the rest corner, its deviation widened to cover every one of the
   points (S48). To the range's two ends alone it does not cover a band-pass, whose delay at its
   corner is least near a quarter of the rate: a band-pass of Q 10 over 0.1 to 0.4 needs 24.170
   frames of deviation where the ends give 17.925, and one over 0.05 to 0.45 needs 1.60 times
-  what the ends give (`report_range`; *audit* `latency`). Over the points the same designs
-  report 24.157 and 54.852 where 4,001 corners need 24.170 and 54.865.
+  what the ends give (*audit* `latency`). Over the points the second of them reports 54.852
+  where 4,001 corners need 54.865 (`report_range`).
 
-So the deviation as S48 has it is still short, by what lies between two points: 0.013 of a frame
-in those rows, and 0.13 % in the worst of the 35 (1.547 against 1.549). The card states it as a
-Limit, with that figure, and it is not raised to a bound (S60).
+**The point where `g` is 1** is there for the residue's sake. In `float` the residue at the
+deadbeat row, Q 0.5 where the row's `g` is exactly 1, is 4.6e-31 where the rest of a range from
+0.2 to 0.3 has at most 1.62e-32, and the design reports the larger. A shelf's deadbeat row is
+not at a quarter of the rate. With the point at a quarter, as this document had it before its
+second audit, a low shelf of Q 0.5 and +24 dB over 0.15 to 0.4 reported 8.21e-35 where the
+corner 0.352115 has 4.64e-30, 56,518 times short. With the point where its row's `g` is 1 it
+reports 7.74e-30 (`report_range`).
+
+**What the points miss** (S65). Each number is the largest over the points, and not over the
+range. Against 4,001 corners of each range, a design resting at either end of it
+(`report_range`):
+
+| `float` designs | Rows | The deviation short by more than 0.1 % | The residue short by more than 0.1 % | A tail short |
+|---|--:|---|---|---|
+| One section, seven responses, Q 0.5 to 50, twelve ranges | 840 | 21 rows, by at most 7.00 % | none | none |
+| One section, a morph at five positions | 480 | 21, at most 1.43 % | none | none |
+| Two sections, six responses at three resonances | 432 | 8, at most 1.56 % | none | none |
+| Four sections, the same | 432 | 16, at most 1.78 % | 40 rows, by at most 1.040 times | none |
+| The two shelves at six gains | 1,152 | none | 6, at most 1.005 times | the exact tail by one frame in 24 rows (235 for 236), the practical tail by one in 6 (159 for 160) |
+
+The deviation's worst is a band-pass of Q 0.5 over 0.2119 to 0.42379 of the rate resting at its
+upper end: the points give 1.3727 frames and the corner 0.37623 needs 1.4688. The residue's is
+an all-pass of four sections over 0.2 to 0.3: 2.88e-33 reported, 3e-33 at the corner 0.229958.
+Before its second audit this document quoted 0.13 % for the deviation, the worst of 35 rows, 27
+of them one range resting at its lower end.
+
+The card states each shortfall as a Limit with its figure, and none is raised to a bound (S60,
+S65): of the deviation, 7.00 %; of a cascade's residue, 1.040 times; of a shelf's residue,
+1.005 times; of a shelf's tails, one frame. More points to the octave were not taken. With four
+in place of two the deviation's worst in the audit's rows is 1.93 %, with eight 0.32 % and with
+sixteen 0.14 %, each at as many designs a `make()`, and sixteen still leave a cascade's residue
+1.9 % short (*audit 2* `reports`). The dense corners are a search and not a reference: at Q 0.5
+over 0.2 to 0.3 they find 1.62e-32 where the point at a quarter reports 4.6e-31.
 
 A low-pass's delay at DC grows as its corner falls, so over a wide range the deviation is wide,
 and says so: 3,181.5 frames for a low-pass of Q 10 over 0.001 to 0.1 of the rate.
@@ -1312,57 +1693,96 @@ tangent, 4.608 of 2^-24 for the fit, which is 4.76e-04 cents, and 3.416 for `tan
 
 What that does to the output depends on the design: at a resonance the phase moves by 2Q times
 the corner's error. One low-pass section against the stage designed at the same corner, a sine
-at the corner whose output peaks near 0.9 of full scale, twelve time constants and the last two
-compared (`limit`):
+at the corner of peak 0.9 of full scale over Q, or 0.9 where Q is under 1, twelve time constants
+and the last two compared. The output peaks at 0.9 of full scale, and at 0.636 at Q 0.7071; the
+cells are how far the two outputs are apart, in dB under that peak (`limit`):
 
-| | The corner, of the rate | The two words of `g` | Q 0.7071 | Q 10 | Q 100 |
-|---|---|---|--:|--:|--:|
-| q31 | 0.0001, 0.01, 0.1 | the same | the same output | | the same output |
-| q31 | 0.000100002973 | 1 apart, 8.21e-02 cents | 81.7 dB under the peak | 60.5 | 40.5 |
-| q31 | 0.00100000517 | 1 apart | 101.6 | 80.4 | 60.5 |
-| q31 | 0.0100000072 | 1 apart | 121.6 | 100.4 | 80.4 |
-| q31 | 0.100000024 | 3 apart, 2.23e-04 cents | 132.9 | 111.5 | 91.6 |
-| q31 | 0.400000006 | 3 apart | 153.8 | 129.7 | refused by `make()` |
-| q15, Q 30 | 0.000100002973 | 1 apart | | 50.8 | |
-| `float` | 0.0001, 0.01, 0.4998 | the same | the same output | the same | the same |
-| `float` | 0.1 | 1.49e-04 cents | 125.0 | 110.7 | 93.3 |
-| `float` | 0.4 | 6.27e-05 cents | 119.0 | 103.4 | 87.8 |
+| | The corner, of the rate | The two words of `g` | Q 0.7071 | Q 10 | Q 30 | Q 100 |
+|---|---|---|--:|--:|--:|--:|
+| q31 | 0.0001, 0.01, 0.1 | the same | the same output | | | the same output |
+| q31 | 0.000100002973 | 1 apart, 8.21e-02 cents | 81.7 | 60.5 | | 40.5 |
+| q31 | 0.00100000517 | 1 apart | 101.6 | 80.4 | | 60.5 |
+| q31 | 0.0100000072 | 1 apart | 121.6 | 100.4 | | 80.4 |
+| q31 | 0.100000024 | 3 apart, 2.23e-04 cents | 132.9 | 111.5 | | 91.6 |
+| q31 | 0.400000006 | 3 apart | 153.8 | 129.7 | | refused by `make()` |
+| q31 | 0.488999993 | 1.86e-06 cents | 115.7 | refused | | refused |
+| q15 | 0.000100002973 | 1 apart | | 60.1 | 50.8 | |
+| q15 | 0.100000024 | 3 apart | | 89.4 | 89.4 | |
+| `float` | 0.0001, 0.01, 0.4998 | the same | the same output | the same | | the same |
+| `float` | 0.1 | 1.49e-04 cents | 125.0 | 110.7 | | 93.3 |
+| `float` | 0.4 | 6.27e-05 cents | 119.0 | 103.4 | | 87.8 |
 
-Each differing corner is the first `float` above a round one at which the two words differ. So
-the worst of the Limit is at the lowest corners and the highest Q: one last bit of `g` at 1e-4
-of the rate is 4.74e-05 of the corner, and at Q 100 the two outputs are 40.5 dB apart. They are
-two filters 0.08 cents apart, each right for its own `g`. The requirement states the corner's
-error as its bound, and its test runs these designs, Q 100 at 1e-4 of the rate among them. The
-harness's second check (3.11) takes its bound from the design the same way.
+Each differing corner is the first `float` above a round one at which the two words differ. In
+q15 at 0.1 of the rate the two outputs are one last bit of the sample apart. The `float` rows'
+corners differ by 3 to 8 times less than the bound above, so they are not `float`'s worst.
+
+**By response, and against the input.** The table's worst is a low-pass's, and a figure under
+the output's peak is the response's own. At the same corner and Q 100, in q31 (`limit`):
+
+| At 0.000100002973 of the rate, Q 100 | Under the output's peak | Under the input's |
+|---|--:|--:|
+| low-pass, band-pass | 40.5 dB | 0.5 dB |
+| all-pass | 34.4 | 34.4 |
+| notch | 6.1 dB *above* it | 40.5 |
+
+A notch at its null has an output smaller than the difference of the two, so no bound under the
+output's peak holds for it. Against the input's peak the three are what a corner's error of δ
+does at a resonance to first order, δ here one last bit of `g`, 4.74e-05 of the corner: 2Q²δ
+for a response whose gain at the corner is Q, which is 0.949 or 0.5 dB under the input; 4Qδ for
+an all-pass, 34.4 dB under; 2Qδ for a notch, 40.5 under. They are two filters 0.08 cents apart,
+each right for its own `g`.
+
+So the worst of the Limit is at the lowest corners and the highest Q, and its bound is relative
+to the input. The requirement states the corner's error, and its test holds the difference of
+the two outputs under the input's peak times the design's own slope at its corner times that
+error, with a stated margin, at these designs, Q 100 at 1e-4 of the rate and the notch among
+them. The harness's second check (3.11) takes its bound from the design the same way.
 
 **The same `g`, the same filter** (S46). With the frame before's `a1` kept where the divisor did
 not move, a control that has never moved is the designer's quotient for its divisor in every
-frame. After a control has moved and come back, `a1` is what two Newton steps left, which is
-another word than the quotient's in 23,358 of 528,264 cases tried, by one last bit of Q1.30
-(`limit`); in four runs with a control an octave away for 64 frames and back, the output forty
-time constants later is the designed stage's in every bit. So "the same filter" is exact for a
-control at rest since the reset, and within one last bit of `a1` after any excursion.
+frame. Where a frame took the two Newton steps, `a1` is what they left, which is another word
+than the quotient's in 23,359 of 528,264 cases tried, by one last bit of Q1.30 (`limit`). So
+"the same filter" is exact for a control at rest since the reset, and within one last bit of
+`a1` after any movement (S61). No run was built in which a control came back to a corner and
+`a1` was another word there. `limit`'s four runs with a control an octave away for 64 frames and
+back do not show it: a return from an octave away is a jump, which takes the quotient, and in
+all four `a1` after the return is the designed word and the output the designed stage's in
+every bit. The second audit looked for such a run and built none (its finding 29). Whether one
+last bit of `a1` changes an output is not measured.
 
 ### 6.10 What is promised, and the limits
 
 Candidates for requirements, each with the test that pins it. The range, what `make()` refuses
-over it and what a controlled design reports are the design header's
-(`requirements/svf_design.sdoc`); what the stage does with a control is `svf.sdoc`'s.
+over it and what a controlled design reports are the controlled design's, whose header has a
+requirements document of its own, `requirements/svf_controlled_design.sdoc` (S62); what the
+stage does with a control is `svf.sdoc`'s.
 
 | | Kind | Where | |
 |---|---|---|---|
 | Any chunking | Promise | `svf` | The harness's first check (3.11), with a control that moves every frame. |
 | The held form | Promise | `svf` | 3.7: `run_held` is `run` with a repeated value. |
-| Out of range, or not a number | Promise | `svf` | 6.4. |
-| The clamp during a ramp | Promise | `svf` | 6.4: the intersection, and the nearest end where there is none. |
+| Out of range, or not a number | Promise | `svf` | 6.4: by the control's bits, so under any flags (S66). |
+| The clamp during a ramp | Promise | `svf` | 6.4: the intersection of every range since a ramp last landed, and the new range's nearest end where there is none. |
 | Every channel under one control | Promise | `svf` | 3.9: each channel is the one-channel stage's bits. |
-| A control that does not move | Limit | `svf` | 6.9: the corner's error, at stated designs. |
-| The states under a moving control | Limit | `svf` | 6.6: 7.5 % found, the witness its test. |
 | The reciprocal under a control | Promise | `svf` | 6.6: at most 1.25 of the last bit below the quotient, never above. |
-| What `make()` refuses over a range | Promise | `svf_design` | 6.2. |
-| No saturation at a steady corner | Promise | `svf_design` | 6.6. |
-| A shelf's range | Limit | `svf_design` | 6.5: narrower by the factor. |
-| What a controlled design reports | Promise | `svf_design` | 6.8, with the deviation's shortfall a Limit beside it. |
+| A control that does not move | Limit | `svf` | 6.9: the corner's error, at stated designs, against the input. |
+| The states under a moving control | Limit | `svf` | 6.6: 10.2 % found, the witness its test. |
+| A ramp's words under a control | Limit | `svf` | 6.7: a state can reach its limit during a ramp; its test the ramp of 1,048,576 frames between ranges that do not meet. |
+| What a ramp beside a control costs | Limit | `svf` | 7.5, from step 3's counts. |
+| What `make()` refuses over a range | Promise | `svf_controlled_design` | 6.2. |
+| No saturation at a steady corner | Promise | `svf_controlled_design` | 6.6. |
+| A shelf's range | Limit | `svf_controlled_design` | 6.5: narrower by the factor. |
+| What a controlled design reports | Promise | `svf_controlled_design` | 6.8: the largest over its points. |
+| What the points miss | Limit | `svf_controlled_design` | 6.8: the deviation, a cascade's residue, a shelf's residue and a shelf's tails, each with its figure. |
+| What a ranged `make()` costs | Limit | `svf_controlled_design` | 6.6: from step 3's `callmax_design` rows. |
+
+**The card** (S74). The controlled stage is in `svf.h`, and its statements go on that header's
+card: the unit of its control (S29), 5.3's value of 1, the clamp, the ranges that do not meet,
+the two Limits of the states, the paragraph on a control at audio rate, CAT-SVF-006's pointer
+and 7.4's cost. That card is at 52 of the 60 lines a header's comment may have (`PLAN.md` 11.2,
+rule 4; `scripts/check_budgets.py`), so the budget is raised for it. By how much, and whether
+for this header or for every one, is section 9's second question; step 3 writes the card and
+knows its length.
 
 Two rows the document had before its audit are not requirements and are gone from the table
 (finding 27). *A control at audio rate*: the filter is then not a filter of one response, and
@@ -1373,10 +1793,11 @@ stage points to it.
 
 One figure waits for the battery: how far the damping of a frame's words stands from `k a2`
 under a control. CAT-SVF-DESIGN-012 holds it within an eighth and quotes 1.73 % over the
-battery's `float` designs. The audit found nothing refused at any frame of a control, over every
-`float` c at four values of `k` (its "What held"), and a figure above 1.73 % near the top of the
-range that no program of this sketch prints (finding 56). Step 3's battery measures it over
-every `float` c, and the controlled stage's requirement states what it finds.
+battery's `float` designs. Under a control `g` takes values no design of the battery has: over
+195,185,537 floats of `g` from 0.00031415 to 3184 at a `k` of 0.01 the damping stands from
+-3.988 % to +4.183 % of `k a2`, the largest near the top of the range, and the kernel's test
+refuses none; at a `k` of 0.02 it is within 2.1 % (*audit 2* `damping`). Step 3's battery
+measures it over every `float` c, and the controlled stage's requirement states what it finds.
 
 ### 6.11 What `svf.md` says of it
 
@@ -1407,11 +1828,39 @@ fast one is a sine of eight frames, an octave each way about 3 below. Each count
 `table`'s own output, with its fixed-point rows. Every fixed-point workload prints one checksum
 on all five targets.
 
-What the counts are not. None goes through a chain: each calls the skeleton's `run` with
-pointers, so nothing here is the cost of naming, finding or slicing a control (3.5). The ramp's
-rows are the library's stage, and include a ramp's start in every call; the control's rows are
-the skeleton's. And the slow control keeps c at or below 0.25, so `tanf` is counted on its
-cheaper branch.
+**What the counts are not.** None of the control's goes through a chain: each calls the
+skeleton's `run` with pointers, so nothing here is the cost of naming, finding or slicing a
+control (3.5), and none checks a control's length. The slow control keeps c at or below 0.25, so
+`tanf` is counted on its cheaper branch. And the skeleton is not the stage section 6 designs:
+
+- its filter is a `constexpr`, so the clamp's two bounds are immediates, where the stage reads
+  them from its state (6.4);
+- it keeps no intersection of ranges and has no rule for ranges that do not meet;
+- it has no shelf, so no factor is multiplied or ramped;
+- it has no held form (3.7);
+- its clamp is the two comparisons, and not the test of the control's bits (S66);
+- every filter is of two sections;
+- no workload rests a control, so the kept case of the reciprocal (6.6) is in no row.
+
+**The ramp's rows** are the library's stage, in two workloads. *Ramping, as the library does
+today* is the ratchet's own scenario: a new design before every call, so a ramp's start in every
+call of 64 frames. *One long ramp* is one design with a ramp of 16,384 frames, set once, so
+every frame counted is a frame of a ramp and none starts one. The second is the one a control
+is like, and the comparisons below are with it.
+
+**Two images of one filter.** The library's steady filter counted through a chain and with its
+`run` called bare, one checksum, two channels, a frame (`table`, 9):
+
+| | M4 | M4F | M33 | M55 | Hexagon |
+|---|--:|--:|--:|--:|--:|
+| `float`, through the chain | 2,256.8 | 61.4 | 61.5 | 73.8 | 50.4 |
+| `float`, `run` bare | 2,260.8 | 61.5 | 61.5 | 73.9 | 50.4 |
+| q31, through the chain | 830.7 | 840.7 | 868.6 | 896.6 | 304.5 |
+| q31, `run` bare | 850.6 | 870.6 | 876.6 | 894.7 | 304.5 |
+
+The two do the same arithmetic. In q31 they differ by up to 29.9 instructions a frame, on the
+M4F, which is the compiler's choice of code for two images. A difference of that size between
+two q31 rows below is not a finding.
 
 ### 7.1 A call split in two
 
@@ -1428,8 +1877,9 @@ carrying the ramp's bookkeeping (`table`, 2):
 | a control port | 242,541.4 | 6,234 | 6,298 | 7,193 | 5,393 |
 | an extra channel, the interleaving counted | 242,992.4 | 6,940 | 7,005 | 7,778 | 5,525 |
 
-The port is the cheaper on every target: by 11.3 % on the M4F, 11.2 % on the M33, 8.1 % on the
-M55 and 2.4 % on Hexagon. As audited the document said the two cost the same within 1.2 %; that
+The extra channel is the dearer on every target: by 11.3 % on the M4F, 11.2 % on the M33, 8.1 %
+on the M55, 2.4 % on Hexagon and 0.2 % on the M4, which is the port cheaper by 10.2, 10.1, 7.5,
+2.4 and 0.2 %. As first audited the document said the two cost the same within 1.2 %; that
 was the port's form carrying a ramp's bookkeeping the extra channel's did not, the two
 cancelling (finding 16; *audit* `forms`). The port is not chosen for its count all the same. It
 is chosen for what T2 found the extra channel costs a caller: the control in the audio's format
@@ -1460,6 +1910,9 @@ Two sections, instructions a frame (`table`, 4):
 | `float`, ramping, as the library does today | 1 | 93.8 | 90.7 | 105.7 | 56.4 |
 | | 2 | 122.9 | 124.9 | 156.3 | 73.4 |
 | | 8 | 428.0 | 420.0 | 393.0 | 184.5 |
+| `float`, one long ramp | 1 | 91.4 | 88.4 | 103.2 | 72.6 |
+| | 2 | 120.8 | 123.9 | 153.9 | 89.5 |
+| | 8 | 394.0 | 394.0 | 391.0 | 200.6 |
 | `float`, a control by the fit | 1 | 62.8 | 61.8 | 70.9 | 69.3 |
 | | 2 | 97.4 | 98.4 | 112.4 | 84.3 |
 | | 8 | 362.2 | 372.3 | 367.3 | 186.3 |
@@ -1469,9 +1922,12 @@ Two sections, instructions a frame (`table`, 4):
 | q31, steady | 1 | 439.6 | 445.5 | 442.7 | 162.2 |
 | | 2 | 840.7 | 868.6 | 896.6 | 304.5 |
 | | 8 | 3,353.8 | 3,353.8 | 3,610.5 | 1,158.2 |
-| q31, ramping | 1 | 858.9 | 885.0 | 892.9 | 271.9 |
+| q31, ramping, as today | 1 | 858.9 | 885.0 | 892.9 | 271.9 |
 | | 2 | 1,357.0 | 1,395.8 | 1,409.6 | 413.9 |
 | | 8 | 4,202.9 | 4,309.9 | 4,338.7 | 1,268.9 |
+| q31, one long ramp | 1 | 847.1 | 873.0 | 881.1 | 281.6 |
+| | 2 | 1,345.1 | 1,384.1 | 1,398.0 | 423.7 |
+| | 8 | 4,191.1 | 4,298.1 | 4,327.1 | 1,278.7 |
 | q31, the slow control | 1 | 772.3 | 772.1 | 815.1 | 381.7 |
 | | 2 | 1,262.0 | 1,268.8 | 1,310.8 | 528.7 |
 | | 8 | 3,954.2 | 4,002.0 | 4,062.0 | 1,381.7 |
@@ -1487,26 +1943,34 @@ Two sections, instructions a frame (`table`, 4):
 
 What it says, with what 7's opening leaves out of each:
 
-- **On the three Cortex-M cores with an FPU a control costs less than a ramp does today**, at
-  every channel count, in `float` and in q31: 62.8 against 93.8 at one channel of `float` on the
-  M4F, 772.3 against 858.9 in q31. The stage already does a ramp frame's work; a control
-  replaces the stepping of five words a section by one fit. It is not so on the M4 without an
-  FPU in `float`, where the fit's software arithmetic costs more than the stepping (2,657.4
-  against 2,559.1 at one channel), nor on Hexagon, where a control is 69.3 against the ramp's
-  56.4 in `float` and 381.7 against 271.9 in q31.
+- **On the three Cortex-M cores with an FPU a control costs less than a frame of a ramp**, at
+  every channel count, in `float` and in q31, like for like: against one long ramp, 62.8 for
+  91.4 at one channel of `float` on the M4F and 772.3 for 847.1 in q31 (`table`, 10). The stage
+  already does a ramp frame's work; a control replaces the stepping of five words a section by
+  one fit. The q31 control that moves fast is under the long ramp too, by 16.2 instructions a
+  frame at one channel on the M4F, which is inside what two images differ by. Elsewhere it is
+  mixed. On the M4 without an FPU a `float` control is dearer than the long ramp, 2,657.4 for
+  2,525.9 at one channel, the fit's software arithmetic costing more than the stepping, and a
+  q31 control cheaper, 757.3 for 845.1. On Hexagon a `float` control is cheaper by 3.3 packets a
+  frame at one channel, 69.3 for 72.6, and a q31 control dearer by 100.0, 381.7 for 281.6.
+- **The ramp's two workloads differ.** With a ramp's start in every call the M4F's `float`
+  filter is 93.8, 122.9 and 428.0 a frame at one, two and eight channels, and with none 91.4,
+  120.8 and 394.0. On Hexagon in `float` the long ramp is the dearer of the two, 72.6 for 56.4
+  at one channel, which is not explained here.
 - **Over the steady filter** a control by the fit adds 35.4 instructions a frame in `float` at
   one channel on the M4F, 332.7 in q31 and 325.0 in q15 (`table`, 5). In fixed point that is the
   fit, 106.5, and two sections' reciprocals and products.
 - **What one more channel costs** (`table`, 7), a frame, from one channel to eight on the M4F:
-  29.8 for the steady `float` filter, 42.8 with a control, 47.7 ramping; in q31 416.3, 454.6 and
-  477.7; in q15 216.2 and 240.9. The steady filter runs a channel at a time with its
+  29.8 for the steady `float` filter, 42.8 with a control, 43.2 in one long ramp; in q31 416.3,
+  454.6 and 477.7; in q15 216.2 and 240.9. The steady filter runs a channel at a time with its
   coefficients in registers. A filter whose coefficients move runs a frame at a time across the
   channels, and pays for it: 13.0 instructions a channel a frame in `float` (42.8 less 29.8) and
-  38.3 in q31 with a control, 17.9 and 61.4 with a ramp. So S14 holds as it is worded, what the
+  38.3 in q31 with a control, 13.4 and 61.4 in a ramp. So S14 holds as it is worded, what the
   control determines being computed once; but the filtering a frame at a time is 44 % dearer a
-  channel than the steady filter's in `float`, and the card says so. On the M55 in `float` the
-  control's slope a channel is above the ramp's, 42.3 against 41.0, though its call is below it
-  at all three counts.
+  channel than the steady filter's in `float`, and the card says so. In `float` a control's
+  slope a channel and a long ramp's are the same within two instructions on the four
+  targets with an FPU, the control's above it on the M33 and the M55 (44.4 for 43.7, 42.3 for
+  41.1), though its call is below the ramp's at all three counts.
 - **The fast control** against the slow, at one channel: 58.6 instructions a frame more on the
   M4F, 56.3 on the M33 and 38.3 on the M55, and 237.6 packets on Hexagon, which has no divide
   instruction. The two controls visit different corners as well, so this is the two workloads'
@@ -1526,6 +1990,8 @@ Instructions a frame (`table`, 5 and 6):
 | q31: by the fit, over the steady filter | 421.3 | 400.2 | 414.1 | 224.2 |
 | `float`: a ramp of `k` and the mixes beside the control adds | 23.1 | 21.1 | 23.2 | 4.0 |
 | q31: the same | 56.7 | 61.6 | 85.4 | 15.3 |
+| `float`: a frame of one long ramp, over the steady filter | 59.5 | 62.4 | 80.1 | 39.1 |
+| q31: the same | 504.4 | 515.5 | 501.4 | 119.1 |
 
 So the frequency as the unit, over `g` itself, costs 28.4 instructions a frame in `float` (36.0
 less 7.6) and 110.3 in q31 (421.3 less 311.0) on the M4F: the fit. That is the price of S7 for
@@ -1579,11 +2045,29 @@ Each is designed when its turn comes. What is here is what this design must leav
    - D55's last sentence, "A voice that is triggered, or an oscillator whose pitch is a signal,
      has an input and is a stage": an oscillator whose pitch is a signal is a generator with a
      control port, and a voice is triggered by an event (4.1).
-   - The contract page's last paragraph (`docs/contracts/generator.md`), which says the same.
-   - CAT-GENERATOR-001, "a generator that declares an input port fails too": that stays, a
-     control port not being an input port, and the requirement gains what the traits check of a
-     generator's `controls`.
-   - The glossary's row, "What writes a signal and reads nothing".
+   - `PLAN.md` 6.4's table, whose `output_port` row says "it has no input port", and which
+     gains the two forms.
+   - The contract page (`docs/contracts/generator.md`): its opening, "writes a signal and reads
+     nothing", its "no input", its table's row and its last paragraph.
+   - `requirements/generator.sdoc`: its statement's "reads nothing", its "A generator has no
+     input", and CAT-GENERATOR-001's "a generator that declares an input port fails too". That
+     last stays, a control port not being an input port, and the requirement gains what the
+     traits check of a generator's `controls`.
+   - `generator_traits.h`: the card's "reads nothing" and "has no input", and its row
+     "Writes". Its assertion, "a generator has no input port", stays.
+   - `noise.h`'s card, "it reads nothing".
+   - The glossary's row, "What writes a signal and reads nothing", in `docs/contracts/` and on
+     the guide's page.
+   - The guide's Test signals, which says both in two sentences; a Fable agent rewords them
+     (D53).
+
+   `grep -rn 'reads nothing\|no input' PLAN.md docs/contracts requirements/generator.sdoc
+   include/catenae/generator_traits.h include/catenae/noise.h guide/src/test_signals.md` finds
+   each.
+
+   At the call a generator's control is named by the `emit` or `inject` that holds it, by its
+   type or by a name on it: `emit` and `inject` declare their generator's ports as their own
+   (3.3), a generator not being a stage that `named` could take.
 
    A generator with controls has two forms, as a stage has (S35): `generate(state&, out,
    controls...)` and `generate_held(state&, out)`. It needs the held form because an `emit`
@@ -1616,21 +2100,84 @@ Each is designed when its turn comes. What is here is what this design must leav
    - *Its state and workspace*, a block of control for each stage it drives; where it may sit
      (`parallel`, `planar_section`, `steady`); whether a junction carries one (S38); events to
      the control chain; its row in the C ABI; and what the generic harness checks of it.
+   - *A control inside a holder that works in blocks.* `steady` refuses a control at or after
+     its block stage (3.10), and so will `feedback_loop`, the cancellers' combinator
+     (`docs/design/cancellers.md` 7.3, on branch `ccr-9a58574d-i0s8qp`). Each runs the stages it
+     holds on whole blocks, behind the call, so a control given at the call has no frames there
+     to line up with. Carrying one would take a FIFO of control values in the holder's state,
+     and for the stages inside it a control aligned with the audio the holder delayed rather
+     than with the call's frames, which 3.8 now rules out. The document says whether this
+     combinator removes the need, since a control made inside the holder needs no FIFO. It also
+     says whether `feedback_loop` becomes a case of the combinator. Then a caller could place
+     the loop's bus gain, a level that the howl guard inside its canceller makes, at a stage of
+     its forward chain rather than after the chain (the cancellers' O4).
    - *The pages it revises.* The example and the guide's page of `svf`'s cutoff are written in
      the call's form, and are written again in this one where it is the shorter.
 
 
 ## 9. Questions for the maintainer
 
-**Nothing is open.** The ten questions the outline asked (commit 7bb83ba) were answered on
+**Two questions are open**, both left by the answers to the second audit, and after them are six
+smaller things the second revision decided that no answer covered, for the maintainer to
+overrule.
+
+**1. The margin (S69).** A fixed-point `make()` raises a range's largest counted sum by a margin
+before it compares it with a limit, and S44 set the margin at 1/32. S69 kept it, on a
+condition: that the model search for an accepted range with a steady corner past a limit before
+the design is decided, and that the margin is the maintainer's to choose again if one is found.
+One was, in q15 (6.6): a morph of two sections near a resonance of 0.98, which the library's
+own `make()` refuses at 27 corners inside a range the count accepts, and whose state reaches
+its limit there. The search's largest miss over 252 designs is 5.43 %; 22 of them are past
+1/32, all morph cascades, and none is past 1/16. What could be chosen:
+
+| | The margin | What it does |
+|---|---|---|
+| a | 1/16 for every range wider than a point | Covers everything the search found, with one rule. One section's largest Q over a range that holds a quarter of the rate falls from 87.27 to 84.71 in q31 and from 21.82 to 21.18 in q15. |
+| b | 1/16 for a morph cascade, 1/32 for every other design | Covers everything found and moves no other design. A second rule, on a fact of the design that `make()` has. |
+| c | 1/32, and the Promise a Limit for a morph cascade | Nothing moves. The card says a morph cascade can saturate at a steady corner of an accepted range, by 5.4 % in what was found; the kernel saturates and returns (CAT-SVF-026, 027). |
+| d | 1/32, and a count that also takes a point between each fraction and its sides | Not searched: whether more points catch a morph's peak, and what they cost a `make()`, would have to be measured first. |
+
+The author recommends (a). The Promise is what a caller relies on, a margin is cheap beside a
+saturating filter, and one rule is easier to state and to test than two. 1/16 is the smallest
+power of two over what was found, with 0.8 % to spare; it is still a measurement and not a
+bound, and the battery's search (section 11) is what stands behind it.
+
+**2. The card's budget (S74).** The controlled stage's statements go on `svf.h`'s card, which is
+at 52 of the 60 lines a header's comment may have, and the budget is raised. Left open: by how
+much, and whether for `svf.h` alone or for every header. The author recommends that it be
+raised for `svf.h` alone, as a stated exception in `PLAN.md` 11.2 and in
+`scripts/check_budgets.py`, to the length the card has when step 3 has written it, and that the
+number be shown to the maintainer then: nine statements are about nine to twelve lines, so
+about 72. Raising it for every header is the other way, and loosens a rule no other header has
+asked to have loosened.
+
+**What the second revision decided that no answer covered.** Each is smaller than a question,
+and each is the author's until the maintainer has read it:
+
+| | Where | Decided | What else could be done |
+|---|---|---|---|
+| 1 | 3.5 | The call's refusals are asked in a stated order, eight rows, the first that fails printed; a chain that takes no control and a container given bare have rows and messages of their own. | Leave the order to the implementation, and let a wrong unit print two messages. |
+| 2 | 6.7, 6.10 | "A ramp's words are no design's, and a state can reach its limit during one" is a Limit of the controlled stage, since no requirement of today's stage states it of its own ramp. | State it of today's `svf` too, which is a change to a card this work does not otherwise touch. |
+| 3 | 6.9 | The Limit of a control that does not move is tested against the input's peak, by the design's own slope at its corner, with a stated margin. | A bound under the output's peak for each response but a notch, and a notch left out. |
+| 4 | 11 | The last stop compares a control with one long ramp, by more than two images of one filter differ by, on the M4F, the M33 and the M55; the M4 without an FPU, Hexagon and q15 are recorded and stop nothing. | Stop on any of the six keys, which the sketch's counts already meet on two. |
+| 5 | 10 | S33's "a pull request of their own" for `offset`, and `gain` and `convert` in `q7_24`, is step 2, shared with `octaves_to_frequency`. | A step of their own between 2 and 3. |
+| 6 | 10 | The names: `tools/tablegen/control_rows.h` and `control_tables.cpp`, the check `tablegen.ControlTablesAreTheGeneratorsOutput`, and the requirements documents `control_tables.sdoc` and `svf_controlled_design.sdoc`. | Any others. |
+
+**What was answered.** The ten questions the outline asked (commit 7bb83ba) were answered on
 2026-12-08: Q1 is S12, Q2 S13, Q3 S14 and S15, Q4 S16 and S17, Q5 S18, Q6 S19, Q7 S20, Q8 S21,
 Q9 S22 and Q10 S23, and when D55 is decided is S24. The ten that writing the design out raised
 (commit 5d4b1df, whose section 9 has each with what else could have been done) were answered on
 2026-12-09: Q11 is S25, Q12 S26, Q13 S27, Q14 S28, Q15 S29, Q16 S30, Q17 S31, Q18 S32, Q19 S33
 and Q20 S34. The seventeen the audit raised (its last section has each with the lead's
-recommendation) were answered the same day: Q21 to Q37 are S35 to S51, in order. All were taken
-as recommended but two: Q20, where the author recommended leaving S34's combinator out of this
-work and the maintainer put it in, last; and Q36.
+recommendation) were answered the same day: Q21 to Q37 are S35 to S51, in order. The eleven the
+second audit raised were answered the same day too: Q38 to Q48 are S64 to S74, in order. All
+were taken as recommended but three: Q20, where the author recommended leaving S34's combinator
+out of this work and the maintainer put it in, last; Q36; and Q48.
+
+**Q48, where the recommendation was not taken.** The author recommended a header and a card of
+its own for the controlled stage, beside S62's for its design, so that `svf.h`'s card stayed
+inside its 60 lines. The maintainer chose to keep the stage in `svf.h`, with its statements on
+that header's card, and to raise the card's budget. That is S74.
 
 **Q36, where the recommendation was not taken.** The author recommended that
 `octaves_to_frequency` give the largest value below 1 in `float` and `double`. The maintainer
@@ -1641,8 +2188,8 @@ then meet no value in `float` that it cannot meet in q31. They did not hold up. 
 largest value below 1 is an extra step whose only purpose is the wording; a stage must say what
 it does at 1 and above in any case, because a caller's buffer can hold any number (6.4 does);
 and Nyquist is a frequency. With that before him the maintainer chose exactly 1, which is S50.
-What it reaches is small and all in 5.3: the last clause of S7's row, the table of ends, and a
-sentence on each card of a stage that takes a frequency.
+What it reaches is small: the last clause of S7's row, 5.3's table of ends, 6.4's clamp, where
+a c of 1 is above every range, and a sentence on each card of a stage that takes a frequency.
 
 **What the revision decided that no answer covered.** Twelve things, each smaller than a
 question, which the author decided in revising the document and listed here for the maintainer
@@ -1673,18 +2220,32 @@ and `svf_control_range` (6.1); the manifest's kind `K` and `CATENAE_C_CONTROL_LE
 
 ## 10. Pull requests, as a candidate
 
-1. **The contract.** `catenae/unit.h` and `control_port`; what a stage declares and the traits
-   that read it; what a holder publishes, and the lookup through it; the joint's rows; the
-   chain's entries, `control<T, Unit>`, the boundary check, the overlap's assumption and the
-   rule of where a control may enter; each holder carrying or refusing (3.10); `latency_before`;
-   the event convention; the generic harness's checks; a fixture stage with a control that
-   counts what it derives and one with an event (`tests/fixtures/`); the compile-fail cases.
-   The entries are tried on MSVC first.
+1. **The contract.** `catenae/unit.h` and `control_port`, with the port's declaration in
+   `fwd.h`; what a stage declares and the traits that read it, the second refusal asked of a
+   stage that runs and not of a holder (3.2); what a holder publishes, the lookup through it,
+   and the refusal of two entries of one type where the chain's type is formed (S73, 3.3); the
+   joint's rows; the chain's entries, `control<T, Unit>`, the refusals in 3.5's order, the
+   boundary check, the overlap's assumption and the rule of where a control may enter, its walk
+   reading each leaf's own numbers (3.6); each holder carrying or refusing (3.10);
+   `latency_before`; the event convention, with its Limit behind a stage that bursts or changes
+   rate (S72, 4.2); the generic harness's checks; the compile-fail cases, the reader's wrapper's
+   among them, which makes a call (3.10). The entries are tried on MSVC first.
+   - *Fixtures* (`tests/fixtures/`). A stage with a control that counts what it derives; one
+     with an event; and a broken one for each of 3.11's five checks and for 4.2's, as
+     `docs/contracts/stage.md` asks of every check of the harness: a stage whose output under
+     a moving control depends on how the frames were cut into calls, one that is not its
+     designed stage under a control that does not move, one whose `run_held` is not its `run`
+     with a repeated value, one that does not clamp its control, one whose reset reads its
+     storage, and one whose event is not exact at a split.
    - *Requirements.* New: `requirements/unit.sdoc`, and `control.sdoc` for the contract page
-     `docs/contracts/control.md`. Gaining: `port.sdoc` (CAT-PORT-003 amended), `stage.sdoc`,
-     `chain.sdoc`, `check.sdoc`, `named.sdoc`, `steady.sdoc`, `oversample.sdoc`,
-     `parallel.sdoc`, `planar_section.sdoc`, `agc.sdoc`, `feeding.sdoc` and `fed_by.sdoc`.
-     AOU-007 gains its sentence.
+     `docs/contracts/control.md`. Gaining: `fwd.sdoc`, `port.sdoc` (CAT-PORT-003 amended),
+     `stage.sdoc`, `chain.sdoc` (CAT-CHAIN-015 among them), `check.sdoc`, `named.sdoc`,
+     `steady.sdoc`, `oversample.sdoc`, `parallel.sdoc`, `planar_section.sdoc`, `agc.sdoc`,
+     `feeding.sdoc` and `fed_by.sdoc`. AOU-007 gains its sentence, and `docs/assumptions.md` a
+     new assumption for events: a caller applies an event between calls, on the thread that
+     runs the chain (4.2).
+   - *The contract pages.* `docs/contracts/control.md`, new; `stage.md` and `chain.md` gain
+     what 2.3 says.
    - *The glossary.* Rows for *control*, *event*, *unit*, *holder* and *plain port*; the rows
      for *port*, *joint* and *format* gain. The row for *control* tells its sense here from the
      two the repository has already: a compile-fail case's control, which 3.10 uses, and a
@@ -1696,24 +2257,38 @@ and `svf_control_range` (6.1); the manifest's kind `K` and `CATENAE_C_CONTROL_LE
 2. **The units' stages.** `q7_24` (`sample_format.sdoc`); `octaves_to_frequency`
    (`octaves_to_frequency.sdoc`), with its function in `detail/log_domain.h`
    (`log_domain.sdoc` and that header's card); and, by S33, `offset` (`offset.sdoc`), with
-   `gain` and `convert` in `q7_24` (`gain.sdoc`, `convert.sdoc`). The generator
-   `tools/reference/make_control_tables.py`, its header `catenae/detail/control_tables.h` with
-   the `double` octave quotient, and CI's `--check`. A probe and a link gate for
-   `octaves_to_frequency<float>`. Their ratchet rows, their battery in an image of its own, the
-   umbrella.
-3. **`svf`'s cutoff at signal rate**, which is CS's fourth. It opens with the ratchet's
-   measurement of the fit against `tan` on the library's kernel, recorded from CI, so that the
+   `gain` and `convert` in `q7_24` (`gain.sdoc`, `convert.sdoc`). S33 has those three "in a
+   pull request of their own": it is this one, apart from the contract's and the filter's, and
+   shared with the stage they serve. The tables, by S70: the generator
+   `tools/reference/make_control_tables.py` writes committed rows,
+   `tools/tablegen/control_rows.h`, in the notebooks' pinned environment, with CI's `--check`
+   beside the third-bands'; `tools/tablegen/control_tables.cpp` carries them into
+   `catenae/detail/control_tables.h`, the `double` octave quotient among them; and a CTest
+   check, `tablegen.ControlTablesAreTheGeneratorsOutput`, holds the header on every leg. The
+   header's requirements document, `control_tables.sdoc`, is written here, where the header
+   is. A probe and a link gate for `octaves_to_frequency<float>`. Their ratchet rows, their
+   battery in an image of its own, the umbrella's entries, and the glossary's row for *format*,
+   which gains `q7_24`.
+3. **`svf`'s cutoff at signal rate**, which is CS's fourth. By S71 it opens with the tangent's
+   three tables, carried into step 2's header by its generator, and then the measurement: the
+   sketch's two workloads, `g` by the fit and by `tan` under the library's kernel
+   (`docs/sketches/control/`, which may reach the kernel where `bench/` may not), counted by
+   `bench.yml` on its six keys in a run on demand that gates nothing and makes no baseline, as
+   the layout benchmark is counted. The run is named where the choice is recorded, so that the
    CS row's "measured by the ratchet before it is chosen" is met (S51); section 11 says what
-   happens if it does not bear the fit out. Then the tangent's three tables from step 2's
-   generator; `catenae/svf_controlled_design.h` (the design, the range, `make()` over a range,
-   `from_table()`) and the stage; their battery in `catenae_tests_svf`; `svf.sdoc` and
-   `svf_design.sdoc`, and a requirements document for the tables; the ratchet's rows at 1, 2 and
-   8 channels in `float`, q31 and q15, a slow control and a fast one, and `callmax_design` rows
-   for a ranged `make()`; the probe and its link gate. The C ABI's kind of row (3.12), with
+   happens if it does not bear the fit out. Then `catenae/svf_controlled_design.h` (the
+   design, the range, `make()` over a range, `from_table()`) and the stage, in `svf.h`; their
+   battery in `catenae_tests_svf`; `svf.sdoc`, and `svf_controlled_design.sdoc` for the new
+   header (6.10); `svf.h`'s card with the controlled stage's statements, and the budget's new
+   number in `PLAN.md` 11.2, `docs/contracts/conventions.md` and `scripts/check_budgets.py`
+   (S74); the ratchet's rows at 1, 2 and 8 channels in `float`, q31 and q15, a slow control and
+   a fast one, a control at rest, and `callmax_design` rows for a ranged `make()`; the probe
+   and its link gate; the umbrella's entry for `svf_controlled_design.h`; the glossary's row
+   for *designer*, which gains a design made over a range. The C ABI's kind of row (3.12), with
    `c_abi.sdoc`, `PLAN.md` 7.5 and the bridge. An example of a filter swept by an LFO, its
    notebook and its guide page.
 4. **The generators' amendment** and an oscillator with FM and sync, D55 decided with this
-   design (S24); the glossary's row for *generator*.
+   design (S24); the glossary's row for *generator*, and the rest of 8.3's list.
 5. **The key.** Its own design document and decision first (S42); the glossary's row for *key*.
 6. **The UART's MIDI queue.** Its own design document and decision first (S42).
 7. **A chain that holds the chain that makes its control** (S34, 8.5). Not optional, and not a
@@ -1741,15 +2316,29 @@ Any of these is reported to the maintainer, not worked around:
 - MSVC unable to build the entries in C++17.
 - The generator of 6.3 unable to write its tables as the same text on two hosts in the pinned
   environment.
-- The ratchet's measurement at step 3's opening not bearing out the fit: `tan` in the stage's
-  type costing no more than the fit on the M4F, the M33 or the M55. S31 chose the fit on the
-  sketch's counts, and the maintainer chooses again on the ratchet's.
-- A control held at a steady corner inside a range a fixed-point `make()` accepted, and a state
-  or a joint saturating there: the Promise of 6.6 broken, which a dense search in the battery
-  would show as a sum above the count's largest raised by 1/32.
+- The measurement at step 3's opening (S71) not bearing out the fit: `g` by `tan` in the
+  stage's type costing no more than `g` by the fit, in `float`, on the M4F, the M33 or the M55.
+  S31 chose the fit on the sketch's counts, and the maintainer chooses again on that run's. On
+  the M4 without an FPU and on Hexagon the run is read and recorded and stops nothing: the
+  sketch already has the fit the cheaper of the two there (7.3).
+- The Promise of 6.6 broken: a steady corner inside a range a fixed-point `make()` accepted at
+  which a state or a joint is at its limit under an input within full scale, or at which the
+  sum `make()` itself counts is past the limit. It is worded by the Promise and not by the
+  margin (S69): a sum above the count's largest raised by the margin stops nothing where the
+  design stands far under its limit. The battery looks for it as the model's search does: for
+  each design of the model's `promise`, in q31 and q15, every accepted range between corners
+  1,920 to the octave, and `make()` at each corner inside. The model's own search has met this
+  stop once, in q15 (6.6), and section 9's first question is what follows from it.
 - A moving control under which the kernel does not saturate and return: a state that wraps, or
   that does not come back once the control is held. That a moving control reaches the limit is
   the Limit of 6.6 and stops nothing.
-- The library's stage, measured by CI, costing more a call than a ramp does today at 1, 2 or 8
-  channels on the M4F, the M33 or the M55, in `float` or in q31. The skeleton's does not (7.4),
-  with what its counts leave out.
+- A ranged `make()` costing more on a target than the largest call the harness records today
+  by a factor the maintainer has not seen: step 3's `callmax_design` rows are read by him
+  before the card states them (S63).
+- The library's stage, measured by CI, costing more a frame with a control by the fit than in
+  one long ramp, at 1, 2 or 8 channels on the M4F, the M33 or the M55, in `float` or in q31, by
+  more than two images of one filter differ by (7). The control is the slow one, and the fast
+  one in q31. The skeleton's does not (7.4), with what its counts leave out. On the M4 without
+  an FPU and on Hexagon the sketch already has a control the dearer in one format each (7.4),
+  so there the counts are recorded and stop nothing; and q15 has no ramp workload to compare
+  with, so its rows are recorded.

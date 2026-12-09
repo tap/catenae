@@ -95,7 +95,7 @@ void against_library(const char* label, float corner, sketch::how) {
 
 int main() {
     std::printf("== host_check: the skeleton's words, which the model's `check` prints too\n");
-    for (const std::int32_t c : {429497, 1 << 20, 1 << 28, 1 << 30, 1717986918, 2104533975}) {
+    for (const std::int32_t c : {429497, 1 << 20, 1 << 28, 1 << 30, 1717986918, 2104533975, 2104534016}) {
         std::printf("  fit_g_q26(%d) = %d\n", c, sketch::fit_g_q26(c));
     }
     for (const std::int32_t o : {-1, -(1 << 24), -(3 << 24) - 5000000, -(12 << 24) - 12345, -(31 << 24), -(33 << 24)}) {

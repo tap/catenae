@@ -301,9 +301,17 @@ changed, he asked for a second audit before deciding, and it was made the same d
 `docs/sketches/control/audit2_checks.py` and `audit2/`, which keeps a reviewer's prototype of
 the entries as a patch). It found S44's count stepping over a shelf's peaks, whose poles are not
 at the control's corner, S60's figure for the deviation 7.00 % and not 0.13 %, and 3.2's second
-refusal refusing the holders 3.10 carries. Its eleven choices (Q38 to Q48) are the maintainer's
-and not yet made, and the document is not revised until they are. The design is not decided,
-nothing of it is built, and no contract header has changed for it.
+refusal refusing the holders 3.10 carries. The maintainer made its eleven choices the same day
+(the document's S64 to S74, ten as recommended; S74, that the controlled stage stays in `svf.h`
+and that card's budget is raised, is his own choice over the recommendation), and the document
+and its sketch are revised by them (`docs/audits/2026-12-09-control-design-second-response.md`
+says what was done for each finding). By S69 the model then searched for a range the
+fixed-point count accepts with a steady corner past a limit, and found one in q15, a morph
+cascade of two sections, which the library's own `make()` and kernel confirm
+(`build-control/promise_witness`); the count's largest miss over 252 designs is 5.43 %, past
+the margin of 1/32 and under 1/16. So the margin is his to choose again, and with the number
+S74's budget is raised to it is one of the two questions the document's section 9 has open.
+The design is not decided, nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

@@ -1,8 +1,9 @@
 /// @file limit.cpp
-/// The Limit of docs/design/control.md 6.8: the library's svf designed at a corner against the
-/// skeleton's controlled stage with a control held at that corner, g by the fit. One low-pass
-/// section, a sine at the corner whose output peaks near 0.9 of full scale. What the document
-/// quotes as `limit`. Throwaway.
+/// The Limit of docs/design/control.md 6.9: the library's svf designed at a corner against the
+/// skeleton's controlled stage with a control held at that corner, g by the fit. One section, a
+/// low-pass unless a row says otherwise, under a sine at the corner of 0.9 of full scale over the
+/// larger of Q and 1: a low-pass's output then peaks at 0.9, or at 0.636 at Q 0.7071. What the
+/// document quotes as `limit`. Throwaway.
 //
 // Copyright 2026 Timothy Place
 //
@@ -41,12 +42,13 @@ double corner_of(double g) {
 
 /// `away` frames into the run the control leaves its corner for 64 frames, an octave down and back, where it is not 0.
 template <typename S>
-void one(const char* format, float corner, float q, std::size_t away = 0) {
+void one(const char* format, float corner, float q, std::size_t away = 0,
+         catenae::svf_response response = catenae::svf_response::lowpass, const char* name = "") {
     using value   = catenae::storage_t<S>;
     using filter  = sketch::controlled<S, 1, 1>;
     using control = control_of<S>;
     constexpr bool fixed = catenae::format_traits<S>::is_fixed_point;
-    const auto made = catenae::svf<S, 1, 1>::make(catenae::svf_spec<S>{}.with_frequency(corner).with_q(q));
+    const auto made = catenae::svf<S, 1, 1>::make(catenae::svf_spec<S>{}.with_response(response).with_frequency(corner).with_q(q));
     if (!made) {
         std::printf("  %-5s corner %-12.9g Q %-6g make() refused\n", format, static_cast<double>(corner), static_cast<double>(q));
         return;
@@ -68,7 +70,7 @@ void one(const char* format, float corner, float q, std::size_t away = 0) {
     static_cast<void>(path.process(memory, catenae::span<const value>(x.data(), frames), catenae::span<value>(y.data(), frames)));
     const control c    = control_at<S>(corner);
     const control low  = fixed ? static_cast<control>(429497) : static_cast<control>(0.0002f);
-    const control high = fixed ? static_cast<control>(2104533975) : static_cast<control>(0.9998f);
+    const control high = fixed ? static_cast<control>(2104534016) : static_cast<control>(0.9998f);
     const filter                  f{made->design().rows(), low, high};
     static typename filter::state st{};
     f.reset(st);
@@ -89,7 +91,7 @@ void one(const char* format, float corner, float q, std::size_t away = 0) {
     const double designed = static_cast<double>(made->design().rows()[0][0]);
     const double fitted   = static_cast<double>(f.template g_of<sketch::how::fit>(c));
     const double cents    = 1200.0 * std::log2(corner_of<S>(fitted) / corner_of<S>(designed));
-    std::printf("  %-5s corner %-12.9g Q %-6g%s g designed %.9g, fitted %.9g, the corner %+.2e cents; ", format,
+    std::printf("  %-5s %scorner %-12.9g Q %-6g%s g designed %.9g, fitted %.9g, the corner %+.2e cents; ", format, name,
                 static_cast<double>(corner), static_cast<double>(q), away != 0 ? " (the control away and back)" : "", designed,
                 fitted, cents);
     if (away != 0) {
@@ -99,8 +101,11 @@ void one(const char* format, float corner, float q, std::size_t away = 0) {
         std::printf("a1 designed %.10g, after the return %.10g; ", designed_a1, static_cast<double>(st.derived[0][0]));
     }
     if (apart > 0.0) {
-        std::printf("the outputs apart by at most %.4g%s (%.1f dB under the peak, %.3f of full scale)\n", fixed ? apart : apart,
-                    fixed ? " of the last bit" : "", 20.0 * std::log10(apart / peak), peak / full);
+        const double input = 0.9 / std::fmax(static_cast<double>(q), 1.0) * full;
+        std::printf("the outputs apart by at most %.4g%s (%.1f dB of the output's peak, %.3f of full scale, and %.1f dB "
+                    "of the input's, %.4f)\n",
+                    apart, fixed ? " of the last bit" : "", 20.0 * std::log10(apart / peak), peak / full,
+                    20.0 * std::log10(apart / input), input / full);
     }
     else {
         std::printf("the same output\n");
@@ -138,15 +143,30 @@ int main() {
             one<catenae::q31>("q31", corner, q);
         }
     }
-    one<catenae::q15>("q15", differing<catenae::q15>(1e-4f), 30.0f);
-    one<catenae::q15>("q15", differing<catenae::q15>(0.1f), 10.0f);
+    for (const float q : {10.0f, 30.0f}) {
+        one<catenae::q15>("q15", differing<catenae::q15>(1e-4f), q);
+        one<catenae::q15>("q15", differing<catenae::q15>(0.1f), q);
+    }
+    std::printf("== limit: the same, by response: against the output's peak the figure is the response's own; against the input's it is not\n");
+    using r = catenae::svf_response;
+    for (const float from : {1e-4f, 0.1f}) {
+        const float corner = differing<catenae::q31>(from);
+        for (const float q : {10.0f, 100.0f}) {
+            one<catenae::q31>("q31", corner, q, 0, r::lowpass, "low-pass ");
+            one<catenae::q31>("q31", corner, q, 0, r::bandpass, "band-pass ");
+            one<catenae::q31>("q31", corner, q, 0, r::allpass, "all-pass ");
+            one<catenae::q31>("q31", corner, q, 0, r::notch, "notch ");
+        }
+    }
     std::printf("== limit: in float\n");
     for (const float corner : {1e-4f, 0.01f, 0.1f, 0.4f, 0.4998f}) {
         for (const float q : {0.7071f, 10.0f, 100.0f}) {
             one<float>("float", corner, q);
         }
     }
-    std::printf("== limit: the control an octave away for 64 frames early in the run, and back: a1 is then the Newton steps'\n");
+    std::printf("== limit: the control an octave away for 64 frames early in the run, and back: the return is a jump, which takes\n"
+                "   the quotient, so a1 is the designed word again; these runs show a held control after a movement, and not the\n"
+                "   Newton steps' word, which the cases below them measure\n");
     for (const float corner : {1e-4f, 0.01f, 0.1f}) {
         one<catenae::q31>("q31", corner, 100.0f, 1000);
     }
@@ -158,7 +178,7 @@ int main() {
     std::uint64_t pairs = 0, differ = 0, furthest = 0;
     long double   below = 0.0L, above = 0.0L; // of the true quotient 2^82 / d, in Q1.30's last bits
     for (int i = 0; i <= 2000; ++i) {
-        const auto g = static_cast<std::int32_t>(21083.0 * std::pow(2135438660.0 / 21083.0, i / 2000.0));
+        const auto g = static_cast<std::int32_t>(21083.0 * std::pow(2135440703.0 / 21083.0, i / 2000.0));
         for (int j = 0; j <= 32; ++j) {
             const auto k = static_cast<std::int32_t>(67108864.0 * 0.01 * std::pow(200.0, j / 32.0)); // 1/Q from 0.01 to 2
             const std::uint64_t d    = cd::svf_divisor(g, k);

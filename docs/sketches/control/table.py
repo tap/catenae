@@ -57,6 +57,8 @@ for fmt in ("f32", "q31", "q15"):
     if fmt != "q15":
         for ch in (1, 2, 8):
             row(f"{fmt} ramping, {ch} ch", lambda c, f=fmt, n=ch: c[f"svf_ramp_{f}_{n}"]["mean"] / 64)
+        for ch in (1, 2, 8):
+            row(f"{fmt} one long ramp, {ch} ch", lambda c, f=fmt, n=ch: c[f"svf_ramp_long_{f}_{n}"]["mean"] / 64)
     for ch in (1, 2, 8):
         row(f"{fmt} control by the fit, {ch} ch", lambda c, f=fmt, n=ch: c[f"ctl_fit_{f}_{n}"]["mean"] / 64)
     if fmt == "f32":
@@ -83,8 +85,12 @@ row("q31: the ramp beside the control adds", a_frame("ctl_fit_ramp_q31_2", "ctl_
 row("f32: a ramp frame today, less steady", a_frame("svf_ramp_f32_2", "svf_steady_f32_2"))
 row("q31: a ramp frame today, less steady", a_frame("svf_ramp_q31_2", "svf_steady_q31_2"))
 
+row("f32: a frame of one long ramp, less steady", a_frame("svf_ramp_long_f32_2", "svf_steady_f32_2"))
+row("q31: a frame of one long ramp, less steady", a_frame("svf_ramp_long_q31_2", "svf_steady_q31_2"))
+
 head("7. what one more channel costs a frame, from one channel to eight (two sections)")
-for fmt, kinds in (("f32", ("svf_steady", "svf_ramp", "ctl_fit", "ctl_tan")), ("q31", ("svf_steady", "svf_ramp", "ctl_fit")),
+for fmt, kinds in (("f32", ("svf_steady", "svf_ramp", "svf_ramp_long", "ctl_fit", "ctl_tan")),
+                   ("q31", ("svf_steady", "svf_ramp", "svf_ramp_long", "ctl_fit")),
                    ("q15", ("svf_steady", "ctl_fit"))):
     for kind in kinds:
         row(f"{fmt} {kind}", lambda c, f=fmt, k=kind: (c[f"{k}_{f}_8"]["mean"] - c[f"{k}_{f}_1"]["mean"]) / 64 / 7)
@@ -92,3 +98,14 @@ for fmt, kinds in (("f32", ("svf_steady", "svf_ramp", "ctl_fit", "ctl_tan")), ("
 head("8. a split's instructions as a share of the whole call, per cent")
 row("three stages", lambda c: 100 * (c["chain3_split"]["mean"] - c["chain3_whole"]["mean"]) / c["chain3_whole"]["mean"])
 row("six stages", lambda c: 100 * (c["chain6_split"]["mean"] - c["chain6_whole"]["mean"]) / c["chain6_whole"]["mean"])
+
+head("9. two images of one filter: the steady filter through the chain and its run() called bare, two channels, a frame")
+for fmt in ("f32", "q31"):
+    row(f"{fmt} through the chain", lambda c, f=fmt: c[f"svf_steady_{f}_2"]["mean"] / 64)
+    row(f"{fmt} run() bare", lambda c, f=fmt: c[f"svf_bare_{f}_2"]["mean"] / 64)
+
+head("10. a control less one long ramp, a frame, by channel count (a control costs less where it is below 0)")
+for fmt, kinds in (("f32", ("ctl_fit",)), ("q31", ("ctl_fit", "ctl_fit_fast"))):
+    for kind in kinds:
+        for ch in (1, 2, 8):
+            row(f"{fmt} {kind}, {ch} ch", a_frame(f"{kind}_{fmt}_{ch}", f"svf_ramp_long_{fmt}_{ch}"))

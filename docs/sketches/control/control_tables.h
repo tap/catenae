@@ -75,6 +75,46 @@ inline constexpr std::array<double, 11> k_exp2_quotient_f64 = {{
     6.123092916826387e-10,
 }};
 
+/// R at degree 3, for exhaust's table of the float fit by degree: interpolated in mpmath, rounded once.
+inline constexpr std::array<double, 4> k_tan_quotient_3 = {{
+    1.5707980550874443,
+    -0.27892324718657663,
+    -0.016575705874207997,
+    -0.002057615389432468,
+}};
+
+/// R at degree 4, for exhaust's table of the float fit by degree: interpolated in mpmath, rounded once.
+inline constexpr std::array<double, 5> k_tan_quotient_4 = {{
+    1.5707962764793846,
+    -0.2788656215772694,
+    -0.01686602337360949,
+    -0.0015907391047633012,
+    -0.00023429110721946594,
+}};
+
+/// R at degree 6, for exhaust's table of the float fit by degree: interpolated in mpmath, rounded once.
+inline constexpr std::array<double, 7> k_tan_quotient_6 = {{
+    1.5707963267515104,
+    -0.27886812753536094,
+    -0.016846242631914015,
+    -0.0016444944565383855,
+    -0.0001770040586017643,
+    -1.7710719382079342e-05,
+    -3.202565743126972e-06,
+}};
+
+/// R at degree 7, for exhaust's table of the float fit by degree: interpolated in mpmath, rounded once.
+inline constexpr std::array<double, 8> k_tan_quotient_7 = {{
+    1.5707963267961733,
+    -0.2788681319456705,
+    -0.016846171660385195,
+    -0.001644922205355576,
+    -0.00017577749248061687,
+    -1.9515031750869636e-05,
+    -1.887078925728873e-06,
+    -3.7664500588482233e-07,
+}};
+
 } // namespace sketch
 
 #endif // CATENAE_SKETCH_CONTROL_TABLES_H

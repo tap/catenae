@@ -17,6 +17,9 @@
 //    6  ctl_g          the same, the control g itself
 //    7  ctl_extra      the control as one more channel of the input: the host's interleave, then the filter
 //   17  ctl_fit_ramp   kind 4 with k and the mixes ramping to a new design at the same time
+//   18  svf_ramp_long  kind 2 like for like with a control: one ramp of 16,384 frames set before the first call,
+//                      so every frame ramps and no call starts a ramp
+//   19  svf_bare       kind 1 with the stage's own run() called, and no chain
 //    8  chain3_whole   gain | svf | gain through the library's chain, 64 frames in one call
 //    9  chain3_split   the same 64 frames in two calls, of 17 and 47
 //   10  chain6_whole   gain | svf | gain | svf | gain | gain, one call
@@ -153,10 +156,15 @@ void fill_input() noexcept {
     }
 }
 
-#if SK_KIND == 1 || SK_KIND == 2
+#if SK_KIND == 1 || SK_KIND == 2 || SK_KIND == 18
 auto s_path  = catenae::chain(catenae::svf<sample, k_ch, 2>{k_at_0_1});
 using path_t = decltype(s_path);
 CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};
+#elif SK_KIND == 19
+using stage_t = catenae::svf<sample, k_ch, 2>;
+constexpr stage_t                 k_stage{k_at_0_1};
+CATENAE_CONSTINIT stage_t::state  s_stage_state{};
+stage_t::workspace                s_workspace{};
 #elif SK_KIND >= 8 && SK_KIND <= 11
 #if SK_KIND <= 9
 auto s_path = catenae::gain<float, 2>{0.5f, 0} | catenae::svf<float, 2, 2>{k_at_0_1} | catenae::gain<float, 2>{2.0f, 0};
@@ -176,21 +184,33 @@ filter::state    s_state{};
 
 int main() {
     std::uint64_t hash = k_fnv_basis;
-#if SK_KIND == 1 || SK_KIND == 2 || (SK_KIND >= 8 && SK_KIND <= 11)
+#if SK_KIND == 1 || SK_KIND == 2 || SK_KIND == 18 || (SK_KIND >= 8 && SK_KIND <= 11)
     s_path.reset(s_memory.state);
+#if SK_KIND == 18
+    catenae::apply_design<0>(s_path, k_at_0_05.with_ramp_frames(16384));
+#endif
+#elif SK_KIND == 19
+    k_stage.reset(s_stage_state);
 #else
     k_filter.reset(s_state);
 #endif
     for (int call = 0; call < k_calls; ++call) {
         fill_input();
         const auto first = static_cast<std::uint32_t>(call) * static_cast<std::uint32_t>(k_frames);
-#if SK_KIND == 1 || SK_KIND == 2
+#if SK_KIND == 1 || SK_KIND == 2 || SK_KIND == 18
 #if SK_KIND == 2
         catenae::apply_design<0>(s_path, call % 2 == 0 ? k_at_0_05 : k_at_0_1);
 #endif
         catenae_call_begin();
         s_path.process(s_memory, s_in, s_out);
         catenae_call_end();
+#elif SK_KIND == 19
+        catenae_call_begin();
+        const std::size_t ran = k_stage.run(s_stage_state, s_workspace, s_in, s_out);
+        catenae_call_end();
+        if (ran != k_frames) {
+            return 1;
+        }
 #elif SK_KIND == 8 || SK_KIND == 10
         catenae_call_begin();
         s_path.process(s_memory, s_in, s_out);

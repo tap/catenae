@@ -93,4 +93,15 @@ and @ref mailbox_contract.
 |---|---|
 | **check level** | How much the library checks as it runs, chosen when it is built: `boundary`, where a caller's buffers enter, always on; `audit`, the library's own promises as well (D27). |
 | **pin** | A value the repository holds and the battery compares the library's own output with: a number, a design's tap count, or a fingerprint (FNV-1a-64 over an output's words) where the promise is of exact bits. A stage that *reproduces its pin* gives those bits. A pin moves only in a change that means to move the numbers. |
+
+## The levels
+
+| Word | Meaning |
+|---|---|
+| **library requirement** | A promise of catenae as a whole, `CAT-LIB-<nnn>` in `requirements/library.sdoc`: what it has a stage, a junction or a tool for, what none of its code does, how it is built. Each says by what it is verified: a test, its children's tests, a CI job or an inspection record. |
+| **component** | One public header with the detail headers and compiled sources it owns, or a contract page's concept (a stage, a chain, a junction): what the architecture model holds a part for. Its requirements descend from the library's. |
+| **part** | A component as the architecture model (`models/`) holds it: its name, its family, what it may depend on and the library requirements it serves, never a requirement's text or a number. Elsewhere the word has its ordinary sense, as a milestone's parts do. |
+| **software unit** | A piece of the design not divided further: a component below the depth rule, or, above it, a part of one with a design of its own (a designer's `make()`, a kernel, a run loop and its state, a table and its generator), declared in its design notebook as `CAT-<AREA>-U<nn>`. Written in full wherever *unit* alone could be read as one of processing or of measure. |
+| **design notebook** | A component's detailed design, or a group's that shares one: `design/<name>.md`, MyST executed against the C++, kept and changed with the code it describes. Told apart from a stage's *design*, its configuration, by the word after it; a card calls it the *detailed design*. |
+| **constraint** | A requirement of kind Constraint, beside Promise and Limit: one that implies a design decision, fixing bits through a method (a Q format, a carry, an order of operations the bits show) or how the library is built. |
 <!-- ANCHOR_END: words -->

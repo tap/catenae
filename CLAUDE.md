@@ -354,6 +354,24 @@ in `catenae_tests_fft_lengths` at 960 by 480, 320 and 240, 480 by 240, 320 by 16
 480, the pair within the powers of two's floors (5.36e-7 and 1.11e-15 at worst, CAT-STFT-003).
 The C ABI has the pairs at 960 by 480 and 320 (`pair_960_*`), the notebook a section at 960, and
 the ratchet `stft_f32_960`, its baseline Bench run 48054125781's.
+**CA**, the architecture model and the design notebooks (D61, *proposed* with its first pull
+request), is under way on the branch `architecture`, where its work stays until every
+stakeholder is satisfied with it (the maintainer's choice of 2026-12-09): the branch is kept up
+to date by merging `main` into it before each of CA's pull requests, each opened into it, and a
+run of CI, Style and Docs on demand checks each merge. Its plan is
+`docs/sketches/models-and-design/plan.md` and its audit `docs/audits/2026-12-07-models-and-design-plan.md`,
+with the response; its row in `PLAN.md` lists its six pull requests, issues 68 to 73. The first
+gives the levels: the library's requirements (`requirements/library.sdoc`, `CAT-LIB-001` to
+`031`, each with a `VERIFIED_BY` the trace resolves: `test`, `children`, which it reports until
+the Parents arrive, `job <workflow>/<job id>` or `inspection <path>`), the kind Constraint, each
+decision of section 1 naming the library requirements it led to, the allocator scan
+(`scripts/link_gate.py --allocators`: `link.no_heap.<level>` on every CMake leg over the core,
+the handler and a probe, and `link_gate.CoreAndProbesReferenceNoAllocator` on the bench's probe
+images), an inspection record for the build's three constraints until the model's check
+(`docs/inspections/2026-12-09-build.md`), and each header's depth verdict with its evidence
+(`design/README.md`). Then the model's pilot (`models/`, `scripts/check_model.py`), the notebooks'
+pilot (`design/svf.md` from `docs/design/svf.md`, and `design/threads.md`), the maintainer's
+review of both, the whole model, the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -420,7 +438,7 @@ copyright line and a blank line (`scripts/check_layout.py`, which `--fix` makes,
 lists. A generator writes its output in this layout itself: its raw strings are its own text,
 which the check does not read. `catenae/detail/convert.h` is gone: `k_never` is `chain.h`'s.
 And the words, the maintainer's choices the same day (PLAN.md 11.2, rule 6). The glossary
-(`docs/contracts/glossary.md`) has a row for each word the pages use in a fixed sense, in five
+(`docs/contracts/glossary.md`) has a row for each word the pages use in a fixed sense, in six
 tables, and the guide prints the same rows as its Glossary page. A length or a time is counted
 in frames, never in samples; the N frames a transform reads are its *segment*; a *design* is what
 a stage is configured by, a *spec* what a *designer* is asked for; and *profile* has the two
@@ -530,7 +548,9 @@ leveler's in fixed point Bench run 47907675227's.
 - Strict C++17, one code path, no C++20 feature even behind a test; the same files compile
   clean at C++17, 20 and 23. catenae writes its own `span` and `expected` (D2).
 - No exceptions, no RTTI, no heap, ever: every build is `-fno-exceptions -fno-rtti`, and
-  what can fail returns a `status` or an `expected`, outside the audio path (D21, D22).
+  what can fail returns a `status` or an `expected`, outside the audio path (D21, D22). The link
+  tests scan the core, the handler and a probe for an allocator on every CMake leg
+  (`link.no_heap`, CAT-LIB-011).
 - A stage is a *configuration*: a small, trivially copyable constant. What an instance
   remembers is a separate *state*, and what a call needs is a *workspace*; both are plain
   aggregates with no constructor, in `.bss` when static (D34, D50, D54).
@@ -601,7 +621,7 @@ python3 scripts/check_umbrella.py                            # catenae/catenae.h
 python3 scripts/check_detail.py                              # no catenae::detail in examples, guide, bench or trial
 python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what holds a transform says so
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
-python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc and the markers
+python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc, the markers, each CAT-LIB's verification
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
@@ -724,12 +744,18 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `tools/reference/` the generators of the converters' scipy references; `scripts/` the checks and the harness; `guide/` the mdBook source and
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
-`requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`, `fft_lengths.md`),
+`requirements/` the StrictDoc documents of the requirements (`library.sdoc` the library's own,
+`CAT-LIB`), `docs/inspections/` the records an inspection verifies a library requirement by,
+`design/` the design notebooks (`README.md`, each header's depth verdict, until the notebooks
+come), `docs/design/` the design documents a stage is written from (`svf.md`,
+`fft_lengths.md`; CA's third pull request moves `svf.md` into `design/`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
-quotes. `docs/designs/` holds a stage's working design while it is built, with the models its
-numbers come from under `docs/sketches/`, throwaway as the other sketch is; both go when the
-stage's last pull request lands. There is none now: the leveler's, `agc.md`, went with its third.
+quotes. A stage's design is kept (D61, proposed): a component that meets the depth rule gets a
+design notebook in `design/`, changed with the code it describes, a new one in the change that
+brings its code. `docs/designs/` held a stage's working design while it was built, and the rule
+that removed it with the stage's last pull request is gone; there is none there now, the
+leveler's, `agc.md`, standing at `e35c621`, from which CA's sixth pull request brings it into
+`design/`.

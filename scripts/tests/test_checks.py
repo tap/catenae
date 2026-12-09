@@ -240,6 +240,151 @@ class Requirements(Tree):
                            "docs/contracts/area.md:3: @req{CAT-AREA-002} is retired",
                            "CAT-DOC-003 is cited by no test")
 
+    LIBRARY = """
+        [DOCUMENT]
+        TITLE: library
+
+        [REQUIREMENT]
+        UID: CAT-LIB-001
+        TITLE: By test
+        KIND: Promise
+        WHEN: Always.
+        THEN: It holds.
+        VERIFIED_BY: test
+
+        [REQUIREMENT]
+        UID: CAT-LIB-002
+        TITLE: By children and a job
+        KIND: Promise
+        WHEN: Always.
+        THEN: It holds.
+        VERIFIED_BY: >>>
+        children
+        job ci.yml/hosted
+        <<<
+
+        [REQUIREMENT]
+        UID: CAT-LIB-003
+        TITLE: By inspection
+        KIND: Constraint
+        WHEN: It is built.
+        THEN: It is so.
+        VERIFIED_BY: inspection docs/inspections/build.md
+        """
+    COMPONENT = """
+        [DOCUMENT]
+        TITLE: area
+
+        [REQUIREMENT]
+        UID: CAT-DOC-001
+        TITLE: One
+        KIND: Promise
+        WHEN: Always.
+        THEN: It holds.
+        RELATIONS:
+        - TYPE: Parent
+          VALUE: CAT-LIB-002
+        """
+    WORKFLOW = """
+        name: CI
+        on:
+          pull_request:
+          push:
+            branches: [main]
+        jobs:
+          hosted:
+            runs-on: ubuntu-24.04
+          gate:
+            runs-on: ubuntu-24.04
+        """
+
+    def test_each_way_a_library_requirement_is_verified_resolves(self):
+        write(self.root, {"requirements/library.sdoc": self.LIBRARY, "requirements/area.sdoc": self.COMPONENT,
+                          ".github/workflows/ci.yml": self.WORKFLOW,
+                          "docs/inspections/build.md": "# Inspected\n\nCAT-LIB-003 holds.\n",
+                          "tests/t.cpp": "// @relation(CAT-DOC-001, scope=function)\nTEST(r, One) {}\n",
+                          "tests/link/probe.cpp": "// A probe.\n// @relation(CAT-LIB-001, scope=line)\nint main() {}\n"})
+        proc = run("check_requirements.py", "--root", str(self.root))
+        self.assertPasses(proc)
+        self.assertIn("CAT-LIB-002: verified by its children, 1 until the Parents arrive", proc.stdout)
+        self.assertIn("3 of the library's", proc.stdout)
+
+    def test_every_unresolved_verification_is_refused(self):
+        library = (self.LIBRARY.replace("VERIFIED_BY: test\n", "")
+                   .replace("job ci.yml/hosted", "job ci.yml/hosted\n        job ci.yml/absent\n"
+                            "        job bench.yml/ratchet\n        job docs.yml/build\n        by eye")
+                   + "\n        [REQUIREMENT]\n        UID: CAT-LIB-004\n        TITLE: Untested\n        KIND: Promise\n"
+                   + "        WHEN: x.\n        THEN: y.\n        VERIFIED_BY: test\n"
+                   + "\n        [REQUIREMENT]\n        UID: CAT-LIB-005\n        TITLE: Unrecorded\n        KIND: Constraint\n"
+                   + "        WHEN: x.\n        THEN: y.\n        VERIFIED_BY: inspection docs/inspections/none.md\n")
+        component = (self.COMPONENT.replace("CAT-LIB-002", "CAT-LIB-009")
+                     + "\n        [REQUIREMENT]\n        UID: CAT-DOC-002\n        TITLE: Two\n        KIND: Promise\n"
+                     + "        WHEN: x.\n        THEN: y.\n        VERIFIED_BY: test\n"
+                     + "        RELATIONS:\n        - TYPE: Parent\n          VALUE: CAT-DOC-001\n")
+        write(self.root, {"requirements/library.sdoc": library, "requirements/area.sdoc": component,
+                          ".github/workflows/ci.yml": self.WORKFLOW,
+                          ".github/workflows/docs.yml": "name: Docs\non:\n  push:\n    branches: [main]\njobs:\n  build:\n"
+                                                        "    runs-on: ubuntu-24.04\n",
+                          "docs/inspections/build.md": "# Inspected\n\nNothing named.\n",
+                          "tests/t.cpp": "// @relation(CAT-DOC-001, CAT-DOC-002, CAT-LIB-001, scope=function)\n"
+                                         "TEST(r, One) {}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
+                           "CAT-LIB-001 is a library requirement and says by what it is verified",
+                           "CAT-LIB-002 has a VERIFIED_BY line 'by eye', which is none of test, children",
+                           "CAT-LIB-002 is verified by job ci.yml/absent, and ci.yml defines no job absent",
+                           "CAT-LIB-002 is verified by job bench.yml/ratchet, and .github/workflows/bench.yml "
+                           "does not exist",
+                           "CAT-LIB-002 is verified by job docs.yml/build, and docs.yml does not run on a pull request",
+                           "CAT-LIB-003 is verified by inspection docs/inspections/build.md, which does not name it",
+                           "CAT-LIB-004 is verified by test, and no test cites it",
+                           "CAT-LIB-005 is verified by inspection docs/inspections/none.md, which does not exist",
+                           "CAT-DOC-001 has a Parent CAT-LIB-009, which is no library requirement",
+                           "CAT-DOC-002 has a Parent CAT-DOC-001, which is no library requirement",
+                           "CAT-DOC-002 has a VERIFIED_BY, which only a library requirement")
+
+
+class Allocators(Tree):
+    """link_gate.py --allocators, its reader stood in for by a script that prints what each
+    "object" (a text file here) lists, as nm -u or MSVC's link /dump /symbols prints it."""
+    REFUSED = ["malloc", "_malloc", "calloc", "realloc", "free", "aligned_alloc", "_Znwm", "_Znam", "_ZdlPv",
+               "_ZdlPvm", "_ZdaPv", "_ZnwmSt11align_val_t", "__Znwm", "??2@YAPEAX_K@Z", "??3@YAXPEAX@Z",
+               "??_U@YAPEAX_K@Z", "??_V@YAXPEAX@Z"]
+    PASSED = ["_ZnwmPv", "_ZnamPv", "_ZdlPvS_", "_ZdaPvS_", "??2@YAPEAX_KPEAX@Z", "??3@YAXPEAX0@Z", "freeze",
+              "memcpy", "mallocx", "_ZN7catenae3newE", "__cxa_guard_acquire"]
+
+    def reader(self, name: str, text: str) -> str:
+        path = self.root / name
+        path.write_text(f"#!{sys.executable}\nimport sys\nprint(open(sys.argv[-1]).read(), end='')\n")
+        path.chmod(0o755)
+        return str(path)
+
+    @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
+    def test_each_allocator_is_refused_and_placement_new_is_not(self):
+        nm = self.reader("nm", "")
+        write(self.root, {"refused.o": "".join(f"                 U {s}\n" for s in self.REFUSED),
+                          "passed.a": "member.o:\n" + "".join(f"                 U {s}\n" for s in self.PASSED)})
+        refused, passed = str(self.root / "refused.o"), str(self.root / "passed.a")
+        proc = run("link_gate.py", "--allocators", "--nm", nm, refused, passed)
+        self.assertRefuses(proc, f"{refused}: REFUSED, {len(self.REFUSED)} allocator(s) referenced",
+                           f"{passed}: passes, no allocator referenced")
+        self.assertPasses(run("link_gate.py", "--allocators", "--nm", nm, passed))
+        self.assertPasses(run("link_gate.py", "--allocators", "--expect-refusal", "--nm", nm, refused))
+        self.assertRefuses(run("link_gate.py", "--allocators", "--expect-refusal", "--nm", nm, refused, passed))
+
+    @unittest.skipIf(os.name == "nt", "the stand-in reader is a script with a #! line")
+    def test_msvc_symbols_are_read_from_its_undefined_externals(self):
+        linker = self.reader("link", "")
+        write(self.root, {"x.obj": "008 00000000 UNDEF  notype ()    External     | ??2@YAPEAX_K@Z (void * __cdecl "
+                                   "operator new(unsigned __int64))\n"
+                                   "009 00000000 SECT3  notype ()    External     | ?f@@YAPEAHXZ (int * __cdecl f(void))\n"
+                                   "00A 00000000 UNDEF  notype       Static       | malloc\n",
+                          "y.obj": "00B 00000000 SECT3  notype ()    External     | ??2@YAPEAX_K@Z (void * __cdecl "
+                                   "operator new(unsigned __int64))\n"
+                                   "00C 00000000 UNDEF  notype ()    External     | ??2@YAPEAX_KPEAX@Z (placement)\n"})
+        x, y = str(self.root / "x.obj"), str(self.root / "y.obj")
+        self.assertRefuses(run("link_gate.py", "--allocators", "--dumpbin", linker, x, y),
+                           f"{x}: REFUSED, 1 allocator(s) referenced: ??2@YAPEAX_K@Z", f"{y}: passes")
+
 
 class Links(Tree):
     def test_strictdoc_line_ranges_are_checked_by_their_reqid(self):

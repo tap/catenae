@@ -1,7 +1,7 @@
 // Copyright 2026 Timothy Place
 //
 // A stage whose input_group is an int, not a std::size_t.
-// @relation(CAT-STAGE-001, scope=line)
+// @relation(CAT-STAGE-001, CAT-LIB-017, scope=line)
 // Expect: catenae: a stage declares static constexpr std::size_t input_group
 
 #ifndef CATENAE_CF_CONTROL

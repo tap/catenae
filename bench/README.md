@@ -1214,6 +1214,16 @@ software double (19 routines came with it on each of the three; the M55 passed, 
 above). The value is below 2^31 in magnitude, so `convert` now truncates to `int32_t`, one FPU
 instruction each way, with the same results.
 
+A second gate holds the library to no heap (D22): `link_gate.CoreAndProbesReferenceNoAllocator`
+reads the symbols that the compiled core, the handler and every probe's translation unit leave
+undefined, and refuses `malloc`, `calloc`, `realloc`, `free`, `aligned_alloc` and every
+`operator new` and `delete` (`scripts/link_gate.py --allocators`). It reads objects and not the
+linked image, so the C library's own start-up does not count. The `strip_object` probe, the
+guide's strawman, puts its strip on the heap on purpose, and `link_gate.TheHeapStrawmanIsRefused`
+holds it to being refused, the gate's proof that it sees an allocator where there is one. The
+link tests run the same scan over the core and the handler at both check levels on every CMake
+leg (`link.no_heap`, `tests/link/CMakeLists.txt`).
+
 ```sh
 cmake -S . -B build-size -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_TOOLCHAIN_FILE=cmake/arm-cortex-m33-mps2.cmake \
       -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_BENCH=ON

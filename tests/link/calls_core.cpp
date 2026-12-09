@@ -3,7 +3,7 @@
 //
 // Copyright 2026 Timothy Place
 //
-// @relation(CAT-ABI-001, CAT-ABI-002, scope=line)
+// @relation(CAT-ABI-001, CAT-ABI-002, CAT-LIB-022, scope=line)
 
 #include "catenae/version.h"
 

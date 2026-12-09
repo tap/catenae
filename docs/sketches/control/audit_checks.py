@@ -4,8 +4,9 @@
 
 Each section re-runs, with a program of the lead's own, what a reviewer reported; the audit's
 record quotes its lines. The C++ programs are audit/*.cpp, each one file against the library as
-it stands (and, where it says so, the sketch's header as it was audited). Throwaway evidence, as
-model.py is.
+it stands (and, where it says so, the sketch as it was audited: control_sketch_as_audited.h, control_main_as_audited.cpp
+and model_as_audited.py, which are the files at b30334f with their includes renamed). Throwaway
+evidence, as model.py is.
 
     cmake -S docs/sketches/control -B build-control -DCMAKE_BUILD_TYPE=Release && cmake --build build-control -j4
     python3 docs/sketches/control/audit_checks.py            # every section
@@ -133,7 +134,7 @@ def states():
     import math
     import numpy as np
     sys.path.insert(0, HERE)
-    import model as M
+    import model_as_audited as M
 
     def search(lo, hi, q, rungs=9, grid=8192):
         """Value iteration on the adjoint over the direction of the functional; the policy's sequence
@@ -201,7 +202,7 @@ def forms():
     if not plugin or not shutil.which("arm-none-eabi-g++") or not os.path.isdir(tree):
         print("  skipped: needs arm-none-eabi-g++, qemu-system-arm, CATENAE_INSN_PLUGIN and build-control-m4f")
         return
-    header = open(os.path.join(HERE, "control_sketch.h")).read()
+    header = open(os.path.join(HERE, "control_sketch_as_audited.h")).read()
     ramp = header[header.index("            std::array<row_type, Sections> now{};\n            if (st.remaining > 0) {"):
                   header.index("            for (std::size_t s = 0; s < Sections; ++s) {\n                now[s][0]     = g;")]
     plain = "            std::array<row_type, Sections> now = st.goal;\n"
@@ -214,8 +215,9 @@ def forms():
     for label, text in variants.items():
         where = tempfile.mkdtemp(prefix="forms-", dir=TMP)
         open(os.path.join(where, "control_sketch.h"), "w").write(text)
-        for f in ("control_main.cpp", "control_tables.h"):
-            shutil.copy(os.path.join(HERE, f), where)
+        main = open(os.path.join(HERE, "control_main_as_audited.cpp")).read()
+        open(os.path.join(where, "control_main.cpp"), "w").write(main.replace("control_sketch_as_audited.h", "control_sketch.h"))
+        shutil.copy(os.path.join(HERE, "control_tables.h"), where)
         counts = []
         for kind in (4, 7):
             obj, elf = os.path.join(where, "k%d.o" % kind), os.path.join(where, "k%d" % kind)
@@ -240,7 +242,7 @@ def count_range():
     print("range: 6.5's count over a range against the library's own make() inside it")
     import math
     sys.path.insert(0, HERE)
-    import model as M
+    import model_as_audited as M
     k = 1.0 / 93.0
     sums = {f: M.steady_sum(math.tan(math.pi * f), k) for f in (0.2, 0.25, 0.26)}
     print("  the model's state sums, Q 93: " + ", ".join("%.3f at %.2f" % (v, f) for f, v in sums.items()))

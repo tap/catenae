@@ -2,7 +2,7 @@
 // controlled stage with a control held at that corner, g by the fit. One low-pass section, a sine
 // at the corner whose output peaks near 0.9 of full scale.
 #include "catenae/catenae.h"
-#include "control_sketch.h"
+#include "control_sketch_as_audited.h"
 #include <cmath>
 #include <cstdio>
 #include <vector>

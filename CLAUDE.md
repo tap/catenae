@@ -286,9 +286,16 @@ the library's kernel and its counts on the four Cortex-M keys and Hexagon), and 
 chain that holds the chain that makes its control is this work's last part, mandatory, designed
 in a document of its own when the rest has landed. It was audited on 2026-12-09
 (`docs/audits/2026-12-09-control-design.md`, 16 major findings; the lead's checks are
-`docs/sketches/control/audit_checks.py`), and the document is not revised until the maintainer has
-made that record's seventeen choices (its Q21 to Q37). The design is not decided, nothing of it is
-built, and no contract header has changed for it.
+`docs/sketches/control/audit_checks.py`, over the sketch as it was audited, kept beside the
+revised one as `model_as_audited.py`, `control_sketch_as_audited.h` and
+`control_main_as_audited.cpp`). The maintainer made that record's seventeen choices the same day
+(the document's S35 to S51; of the sixteenth, S50, he gave a lean and no settled answer, and the
+document is written with the lean and says so), and the document and its sketch are revised by
+them (`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding,
+and the document's section 9 lists what the revision decided that no answer covers, his to
+overrule). By them the key and the MIDI queue each get a design document and a decision of their
+own. The design is not decided, nothing of it is built, and no contract header has changed for
+it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

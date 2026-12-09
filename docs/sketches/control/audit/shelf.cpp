@@ -1,5 +1,5 @@
 #include "catenae/catenae.h"
-#include "control_sketch.h"
+#include "control_sketch_as_audited.h"
 #include <cmath>
 #include <cstdio>
 template <typename S>

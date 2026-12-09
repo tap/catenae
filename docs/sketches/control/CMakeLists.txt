@@ -41,9 +41,15 @@ foreach(_entry IN LISTS SK_SCENARIOS)
     target_link_libraries(${_target} PRIVATE catenae::catenae catenae::trap_handler)
 endforeach()
 
-# The host's check of the skeleton against the model's numbers: not built for a bare-metal target.
+# The host's programs: not built for a bare-metal target. host_check holds the skeleton against the
+# model's words and the library's filter, exhaust measures the fits over every word, limit holds a
+# control that does not move against the designed stage, and report_range holds
+# what a design over a range reports against the designs inside it.
 if(NOT CMAKE_CROSSCOMPILING)
-    add_executable(host_check host_check.cpp)
-    target_include_directories(host_check PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
-    target_link_libraries(host_check PRIVATE catenae::catenae catenae::trap_handler)
+    find_package(Threads REQUIRED)
+    foreach(_program host_check exhaust limit report_range)
+        add_executable(${_program} ${_program}.cpp)
+        target_include_directories(${_program} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+        target_link_libraries(${_program} PRIVATE catenae::catenae catenae::trap_handler Threads::Threads)
+    endforeach()
 endif()

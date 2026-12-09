@@ -39,25 +39,51 @@ inline T tan_g(T c) noexcept {
     return T{1} / std::tan(half_pi * (T{1} - c));
 }
 
-/// The fit in T: c R(c^2) / ((1 - c) (1 + c)), R of degree 5 by Horner; one division.
-template <typename T>
-constexpr T fit_g(T c) noexcept {
-    const T u   = c * c;
-    T       acc = static_cast<T>(k_tan_quotient[5]);
+/// The fit in float: c R(c^2) / ((1 - c) (1 + c)), R of degree 5 by Horner; one division.
+constexpr float fit_g(float c) noexcept {
+    const float u   = c * c;
+    float       acc = static_cast<float>(k_tan_quotient[5]);
     for (std::size_t i = 5; i-- > 0;) {
-        acc = static_cast<T>(k_tan_quotient[i]) + acc * u;
+        acc = static_cast<float>(k_tan_quotient[i]) + acc * u;
     }
-    return (c * acc) / ((T{1} - c) * (T{1} + c));
+    return (c * acc) / ((1.0f - c) * (1.0f + c));
 }
 
-/// The fit in integers: g in Q5.26 of c in q31, positive and below 0.98: u = c^2 in Q0.32, R by
-/// Horner in Q2.30 with each product floored, and one division of 64 bits by 32.
+/// The same in double, R of a degree double is worth.
+template <std::size_t N>
+constexpr double fit_g(double c, const std::array<double, N>& r) noexcept {
+    const double u   = c * c;
+    double       acc = r[N - 1];
+    for (std::size_t i = N - 1; i-- > 0;) {
+        acc = r[i] + acc * u;
+    }
+    return (c * acc) / ((1.0 - c) * (1.0 + c));
+}
+
+constexpr double fit_g(double c) noexcept {
+    return fit_g(c, k_tan_quotient_f64);
+}
+
+/// The fit in integers: g in Q5.26 of c in q31, from 2^15 to 0.98: u = c^2 in Q0.32, R by Horner
+/// in Q2.30 with each product floored, and one division of 64 bits by 32, rounded to the nearest.
+/// Below 2^15 the divisor would be 0 and above 0.98 the quotient passes its word: the stage's
+/// clamp keeps c inside (design 6.3).
 constexpr std::int32_t fit_g_q26(std::int32_t c) noexcept {
     const auto          wide = static_cast<std::uint64_t>(c);
     const auto          u    = static_cast<std::uint32_t>((wide * wide) >> 30u);
     const std::int32_t  r    = cd::horner_q2_30(k_tan_quotient_q30, static_cast<std::int64_t>(u));
     const std::uint64_t n    = (wide * static_cast<std::uint64_t>(r)) >> 3u;
     const std::uint32_t d    = 0u - u; // 2^32 - u
+    return static_cast<std::int32_t>((n + (d >> 1u)) / d);
+}
+
+/// The fit as it was audited, its quotient floored.
+constexpr std::int32_t fit_g_q26_floored(std::int32_t c) noexcept {
+    const auto          wide = static_cast<std::uint64_t>(c);
+    const auto          u    = static_cast<std::uint32_t>((wide * wide) >> 30u);
+    const std::int32_t  r    = cd::horner_q2_30(k_tan_quotient_q30, static_cast<std::int64_t>(u));
+    const std::uint64_t n    = (wide * static_cast<std::uint64_t>(r)) >> 3u;
+    const std::uint32_t d    = 0u - u;
     return static_cast<std::int32_t>(n / d);
 }
 
@@ -84,17 +110,20 @@ constexpr std::int32_t octaves_q31(std::int32_t o) noexcept {
     return static_cast<std::int32_t>(cd::shift_right(mant + cd::shift_left(std::int64_t{1}, s - 1), s));
 }
 
-/// c of o in float by the same quotient: the whole part of o as the float's exponent.
+/// c of o in float by the same quotient: the whole part of o as the float's exponent. An o that
+/// is not a number gives it back; an o at or above 0 gives 1; one below -126 gives 0, so no result
+/// is subnormal.
 inline float octaves_fit(float o) noexcept {
     if (!(o < 0.0f)) {
-        return 1.0f;
+        return o != o ? o : 1.0f;
     }
-    if (o < -120.0f) {
+    if (o < -126.0f) {
         return 0.0f;
     }
-    const auto  n   = static_cast<std::int32_t>(o) - (o < static_cast<float>(static_cast<std::int32_t>(o)) ? 1 : 0);
-    const float f   = o - static_cast<float>(n);
-    float       acc = static_cast<float>(cd::k_exp2_quotient[5]) * (1.0f / 1073741824.0f);
+    const auto  whole = static_cast<std::int32_t>(o);
+    const auto  n     = whole - (o < static_cast<float>(whole) ? 1 : 0);
+    const float f     = o - static_cast<float>(n);
+    float       acc   = static_cast<float>(cd::k_exp2_quotient[5]) * (1.0f / 1073741824.0f);
     for (std::size_t i = 5; i-- > 0;) {
         acc = static_cast<float>(cd::k_exp2_quotient[i]) * (1.0f / 1073741824.0f) + acc * f;
     }
@@ -102,6 +131,27 @@ inline float octaves_fit(float o) noexcept {
     float               scale;
     std::memcpy(&scale, &bits, sizeof scale);
     return (1.0f + f * acc) * scale;
+}
+
+/// The same in double, by a quotient of double's worth; 0 below -1022.
+inline double octaves_fit(double o) noexcept {
+    if (!(o < 0.0)) {
+        return o != o ? o : 1.0;
+    }
+    if (o < -1022.0) {
+        return 0.0;
+    }
+    const auto   whole = static_cast<std::int32_t>(o);
+    const auto   n     = whole - (o < static_cast<double>(whole) ? 1 : 0);
+    const double f     = o - static_cast<double>(n);
+    double       acc   = k_exp2_quotient_f64[k_exp2_quotient_f64.size() - 1];
+    for (std::size_t i = k_exp2_quotient_f64.size() - 1; i-- > 0;) {
+        acc = k_exp2_quotient_f64[i] + acc * f;
+    }
+    const std::uint64_t bits = static_cast<std::uint64_t>(n + 1023) << 52u;
+    double              scale;
+    std::memcpy(&scale, &bits, sizeof scale);
+    return (1.0 + f * acc) * scale;
 }
 
 /// c of o in float by the maths library.
@@ -187,16 +237,18 @@ struct controlled {
         }
     }
 
-    /// a1 and a2 of a frame's g and a section's k: in fixed point two Newton steps from the frame
-    /// before's a1 where the divisor moved by at most 2^-8 of itself, else the quotient and one.
+    /// a1 and a2 of a frame's g and a section's k: in fixed point the frame before's a1 where the
+    /// divisor did not move, two Newton steps from it where the divisor moved by at most 2^-8 of
+    /// itself, else the quotient and one.
     pair_type derive(state& st, std::size_t s, word_type g, word_type k) const noexcept {
         if constexpr (k_fixed) {
             const std::uint64_t d      = cd::svf_divisor(g, k);
             const std::uint64_t before = st.divisor[s];
             const std::uint64_t moved  = d > before ? d - before : before - d;
             const auto          seed   = static_cast<std::uint32_t>(st.derived[s][0]);
-            const std::uint32_t a1 =
-                moved <= (before >> 8u) ? cd::svf_newton(cd::svf_newton(seed, d), d) : cd::svf_reciprocal(d);
+            const std::uint32_t a1 = moved == 0u               ? seed
+                                     : moved <= (before >> 8u) ? cd::svf_newton(cd::svf_newton(seed, d), d)
+                                                               : cd::svf_reciprocal(d);
             st.divisor[s] = d;
             return {static_cast<std::int32_t>(a1), cd::svf_a2(g, a1)};
         }
@@ -266,14 +318,30 @@ struct controlled {
         }
     }
 
-    /// The same with the control as one more channel of the input, which is then not in place:
-    /// `in` is frames of Ch + 1 values, the last the control's.
+    /// The same work with the control as one more channel of the input, which is then not in
+    /// place: `in` is frames of Ch + 1 values, the last the control's.
     template <how How>
     void run_extra_channel(state& st, const value_type* in, value_type* out, std::size_t frames) const noexcept {
         static_assert(!k_fixed, "a control beside fixed-point audio has its own format: no extra channel carries it");
         for (std::size_t f = 0; f < frames; ++f) {
             const word_type                g   = g_of<How>(in[f * (Ch + 1) + Ch]);
-            std::array<row_type, Sections> now = st.goal;
+            std::array<row_type, Sections> now{};
+            if (st.remaining > 0) {
+                --st.remaining;
+                for (std::size_t s = 0; s < Sections; ++s) {
+                    if constexpr (k_fixed) {
+                        now[s] = cd::svf_ramp_row(st.goal[s], st.step[s], st.remaining);
+                    }
+                    else {
+                        for (std::size_t j = 0; j < 5; ++j) {
+                            now[s][j] = st.goal[s][j] - st.step[s][j] * static_cast<word_type>(st.remaining);
+                        }
+                    }
+                }
+            }
+            else {
+                now = st.goal;
+            }
             for (std::size_t s = 0; s < Sections; ++s) {
                 now[s][0]     = g;
                 st.derived[s] = derive(st, s, g, now[s][1]);

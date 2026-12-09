@@ -3,7 +3,7 @@
 // the sketch's controlled stage over the design made at 0.2, its control held at a quarter of the
 // rate, on the worst input of each state there.
 #include "catenae/catenae.h"
-#include "control_sketch.h"
+#include "control_sketch_as_audited.h"
 #include <cmath>
 #include <cstdio>
 #include <vector>

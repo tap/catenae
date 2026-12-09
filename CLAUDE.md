@@ -309,8 +309,11 @@ says what was done for each finding). By S69 the model then searched for a range
 fixed-point count accepts with a steady corner past a limit, and found one in q15, a morph
 cascade of two sections, which the library's own `make()` and kernel confirm
 (`build-control/promise_witness`); the count's largest miss over 252 designs is 5.43 %, past
-the margin of 1/32 and under 1/16. So the margin is his to choose again, and with the number
-S74's budget is raised to it is one of the two questions the document's section 9 has open.
+the margin of 1/32 and under 1/16. So the margin was his to choose again, and he chose it the
+same day with what S74 had left open and six smaller things the revision had decided (the
+document's S75 to S82): the margin is 1/16 for every range wider than a point, and a header
+comment's budget becomes 72 lines for every header, his own choice over the recommendation,
+made in the work's third step. Section 9 has no question open.
 The design is not decided, nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of

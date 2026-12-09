@@ -736,6 +736,8 @@ def range_():
 
 # --- 5b. The Promise: does a range the count accepts hold a corner past a limit? ---------------------
 
+# The margin `promise` tests is S44's, 1/32. What it found is why the design's margin is 1/16 (S75), and the section
+# is left testing 1/32: it is the evidence that choice was made on.
 PROMISE_LOW, MARGIN = 0.02, 1.0 / 32.0
 FORMAT_LIMITS = (("q31", 180.0, 64.0), ("q15", 45.0, 16.0))      # a state's and a joint's, in full scales
 PROMISE_STEPS = (1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 960, 1920)

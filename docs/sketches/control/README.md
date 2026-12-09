@@ -38,7 +38,9 @@ not meet; its `states` has eight more ranges; its `tables` writes every degree `
 and checks numpy's interpolation against mpmath's. `report_range` rests at either end and takes
 the extra point where the row's `g` is 1. `limit` gives each difference against the input.
 `exhaust` has the fit by degree and the ranges of one point. And the counts have a ramp that is
-like a control, and two images of one filter.
+like a control, and two images of one filter. `promise` tests the margin of 1/32; the design's
+margin is 1/16 since, chosen on what it found (the design's S75), and the section is left as it
+ran.
 
 
 ## The commands

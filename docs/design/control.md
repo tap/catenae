@@ -3,7 +3,7 @@
 # Controls and events: their design
 
 **Status: written out, audited twice, and revised by the maintainer's answers to each audit; not
-yet decided, and two questions are open (section 9).** This is the design of a *control*, a
+yet decided, and no question is open (section 9).** This is the design of a *control*, a
 signal a stage reads beside its audio, and of *events*, the things a design cannot say happened.
 `PLAN.md` section 13 leaves the control input open, and the trial found the need for both
 (`trial/README.md`, T1 and T2). The first stage to use them is `svf`, whose cutoff at signal
@@ -25,7 +25,9 @@ Much having changed, he asked for a second audit before deciding. It is
 of them major, and eleven choices, which he made the same day and which are S64 to S74. Ten are
 as recommended; S74 is his own. What was done for each finding is in
 `docs/audits/2026-12-09-control-design-second-response.md`. By S69 a search was owed before the
-decision, and it found what it looked for, so one choice has come back to him.
+decision, and it found what it looked for, so the margin came back to him. He chose it again
+the same day, with the number S74 had left open and six smaller things the second revision had
+decided that no answer covered: S75 to S82, seven as recommended, and S76 his own.
 
 Sections 2 to 8 are the design in the detail the work is written from. The maintainer decides it
 as one decision of `PLAN.md` section 1, numbered when it lands; section 2 lists what that
@@ -101,7 +103,7 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S41 | In the C ABI a chain with controls is a row of its own kind, which carries each control's value type (Q27). Each control's pointer comes with its count, and a null pointer or a wrong count is a status. The kind lands with the first section that uses it, in step 3, and the decision names `PLAN.md` 7.5, CAT-CAPI-003 and the notebooks' bridge. |
 | S42 | S4 stands (Q28). The key and the MIDI queue each get a design document and a decision of their own, which reword the charter's two lines with D43, and D19 with D44; this decision amends neither, and says so. The generators' amendment stays in this decision (S24), with the sentences it replaces listed, and `generate` gets the held form. |
 | S43 | S22 stands as settled, no jitter (Q29): a packet is applied at its stamp and a block, which splits the call, and the MIDI part carries the split's price. |
-| S44 | A fixed-point `make()` counts a range at its two ends, at two points to the octave and at the rate's fractions to 24ths with a 64th of an octave either side (Q30). A range of one point is counted as today; a wider one's count is raised by 1/32. Acceptance promises that nothing saturates at any steady corner of the range. Under a moving control the card states a Limit: a state can pass the steady worst case, by 7.5 % in what was found and by no known bound, where the kernel saturates and returns, the witness its test. *S58 says which side points are counted and S63 fixes the count. S64 places the fractions by the row's `g`. S69 has the margin and its search, which found a range the 1/32 does not cover. The moving control's figure is 10.2 % (6.6).* |
+| S44 | A fixed-point `make()` counts a range at its two ends, at two points to the octave and at the rate's fractions to 24ths with a 64th of an octave either side (Q30). A range of one point is counted as today; a wider one's count is raised by 1/32. Acceptance promises that nothing saturates at any steady corner of the range. Under a moving control the card states a Limit: a state can pass the steady worst case, by 7.5 % in what was found and by no known bound, where the kernel saturates and returns, the witness its test. *S58 says which side points are counted and S63 fixes the count. S64 places the fractions by the row's `g`. S69 has the margin and its search, which found a range the 1/32 does not cover, and by S75 the margin is 1/16. The moving control's figure is 10.2 % (6.6).* |
 | S45 | `make()` refuses a range either of whose ends, times a shelf's factor, leaves the makers' bounds of `g`, and the card says a shelf's widest range is narrower by √A (Q31). The factor is a ramped word. *S64: the count's fractions are of the row's `g`, so of the corner times or over the factor.* |
 | S46 | S31 stands (Q32). The fit's quotient is rounded, and a frame keeps the frame before's `a1` where the divisor did not move, so that the same `g` is the same filter. The Limit is stated as the corner's error, with the output's consequence at stated designs, the worst Q the test runs among them; the harness's check takes its bound from the design. *S61 says what holds after a control has moved.* |
 | S47 | The tangent's three tables come from one Python generator over mpmath, in the notebooks' pinned environment, with `--check` in CI, as the near-linear third-bands' rows do (Q33). `double`'s degree is 10 unless the exhaustive measure separates it from 11. The octave stage in `double` gets a polynomial of `double`'s worth from the same generator, since `double` is the golden model. *S70: the Python generator writes committed rows, and the C++ generator the header.* |
@@ -126,12 +128,20 @@ A row is kept as it was settled. Where a later row changes it, it says which.
 | S66 | The clamp tells a control that is not a number by its bits, as `sanitize` and `agc` do, and `octaves_to_frequency` the same, so S32 holds under a consumer's flags (Q40). What the test costs a frame is counted in step 3 (5.3, 6.4). |
 | S67 | S57 stands (Q41). The card says that `g` steps where such a ramp starts and that a state can reach its limit before it lands; a ramp of 1,048,576 frames is its test (6.4). |
 | S68 | While a ramp runs the clamp is the intersection of every range set since a ramp last landed, so a design set during a ramp narrows it and does not replace it: two words of state (Q42, 6.4). |
-| S69 | The 1/32 stands, and section 11's stop is worded by the Promise (Q43). Before the design is decided the model's search takes morphs at more positions and resonances between 0 and 1 and looks for an accepted range with a steady corner past a limit; if it finds one, the margin is the maintainer's to choose again. *It found one, in q15 (6.6), so the margin is section 9's first question.* |
+| S69 | The 1/32 stands, and section 11's stop is worded by the Promise (Q43). Before the design is decided the model's search takes morphs at more positions and resonances between 0 and 1 and looks for an accepted range with a steady corner past a limit; if it finds one, the margin is the maintainer's to choose again. *It found one, in q15 (6.6), and by S75 the margin is 1/16.* |
 | S70 | The tangent's and the octave quotient's tables are made as the third-bands' rows are (Q44): the Python generator writes committed rows under `tools/tablegen/`, the C++ generator carries them into the library's header, and a `tablegen.*` CTest check holds the header on every leg. The CS row then stands as it reads (6.3, section 10). |
 | S71 | Step 3 makes the tables first (Q45). Its opening measurement is of the sketch's two workloads, which may reach the kernel, counted by `bench.yml` on its six keys in a run on demand that gates nothing, and the run is named where the choice is recorded (section 10). |
 | S72 | S2's exactness is stated for a stage with only frame-synchronous stages of ratio 1 ahead of it, which is 3.6's condition (Q46). Behind a stage that bursts or changes rate it is a Limit: the event is early by up to the shortfall ahead. The MIDI part's document says what that does to a voice so placed (4.2). |
 | S73 | A stage with a control has one type or name in the whole chain (Q47). Two entries of one type are refused where the chain's type is formed, with a message of its own; a holder's name does not qualify an entry. A voice used twice is a template over a name (3.3). |
-| S74 | The controlled stage stays in `svf.h` and its statements go on that header's card, whose budget of 60 lines is raised (Q48). The maintainer's own choice: the author had recommended a header and a card of its own for the controlled stage. By how much the budget is raised, and for which headers, is section 9's second question (6.10). |
+| S74 | The controlled stage stays in `svf.h` and its statements go on that header's card, whose budget of 60 lines is raised (Q48). The maintainer's own choice: the author had recommended a header and a card of its own for the controlled stage. *S76: to 72 lines, for every header.* |
+| S75 | The margin is 1/16, for every range wider than a point. The search S69 asked for found a q15 range that 1/32 accepts with a steady corner past its limit, and no design it tried is missed by more than 5.43 % (6.6). As recommended. It rewords S44 and S69. |
+| S76 | The budget of a header's comment is 72 lines where it was 60, for every header (6.10). The maintainer's own choice: the author had recommended raising it for `svf.h` alone, to the length its card has when step 3 has written it. It settles what S74 left open. |
+| S77 | The call's refusals are asked in a stated order, eight rows, and the first that fails is printed; a chain that takes no control and a container given bare have rows and messages of their own (3.5). Kept as the revision had it. |
+| S78 | "A ramp's words are no design's, and a state can reach its limit during one" is a Limit of the controlled stage alone; the card and requirements of today's `svf` are not changed for it (6.7, 6.10). Kept. |
+| S79 | The Limit of a control that does not move is tested against the input's peak, by the design's own slope at its corner, with a stated margin, for every response (6.9). Kept. |
+| S80 | Section 11's last stop, a control costing more than one long ramp by more than two images of one filter differ by, stops the work on the M4F, the M33 and the M55. The M4 without an FPU, Hexagon and q15 are recorded and stop nothing. Kept. |
+| S81 | S33's pull request for `offset`, and for `gain` and `convert` in `q7_24`, is step 2, which `octaves_to_frequency` and its tables share (section 10). Kept. |
+| S82 | The new files' names are kept: `tools/tablegen/control_rows.h` and `control_tables.cpp`, `catenae/detail/control_tables.h`, the check `tablegen.ControlTablesAreTheGeneratorsOutput`, and the requirements documents `control_tables.sdoc` and `svf_controlled_design.sdoc` (section 10). |
 
 T2 names four costs of a control carried as one more channel. This design answers all four,
 less half of the first. A control has its own format (S5, S7, S8), but T2's first cost is "a
@@ -255,9 +265,9 @@ new joints change; its sentence "Only the dynamic-extent overload checks at run 
 fixed block with a control no longer bears out; one boundary code; and S53's audit check at the
 entry. 4, the chain: its entries with controls. 5, signal kind. 6.4, generators. 7.5, the C
 ABI's kinds of row (S41). 10, a row for this work. 11.2, rule 4: the budget of a header's
-comment, for `svf.h` (S74). 13: the entry for the control input then points at the decision.
-Section 13 has no entry for events (`grep -n -i event PLAN.md` finds none), so there is nothing
-to repoint; the decision's row is where events are first named.
+comment, 72 lines where it was 60 (S74, S76). 13: the entry for the control input then points at
+the decision. Section 13 has no entry for events (`grep -n -i event PLAN.md` finds none), so
+there is nothing to repoint; the decision's row is where events are first named.
 
 **The contract pages.** `docs/contracts/stage.md` gives `run(state&, workspace&, in, out)` as
 the stage's work, and gains the two forms of a controlled stage and the events' promise.
@@ -1006,7 +1016,7 @@ in every word.
 `control_list<control_port_for<S, unit::frequency>>`, and its `design_type` is a type of its
 own, `svf_controlled_design<S, Sections>` (S40). The design is in a header of its own with a
 card of its own (S62). The stage is in `svf.h`, and what this section sends to a card of the
-stage goes on that header's card, whose budget is raised for it (S74, 6.10). As
+stage goes on that header's card, whose budget is raised (S74, S76, 6.10). As
 `ramped_biquad_design` holds a `biquad_design` and a ramp's length, it holds:
 
 | | |
@@ -1356,12 +1366,12 @@ Each point is a control's word, and the sum is of the fit's `g` there (6.2); the
 are at the exact tangent, which is at most 0.08 cents from it (6.3). `make()` takes the largest
 of each sum. For a range of one point that is today's count, at the fit's word, and it is
 compared with the limits as it is today. For a wider range the largest is raised by a margin
-first, which S44 set at 1/32. The margin is not applied to a range of one point because it
-would move the edge of what is accepted today for no reason: 176.2 full scales raised by 1/32
-is 181.71, past the limit of 180 (*audit* `margin`). So there is a step at a range of two
-words: a design accepted at 176.2 at one corner is refused over that corner and its neighbour.
-The step is the margin's own. A range of any width has corners the count did not visit, and a
-range of one point has none.
+first: 1/16 (S75), where S44 had set 1/32, for what the search below found. The margin is not
+applied to a range of one point because it would move the edge of what is accepted today for no
+reason: 176.2 full scales raised by even 1/32 is 181.71, past the limit of 180 (*audit*
+`margin`). So there is a step at a range of two words: a design accepted at 176.2 at one corner
+is refused over that corner and its neighbour. The step is the margin's own. A range of any
+width has corners the count did not visit, and a range of one point has none.
 
 What the count misses, against a search of 1,920 corners to the octave from 0.002 to 0.49 of the
 rate, 15,239 corners, over 20,000 ranges of a 16th of an octave to nearly eight, for each of 44
@@ -1383,8 +1393,8 @@ The fourth row is the count as this document was audited a second time. It misse
 9.76 %, nearly the 9.82 % of the first count, because its fractions stood where a shelf's poles
 are not. With the fractions the row's `g`'s a shelf is missed by 0.23 %, and no other column
 moves, since for every other response the two counts are one. Every figure of the count's row
-is under 1/32, the largest a morph cascade's 1.97 %, which fractions to 32nds do not lower.
-That is of these 44 designs.
+is under 1/32, the margin as it then was, the largest a morph cascade's 1.97 %, which fractions
+to 32nds do not lower. That is of these 44 designs.
 
 **The search S69 asked for** (`promise`). The table's designs are few, and its morphs are at two
 positions. The second audit found morph cascades at other positions missed by more than 1/32,
@@ -1428,21 +1438,27 @@ count's 123 points, and refuses 27 of 20,001 corners inside the range, from 0.24
 at its limit in 12 of 120,000 frames.
 
 So with a margin of 1/32 the Promise is not kept, in q15, for a morph cascade of two sections
-near a resonance of 0.98, and section 11's stop is met on paper. By S69 the margin is then the
-maintainer's to choose again. What the search has to say of the choice:
+near a resonance of 0.98, and section 11's stop was met on paper. By S69 the margin was then
+the maintainer's to choose again, and he chose 1/16 for every range wider than a point (S75).
+What the search says of it:
 
 - A margin of 1/16, 6.25 %, covers every design searched here, set or not: the largest miss is
-  5.43 %.
+  5.43 %. A range that is accepted with a sum past a limit is one whose miss is past the
+  margin, so among the ranges searched there is none at 1/16, and the witness above is
+  refused: its 43.284 raised by 1/16 is past 45.
 - What a margin costs is the designs it refuses that never saturate. One section's largest Q
   over a range that holds a quarter of the rate, where its sum is 2Q: in q31, 90.00 at the one
   point, 87.27 with 1/32, 84.71 with 1/16 and 80.00 with 1/8; in q15, 22.50, 21.82, 21.18 and
   20.00. At a third of the rate: 67.50, 65.45, 63.53 and 60.00, and 16.88, 16.36, 15.88 and
   15.00.
 - The misses past 1/32 are all of morph cascades, so a larger margin for a morph cascade alone
-  would cover what was found and cost the other responses nothing.
+  would have covered what was found and cost the other responses nothing. It was one of the
+  four ways put to the maintainer (section 9), and one rule for every design was chosen.
 
-This is a search and not a bound, over 252 designs and one grid. Whatever the margin, the
-battery repeats it through the library's own `make()` (section 11).
+This is a search and not a bound, over 252 designs and one grid, and 1/16 is a measurement's
+margin: it stands 0.8 % over the largest miss found. The battery repeats the search through
+the library's own `make()` at that margin (section 11). The model's `promise` is left as it
+ran, testing 1/32: it is the evidence the choice was made on.
 
 **What the count costs.** By the model's measure of a point's length, its design's tail to a
 millionth (`range`):
@@ -1474,8 +1490,8 @@ target is measured in step 3, where `callmax_design` rows record it, and the car
 **What acceptance promises** (S44). That at no steady corner of the range, for any input within
 full scale, a state or a joint saturates. It is a Promise, and its test runs the kernel at a
 dense set of corners of accepted ranges, each on that corner's worst input. With a margin of
-1/32 it is not kept for every design, as the search above found; what the margin becomes is
-section 9's first question, and the Promise's words do not change with it.
+1/32 it was not kept for every design, as the search above found, and the margin is 1/16 for
+that reason (S75). The Promise's words did not change with it.
 
 **What it does not promise: a moving control.** The count is of a filter at rest at each `g`,
 and a control moves `g` every frame. With no input a moving `g` raises nothing in the states: a
@@ -1544,13 +1560,12 @@ passes it by little. Where a range ends just short of one, a control that sits a
 nearest it, with a few frames elsewhere to re-phase, locks the resonance to the fraction the
 range excludes, and passes the hardest steady `g`: by 10.2 % over 0.0002 to 0.498 of Nyquist at
 Q 100, the largest found, and by 2.9 % and 2.8 % short of a sixth and of a third. It is not
-beside a quarter alone, nor only where the fraction is excluded: a range that holds the
-quarter, 0.4 to 0.56, is passed by 2.1 %. The largest is more than a margin of 1/32 and more
-than one of 1/16. It is the largest found and not a bound, and it is of one section in the
-`double` model, over a ladder of nine values of `g`: cascades, joints, shelves and q15's words
-were not searched, and over 0.0002 to 0.58 at Q 100 the ladder does not hold the steady worst
-`g`, so the search returns less than the steady sum there. The search's own check, a ladder of
-one `g`, returns the steady sum.
+beside a quarter alone, nor only where the fraction is excluded: a range that holds the quarter,
+0.4 to 0.56, is passed by 2.1 %. The largest is more than the margin of 1/16. It is the largest
+found and not a bound, and it is of one section in the `double` model, over a ladder of nine
+values of `g`: cascades, joints, shelves and q15's words were not searched, and over 0.0002 to
+0.58 at Q 100 the ladder does not hold the steady worst `g`, so the search returns less than the
+steady sum there. The search's own check, a ladder of one `g`, returns the steady sum.
 
 The card states it as a Limit (S44): *under a moving control a state can pass the largest sum
 `make()` counted, by 10.2 % in what was found and by no known bound; the kernel then
@@ -1789,9 +1804,8 @@ stage does with a control is `svf.sdoc`'s.
 card: the unit of its control (S29), 5.3's value of 1, the clamp, the ranges that do not meet,
 the two Limits of the states, the paragraph on a control at audio rate, CAT-SVF-006's pointer
 and 7.4's cost. That card is at 52 of the 60 lines a header's comment may have (`PLAN.md` 11.2,
-rule 4; `scripts/check_budgets.py`), so the budget is raised for it. By how much, and whether
-for this header or for every one, is section 9's second question; step 3 writes the card and
-knows its length.
+rule 4; `scripts/check_budgets.py`), so the budget is raised: to 72 lines, for every header (S76).
+Nine statements are about nine to twelve lines, and step 3 writes the card within the 72.
 
 Two rows the document had before its audit are not requirements and are gone from the table
 (finding 27). *A control at audio rate*: the filter is then not a filter of one response, and
@@ -2126,12 +2140,12 @@ Each is designed when its turn comes. What is here is what this design must leav
 
 ## 9. Questions for the maintainer
 
-**Two questions are open**, both left by the answers to the second audit, and after them are six
-smaller things the second revision decided that no answer covered, for the maintainer to
-overrule.
+**No question is open.** The answers to the second audit left two, and the second revision
+decided six smaller things that no answer covered. The maintainer answered all eight on
+2026-12-09, and they are S75 to S82 in section 1.
 
-**1. The margin (S69).** A fixed-point `make()` raises a range's largest counted sum by a margin
-before it compares it with a limit, and S44 set the margin at 1/32. S69 kept it, on a
+**The margin (S69, S75).** A fixed-point `make()` raises a range's largest counted sum by a
+margin before it compares it with a limit, and S44 set the margin at 1/32. S69 kept it, on a
 condition: that the model search for an accepted range with a steady corner past a limit before
 the design is decided, and that the margin is the maintainer's to choose again if one is found.
 One was, in q15 (6.6): a morph of two sections near a resonance of 0.98, which the library's
@@ -2146,31 +2160,32 @@ its limit there. The search's largest miss over 252 designs is 5.43 %; 22 of the
 | c | 1/32, and the Promise a Limit for a morph cascade | Nothing moves. The card says a morph cascade can saturate at a steady corner of an accepted range, by 5.4 % in what was found; the kernel saturates and returns (CAT-SVF-026, 027). |
 | d | 1/32, and a count that also takes a point between each fraction and its sides | Not searched: whether more points catch a morph's peak, and what they cost a `make()`, would have to be measured first. |
 
-The author recommends (a). The Promise is what a caller relies on, a margin is cheap beside a
+The author recommended (a): the Promise is what a caller relies on, a margin is cheap beside a
 saturating filter, and one rule is easier to state and to test than two. 1/16 is the smallest
 power of two over what was found, with 0.8 % to spare; it is still a measurement and not a
-bound, and the battery's search (section 11) is what stands behind it.
+bound, and the battery's search (section 11) is what stands behind it. The maintainer chose
+(a), which is S75.
 
-**2. The card's budget (S74).** The controlled stage's statements go on `svf.h`'s card, which is
-at 52 of the 60 lines a header's comment may have, and the budget is raised. Left open: by how
-much, and whether for `svf.h` alone or for every header. The author recommends that it be
-raised for `svf.h` alone, as a stated exception in `PLAN.md` 11.2 and in
-`scripts/check_budgets.py`, to the length the card has when step 3 has written it, and that the
-number be shown to the maintainer then: nine statements are about nine to twelve lines, so
-about 72. Raising it for every header is the other way, and loosens a rule no other header has
-asked to have loosened.
+**The card's budget (S74, S76).** The controlled stage's statements go on `svf.h`'s card, which
+is at 52 of the 60 lines a header's comment may have, and S74 raised the budget without saying
+by how much or for which headers. The author recommended that it be raised for `svf.h` alone,
+as a stated exception, to the length the card has when step 3 has written it, about 72; the
+other way put to him was the rule itself moved for every header. The maintainer chose that:
+72 lines for every header, which is S76. It reaches `PLAN.md` 11.2's rule 4,
+`docs/contracts/conventions.md` and `scripts/check_budgets.py`, in step 3.
 
-**What the second revision decided that no answer covered.** Each is smaller than a question,
-and each is the author's until the maintainer has read it:
+**What the second revision decided that no answer covered.** Six things, each smaller than a
+question. He went through them the same day, each with what else could have been done, and
+kept all six:
 
-| | Where | Decided | What else could be done |
+| | Where | Decided | What else could have been done |
 |---|---|---|---|
-| 1 | 3.5 | The call's refusals are asked in a stated order, eight rows, the first that fails printed; a chain that takes no control and a container given bare have rows and messages of their own. | Leave the order to the implementation, and let a wrong unit print two messages. |
-| 2 | 6.7, 6.10 | "A ramp's words are no design's, and a state can reach its limit during one" is a Limit of the controlled stage, since no requirement of today's stage states it of its own ramp. | State it of today's `svf` too, which is a change to a card this work does not otherwise touch. |
-| 3 | 6.9 | The Limit of a control that does not move is tested against the input's peak, by the design's own slope at its corner, with a stated margin. | A bound under the output's peak for each response but a notch, and a notch left out. |
-| 4 | 11 | The last stop compares a control with one long ramp, by more than two images of one filter differ by, on the M4F, the M33 and the M55; the M4 without an FPU, Hexagon and q15 are recorded and stop nothing. | Stop on any of the six keys, which the sketch's counts already meet on two. |
-| 5 | 10 | S33's "a pull request of their own" for `offset`, and `gain` and `convert` in `q7_24`, is step 2, shared with `octaves_to_frequency`. | A step of their own between 2 and 3. |
-| 6 | 10 | The names: `tools/tablegen/control_rows.h` and `control_tables.cpp`, the check `tablegen.ControlTablesAreTheGeneratorsOutput`, and the requirements documents `control_tables.sdoc` and `svf_controlled_design.sdoc`. | Any others. |
+| S77 | 3.5 | The call's refusals are asked in a stated order, eight rows, the first that fails printed; a chain that takes no control and a container given bare have rows and messages of their own. | Leave the order to the implementation, and let a wrong unit print two messages. |
+| S78 | 6.7, 6.10 | "A ramp's words are no design's, and a state can reach its limit during one" is a Limit of the controlled stage, since no requirement of today's stage states it of its own ramp. | State it of today's `svf` too, which is a change to a card this work does not otherwise touch. |
+| S79 | 6.9 | The Limit of a control that does not move is tested against the input's peak, by the design's own slope at its corner, with a stated margin. | A bound under the output's peak for each response but a notch, and a notch left out. |
+| S80 | 11 | The last stop compares a control with one long ramp, by more than two images of one filter differ by, on the M4F, the M33 and the M55; the M4 without an FPU, Hexagon and q15 are recorded and stop nothing. | Stop on any of the six keys, which the sketch's counts already meet on two. |
+| S81 | 10 | S33's "a pull request of their own" for `offset`, and `gain` and `convert` in `q7_24`, is step 2, shared with `octaves_to_frequency`. | A step of their own between 2 and 3. |
+| S82 | 10 | The names: `tools/tablegen/control_rows.h` and `control_tables.cpp`, the check `tablegen.ControlTablesAreTheGeneratorsOutput`, and the requirements documents `control_tables.sdoc` and `svf_controlled_design.sdoc`. | Any others. |
 
 **What was answered.** The ten questions the outline asked (commit 7bb83ba) were answered on
 2026-12-08: Q1 is S12, Q2 S13, Q3 S14 and S15, Q4 S16 and S17, Q5 S18, Q6 S19, Q7 S20, Q8 S21,
@@ -2179,9 +2194,10 @@ Q9 S22 and Q10 S23, and when D55 is decided is S24. The ten that writing the des
 2026-12-09: Q11 is S25, Q12 S26, Q13 S27, Q14 S28, Q15 S29, Q16 S30, Q17 S31, Q18 S32, Q19 S33
 and Q20 S34. The seventeen the audit raised (its last section has each with the lead's
 recommendation) were answered the same day: Q21 to Q37 are S35 to S51, in order. The eleven the
-second audit raised were answered the same day too: Q38 to Q48 are S64 to S74, in order. All
-were taken as recommended but three: Q20, where the author recommended leaving S34's combinator
-out of this work and the maintainer put it in, last; Q36; and Q48.
+second audit raised were answered the same day too: Q38 to Q48 are S64 to S74, in order. The
+two questions those answers left, and the six smaller things, are S75 to S82. All were taken
+as recommended but four: Q20, where the author recommended leaving S34's combinator out of
+this work and the maintainer put it in, last; Q36; Q48; and the budget's reach, S76.
 
 **Q48, where the recommendation was not taken.** The author recommended a header and a card of
 its own for the controlled stage, beside S62's for its design, so that `svf.h`'s card stayed
@@ -2288,9 +2304,10 @@ and `svf_control_range` (6.1); the manifest's kind `K` and `CATENAE_C_CONTROL_LE
    happens if it does not bear the fit out. Then `catenae/svf_controlled_design.h` (the
    design, the range, `make()` over a range, `from_table()`) and the stage, in `svf.h`; their
    battery in `catenae_tests_svf`; `svf.sdoc`, and `svf_controlled_design.sdoc` for the new
-   header (6.10); `svf.h`'s card with the controlled stage's statements, and the budget's new
-   number in `PLAN.md` 11.2, `docs/contracts/conventions.md` and `scripts/check_budgets.py`
-   (S74); the ratchet's rows at 1, 2 and 8 channels in `float`, q31 and q15, a slow control and
+   header (6.10); `svf.h`'s card with the controlled stage's statements, and the budget of a
+   header's comment at 72 lines in `PLAN.md` 11.2, `docs/contracts/conventions.md` and
+   `scripts/check_budgets.py` (S74, S76); the ratchet's rows at 1, 2 and 8 channels in
+   `float`, q31 and q15, a slow control and
    a fast one, a control at rest, and `callmax_design` rows for a ranged `make()`; the probe
    and its link gate; the umbrella's entry for `svf_controlled_design.h`; the glossary's row
    for *designer*, which gains a design made over a range. The C ABI's kind of row (3.12), with
@@ -2336,8 +2353,8 @@ Any of these is reported to the maintainer, not worked around:
   margin (S69): a sum above the count's largest raised by the margin stops nothing where the
   design stands far under its limit. The battery looks for it as the model's search does: for
   each design of the model's `promise`, in q31 and q15, every accepted range between corners
-  1,920 to the octave, and `make()` at each corner inside. The model's own search has met this
-  stop once, in q15 (6.6), and section 9's first question is what follows from it.
+  1,920 to the octave, and `make()` at each corner inside. The model's own search met this stop
+  once on paper, in q15 at a margin of 1/32 (6.6), and the margin is 1/16 for it (S75).
 - A moving control under which the kernel does not saturate and return: a state that wraps, or
   that does not come back once the control is held. That a moving control reaches the limit is
   the Limit of 6.6 and stops nothing.

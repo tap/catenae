@@ -1,0 +1,248 @@
+/* Copyright 2026 Timothy Place */
+
+/*
+ * The guide's colours: the adobe palette of its figures (notebooks/figures.py), a light theme
+ * and a dark one. mdBook's light and rust themes take the first, its navy, coal and ayu the
+ * second, so a theme a reader chose before reads in the same palette; santafe.js offers the two.
+ * Text, links and code reach WCAG AA (4.5:1) on the surfaces they stand on.
+ */
+
+:root {
+    --sf-turquoise: #1e9a98;
+    --sf-terracotta: #c4522c;
+    --sf-ochre: #a87a0c;
+    --sf-plum: #7d4a9a;
+    --sf-sky: #2f6aa8;
+}
+
+html {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+
+/* The light theme: cream, brown ink, turquoise links, terracotta for what is current. */
+
+.light,
+.rust {
+    --bg: #faf5ec;
+    --fg: #2b1d14;
+
+    --sidebar-bg: #f1e8da;
+    --sidebar-fg: #4a3527;
+    --sidebar-non-existant: #a8957f;
+    --sidebar-active: #a8431f;
+    --sidebar-spacer: #dccfbd;
+
+    --scrollbar: #c9b8a2;
+
+    --icons: #6b5646;
+    --icons-hover: #a8431f;
+
+    --links: #16706e;
+
+    --inline-code-color: #a8431f;
+
+    --theme-popup-bg: #fdf9f2;
+    --theme-popup-border: #dccfbd;
+    --theme-hover: #f1e8da;
+
+    --quote-bg: #e8f2ef;
+    --quote-border: #1e9a98;
+
+    --warning-border: #a87a0c;
+
+    --table-border-color: #e3d7c5;
+    --table-header-bg: #ede4d6;
+    --table-alternate-bg: #f5eee3;
+
+    --searchbar-border-color: #dccfbd;
+    --searchbar-bg: #fffdf8;
+    --searchbar-fg: #2b1d14;
+    --searchbar-shadow-color: #dccfbd;
+    --searchresults-header-fg: #6b5646;
+    --searchresults-border-color: #dccfbd;
+    --searchresults-li-bg: #f5eee3;
+    --search-mark-bg: #f2d58a;
+
+    --sf-code-bg: #f2e9dc;
+    --sf-code-fg: #2b1d14;
+    --sf-comment: #6b5646;
+    --sf-keyword: #7d4a9a;
+    --sf-string: #136664;
+    --sf-number: #a8431f;
+    --sf-title: #2f6aa8;
+    --sf-meta: #7a5506;
+
+    --color-scheme: light;
+}
+
+
+/* The dark theme: the same palette at night, the accents lifted to read on brown. */
+
+.navy,
+.coal,
+.ayu {
+    --bg: #1f1915;
+    --fg: #ebe1d3;
+
+    --sidebar-bg: #18130f;
+    --sidebar-fg: #c4b29e;
+    --sidebar-non-existant: #6b5a4b;
+    --sidebar-active: #e2724a;
+    --sidebar-spacer: #2d2520;
+
+    --scrollbar: #4a3d33;
+
+    --icons: #a8957f;
+    --icons-hover: #e2724a;
+
+    --links: #4fbcb8;
+
+    --inline-code-color: #e8946f;
+
+    --theme-popup-bg: #18130f;
+    --theme-popup-border: #4a3d33;
+    --theme-hover: #2d2520;
+
+    --quote-bg: #1d2523;
+    --quote-border: #22a39f;
+
+    --warning-border: #c08c24;
+
+    --table-border-color: #2d2520;
+    --table-header-bg: #3a2f27;
+    --table-alternate-bg: #241d19;
+
+    --searchbar-border-color: #4a3d33;
+    --searchbar-bg: #2a221d;
+    --searchbar-fg: #f3ebdf;
+    --searchbar-shadow-color: #000;
+    --searchresults-header-fg: #a8957f;
+    --searchresults-border-color: #4a3d33;
+    --searchresults-li-bg: #241d19;
+    --search-mark-bg: #5c4512;
+
+    --sf-turquoise: #22a39f;
+    --sf-terracotta: #e2724a;
+    --sf-ochre: #c08c24;
+    --sf-plum: #8f62b8;
+    --sf-sky: #5f9be0;
+
+    --sf-code-bg: #2a221d;
+    --sf-code-fg: #ebe1d3;
+    --sf-comment: #a8957f;
+    --sf-keyword: #b48bd6;
+    --sf-string: #4fc1bd;
+    --sf-number: #e8845f;
+    --sf-title: #7fb0e8;
+    --sf-meta: #d9a441;
+
+    --color-scheme: dark;
+}
+
+
+/* A band of the palette under the menu bar, as a pueblo's stepped frieze. */
+
+#menu-bar {
+    background-image: repeating-linear-gradient(
+        90deg,
+        var(--sf-turquoise) 0 32px,
+        transparent 32px 36px,
+        var(--sf-terracotta) 36px 68px,
+        transparent 68px 72px,
+        var(--sf-ochre) 72px 104px,
+        transparent 104px 108px
+    );
+    background-position: bottom;
+    background-repeat: no-repeat;
+    background-size: 100% 3px;
+}
+
+.chapter li a.active {
+    font-weight: 600;
+}
+
+.content a:hover {
+    color: var(--sidebar-active);
+}
+
+blockquote {
+    border-block-start: none;
+    border-block-end: none;
+    border-inline-start: 4px solid var(--quote-border);
+    border-radius: 0 4px 4px 0;
+}
+
+table thead th {
+    font-weight: 600;
+}
+
+
+/* Code: highlight.js's classes in the palette, over whichever of mdBook's sheets is on. */
+
+.hljs {
+    background: var(--sf-code-bg);
+    color: var(--sf-code-fg);
+}
+
+pre > .hljs {
+    border-radius: 4px;
+}
+
+:not(pre):not(a) > .hljs {
+    color: var(--inline-code-color);
+}
+
+.hljs-comment,
+.hljs-quote {
+    color: var(--sf-comment);
+    font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag {
+    color: var(--sf-keyword);
+}
+
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+    color: var(--sf-string);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-type,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-params,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-attribute,
+.hljs-tag,
+.hljs-name,
+.hljs-regexp,
+.hljs-link,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-deletion {
+    color: var(--sf-number);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-function {
+    color: var(--sf-title);
+}
+
+.hljs-meta,
+.hljs-meta .hljs-keyword,
+.hljs-meta .hljs-string {
+    color: var(--sf-meta);
+}
+
+.hljs-addition,
+.hljs-deletion {
+    background-color: transparent;
+}

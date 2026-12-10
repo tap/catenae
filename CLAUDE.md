@@ -341,7 +341,7 @@ harness's five control checks and its event check, each failing its broken fixtu
 compile-fail cases (`tests/compile_fail/control_*`, `joint_control_*`, over `cf_control.h`); its
 requirements are `requirements/unit.sdoc` and `control.sdoc` with rows in thirteen others; its
 page is `docs/contracts/control.md`, the event an assumption (AOU-017); the ratchet's rows are
-`bench/icount/control_main.cpp`'s five.
+`bench/icount/control_main.cpp`'s five, their baselines Bench run 48463408036's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

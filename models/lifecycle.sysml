@@ -2,12 +2,13 @@
 
 package CatenaeLifecycle {
     doc /*
-     * A stage's lifecycle. All-zero storage is a state not yet reset; the configuration resets it
-     * before its first use, a design is set between calls, and a flush zero-pads the input by
-     * the tail and can be resumed. Each accepted item is a member function of the stage contract
-     * and each transition names the requirements whose tests pin it, which scripts/check_model.py
-     * finds in the header and in the tests. A junction and a mailbox rest at zero and keep no
-     * such word; their lifecycles are the whole model's (pull request 4 of CA).
+     * A stage's lifecycle, and a chain's, which adds the flush. All-zero storage is a state not
+     * yet reset; the configuration resets it before its first use, and a design is set between
+     * calls. A chain's flush zero-pads the input by the tail and can be resumed; input or a reset
+     * clears its progress. Each accepted item is a member function of the stage contract and each
+     * transition names the requirements whose tests pin it, which scripts/check_model.py finds in
+     * the header and in the tests. A junction and a mailbox rest at zero and keep no such word;
+     * their lifecycles are the whole model's (pull request 4 of CA).
      */
     private import CatenaeMetadata::*;
 
@@ -16,6 +17,9 @@ package CatenaeLifecycle {
     }
     item def SetDesign {
         @Operation { member = "set_design"; header = "include/catenae/chain.h"; }
+    }
+    item def Process {
+        @Operation { member = "process"; header = "include/catenae/chain.h"; }
     }
     item def Flush {
         @Operation { member = "flush"; header = "include/catenae/chain.h"; }
@@ -29,10 +33,6 @@ package CatenaeLifecycle {
         }
         state ready {
             doc /* Reset: it processes, and takes a design between calls. */
-        }
-        state flushing {
-            doc /* Part of a flush written: a process carries on as after that many zero
-                 * frames. */
         }
 
         transition resetFirst
@@ -53,6 +53,15 @@ package CatenaeLifecycle {
             then ready {
             @Pinned { requirements = "CAT-STAGE-014"; }
         }
+    }
+
+    state def ChainLifecycle :> StageLifecycle {
+        doc /* A chain's: a stage's, and a flush that can be resumed. */
+
+        state flushing {
+            doc /* Part of a flush written: the flush counts down what is left of the tail. */
+        }
+
         transition flushStarts
             first ready
             accept Flush
@@ -63,6 +72,13 @@ package CatenaeLifecycle {
             first flushing
             accept Flush
             then flushing {
+            @Pinned { requirements = "CAT-CHAIN-006"; }
+        }
+        transition processClearsFlush
+            first flushing
+            accept Process
+            then ready {
+            doc /* It carries on as after the zero frames the flush has fed. */
             @Pinned { requirements = "CAT-CHAIN-006"; }
         }
         transition resetClearsFlush

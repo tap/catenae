@@ -431,7 +431,7 @@ findings M1 to M22 and the maintainer's six choices are
 `docs/sketches/models-and-design/findings.md`. Then the notebooks'
 pilot (`design/svf.md` from `docs/design/svf.md`, and `design/threads.md`), the maintainer's
 review of both, the whole model (the reader on OpenSysML's Python client, the seven contract
-cards' `Limits` rows), the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
+cards' `Limits` rows, generators in `library.sdoc`'s scope), the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the

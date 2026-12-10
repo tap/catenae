@@ -92,8 +92,9 @@ WHEN: A chain is flushed (``flush``), in one call or in several.
 THEN: >>>
 It writes what zero-padding the input by the chain's tail would, bit for bit, in calls that each
 fill as much of their output as one more burst would not overflow; ``flush_remaining`` counts
-down to 0; a ``process`` after a partial flush carries on as after that many zero frames, and
-``reset`` clears a flush's progress.
+down to 0; a ``process`` after a partial flush carries on as after that many zero frames. Input
+or a ``reset`` clears a flush's progress: after a ``process`` of one or more frames, or a
+``reset``, ``flush_remaining`` is the chain's tail again.
 <<<
 
 [REQUIREMENT]

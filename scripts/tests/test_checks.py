@@ -944,7 +944,7 @@ class ModelWithOpenSysML(Tree):
         path.write_text(path.read_text().replace("biquadKernel", "chain"))
         r = self.check()
         self.assertPasses(r)
-        self.assertIn("6 transitions, 4 messages, 7 variation points; 272 reported, 0 failures", r.stdout)
+        self.assertIn("7 transitions, 4 messages, 7 variation points; 272 reported, 0 failures", r.stdout)
 
     def test_the_views_are_drawn_by_plantuml_alone(self):
         self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")
@@ -962,6 +962,13 @@ class ModelWithOpenSysML(Tree):
         self.assertIn("../requirements/requirements/handoff.sdoc.html#CAT-HANDOFF-005", threads)
         self.assertIn("producer : Thread", threads)
         self.assertIn("../requirements/requirements/biquad.sdoc.html", (views / "families.svg").read_text())
+        # A machine that specializes another is drawn whole, after the one it specializes.
+        lifecycles = (views / "lifecycles.puml").read_text()
+        chain = lifecycles.index('state "CatenaeLifecycle::ChainLifecycle :> StageLifecycle"')
+        self.assertLess(lifecycles.index('state "CatenaeLifecycle::StageLifecycle"'), chain)
+        self.assertIn("[*] --> CatenaeLifecycle_ChainLifecycle_notReset", lifecycles[chain:])
+        self.assertIn("CatenaeLifecycle_ChainLifecycle_flushing --> CatenaeLifecycle_ChainLifecycle_ready : "
+                      "accept Process", lifecycles[chain:])
 
     def test_each_check_fails_on_its_defect(self):
         rf = "models/families/recursive_filters.sysml"
@@ -1002,7 +1009,7 @@ class ModelWithOpenSysML(Tree):
             "include/catenae/fir.h, which it does not own",
             "check 6: models/families/recursive_filters.sysml:22: RecursiveFilters::Biquad owns include/catenae/biquad.h, "
             "a public header, and is not public by it",
-            "check 9: models/lifecycle.sysml:56: CatenaeLifecycle::Flush's member function dispose is not in include/catenae/chain.h",
+            "check 9: models/lifecycle.sysml:65: CatenaeLifecycle::Flush's member function dispose is not in include/catenae/chain.h",
             "check 9: models/threads.sysml:42: message CatenaeThreads::HandoffThreads::push names CAT-HANDOFF-999, "
             "which no document declares")
 

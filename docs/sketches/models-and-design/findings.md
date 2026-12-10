@@ -103,6 +103,7 @@ EOF
 ```sh
 F="models/*.sysml models/families/*.sysml"
 "$CATENAE_OPENSYSML" -strict -render "#state:CatenaeLifecycle::StageLifecycle" -render-form dot $F
+"$CATENAE_OPENSYSML" -strict -render "#state:CatenaeLifecycle::ChainLifecycle" -render-form dot $F
 "$CATENAE_OPENSYSML" -strict -render "#sequence:CatenaeThreads::HandoffThreads" -render-form dot $F       # exit 2
 "$CATENAE_OPENSYSML" -strict -render "#sequence:CatenaeThreads::HandoffThreads" -render-form plantuml $F
 ```
@@ -210,8 +211,10 @@ form are experimental" under `-convert`.
 
 **M9. OpenSysML draws a state machine as DOT, but a sequence only as text, mermaid, PlantUML or
 d2** ([render]):
-- **The state machine.** It draws as 1474 bytes of DOT, with its initial state and the six
-  accepted items.
+- **The state machines.** The stage's draws as 1202 bytes of DOT, with its initial state and
+  its three accepted items. The chain's draws whole, as 1532 bytes: the stage's states marked
+  `^` as inherited, `flushing`, and all seven accepted items. Before the review split the
+  lifecycle, the one machine drew as 1474 bytes with six.
 - **The sequence.** `-render-form dot` exits 2. Its PlantUML has the three parts and the four
   messages, but drawing it would need a PlantUML, which OpenSysML does not carry (M20).
 
@@ -258,8 +261,9 @@ plain-storage test), not `stage.h`'s, which holds includes alone; `handoff` chec
   this list when it is accepted", so there is no library requirement for them to satisfy.
 - **What changed under it.** D55 was accepted on 2026-12-09 with D61, by the merge of `main`
   this branch took at `290aebf`. The reason first written here said the contract was proposed,
-  and went stale there (review of pull request 84). Whether `library.sdoc`'s sentence changes,
-  and with it this part's satisfy set, is the maintainer's.
+  and went stale there (review of pull request 84). The maintainer chose on 2026-12-10 that
+  `library.sdoc`'s sentence changes in the fourth pull request, the whole model's, and this
+  part's satisfy set with it; until then the reason stands as written above.
 - **The umbrella** says the same of itself: what it includes satisfies, and it adds nothing.
 
 **M13. Check 9 finds `set_design` in `chain.h` only as a call.**
@@ -319,10 +323,16 @@ gates from then on.
   from the other thread, every transition retargeted to `notReset`, or every one pinned by
   `CAT-HANDOFF-016`, checks 2 to 10 still give no failure. The plan claims no more than that,
   and the lifecycles and threads rest on review.
-- **What review found.** The lifecycle has a `flushing` state for every stage where `flush` is
+- **What review found.** The lifecycle had a `flushing` state for every stage where `flush` is
   the chain's member, and no way out of `flushing` by `process`, which in `chain.h` ends a flush;
-  the handoff's report is read by any thread, not either side. The second is corrected; the first
-  is the maintainer's, with the plan's wording of the lifecycle (5.1, 5.4).
+  the handoff's report is read by any thread, not either side. Both are corrected. The first by
+  the maintainer's choice of 2026-12-10: `StageLifecycle` keeps `notReset` and `ready`, and
+  `ChainLifecycle :> StageLifecycle`, which `Contracts::Chain` exhibits in place of the stage's,
+  adds `flushing`, entered and resumed by `Flush` and left by `Process` or `Reset`.
+  CAT-CHAIN-006 says that input or a reset clears a flush's progress, and its test now resets
+  with that progress above zero, where before it reset only after a `process` had cleared it.
+  The lifecycles view draws a machine that specializes another whole, after the one it
+  specializes.
 - **The seeded defects.** `test_each_check_fails_on_its_defect` asserts at least one failing
   clause of each of checks 2 to 6 and 9, not every clause; the review tried the others by hand,
   and each failed on its defect. The tests M22 adds seed check 1's new clauses and the reader's

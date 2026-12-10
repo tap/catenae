@@ -196,6 +196,7 @@ package Contracts {
         @Public { header = "include/catenae/chain.h"; }
         @Specified { documents = "requirements/chain.sdoc"; }
         attribute Stages[1..*];
+        exhibit state :>> lifecycle : CatenaeLifecycle::ChainLifecycle;
     }
 
     part def ContractsFamily {

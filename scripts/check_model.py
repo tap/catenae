@@ -312,7 +312,8 @@ class Facts:
         self.variants: dict[str, dict] = {}
         self.specializations: list[tuple[str, str]] = []
         self.concepts: dict[str, dict] = {}  # a definition no component is: its ports
-        self.states: dict[str, dict] = {}  # a state definition: its states, the first one entered
+        self.states: dict[str, dict] = {}  # a state definition: its states, the first one entered,
+        # and the state definitions it specializes
         m = model
         for e in m.of("RequirementUsage"):
             if m.package_of(e["@id"]) == REQUIREMENTS_PACKAGE and e.get("declaredShortName"):
@@ -352,7 +353,8 @@ class Facts:
                     targets = c.get("target") or []
                     target = ident(targets[0] if isinstance(targets, list) and targets else targets)
                     initial = m.name(m.by_id.get(target or "", {})) or initial
-            self.states[m.q(e["@id"])] = {"states": states, "initial": initial}
+            self.states[m.q(e["@id"])] = {"states": states, "initial": initial,
+                                          "generals": [m.q(g) for g in m.generals(e["@id"])]}
         for s in m.of("SatisfyRequirementUsage"):
             req = m.referenced(s["@id"])
             subject = None
@@ -868,14 +870,29 @@ def view_sources(root: pathlib.Path, facts: Facts) -> dict[str, str]:
     # The lifecycles.
     # The plain theme draws the initial state as an open circle; UML's is filled.
     lines = [PUML_HEAD, "hide empty description\n<style>\nstateDiagram {\n  circle { BackGroundColor black }\n}\n</style>\n"]
-    for machine, info in sorted(facts.states.items()):
+    def lineage(machine: str) -> list[str]:
+        """The machine and those it specializes, the most general first."""
+        chain: list[str] = []
+        while machine in facts.states and machine not in chain:
+            chain.insert(0, machine)
+            machine = (facts.states[machine]["generals"] or [""])[0]
+        return chain
+
+    # A machine that specializes another is drawn whole, what it inherits and then its own, after
+    # the machine it specializes.
+    for machine, info in sorted(facts.states.items(), key=lambda kv: (len(lineage(kv[0])), kv[0])):
+        machines = lineage(machine)
+        states = [s for m_ in machines for s in facts.states[m_]["states"]]
+        initial = next((facts.states[m_]["initial"] for m_ in reversed(machines) if facts.states[m_]["initial"]),
+                       None)
         key = puml_name(machine)
-        lines.append(f'state "{machine}" as {key} {{\n')
-        lines += [f"  state \"{state}\" as {key}_{state}\n" for state in info["states"]]
-        if info["initial"]:
-            lines.append(f"  [*] --> {key}_{info['initial']}\n")
+        title = machine + "".join(f" :> {g.split('::')[-1]}" for g in info["generals"])
+        lines.append(f'state "{title}" as {key} {{\n')
+        lines += [f"  state \"{state}\" as {key}_{state}\n" for state in states]
+        if initial:
+            lines.append(f"  [*] --> {key}_{initial}\n")
         for t in facts.transitions:
-            if not t["name"].startswith(machine + "::"):
+            if not any(t["name"].startswith(m_ + "::") for m_ in machines):
                 continue
             item = (t["item"] or "?").split("::")[-1]
             member = facts.items.get(t["item"] or "", {}).get("member") or "?"

@@ -185,11 +185,15 @@ namespace {
 
 #endif
 
+#if CATENAE_TEST_CANCELLER_CLAIMS || CATENAE_TEST_CANCELLER_LONG // the claim, or the canary: a long check
+
     // The claim in the claims images, its canary in the canceller's image: each above, as
     // `kalman_pem_adds_stable_gain_on_modeled_rooms`.
     // @relation(CAT-CANCELLER-041, scope=function)
     TEST(canceller_rooms, KalmanPemAddsStableGainOnModeledRooms) {
         kalman_pem_adds_stable_gain_on_modeled_rooms();
     }
+
+#endif
 
 } // namespace

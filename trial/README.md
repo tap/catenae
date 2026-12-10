@@ -7,7 +7,7 @@ of three kernels, each chosen because it forces a design catenae had left open: 
 signal-rate control, many parameters), `delay` (a length set at run time) and `vco` (a
 source). Two are here, `delay` and `vco`, as throwaway skeletons in the manner of CF's
 (`docs/fit.md`). The `svf` was removed when the library's own state-variable filter landed
-(D58, `docs/design/svf.md`), written from the literature and not from it; what it found is kept
+(D58, `design/svf.md`), written from the literature and not from it; what it found is kept
 below. Nothing under `include/` or `src/` includes the trial. Built only with `-DCATENAE_BUILD_TRIAL=ON` (which needs
 the battery), into one GoogleTest target labelled `trial`:
 

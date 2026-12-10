@@ -24,6 +24,7 @@
 ///
 /// Its requirements, @reqref{CAT-FED-BY-001} to @reqref{CAT-FED-BY-006}, are in
 /// `requirements/fed_by.sdoc`, its limit @reqref{CAT-FED-BY-005}.
+/// Its detailed design is <a href="../design/threads.html">`design/threads.md`</a>.
 //
 // Copyright 2026 Timothy Place
 

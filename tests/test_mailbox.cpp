@@ -37,6 +37,7 @@ namespace {
     static_assert(!std::is_default_constructible<design>::value && std::is_trivially_copyable<design>::value,
                   "a design: trivially copyable, with no default constructor");
 
+    // @design(CAT-MAILBOX-U01)
     // @relation(CAT-MAILBOX-001, scope=function)
     TEST(mailbox, TheNewestWinsAndNobodyWaits) {
         catenae::mailbox<float> box;
@@ -66,6 +67,7 @@ namespace {
     }
 
     // Every arrangement of the three slots, many times round.
+    // @design(CAT-MAILBOX-U01)
     // @relation(CAT-MAILBOX-001, scope=function)
     TEST(mailbox, EveryPostIsTakenOnceAndInTurn) {
         catenae::mailbox<std::uint32_t> box;
@@ -83,6 +85,7 @@ namespace {
     }
 
     // A value with no default constructor is posted and taken whole.
+    // @design(CAT-MAILBOX-U01)
     // @relation(CAT-MAILBOX-003, scope=function)
     TEST(mailbox, APostConstructsTheValue) {
         catenae::mailbox<design> box;
@@ -126,6 +129,7 @@ namespace {
 
     // Two million 64-byte values between two threads, none torn and none out of order, under the
     // thread sanitizer's leg as well as natively.
+    // @design(CAT-MAILBOX-U01)
     // @relation(CAT-MAILBOX-002, scope=function)
     TEST(mailbox, TwoThreadsNoneTornNoneOutOfOrder) {
         auto                    box   = std::make_unique<catenae::mailbox<reading>>();

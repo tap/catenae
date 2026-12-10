@@ -104,7 +104,10 @@ own to drop; a reset touches both sides' words, so it waits for both to stop.
 UID: CAT-HANDOFF-012
 TITLE: A report
 KIND: Promise
-WHEN: ``report`` is read while both sides run.
+WHEN: >>>
+``report`` is read while both sides run, and fewer than 2^32 - ``Capacity`` frames are pushed
+between its two loads.
+<<<
 THEN: >>>
 It reads the consumer's index before the producer's, so its fill can only over-estimate, and
 clamps the fill to the capacity.

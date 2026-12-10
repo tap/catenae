@@ -4,8 +4,8 @@
 
 `design/` holds the library's design notebooks. A design notebook is the detailed design of a
 component, or of a group of components that share one design: a MyST Markdown notebook, executed
-against the C++, written by the code's author. None is written yet. This page records, for each of
-the 91 public headers in `include/catenae/`, the verdict of the depth rule: whether the header
+against the C++, written by the code's author. `svf.md` and `threads.md` are written. This page
+records, for each of the 91 public headers in `include/catenae/`, the verdict of the depth rule: whether the header
 belongs to a group that gets a notebook, and which of the rule's criteria it meets, each with a line
 of its card (the header's opening comment) or of the code as evidence. The verdicts move into the
 architecture model's parts in PR 4 of the milestone CA.
@@ -61,7 +61,7 @@ and each of the rest when its component next changes in design, or by C9.
 
 | Notebook | Headers | What they own | Met | When |
 |---|---|---|---|---|
-| `svf` | `svf.h`, `svf_design.h` | `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | Pilot, PR 3 |
+| `svf` | `svf.h`, `svf_design.h` | `detail/svf_kernel.h`, `src/svf_design.cpp` | a (the tail counted to a level; the fixed-point headroom counted), b | Pilot, PR 3: written |
 | `threads` | `handoff.h`, `mailbox.h`, `feeding.h`, `fed_by.h` | nothing else | d; e (`handoff`, SampleRateTap's ring, no literature cited) | Pilot, PR 3 |
 | `agc` | `agc.h`, `agc_design.h` | it declares the units of `detail/dynamics_kernel.h`, which it shares | b (a mean's floor carried inside its recursion) | PR 6 |
 | `dynamics` | `compressor.h`, `limiter.h`, `expander.h`, `dynamics_design.h` | `src/dynamics_design.cpp`; it cites the kernel's units | b | Later |

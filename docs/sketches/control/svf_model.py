@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 # Copyright 2026 Timothy Place
-"""A model of the state-variable filter of docs/design/svf.md, as revised after the audit of 2026-12-06.
+"""A model of the state-variable filter of design/svf.md, as revised after the audit of 2026-12-06.
 
 Throwaway evidence, as docs/sketches/config-state/ is: nothing in the library is built from it.
-Each section prints the numbers the design document quotes; the document names the section.
+It was docs/sketches/svf/model.py, whose sections printed the numbers the design document quoted.
+The document is now a notebook, design/svf.md, whose cells hold this model's double code and take
+every float figure from the C++; the model stays here because this sketch's model.py and
+model_as_audited.py import it, as svf_model.
 
-    python3 docs/sketches/svf/model.py            # every section, about a quarter of an hour
-    python3 docs/sketches/svf/model.py tails      # one of: responses words tails stall latency ramp float fixed
+    python3 docs/sketches/control/svf_model.py        # every section, about a quarter of an hour
+    python3 docs/sketches/control/svf_model.py tails  # one of: responses words tails stall latency ramp float fixed
 
-It needs numpy and nothing else. model_as_audited.py is the model the audit read.
+It needs numpy and nothing else. docs/sketches/svf/model_as_audited.py is the model the audit read.
 """
 
 import math

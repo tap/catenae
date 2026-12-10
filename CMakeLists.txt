@@ -18,6 +18,8 @@ option(CATENAE_BUILD_BENCH "Build the ratchet's workloads, the size probes and t
 option(CATENAE_COVERAGE "Instrument every target for Clang's source-based coverage" OFF)
 option(CATENAE_AMALGAMATION "Build the compiled core from the amalgamated catenae.cpp (scripts/amalgamate.py)" OFF)
 option(CATENAE_BUILD_TRIAL "Build the TapTools trial's throwaway stages and their tests (trial/, PLAN.md CG)" OFF)
+option(CATENAE_BUILD_DESIGN "Build catenae_design, the bridge the design notebooks (design/) reach their units through"
+       OFF)
 
 # The standard of catenae's own build: 17, 20 or 23 (D2: the same files at each). A consumer's
 # own setting wins; the library itself asks for C++17 and nothing later.
@@ -203,6 +205,18 @@ if(CATENAE_BUILD_BENCH)
 endif()
 if(CATENAE_BUILD_CAPI)
     add_subdirectory(capi)
+endif()
+if(CATENAE_BUILD_DESIGN)
+    # The design notebooks measure the shipping level, as the bench does: their bits are the
+    # battery's at boundary.
+    if(NOT CATENAE_CHECKS STREQUAL "boundary")
+        message(FATAL_ERROR "CATENAE_BUILD_DESIGN builds the design notebooks' bridge at the shipping level: "
+                            "configure it with CATENAE_CHECKS=boundary")
+    endif()
+    if(CMAKE_CROSSCOMPILING)
+        message(FATAL_ERROR "CATENAE_BUILD_DESIGN builds a shared library the notebooks load on the host")
+    endif()
+    add_subdirectory(design)
 endif()
 if(CATENAE_BUILD_TRIAL)
     if(NOT CATENAE_BUILD_TESTS)

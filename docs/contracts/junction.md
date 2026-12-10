@@ -15,7 +15,7 @@ each that is missing or ill-typed (@reqref{CAT-JUNCTION-001}); a junction opts i
 | `rate_ratio` | `static constexpr ratio`: the nominal ratio between the sides. |
 | `state` | Plain storage, at rest when all zero. The words the two sides share are plain 32-bit words under the atomic operations of `catenae/compiler.h`: a `std::atomic` member would give the state a constructor from C++20 on. Not copied while either side runs (@reqref{CAT-JUNCTION-002}). |
 | `tolerance_ppm()` | Independent clocks only: the offset and drift it absorbs (@reqref{CAT-JUNCTION-003}). |
-| `push(state&, in) const noexcept` | Exactly one thread: the frames accepted. Wait-free (@reqref{CAT-JUNCTION-005}). |
+| `push(state&, in) const noexcept` | Exactly one thread: the frames accepted. Lock-free, and never blocking: it takes no lock and never waits for the other side, though an atomic operation may retry while the other side writes its word (@reqref{CAT-JUNCTION-005}). |
 | `pull(state&, out) const noexcept` | Exactly one other thread: always fills `out`, silence where it could not supply, and returns how many frames were real. At most one pull per consumer period (D52). |
 | `serves(largest_pull, quantum)` | `static constexpr bool`: whether pulls of up to `largest_pull` frames are served without running out, where `quantum` divides every push and pull (1 when their sizes vary). `fed_by` asserts it (@reqref{CAT-JUNCTION-004}). |
 | `report(const state&) const` | Any thread: the junction's own report type, each field one atomic 32-bit word, with no snapshot across fields. |

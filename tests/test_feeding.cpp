@@ -96,6 +96,7 @@ namespace {
         return out;
     }
 
+    // @design(CAT-FEEDING-U01)
     // @relation(CAT-FEEDING-001, scope=function)
     TEST(feeding, PushesWhatTheChainWrites) {
         constexpr auto chain = catenae::gain<float, 2>{0.5f, 0} | catenae::delay<float, 2, 3>{};
@@ -150,6 +151,7 @@ namespace {
         return out;
     }
 
+    // @design(CAT-FED-BY-U02)
     // @relation(CAT-FED-BY-001, scope=function)
     TEST(fed_by, DeliversExactlyWhatWasAsked) {
         constexpr auto                        up4   = up2_toy<1>{} | up2_toy<1>{};
@@ -162,6 +164,7 @@ namespace {
         EXPECT_TRUE(catenae_test::bit_equal(out, owed));
     }
 
+    // @design(CAT-FED-BY-U02)
     // @relation(CAT-FED-BY-002, scope=function)
     TEST(fed_by, MakesAtMostOnePullARequest) {
         std::vector<std::vector<std::size_t>> pulls;
@@ -177,6 +180,7 @@ namespace {
         EXPECT_EQ(pulls, up_by_four);
     }
 
+    // @design(CAT-FED-BY-U01, CAT-FED-BY-U02)
     // @relation(CAT-FED-BY-003, scope=function)
     TEST(fed_by, TheLargestPullStarvedAndTheBoundary) {
         constexpr auto block = catenae::chain(block_stage<1, 128>{});
@@ -220,6 +224,7 @@ namespace {
 
     // Requests that leave frames in the holdover and a chain with a tail, then a flush in calls
     // that each hold a burst and no more than the rest.
+    // @design(CAT-FED-BY-U03)
     // @relation(CAT-FED-BY-004, scope=function)
     TEST(fed_by, AFlushEndsTheStreamWithoutPulling) {
         constexpr auto c = catenae::chain(block_stage<1, 48>{}) | catenae::delay<float, 1, 5>{};

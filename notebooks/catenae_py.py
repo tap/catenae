@@ -104,21 +104,31 @@ def _parameters(declarations: str) -> list[tuple[str, str]]:
     return [tuple(p.strip().rsplit(" ", 1)) for p in inner.split(",")]
 
 
-def library_path() -> pathlib.Path:
-    """The shared target: CATENAE_C_LIBRARY, or this tree's build/capi, built here if missing."""
-    named = os.environ.get("CATENAE_C_LIBRARY")
+def shared_target(target: str, variable: str, build: str, subdirectory: str, options: tuple[str, ...] = ()) -> pathlib.Path:
+    """A shared target of this tree: the file the environment variable `variable` names, or
+    `build/subdirectory/lib<target>`, configured with `options` and built here if it is missing.
+    The design notebooks' bridge (design/catenae_design_py.py) loads its library through it too."""
+    named = os.environ.get(variable)
     if named:
         return pathlib.Path(named)
     suffix = {"Darwin": ".dylib", "Windows": ".dll"}.get(platform.system(), ".so")
-    path = ROOT / "build" / "capi" / f"libcatenae_c{suffix}"
+    path = ROOT / build / subdirectory / f"lib{target}{suffix}"
     if not path.exists():
         subprocess.run(
-            ["cmake", "-S", str(ROOT), "-B", str(ROOT / "build"), "-DCMAKE_BUILD_TYPE=Release"],
+            ["cmake", "-S", str(ROOT), "-B", str(ROOT / build), "-DCMAKE_BUILD_TYPE=Release", *options],
             check=True,
             stdout=subprocess.DEVNULL,
         )
-        subprocess.run(["cmake", "--build", str(ROOT / "build"), "--target", "catenae_c", "-j"], check=True)
+        # Quiet: a notebook that builds on first use would otherwise print the build into the output
+        # of the cell that loads it, which a check compares. A failure still prints on stderr.
+        subprocess.run(["cmake", "--build", str(ROOT / build), "--target", target, "-j"], check=True,
+                       stdout=subprocess.DEVNULL)
     return path
+
+
+def library_path() -> pathlib.Path:
+    """The shared target: CATENAE_C_LIBRARY, or this tree's build/capi, built here if missing."""
+    return shared_target("catenae_c", "CATENAE_C_LIBRARY", "build", "capi")
 
 
 class Library:

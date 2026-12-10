@@ -125,6 +125,7 @@ namespace {
     // Each response at one section is its row by the card's table, and the stage that runs it
     // is that row's transfer function: its impulse response is the biquad's of the same row.
     //
+    // @design(CAT-SVF-DESIGN-U01)
     // @relation(CAT-SVF-DESIGN-001, scope=function)
     TYPED_TEST(svf_design_formats, EachResponseAtOneSectionIsItsRow) {
         using sample = TypeParam;
@@ -210,6 +211,7 @@ namespace {
     // The eight responses the cookbook has are the cookbook's: the row as a biquad is
     // `biquad_design`'s five coefficients at the same frequency, Q and gain.
     //
+    // @design(CAT-SVF-DESIGN-U01)
     // @relation(CAT-SVF-DESIGN-002, scope=function)
     TEST(svf_design, TheCookbooksEightAreItsCoefficients) {
         double worst = 0.0;
@@ -352,6 +354,7 @@ namespace {
     // A cascade's sections take the Butterworth Qs in order, sharpest last, each with the
     // response's mixes for its own k; the last section's k is by the resonance and its floor.
     //
+    // @design(CAT-SVF-DESIGN-U01)
     // @relation(CAT-SVF-DESIGN-005, scope=function)
     TYPED_TEST(svf_design_formats, ACascadesSectionsAreTheButterworthQs) {
         for (const svf_response r : {svf_response::lowpass, svf_response::highpass, svf_response::notch,
@@ -432,6 +435,7 @@ namespace {
 
     // The morph: at each stop the named response's mixes, between two their linear blend.
     //
+    // @design(CAT-SVF-DESIGN-U01)
     // @relation(CAT-SVF-DESIGN-007, scope=function)
     TYPED_TEST(svf_design_formats, TheMorphIsItsStopsAndTheirBlend) {
         using sample                                = TypeParam;
@@ -522,6 +526,7 @@ namespace {
 
     // make() refuses each case of the card with the status it lists.
     //
+    // @design(CAT-SVF-DESIGN-U06)
     // @relation(CAT-SVF-DESIGN-009, scope=function)
     TYPED_TEST(svf_design_formats, MakeRefusesWhatItsCardLists) {
         using sample                         = TypeParam;
@@ -631,6 +636,7 @@ namespace {
 
     // make() accepts its bounds themselves, at every section count.
     //
+    // @design(CAT-SVF-DESIGN-U06)
     // @relation(CAT-SVF-DESIGN-011, scope=function)
     TYPED_TEST(svf_design_formats, MakeAcceptsItsBounds) {
         using sample    = TypeParam;
@@ -722,6 +728,7 @@ namespace {
     // the words as they are held, computed here exactly, is above 0 and within an eighth of the
     // row's.
     //
+    // @design(CAT-SVF-U02)
     // @relation(CAT-SVF-DESIGN-012, scope=function)
     TYPED_TEST(svf_design_formats, TheWordsAreDampedAsTheirRowAsks) {
         using sample = TypeParam;
@@ -838,6 +845,7 @@ namespace {
     // The nominal latency is the group delay at the response's reference: DC, the corner for a
     // band-pass and the first half of a morph, Nyquist for a high-pass.
     //
+    // @design(CAT-SVF-DESIGN-U02)
     // @relation(CAT-SVF-DESIGN-015, scope=function)
     TYPED_TEST(svf_design_formats, TheNominalLatencyIsTheGroupDelayAtItsReference) {
         using sample = TypeParam;
@@ -945,6 +953,7 @@ namespace {
     // the band. It is a definition and not a bound: against a dense search under the same band
     // rule it is under, and over, by no more than these margins.
     //
+    // @design(CAT-SVF-DESIGN-U02)
     // @relation(CAT-SVF-DESIGN-017, scope=function)
     TEST(svf_design, TheDeviationIsWithinItsMarginsOfADenseSearch) {
 #if defined(CATENAE_TEST_EMULATED)
@@ -1059,6 +1068,7 @@ namespace {
     // stays there. From above it is held against the count over the type's whole range, which
     // is further than the tail goes.
     //
+    // @design(CAT-SVF-DESIGN-U03)
     // @relation(CAT-SVF-DESIGN-019, CAT-SVF-DESIGN-022, scope=function)
     TYPED_TEST(svf_design_formats, ATailIsNeverShorterThanTheStagesOwnDecayNorMuchLonger) {
         using sample = TypeParam;
@@ -1127,6 +1137,7 @@ namespace {
     // The exact tail holds with the thread's flush-to-zero on and with it off. At audit the
     // stage checks the build's setting, so it runs under the other one in the boundary build only.
     //
+    // @design(CAT-SVF-DESIGN-U03)
     // @relation(CAT-SVF-DESIGN-019, scope=function)
     TEST(svf_design, ATailHoldsWithFlushToZeroOnAndOff) {
         for (const bool on : {true, false}) {
@@ -1194,6 +1205,7 @@ namespace {
 
     // from_table() of a made design's rows, numbers and ramp is that design, bit for bit.
     //
+    // @design(CAT-SVF-DESIGN-U06)
     // @relation(CAT-SVF-DESIGN-020, scope=function)
     TYPED_TEST(svf_design_formats, ATableOfAMadeDesignIsThatDesign) {
         using sample    = TypeParam;
@@ -1272,6 +1284,7 @@ namespace {
     // bounds, numbers that are not finite and a ramp past 2^24 frames; and the damping's check
     // refuses words that are not damped as their row asks.
     //
+    // @design(CAT-SVF-U02, CAT-SVF-DESIGN-U06)
     // @relation(CAT-SVF-DESIGN-021, scope=function)
     TYPED_TEST(svf_design_formats, FromTableRefusesWhatMakeWould) {
         using sample                    = TypeParam;

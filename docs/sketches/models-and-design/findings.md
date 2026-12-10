@@ -485,3 +485,58 @@ The maintainer's choices of 2026-12-10:
   `requirements/control.sdoc` and `unit.sdoc`. The slice holds none of them, so the check reports
   five more, 277 in all (`python3 scripts/check_model.py`); where they belong in the model is the
   whole model's question.
+
+## The notebooks' pilot (N1 to N3)
+
+CA's third pull request seeded two changes on scratch branches cut from its own, each run by the
+command `design.yml` runs (`scripts/notebooks.py check design/<name>`, in
+`notebooks/requirements.txt`'s environment, the bridge built first) and by the battery of the
+components it touches. The plan expected the change of method to pass every check and the
+defect in `svf`'s kernel to fail its notebook (plan sections 6.1 and 9).
+
+- **N1. A change of method that keeps its outputs passes every check.** On
+  `claude/catenae-ca-seed-method` at `48f37e6`, `fed_by`'s `detail::reachable_pull` searches `D`
+  from 0 to 2P where the notebook derives that 0 to P is every case (`design/threads.md` 3.5,
+  "The largest pull"). Every largest pull is the same number, so nothing the notebook or the
+  battery prints moves: `python3 scripts/notebooks.py check design/threads` prints
+  `ok design/threads.ipynb (13 s)`, and `build/tests/catenae_tests
+  --gtest_filter='fed_by.*:feeding.*:handoff.*:mailbox.*'` (Release, GCC 13) prints `29 tests
+  from 4 test suites ran` and `PASSED 29 tests`. What the seed contradicts is a sentence of the
+  notebook's prose, which no check reads: a reader of the code beside section 3.5 sees the loop
+  run twice as far as the derivation says it needs. As D63 states, the notebook is audited before
+  it lands; a change of method after that is caught by review, or not at all.
+- **N2. A notebook that built its bridge on first use failed its own check.** The first run of
+  N1, on a fresh worktree, failed: `scripts/notebooks.py check` built the bridge on first import,
+  and the build's lines landed in the output of the cell that loads it, which the check compares
+  (`--- design/threads cell 1 (committed)` against 34 lines of `Building CXX object`). CI builds
+  the bridge in a step of its own first, so it would not have seen it. The shared loader
+  (`notebooks/catenae_py.py`, `shared_target`) builds quietly since `6f4fedb`; a failure still
+  prints on stderr.
+- **N3. A defect in `svf`'s kernel fails its notebook at its first comparison.** On
+  `claude/catenae-ca-seed-defect` at `b5e4ea1`, the floating frame of `detail/svf_kernel.h` takes
+  `a2` where it takes `g` (`v2 = ic2 + a2 v1`), a slip of one name between two neighbouring words.
+  `python3 scripts/notebooks.py check design/svf`, with the bridge built first, prints `FAILED
+  design/svf.ipynb` in 2.6 s, at the cell that runs the kernel against its transfer function: `the
+  kernel against its transfer function, largest difference: 32.71105638229851 is past the page's
+  bound 1e-10`. The battery finds it too: `build/tests/catenae_tests_svf` (Release, GCC 13) prints
+  `113 tests from 10 test suites ran` and `19 FAILED TESTS`, among them
+  `svf_formats/0.AFrameIsTheKernelOfItsCard`. The fixed-point kernel is another function and is
+  not touched.
+
+**What moving `svf`'s document moved, kept by the maintainer on 2026-12-10.** Printing each number
+from the code moved four of the document's, which its cells now print and assert:
+the exact tail over the transition's at most 1.382 times in `double` (the document said 2.714) and
+1.060 in `float` (1.055); the practical tails 750,478 and 471,195 frames (750,621 and 471,197).
+Three tables are no longer reproduced and stay as the record they were (`design/svf.md`
+10.9): 10.9's `float` column, every Hexagon row, and q15's columns on the 64-bit kernel, q15
+running on the 32-bit one since P1. The maintainer kept these numbers and the move's six choices:
+the numpy model kept at `docs/sketches/control/svf_model.py`, which the control sketch imports;
+kind Constraint on CAT-SVF-002, 007, 021, 026, 028 and 029 and CAT-SVF-DESIGN-026, 027, 029 and
+030, the requirements that fix bits through a method; six units for the stage and six for the
+designer; the q15 corners asserted against CAT-SVF-030's table with a bit of slack on the miss and
+two on the rest, since the notebook's noise is not the battery's generator (its run rests the bell
+at 3 last bits where the card says 2); the `float` ratchet records read within 3 instructions of
+the baselines; and the two outputs that numpy's dispatched loops moved (the kernel's difference
+from its transfer function, printed to one digit, and the cascades' figure, its gains rounded to a
+nanodecibel), so that `scripts/notebooks.py check design/svf` passes with dispatch on, without
+AVX-512 and on the baseline alone (commit `01f79a2`).

@@ -102,13 +102,18 @@ A component that meets the depth rule (`design/README.md`) has a design notebook
 own (a designer's `make()`, a kernel, a run loop and the state it keeps, a table and the generator
 that writes it). A unit's identifier is `CAT-<AREA>-U<nn>`, two digits and a `U`, so the
 requirements' pattern never matches it, declared once by an anchor on the line before its heading,
-`<a id="CAT-SVF-U03"></a>`. A test that verifies a unit cites it with `// @design(CAT-SVF-U03)`
-above the test, as `@relation` is placed and beside any it carries, and a notebook's assertion cell,
-tagged `assert`, cites the units it checks the same way. From the pull request that brings the first
-notebooks, the trace fails on a unit declared twice, a unit no test of the battery cites, an
-`@design` marker that stands above no test or names no declared unit, and a unit's location that
-does not exist; every test cites a requirement or a unit. A component below the rule has no unit
-identifiers: its tests cite its requirements.
+`<a id="CAT-SVF-U03"></a>`, and says where it is on a line of its section, `Where:` and its file
+and functions, each in backquotes (``Where: `include/catenae/detail/svf_kernel.h`, `svf_frame` ``).
+A test that verifies a unit cites it with `// @design(CAT-SVF-U03)` above the test, above any
+`@relation` it carries, which stays on the line directly above the test where StrictDoc reads it
+(the trace refuses one that does not), and a notebook's assertion cell, tagged `assert`, cites the
+units it checks the same way. The trace fails on a unit declared twice, an anchor not on the line
+before a heading, a unit no test of the battery cites (a notebook runs on one host, so its
+assertions add to a test and never stand for one), an `@design` marker that stands above no test,
+names no declared unit or stands in a notebook outside an `assert` cell, and a unit's location
+that does not exist; every test cites a requirement or a unit, and the site's results include the
+tests that cite only units. A component below the rule has no unit identifiers: its tests cite its
+requirements.
 
 ## Measured numbers
 

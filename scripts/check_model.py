@@ -23,7 +23,9 @@ runner.)
 
 2. Coverage: no file under include/catenae/, src/, tools/config/ and capi/ owned twice, no path
    named that does not exist, and no part that owns a file and is not reached from
-   Catenae::Library through the families' part usages.
+   Catenae::Library through the families' part usages. A part whose detailed design is a design
+   notebook says so (`@Detailed { notebook = "design/svf.md"; }`): the notebook exists, and each
+   design notebook (design/*.md but its README) is some part's.
 3. Dependencies: an include from one part's file to another's in another package, where the
    model declares no dependency between the two packages; a cycle between packages. A quoted
    include is resolved as the build resolves it: the file's own directory, its target's
@@ -57,6 +59,8 @@ holds is checked.
 diagnostics to the snippet's `// Expect <tool>: <regex>` lines; `// Expect <tool>: none` records a
 miss, and `// Expect check_model: <regex>` what check 8 reports instead, on that tool's export.
 --record writes what the tool did (its time, its diagnostics, its export's size) as JSON.
+--detailed-by FILE writes, as JSON, each design notebook the model names with the files its parts
+own: design.yml runs a notebook's long sweeps when a change touches one of them.
 --views DIR draws the five views of the plan's section 5.6 as SVG, with a page, into DIR: PlantUML
 sources written from the facts, drawn by the jar --plantuml names (scripts/fetch_sysml_tools.sh
 fetches it, pinned).
@@ -329,6 +333,7 @@ class Facts:
                     "owns": meta["Owns"].get("paths") or [],
                     "public": (meta.get("Public", {}).get("header") or [None])[0] if "Public" in meta else None,
                     "documents": meta.get("Specified", {}).get("documents") if "Specified" in meta else None,
+                    "notebook": (meta["Detailed"].get("notebook") or [None])[0] if "Detailed" in meta else None,
                     "unspecified": (meta["Unspecified"].get("reason") or [""])[0] if "Unspecified" in meta else None,
                     "satisfies_none": (meta["SatisfiesNone"].get("reason") or [""])[0] if "SatisfiesNone" in meta else None,
                     "attributes": sorted(m.name(c) for _, c in m.children(i)
@@ -415,6 +420,20 @@ class Facts:
 
 
 # --- The tree ---------------------------------------------------------------------------------
+
+def design_notebooks(root: pathlib.Path) -> list[str]:
+    """The design notebooks' Markdown, design/<name>.md, its README aside."""
+    return sorted(p.relative_to(root).as_posix() for p in (root / "design").glob("*.md") if p.name != "README.md")
+
+
+def detailed_by(facts: "Facts") -> dict[str, list[str]]:
+    """Each design notebook the model names, with the files of the parts whose detailed design it is."""
+    owned: dict[str, set[str]] = {}
+    for part in facts.parts.values():
+        if part["notebook"]:
+            owned.setdefault(part["notebook"], set()).update(part["owns"])
+    return {notebook: sorted(paths) for notebook, paths in sorted(owned.items())}
+
 
 def library_requirements(root: pathlib.Path) -> list[tuple[str, str]]:
     found = []
@@ -624,6 +643,15 @@ def check(root: pathlib.Path, facts: Facts, report: Report, files: list[str]) ->
     for name in sorted(parts):
         if name not in reached:
             report.fail(2, f"{locate(root, files, name)}: {name} owns files and is not reached from {LIBRARY_PART}")
+    detailed = {part["notebook"] for part in parts.values() if part["notebook"]}
+    for name, part in sorted(parts.items()):
+        notebook = part["notebook"]
+        if notebook is not None and not (re.fullmatch(r"design/[\w-]+\.md", notebook) and (root / notebook).is_file()):
+            report.fail(2, f"{locate(root, files, name)}: {name}'s detailed design is {notebook}, which is no design "
+                           f"notebook of the tree (design/<name>.md)")
+    for notebook in design_notebooks(root):
+        if notebook not in detailed:
+            report.fail(2, f"{notebook} is the detailed design of no part (@Detailed {{ notebook = \"{notebook}\"; }})")
 
     # 3. Dependencies.
     allowed = {(a.split("::")[0], b.split("::")[0]) for a, b in facts.dependencies}
@@ -1019,6 +1047,8 @@ def main() -> int:
     ap.add_argument("--record", metavar="FILE")
     ap.add_argument("--views", metavar="DIR", help="write the views as SVG, with a page, into DIR")
     ap.add_argument("--plantuml", metavar="JAR", default=os.environ.get("CATENAE_PLANTUML"))
+    ap.add_argument("--detailed-by", metavar="FILE",
+                    help="write each design notebook's components' files as JSON (design.yml reads it)")
     args = ap.parse_args()
     root = pathlib.Path(args.root).resolve()
 
@@ -1059,6 +1089,8 @@ def main() -> int:
         check(root, facts, report, files)
         if args.views:
             write_views(root, facts, pathlib.Path(args.views), args.plantuml)
+        if args.detailed_by:
+            pathlib.Path(args.detailed_by).write_text(json.dumps(detailed_by(facts), indent=1) + "\n")
     if args.record:
         pathlib.Path(args.record).write_text(json.dumps({run.tool: {
             "validate_seconds": round(run.validate_seconds, 2), "export_seconds": round(run.export_seconds, 2),

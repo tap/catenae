@@ -2,8 +2,9 @@
 #
 # The site (D46, PLAN.md section 11): the guide (mdBook) at /, the reference (Doxygen) at /api/,
 # the requirements (StrictDoc) at /requirements/, each requirement with the results of the tests
-# that cite it, and the architecture model's views (PlantUML, from scripts/check_model.py) at
-# /architecture/, built on every pull request with every warning an error and every internal
+# that cite it, the architecture model's views (PlantUML, from scripts/check_model.py) at
+# /architecture/ and the design notebooks (nbconvert, scripts/render_design.py) at /design/,
+# built on every pull request with every warning an error and every internal
 # link checked (scripts/build_site.sh), and published to GitHub Pages from main. Carried from
 # SampleRateTap's book-pages.yml and its ci.yml book job (NOTICE.md); catenae has no print
 # edition (D46).
@@ -75,8 +76,17 @@ jobs:
           "$RUNNER_TEMP/strictdoc/bin/pip" install --quiet -r tools/strictdoc/requirements.txt
           echo "$RUNNER_TEMP/strictdoc/bin" >> "$GITHUB_PATH"
 
+      # The design notebooks are rendered by the nbconvert their environment pins, not executed:
+      # design.yml executes them.
+      - name: Install the notebooks' environment (pinned)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/notebooks"
+          "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r notebooks/requirements.txt
+          echo "CATENAE_NOTEBOOK_PYTHON=$RUNNER_TEMP/notebooks/bin/python" >> "$GITHUB_ENV"
+
       - name: Versions
         run: |
+          "$CATENAE_NOTEBOOK_PYTHON" -m nbconvert --version
           doxygen --version
           java -version
           "$CATENAE_OPENSYSML" -version

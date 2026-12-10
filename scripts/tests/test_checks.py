@@ -233,8 +233,8 @@ class Requirements(Tree):
                            "r.Dangling names CAT-AREA-009, which no requirements/*.sdoc declares",
                            "link.probe cites no requirement",
                            "compile_fail.old has a marker of scope 'file', where its scope is 'line'",
-                           "tests/t.cpp:9: an @relation marker that stands above no test",
-                           "tests/link/probe.cpp:3: an @relation marker that stands above no test",
+                           "tests/t.cpp:9: an @relation or @design marker that stands above no test",
+                           "tests/link/probe.cpp:3: an @relation or @design marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
                            "include/catenae/r.h:3: @req{CAT-AREA-001} is retired",
                            "docs/contracts/area.md:3: @req{CAT-AREA-002} is retired",
@@ -341,6 +341,95 @@ class Requirements(Tree):
                            "CAT-DOC-001 has a Parent CAT-LIB-009, which is no library requirement",
                            "CAT-DOC-002 has a Parent CAT-DOC-001, which is no library requirement",
                            "CAT-DOC-002 has a VERIFIED_BY, which only a library requirement")
+
+    NOTEBOOK = """\
+        <!-- Copyright 2026 Timothy Place -->
+        # A component
+
+        ## Its units
+
+        <a id="CAT-DOC-U01"></a>
+        ### The kernel
+
+        Where: `include/catenae/detail/k.h`, `kernel_step`, `kernel_state`; `src/k.cpp`, `designer::make`
+
+        #### A detail of the kernel, still its section
+
+        <a id="CAT-DOC-U02"></a>
+        ### The table
+
+        Where: `include/catenae/detail/k.h`, `table`
+
+        ```{code-cell} ipython3
+        :tags: [assert]
+        # @design(CAT-DOC-U01, CAT-DOC-U02)
+        assert True
+        ```
+
+        ```{code-cell} ipython3
+        ---
+        tags: [where-it-sits, assert]
+        ---
+        # @design(CAT-DOC-U02)
+        ```
+
+        ## What is open
+        """
+    UNIT_SOURCES = {"include/catenae/detail/k.h": "template <typename S>\nvoid kernel_step(S& s);\n"
+                                                  "struct kernel_state {};\ninline constexpr int table[] = {1};\n",
+                    "src/k.cpp": "struct designer {\n    static int make();\n};\n"}
+
+    def test_units_cited_by_tests_pass_and_reach_the_filter(self):
+        write(self.root, {"requirements/area.sdoc": self.SDOC, "design/k.md": self.NOTEBOOK,
+                          "design/README.md": "# Design\n\n<a id=\"CAT-DOC-U01\"></a>\nNot a notebook.\n",
+                          **self.UNIT_SOURCES,
+                          "tests/t.cpp": "// @design(CAT-DOC-U01)\n// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
+                                         "TEST(r, Both) {}\n"
+                                         "// @design(CAT-DOC-U01, CAT-DOC-U02)\nTEST(r, UnitsOnly) {}\n"})
+        proc = run("check_requirements.py", "--root", str(self.root))
+        self.assertPasses(proc)
+        self.assertIn("2 unit(s) in design/", proc.stdout)
+        proc = run("check_requirements.py", "--root", str(self.root), "--gtest-filter")
+        self.assertEqual(proc.stdout.strip(), "r.Both:r.UnitsOnly")
+        trace = self.root / "trace.md"
+        self.assertPasses(run("check_requirements.py", "--root", str(self.root), "--trace", str(trace)))
+        self.assertIn("| CAT-DOC-U02 | `design/k.md:13` | unit | `r.UnitsOnly` |", trace.read_text())
+
+    def test_every_break_in_a_unit_s_trace_is_refused(self):
+        notebook = (textwrap.dedent(self.NOTEBOOK)
+                    .replace("`kernel_state`", "`kernel_gone`")
+                    .replace("Where: `include/catenae/detail/k.h`, `table`", "Where: `table`")
+                    .replace("## What is open", "<a id=\"CAT-DOC-U01\"></a>\n### Again\n\nWhere: `src/k.cpp`\n\n"
+                             "<a id=\"CAT-DOC-U03\"></a>\nNo heading.\n\nWhere: `src/gone.cpp`, `f`\n\n"
+                             "<a id=\"CAT-DOC-U04\"></a>\n## Nowhere\n\n"
+                             "```{code-cell} ipython3\nprint(1)  # @design(CAT-DOC-U04)\n```\n\n"
+                             "```{code-cell} ipython3\n:tags: [assert]\n# @design(CAT-DOC-U09)\n```\n\n"
+                             "Prose that cites @design(CAT-DOC-U04).\n"))
+        write(self.root, {"requirements/area.sdoc": self.SDOC, "design/k.md": notebook, **self.UNIT_SOURCES,
+                          "include/catenae/detail/x.h": "// @design(CAT-DOC-U01)\nint x();\n",
+                          "tests/t.cpp": "// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
+                                         "// @design(CAT-DOC-U01, CAT-DOC-U08)\nTEST(r, One) {}\n"
+                                         "// Checks CAT-DOC-U03 by eye.\n// @design(CAT-DOC-U04)\nTEST(r, Prose) {}\n"
+                                         "TEST(r, None) {}\n"
+                                         "void g() {\n    // @design(CAT-DOC-U01)\n    h();\n}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
+                           "CAT-DOC-U01 is kernel_gone in include/catenae/detail/k.h, which declares no kernel_gone",
+                           "a Where line that names `table` before any file",
+                           "CAT-DOC-U02 does not say where it is",
+                           "CAT-DOC-U01 is declared again (first at design/k.md:6)",
+                           "the anchor of CAT-DOC-U03 is not on the line before a heading",
+                           "CAT-DOC-U03 is in src/gone.cpp, which does not exist",
+                           "cites CAT-DOC-U04 outside an assert cell",
+                           "cites CAT-DOC-U09, which no design notebook (design/*.md) declares",
+                           "an @design marker outside a code cell",
+                           "r.One has an @design marker for CAT-DOC-U08, which no design notebook",
+                           "r.Prose names CAT-DOC-U03 in its comment but not by a marker: // @design(CAT-DOC-U03)",
+                           "r.None cites no requirement or unit",
+                           "tests/t.cpp:9: an @relation or @design marker that stands above no test",
+                           "include/catenae/detail/x.h:1: an @design marker outside the battery",
+                           "tests/t.cpp:1: an @relation marker that is not the line directly above its test",
+                           "CAT-DOC-U02 is cited by no test of the battery",
+                           "CAT-DOC-U03 is cited by no test of the battery")
 
 
 class Allocators(Tree):
@@ -680,15 +769,8 @@ class PretendArgs(unittest.TestCase):
 
 
 
-class ProseOnly(Tree):
-    """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
-    git cannot list runs."""
-
-    def setUp(self):
-        super().setUp()
-        sys.path.insert(0, str(SCRIPTS))
-        import prose_only
-        self.prose = prose_only
+class Repository(Tree):
+    """A tree that is a git repository, for the scripts that list a change with git."""
 
     def git(self, *args: str) -> str:
         done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root,
@@ -701,6 +783,17 @@ class ProseOnly(Tree):
         self.git("commit", "-q", "-m", "x")
         return self.git("rev-parse", "HEAD")
 
+
+class ProseOnly(Repository):
+    """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
+    git cannot list runs."""
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(SCRIPTS))
+        import prose_only
+        self.prose = prose_only
+
     def decide(self, *args: str) -> str:
         done = subprocess.run([sys.executable, str(SCRIPTS / "prose_only.py"), *args], cwd=self.root,
                               capture_output=True, text=True)
@@ -709,9 +802,11 @@ class ProseOnly(Tree):
 
     def test_the_list_matches_as_github_s_filters_do(self):
         prose = ["PLAN.md", "CLAUDE.md", "NOTICE.md", "STYLE.md", "docs/plan.md", "docs/a/b/c.svg",
-                 "guide/src/chain.md", "guide/src/a/b.md", "models/catenae.sysml", "models/tests/1_a.sysml"]
+                 "guide/src/chain.md", "guide/src/a/b.md", "models/catenae.sysml", "models/tests/1_a.sysml",
+                 "design/svf.md", "design/svf.ipynb", "design/data/svf/tails.json", "design/bridge/svf.cpp"]
         code = ["README.md", "guide/src/figures/steady.svg", "guide/book.toml", "src/wire.cpp",
-                "docs", "include/catenae/PLAN.md", "bench/README.md", "PLAN.md.orig", "scripts/check_model.py"]
+                "docs", "include/catenae/PLAN.md", "bench/README.md", "PLAN.md.orig", "scripts/check_model.py",
+                "design", "scripts/design_scope.py", "notebooks/requirements.txt"]
         for f in prose:
             self.assertTrue(self.prose.is_prose([f]), f)
         for f in code:
@@ -748,6 +843,59 @@ class ProseOnly(Tree):
         self.assertEqual(self.decide("--event", "pull_request"), "code=false")
 
 
+class DesignScope(Repository):
+    """design.yml's first job: every design notebook runs its default path, and its sweeps too
+    when the change touches a file its components own, its Markdown, its data or the bridge."""
+    DETAILED = {"design/svf.md": ["include/catenae/svf.h", "src/svf_design.cpp"],
+                "design/threads.md": ["include/catenae/handoff.h"]}
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(SCRIPTS))
+        import design_scope
+        self.scope = design_scope
+        write(self.root, {"design/README.md": "verdicts\n", "design/svf.md": "svf\n", "design/threads.md": "threads\n"})
+
+    def full(self, event: str, files: list[str] | None, full: bool = False) -> list[str]:
+        rows = self.scope.scope(self.root, self.DETAILED, event, files, full)
+        self.assertEqual([r["notebook"] for r in rows], ["svf", "threads"])
+        return [r["notebook"] for r in rows if r["full"]]
+
+    def test_a_notebook_runs_its_sweeps_when_the_change_touches_what_they_compute_from(self):
+        for files, expected in ((["include/catenae/svf.h"], ["svf"]),
+                                (["src/svf_design.cpp", "PLAN.md"], ["svf"]),
+                                (["include/catenae/handoff.h"], ["threads"]),
+                                (["design/svf.md"], ["svf"]),
+                                (["design/svf.ipynb"], []),
+                                (["design/data/svf/tails.json"], ["svf"]),
+                                (["design/data/svf_old/tails.json"], []),
+                                (["design/bridge/svf.cpp"], ["svf", "threads"]),
+                                (["design/catenae_design_py.py"], ["svf", "threads"]),
+                                (["include/catenae/gain.h", "src/wire.cpp"], []),
+                                ([], [])):
+            with self.subTest(files=files):
+                self.assertEqual(self.full("pull_request", files), expected)
+
+    def test_what_git_cannot_list_runs_every_sweep_and_a_run_on_demand_runs_them_when_asked(self):
+        self.assertEqual(self.full("push", None), ["svf", "threads"])
+        self.assertEqual(self.full("workflow_dispatch", None), [])
+        self.assertEqual(self.full("workflow_dispatch", None, full=True), ["svf", "threads"])
+        self.assertEqual(self.full("pull_request", ["src/wire.cpp"], full=True), ["svf", "threads"])
+
+    def test_the_script_lists_the_change_with_git_and_prints_the_matrix(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit({"include/catenae/svf.h": "a\n"})
+        self.commit({"include/catenae/svf.h": "b\n"})
+        detailed = self.root / "detailed.json"
+        detailed.write_text(json.dumps(self.DETAILED))
+        done = subprocess.run([sys.executable, str(SCRIPTS / "design_scope.py"), "--event", "pull_request",
+                               "--detailed-by", str(detailed), "--root", str(self.root)], cwd=self.root,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, 'matrix=[{"notebook":"svf","full":true},{"notebook":"threads","full":false}]\n')
+        self.assertIn("design/svf.md: its sweeps too", done.stderr)
+
+
 class Workflows(unittest.TestCase):
     """The gates `main` requires: each needs every other job of its workflow, ci.yml skips by its
     first job and not by a path filter, and bench.yml's filter is prose_only.py's list."""
@@ -768,7 +916,8 @@ class Workflows(unittest.TestCase):
         return [n.strip() for n in m.group(1).strip("[]").split(",")]
 
     def test_each_gate_needs_every_other_job_and_always_runs(self):
-        for name, title in (("ci.yml", "CI gate"), ("style.yml", "Style gate"), ("docs.yml", "Docs gate")):
+        for name, title in (("ci.yml", "CI gate"), ("style.yml", "Style gate"), ("docs.yml", "Docs gate"),
+                            ("design.yml", "Design gate")):
             with self.subTest(workflow=name):
                 jobs = self.jobs(name)
                 self.assertIn("gate", jobs)
@@ -802,6 +951,20 @@ class Workflows(unittest.TestCase):
         self.assertEqual(len(blocks), 2)  # the push's and the pull request's
         for block in blocks:
             self.assertEqual(tuple(re.findall(r"^      - (.*)$", block, re.M)), prose_only.PROSE)
+
+    def test_design_runs_on_what_ci_and_bench_leave_to_it(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import prose_only
+        text = (self.WORKFLOWS / "design.yml").read_text()
+        on = text[text.index("\non:\n"):text.index("\npermissions:")]
+        blocks = re.findall(r"^    paths:\n((?:      - .*\n)+)", on, re.M)
+        self.assertEqual(len(blocks), 2)  # the push's and the pull request's
+        self.assertEqual(blocks[0], blocks[1])
+        paths = re.findall(r"^      - (.*)$", blocks[0], re.M)
+        for skipped in ("design/**", "models/**"):
+            self.assertIn(skipped, prose_only.PROSE)
+            self.assertIn(skipped, paths)
+        self.assertIn(".github/workflows/design.yml", paths)
 
 
 class Model(Tree):
@@ -944,7 +1107,31 @@ class ModelWithOpenSysML(Tree):
         path.write_text(path.read_text().replace("biquadKernel", "chain"))
         r = self.check()
         self.assertPasses(r)
-        self.assertIn("7 transitions, 4 messages, 7 variation points; 277 reported, 0 failures", r.stdout)
+        self.assertIn("7 transitions, 4 messages, 7 variation points; 267 reported, 0 failures", r.stdout)
+
+    def test_a_part_s_notebook_is_checked_and_its_files_written(self):
+        rf = "models/families/recursive_filters.sysml"
+        (self.root / "design").unlink()
+        shutil.copytree(SCRIPTS.parent / "design", self.root / "design", ignore=shutil.ignore_patterns("data"))
+        (self.root / "design/filters.md").write_text("# A notebook\n")
+        (self.root / "design/orphan.md").write_text("# Another\n")
+        for document in ("biquad_kernel", "iir_fixed"):
+            self.edit(rf, f'@Specified {{ documents = "requirements/{document}.sdoc"; }}',
+                      f'@Specified {{ documents = "requirements/{document}.sdoc"; }}\n'
+                      '        @Detailed { notebook = "design/filters.md"; }')
+        self.edit(rf, '@Specified { documents = "requirements/biquad.sdoc"; }',
+                  '@Specified { documents = "requirements/biquad.sdoc"; }\n        @Detailed { notebook = "design/gone.md"; }')
+        out = self.root / "detailed.json"
+        r = self.check("--detailed-by", str(out))
+        self.assertRefuses(r, "Biquad's detailed design is design/gone.md, which is no design notebook of the tree",
+                           "FAIL check 2: design/orphan.md is the detailed design of no part", "2 failures")
+        self.assertEqual(json.loads(out.read_text()), {
+            "design/filters.md": ["include/catenae/detail/biquad_kernel.h", "include/catenae/detail/iir_fixed.h"],
+            "design/gone.md": ["include/catenae/biquad.h"],
+            "design/svf.md": ["include/catenae/detail/svf_kernel.h", "include/catenae/svf.h",
+                              "include/catenae/svf_design.h", "src/svf_design.cpp"],
+            "design/threads.md": ["include/catenae/fed_by.h", "include/catenae/feeding.h", "include/catenae/handoff.h",
+                                  "include/catenae/mailbox.h"]})
 
     def test_the_views_are_drawn_by_plantuml_alone(self):
         self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")
@@ -994,7 +1181,9 @@ class ModelWithOpenSysML(Tree):
             '    group.add_option("--std"', 1))
         self.assertRefuses(
             self.check(),
-            "check 2: models/families/threads_and_clocks.sysml:15: ThreadsAndClocks::Handoff owns files and is not "
+            "check 2: models/families/threads_and_clocks.sysml:16: ThreadsAndClocks::Handoff owns files and is not "
+            "reached from Catenae::Library",
+            "check 2: models/families/threads_and_clocks.sysml:49: ThreadsAndClocks::FedBy owns files and is not "
             "reached from Catenae::Library",
             "check 2: include/catenae/svf.h is owned by RecursiveFilters::Biquad, RecursiveFilters::Svf",
             "RecursiveFilters::Biquad owns include/catenae/nothing.h, which does not exist",

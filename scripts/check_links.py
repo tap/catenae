@@ -5,8 +5,8 @@
     scripts/check_links.py SITE_DIR [--base /catenae/]
 
 Reads every HTML page and every SVG drawing of the composed site (the guide at the root, the
-reference under api/, the model's views under architecture/) and checks each relative href, src
-and xlink:href: the file it names exists, a directory has an
+reference under api/, the model's views under architecture/, the design notebooks under design/)
+and checks each relative href, src and xlink:href: the file it names exists, a directory has an
 index.html, and an #anchor into another page of the site is an id or a name there. StrictDoc's
 pages (requirements/) point into a test's source as #reqid#first#last, lines its own script
 finds by a `data-reqid` attribute and highlights: such an anchor's reqid is one there, or empty

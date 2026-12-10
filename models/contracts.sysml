@@ -21,6 +21,11 @@ package CatenaeMetadata {
              * shares with another component. */
         attribute documents : String[1..*];
     }
+    metadata def Detailed {
+        doc /* A component whose detailed design is a design notebook: its Markdown,
+             * design/<name>.md, which a component that shares it names too. */
+        attribute notebook : String;
+    }
     metadata def Unspecified {
         doc /* A component with no requirement document, and why. */
         attribute reason : String;

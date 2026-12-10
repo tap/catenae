@@ -4,10 +4,12 @@
 /// A `mailbox<T>` carries a value from a poster thread to a taker thread: a design to the audio
 /// thread, a reading from it. It is a triple buffer: each side owns a slot and swaps it with the
 /// one in the middle through one atomic word, so a value is never read while it is written and
-/// neither side waits. It assumes one thread on each side, an interrupt handler counting as one,
-/// and a posted value that owns everything it refers to. A `T` that says it holds a view
-/// (`holds_view<T>`, a table design) does not compile: a table design is replaced through an
-/// acknowledgement instead, its generation posted back through a second mailbox.
+/// neither side waits. No published source for that exchange was found: Chen and Burns' three
+/// buffers and Simpson's four slots are other methods, as its detailed design shows. It assumes
+/// one thread on each side, an interrupt handler counting as one, and a posted value that owns
+/// everything it refers to. A `T` that says it holds a view (`holds_view<T>`, a table design)
+/// does not compile: a table design is replaced through an acknowledgement instead, its
+/// generation posted back through a second mailbox.
 ///
 /// | Contract |                                                                              |
 /// |----------|------------------------------------------------------------------------------|
@@ -19,6 +21,7 @@
 ///
 /// Its requirements, @reqref{CAT-MAILBOX-001} to @reqref{CAT-MAILBOX-005}, are in
 /// `requirements/mailbox.sdoc`, its limit @reqref{CAT-MAILBOX-005}.
+/// Its detailed design is <a href="../design/threads.html">`design/threads.md`</a>.
 //
 // Copyright 2026 Timothy Place
 

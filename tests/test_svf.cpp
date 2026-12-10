@@ -96,6 +96,7 @@ namespace {
 
     // The steady stage meets the stage contract.
     //
+    // @design(CAT-SVF-U06)
     // @relation(CAT-SVF-001, scope=function)
     TYPED_TEST(svf_formats, TheSteadyStageMeetsTheStageContract) {
         using sample = TypeParam;
@@ -142,6 +143,7 @@ namespace {
 
     // A frame is Simper's second listing, bit for bit, with contraction off.
     //
+    // @design(CAT-SVF-U01)
     // @relation(CAT-SVF-002, scope=function)
     TYPED_TEST(svf_formats, AFrameIsTheKernelOfItsCard) {
         using sample                 = TypeParam;
@@ -172,6 +174,7 @@ namespace {
 
     // Channels are independent: each is the mono stage over its own values.
     //
+    // @design(CAT-SVF-U06)
     // @relation(CAT-SVF-003, scope=function)
     TYPED_TEST(svf_formats, ChannelsAreIndependent) {
         using sample                     = TypeParam;
@@ -195,6 +198,7 @@ namespace {
 
     // A cascade is its sections in series.
     //
+    // @design(CAT-SVF-U01, CAT-SVF-U06)
     // @relation(CAT-SVF-004, scope=function)
     TYPED_TEST(svf_formats, ACascadeIsItsSectionsInSeries) {
         using sample                 = TypeParam;
@@ -416,6 +420,7 @@ namespace {
     // A design set between calls is ramped to: each frame's words are the goal less the step
     // times the frames left, g and k not below their floor, and a1 and a2 are derived from them.
     //
+    // @design(CAT-SVF-U05)
     // @relation(CAT-SVF-007, scope=function)
     TYPED_TEST(svf_formats, ADesignSetBetweenCallsIsRampedTo) {
         using sample      = TypeParam;
@@ -494,6 +499,7 @@ namespace {
     // the output is that of a stage whose state was copied at that frame and whose design never
     // moved.
     //
+    // @design(CAT-SVF-U05)
     // @relation(CAT-SVF-008, scope=function)
     TYPED_TEST(svf_formats, ARampLandsOnItsDesignExactly) {
         using sample                  = TypeParam;
@@ -591,6 +597,7 @@ namespace {
     // no frames changes nothing, so a design set and replaced before any frame ran is never
     // ramped from; and a design that differs only in its ramp starts nothing.
     //
+    // @design(CAT-SVF-U05, CAT-SVF-U06)
     // @relation(CAT-SVF-011, scope=function)
     TYPED_TEST(svf_formats, ARampStartsInTheFirstCallWithAFrame) {
         using sample                 = TypeParam;
@@ -635,6 +642,7 @@ namespace {
     // A ramping stage is chunk-invariant: any split of the frames gives the same bits, a split
     // inside the ramp and a design set mid-ramp included.
     //
+    // @design(CAT-SVF-U06)
     // @relation(CAT-SVF-012, scope=function)
     TYPED_TEST(svf_formats, ARampIsTheSameInAnyChunking) {
         using sample                     = TypeParam;

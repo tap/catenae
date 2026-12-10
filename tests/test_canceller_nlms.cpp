@@ -616,16 +616,24 @@ namespace {
     // catenae's are -163.5 and -120.6 dB at 300, the paths -120.6 dB apart.
     // @relation(CAT-CANCELLER-023, scope=function)
     TEST(canceller_nlms, FloatTracksDouble) {
+        // Each value by a cast: MSVC warns of a narrowing inside the library's own copy.
+        const auto narrowed = [](const std::vector<double>& x) {
+            std::vector<float> out(x.size());
+            for (std::size_t i = 0; i < x.size(); ++i) {
+                out[i] = static_cast<float>(x[i]);
+            }
+            return out;
+        };
         const auto          truth64 = cn::random_decaying_fir<double>(256, 17);
         const auto          input64 = cn::white_noise<double>(300 * k_block, 18);
-        std::vector<float>  truth32(truth64.begin(), truth64.end());
-        std::vector<float>  input32(input64.begin(), input64.end());
-        const auto          r64 = identify<double, 4>(cn::nlms_defaults<double>(), input64, truth64);
-        const auto          r32 = identify<float, 4>(cn::nlms_defaults<float>(), input32, truth32);
-        auto                d64 = dut_of<double, 4>(cn::nlms_defaults<double>());
-        auto                d32 = dut_of<float, 4>(cn::nlms_defaults<float>());
-        const auto          y64 = cn::convolve(input64, truth64);
-        const auto          y32 = cn::convolve(input32, truth32);
+        const auto          truth32 = narrowed(truth64);
+        const auto          input32 = narrowed(input64);
+        const auto          r64     = identify<double, 4>(cn::nlms_defaults<double>(), input64, truth64);
+        const auto          r32     = identify<float, 4>(cn::nlms_defaults<float>(), input32, truth32);
+        auto                d64     = dut_of<double, 4>(cn::nlms_defaults<double>());
+        auto                d32     = dut_of<float, 4>(cn::nlms_defaults<float>());
+        const auto          y64     = cn::convolve(input64, truth64);
+        const auto          y32     = cn::convolve(input32, truth32);
         std::vector<double> e(k_block);
         for (std::size_t blk = 0; blk < 300; ++blk) {
             step(d64, input64, y64, blk * k_block, e);

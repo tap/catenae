@@ -39,7 +39,28 @@ The long sweeps (`tails`, `stall`, `latency` and `fixed`) are the data path: `py
 scripts/notebooks.py execute design/svf --full` runs them and writes `design/data/svf/`, which an
 ordinary execution reads, and `check design/svf --full` runs them and compares what they write with
 those files. Each data file records numpy's version and the CPU features its loops dispatched to on
-the host that wrote it.
+the host that wrote it, since the model's `double` results move with them: the record below was
+measured by running the sweeps again with numpy's dispatched loops turned off, as
+`NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"` (no AVX-512) and then
+`NPY_DISABLE_CPU_FEATURES="X86_V3 X86_V4 AVX512_ICL AVX512_SPR"` (the baseline alone) before
+`python3 scripts/notebooks.py check design/svf --full`. `check --full` compares results exactly, so
+it holds only on a host whose loops are the writer's. The default path's printed figures and
+figures' data are held to what the record's hosts agree on: none moves.
+
+```{code-cell} ipython3
+# A record: the four sweeps run again on the host that wrote design/data/svf/ (numpy 2.5.5, its
+# baseline X86_V2, its loops dispatched to X86_V3, X86_V4, AVX512_ICL and AVX512_SPR) with numpy's
+# dispatch turned off, at commit ce7c3d2: each sweep's count of numbers that moved, and the largest
+# relative move. With dispatch on they write the same files again.
+DISPATCH_RECORD = {
+    "without AVX-512": {"tails": (0, 0.0), "stall": (0, 0.0), "latency": (1, 5.23e-12), "fixed": (0, 0.0)},
+    "the baseline alone": {"tails": (0, 0.0), "stall": (0, 0.0), "latency": (1, 5.23e-12), "fixed": (8, 4.72e-05)},
+}
+for host, sweeps in DISPATCH_RECORD.items():
+    moved = ", ".join(f"{name} {count} ({largest:.1e})" if count else f"{name} none"
+                      for name, (count, largest) in sweeps.items())
+    print(f"{host}: numbers moved, and the largest relative move: {moved}")
+```
 
 Contents: 1 scope and sources; 2 the filter; 3 the responses; 4 the public surface; 5 the
 designer; 6 latency; 7 tails; 8 the ramp; 9 floating point; 10 fixed point; 11 where it sits; 12
@@ -293,15 +314,16 @@ for response in RESPONSES + ("morph",):
                                             impulse))
                 err = float(np.max(np.abs(h - response_of(m["words"], np.arange(len(h)) / n))))
                 kernel_worst, kernel_cases = max(kernel_worst, err), kernel_cases + 1
+# Its one digit: numpy's FFT and complex arithmetic move the second with the CPU features they dispatch to.
 print(f"the double stage's impulse response against its row's transfer function, {kernel_cases} designs: "
-      f"largest difference {kernel_worst:.2e}")
+      f"largest difference {kernel_worst:.0e}")
 ```
 
 ```{code-cell} ipython3
 :tags: [assert]
 
 # @design(CAT-SVF-U01)
-design.bounded("the kernel against its transfer function, largest difference", kernel_worst, 1e-10, "{:.2e}")
+design.bounded("the kernel against its transfer function, largest difference", kernel_worst, 1e-10, "{:.0e}")
 ```
 
 ### 2.2 What the form gives, and what it does not
@@ -645,7 +667,9 @@ for ax, response in zip(axes, ("lowpass", "bandpass", "allpass", "peak")):
     for sections in (2, 4):
         for r in (0.0, 1.0):
             h = np.abs(response_of(made("double", response, 0.05, sections, resonance=r)["words"], f_axis))
-            ax.semilogx(f_axis, 20.0 * np.log10(np.maximum(h, 1e-12)), label=f"{sections} sections, resonance {r:g}")
+            # To a nanodecibel, and -0 as 0: the all-pass's 0 dB is otherwise numpy's rounding, which its loops move.
+            gain_db = np.round(20.0 * np.log10(np.maximum(h, 1e-12)), 9) + 0.0
+            ax.semilogx(f_axis, gain_db, label=f"{sections} sections, resonance {r:g}")
     ax.set_title(response)
     ax.set_xlabel("frequency (cycles per sample)")
     ax.set_ylim(-60, 60)

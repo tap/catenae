@@ -238,3 +238,68 @@ as a limit (CAT-BIQUAD-015, CAT-BIQUAD-016). A chain reports the largest of its 
 (CAT-CHAIN-018), each at its own stage's output, so a later stage's gain carries one past it. The
 tests drive each stage at or near full scale, run its tail, and read the frames after it.
 <<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-020
+TITLE: What a stage with controls declares
+KIND: Promise
+WHEN: A stage declares ``controls``.
+THEN: >>>
+It is a ``control_list`` of the stage's control ports, or, in a stage that holds stages, of
+``control_at`` entries; the traits read a stage's ports as ``control_at<Stage, Port>``. A stage
+with controls declares ``std::size_t run(state&, workspace&, in, out, ...)`` with each control's
+view after ``out``, in its list's order, and ``std::size_t run_held(state&, workspace&, in,
+out)``, each ``const noexcept``, and no ``run`` of four arguments. A stage that runs, and is not a
+holder, takes a control only at input group 1, and its controls are each of a unit of its own.
+Each refusal has its own message.
+<<<
+RATIONALE: >>>
+A stage with a control and a ``run`` of four arguments would let a holder that knows nothing of
+controls call it and drop the control. A control is one value a frame, so a stage that reads its
+input in groups would read a group's values at one time; a call names a control by its stage and
+its unit, so two of one unit in a stage would be one name.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-021
+TITLE: The held form is run repeating
+KIND: Promise
+WHEN: A stage with controls is run by ``run_held``.
+THEN: >>>
+It writes the bits ``run`` writes with every control repeating its last value, or, before any
+frame since its reset, its rest value.
+<<<
+RATIONALE: >>>
+A flush runs a stage this way (CAT-CONTROL-007), and its tail is a steady stage's. Defined by
+``run``, the held form cannot take a shorter road to its coefficients than the controlled one; the
+generic harness checks it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-022
+TITLE: Once a frame
+KIND: Promise
+WHEN: A stage of more than one channel runs a frame with a control.
+THEN: >>>
+What its controls determine is computed once, and every channel is run with it.
+<<<
+RATIONALE: >>>
+A control drives every channel of its stage; computing it a channel at a time would cost the
+channels' count of times as much for the same numbers. The count is not in a stage's output, so
+the test is of a fixture that counts each derivation in its state, at 1, 2 and 8 channels.
+<<<
+
+[REQUIREMENT]
+UID: CAT-STAGE-023
+TITLE: An event at a split
+KIND: Promise
+WHEN: An event is applied after frame k of an input, the call split there.
+THEN: >>>
+The output is the same bits however the frames before k and the frames after it are divided into
+calls.
+<<<
+RATIONALE: >>>
+With CAT-STAGE-012 it makes an event exact: a host that wants one at frame k splits its call at
+k, and the result does not depend on the host's block size. The generic harness checks it with
+the frames either side divided into one call and calls of 96, 1, 7 and 64.
+<<<

@@ -69,3 +69,13 @@ THEN: >>>
 The call writes n L frames. The tails are the larger of the two arms' tails, each with the input
 frames the delay on its output holds; the residue is the larger of the arms' residues.
 <<<
+
+[REQUIREMENT]
+UID: CAT-PARALLEL-005
+TITLE: No control in an arm
+KIND: Promise
+WHEN: An arm of ``parallel`` holds a stage with a control.
+THEN: >>>
+It does not compile: "catenae: parallel<> carries no control: give the stage the branches'
+channels".
+<<<

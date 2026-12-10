@@ -1,0 +1,49 @@
+[DOCUMENT]
+TITLE: unit
+METADATA:
+  COPYRIGHT: Copyright 2026 Timothy Place
+
+[GRAMMAR]
+IMPORT_FROM_FILE: catenae.sgra
+
+[TEXT]
+STATEMENT: >>>
+What ``unit.h`` (``include/catenae/unit.h``) promises: the four units a control carries, each a
+type, and the format a control of each unit has beside a stage of each sample type.
+<<<
+
+[REQUIREMENT]
+UID: CAT-UNIT-001
+TITLE: Four units, each a type
+KIND: Promise
+WHEN: A control port names its unit, or ``is_unit<T>`` is asked of a type.
+THEN: >>>
+The unit is one of four tags of namespace ``unit``: ``frequency``, a fraction of Nyquist;
+``octaves``, the base-2 logarithm of that fraction; ``level``, a linear factor; and ``phase``,
+half-cycles on [-1, 1), wrapping. ``is_unit`` holds of those four and of nothing else. In fixed
+point each has a format of its own, whatever the format of the stage's audio: q31 for a frequency
+and a phase, Q7.24 (``fixed<std::int32_t, 24>``) for octaves, Q4.27 for a level.
+<<<
+RATIONALE: >>>
+A unit that is a type lets a chain's type prove that a frequency goes only where one is taken. A
+frequency is q31 in a q15 stage too, since q15's step is 0.73 Hz at 48 kHz, 2.9 cents at 440 Hz
+and 62 cents at 20 Hz (``docs/design/control.md`` 5.1), where q31's is under a thousandth of a
+cent.
+<<<
+
+[REQUIREMENT]
+UID: CAT-UNIT-002
+TITLE: A control's format
+KIND: Promise
+WHEN: ``control_format_t<S, Unit>`` is named for a stage of sample type ``S``.
+THEN: >>>
+It is ``S`` where ``S`` is ``float`` or ``double``, and the unit's own fixed-point format where
+``S`` is a fixed-point format; ``control_port_for<S, Unit>`` is ``control_port`` of that format
+and unit. A type that is not a sample format, or a unit that is not one of the four, does not
+compile.
+<<<
+RATIONALE: >>>
+A floating stage reads its control in its own arithmetic, so a ``float`` filter's cutoff costs
+no conversion; a fixed-point stage reads the unit's word, whose step is the unit's and not its
+audio's.
+<<<

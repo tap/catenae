@@ -33,7 +33,8 @@ KIND: Promise
 WHEN: A boundary check or an audit check is built at either level.
 THEN: >>>
 A boundary check runs in every build; an audit check runs only when the build's level is audit,
-and costs nothing otherwise.
+and costs nothing otherwise. A control's length is a boundary check, ``check::control_length``,
+code 10, and that it does not overlap the output an audit check, ``check::buffers_overlap``.
 <<<
 RATIONALE: >>>
 A boundary check stands where a caller's buffers enter the library. An audit check is of the

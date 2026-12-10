@@ -8,8 +8,8 @@ the notebook runs and never copied into it.
     where.card("include/catenae/handoff.h")
 
 Each prints a table. The cells that call them are tagged `where-it-sits`: they execute, so a
-reference that no longer resolves fails the notebook, and their outputs are not compared, so a
-title that changes asks for no new execution. The requirements and the tests that cite them come
+reference that no longer resolves fails the notebook, and their outputs are compared, so a title
+or a test that changes asks for the notebook to be executed again. The requirements and the tests that cite them come
 from the trace's own readers (scripts/check_requirements.py), so a notebook shows what the trace
 checks. The family is read from the model's source text, the part definitions a family's parts
 name and their metadata; the drawn view is the site's (/architecture/families.svg), which needs

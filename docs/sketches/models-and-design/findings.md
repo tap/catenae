@@ -522,3 +522,21 @@ defect in `svf`'s kernel to fail its notebook (plan sections 6.1 and 9).
   `113 tests from 10 test suites ran` and `19 FAILED TESTS`, among them
   `svf_formats/0.AFrameIsTheKernelOfItsCard`. The fixed-point kernel is another function and is
   not touched.
+
+**What moving `svf`'s document moved, kept by the maintainer on 2026-12-10.** Printing each number
+from the code moved four of the document's, which its cells now print and assert:
+the exact tail over the transition's at most 1.382 times in `double` (the document said 2.714) and
+1.060 in `float` (1.055); the practical tails 750,478 and 471,195 frames (750,621 and 471,197).
+Three tables are no longer reproduced and stay as the record they were (`design/svf.md`
+10.9): 10.9's `float` column, every Hexagon row, and q15's columns on the 64-bit kernel, q15
+running on the 32-bit one since P1. The maintainer kept these numbers and the move's six choices:
+the numpy model kept at `docs/sketches/control/svf_model.py`, which the control sketch imports;
+kind Constraint on CAT-SVF-002, 007, 021, 026, 028 and 029 and CAT-SVF-DESIGN-026, 027, 029 and
+030, the requirements that fix bits through a method; six units for the stage and six for the
+designer; the q15 corners asserted against CAT-SVF-030's table with a bit of slack on the miss and
+two on the rest, since the notebook's noise is not the battery's generator (its run rests the bell
+at 3 last bits where the card says 2); the `float` ratchet records read within 3 instructions of
+the baselines; and the two outputs that numpy's dispatched loops moved (the kernel's difference
+from its transfer function, printed to one digit, and the cascades' figure, its gains rounded to a
+nanodecibel), so that `scripts/notebooks.py check design/svf` passes with dispatch on, without
+AVX-512 and on the baseline alone (commit `01f79a2`).

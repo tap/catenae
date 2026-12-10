@@ -134,10 +134,14 @@ class DesignNotebook(unittest.TestCase):
         problems = self.run_("check")
         self.assertTrue(any("cell 2" in p for p in problems), problems)
 
-    def test_where_it_sits_output_is_not_compared_but_must_run(self):
+    def test_where_it_sits_output_is_compared_and_must_run(self):
         self.run_("execute")
         (self.design / "title.txt").write_text("a later title\n")
-        self.assertEqual(self.run_("check"), [])
+        problems = self.run_("check")
+        self.assertTrue(any("where-it-sits cell 1" in p and "execute it again" in p and "a later title" in p
+                            for p in problems), problems)
+        self.assertEqual(self.run_("execute"), [])
+        self.assertEqual(self.run_("check"), [], "executed again, the notebook reads the tree as it is")
         (self.design / "title.txt").unlink()
         problems = self.run_("check")
         self.assertTrue(any("FileNotFoundError" in p for p in problems), problems)

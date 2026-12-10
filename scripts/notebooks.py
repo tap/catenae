@@ -31,10 +31,11 @@ cells, and `check` fails, before it executes anything,
   cell, of sources, cell kinds and metadata, cell ids aside), or has another count of code cells;
 - when a cell carries a tag that would let it fail or not run (`skip-execution`,
   `raises-exception`).
-Its outputs are compared as a guide notebook's are, except a cell tagged `where-it-sits`, whose
-outputs are the requirements, tests, cards and views it reads from the tree when it runs: it
-executes, so a reference that no longer resolves fails, and its outputs are not compared, so a
-changed title does not ask for the notebook to be executed again. Its default path, the sweeps
+Its outputs are compared as a guide notebook's are, a cell tagged `where-it-sits` too, whose
+outputs are the requirements, tests, cards and views it reads from the tree when it runs: a
+reference that no longer resolves fails it, and outputs that differ from the committed ones fail
+with a message saying to execute the notebook again, so the site never shows a page older than
+the tree (a changed title asks for a new execution: the maintainer's choice of 2026-12-10). Its default path, the sweeps
 read from design/data/, is timed, and fails above BUDGET seconds. `execute` carries the committed
 notebook's cell ids over to the cells in the same places, so that a run changes what changed.
 A design notebook exports no figure of the guide's.
@@ -70,7 +71,7 @@ FIGURES = ROOT / "guide" / "src" / "figures"
 TIMEOUT = 600
 BUDGET = 180  # seconds: a design notebook's default path, executed (its long sweeps read as data)
 REFUSED_TAGS = ("skip-execution", "raises-exception")
-UNCOMPARED = "where-it-sits"
+WHERE_IT_SITS = "where-it-sits"
 MYST = "md:myst"
 
 
@@ -196,8 +197,9 @@ def tags_of(cell) -> list[str]:
 
 
 def compare(committed, fresh, name: str) -> list[str]:
-    """Each code cell's text outputs against the committed ones; a cell tagged `where-it-sits`
-    only for an error."""
+    """Each code cell's text outputs against the committed ones. A cell tagged `where-it-sits`
+    reads the tree, so where its outputs differ the tree has moved under the notebook, and the
+    message says to execute it again."""
     problems = []
     old_cells = [c for c in committed.cells if c.cell_type == "code"]
     new_cells = [c for c in fresh.cells if c.cell_type == "code"]
@@ -207,11 +209,13 @@ def compare(committed, fresh, name: str) -> list[str]:
         a, b = text_of(old), text_of(new)
         if any(line.startswith("[error]") for line in b):
             problems.append(f"{name}: code cell {i + 1} raised: {[x for x in b if x.startswith('[error]')]}")
-        elif UNCOMPARED in tags_of(new):
-            continue
         elif a != b:
-            diff = difflib.unified_diff(a, b, f"{name} cell {i + 1} (committed)", f"{name} cell {i + 1} (now)", lineterm="")
-            problems.append("\n".join(diff))
+            diff = "\n".join(difflib.unified_diff(a, b, f"{name} cell {i + 1} (committed)", f"{name} cell {i + 1} (now)",
+                                                  lineterm=""))
+            if WHERE_IT_SITS in tags_of(new):
+                diff = (f"{name}: where-it-sits cell {i + 1} reads the tree differently now: execute it again "
+                        f"(python3 scripts/notebooks.py execute {name})\n{diff}")
+            problems.append(diff)
     return problems
 
 

@@ -180,7 +180,9 @@ class handoff {
     }
 
     /// Any thread. The consumer's index is read before the producer's, so the fill can
-    /// only over-estimate; it is clamped to the capacity.
+    /// only over-estimate while fewer than 2^32 - `Capacity` frames are pushed between the
+    /// two reads (a report held between them for longer reads the count modulo 2^32); it is
+    /// clamped to the capacity.
     report_type report(const state& st) const noexcept {
         // The atomic loads take a word they may read-modify-write (MSVC's is an
         // interlocked OR with 0), so the shared state is reached through a non-const view.

@@ -499,8 +499,11 @@ Markdown's header (A3 saw 1.16.4 and 1.19.8 differ).
   cells that differs from the committed notebook's fails.
 - **Outputs** are compared as the guide's notebooks' are: text outputs and figure digests. The
   cells of section 6.3 item 1 are tagged `where-it-sits`. They execute, so a broken reference
-  fails, but their outputs are not compared, so a changed title does not force a re-execution
-  (finding 12).
+  fails, and their outputs are compared too, failing with a message to execute the notebook
+  again, so the site never shows what the tree no longer says. This plan first left them
+  uncompared, so that a changed title would not force a re-execution (finding 12); the threads
+  notebook's audit found the site left stale by it (its B1), and the maintainer chose on
+  2026-12-10 to compare them.
 
 **What no check reads.** Prose is not compared, and a change of method that keeps the outputs passes
 every check (finding 12). The pilot seeds one and records what catches it (section 9), and the
@@ -909,7 +912,7 @@ assumed or recommended.
 | O2 | Units as MyST targets, or a StrictDoc document per notebook? | Anchors in the notebook (choice I) |
 | O3 | The milestone's name and the decision's number | CA, and the next free number when it lands. The answer of 2026-12-08 was CM, which the FFT lengths' milestone (D60, pull request 62) had taken; the maintainer chose CA the same day |
 | O4 | `docs/sketches/svf/model.py` once the notebook carries it | Its code moves into the notebook's cells, run in `double`; `model_as_audited.py` and `audit_checks.py` stay in `docs/sketches/svf/` as the audit's record |
-| O5 | Requirement titles or identifiers alone in a notebook | Titles, in cells whose outputs are not compared |
+| O5 | Requirement titles or identifiers alone in a notebook | Titles, in cells whose outputs are compared (not compared until the maintainer's choice of 2026-12-10, section 6) |
 | O6 | The "Out" list | A `[TEXT]` node of `library.sdoc` |
 | O7 | Where the plan's audit and response go | `docs/audits/` |
 | O8 | The checks `main` requires, and the baseline's name | A gate job in each of `ci.yml`, `style.yml` and `docs.yml`, the prose-only skip moved into a job; dated tags, `baseline-YYYY-MM-DD`; the protection applied by the lead through the REST API with his word at the time (section 9) |

@@ -628,9 +628,18 @@ assert with_cpp["resyncs"][-1] == 1 and set(late_cpp[1:]) == {0}
 ### 3.4 The mailbox
 
 A triple buffer: three slots, one for each side and one in the middle, so a value is never read
-while it is written and neither side blocks on the other. No paper that introduced the triple
-buffer has been read for this design, and none is cited (section 8). What the code records of its
-choices: each index stored so that all zero is the arrangement at rest, so that a static mailbox
+while it is written and neither side blocks on the other. Its method is one word that holds the
+middle slot's index and a bit saying a post has not been taken, which each side exchanges with its
+own slot's index. Two published mechanisms were set beside it, and neither is that method. Chen
+and Burns' (reference 7), as Huang, Pillai and Shin set it out (reference 6, section 3.1), keeps
+P + 2 buffers for P readers, three for one, and two kinds of control word: an index of the latest
+message, which the writer stores, and an entry for each reader, which the reader clears and then
+claims with a compare-and-swap; the writer scans the entries for a buffer no reader holds and,
+after storing the index, sets each cleared entry with a compare-and-swap, and a reader reads the
+latest message each time, new or not. Their three-slot report (reference 8) is not described
+there and was not read. H. R. Simpson's (reference 9) has four slots, by its title; its text could
+not be obtained for this design. No published source for the exchange on one word was found, so
+the card cites none and says so (section 8). What the code records of its choices: each index stored so that all zero is the arrangement at rest, so that a static mailbox
 is in `.bss` with no start-up code; the slots counted round a ring of three with a compare rather
 than a division; and a value's lifetime begun with placement new in its slot and read through
 `std::launder`, where assignment was set aside because it could not begin the lifetime of a value
@@ -1020,23 +1029,17 @@ Promise.
 
 ## 8. What is open
 
-- **The report's bound** (the audit of 2026-12-10, finding A2). CAT-HANDOFF-012 and `handoff.h`'s
-  comment say the fill can only over-estimate; that holds while fewer than 2^32 - `Capacity`
-  frames pass between the report's two loads (section 3.2). Whether the requirement and the
-  comment state the bound is the maintainer's.
-- **Wait-free** (finding A9). CAT-JUNCTION-005 calls a junction's push and pull wait-free. On
-  MSVC for x86-64, `_InterlockedOr` with its result used is a compare-and-exchange loop, and the
-  mailbox's exchange is a load-linked, store-conditional loop on Cortex-M and on AArch64 without
-  its atomic instructions: each may retry while the other side writes, so each is lock-free and
-  not wait-free in the strict sense. Whether the contract's word is amended is the maintainer's.
-- **The mailbox's literature** (D12; the audit of 2026-12-01, finding 30). The triple buffer
-  cites nothing. H. R. Simpson's four-slot mechanism (IEE Proceedings E 137(1), 1990) and Chen
-  and Burns' three-slot mechanism (University of York, 1997) were named by the audit and have not
-  been read for it.
-- **Where-it-sits outputs.** They are executed and not compared (plan section 6, finding 12), so a
-  change to the model that the notebook is not executed again after leaves the committed outputs
-  stale on the site (finding B1). Whether the site renders those cells fresh is the
-  maintainer's.
+The maintainer answered the audit's four questions on 2026-12-10
+(`docs/audits/2026-12-10-threads-design-response.md`): CAT-HANDOFF-012 and `handoff.h`'s comment
+state the report's bound of section 3.2; the junction contract calls a push and a pull
+lock-free and never blocking, where it read wait-free (`docs/contracts/junction.md`: on MSVC for
+x86-64 and on Cortex-M an operation may retry while the other side writes its word);
+where-it-sits outputs are compared, and fail the notebook's check where the tree has moved; and
+the two mechanisms the audit named were read against the mailbox (section 3.4). What stays open:
+
+- **The mailbox's source** (D12; the audit of 2026-12-01, finding 30). No published source for
+  the mailbox's method was found (section 3.4), and the card says so. Whether D12 asks for one
+  here, or for Simpson's text to be read before that is said, is the maintainer's.
 - **A limit with no figure.** CAT-FED-BY-005 is a refusal at compile time; section 6 prints its
   case's message in place of a figure.
 - **The drawn view.** It needs the SysML tools and Java, which the notebooks' job does not
@@ -1057,3 +1060,14 @@ Promise.
 4. GCC, *Using the GNU Compiler Collection*, "Built-in Functions for Memory Model Aware Atomic
    Operations".
 5. Microsoft, Win32 API, `InterlockedExchange` (winnt.h).
+6. H. Huang, P. Pillai and K. G. Shin, "Improving Wait-Free Algorithms for Interprocess
+   Communication in Embedded Real-Time Systems", *USENIX Annual Technical Conference* 2002,
+   section 3.1.
+7. J. Chen and A. Burns, "A fully asynchronous reader/writer mechanism for multiprocessor
+   real-time systems", Technical Report YCS-288, Department of Computer Science, University of
+   York, 1997 (read in reference 6's account).
+8. J. Chen and A. Burns, "A three-slot asynchronous reader/writer mechanism for multiprocessor
+   real-time systems", Technical Report YCS-186, Department of Computer Science, University of
+   York (dated 1997 in reference 6; not read).
+9. H. R. Simpson, "Four-slot fully asynchronous communication mechanism", *IEE Proceedings E,
+   Computers and Digital Techniques* 137(1), 1990 (not read).

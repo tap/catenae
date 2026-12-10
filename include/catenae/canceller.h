@@ -185,14 +185,15 @@ class canceller {
     static constexpr std::size_t k_scratch = fft_scratch_size<real>(2 * Block);
     static constexpr bool        k_kalman  = std::is_same<Core, kalman>::value; // else NLMS
 
-    // What each core keeps, none of the other's.
-    static constexpr std::size_t k_variance     = k_kalman ? Mics * k_cells * k_bins : 0;
-    static constexpr std::size_t k_novelty      = k_kalman ? Refs * k_bins : 0;
+    // What each core keeps, none of the other's: an array it does not use holds one value, since a
+    // zero-length array is no plain member on every library (the shadow's struct has none at 0).
+    static constexpr std::size_t k_variance     = k_kalman ? Mics * k_cells * k_bins : 1;
+    static constexpr std::size_t k_novelty      = k_kalman ? Refs * k_bins : 1;
     static constexpr std::size_t k_shadow_cells = k_kalman ? Mics * k_shadows : 0;
-    static constexpr std::size_t k_shadow_noise = k_kalman && ShadowPartitions > 0 ? Mics* k_bins : 0;
-    static constexpr std::size_t k_power        = k_kalman ? 0 : k_bins;
-    static constexpr std::size_t k_spectra      = k_kalman ? 0 : k_cells * k_bins;
-    static constexpr std::size_t k_cross        = k_kalman ? 0 : Mics * k_cells * k_bins;
+    static constexpr std::size_t k_shadow_noise = k_kalman && ShadowPartitions > 0 ? Mics* k_bins : 1;
+    static constexpr std::size_t k_power        = k_kalman ? 1 : k_bins;
+    static constexpr std::size_t k_spectra      = k_kalman ? 1 : k_cells * k_bins;
+    static constexpr std::size_t k_cross        = k_kalman ? 1 : Mics * k_cells * k_bins;
 
   public:
     static constexpr ratio       rate_ratio{1, 1};                                        ///< 1:1

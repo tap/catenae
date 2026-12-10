@@ -18,6 +18,7 @@
 #include <cstring>
 #include <limits>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -232,6 +233,84 @@ namespace {
         }
         std::printf("[ measured ] control_tables: 1 + f r(f) within %.4f of 2^-53\n", worst);
         EXPECT_LE(worst, 0.28) << "within 0.28 of 2^-53, as the generator measured it";
+    }
+
+
+    /// R(u) at u = i / 4000, tan(pi sqrt(u) / 2)(1 - u) / sqrt(u) with its ends, in long double:
+    /// within about 1e-12 of itself near u = 1, where the tangent's argument is rounded close to its
+    /// pole, which is far below what the float and Q2.30 tables are held to.
+    long double tan_quotient_reference(int i) {
+        const long double pi = 3.141592653589793238462643383279502884L;
+        if (i == 0) {
+            return pi / 2.0L;
+        }
+        if (i == 4000) {
+            return 4.0L / pi;
+        }
+        const long double u = static_cast<long double>(i) / 4000.0L;
+        const long double x = std::sqrt(u);
+        return std::tan(pi * x / 2.0L) * (1.0L - u) / x;
+    }
+
+
+    /// R of a table at u, by Horner in double-double.
+    template <typename T, std::size_t N>
+    dd tan_quotient_dd(const std::array<T, N>& r, dd u, double scale) {
+        dd acc = {static_cast<double>(r[N - 1]) * scale, 0.0};
+        for (std::size_t k = N - 1; k-- > 0;) {
+            acc = add(mul(acc, u), dd{static_cast<double>(r[k]) * scale, 0.0});
+        }
+        return acc;
+    }
+
+
+    /// a / b in double-double, by one correction of the quotient of the high parts.
+    dd divide(dd a, dd b) {
+        const double q = a.hi / b.hi;
+        const dd     r = add(a, mul(dd{-q, 0.0}, b));
+        return add(dd{q, 0.0}, dd{r.hi / b.hi, 0.0});
+    }
+
+
+    // @relation(CAT-CONTROL-TABLES-002, scope=function)
+    TEST(control_tables, TheTangentQuotientsAreRWithinTheirBounds) {
+        // The float and Q2.30 tables at the generator's 4001 points against R in long double.
+        double worst_f32 = 0.0;
+        double worst_q30 = 0.0;
+        for (int i = 0; i <= 4000; ++i) {
+            const double      u     = static_cast<double>(i) / 4000.0;
+            const long double exact = tan_quotient_reference(i);
+            const dd          f32   = tan_quotient_dd(cd::k_tan_quotient_f32, dd{u, 0.0}, 1.0);
+            const dd          q30   = tan_quotient_dd(cd::k_tan_quotient_q30, dd{u, 0.0}, 1.0 / 1073741824.0);
+            worst_f32 =
+                std::max(worst_f32, static_cast<double>(std::fabs(static_cast<long double>(f32.hi) / exact - 1.0L)));
+            worst_q30 =
+                std::max(worst_q30, static_cast<double>(std::fabs(static_cast<long double>(q30.hi) / exact - 1.0L)));
+        }
+        // The double table where R is known in closed form, every step in double-double: R(0) =
+        // pi / 2, R(1/9) = 8 sqrt(3) / 9, R(1/4) = 3 / 2, R(4/9) = 5 sqrt(3) / 6 and R(1) = 4 / pi.
+        constexpr dd pi{3.141592653589793, 1.2246467991473532e-16};
+        const double root  = std::sqrt(3.0);
+        const dd     sqrt3 = add(dd{root, 0.0}, dd{(3.0 - root * root - two_prod(root, root).lo) / (2.0 * root), 0.0});
+        const std::array<std::pair<dd, dd>, 5> points    = {{
+            {dd{0.0, 0.0}, div_small(pi, 2.0)},
+            {div_small(dd{1.0, 0.0}, 9.0), div_small(mul(dd{8.0, 0.0}, sqrt3), 9.0)},
+            {dd{0.25, 0.0}, dd{1.5, 0.0}},
+            {div_small(dd{4.0, 0.0}, 9.0), div_small(mul(dd{5.0, 0.0}, sqrt3), 6.0)},
+            {dd{1.0, 0.0}, divide(dd{4.0, 0.0}, pi)},
+        }};
+        double                                 worst_f64 = 0.0;
+        for (const auto& [u, exact] : points) {
+            const dd got  = tan_quotient_dd(cd::k_tan_quotient_f64, u, 1.0);
+            const dd diff = add(got, dd{-exact.hi, -exact.lo});
+            worst_f64     = std::max(worst_f64, std::fabs(diff.hi) / exact.hi);
+        }
+        std::printf("[ measured ] control_tables: R within %.3g in float, %.3g in Q2.30, %.3g in double at "
+                    "five points\n",
+                    worst_f32, worst_q30, worst_f64);
+        EXPECT_LE(worst_f32, 4.3e-8) << "the float table, as the generator measured it";
+        EXPECT_LE(worst_q30, 2.1e-9) << "the Q2.30 table, as the generator measured it";
+        EXPECT_LE(worst_f64, 4.1e-17) << "the double table, as the generator measured it";
     }
 
 

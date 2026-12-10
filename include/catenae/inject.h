@@ -80,8 +80,6 @@ namespace detail {
             std::array<value_type, Block * Ch> generated; ///< what the generator wrote for this block
         };
 
-        static constexpr bool is_in_place = true;
-
         /// An inject over `generator`.
         explicit constexpr inject_core(const Generator& generator) noexcept
         : m_generator(generator) {}
@@ -200,6 +198,8 @@ class inject : public detail::inject_forms<Ch, Generator, Block, detail::generat
   public:
     using forms::forms;
     constexpr inject() noexcept = default;
+
+    static constexpr bool is_in_place = true;
 };
 
 

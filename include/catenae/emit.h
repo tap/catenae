@@ -58,8 +58,6 @@ namespace detail {
         using state          = typename traits::state; ///< the generator's
         using workspace      = no_workspace;           ///< nothing
 
-        static constexpr bool is_in_place = true;
-
         /// An emit over `generator`.
         explicit constexpr emit_core(const Generator& generator) noexcept
         : m_generator(generator) {}
@@ -160,6 +158,8 @@ class emit : public detail::emit_forms<Ch, Generator, detail::generator_controls
   public:
     using forms::forms;
     constexpr emit() noexcept = default;
+
+    static constexpr bool is_in_place = true;
 };
 
 

@@ -33,9 +33,23 @@ otherwise held to a citing test. Each of the four but `children` fails when it d
 a `children` verification is reported with its count of children until the Parents arrive, and
 a Parent that names anything but a library requirement fails.
 
---trace writes the trace as a Markdown table; --gtest-filter prints the GoogleTest filter that
-runs the tests with markers, whose report StrictDoc joins to the requirements
-(scripts/build_site.sh).
+A design notebook (design/<name>.md, MyST Markdown) declares its software units, each
+`CAT-<AREA>-U<nn>`, by an anchor on the line before its heading, `<a id="CAT-SVF-U03"></a>`,
+and says where the unit is on a line of its section, `Where:` then the file and its functions,
+each in backquotes (`include/catenae/detail/svf_kernel.h`, `svf_frame`; a second file follows its
+own functions). A test that verifies a unit cites it with `// @design(CAT-SVF-U03)` in the comment
+above it, beside any `@relation`, and a notebook's code cell tagged `assert` cites the units it
+checks with the same marker in a comment. The trace fails on a unit declared twice; an anchor
+that is not followed by a heading; a unit that does not say where it is, or whose file or
+function does not exist; a unit no test of the battery cites (a notebook runs on one host, so its
+assertions add to a test and never stand for one); an `@design` marker that stands above no test,
+or names a unit no notebook declares, or stands in a notebook outside an `assert` cell, or in
+catenae's code outside the battery; and a unit named in a test's comment but not by its marker.
+Every test cites a requirement or a unit.
+
+--trace writes the trace as a Markdown table, the units after the requirements; --gtest-filter
+prints the GoogleTest filter that runs the tests with markers of either kind, whose report
+StrictDoc joins to the requirements (scripts/build_site.sh).
 """
 import argparse
 import pathlib
@@ -59,6 +73,16 @@ DOCUMENTS = "requirements"
 REQUIRED_FIELDS = ("WHEN", "THEN")
 LIBRARY = re.compile(r"CAT-LIB-\d{3}")
 WORKFLOWS = ".github/workflows"
+
+UNIT = r"CAT-[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-U\d{2}"
+UNIT_NAMED = re.compile(r"\b(" + UNIT + r")\b")
+DESIGN_MARKER = re.compile(r"@design\(([^)]*)\)")
+ANCHOR = re.compile(r'^<a id="(' + UNIT + r')"></a>\s*$')
+HEADING = re.compile(r"^(#{1,6})\s+\S")
+WHERE = re.compile(r"^Where:\s*(.*)$")
+CODE_CELL = re.compile(r"^(`{3,})\{code-cell\}")
+FENCE = re.compile(r"^(`{3,}|~{3,})")
+NOTEBOOKS = "design"
 
 
 def pages(root: pathlib.Path) -> list[pathlib.Path]:
@@ -137,6 +161,138 @@ def documents(root: pathlib.Path) -> tuple[dict[str, Requirement], list[str]]:
                 verified = [v.strip() for v in verified if v.strip()]
             declared[ident] = Requirement(where, verified, node["parents"])
     return declared, failures
+
+
+class Unit:
+    """A software unit as its design notebook declares it: where its anchor stands, and the files
+    and functions its `Where:` line names, with the line that names them."""
+
+    def __init__(self, where: str):
+        self.where = where
+        self.locations: list[tuple[str, list[str], str]] = []
+
+
+def design_notebooks(root: pathlib.Path) -> list[pathlib.Path]:
+    folder = root / NOTEBOOKS
+    return sorted(p for p in folder.glob("*.md") if p.name != "README.md") if folder.is_dir() else []
+
+
+def cell_tags(lines: list[str], start: int) -> list[str]:
+    """The tags of the MyST code cell whose fence opens at `start`: its `:tags: [...]` option, or
+    `tags: [...]` in a `---` block."""
+    i, tags = start + 1, []
+    in_block = i < len(lines) and lines[i].strip() == "---"
+    if in_block:
+        i += 1
+    while i < len(lines):
+        line = lines[i].strip()
+        if in_block and line == "---":
+            break
+        m = re.match(r"^:?tags:\s*\[(.*)\]\s*$", line)
+        if m:
+            tags += [tag.strip().strip("'\"") for tag in m.group(1).split(",") if tag.strip()]
+        elif not in_block and not line.startswith(":"):
+            break
+        i += 1
+    return tags
+
+
+def where_line(text: str) -> tuple[list[tuple[str, list[str]]], str]:
+    """The files and functions a `Where:` line names, each file with the functions after it, and
+    what is wrong with its form."""
+    locations: list[tuple[str, list[str]]] = []
+    for item in re.findall(r"`([^`]+)`", text):
+        if "/" in item or re.search(r"\.(h|cpp|c|py)$", item):
+            locations.append((item, []))
+        elif not locations:
+            return [], f"names `{item}` before any file"
+        else:
+            locations[-1][1].append(item)
+    if not locations:
+        return [], "names no file"
+    return locations, ""
+
+
+def defines(text: str, name: str) -> bool:
+    """Whether a source declares `name` (`a::b` reads as each part): a function, a type, a
+    template or a constant of that name."""
+    parts = [part for part in name.split("::") if part]
+    if not parts or not all(re.search(r"\b" + re.escape(part) + r"\b", text) for part in parts):
+        return False
+    last = re.escape(parts[-1])
+    return bool(re.search(r"\b(?:struct|class|enum|using)\s+" + last + r"\b", text)
+                or re.search(r"\b" + last + r"\s*(?:\(|<|\{|=|\[)", text))
+
+
+def units(root: pathlib.Path) -> tuple[dict[str, Unit], list[tuple[str, str]], list[str]]:
+    """The units the design notebooks declare, by identifier; each citation an `assert` cell makes
+    (where, unit); and what is wrong with the notebooks' anchors, `Where:` lines and markers."""
+    declared: dict[str, Unit] = {}
+    cited: list[tuple[str, str]] = []
+    failures: list[str] = []
+    for path in design_notebooks(root):
+        rel = path.relative_to(root).as_posix()
+        lines = path.read_text().splitlines()
+        fence, tags = "", []          # the open fence, and the open code cell's tags
+        unit, level = None, 0         # the unit whose section is being read, and its heading's level
+        for i, line in enumerate(lines):
+            where = f"{rel}:{i + 1}"
+            if fence:
+                if line.strip() == fence:
+                    fence = ""
+                    continue
+                for m in DESIGN_MARKER.finditer(line):
+                    for ident in [p.strip() for p in m.group(1).split(",") if p.strip()]:
+                        if "assert" in tags:
+                            cited.append((where, ident))
+                        else:
+                            failures.append(f"{where}: cites {ident} outside an assert cell (tag the cell "
+                                            f"assert, or cite the unit from one)")
+                continue
+            m = CODE_CELL.match(line) or FENCE.match(line)
+            if m:
+                fence, tags = m.group(1), (cell_tags(lines, i) if CODE_CELL.match(line) else [])
+                continue
+            for m in DESIGN_MARKER.finditer(line):
+                failures.append(f"{where}: an @design marker outside a code cell (cite a unit from an assert cell)")
+            heading = HEADING.match(line)
+            if heading and unit is not None and len(heading.group(1)) <= level and \
+                    not (i > 0 and ANCHOR.match(lines[i - 1].strip())):
+                unit = None
+            anchor = ANCHOR.match(line.strip())
+            if anchor:
+                ident = anchor.group(1)
+                following = next((x for x in lines[i + 1:] if x.strip()), "")
+                below = HEADING.match(following)
+                if not below:
+                    failures.append(f"{where}: the anchor of {ident} is not on the line before a heading")
+                if ident in declared:
+                    failures.append(f"{where}: {ident} is declared again (first at {declared[ident].where})")
+                    unit = None
+                    continue
+                unit, level = Unit(where), (len(below.group(1)) if below else 7)
+                declared[ident] = unit
+                continue
+            said = WHERE.match(line)
+            if said and unit is not None:
+                found, wrong = where_line(said.group(1))
+                if wrong:
+                    failures.append(f"{where}: a Where line that {wrong}")
+                unit.locations += [(file, names, where) for file, names in found]
+    for ident, unit in sorted(declared.items()):
+        if not unit.locations:
+            failures.append(f"{unit.where}: {ident} does not say where it is (a line `Where:` with its file and "
+                            f"functions in backquotes)")
+        for file, names, where in unit.locations:
+            source = root / file
+            if not source.is_file():
+                failures.append(f"{where}: {ident} is in {file}, which does not exist")
+                continue
+            text = source.read_text()
+            for name in names:
+                if not defines(text, name):
+                    failures.append(f"{where}: {ident} is {name} in {file}, which declares no {name}")
+    return declared, cited, failures
 
 
 def workflow_jobs(root: pathlib.Path, name: str) -> tuple[bool, set[str]] | None:
@@ -240,6 +396,8 @@ class Test:
         self.prose: list[str] = []         # identifiers named in the comment, markers aside
         self.markers: list[str] = []       # identifiers its markers name
         self.scopes: list[str] = []
+        self.units: list[str] = []         # the units its @design markers name
+        self.unit_prose: list[str] = []    # units named in the comment, markers aside
 
     @property
     def label(self) -> str:
@@ -252,7 +410,11 @@ class Test:
             self.markers += idents
             self.scopes.append(scope)
             line = line[:m.start()] + line[m.end():]
+        for m in list(DESIGN_MARKER.finditer(line))[::-1]:
+            self.units += [part.strip() for part in m.group(1).split(",") if part.strip()]
+            line = line[:m.start()] + line[m.end():]
         self.prose += CITED.findall(line)
+        self.unit_prose += UNIT_NAMED.findall(line)
 
 
 def tests(root: pathlib.Path) -> tuple[list[Test], list[str]]:
@@ -283,7 +445,8 @@ def tests(root: pathlib.Path) -> tuple[list[Test], list[str]]:
                     read.add(j)
                     j -= 1
                 found.append(test)
-        stray += [f"{rel}:{i + 1}" for i, line in enumerate(lines) if MARKER.search(line) and i not in read]
+        stray += [f"{rel}:{i + 1}" for i, line in enumerate(lines)
+                  if (MARKER.search(line) or DESIGN_MARKER.search(line)) and i not in read]
     return found, stray
 
 
@@ -308,18 +471,34 @@ def main() -> int:
     root = args.root.resolve()
     found, stray = tests(root)
     if args.gtest_filter:
-        print(":".join(sorted({gtest_pattern(t) for t in found if t.markers and t.macro != "FILE"})))
+        print(":".join(sorted({gtest_pattern(t) for t in found if (t.markers or t.units) and t.macro != "FILE"})))
         return 0
     declared, failures = documents(root)
     failures += retired(root)
     cited_by: dict[str, list[str]] = {ident: [] for ident in declared}
-    failures += [f"{where}: an @relation marker that stands above no test" for where in stray]
+    failures += [f"{where}: an @relation or @design marker that stands above no test" for where in stray]
+    unit_declared, notebook_cited, unit_failures = units(root)
+    failures += unit_failures
+    tested: dict[str, list[str]] = {ident: [] for ident in unit_declared}
+    for where, ident in notebook_cited:
+        if ident not in unit_declared:
+            failures.append(f"{where}: cites {ident}, which no design notebook ({NOTEBOOKS}/*.md) declares")
     for test in found:
         where, name = test.where, test.label
         scope = "line" if test.macro == "FILE" else "function"
-        if not test.prose and not test.markers:
-            failures.append(f"{where}: {name} cites no requirement (put its marker above it: "
+        if not test.prose and not test.markers and not test.units:
+            failures.append(f"{where}: {name} cites no requirement or unit (put its marker above it: "
                             f"// @relation(CAT-..., scope={scope}))")
+        for ident in test.units:
+            if ident not in unit_declared:
+                failures.append(f"{where}: {name} has an @design marker for {ident}, which no design notebook "
+                                f"({NOTEBOOKS}/*.md) declares")
+            elif name not in tested[ident]:
+                tested[ident].append(name)
+        for ident in test.unit_prose:
+            if ident not in test.units:
+                failures.append(f"{where}: {name} names {ident} in its comment but not by a marker: "
+                                f"// @design({ident})")
         for wrong in sorted(set(s for s in test.scopes if s != scope)):
             failures.append(f"{where}: {name} has a marker of scope '{wrong}', where its scope is '{scope}'")
         for ident in test.markers:
@@ -336,23 +515,33 @@ def main() -> int:
     for path in common.source_files(root, common.CODE_DIRS) + pages(root):
         rel = path.relative_to(root).as_posix()
         for number, line in enumerate(path.read_text().splitlines(), 1):
+            if DESIGN_MARKER.search(line) and path.suffix != ".md" and not rel.startswith("tests/"):
+                failures.append(f"{rel}:{number}: an @design marker outside the battery (a unit is cited by "
+                                f"its tests, under tests/)")
             for ident in REQREF.findall(line):
                 if ident not in declared:
                     failures.append(f"{rel}:{number}: @reqref{{{ident}}} links to no requirement of {DOCUMENTS}/*.sdoc")
     for ident, names in sorted(cited_by.items()):
         if not names and not LIBRARY.fullmatch(ident):
             failures.append(f"{declared[ident].where}: {ident} is cited by no test")
+    for ident, names in sorted(tested.items()):
+        if not names:
+            failures.append(f"{unit_declared[ident].where}: {ident} is cited by no test of the battery "
+                            f"(// @design({ident}) above one; a notebook's assertion does not stand for one)")
     verified, reports = verifications(root, declared, cited_by)
     failures += verified
     if args.trace:
         rows = ["| Requirement | Declared | Verified by | Tests |", "|---|---|---|---|"]
         rows += [f"| {i} | `{declared[i].where}` | {'; '.join(declared[i].verified_by or [])} | "
                  f"{', '.join(f'`{n}`' for n in cited_by[i])} |" for i in sorted(declared)]
+        rows += [f"| {i} | `{unit_declared[i].where}` | unit | {', '.join(f'`{n}`' for n in tested[i])} |"
+                 for i in sorted(unit_declared)]
         args.trace.write_text("\n".join(rows) + "\n")
     library = sum(1 for i in declared if LIBRARY.fullmatch(i))
     for line in reports:
         print(f"requirements trace: {line}")
     return common.report(failures, f"requirements trace: {len(declared)} requirement(s) in {DOCUMENTS}/, "
+                                   f"{len(unit_declared)} unit(s) in {NOTEBOOKS}/, "
                                    f"{len(found)} test(s), each traced; {library} of the library's, each "
                                    f"verification resolved but the {len(reports)} by children, reported above.")
 

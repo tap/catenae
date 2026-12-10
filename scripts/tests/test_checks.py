@@ -233,8 +233,8 @@ class Requirements(Tree):
                            "r.Dangling names CAT-AREA-009, which no requirements/*.sdoc declares",
                            "link.probe cites no requirement",
                            "compile_fail.old has a marker of scope 'file', where its scope is 'line'",
-                           "tests/t.cpp:9: an @relation marker that stands above no test",
-                           "tests/link/probe.cpp:3: an @relation marker that stands above no test",
+                           "tests/t.cpp:9: an @relation or @design marker that stands above no test",
+                           "tests/link/probe.cpp:3: an @relation or @design marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
                            "include/catenae/r.h:3: @req{CAT-AREA-001} is retired",
                            "docs/contracts/area.md:3: @req{CAT-AREA-002} is retired",
@@ -341,6 +341,94 @@ class Requirements(Tree):
                            "CAT-DOC-001 has a Parent CAT-LIB-009, which is no library requirement",
                            "CAT-DOC-002 has a Parent CAT-DOC-001, which is no library requirement",
                            "CAT-DOC-002 has a VERIFIED_BY, which only a library requirement")
+
+    NOTEBOOK = """\
+        <!-- Copyright 2026 Timothy Place -->
+        # A component
+
+        ## Its units
+
+        <a id="CAT-DOC-U01"></a>
+        ### The kernel
+
+        Where: `include/catenae/detail/k.h`, `kernel_step`, `kernel_state`; `src/k.cpp`, `designer::make`
+
+        #### A detail of the kernel, still its section
+
+        <a id="CAT-DOC-U02"></a>
+        ### The table
+
+        Where: `include/catenae/detail/k.h`, `table`
+
+        ```{code-cell} ipython3
+        :tags: [assert]
+        # @design(CAT-DOC-U01, CAT-DOC-U02)
+        assert True
+        ```
+
+        ```{code-cell} ipython3
+        ---
+        tags: [where-it-sits, assert]
+        ---
+        # @design(CAT-DOC-U02)
+        ```
+
+        ## What is open
+        """
+    UNIT_SOURCES = {"include/catenae/detail/k.h": "template <typename S>\nvoid kernel_step(S& s);\n"
+                                                  "struct kernel_state {};\ninline constexpr int table[] = {1};\n",
+                    "src/k.cpp": "struct designer {\n    static int make();\n};\n"}
+
+    def test_units_cited_by_tests_pass_and_reach_the_filter(self):
+        write(self.root, {"requirements/area.sdoc": self.SDOC, "design/k.md": self.NOTEBOOK,
+                          "design/README.md": "# Design\n\n<a id=\"CAT-DOC-U01\"></a>\nNot a notebook.\n",
+                          **self.UNIT_SOURCES,
+                          "tests/t.cpp": "// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n// @design(CAT-DOC-U01)\n"
+                                         "TEST(r, Both) {}\n"
+                                         "// @design(CAT-DOC-U01, CAT-DOC-U02)\nTEST(r, UnitsOnly) {}\n"})
+        proc = run("check_requirements.py", "--root", str(self.root))
+        self.assertPasses(proc)
+        self.assertIn("2 unit(s) in design/", proc.stdout)
+        proc = run("check_requirements.py", "--root", str(self.root), "--gtest-filter")
+        self.assertEqual(proc.stdout.strip(), "r.Both:r.UnitsOnly")
+        trace = self.root / "trace.md"
+        self.assertPasses(run("check_requirements.py", "--root", str(self.root), "--trace", str(trace)))
+        self.assertIn("| CAT-DOC-U02 | `design/k.md:13` | unit | `r.UnitsOnly` |", trace.read_text())
+
+    def test_every_break_in_a_unit_s_trace_is_refused(self):
+        notebook = (textwrap.dedent(self.NOTEBOOK)
+                    .replace("`kernel_state`", "`kernel_gone`")
+                    .replace("Where: `include/catenae/detail/k.h`, `table`", "Where: `table`")
+                    .replace("## What is open", "<a id=\"CAT-DOC-U01\"></a>\n### Again\n\nWhere: `src/k.cpp`\n\n"
+                             "<a id=\"CAT-DOC-U03\"></a>\nNo heading.\n\nWhere: `src/gone.cpp`, `f`\n\n"
+                             "<a id=\"CAT-DOC-U04\"></a>\n## Nowhere\n\n"
+                             "```{code-cell} ipython3\nprint(1)  # @design(CAT-DOC-U04)\n```\n\n"
+                             "```{code-cell} ipython3\n:tags: [assert]\n# @design(CAT-DOC-U09)\n```\n\n"
+                             "Prose that cites @design(CAT-DOC-U04).\n"))
+        write(self.root, {"requirements/area.sdoc": self.SDOC, "design/k.md": notebook, **self.UNIT_SOURCES,
+                          "include/catenae/detail/x.h": "// @design(CAT-DOC-U01)\nint x();\n",
+                          "tests/t.cpp": "// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
+                                         "// @design(CAT-DOC-U01, CAT-DOC-U08)\nTEST(r, One) {}\n"
+                                         "// Checks CAT-DOC-U03 by eye.\n// @design(CAT-DOC-U04)\nTEST(r, Prose) {}\n"
+                                         "TEST(r, None) {}\n"
+                                         "void g() {\n    // @design(CAT-DOC-U01)\n    h();\n}\n"})
+        self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
+                           "CAT-DOC-U01 is kernel_gone in include/catenae/detail/k.h, which declares no kernel_gone",
+                           "a Where line that names `table` before any file",
+                           "CAT-DOC-U02 does not say where it is",
+                           "CAT-DOC-U01 is declared again (first at design/k.md:6)",
+                           "the anchor of CAT-DOC-U03 is not on the line before a heading",
+                           "CAT-DOC-U03 is in src/gone.cpp, which does not exist",
+                           "cites CAT-DOC-U04 outside an assert cell",
+                           "cites CAT-DOC-U09, which no design notebook (design/*.md) declares",
+                           "an @design marker outside a code cell",
+                           "r.One has an @design marker for CAT-DOC-U08, which no design notebook",
+                           "r.Prose names CAT-DOC-U03 in its comment but not by a marker: // @design(CAT-DOC-U03)",
+                           "r.None cites no requirement or unit",
+                           "tests/t.cpp:9: an @relation or @design marker that stands above no test",
+                           "include/catenae/detail/x.h:1: an @design marker outside the battery",
+                           "CAT-DOC-U02 is cited by no test of the battery",
+                           "CAT-DOC-U03 is cited by no test of the battery")
 
 
 class Allocators(Tree):

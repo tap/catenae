@@ -16,8 +16,9 @@
 #
 # With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
 # build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
-# that cite a requirement of requirements/*.sdoc run first, each image into a report of its own,
-# and each requirement's page lists their results.
+# that cite a requirement of requirements/*.sdoc or a unit of a design notebook run first, each
+# image into a report of its own, each requirement's page lists the results of the tests that cite
+# it, and the report's own page lists every result, a test that cites only units among them.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

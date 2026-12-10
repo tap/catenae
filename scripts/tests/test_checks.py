@@ -632,7 +632,7 @@ class Workflows(unittest.TestCase):
         for key, job in jobs.items():
             with self.subTest(job=key):
                 self.assertEqual(self.needs(job), ["changes"])
-                which = "hosted" if key == "hosted" else "legs"
+                which = key if key in ("hosted", "claims") else "legs"
                 self.assertIn(f"    if: needs.changes.outputs.{which} == 'true'\n", job)
         self.assertIn("include: ${{ fromJSON(needs.changes.outputs.matrix) }}", jobs["hosted"])
 
@@ -694,18 +694,35 @@ class CiScope(unittest.TestCase):
             with self.subTest(like=like):
                 self.assertEqual(self.run_("workflow_dispatch", like), self.run_(kind))
 
+    def test_the_claims_run_in_the_nightly_and_on_demand_alone(self):
+        self.assertEqual(self.run_("schedule")["claims"], "true")
+        self.assertEqual(self.run_("schedule", age=27 * 3600)["claims"], "false")
+        self.assertEqual(self.run_("workflow_dispatch", "schedule")["claims"], "true")
+        for event in ("pull_request", "push", "workflow_dispatch"):
+            with self.subTest(event=event):
+                self.assertEqual(self.run_(event)["claims"], "false")
+        for like in ("pull_request", "push", "schedule"):
+            with self.subTest(like=like):
+                out = self.scope.scope("workflow_dispatch", like, True, 999_000.0, 1_000_000.0, claims=True)
+                self.assertEqual(out["claims"], "true")
+                self.assertEqual(dict(out, claims="-"), dict(self.scope.scope(
+                    "workflow_dispatch", like, True, 999_000.0, 1_000_000.0), claims="-"))
+        self.assertEqual(self.scope.scope("pull_request", "", True, None, 1_000_000.0, claims=True)["claims"], "false")
+
     def test_a_change_to_prose_alone_builds_nothing(self):
         for event in ("pull_request", "push", "schedule"):
             with self.subTest(event=event):
                 out = self.run_(event, code=False)
-                self.assertEqual((out["hosted"], out["legs"]), ("false", "false"))
+                self.assertEqual((out["hosted"], out["legs"], out["claims"]), ("false", "false", "false"))
+        out = self.scope.scope("workflow_dispatch", "", False, None, 1_000_000.0, claims=True)
+        self.assertEqual(out["claims"], "false")
 
     def test_it_prints_each_output_for_github(self):
         done = subprocess.run([sys.executable, str(SCRIPTS / "ci_scope.py"), "--event", "push",
                                "--code", "true"], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         keys = [line.split("=", 1)[0] for line in done.stdout.splitlines()]
-        self.assertEqual(keys, ["hosted", "legs", "full", "matrix"])
+        self.assertEqual(keys, ["hosted", "legs", "claims", "full", "matrix"])
 
 
 if __name__ == "__main__":

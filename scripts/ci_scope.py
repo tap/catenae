@@ -2,7 +2,7 @@
 # Copyright 2026 Timothy Place
 """What a run of ci.yml builds, for its first job.
 
-    scripts/ci_scope.py --event NAME [--like NAME] --code true|false [--committed SECONDS]
+    scripts/ci_scope.py --event NAME [--like NAME] [--claims] --code true|false [--committed SECONDS]
 
 A run is one of three kinds (the maintainer's choices of 2026-12-10), each kind what its event
 asks for; a run on demand is the kind its `like` input names, a pull request's unless it names
@@ -16,10 +16,13 @@ another:
                 with waf, and nothing else. It builds when main has a commit from the last
                 RECENT seconds, and is skipped otherwise.
 
+The cancellers' claims images run in a job of their own (docs/design/cancellers.md 11.3): in the
+nightly, where it builds, and in a run on demand of any kind whose `claims` input is set.
+
 It prints, for $GITHUB_OUTPUT: `hosted` and `legs`, whether the hosted job and the other jobs
-build (each false when `--code` is, a change to prose alone); `full`, whether every leg runs the
-audit level; and `matrix`, the hosted job's legs as JSON, each with its standard and whether it
-runs the audit level and waf.
+build, and `claims`, whether the claims job does (each false when `--code` is, a change to prose
+alone); `full`, whether every leg runs the audit level; and `matrix`, the hosted job's legs as
+JSON, each with its standard and whether it runs the audit level and waf.
 """
 import argparse
 import json
@@ -54,8 +57,9 @@ def kind(event: str, like: str) -> str:
     return event if event in KINDS else "pull_request"
 
 
-def scope(event: str, like: str, code: bool, committed: float | None, now: float) -> dict[str, str]:
-    """The outputs for a run."""
+def scope(event: str, like: str, code: bool, committed: float | None, now: float,
+          claims: bool = False) -> dict[str, str]:
+    """The outputs for a run; `claims` is a run on demand's input."""
     k = kind(event, like)
     full = k != "pull_request"
     if k == "schedule":
@@ -69,9 +73,11 @@ def scope(event: str, like: str, code: bool, committed: float | None, now: float
     matrix = [dict(leg, std=std, audit=full or leg["compiler"] in AUDITED,
                    waf=full or leg["compiler"] in WAF)
               for std in standards for leg in legs]
+    asked = (k == "schedule" and hosted) or (event == "workflow_dispatch" and claims and code)
     return {
         "hosted": "true" if hosted else "false",
         "legs": "true" if others else "false",
+        "claims": "true" if asked else "false",
         "full": "true" if full else "false",
         "matrix": json.dumps(matrix, separators=(",", ":")),
     }
@@ -81,11 +87,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--event", required=True)
     ap.add_argument("--like", default="")
+    ap.add_argument("--claims", action="store_true", help="a run on demand's `claims` input")
     ap.add_argument("--code", required=True, choices=("true", "false"))
     ap.add_argument("--committed", type=float, default=None,
                     help="the commit's time, seconds since the epoch (git log -1 --format=%%ct)")
     args = ap.parse_args()
-    out = scope(args.event, args.like, args.code == "true", args.committed, time.time())
+    out = scope(args.event, args.like, args.code == "true", args.committed, time.time(), args.claims)
     print(f"a {kind(args.event, args.like)} run:", *(f"{k}={v}" for k, v in out.items()),
           sep="\n  ", file=sys.stderr)
     for k, v in out.items():

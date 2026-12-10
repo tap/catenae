@@ -1318,6 +1318,56 @@ The three prewhitening policies, `src/prewhitening.cpp`; MuTap's `pem_afc` line 
 30 to 39, 47 to 68, and the preset's 123 and 124 (`make()` against MuTap's presets). The loop here
 is the harness's, around a bare `canceller`, as MuTap's tests drive `pem_afc`.
 
+*Written on 2026-12-10: the three policies and their designer, the kernel compiled in the core
+(`detail/prewhitening_kernel.h`, `src/prewhitening.cpp`), the closed-loop harness
+(`tests/support/cancellers/closed_loop.h`, `loop_battery.h`, `loudspeaker_band.h`) and MuTap's
+three modelled rooms; `requirements/canceller.sdoc` 028 to 045, `canceller_design.sdoc` 010 to 014
+and `prewhitening_kernel.sdoc` 001 to 005 hold what it measured. MuTap's `pem_afc` line is matched
+in both formats, and three more lines pinned from MuTap's classes: the Kalman core behind the speech
+cascade, NLMS with the IPC behind a plain predictor, and the Kalman core behind the warped
+predictor. Five rows MuTap's register found ungated are held: 25 (the gated loop contained in five
+sets of five), 30 (the regularization, set by set), 33 (the warped predictor without the IPC's
+scaling at the probe's floor in 2 of 25 sets), 53 (the ungated burst's excursion, a median of 2.37
+dB) and 55 (the transient floor's cost, 6.25 dB). Ten are not tests: 7, 32, 49 and 57 describe the
+seed sets, the material, the probe and the protocol, which the tests' constants are; 38 is the
+warped predictor's defaults, which DESIGN-012 holds; 26, 35 and 36 are sweeps of ten sets MuTap ran
+once; 27 is another standard library's rooms, which the portable rooms make moot; and 39 is a cost
+MuTap never measured. MuTap's comments quote numbers measured on another host; its code at
+`c6ce7a7`, built here at contraction off, gives the medians this battery prints, each compared,
+and the tests' comments quote both. Where it differs from the above:*
+
+- *The model's coefficients are fitted each block a microphone adapts, after it cancels, and used at
+  once, so they are the workspace's and not the state's; a canceller that does not adapt fits and
+  whitens nothing, its path, its window and its prewhitened ring standing still
+  (CAT-CANCELLER-028).*
+- *A rescue is refused with prewhitening, `unsupported` from `make()` and `check::table_rejected`
+  from a table (5.7, 5.9): MuTap never ran one on `pem_afc`, and its explained ratio would read the
+  raw pair while the core adapts on the whitened one. The latch still runs, a reading alone, and no
+  shadow runs.*
+- *Each microphone's prewhitened ring is its own (5.4), so the statistics a core keeps of a ring,
+  the Kalman core's novelty spectrum and NLMS's regressor power and IPC spectra, are kept per
+  microphone with prewhitening, and once without it (5.6).*
+- *The speech cascade's long-term ring holds `MaxLag` frames for each stream it whitens, each
+  reference of each microphone and the microphone itself. The window is given in seconds and taken
+  to whole blocks, two at least, its count less 64 units in its last place before rounding up, so
+  that 1024 / 48000 s at 48 kHz and block 256 is 1024 frames and not 1280 in either format, where
+  MuTap's preset takes 1e-9 of a block off in `double`, which in `float` is no slack; `make()`
+  refuses it past `Window` or under twice the longest lag (CAT-CANCELLER-DESIGN-011, 013).*
+- *`feedback(rate, block)` takes the block, its calibration hop: MuTap's preset leaves the core's
+  factors per block at every geometry, so `make()` rescales nothing, and only the prewhitening's
+  lags and window move with the rate (CAT-CANCELLER-DESIGN-010).*
+- *The claims images are built under `-DCATENAE_BUILD_CLAIMS=ON` alone, which only the claims job
+  sets, and not built everywhere and left out by `-LE claims` (11.3): no leg builds what it does
+  not run, and waf's one image holds the canaries. The job runs in the nightly and in a run on
+  demand whose `claims` input is set (`scripts/ci_scope.py`); its tests are named `claims.` before
+  the canary's name, since CTest keeps the first test of a name. The site shows the canaries'
+  results; the job keeps the claims' JUnit record, which holds their medians, as its artifact.*
+- *Under QEMU the M55's canceller image runs every canary whole, by choice Q, in 599 s at
+  `boundary` (`ctest --test-dir build-m55 -R catenae_tests_canceller_emulated`, the image built
+  MinSizeRel), within the leg's 1,200. The board's heap is 2 MB, so an open-loop scene holds one
+  phase's signals at a time and a near end in `double` is normalized in place: the rooms' 3,000
+  blocks are 1.5 MB, and held twice they did not fit.*
+
 ### 12.4 `feedback_loop` and the guard
 
 `feedback_loop.h`, `howl_guard.h`; the guard's commands by O1 (events need no mechanism, so they

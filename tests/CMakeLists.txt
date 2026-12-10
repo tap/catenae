@@ -94,12 +94,21 @@ function(catenae_add_gtest_executable target)
         endif()
     else()
         target_link_libraries(${target} PRIVATE GTest::gtest_main)
-        set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
+        # A claims image runs in the claims job alone, so the site does not run it.
+        if(NOT "claims" IN_LIST arg_LABELS)
+            set_property(GLOBAL APPEND PROPERTY CATENAE_TEST_IMAGES ${target})
+        endif()
         set(_props TIMEOUT 300)
         if(arg_LABELS)
             list(APPEND _props LABELS "${arg_LABELS}")
         endif()
-        gtest_discover_tests(${target} DISCOVERY_TIMEOUT 120 PROPERTIES ${_props})
+        # A claims image's tests have the names of the canceller image's canaries, built from the
+        # same sources: a prefix keeps them apart, since CTest keeps the first test of a name.
+        set(_prefix "")
+        if("claims" IN_LIST arg_LABELS)
+            set(_prefix "claims.")
+        endif()
+        gtest_discover_tests(${target} DISCOVERY_TIMEOUT 120 TEST_PREFIX "${_prefix}" PROPERTIES ${_props})
     endif()
 endfunction()
 
@@ -355,9 +364,45 @@ catenae_add_gtest_executable(catenae_tests_canceller
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_canceller.cpp
+        test_canceller_adaptation_loop.cpp
+        test_canceller_closed_loop.cpp
         test_canceller_design.cpp
-        test_canceller_nlms.cpp)
+        test_canceller_echo.cpp
+        test_canceller_kalman_loop.cpp
+        test_canceller_nlms.cpp
+        test_canceller_pem.cpp
+        test_canceller_preset.cpp
+        test_canceller_prewhitening.cpp
+        test_canceller_rooms.cpp
+        test_prewhitening.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
+
+# The cancellers' claims (CATENAE_BUILD_CLAIMS, the claims job alone): each a median over seed sets,
+# built from the same sources as the canceller image's canaries with CATENAE_TEST_CLAIMS defined.
+# The feedback claims are the closed loop's, the echo claims the open loop's.
+if(CATENAE_BUILD_CLAIMS)
+    catenae_add_gtest_executable(catenae_tests_feedback_claims
+        SOURCES
+            support/catenae_test/check_trap.cpp
+            support/catenae_test/floating_point.cpp
+            test_canceller_adaptation_loop.cpp
+            test_canceller_closed_loop.cpp
+            test_canceller_kalman_loop.cpp
+            test_canceller_pem.cpp
+            test_canceller_rooms.cpp
+        LABELS claims)
+    target_include_directories(catenae_tests_feedback_claims PRIVATE support fixtures)
+    target_compile_definitions(catenae_tests_feedback_claims PRIVATE CATENAE_TEST_CLAIMS=1)
+    catenae_add_gtest_executable(catenae_tests_echo_claims
+        SOURCES
+            support/catenae_test/check_trap.cpp
+            support/catenae_test/floating_point.cpp
+            test_canceller_echo.cpp
+            test_canceller_preset.cpp
+        LABELS claims)
+    target_include_directories(catenae_tests_echo_claims PRIVATE support fixtures)
+    target_compile_definitions(catenae_tests_echo_claims PRIVATE CATENAE_TEST_CLAIMS=1)
+endif()
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band
 # filter, their contracts and their references. An image of their own, as the references are.

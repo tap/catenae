@@ -18,6 +18,8 @@ option(CATENAE_BUILD_BENCH "Build the ratchet's workloads, the size probes and t
 option(CATENAE_COVERAGE "Instrument every target for Clang's source-based coverage" OFF)
 option(CATENAE_AMALGAMATION "Build the compiled core from the amalgamated catenae.cpp (scripts/amalgamate.py)" OFF)
 option(CATENAE_BUILD_TRIAL "Build the TapTools trial's throwaway stages and their tests (trial/, PLAN.md CG)" OFF)
+option(CATENAE_BUILD_CLAIMS "Build the cancellers' claims images, medians over seed sets, for the claims job (label claims)"
+       OFF)
 
 # The standard of catenae's own build: 17, 20 or 23 (D2: the same files at each). A consumer's
 # own setting wins; the library itself asks for C++17 and nothing later.
@@ -184,6 +186,10 @@ endif()
 
 if(CATENAE_BUILD_TESTS OR CATENAE_BUILD_EXAMPLES OR CATENAE_BUILD_BENCH)
     enable_testing()
+endif()
+if(CATENAE_BUILD_CLAIMS AND (NOT CATENAE_BUILD_TESTS OR CMAKE_CROSSCOMPILING))
+    message(FATAL_ERROR "CATENAE_BUILD_CLAIMS builds the claims images on a host, beside the battery: "
+                        "configure it with CATENAE_BUILD_TESTS and no toolchain file")
 endif()
 if(CATENAE_BUILD_TESTS)
     add_subdirectory(tests)

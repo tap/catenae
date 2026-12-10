@@ -156,6 +156,36 @@ namespace catenae_test {
         }
 
 
+        /// The corpus through a canceller of one reference and one microphone: its pin over the
+        /// residual alone, as MuTap's committed `pem_afc` line hashes it.
+        template <typename C>
+        std::uint64_t residual_line(const C& c) {
+            using sample                = value_of<C>;
+            constexpr std::size_t block = C::input_group;
+            memory<C>             m(c);
+            corpus_source<sample> src(scene::corpus);
+            fingerprint           fp;
+            std::vector<sample>   in(2 * block);
+            std::vector<sample>   out(3 * block);
+            std::vector<sample>   e(block);
+            for (std::size_t blk = 0; blk < corpus_blocks; ++blk) {
+                src.generate(blk);
+                for (std::size_t at = 0; at < corpus_block; at += block) {
+                    for (std::size_t i = 0; i < block; ++i) {
+                        in[2 * i]     = src.x()[at + i];
+                        in[2 * i + 1] = src.y()[at + i];
+                    }
+                    EXPECT_EQ(c.run(*m.state, *m.workspace, in, out), block);
+                    for (std::size_t i = 0; i < block; ++i) {
+                        e[i] = out[3 * i + 1];
+                    }
+                    fp.mix(e.data(), block);
+                }
+            }
+            return fp.value();
+        }
+
+
         /// A line against its pin, printed as a "[ pin canceller ]" line, held where the pin holds.
         template <typename S>
         void expect_pin(const canceller_pin& pin, std::uint64_t got) {

@@ -99,6 +99,7 @@ namespace {
 
     // The producer 0, 2 and 100 periods ahead.
     // @relation(CAT-HANDOFF-001, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, AStartingPullSeesTheTargetWithTheProducerAhead) {
         for (const int ahead : {0, 2, 100}) {
             bench b;
@@ -118,6 +119,7 @@ namespace {
 
     // The consumer ahead.
     // @relation(CAT-HANDOFF-001, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, AStartingPullSeesTheTargetWithTheConsumerAhead) {
         bench b;
         for (int i = 0; i < 5; ++i) {
@@ -136,6 +138,7 @@ namespace {
 
     // A producer held up for five periods, then its backlog at once.
     // @relation(CAT-HANDOFF-002, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, ABacklogCostsOneUnderrunAndReturnsToTheTarget) {
         bench b;
         for (int period = 0; period < 10; ++period) {
@@ -159,6 +162,7 @@ namespace {
 
     // A push the ring cannot hold keeps what fits and drops the newest.
     // @relation(CAT-HANDOFF-016, scope=function)
+    // @design(CAT-HANDOFF-U01)
     TEST(handoff, AnOverrunDropsTheNewest) {
         bench b;
         for (int i = 0; i < 16; ++i) {
@@ -199,6 +203,7 @@ namespace {
     }
 
     // @relation(CAT-HANDOFF-003, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, ServesIsTheArithmetic) {
         static_assert(catenae::handoff<float, 1, 256, 64, 64>::serves(64, 64), "64 and 64: a target of 64");
         static_assert(!catenae::handoff<float, 1, 256, 64, 64>::serves(64, 1), "but not when the sizes vary");
@@ -211,6 +216,7 @@ namespace {
     }
 
     // @relation(CAT-HANDOFF-004, CAT-HANDOFF-012, scope=function)
+    // @design(CAT-HANDOFF-U02, CAT-HANDOFF-U03)
     TEST(handoff, RestartResetAndReport) {
         bench b;
         for (int period = 0; period < 4; ++period) {
@@ -232,9 +238,45 @@ namespace {
         EXPECT_EQ(rest.running + rest.fill_frames + rest.underruns + rest.overruns + rest.resyncs, 0u);
     }
 
+    // The two indices count frames modulo 2^32, and a frame stands at its count modulo the
+    // capacity, which divides 2^32: so across the wrap every frame arrives once, in order, and
+    // the fill is the difference of the two. The state is the caller's plain storage, so the
+    // indices are set where a long run would have left them, 40 frames short of the wrap.
+    // @design(CAT-HANDOFF-U01)
+    TEST(handoff, IndicesThatWrapKeepEveryFrameInOrder) {
+        using ring_t = catenae::handoff<float, 1, 64, 32, 16>;
+        const ring_t ring{};
+        auto         st = std::make_unique<ring_t::state>();
+        st->head        = 0xffffffffu - 40u;
+        st->tail        = st->head;
+        std::array<float, 16> block{};
+        std::uint32_t         pushed   = 0;
+        std::uint32_t         expected = 0;
+        bool                  in_order = true;
+        for (int period = 0; period < 12; ++period) {
+            for (float& v : block) {
+                v = static_cast<float>(++pushed);
+            }
+            ASSERT_EQ(ring.push(*st, catenae::span<const float>(block)), 16u);
+            if (ring.pull(*st, catenae::span<float>(block)) == 0u) {
+                continue; // filling to its target
+            }
+            for (const float v : block) {
+                in_order = in_order && static_cast<std::uint32_t>(v) == ++expected;
+            }
+            EXPECT_EQ(ring.report(*st).fill_frames, 32u - 16u);
+        }
+        EXPECT_TRUE(in_order);
+        EXPECT_LT(st->head, 0x100u); // the producer's index wrapped
+        EXPECT_LT(st->tail, 0x100u); // and the consumer's
+        const auto r = ring.report(*st);
+        EXPECT_EQ(r.underruns + r.overruns + r.resyncs, 0u);
+    }
+
     // The audit of 2026-12-01, finding 4: after one stall of its consumer a handoff ran late for
     // good, by up to its capacity, and latency() still said the target.
     // @relation(CAT-HANDOFF-006, CAT-HANDOFF-008, CAT-HANDOFF-015, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, AStalledConsumerIsAtTheTargetAgain) {
         static_assert(link_t::high_water_frames == 256, "the target and two pushes");
         for (const int stalled : {1, 2, 3, 20}) {
@@ -391,6 +433,7 @@ namespace {
     // reaches it, so the worst is run. The emulated legs run the first two rings; the others, and
     // 441 beside 480 at every seventh phase and pull, are the hosted legs'.
     // @relation(CAT-HANDOFF-011, CAT-HANDOFF-014, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, APullLateByAPushOrLessIsLeftAlone) {
         // 128 + 32 + 48 here, above the 176 that one push allowed.
         EXPECT_EQ((late_by_a_push_or_less<catenae::handoff<float, 1, 1024, 128, 48>>(48, 64, 1)), 2 * 48 - 16);
@@ -405,6 +448,7 @@ namespace {
     // The high water to the frame: a pull that finds the target and two pushes is left, and one
     // that finds a frame more is trimmed.
     // @relation(CAT-HANDOFF-006, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, TheHighWaterIsTheTargetAndTwoPushesToTheFrame) {
         for (const std::size_t over : {std::size_t{0}, std::size_t{1}}) {
             const link_t          link{};
@@ -434,6 +478,7 @@ namespace {
     // finds more, and from then the pulls pay out from within a push of the target again; none
     // underruns.
     // @relation(CAT-HANDOFF-006, CAT-HANDOFF-008, CAT-HANDOFF-015, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, AStallOfWholePeriodsIsTrimmedOrWithinTheRange) {
         using ring = catenae::handoff<float, 1, 1024, 128, 48>;
         for (const int ahead : {0, 3}) {
@@ -465,6 +510,7 @@ namespace {
     // the ring it has stalled, so the late pull is trimmed to the target; the pulls it then makes
     // up find less than they would have by what that pull caught, and here the second runs dry.
     // @relation(CAT-HANDOFF-007, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, ALatePullMadeUpIsTrimmedAndThenRunsShort) {
         bench b;
         for (int period = 0; period < 10; ++period) {
@@ -493,6 +539,7 @@ namespace {
     // two pushes above the target, and from there a pull late enough to catch one push more passes
     // the high water.
     // @relation(CAT-HANDOFF-008, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, APullLateAfterAnUntrimmedStallIsTrimmed) {
         bench b;
         for (int period = 0; period < 10; ++period) {
@@ -519,6 +566,7 @@ namespace {
     // never runs dry; one made late, after the push that was due with it, keeps that push's
     // frames from the pulls that follow, and the next runs dry.
     // @relation(CAT-HANDOFF-007, CAT-HANDOFF-001, CAT-HANDOFF-003, scope=function)
+    // @design(CAT-HANDOFF-U02)
     TEST(handoff, ALateStartLeavesThePullsAfterItShort) {
         using ring = catenae::handoff<float, 1, 256, 64, 64>;
         static_assert(ring::serves(64, 64), "the least target for 64 and 64");
@@ -554,6 +602,7 @@ namespace {
     // no pull can find more than the high water, so none is trimmed, and the fill a pull sees stays
     // two pushes above the target.
     // @relation(CAT-HANDOFF-009, scope=function)
+    // @design(CAT-HANDOFF-U01, CAT-HANDOFF-U02)
     TEST(handoff, ARingNoLargerThanItsHighWaterOverrunsAndIsNeverTrimmed) {
         using small_t = catenae::handoff<float, 1, 256, 128, 64>;
         static_assert(small_t::high_water_frames == small_t::capacity_frames, "the capacity is the high water");
@@ -585,6 +634,7 @@ namespace {
     // older than the newest pushed by what the overruns dropped: 21 pushes while the consumer is
     // held up fill the 960 frames free with 15, and the other six, 384 frames, are dropped.
     // @relation(CAT-HANDOFF-010, scope=function)
+    // @design(CAT-HANDOFF-U01, CAT-HANDOFF-U02)
     TEST(handoff, AfterAnOverrunWhatIsPaidOutIsOlderByWhatWasDropped) {
         bench b;
         for (int period = 0; period < 10; ++period) {
@@ -625,6 +675,7 @@ namespace {
     // Three million stereo frames between two threads, the consumer restarting now and then and
     // a third thread reading the report, none torn or out of order.
     // @relation(CAT-HANDOFF-005, CAT-HANDOFF-004, CAT-HANDOFF-012, scope=function)
+    // @design(CAT-HANDOFF-U01, CAT-HANDOFF-U03)
     TEST(handoff, TwoThreadsMoveEveryFrameUntornAndInOrder) {
         using stereo = catenae::handoff<float, 2, 1024, 128, 64>;
         const stereo              link{};

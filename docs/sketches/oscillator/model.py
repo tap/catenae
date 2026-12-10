@@ -249,10 +249,10 @@ def wrap32(x):
     return x - ONE if x >= HALF else x
 
 
-def kernel_run(r, incs, u0=0, master=None, bits=None, kink=False, real=np.float64, record=None, toward_zero=True):
+def kernel_run(r, incs, u0=0, source=None, bits=None, kink=False, real=np.float64, record=None, toward_zero=True):
     """The two-point kernel: a 32-bit phase, each edge of a frame corrected on the two samples either side.
 
-    incs: each frame's increment, a signed 32-bit word. master: the master's phase at the end of each frame,
+    incs: each frame's increment, a signed 32-bit word. source: the sync source's phase at the end of each frame,
     signed words, or None. bits: each fraction floored to that many bits. kink: the change of slope where the
     increment changes is corrected too. real: the type the arithmetic past the phase is done in. record: a
     dict that receives the naive samples and every edge, for the reference to be rendered from. toward_zero:
@@ -295,8 +295,8 @@ def kernel_run(r, incs, u0=0, master=None, bits=None, kink=False, real=np.float6
         inc_prev = inc
 
         dm = None
-        if master is not None:
-            m = int(master[n])
+        if source is not None:
+            m = int(source[n])
             step_m = wrap32(m - m_prev)
             if m_prev < 0 <= m and step_m > 0:
                 dm = fraction(m, step_m)
@@ -511,17 +511,17 @@ def bound():
             worst = max(worst, float(np.max(np.abs(y))))
         row.append("%s %.2f: %.4f" % (shape, width, worst))
     print("  the minimum-phase step of 16 crossings, its mean put right:  " + "  ".join(row))
-    print("  under a moving increment and a master, the two-point kernel with the kinks corrected: the largest sample")
+    print("  under a moving increment and a sync source, the two-point kernel with the kinks corrected: the largest sample")
     for toward_zero in (True, False):
         worst = 0.0
-        for shape, kc, km, dev, master in (("saw", 601, 151, 1803, None), ("pulse", 601, 151, 1803, None),
+        for shape, kc, km, dev, source in (("saw", 601, 151, 1803, None), ("pulse", 601, 151, 1803, None),
                                            ("triangle", 2403, 601, 4806, None), ("saw", 1424, 151, 600, 601),
                                            ("triangle", 1424, 151, 600, 601), ("pulse", 9613, 4807, 23000, 2403)):
             incs = fm_increments(kc, km, dev)
             y = kernel_run(rows(shape, 0.5 if shape != "pulse" else 0.1), incs, kink=True, toward_zero=toward_zero,
-                           master=None if master is None else master_phase(master))
+                           source=None if source is None else source_phase(source))
             worst = max(worst, float(np.max(np.abs(y))))
-        print("  six runs, to +-17 kHz of deviation, three with a master, the rest of a restarted frame's increment"
+        print("  six runs, to +-17 kHz of deviation, three with a sync source, the rest of a restarted frame's increment"
               " rounded %s: 1 %+.1e" % ("toward zero" if toward_zero else "down", worst - 1.0))
 
 
@@ -567,54 +567,54 @@ def fm():
     print("  a steady saw at 440 Hz by the same measure: %.1f dB (alias prints its lines' power)" % against_reference(*steady))
 
 
-def master_phase(k_master):
-    """A master's phase at the end of each frame, signed words, over two periods."""
+def source_phase(k_source):
+    """A sync source's phase at the end of each frame, signed words, over two periods."""
     n = np.arange(1, 2 * N + 1, dtype=np.int64)
-    u = (n * (k_master * (ONE // N))) % ONE
+    u = (n * (k_source * (ONE // N))) % ONE
     return np.where(u >= HALF, u - ONE, u)
 
 
 def sync():
-    """Hard sync: the slave restarts where the master's phase passes zero upwards."""
-    print("sync: a slave restarted by a master on a bin; lines below 20 kHz that are not the master's harmonics,")
+    """Hard sync: the synced oscillator restarts where the sync source's phase passes zero upwards."""
+    print("sync: a synced oscillator restarted by a sync source on a bin; lines below 20 kHz that are not the sync source's harmonics,")
     print("      the largest against the largest harmonic, and their power; 'sampled' restarts the phase on the frame")
-    print("  %-9s %9s %9s %10s %10s %10s %10s" % ("shape", "master", "slave", "sampled", "", "kernel", ""))
+    print("  %-9s %9s %9s %10s %10s %10s %10s" % ("shape", "source", "synced", "sampled", "", "kernel", ""))
     cases = (("saw", 601, 1.5), ("saw", 601, 2.37), ("saw", 601, 7.13), ("saw", 2403, 2.37),
              ("pulse", 601, 2.37), ("triangle", 601, 2.37), ("triangle", 2403, 3.3))
     for shape, km, ratio in cases:
         r = rows(shape)
         inc = int(round(km * ratio * (ONE // N)))
         incs = np.full(2 * N, inc, dtype=np.int64)
-        master = master_phase(km)
-        y = kernel_run(r, incs, master=master)[N:]
+        source = source_phase(km)
+        y = kernel_run(r, incs, source=source)[N:]
         u, coarse = 0, np.zeros(2 * N)
         m_prev = 0
         for n in range(2 * N):
             coarse[n] = float(wave(r, np.array(u / ONE)))
-            m = int(master[n])
+            m = int(source[n])
             u = 0 if (m_prev < 0 <= m) else (u + inc) % ONE
             m_prev = m
         a, b = lines(coarse[N:], km), lines(y, km)
         print("  %-9s %9.1f %9.1f %10.1f %10.1f %10.1f %10.1f"
               % (shape, hz(km), hz(km) * ratio, a[0], a[2], b[0], b[2]))
-    print("  the fraction of the master's frame floored to b bits, a saw at 2.37 times a master at 440 Hz")
+    print("  the fraction of the sync source's frame floored to b bits, a saw at 2.37 times a sync source at 440 Hz")
     r = rows("saw")
     inc = int(round(601 * 2.37 * (ONE // N)))
     incs = np.full(2 * N, inc, dtype=np.int64)
     for bits in (6, 8, 10, 12, 16, None):
-        got = lines(kernel_run(r, incs, master=master_phase(601), bits=bits)[N:], 601)
+        got = lines(kernel_run(r, incs, source=source_phase(601), bits=bits)[N:], 601)
         print("  %-6s %8.1f %8.1f" % ("exact" if bits is None else bits, got[0], got[2]))
-    print("  with the slave's own increment moved by a sine too (saw, 440 Hz master, slave near 1043 Hz, 151-bin sine):")
+    print("  with the synced oscillator's own increment moved by a sine too (saw, 440 Hz sync source, the synced oscillator near 1043 Hz, 151-bin sine):")
     incs = fm_increments(int(round(601 * 2.37)), 151, 600)
-    got = period_of(lambda rec: kernel_run(r, incs, master=master_phase(601), record=rec))
+    got = period_of(lambda rec: kernel_run(r, incs, source=source_phase(601), record=rec))
     print("  against the reference, below 20 kHz: %.1f dB; largest sample %.4f"
           % (against_reference(*got), float(np.max(np.abs(got[0])))))
 
 
-def sine_run(incs, master, start=0, correct="both"):
-    """A sine restarted by a master. Its restart is a step and a change of slope, each put on the two samples
+def sine_run(incs, source, start=0, correct="both"):
+    """A sine restarted by a sync source. Its restart is a step and a change of slope, each put on the two samples
     either side by the two-point kernel; what is left is a jump in curvature. correct: "frame" restarts on the
-    frame; "none" restarts where the master wrapped and corrects nothing; "step"; or "both"."""
+    frame; "none" restarts where the sync source wrapped and corrects nothing; "step"; or "both"."""
     two_pi = 2.0 * math.pi
 
     def value(u):
@@ -630,7 +630,7 @@ def sine_run(incs, master, start=0, correct="both"):
         inc = int(incs[n])
         y = value(u) + carry
         carry = 0.0
-        m = int(master[n])
+        m = int(source[n])
         if m_prev < 0 <= m and wrap32(m - m_prev) > 0:
             if correct == "frame":
                 u = int(start)
@@ -654,20 +654,20 @@ def sine_run(incs, master, start=0, correct="both"):
 
 
 def sinesync():
-    """A sine as a shape: restarted by a master, its step and its slope corrected by the same kernel."""
-    print("sinesync: a sine restarted by a master on a bin; lines below 20 kHz that are not the master's harmonics,")
+    """A sine as a shape: restarted by a sync source, its step and its slope corrected by the same kernel."""
+    print("sinesync: a sine restarted by a sync source on a bin; lines below 20 kHz that are not the sync source's harmonics,")
     print("          the largest against the largest harmonic, and their power: restarted on the frame; where the")
-    print("          master wrapped, uncorrected; with the step corrected; with the step and the slope")
-    print("  %9s %9s %8s  %15s  %15s  %15s  %15s" % ("master", "slave", "start", "on the frame", "uncorrected", "step", "step and slope"))
+    print("          sync source wrapped, uncorrected; with the step corrected; with the step and the slope")
+    print("  %9s %9s %8s  %15s  %15s  %15s  %15s" % ("source", "synced", "start", "on the frame", "uncorrected", "step", "step and slope"))
     worst = 0.0
     for km, ratio, start in ((601, 1.5, 0.0), (601, 2.37, 0.0), (601, 7.13, 0.0), (2403, 2.37, 0.0),
                              (601, 2.37, 0.25), (2403, 3.3, 0.25)):
         inc = int(round(km * ratio * (ONE // N)))
         incs = np.full(2 * N, inc, dtype=np.int64)
-        master = master_phase(km)
+        source = source_phase(km)
         row = []
         for correct in ("frame", "none", "step", "both"):
-            y = sine_run(incs, master, start=int(start * ONE), correct=correct)[N:]
+            y = sine_run(incs, source, start=int(start * ONE), correct=correct)[N:]
             got = lines(y, km)
             row.append("%7.1f %7.1f" % (got[0], got[2]))
             if correct == "both":
@@ -679,9 +679,9 @@ def sinesync():
     for _ in range(40):
         km = int(rng.integers(50, 3000))
         inc = int(round(km * float(rng.uniform(1.01, 9.0)) * (ONE // N)))
-        y = sine_run(np.full(N, inc, dtype=np.int64), master_phase(km)[:N], start=int(float(rng.random()) * ONE))
+        y = sine_run(np.full(N, inc, dtype=np.int64), source_phase(km)[:N], start=int(float(rng.random()) * ONE))
         worst = max(worst, float(np.max(np.abs(y))))
-    print("  and over 40 masters, ratios and starting phases at random: %.6f" % worst)
+    print("  and over 40 sync sources, ratios and starting phases at random: %.6f" % worst)
 
 
 def float_profile():
@@ -712,7 +712,7 @@ def fraction16(num, den):
     return min(q, 65535)
 
 
-def kernel_fixed(r, incs, master=None, fraction_bits=16):
+def kernel_fixed(r, incs, source=None, fraction_bits=16):
     """The two-point kernel in integers: the value Q1.30 in 32 bits, the products 32 by 32.
 
     fraction_bits: 16, a fraction by one division of 32 bits by 16; or more, by a division of 64 bits, to tell
@@ -751,8 +751,8 @@ def kernel_fixed(r, incs, master=None, fraction_bits=16):
         carry = 0
         mag = abs(inc)
         dm = None
-        if master is not None:
-            m = int(master[n])
+        if source is not None:
+            m = int(source[n])
             step_m = wrap32(m - m_prev)
             if m_prev < 0 <= m and step_m > 0:
                 dm = fraction(m, step_m)
@@ -817,10 +817,10 @@ def fixed():
     r = rows("saw")
     inc = int(round(601 * 2.37 * (ONE // N)))
     incs = np.full(2 * N, inc, dtype=np.int64)
-    yq = kernel_fixed(r, incs, master=master_phase(601))[N:]
+    yq = kernel_fixed(r, incs, source=source_phase(601))[N:]
     got = lines(np.rint(yq * 2.0) / 2.0 ** 31, 601)
-    ref = lines(kernel_run(r, incs, master=master_phase(601))[N:], 601)
-    print("  a synced saw (2.37 times a master at 440 Hz), 16 bits: q31 %.1f %.1f %.1f; the double kernel %.1f %.1f %.1f;"
+    ref = lines(kernel_run(r, incs, source=source_phase(601))[N:], 601)
+    print("  a synced saw (2.37 times a sync source at 440 Hz), 16 bits: q31 %.1f %.1f %.1f; the double kernel %.1f %.1f %.1f;"
           " peak %.6f" % (got + ref + (float(np.max(np.abs(yq))) / q30,)))
     rng = np.random.default_rng(7)
     worst_low, worst_high = 0.0, 0.0

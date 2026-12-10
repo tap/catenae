@@ -50,14 +50,14 @@ reopens one.
 | S6 | A control is absolute: the parameter itself. A base, a depth and a law are built upstream. | The frequency control is the frequency. Vibrato, drift, detune and bend are a chain that makes it, and the oscillator has no parameter for any of them. |
 | S7, S50 | A frequency is a fraction of Nyquist, c = 2f/fs, on [-1, 1); a negative one is through-zero FM. Its q31 word is a 32-bit phase increment bit for bit. In `float` and `double` it may be exactly 1. | The control's word is what the phase gains in a frame. The card says what happens at 1. |
 | S14, S51 | What a control determines is computed once a frame, for every channel, and a test pins it. | The oscillator computes one sample a frame and copies it. |
-| S16 | A phase is in half-cycles on [-1, 1), wrapping; its q31 word is a 32-bit accumulator's. | Sync's control is the master's accumulator, read as a signed word. |
+| S16 | A phase is in half-cycles on [-1, 1), wrapping; its q31 word is a 32-bit accumulator's. | Sync's control is the sync source's accumulator, read as a signed word. |
 | S24, S42 | D55 is accepted with D61 and amended by it: a generator reads no audio and may declare control ports. The sentences the amendment replaces are listed in 8.3, and `generate` gets the held form. | Section 3. |
 | S27 | During a flush a control is held at its last value, and before any frame where the design rests. | `generate_held`; the design's `frequency` is where a frequency control rests. |
 | S32, S66 | A control out of range is clamped; one that is not a number is told by its bits. | 4.2 and 4.6, and question O7. |
 | S35 | A controlled stage has `run` with each control after `out`, and `run_held`; no `run` of four arguments. | A controlled generator has `generate` with each control after `out`, and `generate_held`; no `generate` of two. |
 | S36, S73 | A holder publishes the controls inside it; a stage with a control has one type or name in its chain. | An `emit` or an `inject` declares its generator's controls as its own, and two oscillators in one chain are told apart by a name. |
 | 3.2 | A stage that runs has its controls each of a unit of its own. | FM is a frequency and sync a phase, so one oscillator takes both. A pulse's width at signal rate would be a second phase, and is refused (question O8). |
-| 8.3 | Sync is the master's phase: from the phase at a frame and at the frame before, the slave finds that the master wrapped and where between the two frames, and resets there. How the fraction is taken from the two phases is this part's to design and to measure. | 4.6, and section 7. |
+| 8.3 | Sync is the sync source's phase: from the phase at a frame and at the frame before, the synced oscillator finds that the sync source wrapped and where between the two frames, and resets there. How the fraction is taken from the two phases is this part's to design and to measure. | 4.6, and section 7. |
 | D55, D47 | The library's generators are in `float` and `double` first; a fixed-point generator is new design. `PLAN.md` section 13 defers fixed-point generators. | Section 6, and question O6. |
 | D12 | Published literature only, cited; honest limits stated and pinned by a test. | 2.2. Nothing is ported from the trial's `vco`. |
 
@@ -72,8 +72,8 @@ In:
   and `inject` carrying it, and the sentences of 8.3's list reworded.
 - **`oscillator`.** A saw, a pulse of a set width and a triangle, their edges band-limited, at a
   set amplitude, on every channel of its port. Free running; with its frequency a control; with
-  a master's phase a control that restarts it; with both.
-- **`phasor`.** A generator whose output is a phase, so that a host has a master to give.
+  a sync source's phase a control that restarts it; with both.
+- **`phasor`.** A generator whose output is a phase, so that a host has a sync source to give.
 - **A sine** whose frequency is a signal, which is the FM of Chowning's paper: as a shape of
   `oscillator`, or as a control on `tone` (4.8, question O5).
 
@@ -205,8 +205,8 @@ voice.process(memory, buffer, buffer, control<lead, unit::frequency>(pitch));
 
 Nothing ahead of an `emit` that heads a chain delays it, so the rule of where a control may
 enter (control.md 3.6) holds there. Two oscillators share one chain as `emit{a} | inject{b}`,
-each with a name, which is how a master that is heard and the slave it restarts are one chain.
-`parallel` refuses a stage with a control (S15), so they are not two arms.
+each with a name, which is how a sync source that is heard and the synced oscillator it restarts
+are one chain. `parallel` refuses a stage with a control (S15), so they are not two arms.
 
 ### 3.3 The harness, the fixtures and the refusals
 
@@ -285,7 +285,7 @@ The configuration holds the design realised: the increment and the starting phas
 words, the width as one, and the two segments' rows of 4.3 scaled by the amplitude, in `S`. It
 is about 50 bytes in `float` by the author's count, and trivially copyable. Its state is the
 phase, what the frame before left for this one (4.4), and, by its controls, the last increment
-and the master's last phase: four words at most, and no state for each channel.
+and the sync source's last phase: four words at most, and no state for each channel.
 
 ### 4.2 The phase, and a frequency that is a control
 
@@ -375,10 +375,10 @@ triangle from -48.0 to -54.3 dB of error against the reference (`fm`). Question 
 
 - *A bound.* The triangle is nowhere negative and its area is 1, so each sample is a weighted
   mean of the shape's values: **no sample exceeds the amplitude**, at any frequency, under any
-  FM and any sync. The model's largest are 0.9945 for a saw, 1.0000 for a pulse and 0.9984 for
-  a triangle over 400 frequencies, and exactly 1 over six runs under FM to 17 kHz of
-  deviation, three of them with a master (`bound`). The stage clamps what the last rounding
-  alone could add, as `tone` does. A fixed-point oscillator would need no saturation inside.
+  FM and any sync. The model's largest are 0.9945 for a saw, 1.0000 for a pulse and 0.9984 for a
+  triangle over 400 frequencies, and exactly 1 over six runs under FM to 17 kHz of deviation,
+  three of them with a sync source (`bound`). The stage clamps what the last rounding alone
+  could add, as `tone` does. A fixed-point oscillator would need no saturation inside.
 - *The mean.* It is the shape's own: a saw's and a triangle's is 0.
 - *The response.* A harmonic at frequency f is the ideal shape's times sinc^2(f/fs): at 48 kHz,
   -0.29, -1.18, -3.23 and -5.17 dB near 5, 10, 16 and 20 kHz (`alias`). That droop is the
@@ -443,24 +443,26 @@ less what the decimator lets through: at 96 kHz the saw's largest line from 28 t
 -14.4 dB against its fundamental (`twice`), and a decimator of the economy profile holds 70 dB
 from 30 kHz, by `profile.h`'s card.
 
-**The choice this draft makes is the two-point polynomial, with twice the rate as the stated
-way to more** (questions O1 and O2; O13 asks whether the table is a second tier). It has no table, no delay, a bound that is a theorem, the
-shape's own mean, one division an edge, and a triangle's corners by the same arithmetic. What
-it gives up is 11 dB to the four-point kernel and far more to a table, at the base rate. An
-oscillator at twice the rate is `emit{oscillator} | down2`, the chain's own composition, with
-its controls given at the high rate; nothing new is built for it. Whether that costs less on a
-target than the four-point kernel at the base rate is a count this draft does not have.
+**The choice this draft makes is the two-point polynomial, with twice the rate as the stated way
+to more** (questions O1 and O2; O13 asks whether the table is a second tier). It has no table,
+no delay, a bound that is a theorem, the shape's own mean, one division an edge, and a
+triangle's corners by the same arithmetic. What it gives up is 11 dB to the four-point kernel
+and far more to a table, at the base rate. An oscillator at twice the rate is `emit{oscillator}
+| down2`, the chain's own composition, with its controls given at the high rate; nothing new is
+built for it. Whether that costs less on a target than the four-point kernel at the base rate is
+a count this draft does not have.
 
 ### 4.6 Sync
 
-The control is the master's phase (S16). The master begins a cycle where its phase passes 0
-going up, which is where its 32-bit accumulator wraps.
+The control is the sync source's phase (S16). The sync source begins a cycle where its phase
+passes 0 going up, which is where its 32-bit accumulator wraps.
 
-At frame n the slave has the control's value m and the one before it, m'. A cycle began between
-them if m' < 0 <= m and the change from m' to m, taken the short way round, is upward. It began
-a fraction d = m / (m - m') of a frame before the later value: the phase is a straight line
-between the two, so this is exact for a master of constant frequency across the frame, and it
-is 8.3's "where between the two frames". The slave then, within its frame:
+At frame n the synced oscillator has the control's value m and the one before it, m'. A cycle
+began between them if m' < 0 <= m and the change from m' to m, taken the short way round, is
+upward. It began a fraction d = m / (m - m') of a frame before the later value: the phase is a
+straight line between the two, so this is exact for a sync source of constant frequency across
+the frame, and it is 8.3's "where between the two frames". The synced oscillator then, within
+its frame:
 
 1. moves by the part of its increment before the restart, 1 - d of it, and corrects any edge of
    its own on the way;
@@ -469,34 +471,34 @@ is 8.3's "where between the two frames". The slave then, within its frame:
    same two samples by the same kernel;
 3. moves by the rest of its increment, rounded toward zero, and corrects any edge on the way.
 
-The rounding in step 3 is not a detail. Rounded down, an edge the slave crosses just after
-restarting while it runs backwards lands before the restart, and the output passes the
-amplitude: the model found it, by 4.5e-8, and prints it both ways (`bound`). A frame has at
-most five corrections, two for each part and the restart.
+The rounding in step 3 is not a detail. Rounded down, an edge the synced oscillator crosses just
+after restarting while it runs backwards lands before the restart, and the output passes the
+amplitude: the model found it, by 4.5e-8, and prints it both ways (`bound`). A frame has at most
+five corrections, two for each part and the restart.
 
-**Which frame.** The crossing the control shows lies between its frames n - 1 and n. The slave
-finds it at frame n and places the restart in the frame that starts there, between its samples
-n and n + 1: one frame after the control shows it, exactly. With a kernel that changes the
-sample before an edge, nothing that reads the control as it arrives and adds no delay can do
-otherwise; a minimum-phase kernel can, which is what Brandt's is for, and 4.5 has its price.
-`phasor` (4.7) therefore writes the phase its frame *ends* at. A slave given that restarts in
-the same frame as an oscillator of the phasor's design wraps, at the same fraction, and the two
-are exact to the sample. A host that makes the master's phase itself, by any other means, has
-the restart a frame late, and the card says so. Question O4.
+**Which frame.** The crossing the control shows lies between its frames n - 1 and n. The synced
+oscillator finds it at frame n and places the restart in the frame that starts there, between
+its samples n and n + 1: one frame after the control shows it, exactly. With a kernel that
+changes the sample before an edge, nothing that reads the control as it arrives and adds no
+delay can do otherwise; a minimum-phase kernel can, which is what Brandt's is for, and 4.5 has
+its price. `phasor` (4.7) therefore writes the phase its frame *ends* at. A synced oscillator
+given that restarts in the same frame as an oscillator of the phasor's design wraps, at the same
+fraction, and the two are exact to the sample. A host that makes the sync source's phase itself,
+by any other means, has the restart a frame late, and the card says so. Question O4.
 
-**What does not restart it.** A master that runs backwards: its phase passes 0 going down. A
-master whose phase moves half a cycle or more in a frame, which is taken the short way round as
-moving back: a master at or above Nyquist is not seen. And a held control (S27): the master
-stands still, so the slave runs free. Before any frame the master is taken to be at 0, where
-the slave's own cycle starts. A value outside [-1, 1) wraps into it, phase being periodic, and
-one that is not a number is taken as -1, the range's lowest (S32), which restarts nothing:
-neither -1 from any value nor any value from -1 is a rise through 0 the short way. It can hide
-a restart that was due (question O7).
+**What does not restart it.** A sync source that runs backwards: its phase passes 0 going down.
+A sync source whose phase moves half a cycle or more in a frame, which is taken the short way
+round as moving back: a sync source at or above Nyquist is not seen. And a held control (S27):
+the sync source stands still, so the synced oscillator runs free. Before any frame the sync
+source is taken to be at 0, where the synced oscillator's own cycle starts. A value outside
+[-1, 1) wraps into it, phase being periodic, and one that is not a number is taken as -1, the
+range's lowest (S32), which restarts nothing: neither -1 from any value nor any value from -1 is
+a rise through 0 the short way. It can hide a restart that was due (question O7).
 
-**What it measures.** A saw at 2.37 times a master of 440 Hz has a largest line of -39.2 dB
+**What it measures.** A saw at 2.37 times a sync source of 440 Hz has a largest line of -39.2 dB
 where a restart on the frame has -30.1, and a triangle -49.5 where it has -33.7; the fraction's
-bits from 6 up change neither (`sync`). With the slave's own frequency moving as well the error
-against the reference is -37.1 dB and the largest sample 0.9820.
+bits from 6 up change neither (`sync`). With the synced oscillator's own frequency moving as
+well the error against the reference is -37.1 dB and the largest sample 0.9820.
 
 ### 4.7 `phasor`
 
@@ -507,20 +509,20 @@ template <typename S, phasor_control Control = phasor_control::none>
 class phasor;
 ```
 
-A generator whose output port is `control_port_for<S, unit::phase>`: one channel, the phase of
-a 32-bit accumulator in half-cycles. Its design is a frequency and a starting phase, as an
-oscillator's. Frame n is the phase after frame n's increment, the phase the frame ends at
-(4.6). With `phasor_control::frequency` its increment is a control, so a master under FM can be
-followed: the phasor and the master oscillator are given one frequency control and make the
-same increments, in integers, so they stay together for ever.
+A generator whose output port is `control_port_for<S, unit::phase>`: one channel, the phase of a
+32-bit accumulator in half-cycles. Its design is a frequency and a starting phase, as an
+oscillator's. Frame n is the phase after frame n's increment, the phase the frame ends at (4.6).
+With `phasor_control::frequency` its increment is a control, so a sync source under FM can be
+followed: the phasor and the oscillator that is heard beside it are given one frequency control
+and make the same increments, in integers, so they stay together for ever.
 
-In `double` the word is exact. In `float` it is the word's top 24 bits, so that it is never 1.
-A slave reading that finds its fraction to 12 bits under a master at 20 Hz and to 15 at 110 Hz,
-by the author's arithmetic; `fraction` has 12 bits leaving the largest line below a fundamental
-of 111 Hz at -125.0 dB.
+In `double` the word is exact. In `float` it is the word's top 24 bits, so that it is never 1. A
+synced oscillator reading that finds its fraction to 12 bits under a sync source at 20 Hz and to
+15 at 110 Hz, by the author's arithmetic; `fraction` has 12 bits leaving the largest line below
+a fundamental of 111 Hz at -125.0 dB.
 
-`emit{phasor<float>{...}}` is a chain of one stage whose ports are control ports. The host
-runs it into a buffer and gives the buffer to the slave's chain as `control<follower,
+`emit{phasor<float>{...}}` is a chain of one stage whose ports are control ports. The host runs
+it into a buffer and gives the buffer to the synced oscillator's chain as `control<synced,
 unit::phase>(buffer)`, two calls a block, until the last step of D61 gives a chain that holds
 the chain that makes its control (S34).
 
@@ -553,9 +555,10 @@ phase, so that the free oscillator of that shape is `tone` bit for bit, a requir
 as `ramped_biquad` at rest is `biquad`. It has no edge of its own, and no turn where the
 increment changes: its samples are the sine's at the phases the control gives. A restart is a
 step and a change of slope, corrected by the same kernel on the same two samples, and what is
-left is a jump in curvature. Measured (`sinesync`), lines that are not the master's harmonics:
+left is a jump in curvature. Measured (`sinesync`), lines that are not the sync source's
+harmonics:
 
-| Master | Slave | Restart on the frame | Where the master wrapped, uncorrected | The step | The step and the slope |
+| Sync source | Synced oscillator | Restart on the frame | Where the sync source wrapped, uncorrected | The step | The step and the slope |
 |--:|--:|--:|--:|--:|--:|
 | 440 Hz | 660 Hz | -37.2 | -70.3 | -70.3 | -81.6 |
 | 440 Hz | 1043 Hz | -34.2 | -47.2 | -58.1 | -58.5 |
@@ -563,10 +566,10 @@ left is a jump in curvature. Measured (`sinesync`), lines that are not the maste
 | 1760 Hz | 4171 Hz | -20.3 | -34.5 | -42.0 | -45.4 |
 
 So a synced sine is cleaner than a synced saw, which has -39.2 dB in the second row's case
-(`sync`), having no edge but its restart. Its bound is not a theorem: over 40 masters, ratios
-and starting phases at random the largest sample is 1.033 (`sinesync`). The clamp of 4.4 does
-real work for this shape, and the card says the straight shapes are bounded by the kernel and
-the sine by the clamp.
+(`sync`), having no edge but its restart. Its bound is not a theorem: over 40 sync sources,
+ratios and starting phases at random the largest sample is 1.033 (`sinesync`). The clamp of 4.4
+does real work for this shape, and the card says the straight shapes are bounded by the kernel
+and the sine by the clamp.
 
 `tone` then gains nothing and loses nothing: no control, and the same type, bits, pins and
 card. It is the test signal, and `oscillator` the instrument.
@@ -659,9 +662,9 @@ steady saw at 440 Hz is -40.7 dB by this measure, which is `alias`'s power.
 So FM costs the kernel nothing it does not already cost a steady shape of the frequencies the
 modulation visits.
 
-**Sync** (`sync`): lines that are not the master's harmonics, the largest and their power.
+**Sync** (`sync`): lines that are not the sync source's harmonics, the largest and their power.
 
-| Shape | Master | Slave | Restart on the frame | | By the kernel | |
+| Shape | Sync source | Synced oscillator | Restart on the frame | | By the kernel | |
 |---|--:|--:|--:|--:|--:|--:|
 | saw | 440 Hz | 660 Hz | -32.4 | -19.3 | -43.7 | -39.5 |
 | saw | 440 Hz | 1043 Hz | -30.1 | -17.5 | -39.2 | -36.8 |
@@ -672,9 +675,9 @@ modulation visits.
 | triangle | 1760 Hz | 5808 Hz | -15.9 | -12.0 | -37.0 | -36.5 |
 
 **What the model does not show.** Anything a target would: instructions a frame, the division's
-price, the size of the code. How the two-point kernel sounds, which no number here settles.
-And a master that is itself under FM, where the straight line between two phases is still
-exact but the model has no case of it.
+price, the size of the code. How the two-point kernel sounds, which no number here settles. And
+a sync source that is itself under FM, where the straight line between two phases is still exact
+but the model has no case of it.
 
 
 ## 8. Questions for the maintainer
@@ -684,9 +687,9 @@ Each with what this draft does and why. None is decided.
 **O1. The kernel.** The two-point polynomial (4.4), the four-point B-spline, or Brandt's
 minimum-phase table. *This draft: the two-point polynomial.* It is the one with no table, no
 delay and a proven bound, and 4.5 has what it gives up. The four-point kernel is 11 dB better
-and a frame late on every control. The table of 16 crossings is 61 to 64 dB better, and brings
-8 KB, a ring, overshoot (1.42 for a saw, to 1.69 for a pulse) and a mean that moves. The counts may bear on this
-(section 11).
+and a frame late on every control. The table of 16 crossings is 61 to 64 dB better, and brings 8
+KB, a ring, overshoot (1.42 for a saw, to 1.69 for a pulse) and a mean that moves. The counts
+may bear on this (section 11).
 
 **O2. More quality by rate.** Whether the card names `emit{oscillator} | down2`, with controls
 at the high rate, as the way to fewer aliases, and the example shows it. *This draft: yes.* It
@@ -699,11 +702,11 @@ running all three, so a host changes shape with `set_design` and holds one type.
 term, which may count for something on a target; it is not measured.
 
 **O4. Sync's frame.** A restart falls one frame after the control shows the crossing (4.6).
-*This draft: `phasor` writes the phase its frame ends at*, so that with the library's own
-master the restart is exact to the sample, and the card states the frame for any other source.
-The other way is a `phasor` that writes the phase its frame starts with, the plainer
-definition, and a restart that is one frame late always, which a host that wants it exact
-answers with a `delay` of one frame on the master.
+*This draft: `phasor` writes the phase its frame ends at*, so that with the library's own sync
+source the restart is exact to the sample, and the card states the frame for any other source.
+The other way is a `phasor` that writes the phase its frame starts with, the plainer definition,
+and a restart that is one frame late always, which a host that wants it exact answers with a
+`delay` of one frame on the sync source.
 
 **O5. The sine.** Whether a sine is a shape of `oscillator` and `tone` is left as it is (4.8);
 or `tone` gains a frequency control and `oscillator` has no sine, as this draft first had it.
@@ -747,8 +750,9 @@ frame and a multiply where the control moved, it is what makes the bound a theor
 and it gains a triangle up to 6 dB.
 
 **O12. The names.** `oscillator`, `phasor`, `oscillator_control` with `frequency_and_sync`,
-`oscillator_shape`, and in the pages *master*, *slave*, *edge* and *restart*, each a glossary
-row. *This draft: as written*, the first two being 8.3's and the literature's words.
+`oscillator_shape`, and in the pages *sync source*, *synced oscillator*, *edge* and *restart*,
+each a glossary row. *This draft: as written*, the first two being 8.3's and the literature's
+words.
 
 **O13. A second kernel, as a tier.** Asked by the maintainer: an economy kernel, the two-point
 polynomial, and a better one, the minimum-phase table of 16 crossings, chosen as a converter's

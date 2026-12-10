@@ -111,7 +111,8 @@ namespace {
             return static_cast<float>(fraction);
         }
         else {
-            return static_cast<control_type>(std::lround(fraction * 2147483648.0));
+            const long long word = std::llround(fraction * 2147483648.0); // not control_type's own type anywhere
+            return static_cast<control_type>(word);
         }
     }
 

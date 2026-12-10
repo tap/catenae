@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cinttypes>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -959,7 +960,8 @@ namespace {
         }
         EXPECT_EQ(one.st.remaining, 0U);
         EXPECT_EQ(one.st.low, to.lowest()) << "the ramp landed with another clamp";
-        std::printf("q31: a ramp of %u frames between ranges that do not meet takes a state to %.4f full scales, "
+        std::printf("q31: a ramp of %" PRIu32
+                    " frames between ranges that do not meet takes a state to %.4f full scales, "
                     "%zu frames at the limit\n",
                     ramp, top, at_top);
         EXPECT_FALSE(wrong) << "a state passed its limit";
@@ -1321,7 +1323,8 @@ namespace {
                 worst_double =
                     std::max(worst_double, static_cast<double>(std::fabs(g / t - 1.0L)) * 9007199254740992.0);
             }
-            std::printf("double: the fit within %.4f of 2^-53 of the tangent over %u doubles\n", worst_double, doubles);
+            std::printf("double: the fit within %.4f of 2^-53 of the tangent over %" PRIu32 " doubles\n", worst_double,
+                        doubles);
             EXPECT_LE(worst_double, 4.4);
         }
         else {

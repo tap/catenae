@@ -13,7 +13,7 @@
 /// infinite moves nothing. In q15, q31 and Q4.27 the level is taken of a Q4.27 copy of the input,
 /// `convert`'s bits, which the weighting runs over in place; the power is exact in units of 2^-P
 /// of full scale squared, floored once; each mean and the gain carry what a step's floor took;
-/// the level and the gain are bits of amplitude in Q8.24, through the log domain's `log2` and
+/// the level and the gain are bits of amplitude in Q7.24, through the log domain's `log2` and
 /// `exp2`; and the output is the input times the gain in Q4.27, rounded once and saturated. It
 /// assumes that `in` and `out` are one buffer or do not overlap, that the host's flush-to-zero
 /// setting is the one the build states, and that the compiler does not reassociate floating-point
@@ -32,7 +32,7 @@
 /// |             | In q15 and q31 the weighting runs in place over the copy, or the stage does not compile |
 /// | Arithmetic  | in S, with the runtime's `log` and `exp` for S, one of each on a frame on which the     |
 /// |             | gain moves and neither on any other; in fixed point integers alone, 32 by 32-bit        |
-/// |             | products, the log domain's `log2_q8_24` and `exp2_q4_27`, no FPU and no libm            |
+/// |             | products, the log domain's `log2_q7_24` and `exp2_q4_27`, no FPU and no libm            |
 /// | Latency     | exactly 0: a frame's gain includes that frame's power                                   |
 /// | Tail        | 0 frames: silence in is silence out                                                     |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                       |
@@ -161,13 +161,13 @@ namespace detail {
 
     template <typename S, std::size_t Ch, typename W, std::size_t Block>
     struct agc_detector<S, Ch, W, Block, agc_weighting_kind::none, true> {
-        /// What one instance remembers: in the power's units, bits in Q8.24 and Q4.27.
+        /// What one instance remembers: in the power's units, bits in Q7.24 and Q4.27.
         struct state {
             std::uint64_t envelope;       ///< q, a fast mean of the power
             std::uint64_t mean;           ///< m, a slow one
             std::uint32_t envelope_carry; ///< what the envelope's last step could not add
             std::uint32_t mean_carry;     ///< the mean's
-            std::int32_t  gain;           ///< g, bits in Q8.24
+            std::int32_t  gain;           ///< g, bits in Q7.24
             std::uint32_t carry;          ///< e, what the gain's last step could not add
             std::int32_t  applied;        ///< 2^g in Q4.27
         };
@@ -177,13 +177,13 @@ namespace detail {
 
     template <typename S, std::size_t Ch, typename W, std::size_t Block>
     struct agc_detector<S, Ch, W, Block, agc_weighting_kind::stage, true> {
-        /// What one instance remembers: in the power's units, bits in Q8.24 and Q4.27.
+        /// What one instance remembers: in the power's units, bits in Q7.24 and Q4.27.
         struct state {
             std::uint64_t                   envelope;       ///< q, a fast mean of the power
             std::uint64_t                   mean;           ///< m, a slow one
             std::uint32_t                   envelope_carry; ///< what the envelope's last step could not add
             std::uint32_t                   mean_carry;     ///< the mean's
-            std::int32_t                    gain;           ///< g, bits in Q8.24
+            std::int32_t                    gain;           ///< g, bits in Q7.24
             std::uint32_t                   carry;          ///< e, what the gain's last step could not add
             std::int32_t                    applied;        ///< 2^g in Q4.27
             typename stage_traits<W>::state weighting;      ///< the weighting's own
@@ -335,17 +335,17 @@ namespace detail {
         r = static_cast<std::uint32_t>(static_cast<std::uint64_t>(low) & k_agc_low);
     }
 
-    /// log2 of m, at least 1, in Q8.24: `log2_q8_24` of the 32 bits from m's leading one, plus
+    /// log2 of m, at least 1, in Q7.24: `log2_q7_24` of the 32 bits from m's leading one, plus
     /// their place.
     inline std::int32_t agc_log2(std::uint64_t m) noexcept {
         const auto high = static_cast<std::uint32_t>(m >> 32u);
         if (high != 0u) {
             const int z = leading_zeros(high);
-            return log2_q8_24(static_cast<std::uint32_t>(m >> static_cast<unsigned>(32 - z))) + (32 - z) * k_log_one;
+            return log2_q7_24(static_cast<std::uint32_t>(m >> static_cast<unsigned>(32 - z))) + (32 - z) * k_log_one;
         }
         const auto low = static_cast<std::uint32_t>(m);
         const int  z   = leading_zeros(low);
-        return log2_q8_24(low << static_cast<unsigned>(z)) - z * k_log_one;
+        return log2_q7_24(low << static_cast<unsigned>(z)) - z * k_log_one;
     }
 
     /// The gain's step with its carry e: g + floor((a (d - g) + e) / 2^32), a = 2^32 - k, taken as

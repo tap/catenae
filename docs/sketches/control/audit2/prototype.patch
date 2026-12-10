@@ -1,0 +1,1191 @@
+diff -ruN a/catenae/chain.h b/catenae/chain.h
+--- a/catenae/chain.h
++++ b/catenae/chain.h
+@@ -57,6 +57,10 @@
+ #include "catenae/stage_traits.h"
+ #include "catenae/table_view.h"
+ 
++#ifndef PROTO_UNIFORM
++#define PROTO_UNIFORM 0 // 1: every chain through the entries and the step that take controls
++#endif
++
+ CATENAE_BEGIN_NAMESPACE
+ 
+ 
+@@ -259,6 +263,124 @@
+         }
+     };
+ 
++    // ===================== PROTOTYPE (control.md 3.3, 3.5, 3.6) =====================
++    template <typename... Ls>
++    struct concat_controls {
++        using type = control_list<>;
++    };
++
++    template <typename... As>
++    struct concat_controls<control_list<As...>> {
++        using type = control_list<As...>;
++    };
++
++    template <typename... As, typename... Bs, typename... Rest>
++    struct concat_controls<control_list<As...>, control_list<Bs...>, Rest...>
++    : concat_controls<control_list<As..., Bs...>, Rest...> {};
++
++    /// Where each member's entries start in the holder's list; the last is the total.
++    template <typename... Ss>
++    constexpr std::array<std::size_t, sizeof...(Ss) + 1> control_offsets() noexcept {
++        constexpr std::size_t                      counts[] = {stage_traits<Ss>::controls::size...};
++        std::array<std::size_t, sizeof...(Ss) + 1> at{};
++        for (std::size_t i = 0; i < sizeof...(Ss); ++i) {
++            at[i + 1] = at[i] + counts[i];
++        }
++        return at;
++    }
++
++    /// One span for each entry, in the list's order.
++    template <typename List>
++    struct control_spans;
++
++    template <typename... St, typename... P>
++    struct control_spans<control_list<control_at<St, P>...>> {
++        using type = std::tuple<typename P::input_view...>;
++    };
++
++    /// Whether Cs are exactly a list's spans: what a holder's run takes.
++    template <typename List, typename... Cs>
++    inline constexpr bool k_spans_are = std::is_same<typename control_spans<List>::type, std::tuple<Cs...>>::value;
++
++    /// run_held of every control.
++    struct held_controls {};
++
++    /// A span's facts.
++    template <typename Sp>
++    struct span_facts;
++
++    template <typename T, std::size_t E>
++    struct span_facts<span<T, E>> {
++        using value_type                      = std::remove_const_t<T>;
++        static constexpr std::size_t k_extent = E;
++    };
++
++    /// 3.6's own walk: a leaf's ratio, group and whether it takes a control; read through a
++    /// chain inside a chain and through named.
++    struct rule_leaf {
++        ratio       rate;
++        std::size_t group;
++        bool        controlled;
++    };
++
++    template <typename S>
++    struct rule_leaves {
++        static constexpr std::size_t k_count = 1;
++
++        static constexpr std::array<rule_leaf, 1> get() noexcept {
++            using tr = stage_traits<S>;
++            return {{rule_leaf{tr::rate_ratio, tr::input_group, tr::has_controls}}};
++        }
++    };
++
++    template <typename... Ss>
++    constexpr std::array<rule_leaf, (rule_leaves<Ss>::k_count + ...)> concat_rule_leaves() noexcept {
++        std::array<rule_leaf, (rule_leaves<Ss>::k_count + ...)> all{};
++        std::size_t                                             at = 0;
++        const auto add = [&all, &at](const auto& part) constexpr {
++            for (const rule_leaf& leaf : part) {
++                all[at] = leaf;
++                ++at;
++            }
++        };
++        (add(rule_leaves<Ss>::get()), ...);
++        return all;
++    }
++
++    template <typename... Ss>
++    struct rule_leaves<chain<Ss...>> {
++        static constexpr std::size_t k_count = (rule_leaves<Ss>::k_count + ...);
++
++        static constexpr std::array<rule_leaf, k_count> get() noexcept {
++            return concat_rule_leaves<Ss...>();
++        }
++    };
++
++    template <std::size_t Block, typename... Ss>
++    struct rule_leaves<blocked_chain<Block, Ss...>> {
++        static constexpr std::size_t k_count = (rule_leaves<Ss>::k_count + ...);
++
++        static constexpr std::array<rule_leaf, k_count> get() noexcept {
++            return concat_rule_leaves<Ss...>();
++        }
++    };
++
++    template <typename Name, typename S>
++    struct rule_leaves<named<Name, S>> : rule_leaves<S> {};
++
++    template <typename... Ss>
++    constexpr bool control_rule_holds() noexcept {
++        const auto leaves = concat_rule_leaves<Ss...>();
++        bool       clear  = true; // every leaf so far is frame-synchronous at 1:1
++        for (const rule_leaf& leaf : leaves) {
++            if (leaf.controlled && !clear) {
++                return false;
++            }
++            clear = clear && leaf.group == 1 && leaf.rate == (ratio{1, 1});
++        }
++        return true;
++    }
++
+     /// Where each stage's output goes inside one block: into a buffer of the workspace up
+     /// to the writer, the writer into the caller's output, and the in-place stages after
+     /// it over that output. A run of in-place stages shares the buffer its input is in.
+@@ -370,6 +492,97 @@
+ } // namespace detail
+ 
+ 
++/// PROTOTYPE 3.5: a view of a control, with the stage it drives and its unit in its type.
++template <typename T, typename Unit, typename V, std::size_t Extent>
++struct control_view {
++    using stage_name                      = T;
++    using unit_type                       = Unit;
++    using value_type                      = V;
++    static constexpr std::size_t k_extent = Extent;
++    span<const V>                values;
++};
++
++template <typename T, typename Unit, typename C>
++constexpr auto control(const C& c) noexcept {
++    using viewed = decltype(span(c));
++    return control_view<T, Unit, typename detail::span_facts<viewed>::value_type,
++                        detail::span_facts<viewed>::k_extent>{span<const typename detail::span_facts<viewed>::value_type>(c)};
++}
++
++namespace detail {
++
++    template <typename T>
++    struct is_control_view : std::false_type {};
++    template <typename T, typename U, typename V, std::size_t E>
++    struct is_control_view<control_view<T, U, V, E>> : std::true_type {};
++
++    /// Whether a view names an entry's stage, and whether it is that entry's control.
++    template <typename View, typename Entry, bool = is_control_view<View>::value>
++    struct view_meets {
++        static constexpr bool k_stage = false;
++        static constexpr bool k_full  = false;
++        static constexpr bool k_value = false;
++    };
++
++    template <typename View, typename St, typename P>
++    struct view_meets<View, control_at<St, P>, true> {
++        static constexpr bool k_stage = answers_to<typename View::stage_name, St>::value;
++        static constexpr bool k_full  = k_stage && std::is_same<typename View::unit_type, typename P::unit_type>::value;
++        static constexpr bool k_value = std::is_same<typename View::value_type, typename P::value_type>::value;
++    };
++
++    /// What a call's controls are against a chain's list. Fixed is the block's frames, or
++    /// dynamic_extent where the entry is not a fixed block.
++    template <std::size_t Fixed, typename List, typename... Views>
++    struct call_facts;
++
++    template <std::size_t Fixed, typename... Es, typename... Views>
++    struct call_facts<Fixed, control_list<Es...>, Views...> {
++        static constexpr std::size_t k_entries = sizeof...(Es);
++        static constexpr std::size_t k_views   = sizeof...(Views);
++        static constexpr bool        k_are_views = (is_control_view<Views>::value && ...);
++
++        template <typename E>
++        static constexpr std::size_t k_given = (std::size_t{0} + ... + (view_meets<Views, E>::k_full ? 1u : 0u));
++        template <typename V>
++        static constexpr std::size_t k_stages = (std::size_t{0} + ... + (view_meets<V, Es>::k_stage ? 1u : 0u));
++        template <typename V>
++        static constexpr std::size_t k_fulls = (std::size_t{0} + ... + (view_meets<V, Es>::k_full ? 1u : 0u));
++        template <typename V>
++        static constexpr bool k_value_ok = ((!view_meets<V, Es>::k_full || view_meets<V, Es>::k_value) && ...);
++        template <typename V, bool = is_control_view<V>::value>
++        struct length {
++            static constexpr bool k_ok = true;
++        };
++        template <typename V>
++        struct length<V, true> {
++            static constexpr bool k_ok = Fixed == dynamic_extent || V::k_extent == dynamic_extent || V::k_extent == Fixed;
++        };
++
++        static constexpr bool k_none_missing = ((k_given<Es> >= 1) && ...);                       // message 1
++        static constexpr bool k_all_known    = ((k_stages<Views> >= 1 && k_fulls<Views> <= 1) && ...); // message 2
++        static constexpr bool k_units        = ((k_stages<Views> == 0 || k_fulls<Views> >= 1) && ...); // message 3
++        static constexpr bool k_once         = ((k_given<Es> <= 1) && ...);                       // message 4
++        static constexpr bool k_values       = (k_value_ok<Views> && ...);                        // message 5
++        static constexpr bool k_lengths      = (length<Views>::k_ok && ...);                      // message 6
++        static constexpr bool k_ok =
++            k_are_views && k_none_missing && k_all_known && k_units && k_once && k_values && k_lengths;
++
++        /// For entry E, which of the call's controls is its own (the first; k_views when none).
++        template <typename E>
++        static constexpr std::size_t position() noexcept {
++            const bool  full[] = {view_meets<Views, E>::k_full..., false};
++            std::size_t i      = 0;
++            while (i < sizeof...(Views) && !full[i]) {
++                ++i;
++            }
++            return i;
++        }
++    };
++
++} // namespace detail
++
++
+ /// What a chain and a chain with its own block share: everything but the block.
+ template <std::size_t Block, typename... Stages>
+ class chain_body {
+@@ -377,6 +590,8 @@
+     static_assert(Block >= 1, "catenae: a chain's block is at least one frame");
+     static_assert((detail::admit<Stages>::k_value && ...), "catenae: a chain's members are stages");
+     static_assert(detail::joints<0, Stages...>::value, "catenae: a chain's joints hold");
++    static_assert(detail::control_rule_holds<Stages...>(),
++                  "catenae: a stage that takes a control follows only frame-synchronous stages of ratio 1");
+ 
+     using plan                           = detail::chain_plan<Block, Stages...>;
+     static constexpr std::size_t k_count = sizeof...(Stages);
+@@ -395,7 +610,14 @@
+     /// The port the chain writes: its last stage's.
+     using output_port = typename stage_traits<stage_t<k_count - 1>>::output_port;
+ 
++    /// PROTOTYPE 3.3: the controls inside the chain, its stages' lists end to end.
++    using controls = typename detail::concat_controls<typename stage_traits<Stages>::controls...>::type;
++
+   private:
++    static constexpr bool k_has_controls = controls::size != 0;
++    using control_spans                  = typename detail::control_spans<controls>::type;
++    static constexpr std::array<std::size_t, sizeof...(Stages) + 1> k_control_at =
++        detail::control_offsets<Stages...>();
+     using in_views                             = detail::views<input_port>;
+     using out_views                            = detail::views<output_port>;
+     using in_value                             = typename input_port::value_type;
+@@ -563,29 +785,65 @@
+     }
+ 
+     /// The trusted form: the work a block at a time, no check. What an enclosing chain calls.
+-    std::size_t run(state& st, workspace& ws, in_view_t in, out_view_t out) const noexcept {
+-        const std::size_t frames = in_views::frames(in);
+-        std::size_t       done   = 0;
+-        std::size_t       made   = 0;
+-        while (done < frames) {
+-            const std::size_t n = std::min(Block, frames - done);
+-            made += step<0>(st, ws, in_views::slice(in, done, n), out, made);
+-            done += n;
++    /// PROTOTYPE 3.3: one span for each entry, in the list's order; no run of four where there
++    /// is a list.
++    template <typename... Cs, std::enable_if_t<detail::k_spans_are<controls, Cs...>, int> = 0>
++    std::size_t run(state& st, workspace& ws, in_view_t in, out_view_t out, Cs... cs) const noexcept {
++#if !PROTO_UNIFORM
++        if constexpr (!k_has_controls) { // today's body, token for token
++            const std::size_t frames = in_views::frames(in);
++            std::size_t       done   = 0;
++            std::size_t       made   = 0;
++            while (done < frames) {
++                const std::size_t n = std::min(Block, frames - done);
++                made += step<0>(st, ws, in_views::slice(in, done, n), out, made);
++                done += n;
++            }
++            return made;
++        }
++        else
++#endif
++        {
++            return run_over(st, ws, in, out, control_spans{cs...});
+         }
+-        return made;
++    }
++
++    /// PROTOTYPE 3.7: every control held.
++    template <bool Has = k_has_controls, std::enable_if_t<Has, int> = 0>
++    std::size_t run_held(state& st, workspace& ws, in_view_t in, out_view_t out) const noexcept {
++        return run_over(st, ws, in, out, detail::held_controls{});
+     }
+ 
+     /// The caller's entry: whole frames in, room for what they write, then run.
+-    [[nodiscard]] std::size_t process(state& st, workspace& ws, in_view_t in, out_view_t out) const noexcept {
+-        detail::check_always(in_views::whole(in), check::input_not_whole_frames);
+-        const std::size_t frames = in_views::frames(in);
+-        detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
+-        return enter(st, ws, in, out, frames);
++    template <typename... Cs>
++    [[nodiscard]] std::size_t process(state& st, workspace& ws, in_view_t in, out_view_t out,
++                                      const Cs&... cs) const noexcept {
++#if !PROTO_UNIFORM
++        if constexpr (!k_has_controls && sizeof...(Cs) == 0) { // today's body, token for token
++            detail::check_always(in_views::whole(in), check::input_not_whole_frames);
++            const std::size_t frames = in_views::frames(in);
++            detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
++            return enter(st, ws, in, out, frames);
++        }
++        else
++#endif
++        if constexpr (call_ok<dynamic_extent, Cs...>()) {
++            detail::check_always(in_views::whole(in), check::input_not_whole_frames);
++            const std::size_t frames = in_views::frames(in);
++            check_lengths(frames, cs...);
++            detail::check_always(out_views::frames(out) >= outputs_for(st, frames), check::output_too_small);
++            return enter(st, ws, in, out, frames, ordered(cs...));
++        }
++        else {
++            return 0;
++        }
+     }
+ 
+     /// The caller's entry, over one instance's memory.
+-    [[nodiscard]] std::size_t process(memory<state, workspace>& m, in_view_t in, out_view_t out) const noexcept {
+-        return process(m.state, m.workspace, in, out);
++    template <typename... Cs>
++    [[nodiscard]] std::size_t process(memory<state, workspace>& m, in_view_t in, out_view_t out,
++                                      const Cs&... cs) const noexcept {
++        return process(m.state, m.workspace, in, out, cs...);
+     }
+ 
+     /// The caller's entry for planar audio in its own containers: Ch channels in a
+@@ -594,95 +852,91 @@
+     /// made and then checked as that entry checks them. An output that is const or a
+     /// temporary holds views, since nothing is written through a const container
+     /// (CAT-CHAIN-019).
+-    template <typename In, typename Out,
++    template <typename In, typename Out, typename... Cs,
+               std::enable_if_t<detail::k_takes_channels<input_port, output_port, const In&, Out&&>, int> = 0>
+-    [[nodiscard]] std::size_t process(state& st, workspace& ws, const In& in, Out&& out) const noexcept {
++    [[nodiscard]] std::size_t process(state& st, workspace& ws, const In& in, Out&& out,
++                                      const Cs&... cs) const noexcept {
+         detail::out_channels_t<Out>& channels = out;
+-        return process(st, ws, in_views::in_of_channels(in), out_views::out_of_channels(channels));
++        return process(st, ws, in_views::in_of_channels(in), out_views::out_of_channels(channels), cs...);
+     }
+ 
+     /// The same, over one instance's memory.
+-    template <typename In, typename Out,
++    template <typename In, typename Out, typename... Cs,
+               std::enable_if_t<detail::k_takes_channels<input_port, output_port, const In&, Out&&>, int> = 0>
+-    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const In& in, Out&& out) const noexcept {
+-        return process(m.state, m.workspace, in, std::forward<Out>(out));
++    [[nodiscard]] std::size_t process(memory<state, workspace>& m, const In& in, Out&& out,
++                                      const Cs&... cs) const noexcept {
++        return process(m.state, m.workspace, in, std::forward<Out>(out), cs...);
+     }
+ 
+     /// The caller's entry for fixed blocks: every size checked by the compiler. Through a
+     /// chain that is not frame-synchronous it returns the frames written, which depend on
+     /// where the calls before it left the state.
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+     [[nodiscard]] std::size_t process(state& st, workspace& ws, const std::array<in_value, N>& in,
+-                                      std::array<out_value, M>& out) const noexcept {
+-        fixed_block<N, M>();
+-        return enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame);
++                                      std::array<out_value, M>& out, const Cs&... cs) const noexcept {
++        return fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...);
+     }
+ 
+     /// A fixed block in built-in arrays.
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+     [[nodiscard]] std::size_t process(state& st, workspace& ws, const in_value (&in)[N],
+-                                      out_value (&out)[M]) const noexcept {
+-        fixed_block<N, M>();
+-        return enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame);
++                                      out_value (&out)[M], const Cs&... cs) const noexcept {
++        return fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...);
+     }
+ 
+     /// A fixed block in spans of static extent.
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<!Synchronous && N != dynamic_extent && M != dynamic_extent
+                                    && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>,
+                                int> = 0>
+     [[nodiscard]] std::size_t process(state& st, workspace& ws, span<const in_value, N> in,
+-                                      span<out_value, M> out) const noexcept {
+-        fixed_block<N, M>();
+-        return enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame);
++                                      span<out_value, M> out, const Cs&... cs) const noexcept {
++        return fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...);
+     }
+ 
+     /// A fixed block, over one instance's memory.
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<!Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+     [[nodiscard]] std::size_t process(memory<state, workspace>& m, const std::array<in_value, N>& in,
+-                                      std::array<out_value, M>& out) const noexcept {
+-        return process(m.state, m.workspace, in, out);
++                                      std::array<out_value, M>& out, const Cs&... cs) const noexcept {
++        return process(m.state, m.workspace, in, out, cs...);
+     }
+ 
+     /// A fixed block through a frame-synchronous chain: nothing is returned, because the
+     /// frames written are N L/M by the types, whatever came before (CAT-CHAIN-015).
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+-    void process(state& st, workspace& ws, const std::array<in_value, N>& in,
+-                 std::array<out_value, M>& out) const noexcept {
+-        fixed_block<N, M>();
+-        static_cast<void>(enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
++    void process(state& st, workspace& ws, const std::array<in_value, N>& in, std::array<out_value, M>& out,
++                 const Cs&... cs) const noexcept {
++        static_cast<void>(fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...));
+     }
+ 
+     /// The same in built-in arrays.
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+-    void process(state& st, workspace& ws, const in_value (&in)[N], out_value (&out)[M]) const noexcept {
+-        fixed_block<N, M>();
+-        static_cast<void>(enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
++    void process(state& st, workspace& ws, const in_value (&in)[N], out_value (&out)[M],
++                 const Cs&... cs) const noexcept {
++        static_cast<void>(fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...));
+     }
+ 
+     /// The same in spans of static extent.
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<Synchronous && N != dynamic_extent && M != dynamic_extent
+                                    && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>,
+                                int> = 0>
+-    void process(state& st, workspace& ws, span<const in_value, N> in, span<out_value, M> out) const noexcept {
+-        fixed_block<N, M>();
+-        static_cast<void>(enter(st, ws, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
++    void process(state& st, workspace& ws, span<const in_value, N> in, span<out_value, M> out,
++                 const Cs&... cs) const noexcept {
++        static_cast<void>(fixed<N, M>(st, ws, in_view_t(in), out_view_t(out), cs...));
+     }
+ 
+     /// The same, over one instance's memory.
+-    template <std::size_t N, std::size_t M, typename P = input_port, bool Synchronous = is_frame_synchronous,
++    template <std::size_t N, std::size_t M, typename... Cs, typename P = input_port, bool Synchronous = is_frame_synchronous,
+               std::enable_if_t<Synchronous && !detail::k_is_planar<P> && !detail::k_is_planar<output_port>, int> = 0>
+-    void process(memory<state, workspace>& m, const std::array<in_value, N>& in,
+-                 std::array<out_value, M>& out) const noexcept {
+-        fixed_block<N, M>();
+-        static_cast<void>(
+-            enter(m.state, m.workspace, in_view_t(in), out_view_t(out), N / input_port::values_per_frame));
++    void process(memory<state, workspace>& m, const std::array<in_value, N>& in, std::array<out_value, M>& out,
++                 const Cs&... cs) const noexcept {
++        static_cast<void>(fixed<N, M>(m.state, m.workspace, in_view_t(in), out_view_t(out), cs...));
+     }
+ 
+     /// The end of the stream, resumable: feeds zeros until the output cannot take another
+@@ -743,6 +997,65 @@
+                       "catenae: a fixed output block holds max_outputs_for of the input block");
+     }
+ 
++    /// PROTOTYPE 3.5: the six refusals, each an assertion; the entry's body is behind the answer.
++    template <std::size_t Fixed, typename... Cs>
++    static constexpr bool call_ok() noexcept {
++        using facts = detail::call_facts<Fixed, controls, Cs...>;
++        static_assert(facts::k_are_views, "catenae: what follows the output is a control<T, Unit>(c)");
++        static_assert(facts::k_none_missing, "catenae: a stage of this chain takes a control the call does not give");
++        static_assert(facts::k_all_known, "catenae: a control names a stage this chain does not have once");
++        static_assert(facts::k_units, "catenae: a control's unit is not one its stage takes");
++        static_assert(facts::k_once, "catenae: a control is given twice");
++        static_assert(facts::k_values, "catenae: a control's values are its port's sample type");
++        static_assert(facts::k_lengths, "catenae: a control's length is the block's frames");
++        return facts::k_ok;
++    }
++
++    /// Each control holds exactly one value for each frame of the input.
++    template <typename... Cs>
++    static void check_lengths(std::size_t frames, const Cs&... cs) noexcept {
++        static_cast<void>(frames);
++        (detail::check_always(cs.values.size() == frames, check::control_length), ...);
++    }
++
++    /// The call's controls in the list's order.
++    template <typename List, typename... Cs>
++    struct ordering;
++
++    template <typename... Es, typename... Cs>
++    struct ordering<control_list<Es...>, Cs...> {
++        static constexpr control_spans get(const Cs&... cs) noexcept {
++            const std::tuple<const Cs&...> given(cs...);
++            static_cast<void>(given);
++            return control_spans{
++                std::get<detail::call_facts<dynamic_extent, controls, Cs...>::template position<Es>()>(given).values...};
++        }
++    };
++
++    template <typename... Cs>
++    static constexpr control_spans ordered(const Cs&... cs) noexcept {
++        return ordering<controls, Cs...>::get(cs...);
++    }
++
++    /// A fixed block: every size checked by the compiler, a control's too where its type has it.
++    template <std::size_t N, std::size_t M, typename... Cs>
++    std::size_t fixed(state& st, workspace& ws, in_view_t in, out_view_t out, const Cs&... cs) const noexcept {
++        fixed_block<N, M>();
++#if !PROTO_UNIFORM
++        if constexpr (!k_has_controls && sizeof...(Cs) == 0) {
++            return enter(st, ws, in, out, N / input_port::values_per_frame);
++        }
++        else
++#endif
++        if constexpr (call_ok<N / input_port::values_per_frame, Cs...>()) {
++            check_lengths(N / input_port::values_per_frame, cs...);
++            return enter(st, ws, in, out, N / input_port::values_per_frame, ordered(cs...));
++        }
++        else {
++            return 0;
++        }
++    }
++
+     std::size_t enter(state& st, workspace& ws, in_view_t in, out_view_t out, std::size_t frames) const noexcept {
+         detail::check_audit(st.ready == k_ready, check::state_not_reset);
+         if (frames > 0) {
+@@ -751,6 +1064,84 @@
+         return run(st, ws, in, out);
+     }
+ 
++    /// Today's step, unchanged: what a chain with no control runs.
++    template <std::size_t I>
++    std::size_t step(state& st, workspace& ws, typename in_views_t<I>::in_view in, out_view_t out,
++                     std::size_t at) const noexcept {
++        const stage_t<I>&     configuration = stage<I>();
++        state_of<stage_t<I>>& mine          = detail::pack_at<I>::get(st.stages);
++        auto&                 work          = detail::pack_at<I>::get(ws.stages);
++        const std::size_t     arriving      = in_views_t<I>::frames(in);
++        if constexpr (I < plan::k_writer) {
++            // Into a buffer of the workspace: its own, or the one its input is in.
++            constexpr std::size_t cap    = plan::k_bounds[plan::k_buffers.owner[plan::k_buffers.slot[I]]];
++            auto&                 buffer = detail::pack_at<plan::k_buffers.slot[I]>::get(ws.buffers);
++            const std::size_t made = configuration.run(mine, work, in, out_views_t<I>::out_of(buffer.data(), cap, cap));
++            detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
++            return step<I + 1>(st, ws, out_views_t<I>::in_of(buffer.data(), cap, made), out, at);
++        }
++        else {
++            // The writer into the caller's output; an in-place stage after it over that output.
++            const std::size_t room = I == plan::k_writer ? out_views::frames(out) - at : arriving;
++            const std::size_t made = configuration.run(mine, work, in, out_views::slice(out, at, room));
++            detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
++            if constexpr (I + 1 < k_count) {
++                return step<I + 1>(st, ws, out_views::as_in(out_views::slice(out, at, made)), out, at);
++            }
++            else {
++                return made;
++            }
++        }
++    }
++
++    std::size_t enter(state& st, workspace& ws, in_view_t in, out_view_t out, std::size_t frames,
++                      const control_spans& cs) const noexcept {
++        detail::check_audit(st.ready == k_ready, check::state_not_reset);
++        if (frames > 0) {
++            st.flushed = 0; // new input: a later flush starts its tail again
++        }
++        return run_over(st, ws, in, out, cs);
++    }
++
++    template <typename C>
++    std::size_t run_over(state& st, workspace& ws, in_view_t in, out_view_t out, const C& cs) const noexcept {
++        const std::size_t frames = in_views::frames(in);
++        std::size_t       done   = 0;
++        std::size_t       made   = 0;
++        while (done < frames) {
++            const std::size_t n = std::min(Block, frames - done);
++            made += step<0>(st, ws, in_views::slice(in, done, n), out, made, cs, done, n);
++            done += n;
++        }
++        return made;
++    }
++
++    /// Stage I's run with the same frames of each of its entries' controls.
++    template <std::size_t I, typename In, typename Out, std::size_t... J>
++    std::size_t call(In in, Out out, state& st, workspace& ws, const control_spans& cs, std::size_t done,
++                     std::size_t n, std::index_sequence<J...>) const noexcept {
++        static_cast<void>(cs);
++        static_cast<void>(done);
++        static_cast<void>(n);
++        if constexpr (sizeof...(J) != 0) {
++            detail::check_audit(in_views_t<I>::frames(in) == n, check::invariant); // 3.6: the call's own frames
++        }
++        return stage<I>().run(detail::pack_at<I>::get(st.stages), detail::pack_at<I>::get(ws.stages), in, out,
++                              std::get<k_control_at[I] + J>(cs).subspan(done, n)...);
++    }
++
++    template <std::size_t I, typename In, typename Out, std::size_t... J>
++    std::size_t call(In in, Out out, state& st, workspace& ws, const detail::held_controls&, std::size_t,
++                     std::size_t, std::index_sequence<J...>) const noexcept {
++        if constexpr (sizeof...(J) != 0) {
++            return stage<I>().run_held(detail::pack_at<I>::get(st.stages), detail::pack_at<I>::get(ws.stages), in,
++                                       out);
++        }
++        else {
++            return stage<I>().run(detail::pack_at<I>::get(st.stages), detail::pack_at<I>::get(ws.stages), in, out);
++        }
++    }
++
+     std::size_t drain(state& st, workspace& ws, out_view_t out, tail which) const noexcept {
+         detail::check_audit(st.ready == k_ready, check::state_not_reset);
+         std::fill(ws.zeros.begin(), ws.zeros.end(), in_value{});
+@@ -774,7 +1165,17 @@
+             if (lo == 0) {
+                 break;
+             }
+-            made += step<0>(st, ws, in_views::in_of(ws.zeros.data(), Block, lo), out, made);
++            if constexpr (k_has_controls) {
++                made += step<0>(st, ws, in_views::in_of(ws.zeros.data(), Block, lo), out, made,
++                                detail::held_controls{}, 0, 0);
++            }
++            else {
++#if !PROTO_UNIFORM
++                made += step<0>(st, ws, in_views::in_of(ws.zeros.data(), Block, lo), out, made);
++#else
++                made += step<0>(st, ws, in_views::in_of(ws.zeros.data(), Block, lo), out, made, control_spans{}, 0, lo);
++#endif
++            }
+             st.flushed += narrow<std::uint32_t>(lo);
+         }
+         return made;
+@@ -782,28 +1183,27 @@
+ 
+     /// One block through stage I and those after it; `at` is where the block's output
+     /// starts in the caller's output.
+-    template <std::size_t I>
+-    std::size_t step(state& st, workspace& ws, typename in_views_t<I>::in_view in, out_view_t out,
+-                     std::size_t at) const noexcept {
+-        const stage_t<I>&     configuration = stage<I>();
+-        state_of<stage_t<I>>& mine          = detail::pack_at<I>::get(st.stages);
+-        auto&                 work          = detail::pack_at<I>::get(ws.stages);
+-        const std::size_t     arriving      = in_views_t<I>::frames(in);
++    template <std::size_t I, typename C>
++    std::size_t step(state& st, workspace& ws, typename in_views_t<I>::in_view in, out_view_t out, std::size_t at,
++                     const C& cs, std::size_t done, std::size_t n) const noexcept {
++        constexpr auto    mine_controls = std::make_index_sequence<k_control_at[I + 1] - k_control_at[I]>{};
++        const std::size_t arriving      = in_views_t<I>::frames(in);
+         if constexpr (I < plan::k_writer) {
+             // Into a buffer of the workspace: its own, or the one its input is in.
+             constexpr std::size_t cap    = plan::k_bounds[plan::k_buffers.owner[plan::k_buffers.slot[I]]];
+             auto&                 buffer = detail::pack_at<plan::k_buffers.slot[I]>::get(ws.buffers);
+-            const std::size_t made = configuration.run(mine, work, in, out_views_t<I>::out_of(buffer.data(), cap, cap));
++            const std::size_t made =
++                call<I>(in, out_views_t<I>::out_of(buffer.data(), cap, cap), st, ws, cs, done, n, mine_controls);
+             detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
+-            return step<I + 1>(st, ws, out_views_t<I>::in_of(buffer.data(), cap, made), out, at);
++            return step<I + 1>(st, ws, out_views_t<I>::in_of(buffer.data(), cap, made), out, at, cs, done, n);
+         }
+         else {
+             // The writer into the caller's output; an in-place stage after it over that output.
+             const std::size_t room = I == plan::k_writer ? out_views::frames(out) - at : arriving;
+-            const std::size_t made = configuration.run(mine, work, in, out_views::slice(out, at, room));
++            const std::size_t made = call<I>(in, out_views::slice(out, at, room), st, ws, cs, done, n, mine_controls);
+             detail::check_audit(made <= stage_t<I>::max_outputs_for(arriving), check::outputs_exceeded);
+             if constexpr (I + 1 < k_count) {
+-                return step<I + 1>(st, ws, out_views::as_in(out_views::slice(out, at, made)), out, at);
++                return step<I + 1>(st, ws, out_views::as_in(out_views::slice(out, at, made)), out, at, cs, done, n);
+             }
+             else {
+                 return made;
+diff -ruN a/catenae/check.h b/catenae/check.h
+--- a/catenae/check.h
++++ b/catenae/check.h
+@@ -49,6 +49,7 @@
+     fft_frame_size         = 7, ///< an FFT frame that is not N/2 + 1 bins
+     fft_scratch_size       = 8, ///< an FFT's scratch that is not fft_scratch_size<S>(N) entries
+     fft_backend_setup      = 9, ///< an FFT back end that could not make its setup (vDSP's, at load)
++    control_length         = 10, ///< PROTOTYPE: a control that is not one value for each frame of the input
+     // Preconditions of the vocabulary, in every build.
+     expected_empty     = 32, ///< value(), operator* or operator-> of an expected with none
+     expected_not_error = 33, ///< error() of an expected that holds a value
+diff -ruN a/catenae/emit.h b/catenae/emit.h
+--- a/catenae/emit.h
++++ b/catenae/emit.h
+@@ -53,6 +53,9 @@
+ 
+     static constexpr bool is_in_place = true;
+ 
++    /// PROTOTYPE 8.3: the generator's control ports, as a stage that runs declares its own.
++    using controls = typename traits::controls;
++
+     /// An emit over `generator`.
+     explicit constexpr emit(const Generator& generator) noexcept
+     : m_generator(generator) {}
+@@ -82,9 +85,19 @@
+     }
+ 
+     /// As many generated frames as arrived; what arrived is not read.
+-    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
++    template <typename... Cs, bool Has = traits::has_controls,
++              std::enable_if_t<(sizeof...(Cs) != 0) == Has, int> = 0>
++    std::size_t run(state& st, workspace&, span<const value_type> in, span<value_type> out, Cs... cs) const noexcept {
++        const std::size_t frames = in.size() / port_type::values_per_frame;
++        m_generator.generate(st, out.first(frames * port_type::values_per_frame), cs...);
++        return frames;
++    }
++
++    /// PROTOTYPE 8.3: every control held.
++    template <bool Has = traits::has_controls, std::enable_if_t<Has, int> = 0>
++    std::size_t run_held(state& st, workspace&, span<const value_type> in, span<value_type> out) const noexcept {
+         const std::size_t frames = in.size() / port_type::values_per_frame;
+-        m_generator.generate(st, out.first(frames * port_type::values_per_frame));
++        m_generator.generate_held(st, out.first(frames * port_type::values_per_frame));
+         return frames;
+     }
+ 
+diff -ruN a/catenae/generator_traits.h b/catenae/generator_traits.h
+--- a/catenae/generator_traits.h
++++ b/catenae/generator_traits.h
+@@ -48,6 +48,32 @@
+         std::enable_if_t<noexcept(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>())),
+                          decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>()))>;
+ 
++    // PROTOTYPE 8.3: a generator's two forms.
++    template <typename T, typename S, typename O, typename... C>
++    using generate_c_op = std::enable_if_t<
++        noexcept(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>(), std::declval<C>()...)),
++        decltype(std::declval<const T&>().generate(std::declval<S&>(), std::declval<O>(), std::declval<C>()...))>;
++
++    template <typename T, typename S, typename O>
++    using generate_held_op =
++        std::enable_if_t<noexcept(std::declval<const T&>().generate_held(std::declval<S&>(), std::declval<O>())),
++                         decltype(std::declval<const T&>().generate_held(std::declval<S&>(), std::declval<O>()))>;
++
++    template <typename T, typename S, typename O, typename List>
++    struct generates_with : std::false_type {};
++
++    template <typename T, typename S, typename O, typename... P>
++    struct generates_with<T, S, O, control_list<P...>>
++    : std::bool_constant<k_is_detected_exact<void, generate_c_op, T, S, O, typename P::input_view...>> {};
++
++    template <typename List>
++    struct ports_units_differ : std::true_type {};
++
++    template <typename P0, typename... P>
++    struct ports_units_differ<control_list<P0, P...>>
++    : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
++                         && ports_units_differ<control_list<P...>>::value> {};
++
+ } // namespace detail
+ 
+ 
+@@ -56,6 +82,9 @@
+ struct generator_traits {
+     using output_port = detail::detected_t<detail::output_port_op, T>; ///< what it writes
+     using state       = detail::detected_t<detail::state_op, T>;       ///< what one instance remembers
++    /// PROTOTYPE 8.3: the control ports it declares, none where it has no member.
++    using controls = typename detail::detector<control_list<>, void, detail::controls_op, T>::type;
++    static constexpr bool has_controls = controls::size != 0;
+ 
+   private:
+     static constexpr bool k_state = detail::k_is_detected<detail::state_op, T>;
+@@ -78,9 +107,23 @@
+                   "catenae: a generator writes reset(state&) const noexcept, or declares rests_at_zero = "
+                   "true: exactly one");
+     static_assert(
+-        !(k_state && is_port<output_port>::value)
++        !(k_state && is_port<output_port>::value) || has_controls
+             || detail::k_is_detected_exact<void, detail::generate_op, T, state, typename output_port::output_view>,
+         "catenae: a generator declares void generate(state&, output_view) const noexcept");
++    static_assert(!(k_state && is_port<output_port>::value) || !has_controls
++                      || detail::generates_with<T, state, typename output_port::output_view, controls>::value,
++                  "catenae: a generator with controls declares void generate(state&, output_view, each control's "
++                  "view) const noexcept");
++    static_assert(!(k_state && is_port<output_port>::value) || !has_controls
++                      || detail::k_is_detected_exact<void, detail::generate_held_op, T, state,
++                                                     typename output_port::output_view>,
++                  "catenae: a generator with controls declares void generate_held(state&, output_view) const noexcept");
++    static_assert(!(k_state && is_port<output_port>::value) || !has_controls
++                      || !detail::k_is_detected<detail::generate_op, T, state, typename output_port::output_view>,
++                  "catenae: a generator with controls has no generate of two arguments: its held form is "
++                  "generate_held");
++    static_assert(detail::ports_units_differ<controls>::value,
++                  "catenae: a generator's controls are each of a unit of their own");
+     static_assert(std::is_trivially_copyable<T>::value, "catenae: a generator's configuration is trivially copyable");
+     static_assert(sizeof(T) <= max_configuration_bytes,
+                   "catenae: a generator's configuration is at most 512 bytes; a table is held by view (D54)");
+diff -ruN a/catenae/inject.h b/catenae/inject.h
+--- a/catenae/inject.h
++++ b/catenae/inject.h
+@@ -80,6 +80,9 @@
+ 
+     static constexpr bool is_in_place = true;
+ 
++    /// PROTOTYPE 8.3: the generator's control ports.
++    using controls = typename traits::controls;
++
+     /// An inject over `generator`.
+     explicit constexpr inject(const Generator& generator) noexcept
+     : m_generator(generator) {}
+@@ -109,11 +112,27 @@
+     }
+ 
+     /// The input plus the generator's frames, a block at a time.
+-    std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
++    template <typename... Cs, bool Has = traits::has_controls,
++              std::enable_if_t<(sizeof...(Cs) != 0) == Has, int> = 0>
++    std::size_t run(state& st, workspace& ws, span<const value_type> in, span<value_type> out, Cs... cs) const noexcept {
++        const std::size_t frames = in.size() / Ch;
++        for (std::size_t done = 0; done < frames; done += Block) {
++            const std::size_t n = std::min(Block, frames - done);
++            m_generator.generate(st, span<value_type>(ws.generated.data(), n * Ch), cs.subspan(done, n)...);
++            for (std::size_t i = 0; i < n * Ch; ++i) {
++                out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
++            }
++        }
++        return frames;
++    }
++
++    /// PROTOTYPE 8.3: every control held.
++    template <bool Has = traits::has_controls, std::enable_if_t<Has, int> = 0>
++    std::size_t run_held(state& st, workspace& ws, span<const value_type> in, span<value_type> out) const noexcept {
+         const std::size_t frames = in.size() / Ch;
+         for (std::size_t done = 0; done < frames; done += Block) {
+             const std::size_t n = std::min(Block, frames - done);
+-            m_generator.generate(st, span<value_type>(ws.generated.data(), n * Ch));
++            m_generator.generate_held(st, span<value_type>(ws.generated.data(), n * Ch));
+             for (std::size_t i = 0; i < n * Ch; ++i) {
+                 out[done * Ch + i] = detail::inject_sum(in[done * Ch + i], ws.generated[i]);
+             }
+diff -ruN a/catenae/port.h b/catenae/port.h
+--- a/catenae/port.h
++++ b/catenae/port.h
+@@ -36,6 +36,7 @@
+ #include "catenae/namespace.h"
+ #include "catenae/sample_format.h"
+ #include "catenae/span.h"
++#include "catenae/unit.h"
+ 
+ CATENAE_BEGIN_NAMESPACE
+ 
+@@ -45,6 +46,7 @@
+     audio,    ///< time-domain samples
+     spectrum, ///< frames of transform coefficients
+     wire,     ///< packed bytes, only at a chain's edges
++    control,  ///< PROTOTYPE: one value a frame in a stated unit
+ };
+ 
+ 
+@@ -106,10 +108,33 @@
+ };
+ 
+ 
++/// PROTOTYPE 3.1: a control port.
++template <typename Format, typename Unit>
++struct control_port {
++    static_assert(std::is_same<Format, float>::value || std::is_same<Format, double>::value
++                      || std::is_same<Format, typename detail::unit_format<Unit>::type>::value,
++                  "catenae: a control port carries float, double or its unit's own format");
++    using format                                  = Format;
++    using value_type                              = storage_t<Format>;
++    using unit_type                               = Unit;
++    static constexpr signal_kind kind             = signal_kind::control;
++    static constexpr std::size_t channels         = 1;
++    static constexpr std::size_t values_per_frame = 1;
++    using input_view                              = span<const value_type>;
++    using output_view                             = span<value_type>;
++};
++
++template <typename S, typename Unit>
++using control_port_for = control_port<control_format_t<S, Unit>, Unit>;
++
++
+ /// Whether a type is a port.
+ template <typename T>
+ struct is_port : std::false_type {};
+ 
++template <typename F, typename U>
++struct is_port<control_port<F, U>> : std::true_type {};
++
+ template <typename S, std::size_t Ch, layout L>
+ struct is_port<port<S, Ch, L>> : std::true_type {};
+ 
+@@ -153,6 +178,16 @@
+         using format                               = S;
+     };
+ 
++    template <typename F, typename U>
++    struct port_facts<control_port<F, U>, true> {
++        static constexpr bool        k_is_port     = true;
++        static constexpr signal_kind k_kind        = signal_kind::control;
++        static constexpr std::size_t k_channels    = 1;
++        static constexpr layout      k_arrangement = layout::interleaved;
++        static constexpr std::size_t k_bins        = 0;
++        using format                               = F;
++    };
++
+     template <typename F, std::size_t Ch>
+     struct port_facts<wire_port<F, Ch>, true> {
+         static constexpr bool        k_is_port     = true;
+@@ -179,7 +214,20 @@
+                   "catenae: a time-domain port cannot feed a spectrum");
+     static_assert(out::k_kind != signal_kind::wire && in::k_kind != signal_kind::wire,
+                   "catenae: a wire port joins nothing inside a chain: only unpack reads one and pack writes one");
+-    static constexpr bool same_kind = out::k_kind == in::k_kind; ///< the kinds agree
++    // PROTOTYPE 3.4: the table's rows.
++    static constexpr bool k_out_control = out::k_kind == signal_kind::control;
++    static constexpr bool k_in_control  = in::k_kind == signal_kind::control;
++    static constexpr bool k_out_plain1  = out::k_kind == signal_kind::audio && out::k_channels == 1
++                                         && out::k_arrangement == layout::interleaved;
++    static constexpr bool k_in_plain1 = in::k_kind == signal_kind::audio && in::k_channels == 1
++                                        && in::k_arrangement == layout::interleaved;
++    static constexpr bool k_same_format = std::is_same<typename out::format, typename in::format>::value;
++    static constexpr bool k_control_joint =
++        (k_out_control && k_in_control && std::is_same<Out, In>::value) || (k_out_plain1 && k_in_control && k_same_format)
++        || (k_out_control && k_in_plain1 && k_same_format);
++    static_assert(!(k_out_control || k_in_control) || k_control_joint,
++                  "catenae: a control joins its own unit, or a plain port of one channel in its format");
++    static constexpr bool same_kind = out::k_kind == in::k_kind && !k_out_control; ///< the kinds agree
+     static_assert(!same_kind || std::is_same<typename out::format, typename in::format>::value,
+                   "catenae: one stage's output and the next stage's input carry different sample formats");
+     static_assert(!same_kind || out::k_channels == in::k_channels,
+@@ -189,7 +237,8 @@
+         "catenae: one stage's output and the next stage's input have different layouts (interleaved, planar)");
+     static_assert(!same_kind || out::k_bins == in::k_bins,
+                   "catenae: one stage's output and the next stage's input have different numbers of bins");
+-    static_assert(std::is_same<Out, In>::value, "catenae: one stage's output port is not the next stage's input port");
++    static_assert(std::is_same<Out, In>::value || k_out_control || k_in_control,
++                  "catenae: one stage's output port is not the next stage's input port");
+     static constexpr std::size_t index = Index; ///< the stage whose output it is
+     static constexpr bool        value = true;  ///< formed: the ports meet
+ };
+diff -ruN a/catenae/stage_traits.h b/catenae/stage_traits.h
+--- a/catenae/stage_traits.h
++++ b/catenae/stage_traits.h
+@@ -79,6 +79,100 @@
+ } // namespace detail
+ 
+ 
++// PROTOTYPE 3.2, 3.3: the lists.
++#ifndef PROTO_GROUP_RULE_FOR_HOLDERS
++#define PROTO_GROUP_RULE_FOR_HOLDERS 1 // 3.2 as worded: "a stage that declares a list and is not frame-synchronous"
++#endif
++
++/// A list of control ports (what a stage that runs declares) or of control_at (what a holder publishes).
++template <typename... Es>
++struct control_list {
++    static constexpr std::size_t size = sizeof...(Es);
++};
++
++/// Stage's control of Port's unit.
++template <typename Stage, typename Port>
++struct control_at {
++    using stage_type = Stage;
++    using port_type  = Port;
++};
++
++namespace detail {
++
++    template <typename T>
++    using controls_op = typename T::controls;
++
++    template <typename T>
++    struct is_control_list : std::false_type {};
++    template <typename... Es>
++    struct is_control_list<control_list<Es...>> : std::true_type {};
++
++    template <typename T>
++    struct is_control_port : std::false_type {};
++    template <typename F, typename U>
++    struct is_control_port<control_port<F, U>> : std::true_type {};
++
++    template <typename T>
++    struct is_control_at : std::false_type {};
++    template <typename S, typename P>
++    struct is_control_at<control_at<S, P>> : std::true_type {};
++
++    /// What stage_traits<T>::controls is, from what T declares (or does not).
++    template <typename T, typename Declared>
++    struct published {
++        using type                        = control_list<>;
++        static constexpr bool k_wellformed = false; // not a control_list at all
++        static constexpr bool k_holder     = false;
++    };
++
++    template <typename T>
++    struct published<T, control_list<>> {
++        using type                        = control_list<>;
++        static constexpr bool k_wellformed = true;
++        static constexpr bool k_holder     = false;
++    };
++
++    template <typename T, typename E, typename... Es>
++    struct published<T, control_list<E, Es...>> {
++        static constexpr bool k_ports  = is_control_port<E>::value && (is_control_port<Es>::value && ...);
++        static constexpr bool k_holder = is_control_at<E>::value && (is_control_at<Es>::value && ...);
++        static constexpr bool k_wellformed = k_ports || k_holder;
++        using type = std::conditional_t<k_holder, control_list<E, Es...>,
++                                        control_list<control_at<T, E>, control_at<T, Es>...>>;
++    };
++
++    template <typename T, typename S, typename W, typename I, typename O, typename... C>
++    using run_c_op = std::enable_if_t<
++        noexcept(std::declval<const T&>().run(std::declval<S&>(), std::declval<W&>(), std::declval<I>(),
++                                              std::declval<O>(), std::declval<C>()...)),
++        decltype(std::declval<const T&>().run(std::declval<S&>(), std::declval<W&>(), std::declval<I>(),
++                                              std::declval<O>(), std::declval<C>()...))>;
++
++    template <typename T, typename S, typename W, typename I, typename O>
++    using run_held_op = std::enable_if_t<noexcept(std::declval<const T&>().run_held(
++                                             std::declval<S&>(), std::declval<W&>(), std::declval<I>(), std::declval<O>())),
++                                         decltype(std::declval<const T&>().run_held(
++                                             std::declval<S&>(), std::declval<W&>(), std::declval<I>(), std::declval<O>()))>;
++
++    template <typename T, typename S, typename W, typename I, typename O, typename List>
++    struct runs_with : std::false_type {};
++
++    template <typename T, typename S, typename W, typename I, typename O, typename... St, typename... P>
++    struct runs_with<T, S, W, I, O, control_list<control_at<St, P>...>>
++    : std::bool_constant<k_is_detected_exact<std::size_t, run_c_op, T, S, W, I, O, typename P::input_view...>> {};
++
++    /// Whether no two of a running stage's controls are of one unit.
++    template <typename List>
++    struct units_differ : std::true_type {};
++
++    template <typename S0, typename P0, typename... St, typename... P>
++    struct units_differ<control_list<control_at<S0, P0>, control_at<St, P>...>>
++    : std::bool_constant<(!std::is_same<typename P0::unit_type, typename P::unit_type>::value && ...)
++                         && units_differ<control_list<control_at<St, P>...>>::value> {};
++
++} // namespace detail
++
++
+ /// The workspace of a stage that needs none.
+ struct no_workspace {};
+ 
+@@ -255,6 +349,16 @@
+     using workspace   = detail::detected_t<detail::workspace_op, T>;   ///< what a call needs
+ 
+   private:
++    using declared_controls = typename detail::detector<control_list<>, void, detail::controls_op, T>::type;
++    using publishing        = detail::published<T, declared_controls>;
++
++  public:
++    /// PROTOTYPE 3.3: the controls inside T, each with the stage it belongs to.
++    using controls                         = typename publishing::type;
++    static constexpr bool has_controls     = controls::size != 0;
++    static constexpr bool publishes_others = publishing::k_holder; ///< a holder, not a stage that runs
++
++  private:
+     static constexpr bool k_ports = is_port<input_port>::value && is_port<output_port>::value;
+     static constexpr bool k_storage =
+         detail::k_is_detected<detail::state_op, T> && detail::k_is_detected<detail::workspace_op, T>;
+@@ -316,12 +420,33 @@
+     static_assert(!detail::has_exact_latency_of<T>::value
+                       || detail::k_is_detected_exact<const ratio, detail::exact_latency_op, T>,
+                   "catenae: a stage with has_exact_latency declares static constexpr ratio exact_latency");
++    static_assert(publishing::k_wellformed, "catenae: a stage's controls is a control_list of control ports");
+     static_assert(
+-        !(k_ports && k_storage)
++        !(k_ports && k_storage) || has_controls
+             || detail::k_is_detected_exact<std::size_t, detail::run_op, T, state, workspace,
+                                            typename input_port::input_view, typename output_port::output_view>,
+         "catenae: a stage declares std::size_t run(state&, workspace&, input_view, output_view) "
+         "const noexcept");
++    static_assert(!(k_ports && k_storage) || !has_controls
++                      || detail::runs_with<T, state, workspace, typename input_port::input_view,
++                                           typename output_port::output_view, controls>::value,
++                  "catenae: a stage with controls declares std::size_t run(state&, workspace&, input_view, "
++                  "output_view, each control's view) const noexcept");
++    static_assert(!(k_ports && k_storage) || !has_controls
++                      || detail::k_is_detected_exact<std::size_t, detail::run_held_op, T, state, workspace,
++                                                     typename input_port::input_view,
++                                                     typename output_port::output_view>,
++                  "catenae: a stage with controls declares std::size_t run_held(state&, workspace&, input_view, "
++                  "output_view) const noexcept");
++    static_assert(!(k_ports && k_storage) || !has_controls
++                      || !detail::k_is_detected<detail::run_op, T, state, workspace, typename input_port::input_view,
++                                                typename output_port::output_view>,
++                  "catenae: a stage with controls has no run of four arguments: its held form is run_held");
++    static_assert(!has_controls || (publishes_others && !PROTO_GROUP_RULE_FOR_HOLDERS)
++                      || detail::input_group_of<T>::value == 1,
++                  "catenae: a stage with controls is frame-synchronous, input_group 1");
++    static_assert(publishes_others || detail::units_differ<controls>::value,
++                  "catenae: a stage's controls are each of a unit of their own");
+     static_assert(!k_storage || detail::k_is_detected_exact<std::size_t, detail::outputs_for_op, T, state>,
+                   "catenae: a stage declares std::size_t outputs_for(const state&, std::size_t)");
+     static_assert(!k_storage || detail::k_is_detected_exact<std::size_t, detail::frames_needed_op, T, state>,
+diff -ruN a/catenae/steady.h b/catenae/steady.h
+--- a/catenae/steady.h
++++ b/catenae/steady.h
+@@ -133,9 +133,48 @@
+         st.held = static_cast<std::uint32_t>(k_primed);
+     }
+ 
+-    /// The configuration a piece at a time; what it writes joins the FIFO, and as many
+-    /// frames as came in leave it.
++    /// PROTOTYPE 3.10: steady publishes its configuration's entries and slices each control with the
++    /// frames it hands that configuration.
++    using controls = typename inner_traits::controls;
++
++    template <typename... Cs, std::enable_if_t<detail::k_spans_are<controls, Cs...>, int> = 0>
+     std::size_t run(state& st, workspace& ws, typename input_port::input_view in,
++                    typename output_port::output_view out, Cs... cs) const noexcept {
++        const std::size_t frames = in_views::frames(in);
++        std::size_t       done   = 0;
++        while (done < frames) {
++            const std::size_t n    = std::min(k_piece, frames - done);
++            const std::size_t made = m_inner.run(st.inner, ws.inner, in_views::slice(in, done, n),
++                                                 out_views::out_of(ws.burst.data(), k_burst, k_burst),
++                                                 cs.subspan(done, n)...);
++            detail::check_audit(made <= k_burst, check::outputs_exceeded);
++            detail::check_audit(st.held + made <= k_capacity, check::fifo_over);
++            detail::check_audit(st.held + made >= n, check::fifo_short);
++            put(st, ws, made);
++            take(st, out, done, n);
++            done += n;
++        }
++        return frames;
++    }
++
++    template <bool Has = inner_traits::has_controls, std::enable_if_t<Has, int> = 0>
++    std::size_t run_held(state& st, workspace& ws, typename input_port::input_view in,
++                         typename output_port::output_view out) const noexcept {
++        const std::size_t frames = in_views::frames(in);
++        std::size_t       done   = 0;
++        while (done < frames) {
++            const std::size_t n    = std::min(k_piece, frames - done);
++            const std::size_t made = m_inner.run_held(st.inner, ws.inner, in_views::slice(in, done, n),
++                                                      out_views::out_of(ws.burst.data(), k_burst, k_burst));
++            put(st, ws, made);
++            take(st, out, done, n);
++            done += n;
++        }
++        return frames;
++    }
++
++    /// As it stood (unused by the prototype).
++    std::size_t run_as_it_stood(state& st, workspace& ws, typename input_port::input_view in,
+                     typename output_port::output_view out) const noexcept {
+         const std::size_t frames = in_views::frames(in);
+         std::size_t       done   = 0;
+diff -ruN a/catenae/unit.h b/catenae/unit.h
+--- a/catenae/unit.h
++++ b/catenae/unit.h
+@@ -0,0 +1,31 @@
++// PROTOTYPE (audit2/contract): docs/design/control.md 3.1. Not library code.
++#ifndef CATENAE_UNIT_H
++#define CATENAE_UNIT_H
++#include "catenae/namespace.h"
++#include "catenae/sample_format.h"
++CATENAE_BEGIN_NAMESPACE
++using q7_24 = fixed<std::int32_t, 24>; // 5.2, stood in here
++namespace unit {
++struct frequency;
++struct octaves;
++struct level;
++struct phase;
++} // namespace unit
++namespace detail {
++    template <typename Unit>
++    struct unit_format; // the unit's own fixed-point format
++    template <>
++    struct unit_format<unit::frequency> { using type = q31; };
++    template <>
++    struct unit_format<unit::octaves> { using type = q7_24; };
++    template <>
++    struct unit_format<unit::level> { using type = q4_27; };
++    template <>
++    struct unit_format<unit::phase> { using type = q31; };
++} // namespace detail
++/// S itself in float and double, the unit's format otherwise.
++template <typename S, typename Unit>
++using control_format_t =
++    std::conditional_t<std::is_floating_point<S>::value, S, typename detail::unit_format<Unit>::type>;
++CATENAE_END_NAMESPACE
++#endif

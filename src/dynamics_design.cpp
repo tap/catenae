@@ -106,8 +106,8 @@ namespace detail {
             return static_cast<std::int32_t>(std::llround(v));
         }
 
-        /// A level in nepers as bits in Q8.24.
-        std::int32_t bits_q8_24(double nepers) noexcept {
+        /// A level in nepers as bits in Q7.24.
+        std::int32_t bits_q7_24(double nepers) noexcept {
             return rounded_int(nepers / k_dynamics_ln2 * k_two_24);
         }
 
@@ -132,7 +132,7 @@ namespace detail {
             return true;
         }
 
-        /// A knee of half width `half` bits (Q8.24): 2^29 / half as a mantissa in [2^30,
+        /// A knee of half width `half` bits (Q7.24): 2^29 / half as a mantissa in [2^30,
         /// 2^31) and a shift, so that t x mantissa >> shift is t / (2W) in Q0.31; zeros for a
         /// hard knee.
         void knee_q(std::int32_t half, std::int32_t& inverse, std::int32_t& shift) noexcept {
@@ -221,11 +221,11 @@ namespace detail {
 
     expected<compressor_numbers<std::int32_t>, status> fixed_numbers_of(const compressor_numbers<double>& n) noexcept {
         compressor_numbers<std::int32_t> q{};
-        q.threshold = bits_q8_24(n.threshold);
-        q.half_knee = bits_q8_24(n.half_knee);
+        q.threshold = bits_q7_24(n.threshold);
+        q.half_knee = bits_q7_24(n.half_knee);
         q.above     = rounded_int(n.above * k_two_30);
         knee_q(q.half_knee, q.knee_inverse, q.knee_shift);
-        q.makeup = bits_q8_24(n.makeup);
+        q.makeup = bits_q7_24(n.makeup);
         if (q.makeup >= k_dynamics_fixed_makeup || !pole_q0_31(n.attack, q.attack)
             || !pole_q0_31(n.release, q.release)) {
             return unexpected(status::out_of_range);
@@ -236,7 +236,7 @@ namespace detail {
     expected<limiter_numbers<std::int32_t>, status> fixed_numbers_of(const limiter_numbers<double>& n,
                                                                      int fraction_bits, std::int32_t largest) noexcept {
         limiter_numbers<std::int32_t> q{};
-        q.threshold = bits_q8_24(n.threshold);
+        q.threshold = bits_q7_24(n.threshold);
         // 2^T in the sample's units, rounded down, so that no sample within it is above 2^T.
         const double ceiling =
             std::floor(std::ldexp(std::exp2(static_cast<double>(q.threshold) / k_two_24), fraction_bits));
@@ -249,13 +249,13 @@ namespace detail {
 
     expected<expander_numbers<std::int32_t>, status> fixed_numbers_of(const expander_numbers<double>& n) noexcept {
         expander_numbers<std::int32_t> q{};
-        q.threshold = bits_q8_24(n.threshold);
-        q.half_knee = bits_q8_24(n.half_knee);
+        q.threshold = bits_q7_24(n.threshold);
+        q.half_knee = bits_q7_24(n.half_knee);
         // R - 1 in Q16.16; from 32,768, and at a ratio of infinity, a gate.
         const double below = n.below * 65536.0;
         q.below            = below >= static_cast<double>(k_dynamics_gate) ? k_dynamics_gate : rounded_int(below);
         knee_q(q.half_knee, q.knee_inverse, q.knee_shift);
-        q.range = bits_q8_24(n.range);
+        q.range = bits_q7_24(n.range);
         q.hold  = n.hold;
         if (q.range <= 0 || !pole_q0_31(n.attack, q.attack) || !pole_q0_31(n.release, q.release)) {
             return unexpected(status::out_of_range);
@@ -298,9 +298,9 @@ namespace detail {
 
     expected<agc_fixed_scalars, status> agc_fixed_scalars_of(const agc_scalars& x, int power_bits) noexcept {
         agc_fixed_scalars q{};
-        q.target   = bits_q8_24(x.target);
-        q.max_gain = bits_q8_24(x.max_gain);
-        q.min_gain = bits_q8_24(x.min_gain);
+        q.target   = bits_q7_24(x.target);
+        q.max_gain = bits_q7_24(x.max_gain);
+        q.min_gain = bits_q7_24(x.min_gain);
         // The gate in the power's units, rounded half away from 0; from 2^62 units it is held at
         // 2^62, which no power reaches, as a gate above every power is in float.
         const double units = std::ldexp(x.gate, power_bits);

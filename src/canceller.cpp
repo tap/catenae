@@ -4,10 +4,10 @@
 //
 // Copyright 2026 Timothy Place
 //
-// MuTap's diagonal frequency-domain Kalman filter (`include/mutap/fd_kalman.h`) and its chain's
-// receive tracker and comparators (`include/mutap/postfilter.h`), at c6ce7a7 (NOTICE.md), each
-// expression as MuTap writes it, so that the canceller's bits are MuTap's own. Compiled at
-// contraction off, as the core is.
+// MuTap's diagonal frequency-domain Kalman filter (`include/mutap/fd_kalman.h`), its NLMS core
+// with its IPC and gates (`include/mutap/fdaf.h`) and its chain's receive tracker and comparators
+// (`include/mutap/postfilter.h`), at c6ce7a7 (NOTICE.md), each expression as MuTap writes it, so
+// that the canceller's bits are MuTap's own. Compiled at contraction off, as the core is.
 
 #include <cmath>
 #include <cstddef>
@@ -260,6 +260,144 @@ namespace detail {
         return estimate / (microphone + T(1e-20));
     }
 
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void canceller_nlms_norm(T* norm, const complex<T>* u, std::size_t half) noexcept {
+        norm[0] += u[0].re * u[0].re;
+        norm[half] += u[half].re * u[half].re;
+        for (std::size_t k = 1; k < half; ++k) {
+            const T re = u[k].re;
+            const T im = u[k].im;
+            norm[k] += re * re + im * im;
+        }
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR T canceller_nlms_power(T* power, const T* norm, std::size_t half, T alpha) noexcept {
+        T mean = T(0);
+        for (std::size_t k = 0; k <= half; ++k) {
+            power[k] = alpha * power[k] + (T(1) - alpha) * norm[k];
+            mean += power[k];
+        }
+        mean /= static_cast<T>(half + 1);
+        return mean;
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void canceller_nlms_auto(T* spectrum, const complex<T>* u, std::size_t half,
+                                                      T a) noexcept {
+        const T one_a  = T(1) - a;
+        spectrum[0]    = a * spectrum[0] + one_a * u[0].re * u[0].re;
+        spectrum[half] = a * spectrum[half] + one_a * u[half].re * u[half].re;
+        for (std::size_t k = 1; k < half; ++k) {
+            const T ur  = u[k].re;
+            const T ui  = u[k].im;
+            spectrum[k] = a * spectrum[k] + one_a * (ur * ur + ui * ui);
+        }
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR bool canceller_nlms_transient(T* smoothed, T& weight, const complex<T>* error,
+                                                           std::size_t half, T a, T ratio) noexcept {
+        const T one_a = T(1) - a;
+        T       inst  = error[0].re * error[0].re + error[half].re * error[half].re;
+        for (std::size_t k = 1; k < half; ++k) {
+            inst += error[k].re * error[k].re + error[k].im * error[k].im;
+        }
+        T before = T(0);
+        for (std::size_t k = 0; k <= half; ++k) {
+            before += smoothed[k];
+        }
+        // The one-pole average starts at zero; after n blocks its mass is 1 - a^n, `weight`.
+        const T    mean      = (weight > T(0)) ? before / weight : T(0);
+        const bool transient = ratio > T(0) && mean > T(0) && inst > ratio * mean;
+        weight               = a * weight + one_a;
+        canceller_smooth_noise(smoothed, error, half, a);
+        return transient;
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void canceller_nlms_cross(complex<T>* cross, const T* spectrum, const complex<T>* u,
+                                                       const complex<T>* error, std::size_t half, T a,
+                                                       T& explained) noexcept {
+        const T one_a  = T(1) - a;
+        cross[0].re    = a * cross[0].re + one_a * u[0].re * error[0].re;
+        cross[half].re = a * cross[half].re + one_a * u[half].re * error[half].re;
+        if (spectrum[0] > T(0)) {
+            explained += cross[0].re * cross[0].re / spectrum[0];
+        }
+        if (spectrum[half] > T(0)) {
+            explained += cross[half].re * cross[half].re / spectrum[half];
+        }
+        for (std::size_t k = 1; k < half; ++k) {
+            const T ur  = u[k].re;
+            const T ui  = u[k].im;
+            const T er  = error[k].re;
+            const T ei  = error[k].im;
+            cross[k].re = a * cross[k].re + one_a * (ur * er + ui * ei);
+            cross[k].im = a * cross[k].im + one_a * (ur * ei - ui * er);
+            if (spectrum[k] > T(0)) {
+                explained += (cross[k].re * cross[k].re + cross[k].im * cross[k].im) / spectrum[k];
+            }
+        }
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR T canceller_nlms_ipc(T explained, const T* smoothed, std::size_t half, T weight, T a,
+                                                  std::size_t cells) noexcept {
+        T total = T(0);
+        for (std::size_t k = 0; k <= half; ++k) {
+            total += smoothed[k];
+        }
+        if (!(total > T(0)) || !canceller_finite(total)) {
+            return T(0);
+        }
+        const T coherent = explained / total;
+        // Independent signals show about cells / M of apparent coherence over M blocks of the
+        // smoother, which holds (1 + a) / (1 - a) of them once its mass is whole.
+        const T effective = ((T(1) + a) / (T(1) - a)) * weight;
+        const T chance    = (effective > T(0)) ? static_cast<T>(cells) / effective : T(1);
+        if (weight < T(0.5) || chance >= T(0.5)) {
+            return T(0);
+        }
+        T ipc2 = (coherent - chance) / (T(1) - chance);
+        if (!(ipc2 > T(0))) {
+            ipc2 = T(0);
+        }
+        if (ipc2 > T(1)) {
+            ipc2 = T(1);
+        }
+        return std::sqrt(ipc2);
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void canceller_nlms_factor(T* factor, const T* power, std::size_t half,
+                                                        const canceller_numbers<T, nlms>& n, T ipc, T mean) noexcept {
+        T step = n.step_size;
+        if (n.ipc_step_scaling) {
+            step *= ipc * ipc;
+        }
+        const T eps = n.regularization + n.relative_regularization * mean;
+        for (std::size_t k = 0; k <= half; ++k) {
+            factor[k] = step / (power[k] + eps);
+        }
+    }
+
+    template <typename T>
+    CATENAE_CANCELLER_SCALAR void canceller_nlms_update(complex<T>* w, const T* factor, const complex<T>* u,
+                                                        const complex<T>* error, std::size_t half) noexcept {
+        w[0].re += factor[0] * u[0].re * error[0].re;
+        w[half].re += factor[half] * u[half].re * error[half].re;
+        for (std::size_t k = 1; k < half; ++k) {
+            const T ur = u[k].re;
+            const T ui = u[k].im;
+            const T er = error[k].re;
+            const T ei = error[k].im;
+            const T f  = factor[k];
+            w[k].re += f * (ur * er + ui * ei);
+            w[k].im += f * (ur * ei - ui * er);
+        }
+    }
+
 #define CATENAE_CANCELLER_INSTANTIATE(T)                                                                               \
     template T    canceller_energy<T>(const T*, std::size_t) noexcept;                                                 \
     template T    canceller_energy_strided<T>(const T*, std::size_t, std::size_t) noexcept;                            \
@@ -279,7 +417,18 @@ namespace detail {
     template bool canceller_receive<T>(T&, T, T) noexcept;                                                             \
     template void canceller_smooth_power<T>(T&, T, T) noexcept;                                                        \
     template bool canceller_shadow_wins<T>(T, T, T, T) noexcept;                                                       \
-    template T    canceller_explained<T>(T, T) noexcept;
+    template T    canceller_explained<T>(T, T) noexcept;                                                               \
+    template void canceller_nlms_norm<T>(T*, const complex<T>*, std::size_t) noexcept;                                 \
+    template T    canceller_nlms_power<T>(T*, const T*, std::size_t, T) noexcept;                                      \
+    template void canceller_nlms_auto<T>(T*, const complex<T>*, std::size_t, T) noexcept;                              \
+    template bool canceller_nlms_transient<T>(T*, T&, const complex<T>*, std::size_t, T, T) noexcept;                  \
+    template void canceller_nlms_cross<T>(complex<T>*, const T*, const complex<T>*, const complex<T>*, std::size_t, T, \
+                                          T&) noexcept;                                                                \
+    template T    canceller_nlms_ipc<T>(T, const T*, std::size_t, T, T, std::size_t) noexcept;                         \
+    template void canceller_nlms_factor<T>(T*, const T*, std::size_t, const canceller_numbers<T, nlms>&, T,            \
+                                           T) noexcept;                                                                \
+    template void canceller_nlms_update<T>(complex<T>*, const T*, const complex<T>*, const complex<T>*,                \
+                                           std::size_t) noexcept;
 
     CATENAE_CANCELLER_INSTANTIATE(float)
     CATENAE_CANCELLER_INSTANTIATE(double)

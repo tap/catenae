@@ -358,6 +358,18 @@ open-loop harness carried from MuTap (`tests/support/cancellers/`, MuTap's rooms
 `tests/fixtures/rooms/` and their generator `tools/fixtures/make_rooms.py`), its long checks under
 QEMU on the M55's legs alone and G.168's rows on the hosted legs, and the link gate holds its
 `float` designer and stage (`bench/probe/canceller_probe.cpp`); its ratchet and ceilings are 12.9's.
+Its second is written too: the NLMS core in the same stage, `canceller<S, Refs, Mics, Block,
+Partitions, nlms>`, its spec a specialization of its own (`canceller_spec<S, Refs, Mics, nlms>`,
+MuTap's `partitioned_fdaf` defaults, its two smoothings given at a calibration hop and rescaled to
+the block), its update, the IPC corrected for chance over `Refs * Partitions` cells and its two
+gates (the freeze threshold and the transient gate) carried from MuTap's `fdaf.h` expression for
+expression, so that MuTap's `fdaf` line is matched bit for bit and one line of its own (unconstrained,
+its powers smoothed) is pinned from MuTap's classes; MuTap's NLMS tests and its claims 3 to 5, 18 to
+20, 28, 29 and 44 to 46 are measured in `tests/test_canceller_nlms.cpp` (CAT-CANCELLER-019 to 027,
+CAT-CANCELLER-DESIGN-008 and 009), with the open-loop helpers the two cores share in
+`tests/support/cancellers/battery.h`; the probe runs both cores. The latch and the rescues are the
+Kalman core's alone, and the NLMS spec has none of their fields. The design's 12.2 says where it
+differs from the design.
 The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection

@@ -45,6 +45,27 @@ namespace catenae_test {
         }
 
 
+        /// The same room scaled by the inverse of its norm rather than divided by it, MuTap's
+        /// test_fdaf.cpp's `random_decaying_fir`, so that the NLMS core's scenes are MuTap's own.
+        template <typename Sample>
+        std::vector<Sample> random_decaying_fir(std::size_t taps, unsigned seed) {
+            std::mt19937        gen(seed);
+            normal<double>      dist(0.0, 1.0);
+            std::vector<Sample> f(taps);
+            double              energy = 0.0;
+            for (std::size_t i = 0; i < taps; ++i) {
+                const double v = dist(gen) * std::exp(-static_cast<double>(i) / (static_cast<double>(taps) / 4.0));
+                f[i]           = static_cast<Sample>(v);
+                energy += v * v;
+            }
+            const double scale = 1.0 / std::sqrt(energy);
+            for (Sample& v : f) {
+                v = static_cast<Sample>(static_cast<double>(v) * scale);
+            }
+            return f;
+        }
+
+
         /// Gaussian noise of unit variance from mt19937 at `seed`, MuTap's white_noise.
         template <typename Sample>
         std::vector<Sample> white_noise(std::size_t n, unsigned seed) {

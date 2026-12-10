@@ -68,6 +68,9 @@ and @ref mailbox_contract.
 | **explained ratio** | A canceller's block's estimate power over its microphone's: near 1 once it has learned the path, above it when the path it learned is gone. |
 | **latch** | The point at which a canceller certifies it has converged: its explained ratio above the design's for a hold of blocks in a row. A latched canceller stays latched until reset. |
 | **rescue** | A lift of a latched canceller's uncertainty to its prior, once, so that it learns again: when its estimate holds more than its microphone for a hold of blocks (the *drop* rescue), or when its *shadow*, a short filter beside it that learns faster, cancels better for a hold (the *shadow* rescue). |
+| **core** | A canceller's update rule, a type it is formed with: `kalman`, whose gain is each bin's own from its uncertainty, or `nlms`, a normalized step. |
+| **IPC** | NLMS's reading of how much of its error the references still explain: the error's smoothed coherence with them, corrected for the coherence independent signals show by chance, from 0 to 1. Near 1 while the filter is far from its path; near 0 once it has learned it, or while a near end talks over it. |
+| **transient gate** | NLMS's hold of a block whose error power is past a ratio of its smoothed power before it, a near end's burst that the IPC's smoothing has not yet seen. |
 
 ## A chain, and what stands beside one
 

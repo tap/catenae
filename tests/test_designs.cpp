@@ -279,6 +279,36 @@ namespace {
                 && k.with_adapt(false).adapt == false && k.adapt && std::is_aggregate<canceller_spec>::value,
             "canceller_spec");
 
+        using nlms_spec         = catenae::canceller_spec<float, 1, 1, catenae::nlms>;
+        constexpr nlms_spec nlm = nlms_spec{}
+                                      .with_sample_rate(16000.0f)
+                                      .with_calibration_hop(0.008f)
+                                      .with_adapt(true)
+                                      .with_constrained(false)
+                                      .with_step_size(0.3f)
+                                      .with_regularization(1e-9f)
+                                      .with_power_smoothing(0.9f)
+                                      .with_relative_regularization(0.05f)
+                                      .with_ipc_smoothing(0.8f)
+                                      .with_ipc_step_scaling(true)
+                                      .with_ipc_freeze_threshold(0.1f)
+                                      .with_transient_freeze_ratio(4.0f);
+        constexpr nlms_spec nlm_by_position{16000.0f, 0.008f, true, false, 0.3f, 1e-9f,
+                                            0.9f,     0.05f,  0.8f, true,  0.1f, 4.0f};
+        static_assert(same(nlm.sample_rate, nlm_by_position.sample_rate)
+                          && same(nlm.calibration_hop, nlm_by_position.calibration_hop)
+                          && nlm.adapt == nlm_by_position.adapt && nlm.constrained == nlm_by_position.constrained
+                          && same(nlm.step_size, nlm_by_position.step_size)
+                          && same(nlm.regularization, nlm_by_position.regularization)
+                          && same(nlm.power_smoothing, nlm_by_position.power_smoothing)
+                          && same(nlm.relative_regularization, nlm_by_position.relative_regularization)
+                          && same(nlm.ipc_smoothing, nlm_by_position.ipc_smoothing)
+                          && nlm.ipc_step_scaling == nlm_by_position.ipc_step_scaling
+                          && same(nlm.ipc_freeze_threshold, nlm_by_position.ipc_freeze_threshold)
+                          && same(nlm.transient_freeze_ratio, nlm_by_position.transient_freeze_ratio)
+                          && std::is_aggregate<nlms_spec>::value,
+                      "canceller_spec for NLMS");
+
         constexpr catenae::pink_noise_spec p = catenae::pink_noise_spec{}.with_rms(0.1).with_crest_db(6.0);
         static_assert(same(p.rms, 0.1) && same(p.crest_db, 6.0), "pink_noise_spec");
 

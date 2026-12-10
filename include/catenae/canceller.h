@@ -1,47 +1,56 @@
 /// @file canceller.h
 /// @brief `canceller`: an adaptive canceller of the paths from its references to its
-/// microphones, a partitioned-block frequency-domain Kalman filter, in blocks.
+/// microphones, a partitioned-block frequency-domain filter adapted by a Kalman filter or by
+/// NLMS, in blocks.
 ///
 /// Each block of `Block` frames, each reference's last two blocks go through the forward
 /// transform into a ring of `Partitions` spectra; each microphone's estimate is the sum over the
 /// references and partitions of a spectrum times its filter's, back to time, its second half; the
-/// residual is the microphone less it. The filter then adapts by the diagonal frequency-domain
-/// Kalman filter (Enzner and Vary, "Frequency-domain adaptive Kalman filter for acoustic echo
-/// control in hands-free telephones", Signal Processing 86, 2006): per bin and partition a
-/// variance P, predicted by A^2 P + (1 - A^2) |W|^2, a gain P over the innovation's power, and W
-/// moved by the gain times conj(U) E, its partitions held to `Block` taps by the gradient
-/// constraint. MuTap's arithmetic, carried at c6ce7a7 (NOTICE.md): the near-end spectrum, the
-/// transient floor, the novelty discount, the decay prior and the narrowband guard, each as its
-/// `fd_kalman.h` has it, and its chain's latch and rescues, which lift P to its prior once when the
-/// path it learned is gone: once the explained ratio, the estimate's power over the microphone's,
-/// has stayed above the design's for its hold, a rescue counts receive-active blocks that explain
-/// more than the microphone holds, and a shadow of `ShadowPartitions` partitions counts those it
-/// cancels better than the main filter. The transforms are catenae's own; every per-bin loop and sum
-/// is in the compiled core at contraction off, so on the own engines the output's bits are a
-/// function of the input and the design, on every target in `float` and on every target whose
-/// `double` arithmetic rounds correctly in `double`, MuTap's committed bits where it is MuTap's.
+/// residual is the microphone less it. The filter then adapts by its core, its partitions held to
+/// `Block` taps by the gradient constraint. The Kalman core (`kalman`) is the diagonal
+/// frequency-domain Kalman filter (Enzner and Vary, "Frequency-domain adaptive Kalman filter for
+/// acoustic echo control in hands-free telephones", Signal Processing 86, 2006): per bin and
+/// partition a variance P, predicted by A^2 P + (1 - A^2) |W|^2, a gain P over the innovation's
+/// power, and W moved by the gain times conj(U) E; with MuTap's near-end spectrum, transient floor,
+/// novelty discount, decay prior and narrowband guard, and its chain's latch and rescues, which lift
+/// P to its prior once when the path it learned is gone: once the explained ratio, the estimate's
+/// power over the microphone's, has stayed above the design's for its hold, a rescue counts
+/// receive-active blocks that explain more than the microphone holds, and a shadow of
+/// `ShadowPartitions` partitions counts those it cancels better than the main filter. The NLMS core
+/// (`nlms`) is the multidelay filter's normalized update (Soo and Pang, "Multidelay block frequency
+/// domain adaptive filter", IEEE Trans. ASSP 38(2), 1990): W moved by a step over each bin's
+/// regressor power, summed over the references and partitions and smoothed, plus an absolute and a
+/// relative regularization; with the IPC (Gil-Cacho, van Waterschoot, Moonen and Jensen, IEEE/ACM
+/// TASLP 22(12), 2014), the error's coherence with the references corrected for chance, which can
+/// scale the step by its square and below a threshold holds the filter, and a transient gate that
+/// holds a block whose error power is past a multiple of its smoothed power. MuTap's arithmetic,
+/// carried at c6ce7a7 (NOTICE.md). The transforms are catenae's own; every per-bin loop and sum is
+/// in the compiled core at contraction off, so on the own engines the output's bits are a function
+/// of the input and the design, on every target in `float` and on every target whose `double`
+/// arithmetic rounds correctly in `double`, MuTap's committed bits where it is MuTap's.
 ///
 /// | Contract   |                                                                                                   |
 /// |------------|---------------------------------------------------------------------------------------------------|
 /// | Ports      | `port<S, Refs + Mics>` in; `port<S, Refs + 2 Mics>` out: the references, residuals, estimates     |
 /// | Ratio      | 1:1, input group `Block`, up to `Block - 1` frames behind, never ahead, quantum `Block`           |
-/// | Configured | a `canceller_design<S, Refs, Mics, Block>`; `set_design()` between calls, from the next block     |
-/// | State      | the block so far, each reference's ring, each microphone's filter, variance, near-end spectrum,   |
-/// |            | shadow and counters; reset to the design's prior, so not at rest at zero                          |
+/// | Configured | a `canceller_design<S, Refs, Mics, Block, Core>`; `set_design()` between calls, from the next block |
+/// | State      | the block so far, each reference's ring, each microphone's filter and its core's state: the        |
+/// |            | variance, near-end spectrum, shadow and counters; or the smoothed powers and the IPC's spectra   |
 /// | Workspace  | three frames of `Block + 1` bins, two blocks, and the transforms' scratch where the engine takes some
 /// | | Latency    | nominal 0, no exact latency: a reference reaches its residual through taps 0 to P Block - 1       |
 /// | Tail       | (Partitions + 1) Block - 1 frames, exact and practical, for a finite filter; no residue          |
-/// | Readings   | `reading(state)`: per microphone the explained ratio, the uncertainty ratio, the two powers, the  |
-/// |            | latch, the rescues and whether a block went non-finite; the blocks processed                     |
+/// | Readings   | `reading(state)`: per microphone the explained ratio, the uncertainty ratio or the IPC, the two  |
+/// |            | powers, the latch, the rescues, the transient gate and whether a block went non-finite; the blocks |
 /// | Path       | `path(state, workspace, mic, ref, out)`: one path's `Partitions Block` taps, between calls;        |
 /// |            | checked at the boundary, `check::path_out_of_range`                                               |
 /// | Refuses    | a block not a power of two from 16 to 2048, no partition, a shadow longer than the filter        |
 /// | Formats    | float and double; at q31 its contract compiles and its arithmetic does not                        |
-/// | Limits     | identification and a path's change as measured; G.168's path change met without a suppressor;   |
-/// |            | a flush adapts the filter; a non-finite filter stays so until reset                               |
+/// | Limits     | identification, a path's change, the IPC and the regularization's scale as measured; G.168's    |
+/// |            | path change met without a suppressor; a flush adapts the filter; a non-finite one stays so      |
 ///
-/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-018}, are in
-/// `requirements/canceller.sdoc`, its limits @reqref{CAT-CANCELLER-012} to @reqref{CAT-CANCELLER-016}.
+/// Its requirements, @reqref{CAT-CANCELLER-001} to @reqref{CAT-CANCELLER-027}, are in
+/// `requirements/canceller.sdoc`, its limits @reqref{CAT-CANCELLER-012} to @reqref{CAT-CANCELLER-016}
+/// and @reqref{CAT-CANCELLER-022} to @reqref{CAT-CANCELLER-027}.
 //
 // Copyright 2026 Timothy Place
 
@@ -57,15 +66,17 @@
 CATENAE_BEGIN_NAMESPACE
 
 
-/// One microphone's reading.
+/// One microphone's reading. A core's own members are 0 or false under the other.
 template <typename T>
 struct canceller_microphone_reading {
     T             explained;    ///< the last block's estimate power over its microphone power
-    T             uncertainty;  ///< the variance's sum over its sum at reset
-    T             main_power;   ///< the residual's block power, smoothed, where the shadow runs
-    T             shadow_power; ///< the shadow's, likewise
-    std::uint32_t rescues;      ///< the lifts so far
-    bool          latched;      ///< whether the latch has certified convergence
+    T             uncertainty;  ///< Kalman: the variance's sum over its sum at reset
+    T             ipc;          ///< NLMS: the IPC of the last block that adapted, in [0, 1]
+    T             main_power;   ///< Kalman: the residual's block power, smoothed, where the shadow runs
+    T             shadow_power; ///< Kalman: the shadow's, likewise
+    std::uint32_t rescues;      ///< Kalman: the lifts so far
+    bool          latched;      ///< Kalman: whether the latch has certified convergence
+    bool          transient;    ///< NLMS: whether the transient gate held the last block that adapted
     bool          non_finite;   ///< whether a block's sum went non-finite since reset
 };
 
@@ -86,6 +97,8 @@ namespace detail {
         T             explained;      ///< the last block's ratio
         T             main_power;     ///< the residual's smoothed block power
         T             shadow_power;   ///< the shadow's
+        T             ipc;            ///< NLMS: the IPC
+        T             weight;         ///< NLMS: the error spectrum's smoother's mass, 1 - a^n
         std::uint32_t converge_count; ///< blocks above the latch's ratio
         std::uint32_t drop_count;     ///< the drop rescue's count
         std::uint32_t shadow_count;   ///< the shadow rescue's
@@ -93,6 +106,7 @@ namespace detail {
         std::uint32_t rescues;        ///< lifts so far
         bool          latched;        ///< certified
         bool          non_finite;     ///< a block's sum went non-finite
+        bool          transient;      ///< NLMS: the transient gate held the block
     };
 
     /// The shadows' filters, `Cells` partitions of `Bins` bins over the microphones and the
@@ -138,7 +152,7 @@ CATENAE_BEGIN_FFT_NAMESPACE
 
 
 /// An adaptive canceller of the paths from `Refs` references to `Mics` microphones over a
-/// filter of `Partitions` blocks of `Block` frames, by the Kalman core.
+/// filter of `Partitions` blocks of `Block` frames, by the Kalman core or by NLMS.
 template <typename S, std::size_t Refs, std::size_t Mics, std::size_t Block, std::size_t Partitions,
           typename Core = kalman, typename Prewhitening = no_prewhitening, typename Guard = no_guard,
           std::size_t ShadowPartitions = (Partitions < 2 ? Partitions : 2)>
@@ -169,6 +183,16 @@ class canceller {
     static constexpr std::size_t k_cells   = Refs * Partitions; // a microphone's filter's partitions
     static constexpr std::size_t k_shadows = Refs * ShadowPartitions;
     static constexpr std::size_t k_scratch = fft_scratch_size<real>(2 * Block);
+    static constexpr bool        k_kalman  = std::is_same<Core, kalman>::value; // else NLMS
+
+    // What each core keeps, none of the other's.
+    static constexpr std::size_t k_variance     = k_kalman ? Mics * k_cells * k_bins : 0;
+    static constexpr std::size_t k_novelty      = k_kalman ? Refs * k_bins : 0;
+    static constexpr std::size_t k_shadow_cells = k_kalman ? Mics * k_shadows : 0;
+    static constexpr std::size_t k_shadow_noise = k_kalman && ShadowPartitions > 0 ? Mics* k_bins : 0;
+    static constexpr std::size_t k_power        = k_kalman ? 0 : k_bins;
+    static constexpr std::size_t k_spectra      = k_kalman ? 0 : k_cells * k_bins;
+    static constexpr std::size_t k_cross        = k_kalman ? 0 : Mics * k_cells * k_bins;
 
   public:
     static constexpr ratio       rate_ratio{1, 1};                                        ///< 1:1
@@ -182,17 +206,21 @@ class canceller {
 
     /// What one instance remembers.
     struct state {
-        std::array<value_type, k_in * Block>              held;      ///< this block's frames so far, interleaved
-        std::array<real, Refs * Block>                    previous;  ///< each reference's last block
-        std::array<complex_type, k_cells * k_bins>        ring;      ///< each reference's spectra, by slot
-        std::array<complex_type, Mics * k_cells * k_bins> filter;    ///< W: microphone, reference, partition, bin
-        std::array<real, Mics * k_cells * k_bins>         variance;  ///< P, likewise
-        std::array<real, Mics * k_bins>                   noise;     ///< each microphone's near-end spectrum
-        std::array<complex_type, Refs * k_bins>           coherence; ///< the novelty discount's numerator
-        std::array<real, Refs * k_bins>                   magnitude; ///< its denominator
-        std::array<real, Refs * k_bins>                   discount;  ///< this block's discount
-        detail::canceller_shadow<complex_type, real, Mics * k_shadows, k_bins> shadow; ///< the comparator's filters
-        std::array<real, ShadowPartitions == 0 ? 0 : Mics * k_bins>            shadow_noise; ///< their near-end spectra
+        std::array<value_type, k_in * Block>              held;     ///< this block's frames so far, interleaved
+        std::array<real, Refs * Block>                    previous; ///< each reference's last block
+        std::array<complex_type, k_cells * k_bins>        ring;     ///< each reference's spectra, by slot
+        std::array<complex_type, Mics * k_cells * k_bins> filter;   ///< W: microphone, reference, partition, bin
+        std::array<real, k_variance>                      variance; ///< Kalman: P, likewise
+        std::array<real, Mics * k_bins>     noise; ///< each microphone's near-end spectrum, or NLMS's error spectrum
+        std::array<complex_type, k_novelty> coherence; ///< Kalman: the discount's numerator
+        std::array<real, k_novelty>         magnitude; ///< its denominator
+        std::array<real, k_novelty>         discount;  ///< this block's discount
+        detail::canceller_shadow<complex_type, real, k_shadow_cells, k_bins>
+                                          shadow;       ///< Kalman: the comparator's filters
+        std::array<real, k_shadow_noise>  shadow_noise; ///< their near-end spectra
+        std::array<real, k_power>         power;        ///< NLMS: each bin's regressor power, smoothed
+        std::array<real, k_spectra>       spectra;      ///< NLMS: each reference's and lag's |U|^2, smoothed
+        std::array<complex_type, k_cross> cross;        ///< NLMS: each microphone's conj(U) E, likewise
         std::array<detail::canceller_counters<real>, Mics> counters;   ///< each microphone's latch and rescues
         real                                               floor;      ///< the receive tracker's floor
         real                                               prior_sum;  ///< a microphone's variance summed at reset
@@ -225,11 +253,10 @@ class canceller {
         m_design = design;
     }
 
-    /// Everything to its start: filters at 0, each variance at the design's prior, nothing
-    /// gathered, no latch.
+    /// Everything to its start: filters at 0, each variance at the design's prior or each
+    /// smoothed spectrum at 0, nothing gathered, no latch.
     void reset(state& st) const noexcept {
         static_assert(!format_traits<S>::is_fixed_point, "catenae: a canceller's arithmetic is float or double");
-        const canceller_numbers<real>& n = m_design.numbers();
         // Member by member, so that no temporary of the state's size is made on the stack.
         std::fill(st.held.begin(), st.held.end(), value_type{});
         std::fill(st.previous.begin(), st.previous.end(), real(0));
@@ -240,22 +267,30 @@ class canceller {
         std::fill(st.magnitude.begin(), st.magnitude.end(), real(0));
         std::fill(st.discount.begin(), st.discount.end(), real(1));
         std::fill(st.shadow_noise.begin(), st.shadow_noise.end(), real(0));
+        std::fill(st.power.begin(), st.power.end(), real(0));
+        std::fill(st.spectra.begin(), st.spectra.end(), real(0));
+        std::fill(st.cross.begin(), st.cross.end(), complex_type{real(0), real(0)});
         std::fill(st.counters.begin(), st.counters.end(), detail::canceller_counters<real>{});
         st.floor      = real(0);
+        st.prior_sum  = real(0);
         st.blocks     = 0;
         st.count      = 0;
         st.head       = static_cast<std::uint32_t>(Partitions - 1);
         st.narrowband = 0;
-        for (std::size_t m = 0; m < Mics; ++m) {
-            detail::canceller_reset_variance(st.variance.data() + m * k_cells * k_bins, Refs, Partitions, k_bins,
-                                             n.initial_uncertainty, n.uncertainty_decay);
-        }
-        st.prior_sum = detail::canceller_sum(st.variance.data(), k_cells * k_bins);
-        if constexpr (ShadowPartitions > 0) {
-            std::fill(st.shadow.filter.begin(), st.shadow.filter.end(), complex_type{real(0), real(0)});
+        if constexpr (k_kalman) {
+            const canceller_numbers<real>& n = m_design.numbers();
             for (std::size_t m = 0; m < Mics; ++m) {
-                detail::canceller_reset_variance(st.shadow.variance.data() + m * k_shadows * k_bins, Refs,
-                                                 ShadowPartitions, k_bins, n.initial_uncertainty, n.uncertainty_decay);
+                detail::canceller_reset_variance(st.variance.data() + m * k_cells * k_bins, Refs, Partitions, k_bins,
+                                                 n.initial_uncertainty, n.uncertainty_decay);
+            }
+            st.prior_sum = detail::canceller_sum(st.variance.data(), k_cells * k_bins);
+            if constexpr (ShadowPartitions > 0) {
+                std::fill(st.shadow.filter.begin(), st.shadow.filter.end(), complex_type{real(0), real(0)});
+                for (std::size_t m = 0; m < Mics; ++m) {
+                    detail::canceller_reset_variance(st.shadow.variance.data() + m * k_shadows * k_bins, Refs,
+                                                     ShadowPartitions, k_bins, n.initial_uncertainty,
+                                                     n.uncertainty_decay);
+                }
             }
         }
     }
@@ -338,8 +373,12 @@ class canceller {
             const detail::canceller_counters<real>& c = st.counters[m];
             canceller_microphone_reading<real>&     o = r.microphones[m];
             o.explained                               = c.explained;
-            o.uncertainty =
-                detail::canceller_sum(st.variance.data() + m * k_cells * k_bins, k_cells * k_bins) / st.prior_sum;
+            if constexpr (k_kalman) {
+                o.uncertainty =
+                    detail::canceller_sum(st.variance.data() + m * k_cells * k_bins, k_cells * k_bins) / st.prior_sum;
+            }
+            o.ipc          = c.ipc;
+            o.transient    = c.transient;
             o.main_power   = c.main_power;
             o.shadow_power = c.shadow_power;
             o.rescues      = c.rescues;
@@ -420,14 +459,11 @@ class canceller {
         return (st.head + Partitions - p) % Partitions;
     }
 
-    /// One filter of `Parts` partitions per reference over the ring: the estimate, the residual,
-    /// and, where it adapts, its update. @return the error spectrum's DC, or the residual's
-    /// power where it does not adapt, for the non-finite test.
+    /// Microphone `mic`'s estimate by a filter of `Parts` partitions per reference over the ring,
+    /// and its residual, into the workspace.
     template <std::size_t Parts>
-    real filter_block(state& st, workspace& ws, complex_type* w, real* variance, real* noise, real transition,
-                      std::size_t mic, bool adapting, bool discounted) const noexcept {
-        const canceller_numbers<real>& n = m_design.numbers();
-        complex_type* const            f = ws.frame.data();
+    static void estimate(const state& st, workspace& ws, const complex_type* w, std::size_t mic) noexcept {
+        complex_type* const f = ws.frame.data();
         std::fill(f, f + k_bins, complex_type{real(0), real(0)});
         for (std::size_t r = 0; r < Refs; ++r) {
             for (std::size_t p = 0; p < Parts; ++p) {
@@ -444,9 +480,10 @@ class canceller {
         for (std::size_t i = 0; i < Block; ++i) {
             ws.residual[i] = desired[i * k_in] - ws.estimate[i];
         }
-        if (!adapting) {
-            return detail::canceller_energy(ws.residual.data(), Block);
-        }
+    }
+
+    /// The residual's error block, Block zeros and then it, into the workspace's error spectrum.
+    static void error_spectrum(workspace& ws) noexcept {
         complex_type* const e = ws.error.data();
         for (std::size_t i = 0; i < k_half; ++i) {
             e[i]          = complex_type{real(0), real(0)};
@@ -454,8 +491,37 @@ class canceller {
         }
         e[Block] = complex_type{real(0), real(0)};
         forward(e, ws);
-        const real a2 = transition * transition;
-        const real q  = real(1) - a2;
+    }
+
+    /// The gradient constraint on one partition: back to time through the workspace's frame, its
+    /// second half to zero, and forward again.
+    static void constrain(workspace& ws, complex_type* wp) noexcept {
+        complex_type* const f = ws.frame.data();
+        std::copy(wp, wp + k_bins, f);
+        inverse(ws);
+        for (std::size_t i = k_half; i < Block; ++i) { // the second half to zero
+            f[i] = complex_type{real(0), real(0)};
+        }
+        f[Block] = complex_type{real(0), real(0)};
+        forward(f, ws);
+        std::copy(f, f + k_bins, wp);
+    }
+
+    /// One Kalman filter of `Parts` partitions per reference over the ring: the estimate, the
+    /// residual, and, where it adapts, its update. @return the error spectrum's DC, or the
+    /// residual's power where it does not adapt, for the non-finite test.
+    template <std::size_t Parts>
+    real filter_block(state& st, workspace& ws, complex_type* w, real* variance, real* noise, real transition,
+                      std::size_t mic, bool adapting, bool discounted) const noexcept {
+        const canceller_numbers<real>& n = m_design.numbers();
+        estimate<Parts>(st, ws, w, mic);
+        if (!adapting) {
+            return detail::canceller_energy(ws.residual.data(), Block);
+        }
+        error_spectrum(ws);
+        const complex_type* const e  = ws.error.data();
+        const real                a2 = transition * transition;
+        const real                q  = real(1) - a2;
         detail::canceller_floor(ws.denominator.data(), noise, e, Block, n);
         for (std::size_t r = 0; r < Refs; ++r) {
             for (std::size_t p = 0; p < Parts; ++p) {
@@ -471,14 +537,7 @@ class canceller {
                 detail::canceller_correct(wp, variance + (r * Parts + p) * k_bins, ws.denominator.data(),
                                           st.ring.data() + (r * Partitions + slot(st, p)) * k_bins, e, discount, Block);
                 if (n.constrained) {
-                    std::copy(wp, wp + k_bins, f);
-                    inverse(ws);
-                    for (std::size_t i = k_half; i < Block; ++i) { // the second half to zero
-                        f[i] = complex_type{real(0), real(0)};
-                    }
-                    f[Block] = complex_type{real(0), real(0)};
-                    forward(f, ws);
-                    std::copy(f, f + k_bins, wp);
+                    constrain(ws, wp);
                 }
             }
         }
@@ -486,11 +545,74 @@ class canceller {
         return e[0].re;
     }
 
+    /// The NLMS core's statistics of the references, before the microphones: each bin's
+    /// regressor power, summed over the ring's slots in their order and smoothed, and each lag's
+    /// auto-spectrum. @return the regressor power's mean over the bins.
+    real regressors(state& st, workspace& ws) const noexcept {
+        const canceller_numbers<real, nlms>& n    = m_design.numbers();
+        real* const                          norm = ws.denominator.data();
+        std::fill(norm, norm + k_bins, real(0));
+        for (std::size_t cell = 0; cell < k_cells; ++cell) { // each reference's slots, in the ring's order
+            detail::canceller_nlms_norm(norm, st.ring.data() + cell * k_bins, Block);
+        }
+        const real mean = detail::canceller_nlms_power(st.power.data(), norm, Block, n.power_smoothing);
+        for (std::size_t r = 0; r < Refs; ++r) {
+            for (std::size_t p = 0; p < Partitions; ++p) {
+                detail::canceller_nlms_auto(st.spectra.data() + (r * Partitions + p) * k_bins,
+                                            st.ring.data() + (r * Partitions + slot(st, p)) * k_bins, Block,
+                                            n.ipc_smoothing);
+            }
+        }
+        return mean;
+    }
+
+    /// Microphone m's NLMS filter: the estimate, the residual, and, where it adapts, the
+    /// transient gate, the IPC and, unless either holds it, the update. @return the error
+    /// spectrum's DC, or the residual's power where it does not adapt, for the non-finite test.
+    real nlms_block(state& st, workspace& ws, std::size_t m, bool adapting, real mean) const noexcept {
+        const canceller_numbers<real, nlms>& n = m_design.numbers();
+        detail::canceller_counters<real>&    c = st.counters[m];
+        complex_type* const                  w = st.filter.data() + m * k_cells * k_bins;
+        estimate<Partitions>(st, ws, w, m);
+        if (!adapting) {
+            return detail::canceller_energy(ws.residual.data(), Block);
+        }
+        error_spectrum(ws);
+        const complex_type* const e        = ws.error.data();
+        real* const               smoothed = st.noise.data() + m * k_bins;
+        c.transient =
+            detail::canceller_nlms_transient(smoothed, c.weight, e, Block, n.ipc_smoothing, n.transient_freeze_ratio);
+        real explained = real(0);
+        for (std::size_t r = 0; r < Refs; ++r) {
+            for (std::size_t p = 0; p < Partitions; ++p) {
+                detail::canceller_nlms_cross(st.cross.data() + (m * k_cells + r * Partitions + p) * k_bins,
+                                             st.spectra.data() + (r * Partitions + p) * k_bins,
+                                             st.ring.data() + (r * Partitions + slot(st, p)) * k_bins, e, Block,
+                                             n.ipc_smoothing, explained);
+            }
+        }
+        c.ipc = detail::canceller_nlms_ipc(explained, smoothed, Block, c.weight, n.ipc_smoothing, k_cells);
+        if (c.transient || c.ipc < n.ipc_freeze_threshold) { // the statistics went on; the filter holds
+            return e[0].re;
+        }
+        detail::canceller_nlms_factor(ws.denominator.data(), st.power.data(), Block, n, c.ipc, mean);
+        for (std::size_t r = 0; r < Refs; ++r) {
+            for (std::size_t p = 0; p < Partitions; ++p) {
+                complex_type* const wp = w + (r * Partitions + p) * k_bins;
+                detail::canceller_nlms_update(wp, ws.denominator.data(),
+                                              st.ring.data() + (r * Partitions + slot(st, p)) * k_bins, e, Block);
+                if (n.constrained) {
+                    constrain(ws, wp);
+                }
+            }
+        }
+        return e[0].re;
+    }
+
     /// The block just completed: the references into the ring, then each microphone.
     void block(state& st, workspace& ws, value_type* to) const noexcept {
-        const canceller_numbers<real>& n = m_design.numbers();
-        st.head                          = static_cast<std::uint32_t>((st.head + 1) % Partitions);
-        real power                       = real(0);
+        st.head    = static_cast<std::uint32_t>((st.head + 1) % Partitions);
+        real power = real(0);
         for (std::size_t r = 0; r < Refs; ++r) { // the segment: the block before and this one
             real* const         before = st.previous.data() + r * Block;
             complex_type* const u      = st.ring.data() + (r * Partitions + st.head) * k_bins;
@@ -504,8 +626,27 @@ class canceller {
                 before[i] = now[i * k_in];
             }
             forward(u, ws);
-            power += detail::canceller_energy(before, Block);
+            if constexpr (k_kalman) {
+                power += detail::canceller_energy(before, Block);
+            }
         }
+        if constexpr (k_kalman) {
+            kalman_microphones(st, ws, power, to);
+        }
+        else {
+            const canceller_numbers<real, nlms>& n    = m_design.numbers();
+            const real                           mean = n.adapt ? regressors(st, ws) : real(0);
+            for (std::size_t m = 0; m < Mics; ++m) {
+                microphone(st, ws, m, !n.adapt, false, mean, to);
+            }
+        }
+        ++st.blocks;
+    }
+
+    /// The Kalman core's block after the ring: the novelty discount, the narrowband guard and the
+    /// receive tracker, then each microphone.
+    void kalman_microphones(state& st, workspace& ws, real power, value_type* to) const noexcept {
+        const canceller_numbers<real>& n = m_design.numbers();
         // The novelty discount and the narrowband guard read the one reference (the design
         // refuses either at more than one).
         const complex_type* newest = st.ring.data() + st.head * k_bins;
@@ -527,25 +668,46 @@ class canceller {
         }
         const bool active = detail::canceller_receive(st.floor, power, n.activity_ratio);
         for (std::size_t m = 0; m < Mics; ++m) {
-            microphone(st, ws, m, frozen, active, to);
+            microphone(st, ws, m, frozen, active, real(0), to);
         }
-        ++st.blocks;
     }
 
-    /// One microphone's block: its filter, its outputs, its shadow, its latch and rescues.
-    void microphone(state& st, workspace& ws, std::size_t m, bool frozen, bool active, value_type* to) const noexcept {
-        const canceller_numbers<real>&    n      = m_design.numbers();
+    /// One microphone's block: its filter, its outputs, and the Kalman core's shadow, latch and
+    /// rescues.
+    void microphone(state& st, workspace& ws, std::size_t m, bool frozen, bool active, real mean,
+                    value_type* to) const noexcept {
         detail::canceller_counters<real>& c      = st.counters[m];
-        const real                        tested = filter_block<Partitions>(
-            st, ws, st.filter.data() + m * k_cells * k_bins, st.variance.data() + m * k_cells * k_bins,
-            st.noise.data() + m * k_bins, n.transition, m, !frozen, Partitions >= 2 && n.novelty_smoothing > real(0));
+        real                              tested = real(0);
+        if constexpr (k_kalman) {
+            const canceller_numbers<real>& n = m_design.numbers();
+            static_cast<void>(mean);
+            tested =
+                filter_block<Partitions>(st, ws, st.filter.data() + m * k_cells * k_bins,
+                                         st.variance.data() + m * k_cells * k_bins, st.noise.data() + m * k_bins,
+                                         n.transition, m, !frozen, Partitions >= 2 && n.novelty_smoothing > real(0));
+        }
+        else {
+            tested = nlms_block(st, ws, m, !frozen, mean);
+        }
         c.non_finite = c.non_finite || !detail::canceller_finite(tested);
         write_frames(st, ws, m, to);
-        const real estimate   = detail::canceller_energy(ws.estimate.data(), Block);
+        const real estimated  = detail::canceller_energy(ws.estimate.data(), Block);
         const real microphone = detail::canceller_energy_strided(st.held.data() + Refs + m, Block, k_in);
-        c.explained           = detail::canceller_explained(estimate, microphone);
-        const bool shadowed   = ShadowPartitions > 0 && n.rescue_drop_ratio > real(0);
-        real       main_power = real(0);
+        c.explained           = detail::canceller_explained(estimated, microphone);
+        if constexpr (k_kalman) {
+            rescue(st, ws, m, frozen, active);
+        }
+        else {
+            static_cast<void>(active);
+        }
+    }
+
+    /// The Kalman core's shadow, latch and rescues of microphone m, after its block.
+    void rescue(state& st, workspace& ws, std::size_t m, bool frozen, bool active) const noexcept {
+        const canceller_numbers<real>&    n          = m_design.numbers();
+        detail::canceller_counters<real>& c          = st.counters[m];
+        const bool                        shadowed   = ShadowPartitions > 0 && n.rescue_drop_ratio > real(0);
+        real                              main_power = real(0);
         if (shadowed) {
             main_power = detail::canceller_energy(ws.residual.data(), Block);
             shadow_block(st, ws, m, frozen);

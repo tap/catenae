@@ -440,8 +440,9 @@ catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
 # And the stage alone, the filter of examples/filter_sweep.h from its table, a design posted
 # through a mailbox and ramped to: the gate's image of the audio path, with no designer.
 catenae_add_probe(svf probe/svf_probe.cpp)
-# CX's: the canceller's designer, which works in float, and the stage running what it made. The
-# gate's image alone until the canceller's ratchet and ceilings are recorded (its design's 12.9).
+# CX's: the canceller's designer, which works in float, and the stage running what it made, by
+# either core. The gate's image alone until the canceller's ratchet and ceilings are recorded (its
+# design's 12.9).
 catenae_add_probe(canceller probe/canceller_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf canceller)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")

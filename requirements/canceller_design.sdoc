@@ -10,7 +10,8 @@ IMPORT_FROM_FILE: catenae.sgra
 STATEMENT: >>>
 What ``canceller_design`` (``include/catenae/canceller_design.h``) promises: a canceller's numbers,
 made from a spec in physical units by a designer in the stage's own type (``src/canceller_design.cpp``),
-or checked from a table. The spec's values are MuTap's at c6ce7a7 (``NOTICE.md``). The numbers
+or checked from a table, for the Kalman core or for NLMS. The spec's values are MuTap's at c6ce7a7
+(``NOTICE.md``). The numbers
 quoted are the ones the battery prints on the hosted Linux leg (GCC 13, glibc),
 ``build/tests/catenae_tests_canceller``.
 <<<
@@ -36,7 +37,7 @@ MuTap's chain is the canceller this one carries; its preset is where a reader st
 UID: CAT-CANCELLER-DESIGN-002
 TITLE: Rescaled to the block
 KIND: Promise
-WHEN: ``make()`` designs a spec at ``Block`` frames.
+WHEN: ``make()`` designs a Kalman core's spec at ``Block`` frames.
 THEN: >>>
 With r the block's hop, ``Block`` over the rate, over the calibration hop: the near-end smoothing
 is raised to r, and the drop rescue's hold, the cooldown, the shadow's hold and the narrowband
@@ -66,7 +67,8 @@ WHEN: >>>
 A number is outside the domain MuTap's ``validated()`` holds it to (a transition or a shadow's
 transition not in (0, 1], a smoothing not in [0, 1), an initial uncertainty or a regularization
 not above 0, a decay not in (0, 1], a floor below 0, a novelty floor or a guard not in [0, 1], a
-hold of 0, a ratio below 0), or a rescaled count passes 2^32 - 1.
+hold of 0, a ratio below 0; by NLMS a step not in (0, 2), a relative regularization below 0, a
+freeze threshold not in [0, 1]), or a rescaled count passes 2^32 - 1.
 <<<
 THEN: ``make()`` returns ``out_of_range``.
 
@@ -98,7 +100,8 @@ KIND: Limit
 WHEN: ``make()`` designs in ``float`` at 8 to 96 kHz and blocks of 64 to 1024.
 THEN: >>>
 The near-end smoothing is within 10 units in the last place of MuTap's, made in ``double`` and
-rounded, and within 1 of ``pow`` over its own inputs, rounded; each count is within 1. The spec's
+rounded, and within 1 of ``pow`` over its own inputs, rounded; each count is within 1. NLMS's two
+smoothings are within 1 of ``pow`` over their own inputs, rounded: 0 with glibc's ``powf``. The spec's
 0.9 is a ``float`` raised to the ratio of the hops, itself a ``float`` (24.0000019 at 8 kHz and
 block 1024), so the error grows with the ratio: a correctly rounded ``powf`` is 9 units from
 MuTap's there. glibc's ``powf`` and newlib's on the M55 round correctly; newlib's on the M4, the
@@ -107,4 +110,34 @@ M4F and the M33 is 1 unit from ``pow`` at some geometries, which takes the M4's 
 RATIONALE: >>>
 A ``float`` design is made without one operation in ``double``, so that it links no software
 ``double``. Pins are taken over designs given as tables, so no target's library moves one.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-008
+TITLE: The NLMS core's spec
+KIND: Promise
+WHEN: ``canceller_spec<S, Refs, Mics, nlms>::defaults(rate)`` is read.
+THEN: >>>
+It is MuTap's ``partitioned_fdaf`` configuration at its defaults: a step of 0.5, a regularization
+of 1e-12 and a relative one of 1e-2, no smoothing of the regressor power, the coherence smoothed by
+0.95, no step scaling, no freeze threshold and no transient gate; it adapts and its gradient is
+constrained, at ``rate``, its smoothings given at a calibration hop of 256 frames at 48 kHz.
+<<<
+RATIONALE: >>>
+MuTap's NLMS has no preset at a rate, so its defaults are given at the hop its harness runs.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-DESIGN-009
+TITLE: NLMS's smoothings rescaled
+KIND: Promise
+WHEN: ``make()`` designs an NLMS spec at ``Block`` frames.
+THEN: >>>
+With r the block's hop over the calibration hop, the regressor power's smoothing and the
+coherence's are each raised to r, and no other number moves; at the calibration hop nothing does.
+In ``double`` each is ``pow`` over r.
+<<<
+RATIONALE: >>>
+MuTap's NLMS takes its factors per block, at whatever block it runs; a factor per calibration hop
+keeps a time a time at any block, as the Kalman core's preset does.
 <<<

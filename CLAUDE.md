@@ -774,7 +774,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, not yet built),
+a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, not yet built; `key.md`,
+proposed on 2026-12-10 and not decided),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

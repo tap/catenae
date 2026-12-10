@@ -17,8 +17,7 @@ as guide/src/figures/<notebook>/<name>.svg: each run writes them into a scratch 
 file and byte for byte. The environment is notebooks/requirements.txt's, with the font the figures
 are drawn in, Inter (Ubuntu 24.04's fonts-inter), and the shared target the one CATENAE_C_LIBRARY
 names, or build/capi's. Without Inter matplotlib draws in another font, whose text's extents move
-every figure's layout, so neither command runs. On x86-64 numpy is held to its AVX2 path (DISPATCH,
-below), so that a notebook computes the same bits on a processor with AVX-512 or without.
+every figure's layout, so neither command runs.
 """
 from __future__ import annotations
 
@@ -28,7 +27,6 @@ import difflib
 import filecmp
 import os
 import pathlib
-import platform
 import shutil
 import sys
 import tempfile
@@ -40,17 +38,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 NOTEBOOKS = ROOT / "notebooks"
 FIGURES = ROOT / "guide" / "src" / "figures"
 TIMEOUT = 600
-
-# numpy chooses its code for exp, sin and cos by processor, and its AVX-512 path (X86_V4) and its
-# AVX2 path differ in the last bits: on a runner without AVX-512 audio_callback's figure moved its
-# digest. The Jupyter kernels the notebooks run in inherit this, so numpy takes the AVX2 path, which
-# every hosted runner has. numpy skips without a word a feature the machine lacks, and refuses this
-# beside NPY_ENABLE_CPU_FEATURES.
-DISPATCH = (
-    {"NPY_DISABLE_CPU_FEATURES": "X86_V4 AVX512_ICL AVX512_SPR"}
-    if platform.machine().lower() in ("x86_64", "amd64")
-    else {}
-)
 
 
 def notebooks(names: list[str]) -> list[pathlib.Path]:
@@ -164,9 +151,6 @@ def main() -> int:
         print("the figures are drawn in Inter, which matplotlib does not find: install it "
               "(on Ubuntu, apt-get install fonts-inter)", file=sys.stderr)
         return 1
-    if DISPATCH:
-        os.environ.pop("NPY_ENABLE_CPU_FEATURES", None)
-        os.environ.update(DISPATCH)
     failed = []
     for path in notebooks(args.names):
         committed = nbformat.read(path, as_version=4)

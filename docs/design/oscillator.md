@@ -17,7 +17,7 @@ right, since it is decided and this is not.
 
 Section 1 lists what is settled already and binds this step. Sections 2 to 6 are the design as
 the author would build it, each choice that is not settled marked with the question it becomes.
-Section 7 is what the model measured. Section 8 is the questions, twelve of them, each with a
+Section 7 is what the model measured. Section 8 is the questions, thirteen of them, each with a
 recommendation. Sections 9 to 11 are the pull requests as a candidate, what would stop the work,
 and what this draft has not done.
 
@@ -91,7 +91,7 @@ Out, each for a later document if it is wanted:
 - A voice: an envelope, a note's start. A note is an event (D61 section 4), and question O10 is
   the one event this document raises.
 - More than one way of band-limiting an edge. Section 4.4 chooses one, and a second would be an
-  addition later, not a change.
+  addition later, not a change (question O13).
 
 ### 2.2 Sources
 
@@ -164,6 +164,13 @@ not compile around it. Its controls are each of a unit of its own, and their for
 `control_port_for<S, Unit>` for a generator of sample type `S`: the generator's own type in
 `float` and `double`. What a control determines it computes once a frame, for every channel
 (S14).
+
+The second name is the decided design's (8.3), after a stage's `run_held` (S35), and for the
+same two reasons. The first audit of the control design put a stage that had both forms under
+the one name `run` inside four holders that had not been taught controls: each compiled, and of
+64 frames ran 64 held and none with its control (that audit's finding 3). And the held form is
+not the free generator. After a call with controls it carries on at the last value each
+control had, which a `generate` of two arguments would not say.
 
 `generator_traits<T>` gains `controls` and `has_controls`, and one `static_assert` for each of:
 a `controls` that is not a list of control ports; a `generate` that does not take the list's
@@ -684,6 +691,7 @@ and a frame late on every control. The table of 16 crossings is 61 to 64 dB bett
 **O2. More quality by rate.** Whether the card names `emit{oscillator} | down2`, with controls
 at the high rate, as the way to fewer aliases, and the example shows it. *This draft: yes.* It
 gains 22 to 24 dB, loses three quarters of the droop (`twice`), and is built of what exists.
+Its cost is every frame's, twice over, and a decimator's; O13 is the other way to more.
 
 **O3. The shape, in the design or in the type.** *This draft: in the design*, one kernel
 running all three, so a host changes shape with `set_design` and holds one type. In the type,
@@ -741,6 +749,27 @@ and it gains a triangle up to 6 dB.
 **O12. The names.** `oscillator`, `phasor`, `oscillator_control` with `frequency_and_sync`,
 `oscillator_shape`, and in the pages *master*, *slave*, *edge* and *restart*, each a glossary
 row. *This draft: as written*, the first two being 8.3's and the literature's words.
+
+**O13. A second kernel, as a tier.** Asked by the maintainer: an economy kernel, the two-point
+polynomial, and a better one, the minimum-phase table of 16 crossings, chosen as a converter's
+profile is. *This draft: not in the first step. Room for it, as a trailing template argument
+that defaults to the two-point kernel, and a part of its own once it has been measured whole.*
+For it: the table is 64 dB cleaner at 7 kHz and has no droop (4.5), and its cost follows the
+edges and not the frames. A saw at 440 Hz has an edge in one frame of 109, so 32 corrections an
+edge are a third of one a frame, where twice the rate doubles every frame and adds a decimator.
+On cost it is likely the better way to more than O2's; neither is counted. Against: it is
+another contract, not the same one at better numbers. Its output passes the amplitude (1.39 to
+1.63 at 8 crossings, `bound`; 16 are not run). Its mean moves with the frequency: an edge's
+height times its delay of 2.65 frames (`alias`) times the edges a frame, a tenth of the
+amplitude for a saw at 1 kHz, which has to be taken out. The turn where the
+increment changes (4.4) would cost 32 corrections in every frame under FM, so it is left out.
+A triangle needs a second table. The worst call grows by 32 corrections for each edge in a
+frame, of which sync allows several (4.6), each oscillator holds a ring of them, and a table of
+2,049 entries is 8 KB in `float`. So it
+is not a profile in the converters' sense, where a name is one contract at other numbers: it
+is a value parameter with rows of its own on the card, as a half-band's phase is. The model has
+a steady saw's lines by it and the overshoot at 8 crossings; FM, sync, a pulse, a triangle, the
+mean taken out and a count are owed before it is chosen.
 
 
 ## 9. Pull requests, as a candidate

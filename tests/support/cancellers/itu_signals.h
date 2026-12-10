@@ -24,15 +24,16 @@
 #define CATENAE_TESTS_SUPPORT_CANCELLERS_ITU_SIGNALS_H
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <random>
 #include <utility>
 #include <vector>
 
 #include "cancellers/portable_random.h"
 #include "catenae/fft.h"
-#include "catenae/span.h"
 #include "catenae_test/fft_engines.h"
 
 namespace catenae_test {
@@ -96,20 +97,20 @@ namespace catenae_test {
 
 
             /// The inverse of a real spectrum of N / 2 + 1 bins, each bin's value given in `bins`:
-            /// N samples of the true inverse, 1 / N times the sum.
+            /// N samples of the true inverse, 1 / N times the sum. The frame is an array, which the
+            /// plan takes beside an array of scratch where the build's engine takes one (vDSP's).
             template <std::size_t N>
             std::vector<double> real_inverse(const std::vector<double>& bins) {
-                std::vector<catenae::complex<double>> frame(N / 2 + 1);
+                const auto frame = std::make_unique<std::array<catenae::complex<double>, N / 2 + 1>>();
                 for (std::size_t k = 0; k <= N / 2; ++k) {
-                    frame[k] = catenae::complex<double>{bins[k], 0.0};
+                    (*frame)[k] = catenae::complex<double>{bins[k], 0.0};
                 }
-                catenae::span<catenae::complex<double>, N / 2 + 1> view(frame.data(), frame.size());
-                const int                                          e     = catenae_test::fft_inverse<double, N>(view);
-                const double                                       scale = std::ldexp(1.0, e) / static_cast<double>(N);
-                std::vector<double>                                x(N);
+                const int           e     = catenae_test::fft_inverse<double, N>(*frame);
+                const double        scale = std::ldexp(1.0, e) / static_cast<double>(N);
+                std::vector<double> x(N);
                 for (std::size_t n = 0; n < N / 2; ++n) {
-                    x[2 * n]     = frame[n].re * scale;
-                    x[2 * n + 1] = frame[n].im * scale;
+                    x[2 * n]     = (*frame)[n].re * scale;
+                    x[2 * n + 1] = (*frame)[n].im * scale;
                 }
                 return x;
             }

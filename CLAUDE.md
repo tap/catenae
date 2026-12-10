@@ -441,7 +441,8 @@ the OMG pilot and OpenSysML, were measured on it, and the maintainer pinned Open
 `scripts/fetch_sysml_tools.sh`, reads its export, gates the slice and reports the rest, in
 `style.yml`'s job `model`; its check 2 fails a part that owns a file and is not reached from
 `Catenae::Library`. It writes the views the site carries at `/architecture/` as PlantUML, which
-draws them with its own layout and no graphviz. The six criteria measured for each tool, the
+draws them with its own layout and no graphviz; the Docs job uploads them on every run as
+`architecture-views`. The six criteria measured for each tool, the
 findings M1 to M22 and the maintainer's six choices are
 `docs/sketches/models-and-design/findings.md`. Then the notebooks'
 pilot (`design/svf.md` from `docs/design/svf.md`, and `design/threads.md`), the maintainer's

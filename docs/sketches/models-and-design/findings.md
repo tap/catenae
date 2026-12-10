@@ -227,6 +227,8 @@ d2** ([render]):
   variation points name no requirement.
 - **Why it matters.** The views are the same whichever tool is pinned.
   `scripts/check_links.py` now reads SVG, so a broken link in a view fails the Docs job.
+  The Docs job uploads them on every run as the artifact `architecture-views`, so a pull
+  request's views can be seen before the site is published from main.
 - **Where each tool's own views stand.** They are a fallback, recorded under criterion 4.
 
 ## The model
@@ -269,7 +271,7 @@ plain-storage test), not `stage.h`'s, which holds includes alone; `handoff` chec
 **M13. Check 9 finds `set_design` in `chain.h` only as a call.**
 - **Where `set_design` lives.** It is each stage's own member, not the chain contract's. The
   lifecycle's `SetDesign` names `chain.h`, where `apply_design` calls
-  `stage<I>(c).set_design(design)` (lines 978 and 986).
+  `stage<I>(c).set_design(design)` (lines 1627 and 1635).
 - **What the check accepts.** It looks for the name followed by `(`, so the call satisfies it.
 - **What renaming would do.** A rename of `set_design` across the library would still fail the
   check, because the call would change too.
@@ -478,3 +480,8 @@ The maintainer's choices of 2026-12-10:
   OpenSysML alone. Its cost would have been M5's 43 s.
 - **The whole model.** Checks 2 to 10 over the whole tree, the generated files' lists (M16) and
   the Parents are CA's fourth and fifth pull requests.
+- **The control contract.** `main`'s pull request 83 (D61) reached this branch by the merge at
+  `a46ffd4`, after the slice was written: `unit.h`, which `port.h` includes, and
+  `requirements/control.sdoc` and `unit.sdoc`. The slice holds none of them, so the check reports
+  five more, 277 in all (`python3 scripts/check_model.py`); where they belong in the model is the
+  whole model's question.

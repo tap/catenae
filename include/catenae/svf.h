@@ -371,12 +371,12 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
         std::array<std::uint64_t, Sections>                          divisor;   ///< fixed: the frame before's
         factor_type                                                  factor;    ///< a shelf's factor it is going to
         factor_step                                                  factor_by; ///< a frame's change of it
-        control_type                                                 low;       ///< the clamp now
-        control_type                                                 high;
-        control_type                                                 goal_low; ///< the design's range
-        control_type                                                 goal_high;
-        control_type                                                 held;                 ///< the last frame's control
-        std::uint32_t                                                remaining;            ///< frames of ramp left
+        control_type                                                 low;       ///< the clamp's lowest now
+        control_type                                                 high;      ///< and its highest
+        control_type                                                 goal_low;  ///< the design's lowest
+        control_type                                                 goal_high; ///< and its highest
+        control_type                                                 held;      ///< the last frame's control
+        std::uint32_t                                                remaining; ///< frames of ramp left
         std::array<std::array<detail::svf_pair<detail::svf_state_t<S>>, Sections>, Ch> ic; ///< ic1 and ic2
     };
 

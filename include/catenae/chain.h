@@ -12,7 +12,11 @@
 /// stages', and the residue it reports is the largest of its stages' own, each at its own output:
 /// it carries none through a later stage's gain. A flush is resumable, and writes what zero-padding
 /// the input by the composed tail would. It assumes that a state is reset before its first use,
-/// which the audit level checks.
+/// which the audit level checks. A chain that holds a stage with a control publishes its members'
+/// entries, and its entries take each control after `out` as `control<Stage, Unit>(values)`, in
+/// any order, checking each one's length at the boundary; a flush runs such a stage held, and
+/// `latency_before<T>()` is the latency ahead of one. A control enters only behind stages that are
+/// frame-synchronous and of ratio 1, so each stage it drives runs the call's own frames.
 ///
 /// | Contract |                                                                                                 |
 /// |----------|-------------------------------------------------------------------------------------------------|
@@ -25,10 +29,13 @@
 /// | Latency  | each stage's carried to the output rate and summed; exact when every one is                     |
 /// | Tail     | composed backward, each stage's own plus what the stages after it need                          |
 /// | Residue  | the largest of the stages' own, compared without the floating-point unit                        |
-/// | Flush    | resumable; zero-pads the input by the composed tail                                             |
+/// | Flush    | resumable; zero-pads the input by the composed tail; a stage with a control runs held           |
+/// | Controls | each after `out`, `control<Stage, Unit>(values)`, its length checked at the boundary            |
+/// | Enters   | only behind stages frame-synchronous and of ratio 1; `latency_before<T>()` is theirs            |
 ///
-/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-020}, are in
-/// `requirements/chain.sdoc`.
+/// Its requirements, @reqref{CAT-CHAIN-001} to @reqref{CAT-CHAIN-024}, are in
+/// `requirements/chain.sdoc`, and the control contract's, @reqref{CAT-CONTROL-001} to
+/// @reqref{CAT-CONTROL-011}, in `requirements/control.sdoc`.
 //
 // Copyright 2026 Timothy Place
 

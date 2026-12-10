@@ -9,7 +9,11 @@
 /// which is `input_group == 1`, and `outputs_from_rest(n)`, n L/M for a stage whose input group is
 /// 1 and the stage's own for any other. `stage_traits<T>::reset` brings a state to rest in place,
 /// zeroed when the stage rests at zero and by its `reset` otherwise, whatever the storage held. A
-/// stage opts in by specialising `is_stage<T>`, which a chain asks of each member.
+/// stage opts in by specialising `is_stage<T>`, which a chain asks of each member. A stage's
+/// `controls` lists its control ports, or the entries of the stages it holds; a stage with none
+/// takes none, the one member whose absence is read, as an empty list. A stage with controls has
+/// a `run` that takes each control's view after `out` and a held form, `run_held`, and no `run`
+/// of four arguments.
 ///
 /// | Contract |                                                                                              |
 /// |----------|----------------------------------------------------------------------------------------------|
@@ -20,8 +24,10 @@
 /// | Size     | a configuration is trivially copyable, and at most 512 bytes unless it is a chain            |
 /// | Derived  | `is_frame_synchronous`, never declared; `outputs_from_rest(n)`, n L/M at an input group of 1 |
 /// | Opt-in   | `is_stage<T>`, specialised by the stage's author; the traits do not require it               |
+/// | Controls | `controls`, a `control_list`; `run` with each view after `out`, `run_held`, no `run` of four |
 ///
-/// The stage contract's requirements, from @reqref{CAT-STAGE-001}, are in `requirements/stage.sdoc`.
+/// The stage contract's requirements, from @reqref{CAT-STAGE-001}, are in `requirements/stage.sdoc`;
+/// what a stage with controls declares is @reqref{CAT-STAGE-020}.
 //
 // Copyright 2026 Timothy Place
 

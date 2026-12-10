@@ -8,7 +8,9 @@
 /// with `ceil(max_shortfall)` frames of silence, so the configuration's output arrives that many
 /// frames later, and has room for `ceil(max_lead)` frames written ahead and one burst: it holds
 /// `ceil(max_shortfall) + ceil(max_lead) + max_outputs_for(64)` frames. The configuration still
-/// does a burst's work in the call that completes it.
+/// does a burst's work in the call that completes it. A stage with a control ahead of the
+/// configuration's block stage is carried: `steady` publishes the configuration's controls and
+/// hands each the frames of each piece it runs.
 ///
 /// | Contract   |                                                                                          |
 /// |------------|------------------------------------------------------------------------------------------|
@@ -20,9 +22,10 @@
 /// | Latency    | the configuration's plus the priming, `ceil(max_shortfall)` frames                       |
 /// | Tail       | the configuration's, the priming and the lead rounded up; its residue                    |
 /// | Formats    | the configuration's                                                                      |
+/// | Controls   | the configuration's, carried to a stage ahead of its block stage                         |
 /// | Limits     | it evens out the frames, not the work                                                    |
 ///
-/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-005}, are in
+/// Its requirements, @reqref{CAT-STEADY-001} to @reqref{CAT-STEADY-006}, are in
 /// `requirements/steady.sdoc`, its limit @reqref{CAT-STEADY-005}.
 //
 // Copyright 2026 Timothy Place

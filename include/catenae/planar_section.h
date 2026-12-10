@@ -21,7 +21,7 @@
 /// | Tail       | the mono chain's, and its residue                                                                |
 /// | Formats    | the mono chain's                                                                                 |
 ///
-/// Its requirements, @reqref{CAT-PLANAR-001} to @reqref{CAT-PLANAR-003}, are in
+/// Its requirements, @reqref{CAT-PLANAR-001} to @reqref{CAT-PLANAR-004}, are in
 /// `requirements/planar_section.sdoc`.
 //
 // Copyright 2026 Timothy Place

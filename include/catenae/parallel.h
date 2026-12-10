@@ -20,7 +20,7 @@
 /// | Tail       | each arm's with the frames the delay on its output holds, the larger; the larger residue          |
 /// | Formats    | the arms', one on each side                                                                       |
 ///
-/// Its requirements, @reqref{CAT-PARALLEL-001} to @reqref{CAT-PARALLEL-004}, are in
+/// Its requirements, @reqref{CAT-PARALLEL-001} to @reqref{CAT-PARALLEL-005}, are in
 /// `requirements/parallel.sdoc`.
 //
 // Copyright 2026 Timothy Place

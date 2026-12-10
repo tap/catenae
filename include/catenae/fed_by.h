@@ -22,7 +22,7 @@
 /// | End       | `flush`: the holdover, then the chain's tail, pulling nothing; then `flushed`                    |
 /// | Limits    | a planar output port                                                                             |
 ///
-/// Its requirements, @reqref{CAT-FED-BY-001} to @reqref{CAT-FED-BY-005}, are in
+/// Its requirements, @reqref{CAT-FED-BY-001} to @reqref{CAT-FED-BY-006}, are in
 /// `requirements/fed_by.sdoc`, its limit @reqref{CAT-FED-BY-005}.
 //
 // Copyright 2026 Timothy Place

@@ -11,13 +11,13 @@
 /// for octaves and Q4.27 for a level. `control_format_t<S, Unit>` is that format for a stage of
 /// sample type `S`, which `control_port_for<S, Unit>` (`catenae/port.h`) names a port by.
 ///
-/// | Contract  |                                                                                   |
-/// |-----------|-----------------------------------------------------------------------------------|
+/// | Contract  |                                                                                    |
+/// |-----------|------------------------------------------------------------------------------------|
 /// | Units     | `unit::frequency`, `unit::octaves`, `unit::level`, `unit::phase`: tags, never made |
-/// | Frequency | a fraction of Nyquist, c = 2 f / fs; q31 in fixed point                           |
-/// | Octaves   | log2 of that fraction, 0 at Nyquist; Q7.24 in fixed point                         |
-/// | Level     | a linear factor, signed; Q4.27 in fixed point                                     |
-/// | Phase     | half-cycles on [-1, 1), wrapping; q31 in fixed point                              |
+/// | Frequency | a fraction of Nyquist, c = 2 f / fs; q31 in fixed point                            |
+/// | Octaves   | log2 of that fraction, 0 at Nyquist; Q7.24 in fixed point                          |
+/// | Level     | a linear factor, signed; Q4.27 in fixed point                                      |
+/// | Phase     | half-cycles on [-1, 1), wrapping; q31 in fixed point                               |
 /// | Format    | `control_format_t<S, Unit>`: `S` in `float` and `double`, the unit's own otherwise |
 ///
 /// Its requirements, @reqref{CAT-UNIT-001} and @reqref{CAT-UNIT-002}, are in

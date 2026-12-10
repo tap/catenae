@@ -18,7 +18,7 @@
 /// | Checks    | as `process`: whole frames in, and the chain reset at the audit level                    |
 /// | Returns   | the frames the junction kept; fewer than the chain wrote is an overrun                   |
 ///
-/// Its requirements, @reqref{CAT-FEEDING-001} and @reqref{CAT-FEEDING-002}, are in
+/// Its requirements, @reqref{CAT-FEEDING-001} to @reqref{CAT-FEEDING-003}, are in
 /// `requirements/feeding.sdoc`.
 //
 // Copyright 2026 Timothy Place

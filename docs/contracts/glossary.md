@@ -4,8 +4,8 @@
 
 The one glossary (PLAN.md section 11.2, rule 6). Every page uses these words in these senses,
 and the guide prints the same rows. The contracts the words belong to are @ref stage_contract,
-@ref chain_contract, @ref generator_contract, @ref analyzer_contract, @ref junction_contract
-and @ref mailbox_contract.
+@ref chain_contract, @ref control_contract, @ref generator_contract, @ref analyzer_contract,
+@ref junction_contract and @ref mailbox_contract.
 
 <!-- ANCHOR: words -->
 ## A signal
@@ -15,8 +15,11 @@ and @ref mailbox_contract.
 | **sample** | One value of one channel. A length or a time is counted in frames, never in samples: 64 stereo frames are 128 samples. |
 | **frame** | One sample of each channel, at one instant: `Ch` values of an audio port, `Ch` x `Bins` of a spectrum, `Ch` samples' bytes of a wire port. |
 | **block** | A run of consecutive frames handled together: what one call passes, and what a *block stage* takes at a time, its input group. A *fixed block* is one whose count of frames is in its type, so the compiler checks it. |
-| **port** | The type of what a stage reads or writes: its kind (audio, spectrum, wire), sample format, channel count and layout, all compile-time. |
-| **format** | The type a sample is held in, and its scale: `float`, `double`, or a fixed-point tag over an integer (`q15`, `q31`, `q4_27`). Also *sample format*. |
+| **port** | The type of what a stage reads or writes: its kind (audio, spectrum, wire, control), sample format, channel count and layout, all compile-time. A *plain port* is an audio port, `port<S, Ch, Layout>`, told apart from a control port of one channel. |
+| **control** | A signal a stage reads beside its audio, through a *control port*: one channel, one value a frame, which drives every channel of its stage, in a stated *unit* (D61). Apart from this sense, a compile-fail case's *control* is the case without its defect, and a *control thread* is the thread that posts a design, as `filter_sweep`'s does. |
+| **unit** | What a control's number means, a type of `catenae::unit`: a frequency, a fraction of Nyquist; octaves about Nyquist; a level, a linear factor; a phase, in half-cycles. |
+| **event** | What a design, being a value, cannot say: that something happened, a trigger or a note that begins. A member of a stage that acts on its state between calls, on the thread that runs the chain. |
+| **format** | The type a sample is held in, and its scale: `float`, `double`, or a fixed-point tag over an integer (`q15`, `q31`, `q4_27`). Also *sample format*. A control's format is its stage's in `float` and `double`, and its unit's own in fixed point. |
 | **wire format** | How samples sit in bytes outside a chain: their width, their packing and their byte order (`catenae::wire`). Only `unpack` reads one and only `pack` writes one (D8). |
 | **native format** | The sample format a wire format unpacks to and packs from: `q15` for 16-bit, `q31` for 24- and 32-bit (D29). |
 | **full scale** | The level 1.0, in every format: the edge of q15's and q31's range, -1 to +1 less an LSB, and a sixteenth of Q4.27's, which holds -16 to +16 less an LSB, its four integer bits headroom above full scale. *dBFS* is a level in decibels against it. |
@@ -67,11 +70,12 @@ and @ref mailbox_contract.
 | Word | Meaning |
 |---|---|
 | **chain** | Stages composed with `a \| b \| c` into one stage, its joints proven when its type is formed. |
-| **joint** | Two things, told apart by what is joined. A chain's *joint* is where one stage's output port meets the next stage's input port, proven when the chain's type is formed: the two ports are one type. A fixed-point recursion's *joint* is the value one of its sections hands the next, the last section's being the output before its gain shift. It is held wider than a sample, in `biquad` as Q2.29 in q15 and Q2.60 in q31 and Q4.27, so its word is 4 full scales in q15 and 8 in q31, and in Q4.27 eight times its largest value. |
+| **joint** | Two things, told apart by what is joined. A chain's *joint* is where one stage's output port meets the next stage's input port, proven when the chain's type is formed: the two ports are one type, or a control port and a plain port of one channel in its format. A fixed-point recursion's *joint* is the value one of its sections hands the next, the last section's being the output before its gain shift. It is held wider than a sample, in `biquad` as Q2.29 in q15 and Q2.60 in q31 and Q4.27, so its word is 4 full scales in q15 and 8 in q31, and in Q4.27 eight times its largest value. |
 | **strip** | A chain that is one signal path from an input to an output, after a mixing desk's channel strip: the guide's example. A word of the guide's; the library has no type of that name. |
 | **generator** | What writes a signal and reads nothing: a configuration and a state with an output port and no input (D55). `emit` and `inject` put one in a chain. |
 | **analyzer** | What reads a signal and writes none: a configuration and a state with an input port, and results read between calls (D11). `tap` puts one in a chain. |
 | **tap** | The stage that holds an analyzer and passes its input through unchanged. Apart from that stage, a filter's *taps* are its coefficients. |
+| **holder** | A stage that holds other stages and runs them: a chain, `steady`, `parallel`, `planar_section`, `oversample`, `named`, `emit` and `inject` of a generator, an `agc` of its weighting. A holder that *carries* a control publishes the controls of what it holds; one that does not refuses a stage with one. |
 | **junction** | Where two call sites meet, one thread each side, their clocks shared or independent. |
 | **mailbox** | A value carried from one thread to another, the latest replacing the last (D44). |
 

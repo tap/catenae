@@ -95,7 +95,7 @@ jobs:
       - name: Compile database (Clang)
         env:
           CXX: clang++-18
-        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCATENAE_BUILD_BENCH=ON
+        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCATENAE_BUILD_BENCH=ON -DCATENAE_BUILD_DESIGN=ON
       - name: Naming (D30's prefixes by access)
         if: ${{ !cancelled() }}
         run: python3 scripts/check_naming.py -p build

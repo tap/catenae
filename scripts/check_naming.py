@@ -8,7 +8,9 @@ Public constants have no prefix and read as the standard library's traits do (`r
 `is_in_place`); `k_` is for private and protected members and for `detail`. A constant here is
 a const-qualified variable with static storage outside any function: at namespace scope, or a
 static data member, in catenae's own headers and sources (include/, src/), as every
-translation unit of the compile database sees them, template instantiations included. Locals
+translation unit of the compile database sees them, template instantiations included, and in
+the design notebooks' bridge (design/), whose compile database is a configure with
+-DCATENAE_BUILD_DESIGN=ON. Locals
 stay bare (clang-tidy's LocalConstantCase); the case of every name is clang-tidy's.
 """
 import argparse
@@ -29,7 +31,7 @@ def main() -> int:
     ap.add_argument("-p", dest="build", required=True, type=pathlib.Path, help="a build with a compile database")
     ap.add_argument("--root", type=pathlib.Path, default=common.REPO)
     args = ap.parse_args()
-    files = common.path_regex(args.root, common.LIBRARY_DIRS)
+    files = common.path_regex(args.root, common.LIBRARY_DIRS + ("design",))
     matchers = [
         CONSTANT.format(access=PUBLIC, name=PREFIXED, files=files, bind="public_constant_with_k_prefix"),
         CONSTANT.format(access=PRIVATE, name=f"unless({PREFIXED})", files=files,

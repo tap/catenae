@@ -8,7 +8,11 @@
                                               any text output differs from the committed one, or
                                               any figure it exports is not the committed one
 
-The notebooks drive the shipping C++ through the C ABI (notebooks/catenae_py.py), and each
+A NAME is a guide notebook's (`dynamics`), and no NAME is every guide notebook. `design/svf`
+names a design notebook and `design` every one of them; `--full` runs a design notebook's long
+sweeps instead of reading their data files.
+
+The guide's notebooks drive the shipping C++ through the C ABI (notebooks/catenae_py.py), and each
 asserts the numbers its guide page quotes. A text output is a cell's printed streams and plain
 text results, and each figure's digest, which notebooks/figures.py puts in its output's metadata;
 images, execution counts and other metadata are not compared. A figure the guide shows is exported
@@ -18,48 +22,118 @@ file and byte for byte. The environment is notebooks/requirements.txt's, with th
 are drawn in, Inter (Ubuntu 24.04's fonts-inter), and the shared target the one CATENAE_C_LIBRARY
 names, or build/capi's. Without Inter matplotlib draws in another font, whose text's extents move
 every figure's layout, so neither command runs.
+
+A design notebook (design/<name>.md, a MyST Markdown notebook, and design/<name>.ipynb, the same
+notebook executed) reaches its units through the design bridge (design/catenae_design_py.py). Its
+Markdown is the source: what runs is jupytext's reading of it, never the committed notebook's
+cells, and `check` fails, before it executes anything,
+- when the committed notebook is not the Markdown's reading (jupytext's own comparison, cell by
+  cell, of sources, cell kinds and metadata, cell ids aside), or has another count of code cells;
+- when a cell carries a tag that would let it fail or not run (`skip-execution`,
+  `raises-exception`).
+Its outputs are compared as a guide notebook's are, except a cell tagged `where-it-sits`, whose
+outputs are the requirements, tests, cards and views it reads from the tree when it runs: it
+executes, so a reference that no longer resolves fails, and its outputs are not compared, so a
+changed title does not ask for the notebook to be executed again. Its default path, the sweeps
+read from design/data/, is timed, and fails above BUDGET seconds. `execute` carries the committed
+notebook's cell ids over to the cells in the same places, so that a run changes what changed.
+A design notebook exports no figure of the guide's.
+
+With `--full`, a design notebook's sweeps run and write their data files: `execute --full`
+writes them into design/data/<notebook>/, and `check --full` into a scratch directory, which it
+compares with the committed files, file for file, each by its results (a JSON file records the
+host it was written on beside them, which is not compared). The budget does not apply.
 """
 from __future__ import annotations
 
 import argparse
 import copy
+import dataclasses
 import difflib
 import filecmp
+import json
 import os
 import pathlib
 import shutil
 import sys
 import tempfile
+import time
 
 import nbformat
 from nbclient import NotebookClient
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NOTEBOOKS = ROOT / "notebooks"
+DESIGN = ROOT / "design"
+DATA = DESIGN / "data"
 FIGURES = ROOT / "guide" / "src" / "figures"
 TIMEOUT = 600
+BUDGET = 180  # seconds: a design notebook's default path, executed (its long sweeps read as data)
+REFUSED_TAGS = ("skip-execution", "raises-exception")
+UNCOMPARED = "where-it-sits"
+MYST = "md:myst"
 
 
-def notebooks(names: list[str]) -> list[pathlib.Path]:
-    every = sorted(NOTEBOOKS.glob("*.ipynb"))
+@dataclasses.dataclass(frozen=True)
+class Notebook:
+    """A committed notebook, and for a design notebook the Markdown it is the reading of."""
+
+    path: pathlib.Path
+    source: pathlib.Path | None = None
+
+    @property
+    def name(self) -> str:
+        return f"design/{self.path.stem}" if self.source else self.path.stem
+
+    @property
+    def directory(self) -> pathlib.Path:
+        return self.path.parent
+
+
+def notebooks(names: list[str]) -> list[Notebook]:
+    """The notebooks the names choose: no name is every guide notebook, `design` every design
+    notebook, `design/<name>` one of them, and any other name a guide notebook."""
     if not names:
-        return every
-    chosen = [NOTEBOOKS / (n if n.endswith(".ipynb") else n + ".ipynb") for n in names]
-    missing = [str(p) for p in chosen if not p.exists()]
+        return [Notebook(p) for p in sorted(NOTEBOOKS.glob("*.ipynb"))]
+    chosen, missing = [], []
+    for n in names:
+        n = n.removesuffix(".ipynb").removesuffix(".md").rstrip("/")
+        if n == "design":
+            chosen += [Notebook(p.with_suffix(".ipynb"), p) for p in sorted(DESIGN.glob("*.md"))
+                       if p.name != "README.md"]
+        elif n.startswith("design/"):
+            source = DESIGN / (n.removeprefix("design/") + ".md")
+            if not source.exists():
+                missing.append(str(source.relative_to(ROOT)))
+            chosen.append(Notebook(source.with_suffix(".ipynb"), source))
+        else:
+            path = NOTEBOOKS / (n + ".ipynb")
+            if not path.exists():
+                missing.append(str(path.relative_to(ROOT)))
+            chosen.append(Notebook(path))
     if missing:
         sys.exit(f"no such notebook: {', '.join(missing)}")
     return chosen
 
 
-def execute(nb, figures: pathlib.Path):
-    """Executes the notebook with its exported figures written under `figures`."""
-    os.environ["CATENAE_FIGURES"] = str(figures)
+def execute(nb, figures: pathlib.Path, directory: pathlib.Path = NOTEBOOKS, env: dict | None = None,
+            timing: bool = True):
+    """Executes the notebook in `directory`, with its exported figures written under `figures` and
+    `env` set for its kernel; `timing` records each cell's times in its metadata, which a design
+    notebook does not, so that executing it again changes what changed."""
+    added = {"CATENAE_FIGURES": str(figures), **(env or {})}
+    saved = {k: os.environ.get(k) for k in added}
+    os.environ.update(added)
     try:
-        client = NotebookClient(nb, timeout=TIMEOUT, kernel_name="python3",
-                                resources={"metadata": {"path": str(NOTEBOOKS)}})
+        client = NotebookClient(nb, timeout=TIMEOUT, kernel_name="python3", record_timing=timing,
+                                resources={"metadata": {"path": str(directory)}})
         client.execute()
     finally:
-        del os.environ["CATENAE_FIGURES"]
+        for k, v in saved.items():
+            if v is None:
+                del os.environ[k]
+            else:
+                os.environ[k] = v
     return nb
 
 
@@ -117,18 +191,140 @@ def text_of(cell) -> list[str]:
     return lines
 
 
+def tags_of(cell) -> list[str]:
+    return list(cell.get("metadata", {}).get("tags", []))
+
+
 def compare(committed, fresh, name: str) -> list[str]:
+    """Each code cell's text outputs against the committed ones; a cell tagged `where-it-sits`
+    only for an error."""
     problems = []
     old_cells = [c for c in committed.cells if c.cell_type == "code"]
     new_cells = [c for c in fresh.cells if c.cell_type == "code"]
+    if len(old_cells) != len(new_cells):
+        problems.append(f"{name}: {len(new_cells)} code cells ran where the committed notebook has {len(old_cells)}")
     for i, (old, new) in enumerate(zip(old_cells, new_cells)):
         a, b = text_of(old), text_of(new)
         if any(line.startswith("[error]") for line in b):
             problems.append(f"{name}: code cell {i + 1} raised: {[x for x in b if x.startswith('[error]')]}")
+        elif UNCOMPARED in tags_of(new):
+            continue
         elif a != b:
             diff = difflib.unified_diff(a, b, f"{name} cell {i + 1} (committed)", f"{name} cell {i + 1} (now)", lineterm="")
             problems.append("\n".join(diff))
     return problems
+
+
+def read_source(source: pathlib.Path):
+    """A design notebook's Markdown, as jupytext reads it."""
+    import jupytext
+
+    return jupytext.read(source, fmt=MYST)
+
+
+def source_problems(nb, name: str) -> list[str]:
+    """What is wrong with a design notebook's Markdown before anything runs: a tag that lets a
+    cell fail or not run."""
+    problems = []
+    code = 0
+    for cell in nb.cells:
+        if cell.cell_type != "code":
+            continue
+        code += 1
+        refused = [t for t in tags_of(cell) if t in REFUSED_TAGS]
+        if refused:
+            problems.append(f"{name}: code cell {code} is tagged {', '.join(refused)}, which no design notebook may be")
+    return problems
+
+
+def pair_problems(source_nb, committed, name: str) -> list[str]:
+    """Whether the committed notebook is the Markdown's reading: jupytext's comparison of sources,
+    cell kinds and metadata, cell ids aside, and the same count of code cells."""
+    from jupytext.compare import NotebookDifference, compare_notebooks
+
+    problems = []
+    a = sum(c.cell_type == "code" for c in source_nb.cells)
+    b = sum(c.cell_type == "code" for c in committed.cells)
+    if a != b:
+        problems.append(f"{name}: the Markdown has {a} code cells and the committed notebook {b}")
+    try:
+        compare_notebooks(source_nb, committed, fmt=MYST, compare_ids=False)
+    except NotebookDifference as e:
+        first = str(e).strip().splitlines()[0] if str(e).strip() else "they differ"
+        problems.append(f"{name}: the committed notebook is not the Markdown's reading ({first}); "
+                        f"execute it again: scripts/notebooks.py execute {name}")
+    return problems
+
+
+def carry_ids(fresh, committed) -> None:
+    """Gives each of `fresh`'s cells the id of the committed cell in the same place, where that cell
+    is of the same kind, so that executing again changes what changed and not every id."""
+    for new, old in zip(fresh.cells, committed.cells if committed else []):
+        if new.cell_type == old.cell_type and "id" in old:
+            new["id"] = old["id"]
+
+
+def results_of(path: pathlib.Path):
+    """A data file's results: its `results` where it is JSON, which also records the host it was
+    written on (`written_with`, numpy's dispatch) and is compared without it, or its bytes."""
+    if path.suffix == ".json":
+        return json.loads(path.read_text()).get("results")
+    return path.read_bytes()
+
+
+def compare_data(written: pathlib.Path, committed: pathlib.Path, name: str) -> list[str]:
+    """A full run's data files against the notebook's committed ones (design/data/<notebook>/),
+    file for file and results for results."""
+    a = {p.relative_to(committed) for p in committed.rglob("*") if p.is_file()} if committed.is_dir() else set()
+    b = {p.relative_to(written) for p in written.rglob("*") if p.is_file()}
+    where = committed.relative_to(ROOT)
+    problems = [f"{name}: {where}/{f} is committed and written by no sweep" for f in sorted(a - b)]
+    problems += [f"{name}: {where}/{f} is written and not committed" for f in sorted(b - a)]
+    problems += [f"{name}: {where}/{f} differs from what its sweep writes"
+                 for f in sorted(a & b) if results_of(committed / f) != results_of(written / f)]
+    return problems
+
+
+def run_design(nb: Notebook, command: str, full: bool) -> tuple[list[str], str]:
+    """Checks or executes a design notebook; its problems, and a word for its line of the report."""
+    name = nb.name
+    source_nb = read_source(nb.source)
+    problems = source_problems(source_nb, name)
+    committed = nbformat.read(nb.path, as_version=4) if nb.path.exists() else None
+    if command == "check":
+        if committed is None:
+            return problems + [f"{name}: {nb.path.relative_to(ROOT)} is not committed"], ""
+        problems += pair_problems(source_nb, committed, name)
+    if problems:
+        return problems, ""
+    with tempfile.TemporaryDirectory(prefix="catenae_design_") as scratch:
+        scratch = pathlib.Path(scratch)
+        figures, data = scratch / "figures", scratch / "data"
+        figures.mkdir()
+        committed_data = DATA / nb.path.stem
+        env = {"CATENAE_DESIGN_DATA": str(data if (full and command == "check") else committed_data),
+               "CATENAE_DESIGN_FULL": "1" if full else "0"}
+        fresh = copy.deepcopy(source_nb)
+        carry_ids(fresh, committed)
+        start = time.monotonic()
+        try:
+            execute(fresh, figures, nb.directory, env, timing=False)
+        except Exception as e:  # a cell raised: the notebook no longer says what it said
+            text = str(e).strip()
+            return [f"{name}: {type(e).__name__}: {text.splitlines()[-1] if text else ''}"], ""
+        took = time.monotonic() - start
+        problems += [f"{name}: exported a figure of the guide's ({d.name}/), which a design notebook does not"
+                     for d in figures.iterdir()]
+        if not full and took > BUDGET:
+            problems.append(f"{name}: its default path took {took:.0f} s, over the budget of {BUDGET} s: "
+                            "move its slowest sweep to the data path")
+        if command == "check":
+            problems += compare(committed, fresh, name)
+            if full:
+                problems += compare_data(data, committed_data, name)
+        elif not problems:
+            nbformat.write(fresh, nb.path)
+    return problems, f"{took:.0f} s"
 
 
 def has_inter() -> bool:
@@ -146,13 +342,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=("execute", "check"))
     parser.add_argument("names", nargs="*")
+    parser.add_argument("--full", action="store_true",
+                        help="a design notebook's sweeps run and write their data files")
     args = parser.parse_args()
     if not has_inter():
         print("the figures are drawn in Inter, which matplotlib does not find: install it "
               "(on Ubuntu, apt-get install fonts-inter)", file=sys.stderr)
         return 1
+    chosen = notebooks(args.names)
+    if args.full and any(nb.source is None for nb in chosen):
+        sys.exit("--full is a design notebook's: name design or design/<name>")
     failed = []
-    for path in notebooks(args.names):
+    for nb in chosen:
+        path = nb.path
+        if nb.source is not None:
+            problems, took = run_design(nb, args.command, args.full)
+            word = ("executed" if args.command == "execute" else "ok    ") if not problems else "FAILED"
+            print(f"{word} {path.relative_to(ROOT)}" + (f" ({took})" if took else ""))
+            failed += problems
+            continue
         committed = nbformat.read(path, as_version=4)
         with tempfile.TemporaryDirectory(prefix="catenae_figures_") as scratch:
             figures = pathlib.Path(scratch)

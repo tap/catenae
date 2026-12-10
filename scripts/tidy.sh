@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Copyright 2026 Timothy Place
 # Carried from SampleRateTap's scripts/tidy.sh (NOTICE.md): the compile database is configured
-# with clang++ (the GCC-only warnings are not clang's), with the bench targets, and excludes
-# only fetched dependencies.
+# with clang++ (the GCC-only warnings are not clang's), with the bench targets and the design
+# notebooks' bridge (design/bridge/), and excludes only fetched dependencies.
 #
 # Local mirror of the CI clang-tidy gate (.github/workflows/style.yml): .clang-tidy's naming,
 # mandatory-braces and complexity checks over catenae's own translation units. Run it before
@@ -49,7 +49,8 @@ build="${TIDY_BUILD:-build-tidy}"
 # missing or a reconfigure is forced. This does not touch your ./build dir.
 if [ "${TIDY_RECONFIGURE:-0}" = "1" ] || [ ! -f "$build/compile_commands.json" ]; then
     echo "== configuring compile database in $build/ (one-time; reuses cached deps) =="
-    CXX="${CXX:-clang++-18}" cmake -B "$build" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCATENAE_BUILD_BENCH=ON >/dev/null
+    CXX="${CXX:-clang++-18}" cmake -B "$build" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCATENAE_BUILD_BENCH=ON \
+        -DCATENAE_BUILD_DESIGN=ON >/dev/null
 fi
 
 # File list: the given TUs, or — matching CI — every project TU in the

@@ -21,8 +21,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 # wrong, and build trees are not source.
 EXCLUDED = ("docs/sketches/", "scripts/tests/fixtures/", "build", ".git/", "_deps/")
 
-# The directories catenae's own C and C++ code lives in.
-CODE_DIRS = ("include", "src", "tests", "examples", "bench", "tools", "platform")
+# The directories catenae's own C and C++ code lives in. design/ holds the design notebooks'
+# bridge (design/bridge/), which is built only for them and promises no interface.
+CODE_DIRS = ("include", "src", "tests", "examples", "bench", "tools", "platform", "design")
 LIBRARY_DIRS = ("include", "src")
 
 

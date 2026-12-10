@@ -34,9 +34,6 @@
 #ifndef CATENAE_CONTROL_KIND
 #define CATENAE_CONTROL_KIND 0
 #endif
-#ifndef CATENAE_CONTROL_SPLIT
-#define CATENAE_CONTROL_SPLIT 1
-#endif
 
 extern "C" std::uint64_t catenae_host_counted() noexcept;
 
@@ -127,6 +124,9 @@ namespace {
     constexpr controlled_level k_stage{};
     CATENAE_CONSTINIT controlled_level::state s_state{};
 #elif CATENAE_CONTROL_KIND == 1 || CATENAE_CONTROL_KIND == 2
+#if CATENAE_CONTROL_KIND == 2 && !defined(CATENAE_CONTROL_SPLIT)
+#error "CATENAE_CONTROL_SPLIT: the frame of each block at which the call is split"
+#endif
     constexpr auto k_path = catenae::chain(controlled_level{});
     using path_t          = decltype(k_path);
     CATENAE_CONSTINIT catenae::memory_of<path_t> s_memory{};

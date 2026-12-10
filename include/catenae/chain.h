@@ -703,7 +703,7 @@ namespace detail {
         template <typename V>
         static constexpr std::size_t k_entries = (std::size_t{0} + ... + (view_meets<V, Es>::k_entry ? 1u : 0u));
         template <typename V>
-        static constexpr bool k_values = ((!view_meets<V, Es>::k_entry || view_meets<V, Es>::k_value) && ...);
+        static constexpr bool k_values_of = ((!view_meets<V, Es>::k_entry || view_meets<V, Es>::k_value) && ...);
 
         template <typename V, bool = is_control_view<V>::value>
         struct fits {
@@ -722,7 +722,7 @@ namespace detail {
         static constexpr bool k_unit    = ((k_entries<Views> != 0) && ...);            // 4
         static constexpr bool k_once    = ((k_given<Es> <= 1) && ...);                 // 5
         static constexpr bool k_all     = ((k_given<Es> != 0) && ...);                 // 6
-        static constexpr bool k_values_ = (k_values<Views> && ...);                    // 7
+        static constexpr bool k_values  = (k_values_of<Views> && ...);                 // 7
         static constexpr bool k_lengths = (fits<Views>::k_value && ...);               // 8
 
         /// Where entry E's control is among the call's.
@@ -746,9 +746,13 @@ namespace detail {
         using facts = call_facts<dynamic_extent, control_list<Es...>, Views...>;
 
         static constexpr control_spans_t<control_list<Es...>> get(const Views&... views) noexcept {
-            const pack<const Views&...> given{views...};
-            return control_spans_t<control_list<Es...>>{
-                pack_at<facts::template position<Es>()>::get(given).values()...};
+            if constexpr (sizeof...(Es) == 0) {
+                return {};
+            }
+            else {
+                const auto given = packed(views...);
+                return packed(pack_at<facts::template position<Es>()>::get(given).values()...);
+            }
         }
     };
 
@@ -1207,7 +1211,7 @@ class chain_body {
         constexpr bool d = c && facts::k_unit;
         constexpr bool e = d && facts::k_once;
         constexpr bool f = e && facts::k_all;
-        constexpr bool g = f && facts::k_values_;
+        constexpr bool g = f && facts::k_values;
         constexpr bool h = g && facts::k_lengths;
         static_assert(a, "catenae: this chain takes no control");
         static_assert(!a || b, "catenae: a control is given as control<Stage, Unit>(values)");

@@ -36,6 +36,7 @@
 #define CATENAE_TESTS_SUPPORT_CATENAE_TEST_HARNESS_H
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -644,53 +645,68 @@ namespace catenae_test {
         return ::testing::AssertionSuccess();
     }
 
+    /// Runs frames [from, to) of `in` through `d` in calls of `size` frames, 0 being one call of
+    /// all of them.
+    template <typename Driver, typename In, typename Out>
+    void run_in_calls(Driver& d, const In& in, std::size_t from, std::size_t to, std::size_t size, Out& out) {
+        for (std::size_t at = from; at < to;) {
+            const std::size_t n = size == 0 ? to - at : std::min(size, to - at);
+            d.run(in, at, n, out);
+            at += n;
+        }
+    }
+
+
+    /// The output of `frames` frames with `event` applied after frame k, in calls of `before`
+    /// frames ahead of it and `after` from it.
+    template <typename Stage, typename Signals, typename In, typename Event>
+    std::vector<typename driver<Stage>::out_value>
+    output_with_event(const Stage& configuration, const Signals& sig, const In& in, std::size_t frames, std::size_t k,
+                      std::size_t before, std::size_t after, const Event& event) {
+        std::vector<typename driver<Stage>::out_value> out;
+        driver<Stage, Signals>                         d(configuration, 0, sig);
+        run_in_calls(d, in, 0, k, before, out);
+        event(d.configuration(), d.current());
+        run_in_calls(d, in, k, frames, after, out);
+        return out;
+    }
+
+
+    /// Whether one event, applied after each of four frames, gives the same bits in every
+    /// division of the frames around it into calls.
+    template <typename Stage, typename Signals, typename In, typename Event>
+    ::testing::AssertionResult event_is_exact_at_a_split(const Stage& configuration, const Signals& sig, const In& in,
+                                                         std::size_t frames, const Event& event) {
+        constexpr std::array<std::size_t, 5> sizes{0, 96, 1, 7, 64};
+        for (const std::size_t k : {std::size_t{0}, std::size_t{1}, frames / 3, frames - 1}) {
+            const auto first = output_with_event(configuration, sig, in, frames, k, 0, 0, event);
+            for (const std::size_t before : sizes) {
+                for (const std::size_t after : sizes) {
+                    if (!bit_equal(output_with_event(configuration, sig, in, frames, k, before, after, event), first)) {
+                        return ::testing::AssertionFailure()
+                               << "an event after frame " << k << " gives other bits in calls of " << before
+                               << " frames before it and " << after << " after";
+                    }
+                }
+            }
+        }
+        return ::testing::AssertionSuccess();
+    }
+
+
     /// An event between calls: applied after frame k, the call split there, the output is the
     /// same bits however the frames before k and after it are divided into calls. `events` holds
     /// functions of the configuration and the state, each one event.
     template <typename Stage, typename... E, typename Signals = no_controls>
     ::testing::AssertionResult events_are_exact_at_a_split(const Stage& configuration, const std::tuple<E...>& events,
                                                            const Signals& sig = Signals{}, std::size_t frames = 400) {
-        const auto in        = input_for<Stage>(frames, 51);
-        const auto one_event = [&](const auto& event) -> ::testing::AssertionResult {
-            for (const std::size_t k : {std::size_t{0}, std::size_t{1}, frames / 3, frames - 1}) {
-                std::vector<typename driver<Stage>::out_value> first;
-                bool                                           have = false;
-                for (const std::size_t before :
-                     {std::size_t{0}, std::size_t{96}, std::size_t{1}, std::size_t{7}, std::size_t{64}}) {
-                    for (const std::size_t after :
-                         {std::size_t{0}, std::size_t{96}, std::size_t{1}, std::size_t{7}, std::size_t{64}}) {
-                        std::vector<typename driver<Stage>::out_value> out;
-                        driver<Stage, Signals>                         d(configuration, 0, sig);
-                        // A size of 0 is one call of every frame on that side.
-                        for (std::size_t at = 0; at < k;) {
-                            const std::size_t n = before == 0 ? k - at : std::min(before, k - at);
-                            d.run(in, at, n, out);
-                            at += n;
-                        }
-                        event(d.configuration(), d.current());
-                        for (std::size_t at = k; at < frames;) {
-                            const std::size_t n = after == 0 ? frames - at : std::min(after, frames - at);
-                            d.run(in, at, n, out);
-                            at += n;
-                        }
-                        if (!have) {
-                            first = out;
-                            have  = true;
-                        }
-                        else if (!bit_equal(out, first)) {
-                            return ::testing::AssertionFailure()
-                                   << "an event after frame " << k << " gives other bits in calls of " << before
-                                   << " frames before it and " << after << " after";
-                        }
-                    }
-                }
-            }
-            return ::testing::AssertionSuccess();
-        };
+        const auto                 in     = input_for<Stage>(frames, 51);
         ::testing::AssertionResult result = ::testing::AssertionSuccess();
         std::apply(
             [&](const E&... each) {
-                static_cast<void>(((result = one_event(each), static_cast<bool>(result)) && ...));
+                static_cast<void>(((result = event_is_exact_at_a_split(configuration, sig, in, frames, each),
+                                    static_cast<bool>(result))
+                                   && ...));
             },
             events);
         return result;

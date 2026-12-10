@@ -191,7 +191,7 @@ namespace {
         strip.reset(m->state);
         const std::size_t before = strip.process(*m, catenae::span<const float>(in.data(), k * 2),
                                                  catenae::span<float>(out.data(), frames * 2));
-        strip.template stage<envelope<2>>().trigger(Strip::template stage_state<envelope<2>>(m->state));
+        catenae::stage<envelope<2>>(strip).trigger(Strip::template stage_state<envelope<2>>(m->state));
         static_cast<void>(strip.process(*m, catenae::span<const float>(in.data() + k * 2, (frames - k) * 2),
                                         catenae::span<float>(out.data() + before * 2, (frames - before) * 2)));
         for (std::size_t f = 0; f < frames; ++f) {

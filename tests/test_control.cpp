@@ -340,8 +340,8 @@ namespace {
     // @relation(CAT-STAGE-022, scope=function)
     TEST(control, WhatAControlDeterminesIsDerivedOnceAFrame) {
         const auto count = [](auto stage) {
-            using S                     = decltype(stage);
-            constexpr std::size_t ch    = catenae::stage_traits<S>::input_port::channels;
+            using stage_t               = decltype(stage);
+            constexpr std::size_t ch    = catenae::stage_traits<stage_t>::input_port::channels;
             const std::size_t     total = 333;
             const auto            strip = catenae::chain(stage);
             auto                  m     = std::make_unique<catenae::memory_of<decltype(strip)>>();
@@ -350,7 +350,7 @@ namespace {
             const std::vector<float> c  = moving_control(total, 1.0f);
             std::vector<float>       out(total * ch);
             static_cast<void>(strip.process(*m, catenae::span<const float>(in), catenae::span<float>(out),
-                                            catenae::control<S, catenae::unit::level>(c)));
+                                            catenae::control<stage_t, catenae::unit::level>(c)));
             return decltype(strip)::template stage_state<0>(m->state).derivations;
         };
         EXPECT_EQ(count(swept<1>{}), 333u);

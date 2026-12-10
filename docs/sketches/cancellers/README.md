@@ -25,3 +25,33 @@ What it shows and what it does not: that catenae's transform carries MuTap's ari
 bit on that host, so a port can be held to MuTap's committed lines as they are. It says nothing of
 what the harness's corpus does not reach (the design's section 9.3 lists it), nor of any other
 host: MuTap's rows differ by leg, and catenae pins one.
+
+## `bisect/`
+
+The design's 11.5 and 9.3: why MuTap's `pem_afc` `double` line differs on the Cortex-M33.
+`pem_afc_trace.cpp` prints a hash of each stage's output for each block, `levinson_trace.cpp` each
+operation of the first block that differs, `dsub_sweep.c` and `fsub_sweep.c` subtractions by
+exponent difference, and `libgcc_adddf3.py` is a model of libgcc's soft-float `double` addition as
+its source writes it, checked against the targets' subtractions.
+
+```sh
+docs/sketches/cancellers/bisect/run.sh /path/to/MuTap [work-dir]
+```
+
+MuTap at `c6ce7a7` with its submodule; Ubuntu 24.04's GCC 13.3.0, arm-none-eabi-gcc 13.2.1 and
+qemu-system-arm 8.2.2. On 2026-12-10 it printed, in about two minutes: the two lines
+`e67db00b2fcdb383` (x86-64) and `8be29a607cd6e387` (the M33); block 166 first; in it the 13th step,
+`1 - k * k`, `0x3fefffffffe0c3e8` against `0x3fefffffffe0c3e7`; 58 `double` subtractions that differ
+at an exponent difference of 33 and none at another, on the M4 without its FPU and the M33, none on
+the M0 and none in `float`; and the model giving the targets' bits for all 21,200 subtractions from
+difference 2 to 54.
+
+## `measure/`
+
+The design's 11.5, the two numbers taken on the hosted runner. `mutap-workflow.yml` is run as
+`.github/workflows/cx-measure.yml` on MuTap's branch `ccr-9a58574d-i0s8qp`, MuTap at `c6ce7a7` with
+that file added and its own CI and Style held to `main`, so a push runs it and nothing else. It
+times MuTap's default battery, serially as MuTap's Linux GCC job runs it, and its bare-metal
+selection built for the Cortex-M4 without its FPU (`arm-cortex-m4-soft-mps2.cmake`, over catenae's
+`platform/`), each line timed by the host (`time_lines.py`); `summarize.py` totals both. The
+scripts are read from the catenae commit the workflow names.

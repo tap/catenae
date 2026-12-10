@@ -995,9 +995,24 @@ MuTap's own classes over the oracle's adapter and recorded with their command be
 in the same change, with the reason, as `docs/contracts/conventions.md`'s rule for pins has it.
 
 MuTap's own `pem_afc` `double` line differs on the M33 from x86-64's (`e67db00b2fcdb383` against
-`8be29a607cd6e387`), though `lpc.h` and `pem_afc.h` call only `std::sqrt` and the other cores'
-`double` lines match there. Some operation that depends on the target is unidentified; 12.3 bisects
-it before pinning the line, and section 15 stops if catenae's core cannot give one row there.
+`8be29a607cd6e387`), and the bisection of 11.5 found why: not MuTap's arithmetic but the target's.
+The two part first in block 166 of the corpus, whose autocorrelation is the same bits on both and
+whose Levinson-Durbin coefficients are not; in its 13th step `err *= 1 - k * k` (`lpc.h:94`)
+subtracts k² = `0x3def3c18515724a1` from 1, and x86-64 gives `0x3fefffffffe0c3e8`, the value
+correctly rounded, where the M33 gives `0x3fefffffffe0c3e7`, 0.68 of a unit in the last place away.
+The M33 has no double-precision unit, so the subtraction is libgcc's `__aeabi_dsub`
+(`libgcc/config/arm/ieee754-df.S`, `adddf3`, the same text from GCC 13 to its master). When the
+exponents differ by exactly 33 it keeps one guard bit of the smaller operand and folds the rest into
+a sticky bit, so a result that loses its leading bit has no rounding bit left and is rounded down.
+Of 400 subtractions at each exponent difference from 0 to 60, half of them from the bottom of the
+larger operand's binade, 58 differ from x86-64's at 33 and none at any other, on the M4 without its
+FPU and on the M33 alike; the M0's Thumb-1 routine differs nowhere, nor does the `float` routine in
+62,000 subtractions (`docs/sketches/cancellers/bisect/run.sh /path/to/MuTap`, Ubuntu 24.04's
+arm-none-eabi-gcc 13.2.1 and qemu-system-arm 8.2.2). The routine's steps run in Python as its source
+writes them give the M33's bits, so the emulator is not the cause. catenae's M4, M4F, M33 and M55
+legs all do their `double` arithmetic in that routine. So catenae's core cannot by itself give the
+M33 the x86-64 row for this line, or promise one row for any `double` line on those legs, and the
+stop of section 15 is reached: the choice is the maintainer's (section 14).
 
 
 ## 10. The explorations
@@ -1308,7 +1323,16 @@ after he had made the audit's choices; O1's proposal was the one the control des
 
 **What is still open.** The decision is accepted: the maintainer accepted the text below on
 2026-12-10, D62 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
-things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement.
+things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement. And 11.5's
+bisection reached a stop of section 15 on 2026-12-10, whose choice is his: one row of `double` bits
+cannot be had on the soft-double legs, since libgcc's subtraction there misrounds at an exponent
+difference of 33 (9.3). It bears on the `double` pins of the M4, M4F, M33 and M55 from 12.1 on, and
+on no `float` pin, the `float` routine misrounding none of 62,000 subtractions; 12.1 can start
+either way, MuTap's `fd_kalman` line being the same on the M33 as on x86-64.
+
+| | The choice | Recommended |
+|---|---|---|
+| P | One row of `double` bits where libgcc does the `double` arithmetic (9.3): (a) the soft-double legs pin the `double` lines too, and catenae's images there link an add and subtract of catenae's own, correctly rounded, in place of libgcc's, a consumer's image with libgcc's stated as a Limit; (b) those legs pin a second row of their own for each `double` line; (c) those legs check every `double` limit and no `double` pin, the pins held on the legs whose `double` arithmetic rounds correctly (x86-64, arm64, Apple's, and Hexagon, where MuTap's line is x86-64's), and every `float` pin on every leg. With any of them, the case reported to GCC with `run.sh` and the model | (c): it is what the evidence supports without carrying a soft-float routine into catenae, whose proof would be work of its own, and the `double` profile is the golden model on a host, where an embedded image runs `float`. The same routine serves every `double` pin catenae checks on those legs today; they pass because their data does not meet the case, which no requirement states, so (c) is also a question for those pins, the maintainer's to take up or not |
 
 **CX's decision, accepted 2026-12-10, D62.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
@@ -1341,6 +1365,8 @@ Each is a place to stop and report, not to redesign in passing.
   wrong, and which it is is found before anything is built on it.
 - **One row cannot be had on the soft-double legs**: MuTap's own `pem_afc` `double` line differs on
   the M33, and the bisection (11.5) finds an operation catenae's core cannot make the same there.
+  *Reached on 2026-12-10: the operation is libgcc's `double` subtraction, which misrounds at an
+  exponent difference of 33 (9.3); section 14 gives the choice.*
 - **A design does not fit 512 bytes**: the canceller's in `double` with the guard at the microphone
   counts it admits (counted to fit up to eight without the detector's coefficients), or the
   detector's if its coefficients cannot be computed at `reset()` with no maths library. Then the

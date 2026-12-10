@@ -7,7 +7,8 @@
 # MuTap's flags for each (its Release and its MinSizeRel), runs both, and prints the first block at
 # which they part; then levinson_trace.cpp, which prints the first operation in that block whose
 # result differs; then dsub_sweep.c and fsub_sweep.c on the M4 without its FPU, the M33 and the M0,
-# counting by exponent difference the subtractions whose bits differ from x86-64's.
+# counting by exponent difference the subtractions whose bits differ from x86-64's; and last
+# libgcc_adddf3.py, a model of libgcc's routine, against the M4's and the M33's subtractions.
 #
 #   docs/sketches/cancellers/bisect/run.sh MUTAP_DIR [WORK_DIR]
 #
@@ -38,8 +39,9 @@ for t in pem_afc_trace levinson_trace; do
     $qemu_m33 "$t-m33.elf" > "$t-m33.txt"
 done
 grep '^FINGERPRINT' pem_afc_trace-host.txt pem_afc_trace-m33.txt
-echo "the first block that differs:"
-diff pem_afc_trace-host.txt pem_afc_trace-m33.txt | grep '^[<>] B ' | head -2
+echo "the first block that differs (x86-64, then the M33):"
+diff pem_afc_trace-host.txt pem_afc_trace-m33.txt | grep -m 1 '^< B '
+diff pem_afc_trace-host.txt pem_afc_trace-m33.txt | grep -m 1 '^> B '
 echo "the first operation that differs:"
 diff levinson_trace-host.txt levinson_trace-m33.txt | grep '^[<>]' | head -2
 
@@ -64,3 +66,9 @@ for s in dsub_sweep fsub_sweep; do
             | awk '$2 != $4 { n[$1]++; t++ } END { for (d in n) printf "%s:%d ", d, n[d]; printf "(%d in all)\n", t }'
     done
 done
+for core in m4 m33; do
+    printf 'libgcc_adddf3.py against the %s: ' "$core"
+    tr -d '\r' < "dsub_sweep-$core.txt" > "dsub_sweep-$core.lines"
+    python3 "$here/libgcc_adddf3.py" "dsub_sweep-$core.lines" | tail -n 1
+done
+python3 "$here/libgcc_adddf3.py" | head -n 1

@@ -1514,9 +1514,10 @@ then terracotta, plum, ochre and sky, on adobe's cream with its brown for ink, `
 too, a palette checked for colour-blind readers in both schemes (by a validator outside the
 repository, whose result `figures.py` records: the first three colours pass on every pair, the
 fourth and fifth only as neighbours, so those two take a dashed and a dotted line), values
-labelled where they first appear, edges and tolerances drawn, light and dark, and for a reader
-who cannot see it a title and a text description in each SVG and alt text where a page places
-it.
+labelled where they first appear, a label in a shade of its series colour that reaches 4.5:1 in
+either scheme, edges and tolerances drawn, light and dark, and for a reader who cannot see it a
+title and a text description in each SVG, which the site gives the image as its description
+beside the alt text where a page places it.
 
 One published site carries the guide and the reference, cross-linked. The icon and favicon
 are in `assets/icon/`.

@@ -6,8 +6,8 @@
  <title id="title">A +6 dBFS burst through the fast compressor and the limiter</title>
  <desc id="desc">Above, a tone at 0.1 that jumps to 2.0, +6 dBFS, for 480 frames, and what the fast compressor and the limiter make of it, the limiter&#x27;s output drawn 48 frames earlier to line up with its input. The compressor&#x27;s first peak leaves at 1.69, 5.6 dB over the ceiling of 0.891; no sample of the limiter&#x27;s is over it. Below, the gain each applied: the compressor&#x27;s starts down only when the burst arrives and reaches -7 dB over the next few hundred frames; the limiter&#x27;s starts down 48 frames before the first sample over the ceiling and is at -7.0 dB by the burst&#x27;s first peak.</desc>
  <defs>
-  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; }
-  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; } }</style>
+  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; --turquoise-label: #037372; --terracotta-label: #b24219; --plum-label: #7d4a9a; --ochre-label: #866003; --sky-label: #2e69a7; --tier1-label: #1a7270; --tier2-label: #037371; --tier3-label: #0a7270; --tier4-label: #0d5150; }
+  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; --turquoise-label: #22a39f; --terracotta-label: #e2724a; --plum-label: #a779d1; --ochre-label: #c08c24; --sky-label: #5f9be0; --tier1-label: #539896; --tier2-label: #229c9a; --tier3-label: #5cc2bf; --tier4-label: #a3e0dd; } }</style>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
  </defs>
  <g id="figure_1">
@@ -1237,7 +1237,7 @@ L 578.63952 224.241372
     <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="310.87475" y="70.928899" transform="rotate(-0 310.87475 70.928899)">in, +6 dBFS</text>
    </g>
    <g id="text_22">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--terracotta, #c4522c)" x="163.311271" y="82.377684" transform="rotate(-0 163.311271 82.377684)">1.69: 5.6 dB over</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--terracotta-label, #b24219)" x="163.311271" y="82.377684" transform="rotate(-0 163.311271 82.377684)">1.69: 5.6 dB over</text>
    </g>
    <g id="text_23">
     <text style="font-weight: 700; font-size: 11px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink, #2b1d14)" x="50.476191" y="19.29625" transform="rotate(-0 50.476191 19.29625)">A +6 dBFS burst: the compressor overshoots, the limiter is down in time</text>

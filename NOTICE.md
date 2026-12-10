@@ -125,8 +125,8 @@ Two choices of the state-variable filter are carried as ideas, not as code: noth
 
 | Here | There | What is carried |
 |---|---|---|
-| `src/svf_design.cpp` (two or four sections) | `include/taptools/svf.h` (`butterworth_q`, `update_shape`) | That two or four sections take the Butterworth Qs of their order, the sharpest last, and the resonance moves the last section's `k` alone, to `k (1 - resonance)` with a floor of 1/100; here a bell or a shelf at more than one section is refused, where TapTools runs it at one (`docs/design/svf.md` 3.2) |
-| `src/svf_design.cpp` (the morph) | `include/taptools/svf.h` (`morph_mix`) | That one position walks five stops, low-pass, band-pass, high-pass, notch and low-pass again, blending two neighbours linearly; here the walk is the designer's, made once into the design's mixes and never on the audio path (`docs/design/svf.md` 3.3) |
+| `src/svf_design.cpp` (two or four sections) | `include/taptools/svf.h` (`butterworth_q`, `update_shape`) | That two or four sections take the Butterworth Qs of their order, the sharpest last, and the resonance moves the last section's `k` alone, to `k (1 - resonance)` with a floor of 1/100; here a bell or a shelf at more than one section is refused, where TapTools runs it at one (`design/svf.md` 3.2) |
+| `src/svf_design.cpp` (the morph) | `include/taptools/svf.h` (`morph_mix`) | That one position walks five stops, low-pass, band-pass, high-pass, notch and low-pass again, blending two neighbours linearly; here the walk is the designer's, made once into the design's mixes and never on the audio path (`design/svf.md` 3.3) |
 
 The trial's files below are throwaway: nothing under `include/` or `src/` includes them.
 

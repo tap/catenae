@@ -244,9 +244,9 @@ section's `g`, `k` and mixes, made by a designer that works in the stage's own t
 design links no software double, and its latency and tails come from the words the stage holds,
 not from `biquad_design`'s searches), and a design set between calls is ramped to, `g`, `k` and
 the mixes moving linearly, with no maths library on the audio path. It is written from the
-literature, not ported from the trial. Its design document is `docs/design/svf.md`, the detail
-it is written from, over a numpy model (`docs/sketches/svf/model.py`, throwaway evidence) that
-prints each number the document quotes; the document's section 15 lists what the maintainer chose
+literature, not ported from the trial. Its design is `design/svf.md`, the detail it is written
+from, a design notebook since CA's third pull request whose cells print each number it quotes
+(the numpy model it was written over is `docs/sketches/control/svf_model.py` now); the document's section 15 lists what the maintainer chose
 of it. It was audited on 2026-12-06 (`docs/audits/2026-12-06-svf-design.md`, 18 major findings;
 the lead's checks are `docs/sketches/svf/audit_checks.py`, over the model as it was audited,
 `model_as_audited.py`), the maintainer agreed to that record's ten choices the same day, and the
@@ -269,7 +269,7 @@ accepts by and refusing mixes whose output sum it cannot hold, its exact tail th
 roundings; `a1` a quotient and a Newton step and a ramp frame's two steps from the frame
 before's, and the ramp's words 10.7's law in integers; its battery is in
 `tests/test_svf_fixed.cpp` and its scenarios in `svf_main.cpp`. The maintainer read what it
-measured (`docs/design/svf.md` 10.9 and 10.10) on 2026-12-07 and answered it (section 15, P1 to
+measured (`design/svf.md` 10.9 and 10.10) on 2026-12-07 and answered it (section 15, P1 to
 P6: the count and the two Newton steps kept, such mixes refused, q15 on 32-bit states, accepted
 below a response's lowest corner with the bits it misses stated, CAT-SVF-030, and one pull request
 for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
@@ -444,9 +444,16 @@ the OMG pilot and OpenSysML, were measured on it, and the maintainer pinned Open
 draws them with its own layout and no graphviz; the Docs job uploads them on every run as
 `architecture-views`. The six criteria measured for each tool, the
 findings M1 to M22 and the maintainer's six choices are
-`docs/sketches/models-and-design/findings.md`. Then the notebooks'
-pilot (`design/svf.md` from `docs/design/svf.md`, and `design/threads.md`), the maintainer's
-review of both, the whole model (the reader on OpenSysML's Python client, the seven contract
+`docs/sketches/models-and-design/findings.md`. The third is written:
+the notebooks' pilot. `design/svf.md` is the design document moved from `docs/design/`, its
+model's code in its cells, and `design/threads.md` is written from the code of `handoff`,
+`mailbox`, `feeding` and `fed_by`, audited on 2026-12-10
+(`docs/audits/2026-12-10-threads-design.md`, with the response; the lead's checks are
+`docs/sketches/threads/checks.sh`); each is a MyST page paired with its executed notebook
+(`scripts/notebooks.py`), over the bridge `catenae_design` (`design/bridge/`,
+`design/catenae_design_py.py`), run by `design.yml` and carried on the site at `/design/`. The
+two seeded changes and their runs are N1 to N3 in `findings.md`. Then the maintainer's
+review of both pilots, the whole model (the reader on OpenSysML's Python client, the seven contract
 cards' `Limits` rows, generators in `library.sdoc`'s scope), the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
@@ -848,10 +855,10 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `CAT-LIB`), `docs/inspections/` the records an inspection verifies a library requirement by,
 `models/` the architecture model (SysML v2; `models/requirements.sysml` is
 `check_model.py --write-requirements`'s output),
-`design/` the design notebooks (`README.md`, each header's depth verdict, until the notebooks
-come), `docs/design/` the design documents a stage is written from (`svf.md`,
-`fft_lengths.md`; `control.md`, D61's, its first part built; CA's third pull request moves `svf.md`
-into `design/`),
+`design/` the design notebooks (`svf.md` and `threads.md`, each paired with its executed
+`.ipynb`, the bridge in `design/bridge/` and `catenae_design_py.py`, and `README.md`, each
+header's depth verdict), `docs/design/` the design documents a stage is written from
+(`fft_lengths.md`; `control.md`, D61's, its first part built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

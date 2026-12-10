@@ -1127,6 +1127,8 @@ class ModelWithOpenSysML(Tree):
         self.assertEqual(json.loads(out.read_text()), {
             "design/filters.md": ["include/catenae/detail/biquad_kernel.h", "include/catenae/detail/iir_fixed.h"],
             "design/gone.md": ["include/catenae/biquad.h"],
+            "design/svf.md": ["include/catenae/detail/svf_kernel.h", "include/catenae/svf.h",
+                              "include/catenae/svf_design.h", "src/svf_design.cpp"],
             "design/threads.md": ["include/catenae/fed_by.h", "include/catenae/feeding.h", "include/catenae/handoff.h",
                                   "include/catenae/mailbox.h"]})
 

@@ -3,7 +3,7 @@
 // A wrapper of the reader's own, written before controls, around a stage with a control: its
 // type forms, and the run it makes, of four arguments, does not compile.
 // @relation(CAT-CONTROL-006, scope=line)
-// Expect: no matching function for call to|no matching member function for call to|does not take 4 arguments
+// Expect: no matching (member )?function for call to|too few arguments to function call|does not take 4 arguments
 
 #include <cstddef>
 #include <type_traits>

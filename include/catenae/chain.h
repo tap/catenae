@@ -1231,7 +1231,13 @@ class chain_body {
         fixed_block<N, M>();
         constexpr std::size_t frames = N / input_port::values_per_frame;
         if constexpr (!k_has_controls && sizeof...(Cs) == 0) {
-            return enter(st, ws, in, out, frames);
+            // enter()'s work written out, not called: a call with no control is as deep as
+            // before controls, which GCC's inlining on the M55 counts.
+            detail::check_audit(st.ready == k_ready, check::state_not_reset);
+            if constexpr (frames > 0) {
+                st.flushed = 0; // new input: a later flush starts its tail again
+            }
+            return run(st, ws, in, out);
         }
         else if constexpr (accepts<frames, Cs...>()) {
             (check_fixed_length<Cs>(cs, frames), ...);

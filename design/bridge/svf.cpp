@@ -137,6 +137,26 @@ namespace catenae_design {
             return static_cast<catenae::storage_t<S>>(x);
         }
 
+        /// The designs `specs` name, made in S's words, into `designs`; the first status the
+        /// designer returns other than success, or `invalid_argument` where a spec is not valid or
+        /// `at` is not in order.
+        template <typename S, std::size_t Sections>
+        int designs_of(const catenae_design_svf_spec* specs, const std::size_t* at, std::size_t count,
+                       std::vector<catenae::svf_design<S, Sections>>& designs) noexcept {
+            designs.reserve(count);
+            for (std::size_t i = 0; i < count; ++i) {
+                if (!valid(specs[i]) || (i > 0 && at[i] < at[i - 1])) {
+                    return status_invalid_argument;
+                }
+                const auto made = catenae::svf_design<S, Sections>::make(spec_of<S>(specs[i]));
+                if (!made) {
+                    return static_cast<int>(made.error());
+                }
+                designs.push_back(*made);
+            }
+            return status_ok;
+        }
+
         /// A mono stage over `x`, its design `specs[0]` from frame 0 and `specs[i]` from frame
         /// `at[i]`, the thread flushing subnormals to zero where `ftz` asks.
         template <typename S, std::size_t Sections>
@@ -148,16 +168,9 @@ namespace catenae_design {
                 return status_invalid_argument;
             }
             std::vector<design_t> designs;
-            designs.reserve(count);
-            for (std::size_t i = 0; i < count; ++i) {
-                if (!valid(specs[i]) || (i > 0 && at[i] < at[i - 1])) {
-                    return status_invalid_argument;
-                }
-                const auto made = design_t::make(spec_of<S>(specs[i]));
-                if (!made) {
-                    return static_cast<int>(made.error());
-                }
-                designs.push_back(*made);
+            const int             made = designs_of<S, Sections>(specs, at, count, designs);
+            if (made != status_ok) {
+                return made;
             }
             using value_type = catenae::storage_t<S>;
             std::vector<value_type> in(frames);
@@ -212,41 +225,15 @@ namespace catenae_design {
             out[6] = static_cast<double>(st.derived[s][1]);
         }
 
-        /// A mono stage as run() runs it, from the states `start` (or `start_fixed` in fixed point;
-        /// zero where null), a frame at a time, recording after frames 0, `every`, 2 `every` and so
-        /// on what it holds: each section's two states, and the seven words its frame applied.
+        /// Each section's two states set from `start` (or `start_fixed` in fixed point; zero where
+        /// null).
         template <typename S, std::size_t Sections>
-        int trace(const catenae_design_svf_spec* specs, const std::size_t* at, std::size_t count, bool ftz,
-                  const double* start, const std::int64_t* start_fixed, const double* x, std::size_t frames, double* y,
-                  std::size_t every, double* states, std::int64_t* states_fixed, double* words) noexcept {
-            using stage_t        = catenae::svf<S, 1, Sections>;
-            using design_t       = catenae::svf_design<S, Sections>;
-            using value_type     = catenae::storage_t<S>;
-            using state_type     = catenae::detail::svf_state_t<S>;
-            constexpr bool fixed = catenae::format_traits<S>::is_fixed_point;
-            if (count == 0 || at[0] != 0 || every == 0) {
-                return status_invalid_argument;
-            }
-            std::vector<design_t> designs;
-            designs.reserve(count);
-            for (std::size_t i = 0; i < count; ++i) {
-                if (!valid(specs[i]) || (i > 0 && at[i] < at[i - 1])) {
-                    return status_invalid_argument;
-                }
-                const auto made = design_t::make(spec_of<S>(specs[i]));
-                if (!made) {
-                    return static_cast<int>(made.error());
-                }
-                designs.push_back(*made);
-            }
-            stage_t                     stage(designs[0]);
-            typename stage_t::state     st{};
-            typename stage_t::workspace ws{};
-            const flush_to_zero         setting(ftz);
-            stage.reset(st);
+        void seed(typename catenae::svf<S, 1, Sections>::state& st, const double* start,
+                  const std::int64_t* start_fixed) noexcept {
+            using state_type = catenae::detail::svf_state_t<S>;
             for (std::size_t s = 0; s < Sections; ++s) {
                 for (std::size_t j = 0; j < 2; ++j) {
-                    if constexpr (fixed) {
+                    if constexpr (catenae::format_traits<S>::is_fixed_point) {
                         st.ic[0][s][j] = start_fixed != nullptr ? static_cast<state_type>(start_fixed[2 * s + j]) : 0;
                     }
                     else {
@@ -254,6 +241,55 @@ namespace catenae_design {
                     }
                 }
             }
+        }
+
+        /// Record `record` of a trace: each section's two states in `states` (or `states_fixed` in
+        /// fixed point), and the seven words its frame applied in `words`, each where not null.
+        template <typename S, std::size_t Sections>
+        void record_of(const typename catenae::svf<S, 1, Sections>::state& st, std::size_t record, double* states,
+                       std::int64_t* states_fixed, double* words) noexcept {
+            for (std::size_t s = 0; s < Sections; ++s) {
+                for (std::size_t j = 0; j < 2; ++j) {
+                    const std::size_t at_ij = ((record * Sections) + s) * 2 + j;
+                    if constexpr (catenae::format_traits<S>::is_fixed_point) {
+                        if (states_fixed != nullptr) {
+                            states_fixed[at_ij] = static_cast<std::int64_t>(st.ic[0][s][j]);
+                        }
+                    }
+                    else if (states != nullptr) {
+                        states[at_ij] = static_cast<double>(st.ic[0][s][j]);
+                    }
+                }
+                if (words != nullptr) {
+                    words_of<S, Sections>(st, s, words + ((record * Sections) + s) * 7);
+                }
+            }
+        }
+
+        /// A mono stage as run() runs it, from the states `start` (or `start_fixed` in fixed point;
+        /// zero where null), a frame at a time, recording after frames 0, `every`, 2 `every` and so
+        /// on what it holds: each section's two states, and the seven words its frame applied.
+        template <typename S, std::size_t Sections>
+        int trace(const catenae_design_svf_spec* specs, const std::size_t* at, std::size_t count, bool ftz,
+                  const double* start, const std::int64_t* start_fixed, const double* x, std::size_t frames, double* y,
+                  std::size_t every, double* states, std::int64_t* states_fixed, double* words) noexcept {
+            using stage_t    = catenae::svf<S, 1, Sections>;
+            using design_t   = catenae::svf_design<S, Sections>;
+            using value_type = catenae::storage_t<S>;
+            if (count == 0 || at[0] != 0 || every == 0) {
+                return status_invalid_argument;
+            }
+            std::vector<design_t> designs;
+            const int             made = designs_of<S, Sections>(specs, at, count, designs);
+            if (made != status_ok) {
+                return made;
+            }
+            stage_t                     stage(designs[0]);
+            typename stage_t::state     st{};
+            typename stage_t::workspace ws{};
+            const flush_to_zero         setting(ftz);
+            stage.reset(st);
+            seed<S, Sections>(st, start, start_fixed);
             std::size_t next = 1;
             for (std::size_t frame = 0; frame < frames; ++frame) {
                 while (next < count && at[next] <= frame) {
@@ -267,27 +303,8 @@ namespace catenae_design {
                     return status_size_mismatch;
                 }
                 y[frame] = static_cast<double>(out);
-                if (frame % every != 0) {
-                    continue;
-                }
-                const std::size_t record = frame / every;
-                for (std::size_t s = 0; s < Sections; ++s) {
-                    for (std::size_t j = 0; j < 2; ++j) {
-                        const std::size_t at_ij = ((record * Sections) + s) * 2 + j;
-                        if constexpr (fixed) {
-                            if (states_fixed != nullptr) {
-                                states_fixed[at_ij] = static_cast<std::int64_t>(st.ic[0][s][j]);
-                            }
-                        }
-                        else {
-                            if (states != nullptr) {
-                                states[at_ij] = static_cast<double>(st.ic[0][s][j]);
-                            }
-                        }
-                    }
-                    if (words != nullptr) {
-                        words_of<S, Sections>(st, s, words + ((record * Sections) + s) * 7);
-                    }
+                if (frame % every == 0) {
+                    record_of<S, Sections>(st, frame / every, states, states_fixed, words);
                 }
             }
             return status_ok;

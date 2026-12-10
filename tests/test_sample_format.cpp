@@ -60,6 +60,16 @@ namespace {
         EXPECT_EQ(catenae::q4_27::fraction_bits, 27);
     }
 
+    // @relation(CAT-FORMAT-004, scope=function)
+    TEST(sample_format, NamedFormatsAreTheirTags) {
+        static_assert(std::is_same<catenae::q15, fixed<std::int16_t, 15>>::value, "q15");
+        static_assert(std::is_same<catenae::q31, fixed<std::int32_t, 31>>::value, "q31");
+        static_assert(std::is_same<catenae::q4_27, fixed<std::int32_t, 27>>::value, "Q4.27");
+        static_assert(std::is_same<catenae::q7_24, fixed<std::int32_t, 24>>::value, "Q7.24");
+        EXPECT_EQ(format_traits<catenae::q7_24>::fraction_bits, 24);
+        EXPECT_EQ(format_traits<catenae::q7_24>::integer_bits, 7);
+    }
+
     // @relation(CAT-FORMAT-003, scope=function)
     TEST(sample_format, ComplexIsTwoPartsWithNoPadding) {
         using cf = catenae::complex<float>;

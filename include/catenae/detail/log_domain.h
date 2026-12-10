@@ -8,24 +8,26 @@
 /// half up, to Q7.24, so a power of two's log2 is exact. `exp2_q4_27(e)`, of e in Q7.24 below
 /// 4 bits, takes floor(e) as a shift and 2^f = 1 + f r(f) for its fraction, r of degree 5 by Horner
 /// in Q2.30, and rounds the mantissa once, half up, to Q4.27; below 2^-28 it is 0, and 2^0 is 1
-/// exactly. `apply_q4_27(x, g)` multiplies a sample by a Q4.27 gain: a 64-bit product, rounded
-/// once, half up, by 27 bits and saturated, so at unity it is the sample, bit for bit. Each
-/// polynomial interpolates its function at the Chebyshev points on [0, 1] (Trefethen,
-/// "Approximation Theory and Approximation Practice", SIAM, 2013), and `tools/tablegen` writes them
-/// into `log_domain_tables.h`. It is integers only, 32 x 32 to 64-bit products and shifts, with no
-/// FPU and no libm, and it assumes of its caller v >= 1 and e below 4 bits.
+/// exactly. `exp2_q31(e)`, of any e in Q7.24, is the same 2^e rounded once, half up, to q31 for
+/// e below 0: a frequency of octaves below Nyquist, 1 at 31 and 32 octaves below, 0 below that, and
+/// q31's largest word at and above 0. `apply_q4_27(x, g)` multiplies a sample by a Q4.27 gain: a 64-bit product,
+/// rounded once, half up, by 27 bits and saturated, so at unity it is the sample, bit for bit. Each polynomial
+/// interpolates its function at the Chebyshev points on [0, 1] (Trefethen, "Approximation Theory and Approximation
+/// Practice", SIAM, 2013), and `tools/tablegen` writes them into `log_domain_tables.h`. It is integers only, 32 x 32 to
+/// 64-bit products and shifts, with no FPU and no libm, and it assumes of its caller v >= 1 and e below 4 bits.
 ///
 /// | Contract    |                                                                                         |
 /// |-------------|-----------------------------------------------------------------------------------------|
 /// | Domain      | bits, the log2 of an amplitude, as Q7.24 in an int32: +-128 bits (+-770.6 dB)           |
 /// | log2        | `log2_q7_24(v)`, v >= 1 in 32 bits, to Q7.24; a power of two's is exact                 |
 /// | exp2        | `exp2_q4_27(e)`, e in Q7.24 below 4 bits, to Q4.27; 0 below 2^-28, and 2^0 is 1 exactly |
+/// | exp2 to q31 | `exp2_q31(e)`, any e in Q7.24, to q31; 0 below -32, the largest word at and above 0    |
 /// | Apply       | `apply_q4_27(x, g)`: one rounding, half up, saturated; at unity the sample, bit for bit |
 /// | Polynomials | `log_domain_tables.h`, which `tools/tablegen` writes                                    |
 /// | Accuracy    | the battery's (`test_log_domain.cpp`): log2 over its range, exp2 relative to its value  |
 /// | Arithmetic  | integers only: 32 x 32 to 64-bit products and shifts, no FPU, no libm                   |
 ///
-/// Its requirements, @reqref{CAT-LOG-DOMAIN-001} to @reqref{CAT-LOG-DOMAIN-003}, are in
+/// Its requirements, @reqref{CAT-LOG-DOMAIN-001} to @reqref{CAT-LOG-DOMAIN-004}, are in
 /// `requirements/log_domain.sdoc`.
 //
 // Copyright 2026 Timothy Place
@@ -122,6 +124,28 @@ namespace detail {
             return 0;
         }
         if (s == 0) {
+            return narrow<std::int32_t>(mant);
+        }
+        return narrow<std::int32_t>(shift_right(mant + shift_left(std::int64_t{1}, s - 1), s));
+    }
+
+    /// 2^e in q31, for any e in Q7.24: the largest word at and above 0, 0 below -32.
+    constexpr std::int32_t exp2_q31(std::int32_t e) noexcept {
+        if (e >= 0) {
+            return std::numeric_limits<std::int32_t>::max();
+        }
+        const std::int32_t n = shift_right(e, k_log_frac_bits); // floor(e), -128 to -1
+        // The fraction, in Q0.32.
+        const std::int64_t f    = static_cast<std::int64_t>(e - shift_left(n, k_log_frac_bits)) * 256;
+        const std::int32_t r    = horner_q2_30(k_exp2_quotient, f);
+        const std::int64_t mant = shift_left(std::int64_t{1}, 30) + shift_right(static_cast<std::int64_t>(r) * f, 32);
+        // 2^e = mant 2^(n - 30), in q31 mant 2^(n + 1): a shift right of -1 - n.
+        const int s = -1 - n;
+        if (s > 31) {
+            return 0;
+        }
+        if (s == 0) {
+            // n = -1: mant is below 2^31, so the word is in range.
             return narrow<std::int32_t>(mant);
         }
         return narrow<std::int32_t>(shift_right(mant + shift_left(std::int64_t{1}, s - 1), s));

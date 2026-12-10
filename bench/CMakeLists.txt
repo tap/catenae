@@ -282,6 +282,15 @@ foreach(_scenario IN LISTS _catenae_control_scenarios)
     endif()
 endforeach()
 
+# The units' stages (D61): octaves_to_frequency in float and in Q7.24, a frequency in q31, and
+# offset in Q7.24, each a chain of one over a mono control.
+foreach(_kind IN ITEMS octaves_f32:0 octaves_q7_24:1 offset_q7_24:2)
+    string(REPLACE ":" ";" _parts "${_kind}")
+    list(GET _parts 0 _kname)
+    list(GET _parts 1 _kid)
+    catenae_add_icount(${_kname} icount/octaves_main.cpp DEFINITIONS CATENAE_OCTAVES_KIND=${_kid})
+endforeach()
+
 # The leveler (D59): agc<float, 2> unweighted and K-weighted, at examples/leveling_tables.h's
 # programme, and agc<q31, 1> at its microphone's; and what its make() costs, the worst single
 # call, in float and in q31 (QEMU keys only).
@@ -462,6 +471,8 @@ catenae_add_probe(svf_float_designer probe/svf_float_designer_probe.cpp)
 # And the stage alone, the filter of examples/filter_sweep.h from its table, a design posted
 # through a mailbox and ramped to: the gate's image of the audio path, with no designer.
 catenae_add_probe(svf probe/svf_probe.cpp)
+# CC's: a tone made a control of octaves by gain and offset and taken to a frequency, in float.
+catenae_add_probe(octaves probe/octaves_probe.cpp)
 foreach(_probe IN ITEMS rational iir bridge iir_thirdband svf_float_designer svf)
     target_include_directories(catenae_probe_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
     target_include_directories(catenae_stack_${_probe} PRIVATE "${PROJECT_SOURCE_DIR}/examples")
@@ -575,6 +586,9 @@ int main() { return 0; }" CATENAE_HARDWARE_DOUBLE)
     add_test(NAME link_gate.SvfImageHasNoSoftwareDouble
              COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
                      $<TARGET_FILE:catenae_probe_svf>)
+    add_test(NAME link_gate.OctavesImageHasNoSoftwareDouble
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/link_gate.py
+                     $<TARGET_FILE:catenae_probe_octaves>)
     # CAT-FFT-012: the images whose transforms are constant plans at powers of two (the spectral
     # gate's, the long filter's) hold no symbol of the transform at the lengths with a factor 3 or
     # 5; the fft probe, whose plan made at run time reaches either, holds it, which shows the

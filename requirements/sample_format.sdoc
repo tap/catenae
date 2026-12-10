@@ -49,3 +49,18 @@ THEN: >>>
 It is a plain aggregate ``{T re; T im;}``: standard layout, trivially copyable, two ``T`` with no
 padding between.
 <<<
+
+[REQUIREMENT]
+UID: CAT-FORMAT-004
+TITLE: The named formats
+KIND: Promise
+WHEN: One of the names ``q15``, ``q31``, ``q4_27`` and ``q7_24`` is written.
+THEN: >>>
+It is ``fixed<std::int16_t, 15>``, ``fixed<std::int32_t, 31>``, ``fixed<std::int32_t, 27>`` or
+``fixed<std::int32_t, 24>``, in that order: ``q7_24`` is a sign, 7 integer and 24 fraction bits,
+the format of octaves and of the log domain's bits.
+<<<
+RATIONALE: >>>
+A name is the format itself and not a format of its own, so a stage of ``q7_24`` is a stage of
+``fixed<std::int32_t, 24>`` and a control of octaves in fixed point is that format by name.
+<<<

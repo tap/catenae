@@ -2,7 +2,7 @@
 /// @brief `convert`: one sample format to another, with its numeric contract.
 ///
 /// A `convert<From, To, Ch>` writes every value of a `port<From, Ch>` in format `To`, among float,
-/// q15, q31 and Q4.27, by `std::transform` with one converter for each pair of formats. A value is
+/// q15, q31, Q4.27 and Q7.24, by `std::transform` with one converter for each pair of formats. A value is
 /// rounded once: into a fixed format half up, by adding half an LSB and taking the floor, and into
 /// float by the target's integer conversion, to nearest with ties to even. Between fixed formats a
 /// wider fraction is an exact shift and a narrower one rounds half up. Every conversion into a
@@ -17,10 +17,11 @@
 /// | Workspace  | none                                                                                   |
 /// | Latency    | exactly 0                                                                              |
 /// | Tail       | 0 frames                                                                               |
-/// | Formats    | among float, q15, q31 and Q4.27, in either direction                                   |
+/// | Formats    | among float, q15, q31, Q4.27 and Q7.24, in either direction                            |
 /// | Scale      | x in [-1, 1) is x x 2^15 in q15 and x x 2^31 in q31; Q4.27 is x x 2^27 over [-16, 16)  |
+/// | Q7.24      | x x 2^24 over [-128, 128): octaves, or a q31 signal made a control of them             |
 /// | Rounding   | once: half up into a fixed format (add half an LSB, floor); to nearest even into float |
-/// | Saturation | at the format's limits: q15 and q31 at +1.0 and -1.0, Q4.27 at +16 and -16; NaN to 0   |
+/// | Saturation | at the format's limits: q15 and q31 at +-1.0, Q4.27 at +-16, Q7.24 at +-128; NaN to 0  |
 ///
 /// Its requirements, @reqref{CAT-CONVERT-002} to @reqref{CAT-CONVERT-006}, are in
 /// `requirements/convert.sdoc`.
@@ -39,8 +40,9 @@ CATENAE_BEGIN_NAMESPACE
 namespace detail {
 
     template <typename S>
-    inline constexpr bool k_converts = std::is_same<S, float>::value || std::is_same<S, q15>::value
-                                       || std::is_same<S, q31>::value || std::is_same<S, q4_27>::value;
+    inline constexpr bool k_converts =
+        std::is_same<S, float>::value || std::is_same<S, q15>::value || std::is_same<S, q31>::value
+        || std::is_same<S, q4_27>::value || std::is_same<S, q7_24>::value;
 
     /// floor(v + 1/2) for a float below 2^31 in magnitude, exactly: v + 0.5f can round,
     /// so the fraction is taken apart first (v less its truncation is exact). The
@@ -116,7 +118,7 @@ namespace detail {
 template <typename From, typename To, std::size_t Ch>
 class convert : public one_to_one_immediate {
     static_assert(detail::k_converts<From> && detail::k_converts<To>,
-                  "catenae: convert is among float, q15, q31 and Q4.27 (D29)");
+                  "catenae: convert is among float, q15, q31, Q4.27 and Q7.24 (D29)");
     static_assert(!std::is_same<From, To>::value, "catenae: convert is between two different formats");
 
   public:

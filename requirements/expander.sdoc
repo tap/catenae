@@ -65,7 +65,7 @@ WHEN: The format is float, or q15, q31 or Q4.27, beside the double stage on the 
 THEN: >>>
 The float stage follows the double one within the bound its battery states. In q15, q31 and
 Q4.27 the stage runs the same equations in integers, as the compressor does: levels in bits as
-Q8.24, one-poles floored toward less reduction, and the gain 2^-y in Q4.27; and it follows the
+Q7.24, one-poles floored toward less reduction, and the gain 2^-y in Q4.27; and it follows the
 double stage within the bounds its battery states.
 <<<
 

@@ -1,11 +1,11 @@
 /// @file log_domain.h
-/// @brief The integer log domain of the fixed-point dynamics: log2 and exp2 in bits held as Q8.24.
+/// @brief The integer log domain of the fixed-point dynamics: log2 and exp2 in bits held as Q7.24.
 ///
-/// A level is held in bits, the log2 of an amplitude, as Q8.24 in an int32: +-128 bits (+-770.6 dB)
-/// in steps of 2^-24 bit (0.36 micro-dB). `log2_q8_24(v)`, of an unsigned 32-bit v >= 1, takes its
+/// A level is held in bits, the log2 of an amplitude, as Q7.24 in an int32: +-128 bits (+-770.6 dB)
+/// in steps of 2^-24 bit (0.36 micro-dB). `log2_q7_24(v)`, of an unsigned 32-bit v >= 1, takes its
 /// whole part from v's leading zeros; the 31 bits below the leading one are f in Q0.32, and
 /// log2(1 + f) = f q(f), q of degree 8 by Horner in Q2.30, each product floored, with one rounding,
-/// half up, to Q8.24, so a power of two's log2 is exact. `exp2_q4_27(e)`, of e in Q8.24 below
+/// half up, to Q7.24, so a power of two's log2 is exact. `exp2_q4_27(e)`, of e in Q7.24 below
 /// 4 bits, takes floor(e) as a shift and 2^f = 1 + f r(f) for its fraction, r of degree 5 by Horner
 /// in Q2.30, and rounds the mantissa once, half up, to Q4.27; below 2^-28 it is 0, and 2^0 is 1
 /// exactly. `apply_q4_27(x, g)` multiplies a sample by a Q4.27 gain: a 64-bit product, rounded
@@ -17,9 +17,9 @@
 ///
 /// | Contract    |                                                                                         |
 /// |-------------|-----------------------------------------------------------------------------------------|
-/// | Domain      | bits, the log2 of an amplitude, as Q8.24 in an int32: +-128 bits (+-770.6 dB)           |
-/// | log2        | `log2_q8_24(v)`, v >= 1 in 32 bits, to Q8.24; a power of two's is exact                 |
-/// | exp2        | `exp2_q4_27(e)`, e in Q8.24 below 4 bits, to Q4.27; 0 below 2^-28, and 2^0 is 1 exactly |
+/// | Domain      | bits, the log2 of an amplitude, as Q7.24 in an int32: +-128 bits (+-770.6 dB)           |
+/// | log2        | `log2_q7_24(v)`, v >= 1 in 32 bits, to Q7.24; a power of two's is exact                 |
+/// | exp2        | `exp2_q4_27(e)`, e in Q7.24 below 4 bits, to Q4.27; 0 below 2^-28, and 2^0 is 1 exactly |
 /// | Apply       | `apply_q4_27(x, g)`: one rounding, half up, saturated; at unity the sample, bit for bit |
 /// | Polynomials | `log_domain_tables.h`, which `tools/tablegen` writes                                    |
 /// | Accuracy    | the battery's (`test_log_domain.cpp`): log2 over its range, exp2 relative to its value  |
@@ -48,10 +48,10 @@ CATENAE_BEGIN_NAMESPACE
 
 namespace detail {
 
-    /// Q8.24: the log domain's fraction bits.
+    /// Q7.24: the log domain's fraction bits.
     inline constexpr int k_log_frac_bits = 24;
 
-    /// One bit in Q8.24.
+    /// One bit in Q7.24.
     inline constexpr std::int32_t k_log_one = shift_left(std::int32_t{1}, k_log_frac_bits);
 
     /// Q4.27: a gain's fraction bits.
@@ -96,8 +96,8 @@ namespace detail {
         return acc;
     }
 
-    /// log2(v) in Q8.24, for v >= 1.
-    constexpr std::int32_t log2_q8_24(std::uint32_t v) noexcept {
+    /// log2(v) in Q7.24, for v >= 1.
+    constexpr std::int32_t log2_q7_24(std::uint32_t v) noexcept {
         const int           z = leading_zeros(v);
         const std::uint32_t m = v << static_cast<unsigned>(z); // the leading one at bit 31
         // The 31 bits below the leading one, as a fraction in Q0.32.
@@ -109,7 +109,7 @@ namespace detail {
                + narrow<std::int32_t>(shift_right(frac + shift_left(std::int64_t{1}, 5), 6));
     }
 
-    /// 2^e in Q4.27, for e in Q8.24 below 4 bits; 0 below 2^-28.
+    /// 2^e in Q4.27, for e in Q7.24 below 4 bits; 0 below 2^-28.
     constexpr std::int32_t exp2_q4_27(std::int32_t e) noexcept {
         const std::int32_t n = shift_right(e, k_log_frac_bits); // floor(e)
         // The fraction, in Q0.32.

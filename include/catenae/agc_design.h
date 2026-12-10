@@ -12,7 +12,7 @@
 /// rounding can break. `from_table()` takes numbers already made and checks them: a table that
 /// fails does not initialise a constant, and at run time reaches `check::table_rejected`. In q15,
 /// q31 and Q4.27 the numbers are integers, each rounded half away from 0 from the double design:
-/// levels in bits of amplitude as Q8.24, the gate in the power's units of 2^-P of full scale
+/// levels in bits of amplitude as Q7.24, the gate in the power's units of 2^-P of full scale
 /// squared (P = 52 - ceil(log2 Ch)), each time held as exp(-1 / tau) in Q0.32, 2^32 less its
 /// step, and each weight in Q2.14. `make()` refuses there too what the integers cannot hold.
 ///
@@ -20,7 +20,7 @@
 /// |------------|------------------------------------------------------------------------------------------|
 /// | Spec       | target, the two gain limits and the gate in dB; integration, gate, attack, release frames |
 /// | Numbers    | target and limits in nepers, the gate a mean square, four steps, a weight per channel;   |
-/// |            | in fixed point bits in Q8.24, the gate in units, four coefficients in Q0.32, Q2.14       |
+/// |            | in fixed point bits in Q7.24, the gate in units, four coefficients in Q0.32, Q2.14       |
 /// | Refuses    | `invalid_argument`: a NaN, an infinity, a limit on the wrong side of 0, a negative time, |
 /// |            | a negative weight, every weight 0; `out_of_range`: a level past 200 dB, a gate below     |
 /// |            | -190 dB, a weight or a step that rounding to S makes infinite, 0 or subnormal; in fixed  |
@@ -136,10 +136,10 @@ struct agc_numbers {
 /// time of 0.
 template <std::size_t Ch>
 struct agc_numbers<std::int32_t, Ch> {
-    std::int32_t                  target;              ///< the target less the reference, bits in Q8.24
+    std::int32_t                  target;              ///< the target less the reference, bits in Q7.24
     std::uint64_t                 gate;                ///< the gate less the reference, in the power's units
-    std::int32_t                  max_gain;            ///< bits in Q8.24, 0 or above and below 4 bits
-    std::int32_t                  min_gain;            ///< bits in Q8.24, 0 or below
+    std::int32_t                  max_gain;            ///< bits in Q7.24, 0 or above and below 4 bits
+    std::int32_t                  min_gain;            ///< bits in Q7.24, 0 or below
     std::uint32_t                 mean_coefficient;    ///< exp(-1 / integration_frames) in Q0.32
     std::uint32_t                 gate_coefficient;    ///< the envelope's
     std::uint32_t                 attack_coefficient;  ///< the falling gain's
@@ -188,10 +188,10 @@ namespace detail {
 
     /// The eight numbers in fixed point, which the channel count touches only through P.
     struct agc_fixed_scalars {
-        std::int32_t  target;              ///< bits in Q8.24
+        std::int32_t  target;              ///< bits in Q7.24
         std::uint64_t gate;                ///< the power's units
-        std::int32_t  max_gain;            ///< bits in Q8.24
-        std::int32_t  min_gain;            ///< bits in Q8.24
+        std::int32_t  max_gain;            ///< bits in Q7.24
+        std::int32_t  min_gain;            ///< bits in Q7.24
         std::uint32_t mean_coefficient;    ///< Q0.32
         std::uint32_t gate_coefficient;    ///< Q0.32
         std::uint32_t attack_coefficient;  ///< Q0.32

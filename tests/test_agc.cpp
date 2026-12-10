@@ -283,7 +283,7 @@ namespace {
             }
         }
 
-        /// The gain in dB: nepers in float and double, bits as Q8.24 in fixed point.
+        /// The gain in dB: nepers in float and double, bits as Q7.24 in fixed point.
         double gain_db() const {
             if constexpr (std::is_floating_point<value_type>::value) {
                 return static_cast<double>(st.gain) * k_db;

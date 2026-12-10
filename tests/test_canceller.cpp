@@ -401,8 +401,7 @@ namespace {
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
     // MuTap: -46 dB at block 50 in both formats, -129 (double) and -126 (float) at block 600.
-    // @relation(CAT-CANCELLER-011, scope=function)
-    // @relation(CAT-CANCELLER-012, scope=function)
+    // @relation(CAT-CANCELLER-011, CAT-CANCELLER-012, scope=function)
     TYPED_TEST(canceller_formats, ConvergesOnWhiteNoiseIdentification) {
         using sample                    = TypeParam;
         const std::vector<sample> truth = cn::random_decaying_rir<sample>(k_taps, 5);
@@ -458,8 +457,7 @@ namespace {
     // carry like power, so the explained ratio stays near 1 (1.076 at most, measured, against the
     // drop rescue's 2), and the shadow, two partitions of four, is ahead by 2 in 67 of the 300
     // blocks, short of its hold of 224. The core re-converges by itself, as without the rescue.
-    // @relation(CAT-CANCELLER-008, scope=function)
-    // @relation(CAT-CANCELLER-013, scope=function)
+    // @relation(CAT-CANCELLER-008, CAT-CANCELLER-013, scope=function)
     TYPED_TEST(canceller_formats, TheRescueOnTheBareCoresPathChange) {
         using sample = TypeParam;
         const path_change<sample> scene;
@@ -558,8 +556,7 @@ namespace {
     // (Figure 12a) and the residual under Figure 11's bound, -43.3 dBm0 at -16. Measured: in
     // [1, 2] s, 41.3 dB at 48 kHz and 35.9 at 16 kHz with the rescue, 23.0 and 20.4 without; in
     // [8, 10.5] s, -88.5 and -103.9 dBm0 with it, -81.7 and -46.3 without; both formats alike.
-    // @relation(CAT-CANCELLER-008, scope=function)
-    // @relation(CAT-CANCELLER-014, scope=function)
+    // @relation(CAT-CANCELLER-008, CAT-CANCELLER-014, scope=function)
     TYPED_TEST(canceller_formats, G168PathChangeWithoutTheSuppressor) {
         using sample = TypeParam;
         for (const cn::itu::rate_setup& rs : {cn::itu::setup_48k, cn::itu::setup_16k}) {
@@ -771,8 +768,7 @@ namespace {
     // A non-finite microphone sample spoils the filter: the flag is set by its block and stays,
     // and the residual is non-finite from it until reset (MuTap's watchdog measured half a
     // residual at least).
-    // @relation(CAT-CANCELLER-009, scope=function)
-    // @relation(CAT-CANCELLER-016, scope=function)
+    // @relation(CAT-CANCELLER-009, CAT-CANCELLER-016, scope=function)
     TYPED_TEST(canceller_formats, ANonFiniteSampleIsFlaggedAndItsFilterStaysSo) {
         using sample  = TypeParam;
         using stage_t = catenae::canceller<sample, 1, 1, 16, 2>;

@@ -186,8 +186,7 @@ namespace {
     // powf over those inputs is 9 ulps from MuTap's there, and the maths library's powf is held to
     // within 1 of that at each geometry: glibc's and the M55's are 0 from it, the M4's, the M4F's
     // and the M33's 1, which takes the M4's to 10 from MuTap's.
-    // @relation(CAT-CANCELLER-DESIGN-002, scope=function)
-    // @relation(CAT-CANCELLER-DESIGN-007, scope=function)
+    // @relation(CAT-CANCELLER-DESIGN-002, CAT-CANCELLER-DESIGN-007, scope=function)
     TYPED_TEST(canceller_design_formats, MakeIsMutapsPresetWithinItsLimit) {
         using sample               = TypeParam;
         constexpr bool    exact    = std::is_same<sample, double>::value;

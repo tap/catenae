@@ -179,7 +179,39 @@ constexpr filter k_filter{k_rows_a, k_low, k_high};
 filter::state    s_state{};
 #endif
 
+#if SK_KIND == 15 || SK_KIND == 16
+std::array<filter::word_type, k_frames> s_made{};
+#endif
+
 } // namespace
+
+
+// Kinds 3, 4, 15 and 16 are the opening measurement of the design's step 3, which bench.yml counts
+// on its six keys when asked (its input control_sketch): the step is a function of its own, so
+// that callgrind counts it on the host inside catenae_host_counted() and QEMU between the markers
+// it holds, one bracket a call.
+#if SK_KIND == 3 || SK_KIND == 4 || SK_KIND == 15 || SK_KIND == 16
+#define SK_BRACKETS 1
+extern "C" CATENAE_PROBE_NOINLINE void catenae_host_counted() noexcept {
+    catenae_call_begin();
+#if SK_KIND == 3
+    k_filter.run<sketch::how::tan>(s_state, s_in.data(), s_control.data(), s_out.data(), k_frames);
+#elif SK_KIND == 4
+    k_filter.run<sketch::how::fit>(s_state, s_in.data(), s_control.data(), s_out.data(), k_frames);
+#else
+    for (std::size_t f = 0; f < k_frames; ++f) {
+#if SK_KIND == 15
+        s_made[f] = k_filter.g_of<sketch::how::tan>(s_control[f]);
+#else
+        s_made[f] = k_filter.g_of<sketch::how::fit>(s_control[f]);
+#endif
+    }
+#endif
+    catenae_call_end();
+}
+#else
+#define SK_BRACKETS 0
+#endif
 
 
 int main() {
@@ -241,15 +273,17 @@ int main() {
 #if SK_KIND == 17
         k_filter.ramp_to(s_state, call % 2 == 0 ? k_rows_b : k_rows_a, k_ramp);
 #endif
+#if SK_BRACKETS
+        catenae_host_counted();
+#else
         catenae_call_begin();
-#if SK_KIND == 3
-        k_filter.run<sketch::how::tan>(s_state, s_in.data(), s_control.data(), s_out.data(), k_frames);
-#elif SK_KIND == 6
+#if SK_KIND == 6
         k_filter.run<sketch::how::g_itself>(s_state, s_in.data(), s_control.data(), s_out.data(), k_frames);
 #else
         k_filter.run<sketch::how::fit>(s_state, s_in.data(), s_control.data(), s_out.data(), k_frames);
 #endif
         catenae_call_end();
+#endif
 #elif SK_KIND == 7
         static std::array<value_type, k_frames * (k_ch + 1)> joined{};
         for (std::size_t f = 0; f < k_frames; ++f) {
@@ -295,21 +329,12 @@ int main() {
         mix_in(hash, made[0]);
         mix_in(hash, made[k_frames - 1]);
 #elif SK_KIND == 15 || SK_KIND == 16
-        static std::array<filter::word_type, k_frames> made{};
         for (std::size_t f = 0; f < k_frames; ++f) {
             s_control[f] = control_at(first + static_cast<std::uint32_t>(f), false);
         }
-        catenae_call_begin();
-        for (std::size_t f = 0; f < k_frames; ++f) {
-#if SK_KIND == 15
-            made[f] = k_filter.g_of<sketch::how::tan>(s_control[f]);
-#else
-            made[f] = k_filter.g_of<sketch::how::fit>(s_control[f]);
-#endif
-        }
-        catenae_call_end();
-        mix_in(hash, made[0]);
-        mix_in(hash, made[k_frames - 1]);
+        catenae_host_counted();
+        mix_in(hash, s_made[0]);
+        mix_in(hash, s_made[k_frames - 1]);
 #else
 #error "SK_KIND: see the list above"
 #endif
@@ -318,6 +343,10 @@ int main() {
     }
     const auto high = static_cast<std::uint32_t>(hash / 4294967296ull);
     const auto low  = static_cast<std::uint32_t>(hash % 4294967296ull);
+#if SK_BRACKETS
+    std::printf("CATENAE_ICOUNT_DONE ok=1 checksum=%08" PRIx32 "%08" PRIx32 " brackets=%d\n", high, low, k_calls);
+#else
     std::printf("CATENAE_ICOUNT_DONE ok=1 checksum=%08" PRIx32 "%08" PRIx32 "\n", high, low);
+#endif
     return 0;
 }

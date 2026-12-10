@@ -155,7 +155,7 @@ namespace detail {
     /// A Q5.26 `g` times a Q2.30 factor, rounded half up.
     constexpr std::int32_t svf_times_factor(std::int32_t g, std::int32_t factor) noexcept {
         return static_cast<std::int32_t>(
-            shift_right(static_cast<std::int64_t>(g) * factor + (std::int64_t{1} << 29u), 30));
+            shift_right(static_cast<std::int64_t>(g) * factor + std::int64_t{0x20000000}, 30)); // half of 2^30
     }
 
     /// The lowest q31 word the fit takes: below it the divisor's word would be 0.

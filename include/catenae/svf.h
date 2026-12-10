@@ -576,37 +576,28 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
                || !detail::same_bits(st.goal_high, m_design.highest());
     }
 
-    /// A ramp to the design from the words the last frame applied, or a jump where its ramp is 0
-    /// frames or a word of the state is not finite. The clamp is the intersection of the ranges
-    /// since a ramp last landed; where they do not meet, the new range's end nearest the old one.
-    void start(state& st) const noexcept {
-        const std::uint32_t            ramp = m_design.ramp_frames();
-        bool                           jump = ramp == 0;
-        std::array<row_type, Sections> now{};
+    /// The rows the last frame applied, into `now`; whether one of their words, or the factor, is
+    /// not finite.
+    static bool rows_now(const state& st, std::array<row_type, Sections>& now, factor_type& factor) noexcept {
+        bool unfinite = false;
         for (std::size_t s = 0; s < Sections; ++s) {
             now[s] = ramp_row(st, s);
             if constexpr (!k_fixed) {
                 for (std::size_t j = 1; j < 5; ++j) {
-                    jump = jump || !detail::svf_finite(now[s][j]);
+                    unfinite = unfinite || !detail::svf_finite(now[s][j]);
                 }
             }
         }
-        const factor_type factor = ramp_factor(st);
+        factor = ramp_factor(st);
         if constexpr (!k_fixed) {
-            jump = jump || !detail::svf_finite(factor);
+            unfinite = unfinite || !detail::svf_finite(factor);
         }
-        const control_type low  = m_design.lowest();
-        const control_type high = m_design.highest();
-        st.goal                 = m_design.design().rows();
-        st.factor               = m_design.factor();
-        st.goal_low             = low;
-        st.goal_high            = high;
-        if (jump) {
-            st.low       = low;
-            st.high      = high;
-            st.remaining = 0;
-            return;
-        }
+        return unfinite;
+    }
+
+    /// The clamp a ramp runs under: the intersection of the ranges since a ramp last landed or,
+    /// where they do not meet, the new range's end nearest the old one.
+    static void narrow(state& st, control_type low, control_type high) noexcept {
         if (high < st.low) {
             st.low  = high;
             st.high = high;
@@ -619,6 +610,11 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
             st.low  = st.low > low ? st.low : low;
             st.high = st.high < high ? st.high : high;
         }
+    }
+
+    /// Each word's step a frame from `now` to the goal over `ramp` frames, and the factor's.
+    static void steps(state& st, const std::array<row_type, Sections>& now, factor_type factor,
+                      std::uint32_t ramp) noexcept {
         for (std::size_t s = 0; s < Sections; ++s) {
             if constexpr (k_fixed) {
                 for (std::size_t j = 0; j < 5; ++j) {
@@ -641,6 +637,30 @@ class svf<S, Ch, Sections, svf_control::frequency> : public one_to_one {
         else {
             st.factor_by = (st.factor - factor) / static_cast<factor_type>(ramp);
         }
+    }
+
+    /// A ramp to the design from the words the last frame applied, or a jump where its ramp is 0
+    /// frames or a word of the state is not finite. The clamp is the intersection of the ranges
+    /// since a ramp last landed; where they do not meet, the new range's end nearest the old one.
+    void start(state& st) const noexcept {
+        const std::uint32_t            ramp = m_design.ramp_frames();
+        std::array<row_type, Sections> now{};
+        factor_type                    factor{};
+        const bool                     jump = rows_now(st, now, factor) || ramp == 0;
+        const control_type             low  = m_design.lowest();
+        const control_type             high = m_design.highest();
+        st.goal                             = m_design.design().rows();
+        st.factor                           = m_design.factor();
+        st.goal_low                         = low;
+        st.goal_high                        = high;
+        if (jump) {
+            st.low       = low;
+            st.high      = high;
+            st.remaining = 0;
+            return;
+        }
+        narrow(st, low, high);
+        steps(st, now, factor, ramp);
         st.remaining = ramp;
     }
 

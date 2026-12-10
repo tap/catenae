@@ -480,6 +480,31 @@ namespace {
     /// The bound the requirement states, in the last bit of Q1.30.
     constexpr double control_reciprocal_bound = 1.25;
 
+    /// What the frames' reciprocals did: how each was taken, and the worst against its quotient.
+    struct reciprocal_tally {
+        double      worst = 0.0;
+        std::size_t above = 0, kept = 0, stepped = 0, divided = 0, total = 0, unchanged = 0;
+
+        /// One frame, its divisor `before` and `d` and its `a1` before and after.
+        void add(std::uint64_t before, std::uint32_t seed, std::uint64_t d, std::uint32_t a1) {
+            const std::uint64_t moved = d > before ? d - before : before - d;
+            if (moved == 0u) {
+                ++kept;
+                unchanged += a1 == seed ? 1 : 0;
+            }
+            else if (moved <= (before >> 8u)) {
+                ++stepped;
+            }
+            else {
+                ++divided;
+            }
+            const double b = below_quotient(a1, d);
+            above += b < 0.0 ? 1 : 0;
+            worst = std::max(worst, b);
+            ++total;
+        }
+    };
+
     /// The worst of every frame's `a1` against the quotient of its divisor, under a control that
     /// moves slowly, fast, or not at all, over designs at random.
     template <typename S>
@@ -492,8 +517,7 @@ namespace {
         const int         designs = 120;
         const std::size_t frames  = 6000;
 #endif
-        double      worst = 0.0;
-        std::size_t above = 0, kept = 0, stepped = 0, divided = 0, total = 0, unchanged = 0;
+        reciprocal_tally t;
         for (int i = 0; i < designs; ++i) {
             const double u    = 0.5 * (noise_of.next<double>() + 1.0);
             const double low  = 1e-3 * std::pow(40.0, u);
@@ -509,41 +533,25 @@ namespace {
             rig<S, 1, 1> one(*made);
             const double rate = i % 3 == 0 ? 0.0 : (i % 3 == 1 ? 2e-4 : 0.05);
             for (std::size_t f = 0; f < frames; ++f) {
-                const double        t      = 0.5 + 0.5 * std::sin(rate * static_cast<double>(f));
-                const auto          c      = control_of<S>(low * std::pow(high / low, rate > 0.0 ? t : 0.5));
+                const double        at     = 0.5 + 0.5 * std::sin(rate * static_cast<double>(f));
+                const auto          c      = control_of<S>(low * std::pow(high / low, rate > 0.0 ? at : 0.5));
                 const std::uint64_t before = one.st.divisor[0];
                 const auto          seed   = static_cast<std::uint32_t>(one.st.derived[0][0]);
                 one.frame(0, c);
-                const std::uint64_t d     = one.st.divisor[0];
-                const auto          a1    = static_cast<std::uint32_t>(one.st.derived[0][0]);
-                const std::uint64_t moved = d > before ? d - before : before - d;
-                if (moved == 0u) {
-                    ++kept;
-                    unchanged += a1 == seed ? 1 : 0;
-                }
-                else if (moved <= (before >> 8u)) {
-                    ++stepped;
-                }
-                else {
-                    ++divided;
-                }
-                const double b = below_quotient(a1, d);
-                above += b < 0.0 ? 1 : 0;
-                worst = std::max(worst, b);
-                ++total;
+                t.add(before, seed, one.st.divisor[0], static_cast<std::uint32_t>(one.st.derived[0][0]));
             }
         }
         std::printf("%s: the reciprocal over %zu frames under a control: at most %.6f of a bit below the quotient, "
                     "above it %zu times; %zu frames kept the frame before's, %zu took the two steps, %zu the "
                     "quotient\n",
-                    std::is_same<S, q15>::value ? "q15" : (std::is_same<S, q31>::value ? "q31" : "Q4.27"), total, worst,
-                    above, kept, stepped, divided);
-        EXPECT_EQ(above, 0U);
-        EXPECT_EQ(unchanged, kept) << "a frame whose divisor did not move changed its a1";
-        EXPECT_LE(worst, control_reciprocal_bound);
-        EXPECT_GT(kept, 0U);
-        EXPECT_GT(stepped, 0U);
-        EXPECT_GT(divided, 0U);
+                    std::is_same<S, q15>::value ? "q15" : (std::is_same<S, q31>::value ? "q31" : "Q4.27"), t.total,
+                    t.worst, t.above, t.kept, t.stepped, t.divided);
+        EXPECT_EQ(t.above, 0U);
+        EXPECT_EQ(t.unchanged, t.kept) << "a frame whose divisor did not move changed its a1";
+        EXPECT_LE(t.worst, control_reciprocal_bound);
+        EXPECT_GT(t.kept, 0U);
+        EXPECT_GT(t.stepped, 0U);
+        EXPECT_GT(t.divided, 0U);
     }
 
     // In fixed point a frame's `a1` is the frame before's where its divisor did not move, two
@@ -676,35 +684,21 @@ namespace {
         return worst;
     }
 
-    // A control held at a design's own corner gives the filter of the fit's `g` there and not the
-    // designer's: where the two give one word the output is the designed stage's, bit for bit, and
-    // where they do not the two outputs differ by at most the input's peak times the design's own
-    // slope at its corner (2 Q^2, 4 Q or 2 Q, the largest) times the corner's error with a margin of
-    // a half, and times twice the error the arithmetic leaves whatever the words (in fixed point the
-    // last bit of `a1` as a part of it, coarse near Nyquist; in float and double four ulps), with
-    // three of the sample's last bit in fixed point: a low-pass, a band-pass, an all-pass and a
-    // notch at Q 0.7071 to 100 and the table's corners from 1e-4 of the rate. It prints each.
-    //
-    // @relation(CAT-SVF-037, scope=function)
-    TEST(svf_control, AControlThatDoesNotMoveIsTheDesignWithinTheCornersError) {
-        struct row {
-            double corner;
-            bool   same; // the table's: the two words are one
-        };
-#if defined(CATENAE_TEST_EMULATED)
-        const std::vector<row>    fixed_rows = {{0.01, true}, {0.0100000072, false}, {0.100000024, false}};
-        const std::vector<double> qs         = {0.7071, 10.0};
-#else
-        const std::vector<row>    fixed_rows = {{0.0001, true},          {0.01, true},           {0.1, true},
-                                                {0.000100002973, false}, {0.00100000517, false}, {0.0100000072, false},
-                                                {0.100000024, false},    {0.400000006, false},   {0.488999993, false}};
-        const std::vector<double> qs         = {0.7071, 10.0, 100.0};
-#endif
-        const std::array<svf_response, 4> responses = {svf_response::lowpass, svf_response::bandpass,
-                                                       svf_response::allpass, svf_response::notch};
-        for (const row& at : fixed_rows) {
+    /// A table's corner for the held control, and whether the fit's word there is the designer's.
+    struct held_corner {
+        double corner;
+        bool   same; // the table's: the two words are one
+    };
+
+    /// The four responses the held control is measured over.
+    constexpr std::array<svf_response, 4> held_responses = {svf_response::lowpass, svf_response::bandpass,
+                                                            svf_response::allpass, svf_response::notch};
+
+    /// q31's rows: bit for bit where the words are one, within the bound where they are not.
+    void held_in_q31(const std::vector<held_corner>& rows, const std::vector<double>& qs) {
+        for (const held_corner& at : rows) {
             for (const double q : qs) {
-                for (const svf_response r : responses) {
+                for (const svf_response r : held_responses) {
                     double       bound = 0.0;
                     const double worst = steady_against_design<q31>(r, at.corner, q, bound);
                     if (worst < -1.5) {
@@ -714,16 +708,19 @@ namespace {
                         EXPECT_LT(bound, 0.0) << "q31 at " << at.corner << ": the two words differ";
                         EXPECT_EQ(worst, 0.0)
                             << "q31 " << svf_reference::name_of(r) << " at " << at.corner << ", Q " << q;
+                        continue;
                     }
-                    else {
-                        std::printf("q31 %-9s at %.9g, Q %g: %.3g of the input's peak apart, the bound %.3g\n",
-                                    svf_reference::name_of(r), at.corner, q, worst / (0.9 / std::max(q, 1.0)),
-                                    bound / (0.9 / std::max(q, 1.0)));
-                        EXPECT_LE(worst, bound) << "q31 " << svf_reference::name_of(r) << " at " << at.corner;
-                    }
+                    std::printf("q31 %-9s at %.9g, Q %g: %.3g of the input's peak apart, the bound %.3g\n",
+                                svf_reference::name_of(r), at.corner, q, worst / (0.9 / std::max(q, 1.0)),
+                                bound / (0.9 / std::max(q, 1.0)));
+                    EXPECT_LE(worst, bound) << "q31 " << svf_reference::name_of(r) << " at " << at.corner;
                 }
             }
         }
+    }
+
+    /// q15's low-pass at two corners whose words differ, within the bound.
+    void held_in_q15() {
         for (const double corner : {0.000100002973, 0.100000024}) {
             for (const double q : {10.0, 30.0}) {
                 double       bound = 0.0;
@@ -735,9 +732,13 @@ namespace {
                 }
             }
         }
+    }
+
+    /// float's corners from 1e-4 of the rate to just below Nyquist.
+    void held_in_float() {
         for (const double corner : {0.0001, 0.01, 0.1, 0.4, 0.4998}) {
             for (const double q : {0.7071, 10.0, 100.0}) {
-                for (const svf_response r : responses) {
+                for (const svf_response r : held_responses) {
                     double       bound = 0.0;
                     const double worst = steady_against_design<float>(r, corner, q, bound);
                     if (worst < -1.5) {
@@ -753,6 +754,32 @@ namespace {
                 }
             }
         }
+    }
+
+    // A control held at a design's own corner gives the filter of the fit's `g` there and not the
+    // designer's: where the two give one word the output is the designed stage's, bit for bit, and
+    // where they do not the two outputs differ by at most the input's peak times the design's own
+    // slope at its corner (2 Q^2, 4 Q or 2 Q, the largest) times the corner's error with a margin of
+    // a half, and times twice the error the arithmetic leaves whatever the words (in fixed point the
+    // last bit of `a1` as a part of it, coarse near Nyquist; in float and double four ulps), with
+    // three of the sample's last bit in fixed point: a low-pass, a band-pass, an all-pass and a
+    // notch at Q 0.7071 to 100 and the table's corners from 1e-4 of the rate. It prints each.
+    //
+    // @relation(CAT-SVF-037, scope=function)
+    TEST(svf_control, AControlThatDoesNotMoveIsTheDesignWithinTheCornersError) {
+#if defined(CATENAE_TEST_EMULATED)
+        const std::vector<held_corner> fixed_rows = {{0.01, true}, {0.0100000072, false}, {0.100000024, false}};
+        const std::vector<double>      qs         = {0.7071, 10.0};
+#else
+        const std::vector<held_corner> fixed_rows = {
+            {0.0001, true},          {0.01, true},           {0.1, true},
+            {0.000100002973, false}, {0.00100000517, false}, {0.0100000072, false},
+            {0.100000024, false},    {0.400000006, false},   {0.488999993, false}};
+        const std::vector<double> qs = {0.7071, 10.0, 100.0};
+#endif
+        held_in_q31(fixed_rows, qs);
+        held_in_q15();
+        held_in_float();
     }
 
     // --- The damping under a control -------------------------------------------------------
@@ -838,6 +865,64 @@ namespace {
         return static_cast<std::size_t>(1.25 * std::log(limit_scales<S> * full_scale<S>) / decay) + 1000;
     }
 
+    /// The largest steady sum of either state of a low-pass of the given Q at the corners of the
+    /// top two octaves below 0.249 of the rate, where they rise toward it: the largest the count
+    /// can have seen.
+    double largest_steady_sum(double q) {
+#if defined(CATENAE_TEST_EMULATED)
+        const int corners = 12;
+#else
+        const int corners = 120;
+#endif
+        double steady = 0.0;
+        for (int i = 0; i <= corners; ++i) {
+            const double corner = 0.249 * std::pow(0.25, static_cast<double>(i) / corners);
+            const double g      = std::tan(svf_reference::pi * corner);
+            const double k      = 1.0 / q;
+            const double a1     = 1.0 / (1.0 + g * (g + k));
+            const double a2     = g * a1;
+            double       v1 = 0.0, v2 = 0.0, s1 = 0.0, s2 = 0.0, ic1 = 0.0, ic2 = 0.0;
+            for (int n = 0; n < 40000; ++n) {
+                const double v0 = n == 0 ? 1.0 : 0.0;
+                const double v3 = v0 - ic2;
+                v1              = a1 * ic1 + a2 * v3;
+                v2              = ic2 + g * v1;
+                ic1             = 2.0 * v1 - ic1;
+                ic2             = 2.0 * v2 - ic2;
+                s1 += std::fabs(ic1);
+                s2 += std::fabs(ic2);
+            }
+            steady = std::max({steady, s1, s2});
+        }
+        return steady;
+    }
+
+    /// Where the witness took a q31 filter's states: the largest, the frames at the limit, and
+    /// whether one passed it.
+    struct witness_reach {
+        double      top    = 0.0;
+        std::size_t at_top = 0;
+        bool        wrong  = false;
+    };
+
+    /// The hardest control the search found, 60,000 frames of it, through `one`.
+    template <typename Design>
+    witness_reach drive_witness(const Design& d, rig<q31, 1, 1>& one) {
+        witness_reach w;
+        for (std::size_t n = 0; n < 60000; ++n) {
+            const std::size_t p    = n % 44;
+            const bool        high = p == 0 || p == 21 || p == 22 || p == 43;
+            const raw_t<q31>  x =
+                p < 22 ? std::numeric_limits<raw_t<q31>>::min() : std::numeric_limits<raw_t<q31>>::max();
+            static_cast<void>(one.frame(x, high ? d.highest() : d.lowest()));
+            const double s = largest_state(one);
+            w.top          = std::max(w.top, s);
+            w.at_top += s >= limit_scales<q31> ? 1 : 0;
+            w.wrong = w.wrong || s > limit_scales<q31>;
+        }
+        return w;
+    }
+
     // Under a moving control a state can pass the largest sum make() counted over its range, and
     // reach its limit, where the kernel saturates. The witness is the hardest control the design's
     // search found over 0.0002 to 0.498 of Nyquist at Q 100, which repeats every 44 frames: a frame
@@ -851,59 +936,19 @@ namespace {
     // @relation(CAT-SVF-038, scope=function)
     TEST(svf_control, AMovingControlCanTakeAStateToItsLimitAndItComesBack) {
         for (const double q : {93.0, 90.0, 85.0}) {
-            const auto     d = ranged<q31, 1>(spec<q31>(svf_response::lowpass, 0.1, q), 0.0001, 0.249);
-            rig<q31, 1, 1> one(d);
-            double         top    = 0.0;
-            std::size_t    at_top = 0;
-            bool           wrong  = false;
-            for (std::size_t n = 0; n < 60000; ++n) {
-                const std::size_t p    = n % 44;
-                const bool        high = p == 0 || p == 21 || p == 22 || p == 43;
-                const raw_t<q31>  x =
-                    p < 22 ? std::numeric_limits<raw_t<q31>>::min() : std::numeric_limits<raw_t<q31>>::max();
-                const raw_t<q31> y = one.frame(x, high ? d.highest() : d.lowest());
-                const double     s = largest_state(one);
-                top                = std::max(top, s);
-                at_top += s >= limit_scales<q31> ? 1 : 0;
-                wrong = wrong || s > limit_scales<q31>;
-                static_cast<void>(y);
-            }
-            // The steady sums at the corners of the range's top two octaves, where they rise toward
-            // the upper end: the largest the count can have seen.
-#if defined(CATENAE_TEST_EMULATED)
-            const int corners = 12;
-#else
-            const int corners = 120;
-#endif
-            double steady = 0.0;
-            for (int i = 0; i <= corners; ++i) {
-                const double corner = 0.249 * std::pow(0.25, static_cast<double>(i) / corners);
-                const double g      = std::tan(svf_reference::pi * corner);
-                const double k      = 1.0 / q;
-                const double a1     = 1.0 / (1.0 + g * (g + k));
-                const double a2     = g * a1;
-                double       v1 = 0.0, v2 = 0.0, s1 = 0.0, s2 = 0.0, ic1 = 0.0, ic2 = 0.0;
-                for (int n = 0; n < 40000; ++n) {
-                    const double v0 = n == 0 ? 1.0 : 0.0;
-                    const double v3 = v0 - ic2;
-                    v1              = a1 * ic1 + a2 * v3;
-                    v2              = ic2 + g * v1;
-                    ic1             = 2.0 * v1 - ic1;
-                    ic2             = 2.0 * v2 - ic2;
-                    s1 += std::fabs(ic1);
-                    s2 += std::fabs(ic2);
-                }
-                steady = std::max({steady, s1, s2});
-            }
+            const auto          d = ranged<q31, 1>(spec<q31>(svf_response::lowpass, 0.1, q), 0.0001, 0.249);
+            rig<q31, 1, 1>      one(d);
+            const witness_reach w      = drive_witness(d, one);
+            const double        steady = largest_steady_sum(q);
             std::printf("q31 low-pass, Q %g, over 1e-4 to 0.249 of the rate: the hardest control takes a state to "
                         "%.4f full scales (%zu frames at the limit) where the largest steady sum is %.2f\n",
-                        q, top, at_top, steady);
-            EXPECT_FALSE(wrong) << "a state passed its limit";
+                        q, w.top, w.at_top, steady);
+            EXPECT_FALSE(w.wrong) << "a state passed its limit";
             if (q > 92.0) {
-                EXPECT_GT(at_top, 0U) << "the witness no longer reaches the limit";
+                EXPECT_GT(w.at_top, 0U) << "the witness no longer reaches the limit";
             }
             else {
-                EXPECT_GT(top, 1.05 * steady) << "the witness no longer passes the steady sum";
+                EXPECT_GT(w.top, 1.05 * steady) << "the witness no longer passes the steady sum";
             }
             const raw_t<q31>  high = d.highest();
             const double      g    = controlled_g<q31>(high, d.factor());
@@ -1090,31 +1135,52 @@ namespace {
         std::size_t broken   = 0;
     };
 
-    /// The Promise's search over one design: make() alone at every corner `per_octave` to the
-    /// octave from `lowest` to `highest`, then over ranges of those corners: `randoms` at random, of
-    /// a 16th of an octave to all of them; each ending beside a corner make() refuses, of five
-    /// widths either side; and each over a run of refused corners from the corner beside it on
-    /// either side, three ways wider. A range accepted with a corner inside that is refused alone
-    /// breaks the Promise.
-    template <typename S, std::size_t Sections>
-    promise_found promise_search(catenae::svf_spec<S> sp, double lowest, double highest, int per_octave, int randoms) {
+    /// The corners `per_octave` to the octave from `lowest` to at most `highest`.
+    inline std::vector<double> promise_corners(double lowest, double highest, int per_octave) {
         std::vector<double> corners;
         for (int i = 0;; ++i) {
             const double c = lowest * std::pow(2.0, static_cast<double>(i) / per_octave);
             if (c > highest) {
-                break;
+                return corners;
             }
             corners.push_back(c);
         }
-        const int        n = static_cast<int>(corners.size());
-        std::vector<int> ok(corners.size());
-        promise_found    found;
-        found.corners = corners.size();
-        for (std::size_t i = 0; i < corners.size(); ++i) {
-            sp.frequency = static_cast<float>(corners[i]);
-            ok[i]        = design_t<S, Sections>::make(sp, catenae::svf_control_range<S>{}).has_value() ? 1 : 0;
-            found.refused += ok[i] != 0 ? 0U : 1U;
+    }
+
+    /// The ranges beside corner `i`, which make() refuses alone: of five widths ending beside it on
+    /// either side, and, from the corner below it, over its run of refused corners three ways
+    /// wider.
+    inline void promise_ranges_beside(const std::vector<int>& ok, int i, int per_octave,
+                                      std::vector<std::pair<int, int>>& ranges) {
+        const int  n      = static_cast<int>(ok.size());
+        const bool starts = i > 0 && ok[static_cast<std::size_t>(i - 1)] != 0;
+        const bool ends   = i + 1 < n && ok[static_cast<std::size_t>(i + 1)] != 0;
+        for (const int w : {1, per_octave / 64, per_octave / 16, per_octave / 4, per_octave}) {
+            if (starts && i - 1 - w >= 0) {
+                ranges.emplace_back(i - 1 - w, i - 1);
+            }
+            if (ends && i + 1 + w < n) {
+                ranges.emplace_back(i + 1, i + 1 + w);
+            }
         }
+        if (!starts) {
+            return;
+        }
+        int j = i;
+        while (j + 1 < n && ok[static_cast<std::size_t>(j + 1)] == 0) {
+            ++j;
+        }
+        for (const int w : {0, 8, 64}) {
+            if (i - 1 - w >= 0 && j + 1 + w < n) {
+                ranges.emplace_back(i - 1 - w, j + 1 + w);
+            }
+        }
+    }
+
+    /// The ranges the search tries: `randoms` at random, of a 16th of an octave to all of the
+    /// corners, then those beside each corner make() refuses alone.
+    inline std::vector<std::pair<int, int>> promise_ranges(const std::vector<int>& ok, int per_octave, int randoms) {
+        const int                        n = static_cast<int>(ok.size());
         std::vector<std::pair<int, int>> ranges;
         std::mt19937                     pick(5);
         const int                        least = std::max(per_octave / 16, 1);
@@ -1124,32 +1190,41 @@ namespace {
             ranges.emplace_back(first, first + width);
         }
         for (int i = 0; i < n; ++i) {
-            if (ok[static_cast<std::size_t>(i)] != 0) {
-                continue;
-            }
-            const bool starts = i > 0 && ok[static_cast<std::size_t>(i - 1)] != 0;
-            const bool ends   = i + 1 < n && ok[static_cast<std::size_t>(i + 1)] != 0;
-            for (const int w : {1, per_octave / 64, per_octave / 16, per_octave / 4, per_octave}) {
-                if (starts && i - 1 - w >= 0) {
-                    ranges.emplace_back(i - 1 - w, i - 1);
-                }
-                if (ends && i + 1 + w < n) {
-                    ranges.emplace_back(i + 1, i + 1 + w);
-                }
-            }
-            if (starts) {
-                int j = i;
-                while (j + 1 < n && ok[static_cast<std::size_t>(j + 1)] == 0) {
-                    ++j;
-                }
-                for (const int w : {0, 8, 64}) {
-                    if (i - 1 - w >= 0 && j + 1 + w < n) {
-                        ranges.emplace_back(i - 1 - w, j + 1 + w);
-                    }
-                }
+            if (ok[static_cast<std::size_t>(i)] == 0) {
+                promise_ranges_beside(ok, i, per_octave, ranges);
             }
         }
-        for (const auto& [a, b] : ranges) {
+        return ranges;
+    }
+
+    /// Whether a corner from `a` to `b` is one make() refuses alone.
+    inline bool holds_refused(const std::vector<int>& ok, int a, int b) {
+        for (int i = a; i <= b; ++i) {
+            if (ok[static_cast<std::size_t>(i)] == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// The Promise's search over one design: make() alone at every corner `per_octave` to the
+    /// octave from `lowest` to `highest`, then over ranges of those corners: `randoms` at random, of
+    /// a 16th of an octave to all of them; each ending beside a corner make() refuses, of five
+    /// widths either side; and each over a run of refused corners from the corner beside it on
+    /// either side, three ways wider. A range accepted with a corner inside that is refused alone
+    /// breaks the Promise.
+    template <typename S, std::size_t Sections>
+    promise_found promise_search(catenae::svf_spec<S> sp, double lowest, double highest, int per_octave, int randoms) {
+        const std::vector<double> corners = promise_corners(lowest, highest, per_octave);
+        std::vector<int>          ok(corners.size());
+        promise_found             found;
+        found.corners = corners.size();
+        for (std::size_t i = 0; i < corners.size(); ++i) {
+            sp.frequency = static_cast<float>(corners[i]);
+            ok[i]        = design_t<S, Sections>::make(sp, catenae::svf_control_range<S>{}).has_value() ? 1 : 0;
+            found.refused += ok[i] != 0 ? 0U : 1U;
+        }
+        for (const auto& [a, b] : promise_ranges(ok, per_octave, randoms)) {
             // The rest at an end make() accepts alone.
             const std::size_t rest =
                 ok[static_cast<std::size_t>(a)] != 0 ? static_cast<std::size_t>(a) : static_cast<std::size_t>(b);
@@ -1163,12 +1238,7 @@ namespace {
                                                   static_cast<float>(corners[static_cast<std::size_t>(b)])});
             if (d.has_value()) {
                 ++found.accepted;
-                for (int i = a; i <= b; ++i) {
-                    if (ok[static_cast<std::size_t>(i)] == 0) {
-                        ++found.broken;
-                        break;
-                    }
-                }
+                found.broken += holds_refused(ok, a, b) ? 1U : 0U;
             }
         }
         return found;

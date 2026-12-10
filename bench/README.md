@@ -1043,6 +1043,33 @@ Probe `octaves`: each cell is the recorded figure / its ceiling, in bytes (start
 | `stack.reset.static` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |  |
 | `code.process` | 2,022 / 2,112 | 636 / 704 | 636 / 704 | 672 / 704 |  |
 | `code.reset` | 40 / 64 | 40 / 64 | 40 / 64 | 40 / 64 |  |
+
+Probe `svf_control`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 2,204 / 2,304 | 2,204 / 2,304 | 2,204 / 2,304 | 2,204 / 2,304 | 1,476 / 1,536 |
+| `image.data` | 1,484 / 1,536 | 1,484 / 1,536 | 1,484 / 1,536 | 1,484 / 1,536 | 120 / 128 |
+| `image.rodata` | 164 / 192 | 164 / 192 | 164 / 192 | 164 / 192 | 87 / 128 |
+| `image.text` | 11,096 / 11,456 | 9,496 / 9,792 | 9,368 / 9,664 | 9,412 / 9,728 | 10,508 / 10,880 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 1,188 / 1,280 | 1,188 / 1,280 | 1,188 / 1,280 | 1,188 / 1,280 | 1,188 / 1,280 |
+| `unit.data` | 116 / 128 | 116 / 128 | 116 / 128 | 116 / 128 | 116 / 128 |
+| `unit.rodata` | 76 / 128 | 76 / 128 | 76 / 128 | 76 / 128 | 76 / 128 |
+| `unit.text` | 2,100 / 2,176 | 2,020 / 2,112 | 2,012 / 2,112 | 2,050 / 2,112 | 3,068 / 3,200 |
+| `sizeof.design` | 88 / 128 | 88 / 128 | 88 / 128 | 88 / 128 |  |
+| `sizeof.state` | 120 / 128 | 120 / 128 | 120 / 128 | 120 / 128 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 408 / 424 | 400 / 416 | 400 / 416 | 392 / 408 |  |
+| `stack.process.static` | 552 / 576 | 516 / 536 | 520 / 536 | 520 / 536 |  |
+| `stack.reset.measured` | 56 / 64 | 52 / 56 | 56 / 64 | 56 / 64 |  |
+| `stack.reset.static` | 56 / 64 | 52 / 56 | 56 / 64 | 56 / 64 |  |
+| `code.process` | 3,806 / 3,968 | 2,000 / 2,112 | 1,992 / 2,112 | 2,030 / 2,112 |  |
+| `code.reset` | 1,852 / 1,920 | 442 / 512 | 442 / 512 | 450 / 512 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)

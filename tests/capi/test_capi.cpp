@@ -294,8 +294,7 @@ namespace {
     // control with values CATENAE_C_NULL, before the chain is called: the C++ boundary's check of a
     // control's length is never reached from C.
     //
-    // @relation(CAT-CAPI-001, scope=function)
-    // @relation(CAT-CAPI-005, scope=function)
+    // @relation(CAT-CAPI-001, CAT-CAPI-005, scope=function)
     TEST(capi, AControlThatIsNotTheCallsFramesIsAStatus) {
         // The filter checks the thread flushes subnormals as the build states, at the audit level.
         const flushing_as_built flushing;

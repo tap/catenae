@@ -342,9 +342,13 @@ It is based on D61: the guard's commands are D61's events, and the loop refuses 
 a control. Its work lands on the branch `AEC` (the maintainer's choice of 2026-12-10), cut that
 day with `main` at `c4051a0`, D61's pull request, 79, and the design: CX's pull requests are
 opened into `AEC`, `main` is merged into it as `main` moves, and it reaches `main` in a pull
-request of its own. Its row in `PLAN.md` lists its nine pull requests. Nothing of it is built;
-before the first, the three numbers of the design's 11.5 are measured. When it is done the
-maintainer's decision retires MuTap, as D15 retired DspTap and SampleRateTap.
+request of its own. Its row in `PLAN.md` lists its nine pull requests. Nothing of it is built.
+The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem_afc` `double`
+line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
+difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
+on the soft-float M4, 2,764 s), and two reached stops of its section 15, whose choices, P and Q of
+its section 14, are the maintainer's. When it is done the maintainer's decision retires MuTap, as
+D15 retired DspTap and SampleRateTap.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

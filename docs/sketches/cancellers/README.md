@@ -55,3 +55,15 @@ times MuTap's default battery, serially as MuTap's Linux GCC job runs it, and it
 selection built for the Cortex-M4 without its FPU (`arm-cortex-m4-soft-mps2.cmake`, over catenae's
 `platform/`), each line timed by the host (`time_lines.py`); `summarize.py` totals both. The
 scripts are read from the catenae commit the workflow names.
+
+```sh
+gh api -X POST repos/tap/MuTap/actions/workflows/cx-measure.yml/dispatches \
+  -f ref=ccr-9a58574d-i0s8qp
+python3 docs/sketches/cancellers/measure/summarize.py ctest ctest.log    # the artifact "battery"
+python3 docs/sketches/cancellers/measure/summarize.py gtest qemu.log     # "m4-soft-float"
+```
+
+MuTap's run 48452292495, on 2026-12-10, with the scripts at `c0f447c`, on `ubuntu-24.04` (image
+20261129.29.1, four processors of an AMD EPYC 7763), printed: the battery 445 tests, 28 of them
+skipped, in 3,818 s, none over 300 s; the selection 136 tests in 2,764 s, its longest 434 s. The
+design's 11.5 gives the rest and what it means.

@@ -1138,18 +1138,20 @@ are dropped (choice E). The instruments where catenae has its own
 | `catenae_tests_feedback_claims` | `claims` | every gated closed-loop and guard claim, medians over the seed sets | a job of its own (below) |
 | `catenae_tests_echo_claims` | `claims` | every gated open-loop, suppressor, ITU and G.168-adapted claim, at 48 and 16 kHz | the same |
 
-MuTap's default battery is 420 tests and 6,805 CPU-seconds, 24 of them over 60 s costing 4,531 s,
-run serially on an unstated host (MuTap's `docs/production-readiness-plan.md:314`); MuTap then moved
-its claims to a nightly run. catenae's hosted tests have a CTest limit of 300 s and a hosted job 180
-minutes; every leg runs the whole suite at both levels, at C++20 and 23 on `main` too, and waf runs
-`--alltests`. So (choice K) the claims images run in a job of their own, Linux GCC 13, Release, at
-`boundary`, on demand and nightly, their tests split under the CTest limit and run in parallel;
-every other leg, the audit pass, the C++20 and 23 builds, waf's `--alltests` and `docs.yml` exclude
-the label (`-LE claims`); the site shows their results from that job's artifact, not by running them
-(`scripts/build_site.sh` runs each image `CATENAE_TESTS` names, and `docs.yml` has 30 minutes). This
-departs from `PLAN.md` section 8, where every leg runs both levels: CX's decision says so, and the
-CI table in `CLAUDE.md` and section 8 gain the row. `CATENAE_TEST_EMULATED` thins the single-seed
-checks under QEMU as it thins other grids, to what 11.5 measures they fit.
+MuTap's default battery is 420 tests and 6,805 CPU-seconds by its own record, 24 of them over 60 s
+costing 4,531 s, run serially on a host it does not state (MuTap's
+`docs/production-readiness-plan.md:314`); on the hosted runner, at `c6ce7a7`, it is 445 tests in
+3,818 s (11.5). MuTap then moved its claims to a nightly run. catenae's hosted tests have a CTest
+limit of 300 s and a hosted job 180 minutes; every leg runs the whole suite at both levels, at C++20
+and 23 on `main` too, and waf runs `--alltests`. So (choice K) the claims images run in a job of
+their own, Linux GCC 13, Release, at `boundary`, on demand and nightly, their tests split under the
+CTest limit and run in parallel; every other leg, the audit pass, the C++20 and 23 builds, waf's
+`--alltests` and `docs.yml` exclude the label (`-LE claims`); the site shows their results from that
+job's artifact, not by running them (`scripts/build_site.sh` runs each image `CATENAE_TESTS` names,
+and `docs.yml` has 30 minutes). This departs from `PLAN.md` section 8, where every leg runs both
+levels: CX's decision says so, and the CI table in `CLAUDE.md` and section 8 gain the row. Which
+checks the images run under QEMU is section 14's choice Q, on what 11.5 measured;
+`CATENAE_TEST_EMULATED` thins their grids there as it thins others.
 
 ### 11.4 The requirements and the words
 
@@ -1172,15 +1174,59 @@ alone.
 
 ### 11.5 What is measured before 12.1
 
-Three numbers the plan rests on, each recorded with its command before the first pull request
-(choice K):
+Three numbers the plan rests on, measured before the first pull request (choice K): MuTap's
+default battery timed per test on the hosted runner the claims job will use, which sets that job's
+split, its limit and its cadence; MuTap's bare-metal selection built as an M4 without its FPU and
+run under QEMU, which says what the soft-float leg can run of each claim group's check; and MuTap's
+`pem_afc` `double` line on the M33 bisected, which 9.3 records.
 
-- MuTap's default battery, timed per test (`ctest --timing`) on the hosted runner the claims job
-  will use, which sets that job's split, its limit and its cadence;
-- MuTap's M33 selection built as an M4 without its FPU and run under QEMU, which says what
-  `CATENAE_TEST_EMULATED` keeps of each claim group's check on the soft-float leg, whose job already
-  takes 58 to 66 of its 100 minutes, each bare-metal image having 600 s;
-- MuTap's `pem_afc` `double` line on the M33 bisected (9.3).
+The first two were taken on 2026-12-10 by run 48452292495 of MuTap's repository, on the runner
+catenae's legs use (`ubuntu-24.04`, image 20261129.29.1, four processors of an AMD EPYC 7763):
+`docs/sketches/cancellers/measure/mutap-workflow.yml`, run as `.github/workflows/cx-measure.yml` on
+MuTap's branch `ccr-9a58574d-i0s8qp` at `f26ec91` (MuTap at `c6ce7a7` with that file added and its
+own workflows held to `main`), its scripts read from catenae at `c0f447c`. Its two artifacts hold
+each test's time and the totals `summarize.py` prints from them; the sketches' README says how to
+run it again.
+
+**The battery.** Built as MuTap's Linux GCC job builds it (GCC 13.3.0, Release) and run serially by
+`ctest --output-on-failure`, which prints each test's seconds (CTest has no `--timing`): 445 tests,
+417 passed and 28 skipped (the 26 sweeps behind `MUTAP_SLOW` and two of the spectral reverb's), in
+3,818 s. Nineteen take over 60 s and cost 1,587 s; none reaches 300 s, the longest,
+`ReverbStage.CancellerHoldsBehindThePlates`, taking 160 s. MuTap's own Linux GCC job took 66 minutes
+at `c6ce7a7` (its run 38575653131). By 11.1's assignment the echo claims take 1,836 s (the
+G.168-adapted battery 740, the ITU suites 1,077), the feedback claims 1,800 (the guard's host rows
+1,082, the reverb's 241), what is not carried (choice F) 103, and the rest 80.
+
+So the claims fit one job, and section 15's stop is not reached: no test needs splitting under
+CTest's 300 s; the two claims images of 11.3 are about 1,800 s each, serially; the job's limit is
+100 minutes, half as much again as the whole run serially, the margin catenae's legs keep, which
+leaves room for a port slower than MuTap; and its cadence is choice K's, nightly and on demand. Run
+four at a time, as 11.3 has it, the job is shorter by what four processors give, which its first
+run measures.
+
+**The bare-metal selection.** The image MuTap's M33 and M55 legs run (its `tests/CMakeLists.txt`'s
+filter: the `float` suites, the `double` Kalman core, one seed of each closed-loop canary, the
+contracts), built MinSizeRel by `measure/arm-cortex-m4-soft-mps2.cmake` with Ubuntu's
+arm-none-eabi-gcc 13.2.1 (1,558,336 bytes of code) and run under qemu-system-arm 8.2.2 on
+`mps2-an386`, each line timed by the host (`time_lines.py`): 136 tests, all passed, in 2,764 s. Ten
+take over 60 s and cost 2,360 s; four take over 300 s, the longest,
+`pem_afc_test/0.StabilizesTonalNearEndWhereNaiveHowls`, 434 s. Six suites take 2,606 s of it: the
+guard's state machine 595 (20 tests), the preset's 551 (5), `pem_afc`'s 434 (1), the echo
+canceller's 348 (2), the burst's 340 (1) and the Kalman loop's 338 (1); the other 130 tests take
+158 s. With an FPU the same image took 997 s on MuTap's M33 leg and 295 s on its M55 (run
+38575653131).
+
+catenae's soft-float leg took 49 to 64 of its 100 minutes on the last three runs of `main` that ran
+it (47954632030, 48052985317, 48141313756), each level's tests 1,058 to 1,437 s and its slowest
+image, `catenae_tests_svf_emulated`, 239 to 324 s of the 600 s an image has. The selection as MuTap
+runs it would add 92 minutes over the two levels, and its longest test alone is 72 % of an image. At
+the leg's slowest recorded run, 66 minutes (run 47621932115), the canceller's three images would
+have about 1,000 s a level, their builds included: the contracts and the short checks fit, the six
+long checks do not, and four of them and the preset's, 2,011 s, are the canceller image's, which
+has 600. So section 15's stop, the bare-metal images do not fit, is reached on the soft-float leg,
+and section 14 gives the choice, Q. The M33's legs are at it: the selection's 997 s there is 33
+minutes over two levels, on a leg that took 43 to 51 of its 100 minutes and, with CMSIS-DSP, 44 to
+67 of its 80, on the same three runs. The M55's 295 s fits each of its legs, which took 22 to 38.
 
 
 ## 12. The pull requests
@@ -1328,11 +1374,15 @@ bisection reached a stop of section 15 on 2026-12-10, whose choice is his: one r
 cannot be had on the soft-double legs, since libgcc's subtraction there misrounds at an exponent
 difference of 33 (9.3). It bears on the `double` pins of the M4, M4F, M33 and M55 from 12.1 on, and
 on no `float` pin, the `float` routine misrounding none of 62,000 subtractions; 12.1 can start
-either way, MuTap's `fd_kalman` line being the same on the M33 as on x86-64.
+either way, MuTap's `fd_kalman` line being the same on the M33 as on x86-64. 11.5's timing of the
+bare-metal selection reached another the same day: MuTap's long checks do not fit the soft-float
+leg, and the M33's legs are at their limits. That choice is wanted by the first pull request that
+carries one of the six suites 11.5 names; the claims job fits as 11.3 has it.
 
 | | The choice | Recommended |
 |---|---|---|
 | P | One row of `double` bits where libgcc does the `double` arithmetic (9.3): (a) the soft-double legs pin the `double` lines too, and catenae's images there link an add and subtract of catenae's own, correctly rounded, in place of libgcc's, a consumer's image with libgcc's stated as a Limit; (b) those legs pin a second row of their own for each `double` line; (c) those legs check every `double` limit and no `double` pin, the pins held on the legs whose `double` arithmetic rounds correctly (x86-64, arm64, Apple's, and Hexagon, where MuTap's line is x86-64's), and every `float` pin on every leg. With any of them, the case reported to GCC with `run.sh` and the model | (c): it is what the evidence supports without carrying a soft-float routine into catenae, whose proof would be work of its own, and the `double` profile is the golden model on a host, where an embedded image runs `float`. The same routine serves every `double` pin catenae checks on those legs today; they pass because their data does not meet the case, which no requirement states, so (c) is also a question for those pins, the maintainer's to take up or not |
+| Q | What the canceller's images run under QEMU (11.5): (a) the M55's two legs run the long checks whole, where MuTap's whole selection took 295 s, and the M4, M4F and M33 legs the contracts and the short checks, 158 s a level on the soft-float M4, chosen by the core an image is built for; (b) every leg runs the long checks, thinned by `CATENAE_TEST_EMULATED` to fit, on the soft-float M4 to about a quarter of their length; (c) every leg runs them whole, the images split further and the limits raised: the soft-float leg would take about 160 minutes, its long checks over five images or more, and the M33 with CMSIS-DSP about 100 at its slowest | (a): every check runs whole where it runs, the claims whole in their job, at about ten minutes more on each M55 leg and at most five on the others. Whether a quarter of a run still shows what a check is for (a howl that builds over most of it) is known only as each check is written, so (b) may not hold; and (c) spends about 90 more minutes of a runner on the soft-float leg alone, on each push, for checks the M55 already runs |
 
 **CX's decision, accepted 2026-12-10, D62.** Adaptive cancellation is in the charter. `canceller<S,
 Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
@@ -1382,11 +1432,14 @@ Each is a place to stop and report, not to redesign in passing.
 - **A back-end leg fails a limit** (9.2): an adaptive recursion over CMSIS-DSP's or vDSP's transform
   misses a claim group's limit that catenae's own engine meets, as vDSP did for MuTap.
 - **The claims do not fit their job** as 11.5 measures them, split and in parallel. Then the
-  maintainer chooses between a second job and fewer seed sets.
+  maintainer chooses between a second job and fewer seed sets. *Not reached: 11.5 measured
+  MuTap's battery at 64 minutes serially, none of its tests near CTest's limit.*
 - **The bare-metal images do not fit**: the M4 soft-float leg past its time as 11.5 measures it, or
   the M55's code and ITCM with the canceller's battery, as the main image once did not with others.
   Then the images are split further, as the converters' were, or the soft-float leg runs fewer
-  checks, which the maintainer chooses.
+  checks, which the maintainer chooses. *Reached on 2026-12-10 for the soft-float leg's time, the
+  M33's legs at their limits (11.5); section 14 gives the choice, Q. The M55's code and ITCM are
+  measured when its first image holds the canceller.*
 - **The feedback default cannot run in real time on the embedded keys**: the speech cascade at
   block 256 is about 843 million instructions a second of audio on the M55 by MuTap's ratchet, and
   if 10.1 does not meet its criterion of five times cheaper, the speech predictor cannot be the

@@ -2381,50 +2381,112 @@ software double; and pull request 3's probe of the stage alone, from a table.
 
 Fixed point is new design, and `PLAN.md` asks that each choice be measured before it is made.
 The audit found the first candidate's q15 column unable to keep its promises (states 9 bits below
-the sample: steps that settled a bit off, shelves resting at -8 to 7, limit cycles at Q 64), its
+the sample: steps that settled a bit off, shelves resting off zero, limit cycles at a high Q), its
 headroom rule not a bound, a +24 dB shelf outside its words, its ramp a jump at low frequencies
-and a wrapped state able to ring for good. This section is the design after choices F to I, and
-the model's integer kernel (`class Fixed`) is this section's, bit for bit, in all three formats.
-What it cannot show is cost, which pull request 2 measures before it fixes anything (10.8, and
-what it measured, 10.9); q15 on 32-bit states, measured for P1, is 10.10, and what is built of
-it 10.11.
+and a wrapped state able to ring for good. This section is the design after choices F to I: one
+kernel for q15, q31 and Q4.27 on 64-bit states, which pull request 2 measured (10.8, 10.9), and
+then q15 on 32-bit states, measured for P1 (10.10) and built (10.11). The model's integer kernel,
+`Fixed`, kept below as the prototype it was and widened to the 32-bit word, is the C++'s bit for
+bit in all three formats as built.
 
 ### 10.1 Why not the biquad's ladder
 
 `detail/iir_fixed.h` keeps a direct form's joints at the sample's precision with guard bits and
-truncates once a section. This form multiplies its own states by `g`, which at 1e-4 of the rate
-is 3.1e-4: an integrator whose step `g v1` is below half the state's last bit does not move, and
-a filter whose states are as coarse as its samples stalls short of its input. So the states are
-wider than the sample by more than `g`'s smallest value takes away, in every format.
+truncates once a section. This form multiplies its own states by `g`, which at the lowest corner
+is the value the cell below prints: an integrator whose step `g v1` is below half the state's
+last bit does not move, and a filter whose states are as coarse as its samples stalls short of
+its input. So the states are wider than the sample by more than `g`'s smallest value takes away,
+in every format.
+
+```{code-cell} ipython3
+print(f"g at 1e-4 of the rate: {math.tan(math.pi * 1e-4):.2e}, {-math.log2(math.tan(math.pi * 1e-4)):.1f} bits below 1")
+```
 
 ### 10.2 The words
 
-One kernel, in `int64_t` states, for all three formats (choice F):
+One kernel for all three formats (choice F), over a state word that is 64 bits for q31 and Q4.27
+and, since P1, 32 bits for q15 (10.11). The words are the same in all three: `g`, `k`, `m0`, `m1`,
+`m2` in Q5.26 and `a1`, `a2` in Q1.30, each an `int32_t`, and a product is a word times a state,
+summed exactly (10.3). What the C++ holds, format by format, "full scale" being the format's own
+range (1 in q15 and q31, 16 in Q4.27):
 
-| | q15 | q31 | Q4.27 |
-|---|---|---|---|
-| state (`ic1`, `ic2`, and the nodes) | Q8.55 in `int64_t` | Q8.55 in `int64_t` | Q12.51 in `int64_t` |
-| below the sample's last bit, `u` | 40 bits | 24 bits | 24 bits |
-| above the format's range | 8 bits: 256 of its full scales | the same | the same |
-| `g`, `k`, `m0`, `m1`, `m2` | Q5.26 in `int32_t` | the same | the same |
-| `a1`, `a2` | Q1.30 in `int32_t` | the same | the same |
-| products | 32 by 64 bits, summed in a wide accumulator | the same | the same |
+```{code-cell} ipython3
+LAYOUT = {fmt: lib.svf_layout(fmt) for fmt in FIXED}
+SAMPLE_BITS = {"q15": 16, "q31": 32, "q4_27": 32}
+for fmt, lay in LAYOUT.items():
+    lay["above"] = lay["state_bits"] - SAMPLE_BITS[fmt] - lay["below"]
+    print(f"{fmt:6s} states in int{lay['state_bits']}_t, {lay['below']} bits below the sample's last and {lay['above']} above "
+          f"its full scale ({2 ** lay['above']} full scales); a state saturates at {lay['state_limit']:g} full scales and a "
+          f"joint at {lay['joint_limit']:g}")
+```
 
-`g` below 32 is a corner up to 0.4901 of the rate (`tan(0.49 pi)` is 31.8), and a high shelf's own
-`g`, which is `g sqrt(A)`, up to 0.4802 at +24 dB. The mixes below 32 (choice H) admit that
-shelf, whose middle mix is -16.78 at Q 0.7071 and which the audited Q4.27 words did not hold: a
-high shelf of +24 dB fits from Q 0.371 up and a bell from Q 0.117 (`fixed`). `a1` is in (0, 1),
-and `a2 = g a1` is at most `1 / (2 + k)`, below 1/2, so both fit Q1.30. "Full scale" below is the
-format's own range: 1 in q15 and q31, 16 in Q4.27.
+```{code-cell} ipython3
+:tags: [assert]
 
-Q5.26 is what `g` costs at low corners: at 1e-4 of the rate its word is 21,083, so the corner is
-right to 2.4e-5 of itself, where `float`'s is right to 1.8e-7. Against the ideal design that is
-the larger error (10.3).
+# @design(CAT-SVF-U03)
+assert [LAYOUT[f]["below"] for f in FIXED] == [10, 24, 24] and [LAYOUT[f]["above"] for f in FIXED] == [6, 8, 8]
+assert all(LAYOUT[f]["state_limit"] == 180 / 256 * 2 ** LAYOUT[f]["above"] for f in FIXED)
+assert all(LAYOUT[f]["joint_limit"] == 64 / 256 * 2 ** LAYOUT[f]["above"] for f in FIXED)
+```
+
+`g` below 32 is a corner up to the part of the rate the cell below prints, and a high shelf's own
+`g`, which is `g sqrt(A)`, somewhat lower at +24 dB. The mixes below 32 (choice H) admit that
+shelf, whose middle mix the audited Q4.27 words did not hold, from the Q the cell prints up, and
+a bell from a lower one. `a1` is in (0, 1), and `a2 = g a1` is at most `1 / (2 + k)`, below 1/2,
+so both fit Q1.30.
+
+```{code-cell} ipython3
+a24 = 10.0 ** (24.0 / 40.0)
+
+
+def lowest_q(response, f=0.01):
+    """The least Q at which the C++'s q31 make() takes a +24 dB `response` at `f`: by bisection."""
+    lo, hi = 0.01, 2.0
+    for _ in range(40):
+        mid = math.sqrt(lo * hi)
+        lo, hi = (lo, mid) if not isinstance(made("q31", response, f, 1, mid, gain_db=24.0), str) else (mid, hi)
+    return hi
+
+
+shelf = made("q31", "high_shelf", 0.1, 1, 0.7071, gain_db=24.0)
+shelf_from, bell_from = lowest_q("high_shelf"), lowest_q("bell")
+print(f"g below 32: a corner up to {math.atan(32.0) / math.pi:.4f} of the rate (tan(0.49 pi) is {math.tan(0.49 * math.pi):.1f}); "
+      f"a high shelf of +24 dB, whose own g is g sqrt(A), up to {math.atan(32.0 / math.sqrt(a24)) / math.pi:.4f}")
+print(f"the C++'s high shelf of +24 dB at Q 0.7071: its middle mix {shelf['words'][0][3]:.2f}")
+print(f"the C++'s make() in q31 takes a high shelf of +24 dB from Q {shelf_from:.3f} and a bell from Q {bell_from:.3f}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U04)
+assert 16.0 < abs(shelf["words"][0][3]) < 32.0 and bell_from < shelf_from < 0.7071
+```
+
+Q5.26 is what `g` costs at low corners: at 1e-4 of the rate its word is the one the cell prints,
+so the corner is right only to the part of itself printed beside `float`'s. Against the ideal
+design that is the larger error (10.3).
+
+```{code-cell} ipython3
+low_g = made("q31", "lowpass", 1e-4)["rows"][0][0]
+low_f = math.atan(low_g / 2.0 ** 26) / math.pi
+float_g = made("float", "lowpass", 1e-4)["rows"][0][0]
+float_off = abs(float_g - math.tan(math.pi * 1e-4)) / math.tan(math.pi * 1e-4)
+print(f"g at 1e-4 of the rate is the word {low_g:,.0f}: a word's rounding moves the corner by up to {0.5 / low_g:.1e} of "
+      f"itself, this one by {abs(low_f - 1e-4) / 1e-4:.1e}; float's g is off by {float_off:.1e}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U04)
+assert abs(low_f - 1e-4) / 1e-4 <= 0.5 / low_g and float_off < 0.01 * 0.5 / low_g
+```
 
 ### 10.3 The kernel
 
-With `rnd(v, n)` a right shift by `n` rounded half up, `sat(v, L)` a clamp to `+-L` full scales,
-`S = 180` and `X = 64`:
+With `rnd(v, n)` a right shift by `n` rounded half up, `sat(v, L)` a clamp to `+-L`, `S` and `X`
+the state's and the joint's limits (10.2) and `u` the bits below the sample:
 
 ```
 v0  = sample << u                        # the first section; a later one takes the joint
@@ -2439,63 +2501,494 @@ out   = saturate to the sample (rnd(acc, 26 + u))     # the last section
 ```
 
 Two roundings a section a frame and one more at its output, each of a full-width sum, half up.
-Every shift of a signed value is `shift_right` (DEV-007). The sums are exact in limbs, with no
-128-bit type. `detail/iir_fixed.h`'s `wide_accumulator` was to be extended for them; pull request
-2 found its limbs the wrong shape, since every product here is an int32 word times an int64
-state, and wrote the kernel's own, `svf_sum` in `detail/svf_kernel.h`: a sum `high 2^32 + low`
-of two int64, each product formed from two of int32 x int32 (the state's high word, read from
-the unsigned word so that a 32-bit target keeps each product 32 x 32, and its low word read as
+Every shift of a signed value is `shift_right` (DEV-007). The sums are exact with no 128-bit type.
+`detail/iir_fixed.h`'s `wide_accumulator` was to be extended for them; pull request 2 found its
+limbs the wrong shape, since every product over a 64-bit state is an int32 word times an int64,
+and wrote the kernel's own, `svf_sum` in `detail/svf_kernel.h`: a sum `high 2^32 + low` of two
+int64, each product formed from two of int32 x int32 (the state's high word, read from the
+unsigned word so that a 32-bit target keeps each product 32 x 32, and its low word read as
 signed, with the one correction that makes exact), `low` carried into `high` after two products,
-rounded half up at any shift from 1 to 66. `wide_accumulator` and the biquad's kernel are
-unchanged. The kernel's outputs, states, `a1` and `a2` are the model's bit for bit over 180 runs
-of every format, noise and square drives, saturated and random states among them.
+rounded half up at any shift from 1 to 66. Over a 32-bit state every product is int32 x int32 and
+every sum exact in an int64, `svf_sum64`. `wide_accumulator` and the biquad's kernel are
+unchanged.
 
-**The output's sum is exact only if it fits.** With the input within 64 full scales, `v1` within
-242 and `v2` within 256, `m0 v0 + m1 v1 + m2 v2` is below 2^95 only where `64 |m0| + 242 |m1| +
-256 |m2|` is below 2^14 full scales; mixes each just under 32, which 10.5's bounds allow, pass it.
-So `make()` and `from_table()` also refuse, with `out_of_range` and `check::table_rejected`, mixes
-whose weighted sum is 2^40 or more in the words, and a mix of -32, whose magnitude no word holds.
-No response within its bounds reaches it: the heaviest, a high shelf of +24 dB whose `m1` is near
-32, weighs under 12,600 full scales. The refusal is for a table's words.
+The prototype, and the C++ against it, from rest and from random states within the limit, under
+full-scale noise and a full-scale square wave at the corner, cascades among them:
 
-**The two states saturate** (choice G), at 180 full scales, and the joint at 64. Those two
+```{code-cell} ipython3
+# The model, in Python's integers: the fixed-point kernel as the design measured it before pull
+# request 2 built it, kept as that prototype and widened to the 32-bit word q15 runs on since P1.
+# Not the library's: the library's is detail/svf_kernel.h's fixed svf_frame and svf.h's `through`.
+def rnd(v, shift):
+    """v / 2^shift, rounded half up."""
+    return (v + (1 << (shift - 1))) >> shift
+
+
+class Fixed:
+    """Section 10.3's kernel over a state word of `width` bits whose format's full scale stands
+    `headroom` bits under its top; the words are given, as a stage holds them."""
+
+    def __init__(self, sample_bits, width=64, headroom=8):
+        self.sample_bits = sample_bits
+        self.up = width - headroom - sample_bits                  # bits below the sample's last
+        self.full = 1 << (width - 1 - headroom)                   # the format's full scale, in a state
+        self.word = 1 << (width - 1)
+        self.state = 180 << (width - 9)
+        self.joint = 64 << (width - 9)
+
+    @staticmethod
+    def sat(v, limit):
+        return max(-limit, min(limit, v))
+
+    def frame(self, w, ic, v0):
+        """One section, one frame: the new states in place, the output in the states' format, exactly."""
+        g, k, m0, m1, m2, a1, a2 = w
+        v3 = v0 - ic[1]
+        v1 = rnd(a1 * ic[0] + a2 * v3, 30)
+        v2 = self.sat(ic[1] + rnd(g * v1, 26), self.word - 1)
+        ic[0] = self.sat(2 * v1 - ic[0], self.state)
+        ic[1] = self.sat(2 * v2 - ic[1], self.state)
+        return m0 * v0 + m1 * v1 + m2 * v2
+
+    def run(self, ws, x, ic=None):
+        """The cascade of words `ws` over raw samples `x`, from states `ic`: (raw outputs, states)."""
+        ic = [list(s) for s in ic] if ic is not None else [[0, 0] for _ in ws]
+        hi, lo = (1 << (self.sample_bits - 1)) - 1, -(1 << (self.sample_bits - 1))
+        y = []
+        for s in x:
+            v0 = int(s) << self.up
+            for i, w in enumerate(ws):
+                acc = self.frame(w, ic[i], v0)
+                if i < len(ws) - 1:
+                    v0 = self.sat(rnd(acc, 26), self.joint)
+            y.append(max(lo, min(hi, rnd(acc, 26 + self.up))))
+        return y, ic
+
+
+FX = {"q15": Fixed(16, 32, 6), "q31": Fixed(32), "q4_27": Fixed(32)}
+
+
+def int_words(m):
+    """A fixed design's words as the integers the stage holds."""
+    return [tuple(int(v) for v in m["rows"][s]) + tuple(int(v) for v in m["derived"][s]) for s in range(len(m["rows"]))]
+
+
+rng_fixed = np.random.default_rng(2)
+bit_cases = [("lowpass", 1e-3, 1, 0.7071, 0.0, 0.0), ("bandpass", 0.01, 1, 20.0, 0.0, 0.0),
+             ("high_shelf", 0.1, 1, 0.7071, 0.0, 24.0), ("lowpass", 0.3, 4, 0.7071, 0.9, 0.0),
+             ("peak", 0.05, 2, 0.7071, 0.5, 0.0), ("notch", 0.45, 1, 30.0, 0.0, 0.0)]
+bit_runs = bit_differ = 0
+for fmt, fx in FX.items():
+    top = (1 << (fx.sample_bits - 1)) - 1
+    for response, f, sections, q, r, gain in bit_cases:
+        m = made(fmt, response, f, sections, q, r, gain)
+        if isinstance(m, str):
+            continue
+        ws = int_words(m)
+        s = spec(response, f, q, r, gain_db=gain)
+        drives = (rng_fixed.integers(-top - 1, top + 1, 1000), np.where((np.arange(1000) * f) % 1.0 < 0.5, top, -top - 1))
+        for x in drives:
+            for ic in (None, [[int(v) for v in rng_fixed.integers(-fx.state, fx.state + 1, 2)] for _ in range(sections)]):
+                y, end = fx.run(ws, x, ic)
+                c = lib.svf_trace(fmt, sections, [(0, s)], x.astype(np.float64),
+                                  start=None if ic is None else np.array(ic, dtype=np.int64), every=len(x) - 1)
+                bit_runs += 1
+                bit_differ += (not np.array_equal(np.array(y, dtype=np.float64), c["y"])
+                               or not np.array_equal(np.array(end, dtype=np.int64), c["states"][-1]))
+print(f"the prototype against the C++, {bit_runs} runs over the three formats: outputs or end states differ in {bit_differ}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U03)
+assert bit_runs >= 60 and bit_differ == 0
+```
+
+**The output's sum is exact only if it fits.** With the input within the joint's limit, `v1`
+within the bound below and `v2` within the word, `m0 v0 + m1 v1 + m2 v2` fits its sum where
+`64 |m0| + 242 |m1| + 256 |m2|` is below 2^40 in the words, `2^14` full scales of the 64-bit
+kernel's limits; mixes each just under 32, which 10.5's bounds allow, pass it. So `make()` and
+`from_table()` also refuse, with `out_of_range` and `check::table_rejected`, mixes whose weighted
+sum is 2^40 or more in the words, and a mix of -32, whose magnitude no word holds. No response
+within its bounds reaches it; the heaviest, a high shelf of +24 dB whose middle mix is near 32,
+weighs what the cell prints. The refusal is for a table's words.
+
+```{code-cell} ipython3
+heaviest = 0.0
+for q in (shelf_from, 0.5, 0.7071, 2.0, 10.0, 100.0):
+    for f in (1e-3, 0.01, 0.1, 0.4):
+        m = made("q31", "high_shelf", f, 1, q, gain_db=24.0)
+        if not isinstance(m, str):
+            g, k, m0, m1, m2, a1, a2 = m["words"][0]
+            heaviest = max(heaviest, 64 * abs(m0) + 242 * abs(m1) + 256 * abs(m2))
+print(f"the heaviest high shelf of +24 dB the C++ makes weighs {heaviest:,.0f} full scales, of {2.0 ** 14:,.0f}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U04)
+assert heaviest < 2.0 ** 14
+```
+
+**The two states saturate** (choice G), at `S` full scales, and the joint at `X`. Those two
 limits are what keep every node in its word with no further check:
 
-- `|v3| <= X + S = 244`;
-- `|v1| <= a1 S + a2 (S + X) = (S + g (S + X)) / (1 + g (g + k))`, at most 241.6, at `g = 0.505`,
-  whatever `k`;
+- `|v3| <= X + S`;
+- `|v1| <= a1 S + a2 (S + X) = (S + g (S + X)) / (1 + g (g + k))`, whose largest over `g` is at
+  `k` 0;
 - `v2` can pass the word, and is clamped to it: where it does, `2 v2 - ic2` is past `S` either
-  way (`2 * 256 - 180 > 180`), so the state that results is the same;
+  way, so the state that results is the same;
 
-all below the word's 256. The audit level checks it a frame.
+all below the word's top, which the cell prints in full scales. The audit level checks it a
+frame.
+
+```{code-cell} ipython3
+node_bounds = {}
+gs = np.linspace(0.0, 32.0, 320001)
+for fmt in ("q15", "q31"):
+    big_s, big_x, word = LAYOUT[fmt]["state_limit"], LAYOUT[fmt]["joint_limit"], 2.0 ** LAYOUT[fmt]["above"]
+    v1 = (big_s + gs * (big_s + big_x)) / (1.0 + gs * gs)
+    node_bounds[fmt] = (big_s + big_x, float(v1.max()), word, big_s)
+    print(f"{fmt}: |v3| within {big_s + big_x:g}, |v1| within {v1.max():.1f} at g {gs[v1.argmax()]:.3f}; the word "
+          f"{word:g} full scales, and 2 x {word:g} - {big_s:g} past {big_s:g}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U03)
+assert all(v3 < word and v1 < word and 2 * word - s > s for v3, v1, word, s in node_bounds.values())
+```
 
 **A saturated filter comes back.** A state that wraps can lock a section into a full-scale
 oscillation that never ends, which the audit showed of the first candidate. A state that
 saturates cannot: with zero input the exact kernel never raises `ic1^2 + ic2^2` (2.2's fourth
 property), and a clamp never raises the magnitude of what it clamps, so the sum does not grow
-through saturation either, and falls as it does without. In the model, each format's kernel
-driven into its limit by full-scale noise and by a full-scale square wave at the corner (Q to
-100, corners to 0.49), then given zero input, returns to an output of 0 in 8 runs of 8; from 60
-random states anywhere within the limit it decays in 60; and no node leaves the word in any run
-(`fixed`).
+through saturation either, and falls as it does without. The C++, each format, from states
+anywhere within the limit with zero input, and driven into its limit by full-scale noise and by a
+full-scale square wave at the corner and then given zero input:
 
-**Its error.** Against a double model of the design's own rounded words, with tones through
-seven designs from the lowest corner to 0.4 of the rate, resonant ones among them: q15's error is
--100.1 to -101.2 dBFS rms, where rounding to 16 bits alone is -101; q31's is -197.4 to -209.2,
-where rounding to 32 bits is -197.4; Q4.27's is -172.5 to -173.5, where rounding to its last bit
-is -173.3 (`fixed`). So the kernel's own
-roundings are below the output's in every case run. Against the *ideal* design the error is the
-words': -88 dBFS at worst in each format in the model, at 1e-4 of the rate and Q 50, where `g`'s
-2.4e-5 moves a sharp peak. The battery's figure, which the card states, is lower, since it runs a
-tone at 0.98713 of the corner, inside the peak, and Q 100 beside Q 50: -76.6 dB of 1 in each format
-at Q 100 and -77.8 at Q 50, for a tone whose ideal output is half of 1; the stage against its own
-words' model is within 0.1 dB of its output's rounding in every case there (CAT-SVF-022, 023,
-`build/tests/catenae_tests_svf --gtest_filter='*ModelOfItsWords*:*IdealDesign*'`).
+```{code-cell} ipython3
+came_back = {}
+for fmt, fx in FX.items():
+    top = (1 << (fx.sample_bits - 1)) - 1
+    stuck = runs = 0
+    for _ in range(20):
+        start = np.array([rng_fixed.integers(-fx.state, fx.state + 1, 2)], dtype=np.int64)
+        st = lib.svf_trace(fmt, 1, [(0, spec("lowpass", 0.01, 30.0))], np.zeros(40000), start=start, every=39999)["states"]
+        stuck += int(np.max(np.abs(st[-1]))) > fx.full >> 8
+        runs += 1
+    loud = driven = 0
+    for response, f, q in (("lowpass", 0.01, 30.0), ("bandpass", 0.3, 20.0), ("lowpass", 0.45, 4.0), ("highpass", 0.49, 1.0)):
+        m = made(fmt, response, f, 1, q)
+        if isinstance(m, str):
+            continue
+        for drive in (rng_fixed.choice([top, -top - 1], 6000), np.where((np.arange(6000) * f) % 1.0 < 0.5, top, -top - 1)):
+            x = np.concatenate((drive, np.zeros(m["tail_frames"] + 64))).astype(np.float64)
+            loud += bool(np.any(lib.svf_run(fmt, 1, [(0, spec(response, f, q))], x)[-64:] != 0))
+            driven += 1
+    came_back[fmt] = (runs, stuck, driven, loud)
+    print(f"{fmt}: {runs} runs from random states within the limit, not decayed in {stuck}; {driven} runs driven into the "
+          f"limit then given zero input for the tail, not back at 0 in {loud}")
+```
 
-**A step settles on its input, exactly.** Low-passes at 1e-4 and 1e-3 of the rate, Q 0.5, 0.7071
-and 1 and four sections, steps of full scale either way, of 1 LSB either way, of 327 and -7345
-(the two the audit found a bit off) and random levels, each held for the frames its tail takes:
-44 of 44 settle on the input's own value in each format (`fixed`).
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U03)
+assert all(v[1] == 0 and v[3] == 0 and v[2] >= 6 for v in came_back.values())
+```
+
+The sweep the rest of this section reads runs the C++'s fixed stages over grids too long for the
+default run (`fixed`, on the data path): the error against the model of the words and against the
+ideal design, the steps, q15's lowest corners, the accepted set and its edge on its worst input,
+what the frames past the practical tail hold of the count, the ramp's reciprocal and the residue.
+
+```{code-cell} ipython3
+def words_model(ws, x):
+    """The model, in double: the kernel over a fixed design's words as numbers, unrounded."""
+    words = [tuple(v / 2.0 ** 26 for v in w[:5]) + tuple(v / 2.0 ** 30 for v in w[5:]) for w in ws]
+    ic = [[0.0, 0.0] for _ in words]
+    y = np.empty(len(x))
+    for n, v0 in enumerate(x.tolist()):
+        for (g, k, m0, m1, m2, a1, a2), s in zip(words, ic):
+            v1 = a1 * s[0] + a2 * (v0 - s[1])
+            v2 = s[1] + g * v1
+            s[0], s[1] = 2.0 * v1 - s[0], 2.0 * v2 - s[1]
+            v0 = m0 * v0 + m1 * v1 + m2 * v2
+        y[n] = v0
+    return y
+
+
+UNIT = {"q15": 2.0 ** 15, "q31": 2.0 ** 31, "q4_27": 2.0 ** 27}
+TOP = {"q15": 32767, "q31": 2 ** 31 - 1, "q4_27": 2 ** 31 - 1}
+ONE_CORNERS = (0.01, 0.1, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.48, 0.49)
+FEW_CORNERS = (0.01, 0.1, 0.25, 0.4)
+TABLE_QS = (1, 2, 4, 6, 8, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100)
+TABLE_RESONANCES = (0.0, 0.5, 0.7, 0.8, 0.85, 0.9, 0.92, 0.94, 0.95, 0.96, 0.97, 0.98, 1.0)
+CASCADES = ("lowpass", "highpass", "bandpass", "notch", "allpass", "peak")
+Q15_CORNERS = (1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4)
+Q15_KINDS = (("lowpass", 0.7071, 0.0), ("lowpass", 10.0, 0.0), ("highpass", 0.7071, 0.0), ("highpass", 10.0, 0.0),
+             ("bandpass", 0.7071, 0.0), ("bandpass", 10.0, 0.0), ("peak", 0.7071, 0.0), ("peak", 10.0, 0.0),
+             ("notch", 0.7071, 0.0), ("notch", 10.0, 0.0), ("allpass", 0.7071, 0.0), ("allpass", 10.0, 0.0),
+             ("bell", 1.0, 24.0), ("low_shelf", 0.7071, 24.0), ("high_shelf", 0.7071, 24.0))
+
+
+def error_cases(fmt):
+    """The battery's cases for the error against the ideal design: q15's sharpest are at Q 20 and 30."""
+    narrow = fmt == "q15"
+    return [("lowpass", 1e-4, 0.7071, 0.0), ("lowpass", 1e-4, 20.0 if narrow else 50.0, 0.0),
+            ("lowpass", 1e-4, 30.0 if narrow else 100.0, 0.0), ("lowpass", 1e-3, 30.0 if narrow else 100.0, 0.0),
+            ("bandpass", 1e-3, 4.0, 0.0), ("peak", 0.01, 20.0, 0.0), ("highpass", 0.1, 0.5, 0.0),
+            ("notch", 0.1, 10.0, 0.0), ("bell", 0.25, 2.0, 12.0), ("lowpass", 0.4, 0.7071, 0.0)]
+
+
+def largest_accepted(fmt, response, f, values, sections=1, gain_db=0.0):
+    """The largest of `values` (Qs at one section, resonances at more) that the C++'s make() takes, or -1."""
+    for v in sorted(values, reverse=True):
+        m = (made(fmt, response, f, 1, v, gain_db=gain_db) if sections == 1
+             else made(fmt, response, f, sections, resonance=v))
+        if not isinstance(m, str):
+            return v
+    return -1
+
+
+def worst_reach(fmt, f, q):
+    """The largest state, in full scales, of a one-section low-pass driven by the input that reaches
+    each state most: full scale with the sign of that state's impulse response, reversed, over the
+    practical tail; the impulse response the stage's own, as the battery's is."""
+    m = made(fmt, "lowpass", f, 1, q)
+    n = m["practical_tail_frames"]
+    full = 2.0 ** (SAMPLE_BITS[fmt] - 1 + LAYOUT[fmt]["below"])
+    impulse = np.zeros(n)
+    impulse[0] = TOP[fmt]
+    h = lib.svf_trace(fmt, 1, [(0, spec("lowpass", f, q))], impulse)["states"][:, 0, :]
+    reach = 0.0
+    for j in (0, 1):
+        x = np.where(h[::-1, j] >= 0, float(TOP[fmt]), float(-TOP[fmt] - 1))
+        st = lib.svf_trace(fmt, 1, [(0, spec("lowpass", f, q))], x)["states"][:, 0, :]
+        reach = max(reach, float(np.max(np.abs(st))) / full)
+    return reach
+
+
+def fixed_sweep():
+    out = {}
+    rng = np.random.default_rng(4)
+    # The error, in dB of 1, against the model of the words and against the ideal design (the C++'s double stage).
+    errors = []
+    for fmt in FIXED:
+        for response, f, q, gain in error_cases(fmt):
+            tone = 0.98713 * f
+            ideal = made("double", response, f, 1, q, gain_db=gain)
+            level = 0.5 / max(1.0, float(np.max(np.abs(response_of(ideal["words"], [tone])))))
+            settle = int(5.0 * q / (math.pi * f))
+            frames = settle + max(32768, int(8.0 / f))
+            x = np.round(level * UNIT[fmt] * np.sin(2.0 * math.pi * tone * np.arange(frames)))
+            s = spec(response, f, q, gain_db=gain)
+            y = lib.svf_run(fmt, 1, [(0, s)], x) / UNIT[fmt]
+            want_words = words_model(int_words(made(fmt, response, f, 1, q, gain_db=gain)), x / UNIT[fmt])
+            want_ideal = lib.svf_run("double", 1, [(0, s)], x / UNIT[fmt])
+            rms = lambda e: float(np.sqrt(np.mean(e[settle:] ** 2)))
+            errors.append([fmt, response, f, q, db(rms(y - want_words)), db(rms(y - want_ideal))])
+    out["errors"] = errors
+    # Steps held for the tail, in q31 and Q4.27: settled on the input's own value, or not.
+    steps = []
+    for fmt in ("q31", "q4_27"):
+        top = TOP[fmt]
+        levels = [top, -top - 1, 1, -1, 327, -7345] + [int(v) for v in rng.integers(-top - 1, top + 1, 2)]
+        wrong = runs = 0
+        for f in (1e-4, 1e-3):
+            for sections, q in ((1, 0.5), (1, 0.7071), (1, 1.0), (4, 0.7071)):
+                m = made(fmt, "lowpass", f, sections, q)
+                for level in levels:
+                    y = lib.svf_run(fmt, sections, [(0, spec("lowpass", f, q))],
+                                    np.full(m["tail_frames"] + 64, float(level)))
+                    wrong += bool(np.any(y[-64:] != level))
+                    runs += 1
+        steps.append([fmt, runs, wrong])
+    out["steps"] = steps
+    # q15's lowest corners, as the battery finds them (CAT-SVF-030): each kind's step miss and rest
+    # after noise, by corner, in the last bit; None where make() refuses.
+    levels15 = (32767, -32768, 1, -1, 327, -7345, 12345, -23456)
+    noise = rng.integers(-32768, 32768, 8192).astype(np.float64)
+    table15 = []
+    for response, q, gain in Q15_KINDS:
+        row = []
+        for f in Q15_CORNERS:
+            m = made("q15", response, f, 1, q, gain_db=gain)
+            if isinstance(m, str):
+                row.append(None)
+                continue
+            s = spec(response, f, q, gain_db=gain)
+            rest_sum = int(m["rows"][0][2]) + int(m["rows"][0][4])
+            miss = 0
+            for level in levels15:
+                want = max(-32768, min(32767, rnd(rest_sum * level, 26)))
+                y = lib.svf_run("q15", 1, [(0, s)], np.full(m["tail_frames"] + 256, float(level)))
+                miss = max(miss, int(np.max(np.abs(y[m["tail_frames"]:] - want))))
+            z = lib.svf_run("q15", 1, [(0, s)], np.concatenate((noise, np.zeros(2 * m["tail_frames"] + 1024))))
+            row.append([miss, int(np.max(np.abs(z[len(noise) + m["tail_frames"]:])))])
+        table15.append(row)
+    out["q15_corners"] = table15
+    # The accepted set, from the C++'s make(), and its edge at one section on its worst input.
+    accepted, edge = {}, {}
+    for fmt in ("q31", "q15"):
+        acc = {"one": [largest_accepted(fmt, "lowpass", f, TABLE_QS) for f in ONE_CORNERS]}
+        for response in ("bell", "low_shelf", "high_shelf"):
+            acc[response] = [largest_accepted(fmt, response, f, TABLE_QS, gain_db=24.0) for f in FEW_CORNERS]
+        for sections in (2, 4):
+            acc[str(sections)] = [[largest_accepted(fmt, r, f, TABLE_RESONANCES, sections) for f in FEW_CORNERS]
+                                  for r in CASCADES]
+        accepted[fmt] = acc
+        edge[fmt] = [[f, q, worst_reach(fmt, f, q)] for f, q in zip(ONE_CORNERS, acc["one"]) if f != 0.2 and f != 0.35]
+    out["accepted"], out["edge"] = accepted, edge
+    # The model, in double: what the frames past a q31 design's practical tail hold of each state's whole sum.
+    past = []
+    for response, f, sections, q, r in (("lowpass", 0.01, 1, 0.5, 0.0), ("lowpass", 0.01, 1, 20.0, 0.0),
+                                        ("bandpass", 0.25, 1, 80.0, 0.0), ("lowpass", 0.01, 4, 0.7071, 0.9),
+                                        ("peak", 0.1, 2, 0.7071, 0.5), ("allpass", 0.4, 4, 0.7071, 0.0)):
+        frames = made("q31", response, f, sections, q, r)["practical_tail_frames"]
+        impulse = np.zeros(8 * frames + 64)
+        impulse[0] = 1.0
+        st = lib.svf_trace("double", sections, [(0, spec(response, f, q, r))], impulse)["states"]
+        whole = np.sum(np.abs(st), axis=0)
+        counted = np.sum(np.abs(st[:frames]), axis=0)
+        past.append(float(np.max((whole - counted) / whole)))
+    out["past_tail"] = max(past)
+    # The ramp's reciprocal, frame by frame, in q31, against the exact quotient.
+    worst_ramp, seeded, divided = 0.0, 0, 0
+    for _ in range(120):
+        f0, f1 = 10.0 ** rng.uniform(-4.0, math.log10(0.45), 2)
+        q0, q1 = 10.0 ** rng.uniform(math.log10(0.5), math.log10(20.0), 2)
+        frames = int(2.0 ** rng.uniform(0.0, 14.0))
+        w = lib.svf_trace("q31", 1, [(0, spec("lowpass", f0, q0)), (1, spec("lowpass", f1, q1, ramp_frames=frames))],
+                          np.zeros(frames + 1), words=True, states=False)["words"][:, 0, :]
+        d_before = (1 << 52) + int(w[0, 0]) * (int(w[0, 0]) + int(w[0, 1]))
+        for g, k, a1 in zip(w[1:, 0].tolist(), w[1:, 1].tolist(), w[1:, 5].tolist()):
+            d = (1 << 52) + int(g) * (int(g) + int(k))
+            if abs(d - d_before) <= d_before >> 8:
+                seeded += 1
+            else:
+                divided += 1
+            worst_ramp = max(worst_ramp, abs(float(Fraction(int(a1)) - Fraction(1 << 82, d))))
+            d_before = d
+    out["ramp_reciprocal"] = [worst_ramp, seeded, divided]
+    # The residue make() reports, over designs across the range.
+    residues = {fmt: [] for fmt in FIXED}
+    designs = [(r, f, 1, q, 0.0, 0.0) for r in ("lowpass", "highpass", "bandpass", "peak")
+               for f in (1e-4, 1e-3, 0.01, 0.1, 0.4) for q in (0.5, 0.7071, 5.0, 30.0, 100.0)]
+    designs += [("lowpass", f, 4, 0.7071, 0.9, 0.0) for f in (1e-4, 1e-3, 0.01, 0.1, 0.4)]
+    designs += [("low_shelf", f, 1, 0.7071, 0.0, 24.0) for f in (2e-4, 1e-3, 0.01, 0.1, 0.4)]
+    for response, f, sections, q, r, gain in designs:
+        for fmt in FIXED:
+            m = made(fmt, response, f, sections, q, r, gain)
+            if not isinstance(m, str):
+                residues[fmt].append([response, f, sections, q, m["flush_residue"]])
+    out["residues"] = residues
+    return out
+
+
+fixed_found = design.sweep("fixed", fixed_sweep)
+```
+
+**Its error.** Against a double model of the design's own rounded words, the stage's error is
+its output's rounding; against the *ideal* design, the card's row in `double`, it is the words'
+(CAT-SVF-022, and CAT-SVF-023, a limit). The sweep runs the battery's cases, a tone at 0.98713 of
+the corner whose ideal output is half of 1, from the lowest corner to 0.4 of the rate, q15's
+sharpest at Q 20 and 30 where the others' are at 50 and 100.
+
+```{code-cell} ipython3
+by_format = {fmt: [e for e in fixed_found["errors"] if e[0] == fmt] for fmt in FIXED}
+rounding = {fmt: db(1.0 / (UNIT[fmt] * math.sqrt(12.0))) for fmt in FIXED}
+for fmt, rows in by_format.items():
+    worst = max(rows, key=lambda r: r[5])
+    print(f"{fmt}: against the model of its words {min(r[4] for r in rows):.1f} to {max(r[4] for r in rows):.1f} dB of 1, "
+          f"rounding alone {rounding[fmt]:.1f}; against the ideal design at worst {worst[5]:.1f} ({worst[1]} at {worst[2]} "
+          f"and Q {worst[3]:g})")
+fig, ax = plt.subplots(figsize=(6.8, 3.4))
+for offset, fmt in enumerate(FIXED):
+    ax.plot(np.arange(len(by_format[fmt])) + 0.2 * (offset - 1), [r[5] for r in by_format[fmt]], "o", label=fmt)
+ax.set_xticks(np.arange(len(by_format["q31"])), [f"{r[1]}\n{r[2]:g}, Q {r[3]:g}" for r in by_format["q31"]], fontsize=6)
+ax.set_ylabel("error against the ideal design (dB of 1)")
+ax.set_title("Against the ideal design the error is the words' (q15's sharpest Qs are 20 and 30)")
+ax.legend()
+plt.show()
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U03)
+for fmt, rows in by_format.items():
+    # The battery's floor: half a dB over rounding where the states hold 24 bits below the sample, 1.5 in q15.
+    design.bounded(f"{fmt}: against the model of its words, dB over rounding", max(r[4] for r in rows) - rounding[fmt],
+                   1.5 if fmt == "q15" else 0.5, "{:.2f}")
+    design.bounded(f"{fmt}: against the ideal design, dB of 1", max(r[5] for r in rows), -76.0, "{:.1f}")
+```
+
+**A step settles on its input, exactly**, in q31 and Q4.27: low-passes at 1e-4 and 1e-3 of the
+rate, Q 0.5, 0.7071 and 1 and four sections, steps of full scale either way, of the last bit
+either way, of 327 and -7345 (two the audit found a bit off in its q15) and two random levels,
+each held for the design's tail. In q15 it does from each response's lowest corner (CAT-SVF-030,
+a limit): for each kind the cell gives that corner and, below it, the most a step misses by and
+the output rests at after noise, in the sample's last bit, held to the card's table as the
+battery holds them; the figure draws each corner's.
+
+```{code-cell} ipython3
+for fmt, runs, wrong in fixed_found["steps"]:
+    print(f"{fmt}: {runs} steps held for the tail, not settled exactly on the input in {wrong}")
+lowest15, below15 = {}, {}
+grid15 = np.full((len(Q15_KINDS), len(Q15_CORNERS)), np.nan)
+for i, (kind, row) in enumerate(zip(Q15_KINDS, fixed_found["q15_corners"])):
+    lowest, broken, miss, rest = 0.0, False, 0, 0
+    for j in reversed(range(len(Q15_CORNERS))):        # from the top down, as the battery walks them
+        cell = row[j]
+        if cell is None:
+            broken = True
+            continue
+        grid15[i, j] = max(cell)
+        if cell != [0, 0]:
+            broken, miss, rest = True, max(miss, cell[0]), max(rest, cell[1])
+        elif not broken:
+            lowest = Q15_CORNERS[j]
+    lowest15[kind], below15[kind] = lowest, (miss, rest)
+    print(f"q15 {kind[0]:10s} Q {kind[1]:<6g} {kind[2]:+3.0f} dB: from {lowest:<7g} below it a miss of {miss} and a rest of {rest}")
+fig, ax = plt.subplots(figsize=(6.8, 4.2))
+ax.imshow(np.log2(1.0 + grid15), aspect="auto", cmap="Blues")
+for i in range(grid15.shape[0]):
+    for j in range(grid15.shape[1]):
+        if not np.isnan(grid15[i, j]):
+            ax.text(j, i, f"{grid15[i, j]:.0f}", ha="center", va="center", fontsize=6)
+ax.set_xticks(range(len(Q15_CORNERS)), [f"{c:g}" for c in Q15_CORNERS], fontsize=6)
+ax.set_yticks(range(len(Q15_KINDS)), [f"{r} Q {q:g}" + (f" {g:+.0f} dB" if g else "") for r, q, g in Q15_KINDS], fontsize=6)
+ax.set_xlabel("corner (of the rate)")
+ax.set_title("q15: the larger of a step's miss and the rest after noise, in the last bit")
+plt.show()
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U03, CAT-SVF-DESIGN-U05)
+assert all(wrong == 0 for _, _, wrong in fixed_found["steps"])
+# CAT-SVF-030's table: each kind's lowest corner, and the most a step misses by and the output rests at below it.
+CARD_030 = {("lowpass", 0.7071, 0.0): (1e-3, 2, 1), ("lowpass", 10.0, 0.0): (5e-4, 2, 1),
+            ("highpass", 0.7071, 0.0): (5e-4, 2, 2), ("highpass", 10.0, 0.0): (5e-4, 2, 2),
+            ("bandpass", 0.7071, 0.0): (5e-4, 2, 2), ("bandpass", 10.0, 0.0): (5e-4, 2, 1),
+            ("peak", 0.7071, 0.0): (1e-3, 4, 3), ("peak", 10.0, 0.0): (1e-3, 3, 3),
+            ("notch", 0.7071, 0.0): (5e-4, 2, 2), ("notch", 10.0, 0.0): (1e-4, 0, 0),
+            ("allpass", 0.7071, 0.0): (1e-3, 4, 4), ("allpass", 10.0, 0.0): (1e-4, 0, 0),
+            ("bell", 1.0, 24.0): (2e-3, 6, 2), ("low_shelf", 0.7071, 24.0): (0.01, 15, 19),
+            ("high_shelf", 0.7071, 24.0): (5e-3, 12, 13)}
+for kind, (corner, miss, rest) in CARD_030.items():
+    assert 0.0 < lowest15[kind] <= corner, kind
+    assert below15[kind][0] <= miss + 1 and below15[kind][1] <= rest + 2, (kind, below15[kind])
+```
+
+The battery's noise is its own generator's, so the rests below a corner here are the same kind
+of number and may differ from the card's by a bit or two; the corners are the card's.
 
 ### 10.4 The reciprocal
 
@@ -2504,19 +2997,55 @@ and 1 and four sections, steps of full scale either way, of 1 LSB either way, of
 **Made once** (the designer, `from_table`): `d = 2^52 + g (g + k)`, exact in 52 fraction bits since
 both words are Q5.26, and below 2^63; a 32-bit quotient `r = 2^50 / (d >> 32)`; one Newton step in
 exact products, `r <- (r (2^83 - d r)) >> 82`, which are up to 115 bits and are formed in the same
-limbs, in a constant expression where `from_table()` asks. Over 100,000 random words from 1e-4 of
-the rate to `g` of 32 and `k` from 1/100 to 16 it is within 1.0007 LSB of Q1.30 below the exact
-quotient and never above it, and the words' damping is within an eighth of `2 k a2` in every one
-(`fixed`). `a2 = rnd(g a1, 26)`.
+limbs, in a constant expression where `from_table()` asks. `a2 = rnd(g a1, 26)`. The C++'s, over
+random words from 1e-4 of the rate to `g` of 32 and `k` from 1/100 to 16, against the exact
+quotient, and the words' damping against an eighth of `2 k a2`:
+
+```{code-cell} ipython3
+g_lo, k_lo = math.log2(math.tan(math.pi * 1e-4) * 2 ** 26), math.log2(K_MIN * 2 ** 26)
+gq = (2.0 ** rng_fixed.uniform(g_lo, 31.0, 20000)).astype(np.int64)
+kq = (2.0 ** rng_fixed.uniform(k_lo, 30.0, 20000)).astype(np.int64)
+dq = lib.svf_divisor(gq, kq)
+rq = lib.svf_reciprocal(dq)
+errors = [float(Fraction(int(r)) - Fraction(1 << 82, int(d))) for r, d in zip(rq, dq)]
+bad_damping = 0
+for g, k, r in zip(gq.tolist(), kq.tolist(), rq.tolist()):
+    a2 = rnd(g * r, 26)
+    x = 2 * (((1 << 30) - r) * (1 << 26) - g * a2)
+    bad_damping += not (x > 0 and abs(x - 2 * k * a2) * 8 <= 2 * k * a2)
+print(f"the reciprocal made once, {len(gq):,} random words: from {min(errors):+.4f} to {max(errors):+.4f} of Q1.30's last "
+      f"bit off the exact quotient; the words' damping outside an eighth of 2 k a2 in {bad_damping}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U04)
+assert -1.001 <= min(errors) and max(errors) <= 0.0 and bad_damping == 0      # the requirement's bound, 1.001
+```
 
 **Followed through a ramp** without a divide a frame, as D58 asks: where this frame's `d` is
 within `d >> 8` of the frame before's, two Newton steps from the frame before's `a1`; otherwise
 the first way. The test is made every frame, on the two `d`s, and costs a subtraction and a
-comparison. Through 300 random ramps of 1 to 16,384 frames between random ends, 452,492 frames
-in all, the result is within 1.20 LSB on every frame; 439,969 frames took the two steps and
-12,523 the quotient (`fixed`). What each way costs on each core is 10.9's: the two steps are the
-cheaper by 22 to 30 instructions a section on the Cortex-M cores and by 116 on Hexagon, which
-has no divide instruction.
+comparison. Through random ramps of 1 to 16,384 frames between random ends, the C++'s q31 stage
+read frame by frame:
+
+```{code-cell} ipython3
+worst_ramp, seeded, divided = fixed_found["ramp_reciprocal"]
+print(f"the ramp's reciprocal through 120 random ramps in q31, {seeded + divided:,} frames: within {worst_ramp:.2f} of Q1.30's "
+      f"last bit of the exact quotient; {seeded:,} frames by the two steps ({seeded / (seeded + divided):.0%}), "
+      f"{divided:,} by the quotient")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U04)
+design.bounded("the ramp's reciprocal, Q1.30's last bit", worst_ramp, 1.2, "{:.2f}")
+assert seeded > 10 * divided
+```
+
+What each way costs on each core is 10.9's.
 
 ### 10.5 What `make()` accepts
 
@@ -2532,56 +3061,115 @@ own bound over-states a resonant cascade of four by two orders. So `make()` coun
   of each joint, a block of 4,096 frames at a time into the totals; a state that falls below
   2^-100 is set to 0, which no sum can feel, so that a thread that does not flush to zero computes
   no subnormal through the long tails, which pull request 2 found many times slower on the host;
-- it refuses, with `out_of_range`, a design in which a state's sum times `1 + 2^-10` passes 180
-  or a joint's passes 64.
+- it refuses, with `out_of_range`, a design in which a state's sum times `1 + 2^-10` passes the
+  state's limit or a joint's passes the joint's.
 
-The frames past the practical tail hold at most 6.8e-7 of the sum over six designs, sharp and
-stacked ones among them (`fixed`), which the `2^-10` covers a thousand times. An accepted design
-therefore never saturates on an input within full scale, while it is steady.
+The frames past the practical tail hold a negligible part of the sum over six designs, sharp and
+stacked ones among them (the model, in `double`, below), which the `2^-10` covers a thousand
+times. An accepted design therefore never saturates on an input within full scale, while it is
+steady.
 
-**The cost** is the design's, not a constant: 9,049 frames for a low-pass at 0.01 and Q 20, and
-4.5 million at 1e-4 and Q 100 (`fixed`), each frame about 80 instructions a section on a core
-with a floating-point unit, 35 on Hexagon and 964 in software float (10.9). So the first is
-731,262 instructions on the M4F and 9.0 million on the soft-float M4, and the second 354 million
-and 4.35 billion: at the lowest corners, and in software float, it is not something to do
-between two blocks. The card states the count as a formula (the practical tail's frames times
-the sections), and a design that must be made cheaply there is made ahead and kept as a table,
-which `from_table()` takes without counting (4.2). This is the one place a design of this stage
-is not a few thousand operations, and D58's sentence on the designer's cost says so.
+```{code-cell} ipython3
+print(f"the model: the frames past the practical tail hold at most {fixed_found['past_tail']:.1e} of a state's whole sum; "
+      f"2^-10 is {2.0 ** -10:.1e}")
+```
 
-**The accepted set**, on the card as these tables (`fixed`). One section, any response but a
-bell or a shelf (the states do not depend on the mixes): the largest Q of 1, 2, 4, 6, 8, 10, 15,
-20, 25, 30, 40, 50, 60, 70, 80, 90 and 100 that is accepted:
+```{code-cell} ipython3
+:tags: [assert]
 
-| Corner | 0.01 | 0.1 | 0.2 | 0.25 | 0.3 | 0.35 | 0.4 | 0.45 | 0.48 | 0.49 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Q | 100 | 100 | 100 | 80 | 80 | 60 | 40 | 20 | 8 | 4 |
+# @design(CAT-SVF-DESIGN-U04)
+design.bounded("the frames past the practical tail, of the sum, times 1000", 1000.0 * fixed_found["past_tail"], 2.0 ** -10,
+               "{:.1e}")
+```
 
-A state's sum is about `4 Q / pi` at low corners (127.5 at Q 100) and grows with `g` above a
-quarter of the rate, where `ic2` carries `g` times the band-pass node. A bell's and a shelf's
-states are those of their own `g` and `k`: a bell of +24 dB is accepted to its bound, Q 25, up to
-0.1 of the rate and to Q 20 at 0.25; a low shelf of +24 dB to Q 100 at 0.01, 0.1 and 0.25; a high
-shelf of +24 dB to Q 100 at 0.01 and 0.1 and Q 60 at 0.25.
+**The cost** is the design's, not a constant: the frames of the practical tail times the
+sections, `make()`'s count and the residue's responses (10.11) running over them. The C++'s
+practical tails for the card's three examples, and the ratchet's count of each design's `make()`
+(`bench/baselines.json`, 10.9 and 10.11), divided by them:
 
-Two and four sections: the largest resonance of 0, 0.5, 0.7, 0.8, 0.85, 0.9, 0.92, 0.94, 0.95,
-0.96, 0.97, 0.98 and 1 that is accepted, at corners of 0.01, 0.1, 0.25 and 0.4:
+```{code-cell} ipython3
+BASELINES = json.loads((design.ROOT / "bench" / "baselines.json").read_text())
+CORES = {"m4-softfp": "M4, soft float", "m4f": "M4F", "m33": "M33", "m55": "M55", "hexagon": "Hexagon"}
+count_frames = {name: made("q31", "lowpass", f, 1, q)["practical_tail_frames"]
+                for name, f, q in (("short", 0.01, 0.7071), ("sharp", 0.01, 20.0), ("lowest", 1e-4, 100.0))}
+print("the practical tails: " + ", ".join(f"{name} {n:,} frames" for name, n in count_frames.items()))
+per_frame = {}
+for key, core in CORES.items():
+    counts = {name: BASELINES[key][f"callmax_design_svf_count_{name}"] for name in count_frames}
+    per_frame[key] = (counts["lowest"] - counts["short"]) / (count_frames["lowest"] - count_frames["short"])
+    print(f"  {core:15s} " + ", ".join(f"{name} {c:,}" for name, c in counts.items())
+          + f"; a frame of the lowest {per_frame[key]:,.0f}")
+```
 
-| Response | Two sections | Four sections |
-|---|---|---|
-| `lowpass`, `highpass`, `bandpass` | 1, 1, 1, 0.98 | 1, 1, 1, 1 |
-| `notch` | 1, 1, 1, 1 | 1, 1, 1, 1 |
-| `allpass` | 1, 1, 0.98, 0.96 | 1, 1, 0.97, 0.92 |
-| `peak` | 1, 1, 0.98, 0.96 | 0.95, 0.95, 0.92, 0.85 |
+```{code-cell} ipython3
+:tags: [assert]
 
-At resonance 0 nothing is near a limit: the largest state of any of them is 26.2 full scales (a
-`peak` of four sections at 0.4) and the largest joint 5.7.
+# @design(CAT-SVF-DESIGN-U04)
+assert count_frames["short"] < count_frames["sharp"] < count_frames["lowest"]
+assert per_frame["m4-softfp"] > 10 * per_frame["m4f"]
+```
 
-The stage's own `make()`, which counts in `float` where the model counted in double, gives every
-entry of these tables, and at 0.4 of the rate accepts a bell of +24 dB to Q 10, a low shelf to 70
-and a high shelf to 20 (`svf_fixed.TheAcceptedSetIsItsTables`). Each one-section design at the
-set's edge, driven in the stage by its own worst input, keeps its states within the limit: at
-most 176.2 full scales, 0.979 of it, a low-pass at 0.3 and Q 80, and 127.4 at 0.01 and Q 100
-(`svf_fixed.NoAcceptedDesignSaturatesOnItsWorstInput`).
+At the lowest corners, and in software float, it is not something to do between two blocks. The
+card states the count as a formula (the practical tail's frames times the sections), and a design
+that must be made cheaply there is made ahead and kept as a table, which `from_table()` takes
+without counting (4.2). This is the one place a design of this stage is not a few thousand
+operations, and D58's sentence on the designer's cost says so.
+
+**The accepted set** is the card's tables (CAT-SVF-DESIGN-028, a limit), from the C++'s own
+`make()`: at one section, any response but a bell or a shelf (the states do not depend on the
+mixes), the largest Q of the list the cell names that is accepted by corner; a bell's and two
+shelves' at +24 dB; and at two and four sections the largest resonance of its list. A state's sum
+is about `4 Q / pi` at low corners (8.4) and grows with `g` above a quarter of the rate, where
+`ic2` carries `g` times the band-pass node; a bell's and a shelf's states are those of their own
+`g` and `k`. q15's limits are a quarter of q31's and Q4.27's, whose words and count are one, and
+its set smaller. Each one-section design at the set's edge, driven in the stage by its own worst
+input, keeps its states within the limit (CAT-SVF-DESIGN-027).
+
+```{code-cell} ipython3
+acc = fixed_found["accepted"]
+print(f"the Qs: {', '.join(str(q) for q in TABLE_QS)}; the resonances: {', '.join(f'{r:g}' for r in TABLE_RESONANCES)}")
+for fmt in ("q31", "q15"):
+    print(f"{fmt}: the largest Q at one section, by corner: "
+          + ", ".join(f"{f:g} {q:g}" for f, q in zip(ONE_CORNERS, acc[fmt]["one"])))
+    for response in ("bell", "low_shelf", "high_shelf"):
+        print(f"  {response:10s} of +24 dB at {', '.join(f'{f:g}' for f in FEW_CORNERS)}: "
+              f"{', '.join(f'{q:g}' for q in acc[fmt][response])}")
+    for i, response in enumerate(CASCADES):
+        print(f"  {response:9s} the largest resonance at two sections {', '.join(f'{r:g}' for r in acc[fmt]['2'][i])}; "
+              f"at four {', '.join(f'{r:g}' for r in acc[fmt]['4'][i])}")
+    top_edge = max(fixed_found["edge"][fmt], key=lambda e: e[2])
+    print(f"  on its worst input an edge design's states reach at most {top_edge[2]:.1f} full scales of "
+          f"{LAYOUT[fmt]['state_limit']:g}, {top_edge[2] / LAYOUT[fmt]['state_limit']:.3f} of it (a low-pass at {top_edge[0]} "
+          f"and Q {top_edge[1]:g})")
+fig, ax = plt.subplots(figsize=(6.4, 3.0))
+for fmt in ("q31", "q15"):
+    ax.semilogy(ONE_CORNERS, acc[fmt]["one"], "o-", label="q31 and Q4.27" if fmt == "q31" else fmt)
+ax.set_xlabel("corner (of the rate)")
+ax.set_ylabel("largest Q accepted")
+ax.set_title("The accepted set at one section")
+ax.legend()
+plt.show()
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U04)
+# CAT-SVF-DESIGN-028's tables, as the battery holds them.
+CARD_028 = {
+    "q31": {"one": [100, 100, 100, 80, 80, 60, 40, 20, 8, 4],
+            "bell": [25, 25, 20, 10], "low_shelf": [100, 100, 100, 70], "high_shelf": [100, 100, 60, 20],
+            "2": [[1, 1, 1, 0.98]] * 3 + [[1, 1, 1, 1], [1, 1, 0.98, 0.96], [1, 1, 0.98, 0.96]],
+            "4": [[1, 1, 1, 1]] * 4 + [[1, 1, 0.97, 0.92], [0.95, 0.95, 0.92, 0.85]]},
+    "q15": {"one": [30, 30, 25, 20, 20, 15, 10, 4, 2, 1],
+            "bell": [8, 8, 4, 2], "low_shelf": [30, 30, 30, 15], "high_shelf": [30, 25, 15, 4],
+            "2": [[0.97, 0.97, 0.96, 0.92]] * 3 + [[1, 1, 1, 1], [0.96, 0.96, 0.94, 0.85], [0.95, 0.95, 0.92, 0.85]],
+            "4": [[1, 1, 0.96, 0.92]] * 3 + [[1, 1, 1, 1], [0.92, 0.92, 0.85, 0.7], [0.8, 0.8, 0.7, 0]]}}
+for fmt, card in CARD_028.items():
+    for name, table in card.items():
+        assert acc[fmt][name] == table, (fmt, name, acc[fmt][name])
+    assert all(e[2] < LAYOUT[fmt]["state_limit"] for e in fixed_found["edge"][fmt])
+```
 
 **What acceptance does not cover.** A design is accepted at rest. While it ramps, and after a
 jump, no bound on the states is proven (8.4), and an input past full scale, which Q4.27 can
@@ -2601,25 +3189,54 @@ the numerator's zero is where the denominator's `k` puts it. A high shelf's `m2`
 less its `m0` word, so `m0 + m2` is 1 in the words and its gain at DC is 1 exactly; a low
 shelf's `m0` is 1 exactly and so is its gain at half the rate.
 
-The words' damping is computed from the three integers, exactly (the model's is a 64-bit
-expression in 56 fraction bits), and the forms of section 7 then run in `float` from it.
+```{code-cell} ipython3
+exact_mixes = {}
+for response in ("lowpass", "highpass", "notch", "high_shelf", "low_shelf"):
+    exact_mixes[response] = [int(v) for v in made("q31", response, 0.05, 1, 0.7071, gain_db=9.0)["rows"][0]]
+    print(f"{response:10s} the words g, k, m0, m1, m2: {exact_mixes[response]}")
+```
 
-**The tail and the residue** are section 7.3's with the roundings in the flushes' place. A frame has
-two roundings, each at most half the state's last bit, so the frame is the exact one with at most 1
-of those bits added to `ic1` and `g + 1` to `ic2`, and the same sums give a bound on where the
-states rest and on what the output can then be. The exact tail is 7.2's for the nepers from the
-limit, 180 full scales, down to that level. `flush_residue()` is 0 where the output's bound is under
-half the sample's last bit, and the bound, in the format's own units, where it is not: a q15's or
-a q31's full scale, and Q4.27's 1, which is a sixteenth of its range. Over 114 designs (four
-responses at five corners from 1e-4 to 0.4 and Qs from 0.5 to 100, cascades of four, low shelves of
-+24 dB) it was 0 for all 114 in q15 on the 64-bit kernel, 40 bits below the sample, and for 107 in q31
-and in Q4.27, the largest of the other seven being 7.9 of the sample's last bit (`fixed`). Measured,
-the output from zero input is 0 in every run of every format, shelves of +24 dB and Q to 64 among
-them, 32 runs each, and the states at rest are at most 0.102 of their bound. So a residue above 0
-here is a bound that could not be brought under half a bit, not a limit cycle that was seen; the
-audit's limit cycles at Q 64 were the 9 bits. 10.11 replaces this bound and the exact tail in
-every fixed format, by one of the output from each rounding, under which all 114 are 0 in q31 and
-Q4.27.
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U04)
+one = 1 << 26
+assert exact_mixes["lowpass"][2:] == [0, 0, one]
+assert exact_mixes["highpass"][2] == one and exact_mixes["highpass"][3] == -exact_mixes["highpass"][1]
+assert exact_mixes["notch"][3] == -exact_mixes["notch"][1]
+assert exact_mixes["high_shelf"][2] + exact_mixes["high_shelf"][4] == one and exact_mixes["low_shelf"][2] == one
+```
+
+The words' damping is computed from the three integers, exactly, and the forms of section 7 then
+run in `float` from it.
+
+**The tail and the residue** were first section 7.3's with the roundings in the flushes' place: a
+frame has two roundings, each at most half the state's last bit, so the frame is the exact one
+with at most 1 of those bits added to `ic1` and `g + 1` to `ic2`, and the same sums give a bound
+on where the states rest and on what the output can then be. With 40 bits below the sample, as
+q15 had on the 64-bit kernel, that bound was under half a bit for every design measured; with 24
+it was not for a few. 10.11 replaced the bound and the exact tail in every fixed format by one of
+the output from each rounding, under which the residue `make()` reports is 0 in q31 and Q4.27 at
+every design the sweep makes, and in q15 from 0.1 of the rate up (CAT-SVF-DESIGN-030):
+
+```{code-cell} ipython3
+for fmt in FIXED:
+    rs = fixed_found["residues"][fmt]
+    nonzero = [r for r in rs if r[4] > 0]
+    top = max(nonzero, key=lambda r: r[4]) if nonzero else None
+    print(f"{fmt}: the residue over {len(rs)} designs is 0 in {len(rs) - len(nonzero)}"
+          + (f"; the others at {', '.join(f'{f:g}' for f in sorted({r[1] for r in nonzero}))} of the rate, from "
+             f"{min(r[4] for r in nonzero) * UNIT[fmt]:.0f} to {top[4] * UNIT[fmt]:.0f} of the sample's last bit, the largest "
+             f"a {top[0]} at {top[1]:g} of {top[2]} section{'s' if top[2] > 1 else ''}" if nonzero else ""))
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U05)
+assert all(r[4] == 0 for fmt in ("q31", "q4_27") for r in fixed_found["residues"][fmt])
+assert all(r[4] == 0 for r in fixed_found["residues"]["q15"] if r[1] >= 0.1)
+```
 
 The alternative, an integer designer with a table for `tan`, would buy the last bits of `g`'s
 precision at the cost of the table; the maintainer chose `float`.
@@ -2631,12 +3248,29 @@ precision at the cost of the table; the maintainer chose `float`.
 `goal - ((step * remaining) >> 30)`. The product is below 2^62 in magnitude, the word is between
 the two ends without a clamp, and the last frame's is the goal. The audited step was the integer
 quotient alone, which for `g` at low corners is 0: the whole of a ramp from 20 to 30 Hz at 48 kHz
-happened on its last frame. With the fraction, that ramp's words run from 87,845 to 131,768 over
-48,000 frames, the first frame's being 87,846 and the one half way 109,807 (`fixed`).
+happened on its last frame. With the fraction it moves a little every frame; the C++'s q31 stage:
+
+```{code-cell} ipython3
+ramp_words = lib.svf_trace("q31", 1, [(0, spec("lowpass", 20.0 / 48000.0)),
+                                      (1, spec("lowpass", 30.0 / 48000.0, ramp_frames=48000))],
+                           np.zeros(48001), words=True, states=False)["words"][:, 0, 0]
+moved = int(np.sum(np.diff(ramp_words[1:]) != 0))
+print(f"20 to 30 Hz at 48 kHz over 48,000 frames: g's words from {ramp_words[0]:,.0f} to {ramp_words[-1]:,.0f}; the first "
+      f"frame's {ramp_words[1]:,.0f}, the one half way {ramp_words[24000]:,.0f}; the word moves on {moved:,} of the frames")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U05)
+assert ramp_words[0] < ramp_words[1] < ramp_words[24000] < ramp_words[-1]
+assert np.all(np.diff(ramp_words[1:]) >= 0)
+```
 
 ### 10.8 What pull request 2 measures before it fixes anything
 
-The model has run this section's arithmetic. It cannot run its cost.
+The plan, as it stood before pull request 2: the model had run this section's arithmetic and
+could not run its cost.
 
 1. The 64-bit kernel on the soft-float Cortex-M4, steady and ramping, at 1, 2 and 4 sections, in
    q15, q31 and Q4.27, beside `biquad`'s counts. This is choice F's condition: if q15's cost
@@ -2651,8 +3285,8 @@ The model has run this section's arithmetic. It cannot run its cost.
 5. The accepted set's tables from the stage's own `make()`, and for each accepted design of the
    grid the stage itself driven by its worst input, its states read against the limit.
 
-Each result is a test that prints its table and a line on the card. Where one differs from the
-model, the model is corrected first and this section with it.
+Each result is a test that prints its table and a line on the card. Where one differed from the
+model, the model was corrected first and this section with it; the cells above are the C++ since.
 
 ### 10.9 What pull request 2 measured
 
@@ -2660,220 +3294,265 @@ The counts are Bench run 47651622555's, at `9b0e08a`, copied from its `measured-
 artifacts: the ratchet's own scenarios (`bench/icount/svf_main.cpp` and `design_main.cpp`),
 counted on each key as `bench/README.md` says, `scripts/icount.py --key KEY --build-dir BUILD
 --plugin PLUGIN --report-only` with `--prefix catenae_icount_svf_` or `--prefix
-catenae_icount_callmax_design_svf`; the soft-float M4's were counted here first and are the run's
-to the instruction. They are baselined from Bench run 47727083376 at `c8da4c9` (`bench/README.md`),
-whose stage counts are these to the instruction and whose design counts are within 40 of them,
-the fixed-point designer having been split in two to keep its frame within the core's 512 bytes. The tests are
-`catenae_tests_svf --gtest_filter='svf_fixed*'`, whose tables these are; the emulated legs run a
-smaller grid of each.
+catenae_icount_callmax_design_svf`. They were baselined from Bench run 47727083376 at `c8da4c9`
+(`bench/README.md`), whose stage counts were these to the instruction and whose design counts
+were within a few dozen of them, the fixed-point designer having been split in two to keep its
+frame within the core's 512 bytes. The tests are `catenae_tests_svf --gtest_filter='svf_fixed*'`,
+whose tables these are; the emulated legs run a smaller grid of each. The record is kept as it
+was measured, in the cell below; the cell after it computes the same figures from today's
+baselines (`bench/baselines.json`) and says which still stand.
 
 **1. The kernel** (choice F's condition). A steady scenario is 1,000 blocks of 64 stereo frames
 through a Butterworth low-pass at 0.1 of the rate, its input half its format's full scale. The
 figure is the count divided by 64,000 frames, two channels and the sections: instructions a
 frame, a channel and a section. Beside it, `butterworth<S, 2, 4>`, whose two sections are
-`recursive_q15` and `recursive_q31`, and the `float` stage:
+`recursive_q15` and `recursive_q31`, and the `float` stage. **Its ramp**: a ramp scenario sets the
+design to the low-pass at 0.05 and at 0.1 by turns before each block, over a ramp of 128 frames,
+so that every frame ramps; what a ramp adds, a frame and a section, its row and reciprocal made
+once for both channels, is the ramp's count less the steady one's, divided by 64,000 frames and
+the sections.
 
-| Core | q15, 1 | 2 | 4 | q31 and Q4.27, 1 | 2 | 4 | `biquad` q15 | `biquad` q31 | `float`, 1 | 2 | 4 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| M4, soft float | 210 | 206 | 228 | 222 | 215 | 227 | 34 | 145 | 685 | 623 | 593 |
-| M4F | 214 | 212 | 240 | 221 | 218 | 240 | 35 | 145 | 29 | 20 | 17 |
-| M33 | 207 | 217 | 239 | 230 | 221 | 245 | 35 | 148 | 29 | 20 | 17 |
-| M55 | 215 | 221 | 254 | 237 | 225 | 250 | 37 | 145 | 27 | 23 | 17 |
-| Hexagon | 77 | 79 | 80 | 78 | 79 | 80 | 21 | 35 | 16 | 14 | 14 |
-| x86-64 host | 172 | 175 | 191 | 181 | 179 | 191 | 31 | 74 | 42 | 31 | 26 |
+```{code-cell} ipython3
+# The record: Bench run 47651622555 at 9b0e08a, copied from its measured-<key>.json artifacts when
+# pull request 2 was written; q15 is the 64-bit kernel, measured before P1. Not measured here.
+RECORD_KERNEL = {   # core: q15 1, 2, 4 | q31 and Q4.27 1, 2, 4 | biquad q15, q31 | float 1, 2, 4
+    "m4-softfp": (210, 206, 228, 222, 215, 227, 34, 145, 685, 623, 593),
+    "m4f": (214, 212, 240, 221, 218, 240, 35, 145, 29, 20, 17),
+    "m33": (207, 217, 239, 230, 221, 245, 35, 148, 29, 20, 17),
+    "m55": (215, 221, 254, 237, 225, 250, 37, 145, 27, 23, 17),
+    "hexagon": (77, 79, 80, 78, 79, 80, 21, 35, 16, 14, 14),
+    "host": (172, 175, 191, 181, 179, 191, 31, 74, 42, 31, 26)}
+RECORD_RAMP = {     # what a ramp adds: q15 1, 2, 4 | q31 1, 2, 4 | float 1, 2, 4
+    "m4-softfp": (162, 277, 188, 156, 260, 183, 728, 706, 718),
+    "m4f": (148, 265, 184, 165, 252, 183, 31, 31, 52),
+    "m33": (166, 269, 189, 147, 262, 176, 29, 32, 44),
+    "m55": (165, 299, 218, 149, 263, 218, 33, 31, 56),
+    "hexagon": (62, 56, 94, 62, 56, 94, 23, 11, 8),
+    "host": (160, 201, 174, 155, 204, 175, 50, 41, 44)}
+CORE_NAMES = {"m4-softfp": "M4, soft float", "m4f": "M4F", "m33": "M33", "m55": "M55", "hexagon": "Hexagon",
+              "host": "x86-64 host"}
+CORTEX = ("m4-softfp", "m4f", "m33", "m55")
+print("the record, instructions a frame, a channel and a section: q15 1, 2, 4 | q31 1, 2, 4 | biquad q15, q31 | float 1, 2, 4")
+for key, row in RECORD_KERNEL.items():
+    print(f"  {CORE_NAMES[key]:15s} {row[0:3]} {row[3:6]} {row[6:8]} {row[8:11]}")
+print("what a ramp added, a frame and a section: q15 1, 2, 4 | q31 1, 2, 4 | float 1, 2, 4")
+for key, row in RECORD_RAMP.items():
+    print(f"  {CORE_NAMES[key]:15s} {row[0:3]} {row[3:6]} {row[6:9]}")
+fpu = [k for k in CORTEX if k != "m4-softfp"]
+over_biquad15 = [RECORD_KERNEL[k][i] / RECORD_KERNEL[k][6] for k in CORTEX for i in (0, 1, 2)]
+over_biquad31 = [RECORD_KERNEL[k][i] / RECORD_KERNEL[k][7] for k in CORTEX for i in (3, 4, 5)]
+over_float_fpu = [RECORD_KERNEL[k][3 + i] / RECORD_KERNEL[k][8 + i] for k in fpu for i in (0, 1, 2)]
+print(f"on the Cortex-M cores the fixed stage was {min(over_biquad15):.1f} to {max(over_biquad15):.1f} times biquad in q15 and "
+      f"{min(over_biquad31):.1f} to {max(over_biquad31):.1f} times it in q31; in software float "
+      f"{RECORD_KERNEL['m4-softfp'][3] / RECORD_KERNEL['m4-softfp'][8]:.2f} to "
+      f"{RECORD_KERNEL['m4-softfp'][5] / RECORD_KERNEL['m4-softfp'][10]:.2f} of the float stage, and {min(over_float_fpu):.0f} to "
+      f"{max(over_float_fpu):.0f} times it with a floating-point unit; on Hexagon {RECORD_KERNEL['hexagon'][3] / 35:.1f} to "
+      f"{RECORD_KERNEL['hexagon'][5] / 35:.1f} times biquad in q31")
+```
+
+```{code-cell} ipython3
+def per_frame(key, name, sections, channels=2):
+    return BASELINES[key][name] / (64000 * channels * sections)
+
+
+def today_kernel(key):
+    return tuple(round(per_frame(key, f"svf_{fmt}{s}", s)) for fmt in ("q15_", "q31_") for s in (1, 2, 4)) + (
+        round(per_frame(key, "recursive_q15", 2)), round(per_frame(key, "recursive_q31", 2))) + tuple(
+        round(per_frame(key, f"svf_{s}", s)) for s in (1, 2, 4))
+
+
+def today_ramp(key):
+    return tuple(round((BASELINES[key][f"svf_ramp_{p}{s}"] - BASELINES[key][f"svf_{p}{s}"]) / (64000 * s))
+                 for p in ("q15_", "q31_", "") for s in (1, 2, 4))
+
+
+stands = {}
+for key in RECORD_KERNEL:
+    now_k, now_r = today_kernel(key), today_ramp(key)
+    same_q31 = now_k[3:6] == RECORD_KERNEL[key][3:6] and now_r[3:6] == RECORD_RAMP[key][3:6]
+    float_apart = max(abs(a - b) for a, b in zip(now_k[8:11] + now_r[6:9], RECORD_KERNEL[key][8:11] + RECORD_RAMP[key][6:9]))
+    stands[key] = (same_q31, float_apart)
+    print(f"today, {CORE_NAMES[key]:15s} kernel {now_k[0:3]} {now_k[3:6]} {now_k[6:8]} {now_k[8:11]}; ramp {now_r[0:3]} "
+          f"{now_r[3:6]} {now_r[6:9]}; the record's q31 {'stands' if same_q31 else 'does not'}, its float "
+          f"{'stands' if float_apart == 0 else f'is {float_apart} away at most'}")
+q4_27_is_q31 = all(BASELINES[k][f"svf_q4_27_{s}"] == BASELINES[k][f"svf_q31_{s}"] and
+                   BASELINES[k][f"svf_ramp_q4_27_{s}"] == BASELINES[k][f"svf_ramp_q31_{s}"]
+                   for k in RECORD_KERNEL for s in (1, 2, 4))
+print(f"Q4.27's counts are q31's on every key: {q4_27_is_q31}")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U03)
+assert q4_27_is_q31
+assert all(stands[k][0] and stands[k][1] <= 3 for k in CORTEX + ("host",))
+```
 
 Q4.27's counts and checksums are q31's at every section count, since the kernel is one and the two
-formats' shifts are the same 24 bits; q15's, on the 64-bit kernel measured here before P1, are
-within a tenth of q31's, its 40 bits changing the shifts and not the work. On the Cortex-M cores the fixed stage is six to seven times `biquad` in
-q15 and 1.5 to 1.7 times it in q31; a third of the `float` stage in software float, and 7 to 15
-times it where there is a floating-point unit. On Hexagon it is 2.2 to 2.3 times `biquad` in q31 and
-five or six times `float`.
-
-**Its ramp.** A ramp scenario sets the design to the low-pass at 0.05 and at 0.1 by turns before
-each block, over a ramp of 128 frames, so that every frame ramps. What a ramp adds, a frame and a
-section, its row and reciprocal made once for both channels (the ramp's count less the steady
-one's, divided by 64,000 frames and the sections):
-
-| Core | q15, 1 | 2 | 4 | q31, 1 | 2 | 4 | `float`, 1 | 2 | 4 |
-|---|---|---|---|---|---|---|---|---|---|
-| M4, soft float | 162 | 277 | 188 | 156 | 260 | 183 | 728 | 706 | 718 |
-| M4F | 148 | 265 | 184 | 165 | 252 | 183 | 31 | 31 | 52 |
-| M33 | 166 | 269 | 189 | 147 | 262 | 176 | 29 | 32 | 44 |
-| M55 | 165 | 299 | 218 | 149 | 263 | 218 | 33 | 31 | 56 |
-| Hexagon | 62 | 56 | 94 | 62 | 56 | 94 | 23 | 11 | 8 |
-| x86-64 host | 160 | 201 | 174 | 155 | 204 | 175 | 50 | 41 | 44 |
+formats' shifts are the same 24 bits. q15's in the record are the 64-bit kernel's, measured before
+P1; 10.11 has its 32-bit kernel's. On the Cortex-M cores and the host the record's q31 figures
+are today's to the instruction and its `float` figures within a few instructions a frame; Hexagon's
+were counted again since, by a newer compiler (`bench/README.md`), and the cell prints both.
 
 **2. The count.** Each `callmax_design_svf_count_` scenario is one q31 `make()`, the float design
-included, of the card's three examples: a low-pass at 0.01 of Q 0.7071 (its practical tail 341
-frames), at 0.01 of Q 20 (9,049) and at 1e-4 of Q 100 (4,512,891). Beside them, the largest call
-of `callmax_design_svf_q31` (a low-pass of one section, a peak of two and a low-pass of four at
+included, of the card's three examples (10.5). Beside them, the largest call of
+`callmax_design_svf_q31` (a low-pass of one section, a peak of two and a low-pass of four at
 0.001, 0.05 and 0.2, and a bell and a morph) and of the same set in `float`. A frame of the count
-is the lowest's count less the short one's, over the frames between them:
+is the lowest's count less the short one's, over the frames between them. That was the count
+alone; 10.11 counts `make()` again with the residue's responses beside it, which is today's.
 
-| Core | short, 341 frames | sharp, 9,049 | lowest, 4,512,891 | a frame, lowest | the q31 set's largest call | the float set's |
-|---|---|---|---|---|---|---|
-| M4, soft float | 609,708 | 9,014,441 | 4,351,249,328 | 964 | 572,173,240 | 856,068 |
-| M4F | 47,697 | 731,262 | 354,308,979 | 79 | 47,831,251 | 50,158 |
-| M33 | 47,993 | 740,248 | 358,822,153 | 80 | 48,686,083 | 50,002 |
-| M55 | 49,862 | 777,216 | 376,874,494 | 84 | 49,408,219 | 51,065 |
-| Hexagon | 31,843 | 336,351 | 157,987,353 | 35 | 18,857,683 | 36,069 |
+```{code-cell} ipython3
+# The record: Bench run 47651622555 at 9b0e08a, the count alone (before the residue's responses). Not measured here.
+RECORD_COUNT = {    # core: short, sharp, lowest, the q31 set's largest call, the float set's
+    "m4-softfp": (609708, 9014441, 4351249328, 572173240, 856068),
+    "m4f": (47697, 731262, 354308979, 47831251, 50158),
+    "m33": (47993, 740248, 358822153, 48686083, 50002),
+    "m55": (49862, 777216, 376874494, 49408219, 51065),
+    "hexagon": (31843, 336351, 157987353, 18857683, 36069)}
+for key, (short, sharp, lowest, q31_set, float_set) in RECORD_COUNT.items():
+    frame = (lowest - short) / (count_frames["lowest"] - count_frames["short"])
+    print(f"the record, {CORE_NAMES[key]:15s} short {short:,}, sharp {sharp:,}, lowest {lowest:,}, a frame {frame:,.0f}; "
+          f"the q31 set's largest call {q31_set:,}, the float set's {float_set:,}")
+```
 
-A fixed design's `make()` is its count: the q31 set's largest call is 48 million instructions on
-the Cortex-M cores with a floating-point unit, where the `float` set's is 50,000. 10.5 said a dozen
-operations a frame and a millisecond's work for the sharp design; it now says what was counted.
-10.11 counts `make()` again with the residue's responses beside the count.
+A fixed design's `make()` is its count: the q31 set's largest call is many thousand times the
+`float` set's on the Cortex-M cores with a floating-point unit. 10.5 had said a dozen operations a
+frame and a millisecond's work for the sharp design; it now says what was counted.
 
 **3. The reciprocal.** The `jump` scenarios ramp in q31 toward the low-pass at 0.02 and at 0.2 by
-turns, each ramp redirected half way, so that `g` runs, after the first blocks, between 0.284 and
-0.505 and moves by 0.0035 a frame. A section's divisor then moves by more than 2^-8 of itself a frame where its `k`
-is above 1, and takes the quotient, and by less where it is below, and takes the two steps:
-every section at one, the first of two (`k` 1.85; the second's is 0.77) and the first three of
-four (the fourth's is 0.39). What the quotient costs more than the two steps, a frame of a
-section that takes it (the jump's count less the ramp's, over 64,000 frames, the sections and
-that share):
+turns, each ramp redirected half way, so that `g` runs between two values and moves by a little a
+frame. A section's divisor then moves by more than 2^-8 of itself a frame where its `k` is above
+1, and takes the quotient, and by less where it is below, and takes the two steps: every section
+at one, the first of two and the first three of four. What the quotient costs more than the two
+steps, a frame of a section that takes it, is the jump's count less the ramp's, over 64,000
+frames, the sections and that share:
 
-| Core | 1 section, every one | 2, the first | 4, the first three |
-|---|---|---|---|
-| M4, soft float | +30 | +30 | +30 |
-| M4F | +29 | +30 | +30 |
-| M33 | +28 | +30 | +29 |
-| M55 | +29 | +25 | +22 |
-| Hexagon | +116 | +116 | +114 |
-| x86-64 host | -33 | -34 | -34 |
+```{code-cell} ipython3
+SHARE = {1: 1.0, 2: 0.5, 4: 0.75}
+RECORD_JUMP = {"m4-softfp": (30, 30, 30), "m4f": (29, 30, 30), "m33": (28, 30, 29), "m55": (29, 25, 22),
+               "hexagon": (116, 116, 114), "host": (-33, -34, -34)}    # the record, Bench run 47651622555
+quotient_more = {}
+for key in RECORD_JUMP:
+    now = tuple(round((BASELINES[key][f"svf_jump_q31_{s}"] - BASELINES[key][f"svf_ramp_q31_{s}"]) / (64000 * s * SHARE[s]))
+                for s in (1, 2, 4))
+    quotient_more[key] = now
+    print(f"{CORE_NAMES[key]:15s} the record {RECORD_JUMP[key]}, today {now}")
+```
 
-On every core but the M55 the three section counts agree, which checks the shares; the M55's
-fall to 22 at four sections. On the Cortex-M cores the quotient is a
-call to the runtime's 64-bit division (`__aeabi_uldivmod`), and Hexagon has no divide
-instruction; on x86-64 it is one instruction, whose latency a count does not weigh. In 10.4's
-random ramps the two steps were taken on 97 % of the frames. The code they add is the test and a
-second call of `svf_newton`, which the quotient's path calls once.
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-U04)
+assert all(quotient_more[k] == RECORD_JUMP[k] for k in CORTEX + ("host",))
+assert all(min(quotient_more[k]) > 0 for k in CORTEX + ("hexagon",)) and max(quotient_more["host"]) < 0
+```
+
+On the Cortex-M cores the quotient is a call to the runtime's 64-bit division
+(`__aeabi_uldivmod`), and Hexagon has no divide instruction; on x86-64 it is one instruction,
+whose latency a count does not weigh. In 10.4's random ramps the two steps were taken on most
+frames. The code they add is the test and a second call of `svf_newton`, which the quotient's
+path calls once.
 
 **4. The steps, the saturation and zero input**, in q15, q31 and Q4.27, over grids wider than the
-model's:
-
-- *A step settles on its input exactly* (`svf_fixed_formats/*.AStepSettlesOnItsInputExactly`,
-  CAT-SVF-024). Low-passes at 1e-4, 1e-3, 0.01, 0.1, 0.3 and 0.45 of the rate, at Q 0.5, 0.7071,
-  1, 4 and 20 and as the Butterworth of order 8, each given eight steps (full scale either way,
-  the last bit either way, 327, -7345 and two random levels), each held for the design's tail:
-  every one settles on its input's own value in every format. So 1e-4, the fixed formats' lowest
-  corner, is the lowest frequency each holds by its steps.
-- *A saturated stage comes back* (`ASaturatedStageComesBackToRest`, CAT-SVF-027). Thirteen
-  designs from 1e-4 at Q 0.5 to 0.49 at Q 100, refused ones among them, each as a low-pass,
-  high-pass, band-pass and peak, driven into the limit and then given zero input: each reaches an
-  output of 0 that stays, in at most 0.35 of the frames its poles take to decay from the limit in
-  q15 and 0.56 in q31 and Q4.27 (a high-pass at 1e-4 and Q 0.5, both).
-- *After its tail the output from zero input is its residue*
-  (`AfterItsTailTheOutputFromZeroInputIsItsResidue`, CAT-SVF-025). Eight designs, from a
-  low-pass at 1e-4 to a high-pass at 0.49, a notch at Q 64 and an all-pass among them, after
-  full-scale noise: each design's residue is 0 in every format, and its output for the tail and as
-  long again after it is 0.
+model's: a step settles on its input exactly (`svf_fixed_formats/*.AStepSettlesOnItsInputExactly`,
+CAT-SVF-024) at low-passes from 1e-4 to 0.45 of the rate at Qs to 20 and as the Butterworth of
+order 8, so 1e-4, the fixed formats' lowest corner, is the lowest frequency q31 and Q4.27 hold by
+their steps; a saturated stage comes back (`ASaturatedStageComesBackToRest`, CAT-SVF-027), each
+design driven into the limit reaching an output of 0 that stays within the frames its poles take
+to decay from the limit; after its tail the output from zero input is its residue
+(`AfterItsTailTheOutputFromZeroInputIsItsResidue`, CAT-SVF-025). Each test prints its figures;
+10.3 and 10.6 run the same kinds of grid here.
 
 **5. The accepted set** is 10.5's tables from the stage's own `make()`, and no accepted design of
-one section comes nearer the limit on its worst input than 0.979 of it; 10.5 gives both, with
-their tests.
+one section comes as near the limit on its worst input as the limit itself; 10.5 gives both.
 
-**What the maintainer reads.** Choice F's condition: q15 at 206 to 254 instructions a frame, a
-channel and a section on the Cortex-M cores, against 34 to 37 for `biquad`'s q15 (section 16's
-fourth item). The count's cost in software float, 964 instructions a frame a section and 4.35
-billion at the lowest corner, against which 10.5's answer is a design made ahead and given to
-`from_table()`. Whether the two Newton steps are worth their code, at the savings above (section
-16's last item). And one refusal the model did not have: mixes whose weighted sum the output's
-sum cannot hold exactly (10.3), which no response within its bounds reaches. He read it on
-2026-12-07; section 15 has his answers, P1 to P4.
+**What the maintainer read.** Choice F's condition: q15 on the 64-bit kernel at the record's
+cost against `biquad`'s q15 (section 16's fourth item). The count's cost in software float, a
+frame of it many times a floating-point unit's, against which 10.5's answer is a design made
+ahead and given to `from_table()`. Whether the two Newton steps are worth their code, at the
+savings above (section 16's last item). And one refusal the model did not have: mixes whose
+weighted sum the output's sum cannot hold exactly (10.3), which no response within its bounds
+reaches. He read it on 2026-12-07; section 15 has his answers, P1 to P4.
 
 
 ### 10.10 q15 on 32-bit states (P1)
 
-The maintainer asked, before he chooses q15's states (P1, section 15), for a q15 kernel of 32-bit
+The maintainer asked, before he chose q15's states (P1, section 15), for a q15 kernel of 32-bit
 states measured at 4 to 8 bits above full scale (H). `docs/sketches/svf/q15_32/` was that sketch,
 throwaway evidence as the model is, removed once P1 was decided; it stands at commit 4bdf6f0
-(`git worktree add DIR 4bdf6f0`). It was 10.3's kernel with the word 2^31 in place of 2^63, words
-Q5.26, `a1` and `a2` Q1.30, every rounding half up, the states saturating at 180/256 of the word
-and the joint at 64/256 of it, `v2` clamped to the word; its ramp is the stage's own (10.7, the two
-Newton steps). A state holds 16 - H bits below the sample's last, so its limits are 180 2^H / 256
-and 64 2^H / 256 full scales: H 8 has the 64-bit kernel's limits with 8 bits below the sample where
-that has 40. A model of it on `model.py`'s `Fixed` measures what 10.3 to 10.6 measured; a host
-battery runs `tests/test_svf_fixed.cpp`'s procedures at each H; the C++ kernel is the model's, bit
-for bit, in 45 runs, 16 of them saturating. Its `README.md` has every command; those below run in
-that commit's `docs/sketches/svf/q15_32`, `B` being the battery `measure_q15_32.sh host` builds.
+(`git worktree add DIR 4bdf6f0`), whose `README.md` has every command. It was 10.3's kernel with
+the word 2^31 in place of 2^63, the states saturating at 180/256 of the word and the joint at
+64/256 of it; a state holds 16 - H bits below the sample's last, so its limits are 180 2^H / 256
+and 64 2^H / 256 full scales. Its C++ kernel was its model's, bit for bit. What it measured is
+the record below; what was built of it is 10.11, whose cells measure the C++.
 
-**Cost does not depend on H.** The code differs only in its shifts' amounts. Instructions a
-frame, a channel and a section, net of the harness, by `docs/sketches/svf/measure_q15_32.sh cores
-PLUGIN`, which counts `svf_main.cpp`'s q15 scenarios with the 32-bit stage in the library's place:
+```{code-cell} ipython3
+# The record: docs/sketches/svf/q15_32 at commit 4bdf6f0 (measure_q15_32.sh, q15_32.py and the battery
+# `$B` its README builds). Not measured here: the sketch is gone, and 10.11 measures what was built.
+RECORD_H_COST = {   # core: 32-bit steady 1, 2, 4 | 32-bit ramp 1, 2, 4 | 64-bit steady | 64-bit ramp | biquad q15
+    "m4-softfp": ((91, 95, 96), (182, 200, 192), (203, 202, 226), (284, 341, 320), 30.5),
+    "m4f": ((93, 98, 96), (180, 200, 193), (207, 209, 238), (281, 341, 330), 31.5),
+    "m33": ((93, 98, 96), (180, 204, 198), (200, 214, 237), (283, 348, 331), 31.5),
+    "m55": ((94, 98, 97), (183, 208, 203), (210, 218, 252), (292, 367, 361), 34.5)}
+RECORD_H_LOWEST = {  # response: the lowest corner from which steps settle and the rest is 0, at H 4, 5, 6, 7, 8
+    "low-pass, Q 0.7071": (2e-4, 5e-4, 1e-3, 2e-3, 5e-3), "high-pass and band-pass, Q 0.7071": (1e-4, 2e-4, 5e-4, 1e-3, 2e-3),
+    "peak, Q 0.7071": (2e-4, 5e-4, 1e-3, 2e-3, 5e-3), "all-pass, Q 0.7071": (5e-4, 5e-4, 1e-3, 2e-3, 5e-3),
+    "bell, Q 1": (5e-4, 1e-3, 2e-3, 5e-3, 5e-3), "low shelf, Q 0.7071": (5e-3, 0.01, 0.01, 0.02, 0.05),
+    "high shelf, Q 0.7071": (1e-3, 2e-3, 5e-3, 5e-3, 0.01)}
+RECORD_H_ACCEPTED = {4: (8, 8, 6, 4, 4, 2, 2, 1, 0, 0), 5: (15, 15, 10, 10, 10, 6, 4, 2, 1, 0),
+                     6: (30, 30, 25, 20, 20, 15, 10, 4, 2, 1), 7: (70, 60, 50, 40, 40, 30, 20, 10, 4, 2),
+                     8: (100, 100, 100, 80, 80, 60, 40, 20, 8, 4)}
+RECORD_H_ERROR = {4: -100.1, 5: -100.1, 6: -100.1, 7: -97.0, 8: -95.7}   # at worst, dB of 1, against the words' model
+RECORD_H_STUCK = {4: 1, 5: 8, 6: 10, 7: 14, 8: 33}   # of 52 designs driven into saturation, those not back at 0
+print("the record: instructions a frame, a channel and a section")
+for key, (s32, r32, s64, r64, bq) in RECORD_H_COST.items():
+    print(f"  {CORE_NAMES[key]:15s} 32-bit steady {s32}, ramp {r32}; 64-bit steady {s64}, ramp {r64}; biquad q15 {bq}")
+steady_part = [a / b for s32, _, s64, _, _ in RECORD_H_COST.values() for a, b in zip(s32, s64)]
+ramp_part = [a / b for _, r32, _, r64, _ in RECORD_H_COST.values() for a, b in zip(r32, r64)]
+print(f"  the 32-bit kernel {min(steady_part):.2f} to {max(steady_part):.2f} of the 64-bit one steady and "
+      f"{min(ramp_part):.2f} to {max(ramp_part):.2f} ramping")
+print("the record: per response, the lowest corner of the twelve, at H 4, 5, 6, 7 and 8")
+for name, row in RECORD_H_LOWEST.items():
+    print(f"  {name:34s} {', '.join(f'{v:g}' for v in row)}")
+print("the record: the largest Q accepted at one section, by corner, at each H")
+for h, row in RECORD_H_ACCEPTED.items():
+    print(f"  H {h}: limits {180 * 2 ** h / 256:g} and {64 * 2 ** h / 256:g} full scales; Q {', '.join(str(q) for q in row)}")
+print("the record: the error against the words' model at worst, and the designs of 52 not back at 0 after saturation: "
+      + "; ".join(f"H {h} {RECORD_H_ERROR[h]} dB, {RECORD_H_STUCK[h]}" for h in RECORD_H_ERROR))
+```
 
-| Core | 32-bit, steady (1, 2, 4 sections) | 32-bit, ramp | 64-bit q15, steady | 64-bit q15, ramp | `biquad` q15 |
-|---|---|---|---|---|---|
-| M4, soft float | 91, 95, 96 | 182, 200, 192 | 203, 202, 226 | 284, 341, 320 | 30.5 |
-| M4F | 93, 98, 96 | 180, 200, 193 | 207, 209, 238 | 281, 341, 330 | 31.5 |
-| M33 | 93, 98, 96 | 180, 204, 198 | 200, 214, 237 | 283, 348, 331 | 31.5 |
-| M55 | 94, 98, 97 | 183, 208, 203 | 210, 218, 252 | 292, 367, 361 | 34.5 |
+```{code-cell} ipython3
+:tags: [assert]
 
-The 32-bit kernel costs 0.41 to 0.47 of the 64-bit one steady and 0.56 to 0.64 ramping, and three
-times `biquad`'s q15. It is not tuned: its clamps compile to pairs of compares and `v2` stays
-64-bit into a 64 x 64 product.
+# @design(CAT-SVF-U03)
+# H 6, as built: its limits are the C++'s, its accepted row the C++'s make()'s at one section (10.5).
+assert LAYOUT["q15"]["above"] == 6 and LAYOUT["q15"]["state_limit"] == 180 * 2 ** 6 / 256
+assert list(RECORD_H_ACCEPTED[6]) == fixed_found["accepted"]["q15"]["one"]
+assert list(RECORD_H_ACCEPTED[8]) == fixed_found["accepted"]["q31"]["one"]
+```
 
-**What H buys and costs.** Each row from 1e-3 of the rate up settles a step exactly at every H
-but 7 and 8, which miss by a bit at 1e-3; at 1e-4 no H settles every row exactly, the worst miss
-1 bit at H 4, 6 at H 6 and 15 at H 8 (`$B steps`). Per response, the lowest corner of 12 from
-1e-4 to 0.4 above which each step settles and zero input after noise comes to 0 (`$B lowest`):
-
-| Response | H 4 | H 5 | H 6 | H 7 | H 8 |
-|---|---|---|---|---|---|
-| low-pass, Q 0.7071 | 2e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
-| high-pass and band-pass, Q 0.7071 | 1e-4 | 2e-4 | 5e-4 | 1e-3 | 2e-3 |
-| peak, Q 0.7071 | 2e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
-| all-pass, Q 0.7071 | 5e-4 | 5e-4 | 1e-3 | 2e-3 | 5e-3 |
-| bell, Q 1 | 5e-4 | 1e-3 | 2e-3 | 5e-3 | 5e-3 |
-| low shelf, Q 0.7071 | 5e-3 | 0.01 | 0.01 | 0.02 | 0.05 |
-| high shelf, Q 0.7071 | 1e-3 | 2e-3 | 5e-3 | 5e-3 | 0.01 |
-
-The notch's, and each response's at Q 10, are at or below the low-pass's. Below its corner a
-design settles within a few of the sample's last bits and rests on as many: at H 6 at most 15 off
-and 22 at rest, a low shelf's. After full-scale noise the output from zero input
-is 1 bit at 1e-4 at every H and 0 elsewhere to H 7; at H 8 a low-pass at 0.01 and Q 100, a
-band-pass at 0.1 and Q 100 and a peak at 0.1 and Q 64 cycle over three values a bit apart
-(`$B zero`). Driven into saturation
-over 52 designs, those that come back take at most 0.81 (H 4) to 0.94 (H 8) of the decay from the
-limit; 1 does not come back at H 4, 8 at H 5, 10 at H 6, 14 at H 7 and 33 at H 8, and at H 5 to 7
-those that cycle are at Q 100, which the count at that H refuses, while at H 8 a peak at 0.01 and
-Q 100 that it accepts cycles over 11 values (`$B saturation`). 10.6's residue bound is under half
-a bit for 47 of its 114 designs at H 4, 30 at H 6 and 14 at H 8, where the 64-bit kernel's is for
-all 114 (`python3 q15_32.py residue`): in the state's last bit it is the same, and the 64-bit
-kernel's 40 bits below the sample are what hide it. Against a double model of the words the error
-is the 64-bit kernel's, -100.1 to -101.2 dBFS, at H 4 to 6, and -97.0 at H 7 and -95.7 at H 8 at
-worst, at 1e-4 (`python3 q15_32.py error`).
-
-**The accepted set** (`python3 q15_32.py accepted`). The limits are 11.25 and 4 full scales at H 4,
-22.5 and 8 at H 5, 45 and 16 at H 6, 90 and 32 at H 7, and the 64-bit kernel's 180 and 64 at H 8,
-whose set is 10.5's, row for row. The largest Q accepted at one section:
-
-| H | 0.01 | 0.1 | 0.2 | 0.25 | 0.3 | 0.35 | 0.4 | 0.45 | 0.48 | 0.49 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 4 | 8 | 8 | 6 | 4 | 4 | 2 | 2 | 1 | 0 | 0 |
-| 5 | 15 | 15 | 10 | 10 | 10 | 6 | 4 | 2 | 1 | 0 |
-| 6 | 30 | 30 | 25 | 20 | 20 | 15 | 10 | 4 | 2 | 1 |
-| 7 | 70 | 60 | 50 | 40 | 40 | 30 | 20 | 10 | 4 | 2 |
-| 8 | 100 | 100 | 100 | 80 | 80 | 60 | 40 | 20 | 8 | 4 |
-
-At H 6 a bell of +24 dB is accepted to Q 8 at 0.01 and 0.1, 4 at 0.25 and 2 at 0.4, where the
-64-bit kernel takes 25, 25, 20 and 10; four sections of a peak to a resonance of 0.8, 0.8, 0.7 and
-0 at those corners.
+**Cost does not depend on H**: the code differs only in its shifts' amounts. The 32-bit kernel cost
+about half the 64-bit one steady and somewhat more than half ramping, and three times `biquad`'s
+q15. **What H buys and costs.** A larger H takes a larger accepted set and raises each response's
+lowest corner; at H 7 and H 8 the error against the words' model grows at the lowest corner, and
+at H 8 the sketch saw cycles at rest inside its own accepted set. The notch's, and each
+response's at Q 10, were at or below the low-pass's.
 
 **The split proposed: H 6**, 6 bits above full scale and 10 below the sample, if q15 takes 32-bit
 states. Cost being the same at every H, H trades the accepted set against the low frequencies. At
-H 6 the error is still the 64-bit kernel's, steps settle exactly from 1e-3 of the rate, no
-cycle at rest appears in any grid, and the only cycles after saturation are at Q 100, which its
-count refuses. H 7 loses a bit at 1e-3 and 3 dB of error at 1e-4, and is the 9 bits below the
-sample at which the audit saw limit cycles at Q 64; H 8 cycles inside its own accepted set. H 5
-and H 4 halve the accepted set again, each to bring the lowest corners down a step of the grid.
+H 6 the error is still the 64-bit kernel's, steps settle exactly from a low corner per response,
+no cycle at rest appears in any grid, and the only cycles after saturation are at Q 100, which its
+count refuses. H 7 loses a bit at the lowest corners and the error there, and is the 9 bits below
+the sample at which the audit saw limit cycles; H 8 cycles inside its own accepted set. H 5 and
+H 4 halve the accepted set again, each to bring the lowest corners down a step of the grid.
 
-What it would change, against the 64-bit q15 that is built: about half the instructions; Q to 30
-at one section where that takes 100, and the smaller sets above; and four promises restated for
-q15, a step exact (CAT-SVF-024) and a residue of 0 after noise (025) from a lowest corner per
-response, the table above's H 6 column, below which each is a stated number of bits; the residue
-bound stated where it is not under half a bit; and the return from saturation (027) for the
-designs its count accepts. A design needing a Q of 100, or a corner below the table's, is a q31
-stage's, at the 64-bit kernel's cost, which is what q15 on the 64-bit kernel costs now.
+What it would change, against the 64-bit q15 that was built: about half the instructions; the
+smaller accepted set; and four promises restated for q15, a step exact (CAT-SVF-024) and a residue
+of 0 after noise (025) from a lowest corner per response, below which each is a stated number of
+bits; the residue bound stated where it is not under half a bit; and the return from saturation
+(027) for the designs its count accepts. A design needing a larger Q, or a corner below a
+response's lowest, is a q31 stage's, at the 64-bit kernel's cost.
 
 
 ### 10.11 q15 on 32-bit states: what is built
@@ -2881,137 +3560,119 @@ stage's, at the 64-bit kernel's cost, which is what q15 on the 64-bit kernel cos
 The maintainer chose 10.10's proposal (P1, section 15): q15 runs on 32-bit states at H 6, and the
 64-bit q15 goes. Below a response's lowest corner `make()` still accepts the design, and the card,
 the requirements and `flush_residue()` say what it does there (P5). This section is what pull
-request 2 builds from those two answers.
+request 2 built from those two answers.
 
 **The kernel.** 10.3's frame over an int32 state, its word 2^31: a q15 sample is taken up 10 bits,
 so a state's full scale is 2^25, 6 bits under the word's top, and the output is the sum rounded
 36 bits down. The limits are the 64-bit kernel's as parts of the word, 180/256 for a state and
-64/256 for a joint, which are 45 and 16 full scales at H 6; so 10.3's bounds on each node hold as
-they stand, `v3` within 61 full scales, `v1` within 60.4 and `v2` clamped to the word. Every
-product is int32 x int32 and every sum is exact in an int64: `v1`'s within 2^61 by the limits,
-the audit's check unchanged, and the output's below 2^63 by the same test of the mixes,
-`64 |m0| + 242 |m1| + 256 |m2|` below 2^40 in the words, its units 2^23 where the 64-bit kernel's
-are 2^55. No limb sum is needed. q31 and Q4.27 keep the 64-bit kernel; the words, the ramp and the
-reciprocal are the same in all three formats.
+64/256 for a joint (10.2's cell); so 10.3's bounds on each node hold as they stand (10.3's cell
+prints q15's). Every product is int32 x int32 and every sum is exact in an int64: `v1`'s by the
+limits, the audit's check unchanged, and the output's below 2^63 by the same test of the mixes,
+`64 |m0| + 242 |m1| + 256 |m2|` below 2^40 in the words. No limb sum is needed. q31 and Q4.27 keep
+the 64-bit kernel; the words, the ramp and the reciprocal are the same in all three formats.
 
-**The count** is 10.5's against each format's limits: 45 and 16 full scales in q15, 180 and 64 in
-q31 and Q4.27. q15's accepted set is then 10.10's H 6 row: Q to 30 at one section at 0.01 and 0.1,
-a bell of +24 dB to Q 8.
+**The count** is 10.5's against each format's limits, and q15's accepted set is then 10.10's H 6
+row (10.5's cell).
 
 **The residue.** 10.6's bound is of where the states can rest in their own last bit, through the
 sums of the norms of the transition's powers. Ten bits below the sample it is not under half the
-sample's last bit for 84 of its 114 designs (10.10), where the output was seen to rest on at most
-22. The bound built instead, in every fixed format, is of the output, from each rounding the
-kernel makes. A frame rounds `v1` and `g v1` to a state's last bit, and each joint rounds what it
-hands on; each is off by at most half that bit. Between its roundings the kernel is linear, so
-the output from zero input is what the states held when the input stopped, run through the exact
-filter, plus each rounding error run through the filter from where it is made. Its rest is then
-at most
+sample's last bit for most designs (10.10). The bound built instead, in every fixed format, is of
+the output, from each rounding the kernel makes. A frame rounds `v1` and `g v1` to a state's last
+bit, and each joint rounds what it hands on; each is off by at most half that bit. Between its
+roundings the kernel is linear, so the output from zero input is what the states held when the
+input stopped, run through the exact filter, plus each rounding error run through the filter from
+where it is made. Its rest is then at most
 
     B = sum over sections s:  1/2 |h(v1 of s -> y)|_1 + 1/2 |h(g v1 of s -> y)|_1
         + sum over joints j:   1/2 |h(input of section j + 1 -> y)|_1
 
 in a state's last bit, with `h` the impulse response from that node to the output through the
 sections after it. `make()` runs these responses in `float` from the words over the practical
-tail, as the count runs the input's, and takes a part in 1,024 more: two responses for one
-section, 7 section-frames a frame for two and 26 for four, beside the count's 1, 2 and 4.
+tail, as the count runs the input's, and takes a part in 1,024 more, at a cost in section-frames a
+frame the cell below counts beside the count's.
 
 **The exact tail** becomes the frames in which every state falls from its limit to a 1,024th of the
-sample's last bit, by 7.2's recurrence: 21.1 nepers in q15 and 33.6 in q31 and Q4.27, where 10.6's
-was 43.3 less the logarithm of the level. What the states then hold gives the output at most L,
-through each section's `c` and `d` of 7.1. `flush_residue()` is the most the output's integer can
-then be, `floor((B (1 + 2^-10) + L) / 2^below + 1/2)` of the sample's last bit, in the format's
-units; 0 where that is 0.
+sample's last bit, by 7.2's recurrence, over the nepers the cell prints. What the states then hold
+gives the output at most L, through each section's `c` and `d` of 7.1. `flush_residue()` is the
+most the output's integer can then be, `floor((B (1 + 2^-10) + L) / 2^below + 1/2)` of the
+sample's last bit, in the format's units; 0 where that is 0.
 
-Measured by the sketch at H 6 (`$B rest`, the exact form above against the product of each
-section's own sums with the later sections' gains, and the largest output at rest after four
-seeds of full-scale noise), the bound holds in every design. In the sample's last bit at 1e-4 it
-is 4.2 and 3.7 for a low-pass and a high-pass at Q 0.7071, 118.8 at Q 30, 9.0 for an all-pass,
-59.0 for a bell of +24 dB and 28.2 for a high shelf, against rests of 1, 2, 2, 4, 5 and 15; a low
-shelf's 56.1 at 2e-4 against 22. It scales as the corner's reciprocal, so at 1e-3 it is about a
-tenth of those; at 0.01 it is under half a bit but at Q 30 and for the bell and the low shelf of
-+24 dB, and at 0.1 it is under half a bit in every design the count accepts. The product form is
-as tight at one section and about ten times looser for four of an all-pass, which is why the
-exact one is built. In q31 and Q4.27, 14 bits further down, the same designs give at most 0.05 of
-the sample's last bit, Q 100 among them, so their residue is 0 at all 114 where 10.6's left seven
-at up to 7.9.
+```{code-cell} ipython3
+for n in (1, 2, 4):
+    residue_work = sum(2 * (n - s) for s in range(n)) + sum(n - j for j in range(1, n))
+    print(f"{n} section{'s' if n > 1 else ''}: the residue's responses run {residue_work} section-frames a frame, the count {n}")
+for fmt in FIXED:
+    lay = LAYOUT[fmt]
+    nepers = math.log(lay["state_limit"]) + (SAMPLE_BITS[fmt] - 1 + lay["below"]) * math.log(2.0) \
+        - (lay["below"] - 10) * math.log(2.0)
+    print(f"{fmt}: the exact tail spans {nepers:.1f} nepers, from {lay['state_limit']:g} full scales to a 1,024th of the "
+          f"sample's last bit")
+for response, f, sections, q, r in (("lowpass", 1e-4, 1, 0.7071, 0.0), ("lowpass", 1e-4, 1, 30.0, 0.0),
+                                    ("peak", 1e-4, 1, 30.0, 0.0), ("lowpass", 1e-4, 4, 0.7071, 0.9),
+                                    ("lowpass", 0.1, 1, 30.0, 0.0)):
+    print(f"q15 {response} at {f}, {sections} section{'s' if sections > 1 else ''}, "
+          + (f"resonance {r}" if sections > 1 else f"Q {q:g}")
+          + f": flush_residue() {made('q15', response, f, sections, q, r)['flush_residue'] * UNIT['q15']:.0f} of the last bit")
+```
 
-**What the battery and the requirements say of q15.** From each response's lowest corner, 10.10's
-H 6 column, to 0.45, a step settles exactly (CAT-SVF-024) and zero input after noise comes to 0
-(CAT-SVF-025). Below that corner they state what the sketch measured (`$B lowest`):
+The sketch measured `B` at H 6 against the rest after noise in every design it ran: the bound held,
+scaled as the corner's reciprocal, and in q31 and Q4.27, 14 bits further down, it was under half
+the sample's last bit at every design, so their residue is 0 (10.6's cell).
 
-| Response | Lowest corner | Below it: a step's miss, the rest after noise | B at 1e-4, Q 0.7071 |
-|---|---|---|---|
-| low-pass, Q 0.7071 | 1e-3 | 2, 2 | 4.2 |
-| low-pass, Q 10 | 5e-4 | 2, 2 | |
-| high-pass | 5e-4 | 2, 2 | 3.7 |
-| band-pass | 5e-4 | 2, 1 | 3.2 |
-| peak | 1e-3 | 4, 3 | 6.7 |
-| notch, Q 0.7071 | 5e-4 | 2, 1 | 4.5 |
-| all-pass, Q 0.7071 | 1e-3 | 4, 2 | 9.0 |
-| bell, +24 dB, Q 1 | 2e-3 | 6, 3 | 59.0 |
-| low shelf, +24 dB | 0.01 | 15, 22 | 56.1, at 2e-4 |
-| high shelf, +24 dB | 5e-3 | 7, 15 | 28.2 |
-
-Each in the sample's last bit; the high-pass's and band-pass's rows hold at Q 0.7071 and 10, the
-bell's at Q 1. The library's battery measures them again, with its own `flush_residue()`, and the
-requirements quote its figures. The error against a double
-model of the words is 10.10's at H 6, -100.1 to -101.2 dBFS (CAT-SVF-022, whose reason changes to
-10 bits below the sample). The states saturate at 45 full scales and the joint at 16 (026), and
-the return from saturation (027) is to 0 from a response's lowest corner and to within the
-residue below it, for the designs q15's count accepts: of the ten at H 6 that the sketch saw not
-come back to 0, seven hold 2 or 3 of the last bit at 1e-4, below their corners, and three cycle
-over three values at Q 100, which the count refuses. The shape (021) says a q15 stage
-holds two int32 states a section a channel.
-
-**As built**, the library's battery measured them again
-(`build/tests/catenae_tests_svf --gtest_filter='svf_fixed*'`).
-The lowest corners are the sketch's, and a notch and an all-pass at Q 10 have none, settling and
-resting at 0 from 1e-4. Below them a step misses by, and the output rests at, at most 2 and 1 of the
-sample's last bit for a low-pass, 2 and 2 for a high-pass, a band-pass and a notch, 4 and 3 for a
-peak, 4 and 4 for an all-pass, 6 and 2 for a bell, 12 and 13 for a high shelf and 15 and 19 for a
-low shelf (CAT-SVF-030). Over 147 designs the residue `make()` reports is the floor of B as a
-double computes it from the words, with the half added, or one more: 0 in q31 and Q4.27 at every
-design, and in q15 0 from 0.1 of the rate and 3 to 348 at 1e-4, where it is 4 for a low-pass at Q
-0.7071, 119 at Q 30, 238 for a peak at Q 30 and 348 for a low-pass of four sections at resonance
-0.9 (CAT-SVF-DESIGN-030). The error against a double model of the words is -100.1 to -101.1 dB of 1
-(CAT-SVF-022), and on the worst input of the largest Q accepted at one section the states reach
-44.2 full scales of 45, at 0.49 and Q 1 (CAT-SVF-DESIGN-027).
+**What the battery and the requirements say of q15.** From each response's lowest corner to 0.45,
+a step settles exactly (CAT-SVF-024) and zero input after noise comes to 0 (CAT-SVF-025). Below that
+corner they state what was measured: 10.3's table and figure (CAT-SVF-030), the residue `make()`
+reports (CAT-SVF-DESIGN-030, 10.6's cell), the error against a double model of the words
+(CAT-SVF-022, 10.3's cell, its reason 10 bits below the sample), the states saturating at q15's
+limits (026), the return from saturation (027) to 0 from a response's lowest corner and to within
+the residue below it for the designs q15's count accepts, and the worst input of the largest Q
+accepted at one section (CAT-SVF-DESIGN-027, 10.5's cell). The shape (021) says a q15 stage holds
+two int32 states a section a channel.
 
 **What it costs, as built.** Bench run 47764007144 at `5bc387b` counted the ratchet's q15 scenarios
 on the 32-bit kernel as 10.9 says, its counts copied from the run's `measured-<key>.json` artifacts
-and baselined (`bench/README.md`). Instructions a frame, a channel and a section, counted as 10.9's
-first table is, and what a ramp adds a frame and a section, as its second is:
+and baselined (`bench/README.md`); `make()` runs the residue's responses beside the count, over the
+same practical tail, counted as 10.9's count is. Today's baselines, the record's Hexagon row beside
+them:
 
-| Core | q15, 1 | 2 | 4 | a ramp adds, 1 | 2 | 4 |
-|---|---|---|---|---|---|---|
-| M4, soft float | 117 | 112 | 112 | 173 | 234 | 199 |
-| M4F | 119 | 113 | 113 | 169 | 235 | 206 |
-| M33 | 119 | 113 | 113 | 174 | 230 | 206 |
-| M55 | 125 | 124 | 122 | 177 | 223 | 215 |
-| Hexagon | 34 | 33 | 32 | 58 | 62 | 94 |
-| x86-64 host | 89 | 78 | 75 | 146 | 177 | 173 |
+```{code-cell} ipython3
+# The record: Bench run 47764007144 at 5bc387b, Hexagon's row (counted again since). Not measured here.
+RECORD_Q15_HEXAGON = ((34, 33, 32), (58, 62, 94), (48516, 771008, 374606426, 137524556))
+q15_now, count_now = {}, {}
+for key in CORE_NAMES:
+    k, r = today_kernel(key), today_ramp(key)
+    q15_now[key] = (k[0:3], r[0:3])
+    line = f"{CORE_NAMES[key]:15s} q15 {k[0:3]}, a ramp adds {r[0:3]}"
+    if key in RECORD_COUNT:
+        c = BASELINES[key]
+        count_now[key] = tuple(c[f"callmax_design_svf_count_{n}"] for n in ("short", "sharp", "lowest")) + (
+            c["callmax_design_svf_q31"],)
+        frame = (count_now[key][2] - count_now[key][0]) / (count_frames["lowest"] - count_frames["short"])
+        line += (f"; make(): short {count_now[key][0]:,}, sharp {count_now[key][1]:,}, lowest {count_now[key][2]:,}, a frame "
+                 f"{frame:,.0f}, the q31 set's largest call {count_now[key][3]:,}")
+    print(line)
+print(f"the record, Hexagon: q15 {RECORD_Q15_HEXAGON[0]}, a ramp adds {RECORD_Q15_HEXAGON[1]}; make() {RECORD_Q15_HEXAGON[2]}")
+cheaper = [q15_now[k][0][i] / RECORD_KERNEL[k][i] for k in CORTEX for i in range(3)]
+over_bq = [q15_now[k][0][i] / RECORD_KERNEL[k][6] for k in CORTEX for i in range(3)]
+grew = [(count_now[k][2] - count_now[k][0]) / (RECORD_COUNT[k][2] - RECORD_COUNT[k][0]) for k in CORTEX]
+set_grew = [count_now[k][3] / RECORD_COUNT[k][3] for k in CORTEX]
+print(f"on the Cortex-M cores q15 steady is {min(cheaper):.2f} to {max(cheaper):.2f} of the 64-bit q15 10.9 counted and "
+      f"{min(over_bq):.1f} to {max(over_bq):.1f} times biquad's q15; a frame of the lowest design's make() {min(grew):.1f} to "
+      f"{max(grew):.1f} times 10.9's, the q31 set's largest call {min(set_grew):.1f} to {max(set_grew):.1f} times")
+```
 
-Steady it is 0.47 to 0.58 of the 64-bit q15 10.9 counted on the Cortex-M cores, 0.40 to 0.44 on
-Hexagon, and 3.2 to 3.4 times `biquad`'s q15 on the Cortex-M cores; what a ramp adds is 0.75 to 1.14
-of what it added on the 64-bit kernel, its row and reciprocal the same work in either.
+```{code-cell} ipython3
+:tags: [assert]
 
-`make()` runs the residue's responses beside the count, over the same practical tail. Counted as
-10.9's count is, by the same run:
+# @design(CAT-SVF-U03, CAT-SVF-DESIGN-U05)
+assert max(cheaper) < 0.6 and min(set_grew) > 1.0
+assert all(q15_now[k][0][i] < today_kernel(k)[3 + i] for k in CORE_NAMES for i in range(3))
+```
 
-| Core | short, 341 frames | sharp, 9,049 | lowest, 4,512,891 | a frame, lowest | the q31 set's largest call |
-|---|---|---|---|---|---|
-| M4, soft float | 1,178,331 | 24,068,520 | 11,845,300,972 | 2,625 | 3,840,698,276 |
-| M4F | 91,191 | 1,876,377 | 925,190,948 | 205 | 303,428,768 |
-| M33 | 91,468 | 1,885,344 | 929,704,103 | 206 | 304,283,575 |
-| M55 | 93,349 | 1,922,324 | 947,756,456 | 210 | 305,005,678 |
-| Hexagon | 48,516 | 771,008 | 374,606,426 | 83 | 137,524,556 |
-
-A frame of the lowest design is 2.4 to 2.7 times 10.9's, the count's one response and the residue's
-two for its one section, and the q31 set's largest call 6.2 to 7.3 times, the responses of four
-sections being 26 section-frames a frame beside the count's 4: on the M33 304 million instructions,
-where the count alone was 48.7 million. In q31 and Q4.27 the residue they bound is 0 at every design
-measured above; the maintainer kept them there (P7).
+A frame of the lowest design's `make()` is the count's one response and the residue's two for its
+one section, and the q31 set's largest call the responses of four sections beside the count's. In
+q31 and Q4.27 the residue they bound is 0 at every design measured; the maintainer kept them there
+(P7).
 
 What this leaves the later pull requests: none of it. The C ABI's q15 rows and the pages are
 pull request 3's, as they were.

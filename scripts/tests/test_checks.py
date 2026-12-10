@@ -782,12 +782,16 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("paths-ignore", text)
         self.assertNotIn("paths:", text)
         jobs = self.jobs("ci.yml")
-        self.assertIn("scripts/prose_only.py", jobs.pop("changes"))
+        changes = jobs.pop("changes")
+        self.assertIn("scripts/prose_only.py", changes)
+        self.assertIn("scripts/ci_scope.py", changes)
         jobs.pop("gate")
         for key, job in jobs.items():
             with self.subTest(job=key):
                 self.assertEqual(self.needs(job), ["changes"])
-                self.assertIn("    if: needs.changes.outputs.code == 'true'\n", job)
+                which = "hosted" if key == "hosted" else "legs"
+                self.assertIn(f"    if: needs.changes.outputs.{which} == 'true'\n", job)
+        self.assertIn("include: ${{ fromJSON(needs.changes.outputs.matrix) }}", jobs["hosted"])
 
     def test_bench_filters_by_the_same_list(self):
         sys.path.insert(0, str(SCRIPTS))
@@ -935,6 +939,67 @@ class ModelWithOpenSysML(Tree):
             "check 9: models/lifecycle.sysml:56: CatenaeLifecycle::Flush's member function dispose is not in include/catenae/chain.h",
             "check 9: models/threads.sysml:41: message CatenaeThreads::HandoffThreads::push names CAT-HANDOFF-999, "
             "which no document declares")
+
+
+class CiScope(unittest.TestCase):
+    """What a run of ci.yml builds: a pull request's legs at C++17 with the audit level and waf on
+    a few, a push to main's at C++17 with everything, the nightly's hosted legs at C++20 and 23,
+    and a run on demand the kind it names."""
+
+    def setUp(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import ci_scope
+        self.scope = ci_scope
+
+    def run_(self, event: str, like: str = "", code: bool = True, age: float = 3600.0) -> dict:
+        out = self.scope.scope(event, like, code, 1_000_000.0 - age, 1_000_000.0)
+        return dict(out, matrix=json.loads(out["matrix"]))
+
+    def legs(self, out: dict) -> list[tuple[str, str, bool, bool]]:
+        return [(leg["compiler"], leg["std"], leg["audit"], leg["waf"]) for leg in out["matrix"]]
+
+    def test_a_pull_request_builds_cxx17_with_audit_and_waf_on_a_few(self):
+        out = self.run_("pull_request")
+        self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "true", "false"))
+        self.assertEqual(self.legs(out), [("gcc", "17", True, True), ("clang", "17", True, False),
+                                          ("apple", "17", False, False), ("msvc", "17", False, False)])
+
+    def test_a_push_to_main_builds_cxx17_with_everything(self):
+        out = self.run_("push")
+        self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "true", "true"))
+        self.assertEqual(self.legs(out), [(c, "17", True, True) for c in ("gcc", "clang", "apple", "msvc")])
+
+    def test_the_nightly_builds_the_later_standards_on_the_hosted_legs_alone(self):
+        out = self.run_("schedule")
+        self.assertEqual((out["hosted"], out["legs"], out["full"]), ("true", "false", "true"))
+        self.assertEqual(self.legs(out), [(c, s, True, True) for s in ("20", "23")
+                                          for c in ("gcc", "clang", "msvc")])
+
+    def test_the_nightly_is_skipped_when_main_has_not_moved_for_a_day(self):
+        self.assertEqual(self.run_("schedule", age=25 * 3600)["hosted"], "true")
+        self.assertEqual(self.run_("schedule", age=27 * 3600)["hosted"], "false")
+        out = self.scope.scope("schedule", "", True, None, 1_000_000.0)
+        self.assertEqual(out["hosted"], "false")
+        self.assertEqual(self.run_("workflow_dispatch", "schedule", age=30 * 86400)["hosted"], "true")
+
+    def test_a_run_on_demand_is_a_pull_request_s_unless_it_names_another(self):
+        for like, kind in (("", "pull_request"), ("pull_request", "pull_request"), ("push", "push"),
+                           ("schedule", "schedule"), ("nonsense", "pull_request")):
+            with self.subTest(like=like):
+                self.assertEqual(self.run_("workflow_dispatch", like), self.run_(kind))
+
+    def test_a_change_to_prose_alone_builds_nothing(self):
+        for event in ("pull_request", "push", "schedule"):
+            with self.subTest(event=event):
+                out = self.run_(event, code=False)
+                self.assertEqual((out["hosted"], out["legs"]), ("false", "false"))
+
+    def test_it_prints_each_output_for_github(self):
+        done = subprocess.run([sys.executable, str(SCRIPTS / "ci_scope.py"), "--event", "push",
+                               "--code", "true"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        keys = [line.split("=", 1)[0] for line in done.stdout.splitlines()]
+        self.assertEqual(keys, ["hosted", "legs", "full", "matrix"])
 
 
 if __name__ == "__main__":

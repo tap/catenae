@@ -27,7 +27,7 @@ python3 docs/sketches/oscillator/model.py alias      # one section, or several
 | `alias` | A saw at 48 kHz by each way of band-limiting its step: none, the two-point polynomial, the four-point B-spline, three windowed sincs and two minimum-phase tables. The largest line that is not a harmonic below 20 kHz, the largest below the fundamental, the power of all such lines, each kernel's droop, and the minimum-phase tables' mean delay. |
 | `twice` | The two polynomial kernels at 96 kHz, as a decimator by 2 would then receive them. |
 | `shapes` | A pulse of three widths and a triangle, sampled, by the two-point kernel and by the four-point. |
-| `bound` | The largest sample of each shape by each kernel over 400 frequencies and starting phases, and of the two-point kernel under a moving frequency and a master. |
+| `bound` | The largest sample of each shape by each kernel over 400 frequencies and starting phases, of a saw and a pulse by the minimum-phase table of 16 crossings, and of the two-point kernel under a moving frequency and a master. |
 | `fraction` | A saw with each edge's fraction of a frame floored to 6 to 24 bits. |
 | `fm` | A shape whose frequency a sine moves every frame, through zero too, against the same edges through a kernel of 32 crossings; with the change of slope at each frame corrected, and without. |
 | `sync` | A slave restarted by a master: restarted on the frame, and by the kernel; the fraction's bits; and with the slave's own frequency moving. |

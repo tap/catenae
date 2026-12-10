@@ -415,7 +415,7 @@ And what else each costs:
 | four-point B-spline | -6.47 dB | 1.0000 | 4 |
 | windowed sinc, 8 crossings | 0.00 dB | 1.2733 | 16 |
 | minimum-phase step, 8 crossings | 0.00 dB | 1.4929 | 16 |
-| minimum-phase step, 16 crossings | 0.00 dB | (not run) | 32 |
+| minimum-phase step, 16 crossings | 0.00 dB | 1.6431 | 32 |
 
 (`alias`, `bound`.) The tables are of the smoothed step, 64 entries a frame, read with linear
 interpolation.
@@ -426,8 +426,8 @@ that means every control acts a frame late, sync included.
 
 Brandt's minimum-phase table is the cleanest by far: 64 dB below the two-point kernel at 7 kHz
 with 16 crossings, and nothing before the edge. Its costs are a table of 2,049 entries, 8 KB in
-`float`; 32 pending corrections an edge in a ring; a pulse that reaches 1.49 times its
-amplitude at 8 crossings and 1.63 at a width of 0.05 (`bound`), so headroom or saturation in
+`float`; 32 pending corrections an edge in a ring; a pulse that reaches 1.64 times its
+amplitude at 16 crossings and 1.69 at a width of 0.05 (`bound`), so headroom or saturation in
 fixed point; a mean that moves with frequency, by 2f times the kernel's mean delay of 2.2 to
 2.7 frames (`alias`); and a second table for a triangle's corners.
 
@@ -444,7 +444,7 @@ less what the decimator lets through: at 96 kHz the saw's largest line from 28 t
 from 30 kHz, by `profile.h`'s card.
 
 **The choice this draft makes is the two-point polynomial, with twice the rate as the stated
-way to more** (questions O1 and O2). It has no table, no delay, a bound that is a theorem, the
+way to more** (questions O1 and O2; O13 asks whether the table is a second tier). It has no table, no delay, a bound that is a theorem, the
 shape's own mean, one division an edge, and a triangle's corners by the same arithmetic. What
 it gives up is 11 dB to the four-point kernel and far more to a table, at the base rate. An
 oscillator at twice the rate is `emit{oscillator} | down2`, the chain's own composition, with
@@ -685,7 +685,7 @@ Each with what this draft does and why. None is decided.
 minimum-phase table. *This draft: the two-point polynomial.* It is the one with no table, no
 delay and a proven bound, and 4.5 has what it gives up. The four-point kernel is 11 dB better
 and a frame late on every control. The table of 16 crossings is 61 to 64 dB better, and brings
-8 KB, a ring, overshoot (1.6 at 8 crossings) and a mean that moves. The counts may bear on this
+8 KB, a ring, overshoot (1.42 for a saw, to 1.69 for a pulse) and a mean that moves. The counts may bear on this
 (section 11).
 
 **O2. More quality by rate.** Whether the card names `emit{oscillator} | down2`, with controls
@@ -758,18 +758,17 @@ For it: the table is 64 dB cleaner at 7 kHz and has no droop (4.5), and its cost
 edges and not the frames. A saw at 440 Hz has an edge in one frame of 109, so 32 corrections an
 edge are a third of one a frame, where twice the rate doubles every frame and adds a decimator.
 On cost it is likely the better way to more than O2's; neither is counted. Against: it is
-another contract, not the same one at better numbers. Its output passes the amplitude (1.39 to
-1.63 at 8 crossings, `bound`; 16 are not run). Its mean moves with the frequency: an edge's
+another contract, not the same one at better numbers. Its output passes the amplitude (1.42 for
+a saw and 1.64 to 1.69 for a pulse, `bound`). Its mean moves with the frequency: an edge's
 height times its delay of 2.65 frames (`alias`) times the edges a frame, a tenth of the
-amplitude for a saw at 1 kHz, which has to be taken out. The turn where the
-increment changes (4.4) would cost 32 corrections in every frame under FM, so it is left out.
-A triangle needs a second table. The worst call grows by 32 corrections for each edge in a
-frame, of which sync allows several (4.6), each oscillator holds a ring of them, and a table of
-2,049 entries is 8 KB in `float`. So it
-is not a profile in the converters' sense, where a name is one contract at other numbers: it
-is a value parameter with rows of its own on the card, as a half-band's phase is. The model has
-a steady saw's lines by it and the overshoot at 8 crossings; FM, sync, a pulse, a triangle, the
-mean taken out and a count are owed before it is chosen.
+amplitude for a saw at 1 kHz, which has to be taken out. The turn where the increment changes
+(4.4) would cost 32 corrections in every frame under FM, so it is left out. A triangle needs a
+second table. The worst call grows by 32 corrections for each edge in a frame, of which sync
+allows several (4.6), each oscillator holds a ring of them, and a table of 2,049 entries is 8 KB
+in `float`. So it is not a profile in the converters' sense, where a name is one contract at
+other numbers: it is a value parameter with rows of its own on the card, as a half-band's phase
+is. The model has a steady saw's lines by it and its largest sample; FM, sync, a pulse, a
+triangle, the mean taken out and a count are owed before it is chosen.
 
 
 ## 9. Pull requests, as a candidate

@@ -498,6 +498,19 @@ def bound():
         print("  %-9s width %.2f  " % (shape, width)
               + "  ".join("%s %s" % (m.name.split(",")[0], "none" if v is None else "%.4f" % v)
                           for m, v in zip(made, row)))
+    longer = minimum_phase_kernel(16, 64)              # its own draws, so the rows above keep theirs
+    rng = np.random.default_rng(2)
+    row = []
+    for shape, width in (("saw", 0.5), ("pulse", 0.5), ("pulse", 0.05)):
+        r = rows(shape, width)
+        worst = 0.0
+        for _ in range(400):
+            k = int(rng.integers(1, int(0.45 * 4096)))
+            y = render_steady(r, k, longer, n=4096, p0=float(rng.random()))
+            y = y - np.mean(y) + np.mean(steady_naive(r, k, 4096))
+            worst = max(worst, float(np.max(np.abs(y))))
+        row.append("%s %.2f: %.4f" % (shape, width, worst))
+    print("  the minimum-phase step of 16 crossings, its mean put right:  " + "  ".join(row))
     print("  under a moving increment and a master, the two-point kernel with the kinks corrected: the largest sample")
     for toward_zero in (True, False):
         worst = 0.0

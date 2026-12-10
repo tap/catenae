@@ -353,19 +353,17 @@ namespace {
 
     // ------------------------------------------------------------------------------ MuTap's lines
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
     // @relation(CAT-CANCELLER-003, scope=function)
     TYPED_TEST(canceller_formats, ItWritesMutapsLines) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample = TypeParam;
         expect_pin<sample>(cn::pin_fd_kalman, corpus_line<sample, 256, 8>(cn::scene::corpus, preset_256<sample>()));
         auto guarded             = preset_256<sample>();
         guarded.narrowband_guard = sample(0.8);
         expect_pin<sample>(cn::pin_narrowband, corpus_line<sample, 256, 8>(cn::scene::narrowband, guarded));
         expect_pin<sample>(cn::pin_prior, corpus_line<sample, 128, 8>(cn::scene::corpus, preset_128<sample>()));
-#else
-        GTEST_SKIP() << "a long check: the M55's legs run it under QEMU";
-#endif
     }
+#endif
 
     // ------------------------------------------------------------------------------ the bare core
 
@@ -401,11 +399,11 @@ namespace {
         return out;
     }
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
     // MuTap: -46 dB at block 50 in both formats, -129 (double) and -126 (float) at block 600.
     // @relation(CAT-CANCELLER-011, scope=function)
     // @relation(CAT-CANCELLER-012, scope=function)
     TYPED_TEST(canceller_formats, ConvergesOnWhiteNoiseIdentification) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample                    = TypeParam;
         const std::vector<sample> truth = cn::random_decaying_rir<sample>(k_taps, 5);
         const std::vector<sample> input = cn::white_noise<sample>(600 * k_block, 2);
@@ -416,10 +414,8 @@ namespace {
                     std::is_same<sample, float>::value ? "float" : "double", m[0], m[1]);
         EXPECT_LT(m[0], -35.0) << "MuTap measured -46 dB at block 50";
         EXPECT_LT(m[1], -90.0) << "MuTap measured -126 to -129 dB at block 600";
-#else
-        GTEST_SKIP() << "a long check: the M55's legs run it under QEMU";
-#endif
     }
+#endif
 
     /// MuTap's TracksAbruptPathChange scene: room 5, then room 9 from block 600, at 20 dB SNR.
     template <typename S>
@@ -442,10 +438,10 @@ namespace {
         }
     };
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
     // MuTap measured -27 dB in double, 300 blocks after the swap; its test runs double alone.
     // @relation(CAT-CANCELLER-013, scope=function)
     TYPED_TEST(canceller_formats, TracksAbruptPathChange) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample = TypeParam;
         const path_change<sample> scene;
         const bare<sample>        c{bare<sample>::design_type::from_table(mutap_default<sample>())};
@@ -454,11 +450,10 @@ namespace {
                     "300\n",
                     std::is_same<sample, float>::value ? "float" : "double", m[0], m[1], m[2], m[3]);
         EXPECT_LT(m[3], -15.0) << "MuTap measured -27 dB, 300 blocks after the swap";
-#else
-        GTEST_SKIP() << "a long check: the M55's legs run it under QEMU";
-#endif
     }
+#endif
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
     // The rescue on the same scene: MuTap's core with the latch and both rescues at this block's
     // counts (a hop of 1.33 ms, a quarter of the calibration's). Neither fires: the two rooms
     // carry like power, so the explained ratio stays near 1 (1.076 at most, measured, against the
@@ -467,7 +462,6 @@ namespace {
     // @relation(CAT-CANCELLER-008, scope=function)
     // @relation(CAT-CANCELLER-013, scope=function)
     TYPED_TEST(canceller_formats, TheRescueOnTheBareCoresPathChange) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample = TypeParam;
         const path_change<sample> scene;
         auto                      n = mutap_default<sample>();
@@ -503,15 +497,13 @@ namespace {
         std::printf("[ canceller ] path change with the rescue %s: latched %d, rescues %u before the swap and %u "
                     "after; after it the explained ratio at most %.3f, the shadow ahead by 2 in %zu of 300 blocks; "
                     "%.1f dB at 300 blocks\n",
-                    std::is_same<sample, float>::value ? "float" : "double", r.latched ? 1 : 0, before,
-                    r.rescues - before, peak, beaten, m);
+                    std::is_same<sample, float>::value ? "float" : "double", r.latched ? 1 : 0,
+                    static_cast<unsigned>(before), static_cast<unsigned>(r.rescues - before), peak, beaten, m);
         EXPECT_TRUE(r.latched);
         EXPECT_EQ(before, 0u);
         EXPECT_LT(m, -15.0);
-#else
-        GTEST_SKIP() << "a long check: the M55's legs run it under QEMU";
-#endif
     }
+#endif
 
     // ------------------------------------------------------------------------------ G.168, adapted
 
@@ -559,6 +551,7 @@ namespace {
                 dut.reading().microphones[0].rescues,      latched};
     }
 
+#if !defined(CATENAE_TEST_EMULATED) // the hosts' check: its CSS and its 35 s of audio pass an emulated leg's time
     // The bare canceller's own explained ratio fires the rescue on G.168's path change, as
     // MuTap's chain's suppressor's ratio fired it there (with the suppressor, MuTap measured 46.1
     // and 49.2 dB in [1, 2] s). Without the suppressor G.168 asks 20 dB of combined loss from 1 s
@@ -568,16 +561,15 @@ namespace {
     // @relation(CAT-CANCELLER-008, scope=function)
     // @relation(CAT-CANCELLER-014, scope=function)
     TYPED_TEST(canceller_formats, G168PathChangeWithoutTheSuppressor) {
-#if !defined(CATENAE_TEST_EMULATED)
         using sample = TypeParam;
         for (const cn::itu::rate_setup& rs : {cn::itu::setup_48k, cn::itu::setup_16k}) {
             const swap_row with    = rs.native ? swap_at<sample, 8>(rs, true) : swap_at<sample, 4>(rs, true);
             const swap_row without = rs.native ? swap_at<sample, 8>(rs, false) : swap_at<sample, 4>(rs, false);
             std::printf("[ canceller g168 ] %s %.0f Hz: with the rescue %u, loss %.1f %.1f %.1f dB, deep %.1f dBm0; "
                         "without, loss %.1f %.1f %.1f dB, deep %.1f dBm0\n",
-                        std::is_same<sample, float>::value ? "float" : "double", rs.fs, with.rescues, with.loss_0_1,
-                        with.loss_1_2, with.loss_1_10, with.deep, without.loss_0_1, without.loss_1_2, without.loss_1_10,
-                        without.deep);
+                        std::is_same<sample, float>::value ? "float" : "double", rs.fs,
+                        static_cast<unsigned>(with.rescues), with.loss_0_1, with.loss_1_2, with.loss_1_10, with.deep,
+                        without.loss_0_1, without.loss_1_2, without.loss_1_10, without.deep);
             EXPECT_TRUE(with.latched && without.latched) << rs.fs;
             EXPECT_EQ(with.rescues, 1u) << rs.fs;
             EXPECT_EQ(without.rescues, 0u) << rs.fs;
@@ -587,15 +579,13 @@ namespace {
             EXPECT_LE(with.deep, rs.native ? -85.0 : -100.0) << "measured -88.5 and -103.9 dBm0, " << rs.fs;
             EXPECT_GE(with.loss_1_2, without.loss_1_2 + 10.0) << rs.fs;
         }
-#else
-        GTEST_SKIP() << "the hosts' check: its CSS and its 35 s of audio pass an emulated leg's time";
-#endif
     }
+#endif
 
+#if !defined(CATENAE_TEST_EMULATED) // the hosts' check
     // The CSS converted a period at a time is the stream converted whole within its stated bound.
     // @relation(CAT-CANCELLER-014, scope=function)
     TEST(canceller_support, CssByPeriodIsTheStreamConvertedWhole) {
-#if !defined(CATENAE_TEST_EMULATED)
         for (const double fs : {48000.0, 16000.0}) {
             cn::itu::css_config c;
             c.periods                   = 3;
@@ -610,10 +600,8 @@ namespace {
             std::printf("[ canceller css ] %.0f Hz: %.3g at most\n", fs, worst);
             EXPECT_LE(worst, fs > 20000.0 ? 4.6e-6 : 4e-12) << fs;
         }
-#else
-        GTEST_SKIP() << "the hosts' check";
-#endif
     }
+#endif
 
     // ------------------------------------------------------------------------------ the readings
 
@@ -662,11 +650,11 @@ namespace {
         EXPECT_LT(r.microphones[0].uncertainty, sample(1)) << "the variance falls as the filter learns";
     }
 
+#if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
     // The latch on MuTap's corpus, with the echo design: block 99, where MuTap's chain, reading its
     // suppressor's ratio, latched at 104.
     // @relation(CAT-CANCELLER-007, scope=function)
     TYPED_TEST(canceller_formats, ItLatchesAtBlock99OnTheCorpus) {
-#if CATENAE_TEST_CANCELLER_LONG
         using sample  = TypeParam;
         using stage_t = catenae::canceller<sample, 1, 1, 256, 8>;
         const auto c  = stage_t::make(catenae::canceller_spec<sample, 1, 1>::echo(sample(48000)));
@@ -688,10 +676,8 @@ namespace {
             }
         }
         EXPECT_EQ(latched, 99u);
-#else
-        GTEST_SKIP() << "a long check: the M55's legs run it under QEMU";
-#endif
     }
+#endif
 
     // A path of a microphone or a reference the canceller does not have, or into an output of
     // another length, is refused where the caller's numbers enter.

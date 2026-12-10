@@ -31,7 +31,7 @@
 /// | Table     | `from_table()`, checked as `make()`'s result is; `check::table_rejected`                          |
 /// | Formats   | float and double; at q31 the type compiles and `make()` does not                                 |
 /// | Cost      | `make()` runs on the caller's stack, outside the audio path: one `pow` in the stage's type       |
-/// | Limits    | in `float`, within 9 ulps of MuTap's preset, made in `double` and rounded, and counts within 1   |
+/// | Limits    | in `float`, within 10 ulps of MuTap's preset, made in `double` and rounded, and counts within 1  |
 ///
 /// Its requirements, @reqref{CAT-CANCELLER-DESIGN-001} to @reqref{CAT-CANCELLER-DESIGN-007}, are in
 /// `requirements/canceller_design.sdoc`, its limit @reqref{CAT-CANCELLER-DESIGN-007}.

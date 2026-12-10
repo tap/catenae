@@ -180,9 +180,11 @@ namespace {
     }
 
     // make() against MuTap's preset at the geometries MuTap certifies and around them: in double
-    // field for field; in float the noise smoothing within 9 units in the last place and each count
-    // within 1. The spec's 0.9 is a float, 0.9f, and is raised to the ratio of the hops, so its
-    // error grows with the ratio: 1 ulp at a ratio of 2, 9 at 24 (8 kHz and block 1024), measured.
+    // field for field; in float the noise smoothing within 10 units in the last place and each count
+    // within 1. The spec's 0.9 is a float, 0.9f, raised to the ratio of the hops, itself a float
+    // (24.0000019 at 8 kHz and block 1024), so the error grows with the ratio: a correctly rounded
+    // powf over those inputs is 9 ulps from MuTap's there, and the maths library's powf is held to
+    // within 1 of that at each geometry (glibc's is 9 from MuTap's, newlib's 10 on the Cortex-M legs).
     // @relation(CAT-CANCELLER-DESIGN-002, scope=function)
     // @relation(CAT-CANCELLER-DESIGN-007, scope=function)
     TYPED_TEST(canceller_design_formats, MakeIsMutapsPresetWithinItsLimit) {
@@ -191,6 +193,7 @@ namespace {
         const double      rates[]  = {8000.0, 16000.0, 22050.0, 24000.0, 32000.0, 44100.0, 48000.0, 96000.0};
         const std::size_t blocks[] = {64, 128, 256, 512, 1024};
         long              worst    = 0;
+        long              library  = 0;
         long              counts   = 0;
         for (const double rate : rates) {
             for (const std::size_t block : blocks) {
@@ -212,6 +215,13 @@ namespace {
                 }();
                 const long f = ulps(n.noise_smoothing, want.noise_smoothing);
                 worst        = f > worst ? f : worst;
+                // The designer's own arithmetic, then powf against pow over its inputs, rounded.
+                const sample hop   = static_cast<sample>(block) / s.sample_rate;
+                const sample ratio = hop / s.calibration_hop;
+                const auto   ideal =
+                    static_cast<sample>(std::pow(static_cast<double>(s.noise_smoothing), static_cast<double>(ratio)));
+                const long own = ulps(n.noise_smoothing, ideal);
+                library        = own > library ? own : library;
                 EXPECT_EQ(n.uncertainty_decay, want.uncertainty_decay) << rate << " Hz, block " << block;
                 EXPECT_EQ(n.novelty_smoothing, want.novelty_smoothing) << rate << " Hz, block " << block;
                 EXPECT_EQ(n.novelty_floor, want.novelty_floor) << rate << " Hz, block " << block;
@@ -229,9 +239,11 @@ namespace {
                 }
             }
         }
-        std::printf("[ canceller design ] %s: noise smoothing %ld ulps from MuTap's at worst, counts %ld apart\n",
-                    exact ? "double" : "float", worst, counts);
-        EXPECT_LE(worst, exact ? 0 : 9);
+        std::printf("[ canceller design ] %s: noise smoothing %ld ulps from MuTap's at worst, %ld from pow over "
+                    "its inputs, counts %ld apart\n",
+                    exact ? "double" : "float", worst, library, counts);
+        EXPECT_LE(library, exact ? 0 : 1);
+        EXPECT_LE(worst, exact ? 0 : 10);
         EXPECT_LE(counts, exact ? 0 : 1);
     }
 

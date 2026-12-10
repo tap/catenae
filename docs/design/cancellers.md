@@ -5,12 +5,12 @@
 This is the design of milestone CX: adaptive cancellation of the path from a reference to a
 microphone. It covers echo, where the reference is the far end, and feedback, where it is the
 loudspeaker feed the system itself plays. It is carried from MuTap and redesigned so the pieces
-compose as catenae's stages do. It proposes a decision of `PLAN.md` section 1, *CX's decision*
-below, numbered when it lands, and CX's row in `PLAN.md` section 10. The draft called the milestone
-CC and its decision D60: D60 went to the FFT's lengths on 2026-12-08, and D61 and the name CC to the
-control input and events on 2026-12-09, so this work is CX (the maintainer's choice of 2026-12-10).
-Until the maintainer accepts them, nothing here is decided except what sections 2 and 14 list as his
-choices. Where this document and `PLAN.md` disagree, `PLAN.md` is right.
+compose as catenae's stages do. Its decision is D62 of `PLAN.md` section 1, *CX's decision* below,
+numbered when it lands, which the maintainer accepted on 2026-12-10 with CX's row in section 10. The
+draft called the milestone CC and its decision D60: D60 went to the FFT's lengths on 2026-12-08, and
+D61 and the name CC to the control input and events on 2026-12-09, so this work is CX (the
+maintainer's choice of 2026-12-10). Its work lands on the branch `AEC`, as that row says. Where this
+document and `PLAN.md` disagree, `PLAN.md` is right.
 
 **Revised after its audit.** The draft (`36a11b5`) was audited the day it was written
 (`docs/audits/2026-12-08-cancellers-design.md`, 58 findings, 25 of them major), before the
@@ -25,7 +25,8 @@ rows S1 to S82 and its sections cited as "control 3.6". Read against it, C is na
 the two gains do is unchanged, and CX's decision no longer decides the keyed gain that `PLAN.md` 3.5
 leaves open. He confirmed the narrowing the same day, and decided the design's own questions, O1 to
 O9, each as proposed, O1 as that design revised it (section 14). What else it changes here (7.3,
-7.4, 7.6, 8.1 and 12.4) follows from D61 and was not put to him.
+7.4, 7.6, 8.1 and 12.4) follows from D61 and was not put to him. He accepted the decision on
+2026-12-10.
 
 It is a working document, at the level of the shapes, the contracts, the files, the evidence and
 the order of work. The arithmetic of every carried algorithm is MuTap's at `c6ce7a7` (MuTap's
@@ -1305,14 +1306,13 @@ after he had made the audit's choices; O1's proposal was the one the control des
 | O8 | CX and 1.0: whether C9's freeze waits for `feedback_loop`, a combinator | CX beside C9, nothing of it gating the freeze; `feedback_loop` frozen with its own milestone |
 | O9 | The decision's text and number | As below, numbered when it lands (D60 went to the FFT's lengths on 2026-12-08, D61 to the control input on 2026-12-09); the charter's "In" list gains adaptive cancellation and the loop. Its sentence on events and controls rests on D61, which was made first |
 
-**What is still open.** The decision itself: every choice in it is made, and the text below is the
-maintainer's to accept into `PLAN.md` section 1, with CX's row in section 10, numbered then. Beside
-it, two things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement. The
-text's sentence on events and controls waited on the control input's decision, which is D61.
+**What is still open.** The decision is accepted: the maintainer accepted the text below on
+2026-12-10, D62 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
+things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement.
 
-**Proposed, CX's decision.** Adaptive cancellation is in the charter. `canceller<S, Refs, Mics,
-Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from its
-reference channels to its microphone channels by a partitioned-block frequency-domain adaptive
+**CX's decision, accepted 2026-12-10, D62.** Adaptive cancellation is in the charter. `canceller<S,
+Refs, Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>` cancels the paths from
+its reference channels to its microphone channels by a partitioned-block frequency-domain adaptive
 filter, with its update rule (`kalman`, `nlms`), its near-end prewhitening and its howl guard as
 policies; `residual_suppressor` follows it on the echo side; `feedback_loop<Canceller, Forward,
 MaxDelay, Aux>` closes a loudspeaker-to-microphone loop around a canceller and a frame-synchronous

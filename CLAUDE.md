@@ -327,6 +327,24 @@ MIDI queue by decisions of their own, and last the chain that holds the chain th
 control). By S24 D55 is accepted with it. The rows and sections D61 amends keep their words
 until the pull request that changes the header each describes. Where CC stands to C9's freeze
 he has not yet said. Nothing of it is built, and no contract header has changed for it.
+**CX**, adaptive cancellation (D62, accepted 2026-12-10, numbered when it lands; it was proposed
+as D60 and its milestone as CC, and both went first to other work), carries MuTap's echo and
+feedback cancellers at `c6ce7a7`, redesigned so they compose as stages: `canceller<S, Refs,
+Mics, Block, Partitions, Core, Prewhitening, Guard, ShadowPartitions>`, a partitioned-block
+frequency-domain adaptive filter with its update rule, prewhitening and howl guard as policies;
+`residual_suppressor` behind it on the echo side; `feedback_loop<Canceller, Forward, MaxDelay,
+Aux>`, which closes a loudspeaker-to-microphone loop around a canceller and a forward chain; and
+`howl_detector` and `frequency_shifter`. Its design is `docs/design/cancellers.md`, over the
+sketch `docs/sketches/cancellers/` (MuTap's oracle), audited on 2026-12-08
+(`docs/audits/2026-12-08-cancellers-design.md`, 58 findings, 25 major, with the response); the
+maintainer's choices, C1 to C18, the audit's fourteen and O1 to O9, are its sections 2 and 14.
+It is based on D61: the guard's commands are D61's events, and the loop refuses a `Forward` with
+a control. Its work lands on the branch `AEC` (the maintainer's choice of 2026-12-10), cut that
+day with `main` at `c4051a0`, D61's pull request, 79, and the design: CX's pull requests are
+opened into `AEC`, `main` is merged into it as `main` moves, and it reaches `main` in a pull
+request of its own. Its row in `PLAN.md` lists its nine pull requests. Nothing of it is built;
+before the first, the three numbers of the design's 11.5 are measured. When it is done the
+maintainer's decision retires MuTap, as D15 retired DspTap and SampleRateTap.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -623,7 +641,8 @@ whoever writes the code. The guide's reader and its three-step chapter shape are
 - Commit messages follow the log: a one-line subject that says what changed, then a body in
   plain sentences. A change reaches `main` through a pull request whose three gates passed
   (Build and test, below), by convention while `main` is not protected; nothing is pushed to
-  `main` itself.
+  `main` itself. CX's pull requests are opened into the branch `AEC` instead, by the same
+  gates, and `main` is merged into `AEC` as it moves (its row in `PLAN.md`).
 - Push only when the session has been told it may, and never open a pull request unless asked.
 
 ## Build and test
@@ -774,7 +793,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, not yet built),
+a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, and
+`cancellers.md`, D62's, not yet built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

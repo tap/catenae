@@ -87,11 +87,21 @@ In:
   FM of Chowning's paper, and a synced sine are this oscillator's. `tone` is untouched (O5,
   4.8).
 
+Later parts of this work, each a milestone by a design document, an audit and a decision of
+its own (section 9). The first two the maintainer asked for by name on 2026-12-10:
+
+- **Fixed point**: `oscillator`, `phasor` and `tone` in the fixed formats, delivered and not
+  deferred (O6, O16, section 6).
+- **Phase modulation**: a phase offset as a control of `oscillator`, included and supported
+  (O17, 4.10).
+- A pulse's width at signal rate, with a unit of its own (O8, 4.9).
+- A second way of band-limiting an edge. The type has room for one, and Brandt's table is a
+  part of its own once it has been measured whole (O13, 4.5).
+
 Out, each for a later document if it is wanted:
 
-- A pulse's width at signal rate, which is a later part of this work with a unit of its own
-  (O8, 4.9); a level control, which is a multiply after the `emit` by a stage that takes one,
-  and the library has none yet; a phase control, which is phase modulation.
+- A level control, which is a multiply after the `emit` by a stage that takes one, and the
+  library has none yet.
 - A shape that is a number, blending between the named ones as the trial's `vco` does. 4.8
   says why it is within this kernel's reach.
 - Soft sync, and sync from an audio signal's zero crossing, which is how the trial's `vco` took
@@ -100,9 +110,6 @@ Out, each for a later document if it is wanted:
   presets of the trial's `vco` (T7). By S6 each modulation is a chain that makes the control.
 - A voice: an envelope, a note's start. A note is an event (D61 section 4), and the one event
   this document raised, a band-limited restart, is left for the voice (O10).
-- A second way of band-limiting an edge. The type has room for one, and Brandt's table is a
-  later part of its own once it has been measured whole (O13, 4.5).
-- Fixed point: a part of its own after this one (O6, section 6).
 
 ### 2.2 Sources
 
@@ -766,6 +773,50 @@ What that part has to design and to measure, none of which the model has:
 Until then a pulse's width is the design's, set between calls, which is what the trial's `vco`
 has: its width is a parameter, and it takes no signal for it.
 
+### 4.10 Phase modulation, later
+
+The maintainer's word of 2026-12-10 (O17): phase modulation is an included and supported part
+of this work, a milestone with a design of its own. The first draft had left a phase control
+out. This section is what that part has to design, written now so that nothing here closes a
+door on it. None of it is measured: the model and the skeleton have no phase offset.
+
+- *What it is.* A control that is a phase (S16), added to the running phase where the shape is
+  read: frame n's sample is the shape at the accumulator plus the control's value. For a sine
+  it is Chowning's equation as the paper has it, a sine of αt + I sin βt: the modulator is added to
+  the phase and its level is the index I, in half-cycles here where the paper has radians.
+  Under 4.2's FM the same modulator's index is its deviation over its frequency.
+- *The unit.* **Sync's control is a phase too, and as the contract stands one oscillator cannot
+  take both.** A stage's controls are each of a unit of its own, since a call names a control
+  by its stage and its unit: the control design's 3.2 has "A stage that wants two of one unit
+  needs a name on the port, which this design does not give; none is asked for", the traits
+  refuse it (`tests/compile_fail/control_units_twice.cpp`), and 3.1 above carries the same
+  refusal to a generator. Phase modulation beside sync asks for it. That part chooses among a
+  unit of its own for a phase that modulates, as a width gets one (4.9); a name on the port,
+  which amends D61's contract; and an oscillator that takes one of the two and not both. It is
+  the maintainer's choice, made in that part's design, and it is the one thing found that the
+  milestone waits on.
+- *A sine.* The sample is the series at the sum, exact at any index, with no edge, no kernel
+  and no delay.
+- *The straight shapes.* A frame's movement is its increment plus the change in the control
+  across the frame, and the kernel already takes an increment that moves every frame (4.2,
+  4.4): by the author's reading a phase-modulated saw is this kernel given that sum, its edges
+  placed and its turns corrected as under FM, and 4.4's bound with it. Two things are that
+  part's to settle. An edge between frames n and n + 1 needs the control at n + 1 while frame n
+  is written, so either the control is the offset its frame ends at, as `phasor`'s phase is
+  (4.6), or the modulation is a frame late for these shapes. And a movement of half a cycle or
+  more in a frame, which a large index reaches and FM's increment cannot.
+- *By a stage ahead instead.* A phase's difference from frame to frame is a frequency, in q31
+  bit for bit, so phase modulation is also FM by the modulator's difference. In `float` a
+  frequency control clamps where a phase wraps, and its fraction is dropped each frame (4.2),
+  so the offset would wander. That part weighs it and, by the author's reading, does not take
+  it.
+- *What it measures.* A sine's lines against Chowning's Bessel weights; the straight shapes
+  against the reference `fm` uses; the bound; sync with it; and its counts on the five keys.
+
+What is done now: `oscillator_control` is a set (4.1), so the control is an enumerator added
+then, and the kernel's increment is already a frame's. By the author's reading nothing in 4.1
+to 4.8 has to change for it, which that part's design and its audit are to try.
+
 
 ## 5. Floating point
 
@@ -794,7 +845,11 @@ stay `double` is in section 8's list.
 
 D55 has the library's generators in `float` and `double`, a fixed format reached by `convert`
 after the `emit`, and section 13 defers fixed-point generators. A fixed-point oscillator is a
-part of its own after this one, by a design of its own (O6). The model measured what it would
+part of its own after this one, by a design of its own (O6). It is a milestone of this work and
+not a deferral: the maintainer's word of 2026-12-10 is that the plan has a milestone that
+delivers the fixed-point implementations (O16, section 9). What it delivers is `oscillator`
+with every shape and every control it then has, `phasor`, and `tone`, whose series the sine
+shape is, in q15 and q31, with Q4.27 that design's to weigh. The model measured what it would
 be, and that design starts from these numbers.
 
 - **The controls cost nothing.** A q31 frequency is the increment and a q31 phase is the
@@ -985,7 +1040,8 @@ sketch's counts, and the ratchet's will be CI's.
 ## 8. The questions, as the maintainer answered them
 
 The first draft asked thirteen questions. The maintainer answered them on 2026-12-10, with two
-more that the answers raised, and the sections above are written by the answers.
+more that the answers raised, and the sections above are written by the answers. O16 and O17
+are two requirements the maintainer added the same day, while the audit ran.
 
 | | The question | The answer | Where |
 |---|---|---|---|
@@ -1004,6 +1060,8 @@ more that the answers raised, and the sections above are written by the answers.
 | O13 | A second kernel, as a tier. | Room for one, a kernel parameter that defaults to the two-point polynomial; the table is a later part, once measured whole. | 4.1, 4.5 |
 | O14 | Where it is written why the held form has its own name. | On the contract pages: the control contract's now, the generator's with the amendment. The guide gets a page on writing a controlled stage when `svf`'s cutoff exists to compile. | 3.1 |
 | O15 | What is next. | This revision; a skeleton in C++ counted on the targets; an audit; then the decision. | 11 |
+| O16 | Whether fixed point is delivered or deferred. | Delivered: the plan has a milestone for the fixed-point implementations. | 2.1, 6, 9 |
+| O17 | Phase modulation. | An included and supported milestone. | 2.1, 4.10, 9 |
 
 **What the answers and the skeleton leave to settle.** Each is the author's proposal in the
 sections above, for the audit to try and the maintainer to choose. The first four are the
@@ -1032,6 +1090,13 @@ skeleton's:
   that the two stay together. O7 was asked of the oscillator.
 - *By how much the oscillator at twice the rate passes the amplitude* after its decimator
   (4.5), which the card states and the model does not have.
+- *How an oscillator takes a phase that modulates beside sync's* (4.10), both being phases and
+  a stage's controls each of a unit of its own. It is that milestone's design to propose and
+  the maintainer's to choose.
+- *Which generators the fixed-point milestone covers.* The draft has `oscillator`, `phasor`
+  and `tone` (section 6). `noise`, `pink_noise` and `impulse_train` stay on `PLAN.md` section
+  13's list unless the maintainer says otherwise.
+- *The order of the later parts* (section 9).
 
 
 ## 9. Pull requests, as a candidate
@@ -1055,10 +1120,29 @@ By O9 the first two wait on nothing but pull request 83, and the third keeps D61
    row S41 brings; the executed notebook, which draws the spectra of section 7 from the
    shipping code; and the guide's page, by a Fable agent (D53).
 
-Then three later parts, each by a design of its own: fixed point (O6); a pulse's width at
-signal rate, with its unit (O8); and the table as a second kernel (O13).
+Then four later parts, each a milestone by a design document, an audit and a decision of its
+own, as every design here has gone. The first two are in `PLAN.md`'s row for this work by
+name, the maintainer having asked for each on 2026-12-10:
 
-Each after the audit and the maintainer's decision, as every design here has gone.
+4. **Fixed point** (O6, O16). `oscillator`, `phasor` and `tone` in q15 and q31, from section
+   6's numbers: a Q-format design for each, the edge's fraction by one division, a sine in
+   integers; their requirements and cards; the pins' Q15 and Q31 columns and the saturation
+   tests in the oscillator's image; the ratchet's fixed-point rows, a probe set and its link
+   gate; the example's fixed-point voice, the C ABI's rows, the notebook's section and the
+   guide's.
+5. **Phase modulation** (O17, 4.10). A phase offset as a control of `oscillator`, for every
+   shape, free and beside the frequency control, and beside sync by whichever way the
+   maintainer chooses there; its requirements, its battery and pins, its ratchet rows, and its
+   part of the example, the notebook and the guide's page.
+6. **A pulse's width at signal rate**, with its unit (O8, 4.9).
+7. **The table as a second kernel** (O13, 4.5).
+
+Whichever of the fourth and the fifth lands second covers the other: phase modulation after
+fixed point is delivered in the fixed formats too, and fixed point after phase modulation takes
+that control with the rest. The draft has fixed point first. The order of the four is the
+maintainer's.
+
+The first three, too, come after the audit and the maintainer's decision.
 
 
 ## 10. What would stop the work
@@ -1100,6 +1184,9 @@ Any of these is reported to the maintainer, not worked around:
   runs a frame at a time. The ratchet's rows come with the stage, from CI.
 - **Written the amendment against the library.** 3.1 and 3.2 rest on the second audit's
   prototype of 8.3, which was written before the contract was built as pull request 83 has it.
+- **Designed fixed point or phase modulation.** Each is a milestone of this work with a
+  design of its own (section 9). Section 6 has what the model measured for the first, and 4.10
+  what the second has to settle, the unit of its control above all.
 - **Listened.** Every claim here is a spectrum.
 - **Settled the requirements.** Section 9 names the documents, and their statements are
   written with the headers.

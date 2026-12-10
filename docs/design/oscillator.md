@@ -2,24 +2,26 @@
 
 # An oscillator with FM and sync, and the generators' amendment: their design
 
-**Status: a first draft, of 2026-12-10, for the maintainer to read. Nothing in it is decided,
-nothing of it is built, and it has not been audited.** This is the design of the fourth step of
-the work on controls and events (D61, `docs/design/control.md` section 10): the amendment by
-which a generator may declare control ports (D55 as accepted with D61), and the first generator
-written for it, an oscillator whose frequency is a signal and which a second oscillator can
-restart. The trial found the need (`trial/README.md`, T2 and T3), and D61's 8.3 says what this
-step has to design and to measure.
+**Status: a draft, of 2026-12-10, revised the same day by the maintainer's answers to its
+questions (section 8). It is not decided as a whole, nothing of it is built, and it has not been
+audited.** This is the design of the fourth step of the work on controls and events (D61,
+`docs/design/control.md` section 10): the amendment by which a generator may declare control
+ports (D55 as accepted with D61), and the first generator written for it, an oscillator whose
+frequency is a signal and which a second oscillator can restart. The trial found the need
+(`trial/README.md`, T2 and T3), and D61's 8.3 says what this step has to design and to measure.
+What comes next is the maintainer's choice too: a skeleton in C++ counted on the targets, then
+an audit, then the decision (section 11).
 
 It is written over the contract as its first step built it: the branch `cc-contract` at
 `8fe8949`, pull request 83, which has not reached `main`. Where this document and `PLAN.md`
 disagree, `PLAN.md` is right; where it and `docs/design/control.md` disagree, that document is
 right, since it is decided and this is not.
 
-Section 1 lists what is settled already and binds this step. Sections 2 to 6 are the design as
-the author would build it, each choice that is not settled marked with the question it becomes.
-Section 7 is what the model measured. Section 8 is the questions, thirteen of them, each with a
-recommendation. Sections 9 to 11 are the pull requests as a candidate, what would stop the work,
-and what this draft has not done.
+Section 1 lists what is settled already and binds this step. Sections 2 to 6 are the design,
+each choice the maintainer made marked with its question's number, as (O3). Section 7 is what
+the model measured. Section 8 is the questions as the maintainer answered them, and what the
+answers leave to settle. Sections 9 to 11 are the pull requests as a candidate, what would stop
+the work, and what this draft has not done.
 
 Each number comes from a throwaway sketch, `docs/sketches/oscillator/`, whose `README.md` lists
 its sections. In this document a name in parentheses is the section that prints the number
@@ -30,13 +32,13 @@ beside it:
 | (`alias`), or any other section | `python3 docs/sketches/oscillator/model.py alias` |
 
 The model needs numpy alone and runs whole in about 35 seconds. A signal is measured over 65,536
-frames at 48 kHz, a period of every tone it uses, so a harmonic falls on a bin and any other line
-is an alias. *A line* below means one that is not a harmonic, below 20 kHz, in dB against the
-largest harmonic, unless a sentence says otherwise.
+frames at 48 kHz, a period of every tone it uses, so a harmonic falls on a bin and any other
+line is an alias. *A line* below means one that is not a harmonic, below 20 kHz, in dB against
+the largest harmonic, unless a sentence says otherwise.
 
 **No count on a target has been taken.** The sketch has no C++ yet, so this draft says what the
 kernel computes and not what it costs on the M4, the M4F, the M33, the M55 or Hexagon. That is
-the sketch's next step (section 11), and two of the questions wait on it.
+the sketch's next step (section 11).
 
 
 ## 1. What is settled already
@@ -53,12 +55,12 @@ reopens one.
 | S16 | A phase is in half-cycles on [-1, 1), wrapping; its q31 word is a 32-bit accumulator's. | Sync's control is the sync source's accumulator, read as a signed word. |
 | S24, S42 | D55 is accepted with D61 and amended by it: a generator reads no audio and may declare control ports. The sentences the amendment replaces are listed in 8.3, and `generate` gets the held form. | Section 3. |
 | S27 | During a flush a control is held at its last value, and before any frame where the design rests. | `generate_held`; the design's `frequency` is where a frequency control rests. |
-| S32, S66 | A control out of range is clamped; one that is not a number is told by its bits. | 4.2 and 4.6, and question O7. |
+| S32, S66 | A control out of range is clamped; one that is not a number is told by its bits. | 4.2 and 4.6. By the maintainer's answer a frequency that is not a number is 0 here, and not the range's lowest (O7). |
 | S35 | A controlled stage has `run` with each control after `out`, and `run_held`; no `run` of four arguments. | A controlled generator has `generate` with each control after `out`, and `generate_held`; no `generate` of two. |
 | S36, S73 | A holder publishes the controls inside it; a stage with a control has one type or name in its chain. | An `emit` or an `inject` declares its generator's controls as its own, and two oscillators in one chain are told apart by a name. |
-| 3.2 | A stage that runs has its controls each of a unit of its own. | FM is a frequency and sync a phase, so one oscillator takes both. A pulse's width at signal rate would be a second phase, and is refused (question O8). |
+| 3.2 | A stage that runs has its controls each of a unit of its own. | FM is a frequency and sync a phase, so one oscillator takes both. A pulse's width is neither: at signal rate it is a control of a unit of its own, in a later part (O8, 4.9). |
 | 8.3 | Sync is the sync source's phase: from the phase at a frame and at the frame before, the synced oscillator finds that the sync source wrapped and where between the two frames, and resets there. How the fraction is taken from the two phases is this part's to design and to measure. | 4.6, and section 7. |
-| D55, D47 | The library's generators are in `float` and `double` first; a fixed-point generator is new design. `PLAN.md` section 13 defers fixed-point generators. | Section 6, and question O6. |
+| D55, D47 | The library's generators are in `float` and `double` first; a fixed-point generator is new design. `PLAN.md` section 13 defers fixed-point generators. | Section 6: a part of its own after this one (O6). |
 | D12 | Published literature only, cited; honest limits stated and pinned by a test. | 2.2. Nothing is ported from the trial's `vco`. |
 
 
@@ -74,24 +76,26 @@ In:
   set amplitude, on every channel of its port. Free running; with its frequency a control; with
   a sync source's phase a control that restarts it; with both.
 - **`phasor`.** A generator whose output is a phase, so that a host has a sync source to give.
-- **A sine** whose frequency is a signal, which is the FM of Chowning's paper: as a shape of
-  `oscillator`, or as a control on `tone` (4.8, question O5).
+- **A sine** as a fourth shape of `oscillator`, so that a sine whose frequency is a signal, the
+  FM of Chowning's paper, and a synced sine are this oscillator's. `tone` is untouched (O5,
+  4.8).
 
 Out, each for a later document if it is wanted:
 
-- A pulse's width at signal rate (question O8); a level control, which is a multiply after the
-  `emit` by a stage that takes one, and the library has none yet; a phase control, which is
-  phase modulation (question O5).
+- A pulse's width at signal rate, which is a later part of this work with a unit of its own
+  (O8, 4.9); a level control, which is a multiply after the `emit` by a stage that takes one,
+  and the library has none yet; a phase control, which is phase modulation.
 - A shape that is a number, blending between the named ones as the trial's `vco` does. 4.8
   says why it is within this kernel's reach.
 - Soft sync, and sync from an audio signal's zero crossing, which is how the trial's `vco` took
   it: S16 makes sync a phase.
 - A wavetable, noise shapes, a sub-oscillator, unison, and the thirteen parameters and sixteen
   presets of the trial's `vco` (T7). By S6 each modulation is a chain that makes the control.
-- A voice: an envelope, a note's start. A note is an event (D61 section 4), and question O10 is
-  the one event this document raises.
-- More than one way of band-limiting an edge. Section 4.4 chooses one, and a second would be an
-  addition later, not a change (question O13).
+- A voice: an envelope, a note's start. A note is an event (D61 section 4), and the one event
+  this document raised, a band-limited restart, is left for the voice (O10).
+- A second way of band-limiting an edge. The type has room for one, and Brandt's table is a
+  later part of its own once it has been measured whole (O13, 4.5).
+- Fixed point: a part of its own after this one (O6, section 6).
 
 ### 2.2 Sources
 
@@ -136,9 +140,11 @@ the trial's `vco` goes when it lands, as the trial's `svf` went when CS's landed
   command 8.3 gives finds sixteen lines today; one is D58's row, which is another matter, and
   one is the traits' assertion, which stays.
 - **Headers.** `generator_traits.h`, `emit.h` and `inject.h` change. `catenae/oscillator.h` and
-  `catenae/phasor.h` are new, with the kernel in `catenae/detail/`. `tone.h` changes only if O5
-  gives `tone` a control.
-- **Section 13 of `PLAN.md`**, if O6 brings fixed-point generators forward.
+  `catenae/phasor.h` are new, with the kernel in `catenae/detail/`. `tone.h` does not change
+  (O5).
+- **The contract pages.** `docs/contracts/generator.md` gains the amendment, and the section the
+  control contract page has, on why the held form has its own name (O14).
+- **The glossary.** *sync source*, *synced oscillator*, *edge* and *restart* (O12).
 - **Nothing of the chain's.** The chain's entries, the rule of where a control may enter and
   every holder are the first step's, and an `emit` is a stage to them.
 
@@ -170,7 +176,10 @@ same two reasons. The first audit of the control design put a stage that had bot
 the one name `run` inside four holders that had not been taught controls: each compiled, and of
 64 frames ran 64 held and none with its control (that audit's finding 3). And the held form is
 not the free generator. After a call with controls it carries on at the last value each
-control had, which a `generate` of two arguments would not say.
+control had, which a `generate` of two arguments would not say. The control contract page has
+the reasons for a stage (`docs/contracts/control.md`, "Why the held form has its own name"),
+and the generator contract page gains the same with the amendment; the guide gets a page on
+writing a controlled stage when the first one, `svf`'s cutoff, exists to compile (O14).
 
 `generator_traits<T>` gains `controls` and `has_controls`, and one `static_assert` for each of:
 a `controls` that is not a list of control ports; a `generate` that does not take the list's
@@ -235,8 +244,12 @@ two of the guide's page are a Fable agent's to reword (D53).
 ### 4.1 Its type and its design
 
 ```cpp
-enum class oscillator_shape : std::uint8_t { saw, pulse, triangle };
-enum class oscillator_control : std::uint8_t { none, frequency, sync, frequency_and_sync };
+enum class oscillator_shape : std::uint8_t { saw, pulse, triangle, sine };
+
+enum class oscillator_control : std::uint8_t { none = 0, frequency = 1, sync = 2 };
+constexpr oscillator_control operator|(oscillator_control a, oscillator_control b) noexcept;
+
+enum class oscillator_kernel : std::uint8_t { two_point };
 
 template <typename S>
 struct oscillator_design {             // an aggregate, with a with_ setter for each member
@@ -247,18 +260,29 @@ struct oscillator_design {             // an aggregate, with a with_ setter for 
     double           width     = 0.5;  ///< a pulse's high part of its cycle
 };
 
-template <typename S, std::size_t Ch, oscillator_control Control = oscillator_control::none>
+template <typename S, std::size_t Ch, oscillator_control Control = oscillator_control::none,
+          oscillator_kernel Kernel = oscillator_kernel::two_point>
 class oscillator;
 ```
 
-A value template parameter says which controls it takes, as `svf_control` does for the filter
-(S28). `oscillator<float, 2>` is the free one, a generator with no `controls` member, and the
-other three declare a frequency, a phase, or both in that order. It answers T3: the trial's
-`vco` and `vco_driven` are one template.
+**Which controls.** A value template parameter says which controls it takes, as `svf_control`
+does for the filter (S28). `oscillator<float, 2>` is the free one, a generator with no
+`controls` member. This is the first stage or generator with more than one control, so its
+parameter is a set and not a list of combinations: each control is a bit, and
+`oscillator_control::frequency | oscillator_control::sync` is the type that takes both. Its
+`controls`, and `generate`'s views, are in the order of the bits: the frequency, then sync. A
+third control is then one more enumerator and no change to a type already written, which is
+what the maintainer asked of this parameter for a pulse's width (O8, 4.9). It answers T3: the
+trial's `vco` and `vco_driven` are one template.
 
-One design type serves all four. Its `frequency` is in cycles per sample, as `tone`'s and a
-filter spec's are, and a control is a fraction of Nyquist, twice that, which the card says once
-(S29). It is where a free oscillator runs and where a frequency control rests (S27). It is
+**Which kernel.** The last parameter is how an edge is band-limited. It has one value, the
+two-point polynomial of 4.4, and is there so that a second, Brandt's table, is an enumerator
+added later and not a parameter added later (O13, 4.5): a parameter added to a template breaks
+every partial specialization written over it, and an enumerator breaks nothing.
+
+One design type serves every `oscillator`. Its `frequency` is in cycles per sample, as `tone`'s
+and a filter spec's are, and a control is a fraction of Nyquist, twice that, which the card says
+once (S29). It is where a free oscillator runs and where a frequency control rests (S27). It is
 signed: a negative one runs the shape backwards, a saw that falls. Outside a half either way it
 is clamped, and one that is not finite is 0.
 
@@ -272,14 +296,17 @@ they are the same for every shape and every `oscillator_control`:
 | The design's `frequency` | [-1/2, 1/2] | cycles per sample: 1/2 is half the rate |
 | The sync control | [-1, 1), wrapping | half-cycles: the whole range is one cycle |
 | The design's `phase`; a pulse's `width` | [0, 1); between 0 and 1 | cycles |
+| A width control, in its later part (4.9) | [0, 1] | a proportion, of a unit of its own |
 
 The design's frequency and the control's differ by two. That is S29's for the filter, kept here
 so that `oscillator_design` reads as `tone_design` does; the card says it once.
 
-The shape is a member of the design and not of the type (question O3), because the three are one
-kernel: 4.3. A `set_design` between calls changes the shape, the width and the amplitude from
-the next frame and leaves the running phase alone, so the oscillator is continuous in phase, as
-`tone` is.
+The shape is a member of the design and not of the type (O3): the three straight shapes are
+one kernel (4.3), and the sine shares their phase, their controls and their restart (4.8). A
+`set_design` between calls changes the shape, the width and the amplitude from the next frame
+and leaves the running phase alone, so the oscillator is continuous in phase, as `tone` is. An
+image that wants only a saw carries every shape's code; what that costs is the skeleton's to
+count (section 11).
 
 The configuration holds the design realised: the increment and the starting phase as 32-bit
 words, the width as one, and the two segments' rows of 4.3 scaled by the amplitude, in `S`. It
@@ -299,8 +326,10 @@ fixed-point oscillator, the control's own word with nothing done to it (S7). A n
 increment runs the phase backwards, which is FM through zero. At exactly 1 the increment is the
 largest below half a cycle, 2^31 - 1, so that it is a signed word in every format; the card says
 so (S50). A value that is not a number is told by its bits (S66) and taken as 0, a phase that
-stands still, and not as the range's lowest, which S32 has and which here would be Nyquist
-backwards (question O7).
+stands still. S32 would take it as the range's lowest, which here is Nyquist backwards; the
+maintainer chose 0 for this control (O7), which is what `tone` makes of a frequency that is not
+finite, and the card says so. A `phasor`'s frequency control does the same, so that a phasor
+and an oscillator given one control stay together (4.7).
 
 A control that does not move is the free oscillator of that frequency bit for bit: c and a
 design frequency of c/2 make the same increment, and from there the two run the same
@@ -329,7 +358,8 @@ and is not removed.
 
 One kernel runs all three from five numbers and the width, which is why the shape is a number
 of the design. It would run any shape of two segments, a triangle whose peak moves toward a saw
-among them; this design gives it the three.
+among them; this design gives it the three. The fourth shape, the sine, has no segment and no
+edge of its own: 4.8.
 
 ### 4.4 The edges, band-limited
 
@@ -369,7 +399,7 @@ edge exactly on a sample, d = 0, and its correction is a sixth of the turn on th
 The design includes it: one multiply in a frame whose increment moved. With it the output is
 exactly the convolution above, whatever the controls do, which gives the bound below. It
 changes no number for a saw or a pulse, whose steps dominate, and under deep FM it takes a
-triangle from -48.0 to -54.3 dB of error against the reference (`fm`). Question O11.
+triangle from -48.0 to -54.3 dB of error against the reference (`fm`). It is in (O11).
 
 **What follows from the convolution.**
 
@@ -388,10 +418,9 @@ triangle from -48.0 to -54.3 dB of error against the reference (`fm`). Question 
 7 kHz, where the shape sampled has -48.1 and -12.0. Two things make that better than it reads.
 The lines it leaves are high in the band: the largest below the fundamental is -158.5 dB at
 111 Hz, -92.3 at 1760 Hz and -50.0 at 7 kHz, and it is a line below the fundamental that
-nothing masks (the measure of Välimäki, Pekonen and Nam, which the audit is asked to apply). And
-the same
-kernel at twice the rate, with a decimator by 2 after the `emit`, has -46.6 dB at 7 kHz and a
-quarter of the droop (4.5).
+nothing masks (the measure of Välimäki, Pekonen and Nam, which the audit is asked to apply).
+And the same kernel at twice the rate, with a decimator by 2 after the `emit`, has -46.6 dB at
+7 kHz and a quarter of the droop (4.5).
 
 ### 4.5 The kernels that were measured, and the choice
 
@@ -443,14 +472,42 @@ less what the decimator lets through: at 96 kHz the saw's largest line from 28 t
 -14.4 dB against its fundamental (`twice`), and a decimator of the economy profile holds 70 dB
 from 30 kHz, by `profile.h`'s card.
 
-**The choice this draft makes is the two-point polynomial, with twice the rate as the stated way
-to more** (questions O1 and O2; O13 asks whether the table is a second tier). It has no table,
-no delay, a bound that is a theorem, the shape's own mean, one division an edge, and a
-triangle's corners by the same arithmetic. What it gives up is 11 dB to the four-point kernel
-and far more to a table, at the base rate. An oscillator at twice the rate is `emit{oscillator}
-| down2`, the chain's own composition, with its controls given at the high rate; nothing new is
-built for it. Whether that costs less on a target than the four-point kernel at the base rate is
-a count this draft does not have.
+**The kernel is the two-point polynomial** (O1). It has no table, no delay, a bound that is a
+theorem, the shape's own mean, one division an edge, and a triangle's corners by the same
+arithmetic. What it gives up is 11 dB to the four-point kernel and far more to a table, at the
+base rate.
+
+**More, by rate.** The card and the example name the oscillator at twice the rate as the way to
+fewer aliases (O2): `emit{oscillator} | down2`, the chain's own composition, with its controls
+given at the high rate. Nothing new is built for it. Its cost is every frame's, twice over, and
+a decimator's. And a decimator rings at an edge, as any low-pass does, so that chain's output is
+not bounded by the amplitude as the oscillator's own is; by how much is the battery's to measure
+and the card's to state, the model having no decimator. Whether it costs less on a target than
+the four-point kernel at the base rate is a count this draft does not have.
+
+**A table, later.** The maintainer asked whether there should be two qualities to choose from,
+as a converter has profiles: the two-point polynomial, and the minimum-phase table of 16
+crossings. The answer (O13) is room for it now, the `oscillator_kernel` parameter of 4.1, and
+the table as a part of its own once it has been measured whole. For it: 64 dB fewer aliases at
+7 kHz, no droop, and a cost that follows the edges and not the frames. A saw at 440 Hz has an
+edge in one frame of 109, so 32 corrections an edge are a third of one a frame, where twice the
+rate doubles every frame and adds a decimator; on cost it is likely the better way to more, and
+neither is counted. Against it, it is another contract and not the same one at better numbers,
+which is why it is a value parameter with rows of its own on the card, as a half-band's phase
+is, and not a profile:
+
+- its output passes the amplitude, 1.42 times for a saw and 1.64 to 1.69 for a pulse (`bound`);
+- its mean moves with the frequency, by an edge's height times the kernel's mean delay of 2.65
+  frames (`alias`) times the edges a frame, a tenth of the amplitude for a saw at 1 kHz, and
+  has to be taken out, under FM too;
+- the turn where the increment changes (4.4) would cost 32 corrections in every frame under FM,
+  so that kernel would leave it out;
+- a triangle's corners need a second table; a table of 2,049 entries is 8 KB in `float`; each
+  oscillator holds a ring of pending corrections; and the worst call grows by 32 corrections
+  for each edge in a frame, of which sync allows several (4.6).
+
+The model has a steady saw's lines by it and its largest sample. FM, sync, a pulse, a triangle,
+the mean taken out and a count on a target are owed before that part is designed.
 
 ### 4.6 Sync
 
@@ -484,7 +541,7 @@ delay can do otherwise; a minimum-phase kernel can, which is what Brandt's is fo
 its price. `phasor` (4.7) therefore writes the phase its frame *ends* at. A synced oscillator
 given that restarts in the same frame as an oscillator of the phasor's design wraps, at the same
 fraction, and the two are exact to the sample. A host that makes the sync source's phase itself,
-by any other means, has the restart a frame late, and the card says so. Question O4.
+by any other means, has the restart a frame late, and the card says so (O4).
 
 **What does not restart it.** A sync source that runs backwards: its phase passes 0 going down.
 A sync source whose phase moves half a cycle or more in a frame, which is taken the short way
@@ -493,12 +550,17 @@ the sync source stands still, so the synced oscillator runs free. Before any fra
 source is taken to be at 0, where the synced oscillator's own cycle starts. A value outside
 [-1, 1) wraps into it, phase being periodic, and one that is not a number is taken as -1, the
 range's lowest (S32), which restarts nothing: neither -1 from any value nor any value from -1 is
-a rise through 0 the short way. It can hide a restart that was due (question O7).
+a rise through 0 the short way. It can hide a restart that was due.
 
 **What it measures.** A saw at 2.37 times a sync source of 440 Hz has a largest line of -39.2 dB
 where a restart on the frame has -30.1, and a triangle -49.5 where it has -33.7; the fraction's
 bits from 6 up change neither (`sync`). With the synced oscillator's own frequency moving as
 well the error against the reference is -37.1 dB and the largest sample 0.9820.
+
+**A restart between calls.** A note that begins wants the phase put at its start. `reset` does
+that and drops what the frame before left, so the jump is a bare step, and the card says so. An
+event that restarts with the jump band-limited, the kernel's correction at d = 0, is three
+lines, and is left for the voice it belongs to (O10).
 
 ### 4.7 `phasor`
 
@@ -528,9 +590,9 @@ the chain that makes its control (S34).
 
 ### 4.8 A sine
 
-As first written this draft kept the sine out of `oscillator` and proposed a frequency control
-on `tone`. Asked why by the maintainer, the author looked again and would not keep that. This
-is the choice as it now stands, and it is question O5.
+The sine is a fourth shape of `oscillator`, and `tone` is left exactly as it is (O5). The
+first draft had it the other way, a frequency control on `tone` and no sine here; this is why
+it changed.
 
 **Why a sine is not one of the three.** The three shapes are straight segments, and what 4.4
 proves rests on that: the output is the shape through a triangle, so it is bounded by the
@@ -539,7 +601,7 @@ nothing to do for it. It is computed as `tone` computes it, by its series, and h
 three properties. And `tone`'s card is a measuring instrument's, a purity of 140 dB in `float`
 and a period that is exact, which the batteries, the notebooks and the pilot example rely on.
 
-**Why it should still be a shape of `oscillator`.** The first two reasons are from reading the
+**Why it is a shape of `oscillator` all the same.** The first two reasons are from reading the
 trial's `vco` again, as a statement of what a host asks for:
 
 - TapTools' oscillator has it. Its shape is a number: 0 a sine, 1 a triangle, 2 a saw, 3 a
@@ -550,7 +612,7 @@ trial's `vco` again, as a statement of what a host asks for:
 - With a frequency control on both generators, the clamp, the value that is not a number, the
   held form and the increment are written, required and tested twice.
 
-**What it would be.** `oscillator_shape::sine`: the value by `tone`'s series on the same 32-bit
+**What it is.** `oscillator_shape::sine`: the value by `tone`'s series on the same 32-bit
 phase, so that the free oscillator of that shape is `tone` bit for bit, a requirement and a pin,
 as `ramped_biquad` at rest is `biquad`. It has no edge of its own, and no turn where the
 increment changes: its samples are the sine's at the phases the control gives. A restart is a
@@ -578,8 +640,34 @@ card. It is the test signal, and `oscillator` the instrument.
 straight segments, so the kernel runs it as it runs either and 4.4's properties hold for it:
 `check` has half a triangle and half a saw, equal to its edges rendered to 5e-12. A blend with
 a sine is the sine's part and a straight shape's, added. So the trial's whole shape axis is
-within this kernel's reach as numbers of the configuration. This draft gives the named shapes;
+within this kernel's reach as numbers of the configuration. This design gives the named shapes;
 a shape that is a number would be one more maker over the same configuration, if it is wanted.
+
+### 4.9 A pulse's width at signal rate, later
+
+The maintainer's answer (O8): a width that moves within a call is a control, of a unit of its
+own, and a later part of this work. It is a proportion on [0, 1], and none of the four units is
+that: a phase wraps and is in half-cycles, and a level is a signed gain. A unit is a decision of
+its own, D61 having settled four, and that part makes it, with the unit's name and its
+fixed-point format. What is done now is to shape the type for it: `oscillator_control` is a set
+(4.1), so `oscillator_control::width` is an enumerator added then.
+
+What that part has to design and to measure, none of which the model has:
+
+- *The edge that moves.* A pulse falls where the phase passes the width. With both moving
+  across a frame the crossing is where their difference passes zero, found from its two values
+  as sync's is (4.6). It can be passed in either direction, and by a width that jumps over a
+  phase standing still. Each is a step the kernel places, and the wave under it is still
+  between the two levels, so 4.4's bound should hold; the model is to show it.
+- *The count of corrections in a frame*, which the worst call follows, with sync beside it.
+- *The lines* of a pulse whose width a sine moves, against a reference, as `fm` has them for a
+  frequency.
+- *The port and the shape.* The shape is the design's (O3), so an oscillator typed for a width
+  control takes one at every call whatever its shape, and a saw reads none of it. The card says
+  which shapes read it.
+
+Until then a pulse's width is the design's, set between calls, which is what the trial's `vco`
+has: its width is a parameter, and it takes no signal for it.
 
 
 ## 5. Floating point
@@ -599,9 +687,9 @@ constructor.
 ## 6. Fixed point
 
 D55 has the library's generators in `float` and `double`, a fixed format reached by `convert`
-after the `emit`, and section 13 defers fixed-point generators. So a fixed-point oscillator is
-not in this step unless the maintainer brings it forward (question O6). The model measured
-what it would be, so that the choice is made on numbers.
+after the `emit`, and section 13 defers fixed-point generators. A fixed-point oscillator is a
+part of its own after this one, by a design of its own (O6). The model measured what it would
+be, and that design starts from these numbers.
 
 - **The controls cost nothing.** A q31 frequency is the increment and a q31 phase is the
   accumulator (S7, S16): neither is converted, clamped or multiplied.
@@ -615,7 +703,7 @@ what it would be, so that the choice is made on numbers.
   terms are within 0.02 of a q15 step, with a spur at -127.2 dB where an exact sine rounded to
   q15 has -126.9; six terms are within 5.7 q31 steps, with a spur at -193.6 dB (`sine`).
 
-What fixed point would add to the work: a Q-format design for each of `oscillator`, `phasor`
+What that part adds to the work: a Q-format design for each of `oscillator`, `phasor`
 and `tone`, the pins' Q15 and Q31 columns, saturation tests that the bound says should find
 nothing, and a division an edge, which on Hexagon is a routine and not an instruction as far as
 the author knows, counted before it is chosen.
@@ -680,121 +768,70 @@ a sync source that is itself under FM, where the straight line between two phase
 but the model has no case of it.
 
 
-## 8. Questions for the maintainer
+## 8. The questions, as the maintainer answered them
 
-Each with what this draft does and why. None is decided.
+The first draft asked thirteen questions. The maintainer answered them on 2026-12-10, with two
+more that the answers raised, and the sections above are written by the answers.
 
-**O1. The kernel.** The two-point polynomial (4.4), the four-point B-spline, or Brandt's
-minimum-phase table. *This draft: the two-point polynomial.* It is the one with no table, no
-delay and a proven bound, and 4.5 has what it gives up. The four-point kernel is 11 dB better
-and a frame late on every control. The table of 16 crossings is 61 to 64 dB better, and brings 8
-KB, a ring, overshoot (1.42 for a saw, to 1.69 for a pulse) and a mean that moves. The counts
-may bear on this (section 11).
+| | The question | The answer | Where |
+|---|---|---|---|
+| O1 | The kernel: the two-point polynomial, the four-point B-spline or Brandt's table. | The two-point polynomial. | 4.4, 4.5 |
+| O2 | Whether the card and the example name the oscillator at twice the rate, into `down2`, as the way to fewer aliases. | Both do. | 4.5 |
+| O3 | The shape, in the design or in the type. | In the design. | 4.1 |
+| O4 | Sync's frame: whether `phasor` writes the phase its frame ends at or starts with. | The phase it ends at, so that with the library's own sync source a restart is exact to the sample. | 4.6, 4.7 |
+| O5 | The sine: a shape of `oscillator`, or a frequency control on `tone`. | A shape of `oscillator`. `tone` is untouched. | 4.8 |
+| O6 | Fixed-point generators, in this work or after. | A part of its own after this one, by a design of its own. | 6 |
+| O7 | A frequency control that is not a number. | It is 0, and not the range's lowest as S32 has it. A phase that is not a number is -1, which is S32. | 4.2, 4.6 |
+| O8 | A pulse's width at signal rate. | A control of a unit of its own, a proportion on [0, 1], as a later part. The type's control parameter is shaped for three controls from the start. | 4.1, 4.9 |
+| O9 | The order. | The amendment and the two headers, with their batteries, may land once pull request 83 has. The example, the C ABI's section, the notebook and the guide's page keep D61's order, after `svf`'s cutoff. | 9 |
+| O10 | A restart as an event. | Left for the voice. The card says that `reset` between calls is a step. | 4.6 |
+| O11 | The turn where the increment changes. | Corrected. | 4.4 |
+| O12 | The names. | The types' names as written. A synced pair is the *sync source* and the *synced oscillator*; the literature's words for them are used nowhere, here or in the control design. | 4.6 |
+| O13 | A second kernel, as a tier. | Room for one, a kernel parameter that defaults to the two-point polynomial; the table is a later part, once measured whole. | 4.1, 4.5 |
+| O14 | Where it is written why the held form has its own name. | On the contract pages: the control contract's now, the generator's with the amendment. The guide gets a page on writing a controlled stage when `svf`'s cutoff exists to compile. | 3.1 |
+| O15 | What is next. | This revision; a skeleton in C++ counted on the targets; an audit; then the decision. | 11 |
 
-**O2. More quality by rate.** Whether the card names `emit{oscillator} | down2`, with controls
-at the high rate, as the way to fewer aliases, and the example shows it. *This draft: yes.* It
-gains 22 to 24 dB, loses three quarters of the droop (`twice`), and is built of what exists.
-Its cost is every frame's, twice over, and a decimator's; O13 is the other way to more.
+**What the answers leave to settle.** Each is the author's proposal in the sections above, for
+the audit to try and the maintainer to choose:
 
-**O3. The shape, in the design or in the type.** *This draft: in the design*, one kernel
-running all three, so a host changes shape with `set_design` and holds one type. In the type,
-`oscillator<S, Ch, Shape, Control>`, a saw's code would have no second segment and no slope
-term, which may count for something on a target; it is not measured.
-
-**O4. Sync's frame.** A restart falls one frame after the control shows the crossing (4.6).
-*This draft: `phasor` writes the phase its frame ends at*, so that with the library's own sync
-source the restart is exact to the sample, and the card states the frame for any other source.
-The other way is a `phasor` that writes the phase its frame starts with, the plainer definition,
-and a restart that is one frame late always, which a host that wants it exact answers with a
-`delay` of one frame on the sync source.
-
-**O5. The sine.** Whether a sine is a shape of `oscillator` and `tone` is left as it is (4.8);
-or `tone` gains a frequency control and `oscillator` has no sine, as this draft first had it.
-*This draft now: a shape of `oscillator`, and `tone` untouched.* FM and sync are then written
-once, a host reaches the sine by `set_design`, the trial's shape axis is whole, and `tone`
-keeps its pins. What it costs: `oscillator`'s card states the bound, the mean and the response
-for the straight shapes and apart for the sine, whose bound is the clamp's; and an image that
-wants only a saw carries the sine's series, which is not measured, unless O3 puts the shape in
-the type. A phase control, which is phase modulation and what most instruments called FM
-compute, is not here either way.
-
-**O6. Fixed point.** Whether this work brings fixed-point generators forward from section 13,
-for `oscillator`, `phasor` and `tone`. *This draft: not in this step; a part of its own after
-it, if wanted.* Section 6 has the numbers: nothing in the kernel resists integers, and a q31
-control needs no conversion, which is the strongest reason there has been to have one.
-
-**O7. A control that is not a number.** S32 takes one as the range's lowest. *This draft: a
-frequency that is not a number is 0, and a phase that is not a number is -1.* For the phase
-that is S32 as written. For the frequency it is not: the lowest of [-1, 1] is Nyquist
-backwards, and 0 is what `tone` makes of a frequency that is not finite.
-
-**O8. A pulse's width at signal rate.** It is a phase by its nature, and one stage takes one
-control of each unit (control.md 3.2), so an oscillator with sync cannot take it as things
-stand. *This draft: leave it out.* The ways in are a unit of its own, or the rule relaxed for
-a stage that names its ports, and either is a change to a contract that has just been written.
-
-**O9. The order.** This step needs the first step of D61 and nothing of the second or third,
-with one exception: the C ABI's kind of row for a chain with controls lands with the third
-(S41), and the oscillator's notebook needs it. *This draft: keep D61's order for the pages,
-and let the amendment and the oscillator's header land when the maintainer likes*, since they
-wait on nothing but pull request 83.
-
-**O10. A restart as an event.** A note that begins wants the phase put at its start between
-calls. `reset` does that and drops what the frame before left, so the jump is not
-band-limited. An event `restart(state&)` that leaves half the jump for the next sample, the
-kernel's correction at d = 0, is three lines. *This draft: leave it for the voice it belongs
-to*, and say on the card that `reset` between calls is a step.
-
-**O11. The turn where the increment changes** (4.4). *This draft: in.* It costs a compare a
-frame and a multiply where the control moved, it is what makes the bound a theorem under FM,
-and it gains a triangle up to 6 dB.
-
-**O12. The names.** `oscillator`, `phasor`, `oscillator_control` with `frequency_and_sync`,
-`oscillator_shape`, and in the pages *sync source*, *synced oscillator*, *edge* and *restart*,
-each a glossary row. *This draft: as written*, the first two being 8.3's and the literature's
-words.
-
-**O13. A second kernel, as a tier.** Asked by the maintainer: an economy kernel, the two-point
-polynomial, and a better one, the minimum-phase table of 16 crossings, chosen as a converter's
-profile is. *This draft: not in the first step. Room for it, as a trailing template argument
-that defaults to the two-point kernel, and a part of its own once it has been measured whole.*
-For it: the table is 64 dB cleaner at 7 kHz and has no droop (4.5), and its cost follows the
-edges and not the frames. A saw at 440 Hz has an edge in one frame of 109, so 32 corrections an
-edge are a third of one a frame, where twice the rate doubles every frame and adds a decimator.
-On cost it is likely the better way to more than O2's; neither is counted. Against: it is
-another contract, not the same one at better numbers. Its output passes the amplitude (1.42 for
-a saw and 1.64 to 1.69 for a pulse, `bound`). Its mean moves with the frequency: an edge's
-height times its delay of 2.65 frames (`alias`) times the edges a frame, a tenth of the
-amplitude for a saw at 1 kHz, which has to be taken out. The turn where the increment changes
-(4.4) would cost 32 corrections in every frame under FM, so it is left out. A triangle needs a
-second table. The worst call grows by 32 corrections for each edge in a frame, of which sync
-allows several (4.6), each oscillator holds a ring of them, and a table of 2,049 entries is 8 KB
-in `float`. So it is not a profile in the converters' sense, where a name is one contract at
-other numbers: it is a value parameter with rows of its own on the card, as a half-band's phase
-is. The model has a steady saw's lines by it and its largest sample; FM, sync, a pulse, a
-triangle, the mean taken out and a count are owed before it is chosen.
+- *The control parameter as a set.* O8 asks that a third control break nothing. 4.1 answers
+  with bits and an `operator|`; a list of units in a type would do it too. With bits a type
+  that takes two controls prints in a compiler's message as a number, which the skeleton is to
+  look at.
+- *The kernel parameter's names*, `oscillator_kernel` and `two_point` (4.1).
+- *The fifth unit*: its name and its fixed-point format, which are its own part's decision
+  (4.9).
+- *A `phasor`'s frequency that is not a number*, taken as 0 as the oscillator's is (4.2), so
+  that the two stay together. O7 was asked of the oscillator.
+- *By how much the oscillator at twice the rate passes the amplitude* after its decimator
+  (4.5), which the card states and the model does not have.
 
 
 ## 9. Pull requests, as a candidate
 
-1. **The amendment.** `generator_traits.h`, `emit.h`, `inject.h`; the contract page; D55's row
-   and 6.4 of `PLAN.md`; `generator.sdoc`, `emit.sdoc`, `inject.sdoc`; `noise.h`'s card; the
-   glossary's row; the guide's two sentences, by a Fable agent (D53); a fixture generator with
-   a control; the compile-fail cases of 3.3. If O5 gives `tone` a control: that control with
-   its requirements, its battery and a ratchet row beside `tone_f32`, so that the amendment
-   lands with a generator that uses it.
+By O9 the first two wait on nothing but pull request 83, and the third keeps D61's order.
+
+1. **The amendment.** `generator_traits.h`, `emit.h`, `inject.h`; the generator contract page,
+   with its section on why the held form has its own name (O14); D55's row and 6.4 of
+   `PLAN.md`; `generator.sdoc`, `emit.sdoc`, `inject.sdoc`; `noise.h`'s card; the glossary's
+   row; the guide's two sentences, by a Fable agent (D53); a fixture generator with a control;
+   the compile-fail cases of 3.3.
 2. **`oscillator` and `phasor`**, in `float` and `double`: the two headers and the kernel;
    their requirements, the bound, the droop and the lines as Limits pinned at what the battery
-   measures, and the sine's shape pinned to `tone` if O5 makes it one; the battery in an image
-   of its own, `catenae_tests_oscillator`, with pins; the ratchet's rows (free, under FM, under
-   sync, each shape; and the saw at twice the rate with `down2`); a probe set and its link
-   gate; the umbrella's entries; the glossary's rows. The trial's `vco` is removed.
-3. **The pages.** An example of a voice with FM and a synced pair, its constants in a header;
-   the C ABI's section, on the kind of row S41 brings; the executed notebook, which draws the
-   spectra of section 7 from the shipping code; and the guide's page, by a Fable agent (D53).
-4. **Fixed point**, if O6 brings it: a design of its own first.
+   measures, the sine pinned to `tone`, and what the oscillator at twice the rate does to the
+   bound; the battery in an image of its own, `catenae_tests_oscillator`, with pins; the
+   ratchet's rows (free, under FM, under sync, each shape; and the saw at twice the rate with
+   `down2`); a probe set and its link gate; the umbrella's entries; the glossary's four rows.
+   The trial's `vco` is removed.
+3. **The pages**, after `svf`'s cutoff. An example of a voice with FM and a synced pair, and
+   the saw at twice the rate, its constants in a header; the C ABI's section, on the kind of
+   row S41 brings; the executed notebook, which draws the spectra of section 7 from the
+   shipping code; and the guide's page, by a Fable agent (D53).
 
-Each after the audit and the maintainer's choices, as every design here has gone.
+Then three later parts, each by a design of its own: fixed point (O6); a pulse's width at
+signal rate, with its unit (O8); and the table as a second kernel (O13).
+
+Each after the audit and the maintainer's decision, as every design here has gone.
 
 
 ## 10. What would stop the work
@@ -810,8 +847,8 @@ Any of these is reported to the maintainer, not worked around:
 - The oscillator's pins differing between two hosts, with contraction off as the battery is
   built.
 - The counts showing the two-point kernel at twice the rate, with `down2`, dearer on the M4F,
-  the M33 or the M55 than the four-point kernel at the base rate for lines as low. That
-  returns O1 and O2.
+  the M33 or the M55 than the four-point kernel at the base rate for lines as low. That bears
+  on the answers to O1 and O2, and is the maintainer's to weigh again.
 - The counts showing the free oscillator dearer a frame than `tone`, which is 42.0
   instructions a stereo frame on the M4F (`bench/baselines.json`, `tone_f32`, Bench run
   47980779055's count over the workload's 64,000 frames). A shape's common frame is one
@@ -820,14 +857,15 @@ Any of these is reported to the maintainer, not worked around:
 
 ## 11. What this draft has not done
 
-- **Counted anything on a target.** The next step of the sketch is a skeleton in C++ of the
-  two-point kernel, free, under FM and under sync, in `float` and in integers, counted under
-  QEMU with the ratchet's plugin on the four Cortex-M keys and Hexagon, as the control sketch
-  was; and the four-point kernel beside it, for O1.
-- **Been audited.** The convolution argument of 4.4, the citations of 2.2 and each number are
-  the audit's to check.
+- **Counted anything on a target.** Next, by O15: a skeleton in C++ of the two-point kernel,
+  free, under FM and under sync, each shape and the sine, in `float`, counted under QEMU with
+  the ratchet's plugin on the four Cortex-M keys and Hexagon, as the control sketch was; the
+  four-point kernel beside it; the saw at twice the rate into `down2`; and what an image that
+  wants one shape pays for the others (O3).
+- **Been audited.** After the counts, by O15. The convolution argument of 4.4, the citations of
+  2.2 and each number are the audit's to check.
 - **Written the amendment against the library.** 3.1 and 3.2 rest on the second audit's
   prototype of 8.3, which was written before the contract was built as pull request 83 has it.
 - **Listened.** Every claim here is a spectrum.
 - **Settled the requirements.** Section 9 names the documents, and their statements are
-  written when the questions are answered.
+  written with the headers.

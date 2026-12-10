@@ -58,17 +58,24 @@ namespace catenae_test {
         }
 
 
+        /// Sample n of x through the FIR f, summed in double from the start of x.
+        template <typename Sample>
+        Sample convolved(const std::vector<Sample>& x, const std::vector<Sample>& f, std::size_t n) {
+            double            acc  = 0.0;
+            const std::size_t kmax = (n + 1 < f.size()) ? n + 1 : f.size();
+            for (std::size_t k = 0; k < kmax; ++k) {
+                acc += static_cast<double>(f[k]) * static_cast<double>(x[n - k]);
+            }
+            return static_cast<Sample>(acc);
+        }
+
+
         /// x through the FIR f, summed in double from the start of x.
         template <typename Sample>
         std::vector<Sample> convolve(const std::vector<Sample>& x, const std::vector<Sample>& f) {
             std::vector<Sample> y(x.size(), Sample(0));
             for (std::size_t n = 0; n < x.size(); ++n) {
-                double            acc  = 0.0;
-                const std::size_t kmax = (n + 1 < f.size()) ? n + 1 : f.size();
-                for (std::size_t k = 0; k < kmax; ++k) {
-                    acc += static_cast<double>(f[k]) * static_cast<double>(x[n - k]);
-                }
-                y[n] = static_cast<Sample>(acc);
+                y[n] = convolved(x, f, n);
             }
             return y;
         }

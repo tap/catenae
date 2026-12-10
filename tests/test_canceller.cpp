@@ -425,14 +425,13 @@ namespace {
         std::vector<S> input   = cn::white_noise<S>(900 * k_block, 2);
         std::vector<S> d       = microphone();
 
+        // The near end, then each sample's echo through the room it is in, added to it: two rooms'
+        // whole convolutions held at once, in double, pass the M55's 2 MB of heap.
         std::vector<S> microphone() const {
-            const std::vector<S> noise = cn::white_noise<S>(900 * k_block, 77);
-            const std::vector<S> d_a   = cn::convolve(input, truth_a);
-            const std::vector<S> d_b   = cn::convolve(input, truth_b);
-            std::vector<S>       y(900 * k_block);
+            std::vector<S> y = cn::white_noise<S>(900 * k_block, 77);
             for (std::size_t i = 0; i < y.size(); ++i) {
-                y[i] = static_cast<S>(static_cast<double>(i < 600 * k_block ? d_a[i] : d_b[i])
-                                      + 0.1 * static_cast<double>(noise[i]));
+                const S echo = cn::convolved(input, i < 600 * k_block ? truth_a : truth_b, i);
+                y[i]         = static_cast<S>(static_cast<double>(echo) + 0.1 * static_cast<double>(y[i]));
             }
             return y;
         }
@@ -495,10 +494,11 @@ namespace {
         const auto   r = dut.reading().microphones[0];
         const double m = cn::misalignment_db(scene.truth_b, dut.path());
         std::printf("[ canceller ] path change with the rescue %s: latched %d, rescues %u before the swap and %u "
-                    "after; after it the explained ratio at most %.3f, the shadow ahead by 2 in %zu of 300 blocks; "
+                    "after; after it the explained ratio at most %.3f, the shadow ahead by 2 in %lu of 300 blocks; "
                     "%.1f dB at 300 blocks\n",
                     std::is_same<sample, float>::value ? "float" : "double", r.latched ? 1 : 0,
-                    static_cast<unsigned>(before), static_cast<unsigned>(r.rescues - before), peak, beaten, m);
+                    static_cast<unsigned>(before), static_cast<unsigned>(r.rescues - before), peak,
+                    static_cast<unsigned long>(beaten), m);
         EXPECT_TRUE(r.latched);
         EXPECT_EQ(before, 0u);
         EXPECT_LT(m, -15.0);
@@ -856,8 +856,8 @@ namespace {
             held += static_cast<double>(taps[i]) * static_cast<double>(taps[i]);
         }
         const double db = 10.0 * std::log10(moved / held);
-        std::printf("[ canceller ] a flush of %zu frames moves the %s path by %.1f dB of its power\n",
-                    static_cast<std::size_t>(c.tail_frames() + 1),
+        std::printf("[ canceller ] a flush of %lu frames moves the %s path by %.1f dB of its power\n",
+                    static_cast<unsigned long>(c.tail_frames() + 1),
                     std::is_same<sample, float>::value ? "float" : "double", db);
         EXPECT_GT(db, -30.0) << "measured -17.6 dB in either format";
     }

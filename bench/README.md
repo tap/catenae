@@ -1873,7 +1873,11 @@ adds 43 and one at 16 or 48 saves 69, and on the soft-float M4 a split adds 42 t
 the chain counts 246.3 packets a call more than the bare call, 3.8 a frame, 26 % above the
 stage's 14.6: Clang keeps the chain's entry for a call with a control out of line there, a
 `chain_body::process` of 596 bytes whose loop over a length it does not know is not unrolled as
-the bare call's over 64 frames is, and a split adds 34 to 43 packets a block to that.
+the bare call's over 64 frames is, and a split adds 34 to 43 packets a block to that. It is
+left as measured, the maintainer's choice of 2026-12-10: forcing the entry inline would change
+every caller's code on every target for one target's packets, and a call with no control counts
+what it did before. A controlled stage's own work, `svf`'s cutoff at signal rate, will show what
+share of a call it is.
 
 ### The FFT FIR
 

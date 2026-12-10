@@ -1,6 +1,6 @@
 <!-- Copyright 2026 Timothy Place -->
 
-# Findings of the model's pilot (M1 to M20)
+# Findings of the model's pilot (M1 to M22)
 
 This is what CA's second pull request measured on 2026-12-10, on the branch
 `claude/catenae-ca-model-pilot`, cut from `architecture` at `0056ff8`. It is throwaway evidence,
@@ -79,6 +79,8 @@ sets `CATENAE_OPENSYSML` and `CATENAE_PLANTUML`. Times are this host's. CI's are
 | [viz] | see below, at `2307dbe` | 9.7 s |
 | [history] | `curl -sS https://proxy.golang.org/github.com/%21open-%21m%21b%21e%21e/%21open%21s%21y%21s%21m%21l/@v/list`, and `/@v/<tag>.info` for a tag's date; `curl -sS https://api.anaconda.org/package/conda-forge/jupyter-sysml-kernel`, its `files` with their `upload_time` | 1 s |
 | [pypi] | `curl -sS https://pypi.org/pypi/<name>/json`, its `info` and its `releases` with their `upload_time` | 1 s |
+| [maven] | `stat -c %s "$CATENAE_PLANTUML"` for the jar's size; `curl -sS https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml-mit/1.2026.10/`, the jar's row, for its date; the jar's URL with `.sha1` for the SHA-1 Maven Central publishes | 1 s |
+| [version] | `"$CATENAE_OPENSYSML" -version` | under 0.1 s |
 
 [validate] times each tool's validation alone, with no export:
 
@@ -181,7 +183,7 @@ Check 1 fails on a warning, so both count for criterion 1. OpenSysML reports bot
 **M6. OpenSysML marks its API export as experimental.** Its `-help` says "RDF and the API element
 form are experimental" under `-convert`.
 - **What the export lacks.** A `SatisfyRequirementUsage` has no derived `satisfiedRequirement`
-  or `satisfyingFeature` there ([model]'s export: 55 satisfy elements, neither property).
+  or `satisfyingFeature` there ([model]'s export: 58 satisfy elements, neither property).
 - **How the reader copes.** It reads a satisfy's requirement from its reference subsetting and
   its subject from its `SubjectMembership`'s value, which both exports carry. So the two tools'
   facts are identical. At `2307dbe`, `check_model.py` failed when they differed.
@@ -232,17 +234,33 @@ d2** ([render]):
 - the dependencies allowed between families;
 - each part's `satisfy` set.
 
-The 55 `satisfy` lines are read from the headers and `library.sdoc`, like the depth verdicts
-were.
+The 58 `satisfy` lines are read from the headers and `library.sdoc`, like the depth verdicts
+were. The review of pull request 84 found three that went against the model's own pattern, and
+they are corrected: CAT-LIB-018 and 019 are `stage_traits.h`'s (its 512-byte limit and its
+plain-storage test), not `stage.h`'s, which holds includes alone; `handoff` checks the buffers
+`push` and `pull` take (CAT-LIB-021); and a chain and `named` are stages that cannot fail
+(CAT-LIB-014). Two things remain for the maintainer's review of the allocation:
+- **`stageHeader`.** It still satisfies CAT-LIB-013, 017 and 020 by what it includes. By the
+  umbrella's pattern it would satisfy none.
+- **A shared document's Parents.** `StageHeader` and `StageTraits` both name
+  `requirements/stage.sdoc`, and check 7 holds a Parent there to each part that names it. So
+  only a requirement both satisfy can be a Parent in that document. Whether a shared document
+  binds both parts, or only the part whose header a requirement is about, is the fifth pull
+  request's question.
 
 **M12. `generator_traits` satisfies no library requirement**, and says why:
 
 ```
-@SatisfiesNone { reason = "Generators join the library's scope when their contract is accepted; it is proposed."; }
+@SatisfiesNone { reason = "requirements/library.sdoc does not yet bring generators into the library's scope."; }
 ```
 
-D55 is still proposed. The umbrella part says the same of itself: what it includes satisfies,
-and it adds nothing.
+- **Why.** `requirements/library.sdoc` says generators' "contract is proposed, and they join
+  this list when it is accepted", so there is no library requirement for them to satisfy.
+- **What changed under it.** D55 was accepted on 2026-12-09 with D61, by the merge of `main`
+  this branch took at `290aebf`. The reason first written here said the contract was proposed,
+  and went stale there (review of pull request 84). Whether `library.sdoc`'s sentence changes,
+  and with it this part's satisfy set, is the maintainer's.
+- **The umbrella** says the same of itself: what it includes satisfies, and it adds nothing.
 
 **M13. Check 9 finds `set_design` in `chain.h` only as a call.**
 - **Where `set_design` lives.** It is each stage's own member, not the chain contract's. The
@@ -282,14 +300,53 @@ gates from then on.
 
 **M17. Two builds of OpenSysML 0.13.0 differ, and agree on the slice.**
 - **The two builds.**
-  - The one first fetched printed commit `df402e904b2d` and build time 2026-11-25_22:07:47
-    (sha256 `97a2f009…09bd45`).
-  - The release asset prints the same commit and 2026-11-26_01:10:05.
+  - The one first fetched printed the same commit as the release asset and an earlier build
+    time, and had another digest. It is no longer served, so neither number can be printed
+    again, and this record keeps neither.
+  - The release asset prints commit `df402e904b2d` and build time 2026-11-26_01:10:05
+    ([version]).
 - **Where they agree.** They give the same diagnostics, snippets and facts.
 - **The pin.** It is the release asset, by the digest the release states, so a build that moved
   under the same tag would fail the fetch.
 - **The pace.** OpenSysML tagged 36 versions in four months. Each bump of the pin is a new run
   of this record's [model] and [snippets].
+
+**M21. No check reads a state, a side or what a pin says** (review of pull request 84).
+- **What check 9 holds.** That each transition's and each message's item names a member
+  function found in its header, and that each requirement it names is one a test cites.
+- **What it does not.** Which state a transition leaves or enters, which thread sends a
+  message, or that the requirement it names is about that transition. With every message sent
+  from the other thread, every transition retargeted to `notReset`, or every one pinned by
+  `CAT-HANDOFF-016`, checks 2 to 10 still give no failure. The plan claims no more than that,
+  and the lifecycles and threads rest on review.
+- **What review found.** The lifecycle has a `flushing` state for every stage where `flush` is
+  the chain's member, and no way out of `flushing` by `process`, which in `chain.h` ends a flush;
+  the handoff's report is read by any thread, not either side. The second is corrected; the first
+  is the maintainer's, with the plan's wording of the lifecycle (5.1, 5.4).
+- **The seeded defects.** `test_each_check_fails_on_its_defect` asserts at least one failing
+  clause of each of checks 2 to 6 and 9, not every clause; the review tried the others by hand,
+  and each failed on its defect. The tests M22 adds seed check 1's new clauses and the reader's
+  two defects. Nothing seeds check 7, whose loop runs on nothing until a document has a
+  Parent, or check 10, which reports.
+
+**M22. The reader passed twice without reading the model, and no longer can** (review of pull
+request 84).
+- **The packages.** The reader walked the packages a regular expression found in the files'
+  text, so an indented, quoted or library package went unread, and with `CatenaeLifecycle` or
+  `CatenaeThreads` unread every check still passed. It walks the export's own packages now, those
+  each file's root namespace owns, and check 1 fails an export that does not hold one for each
+  model file (`Model.test_the_reader_walks_the_export_s_own_packages`,
+  `ModelWithOpenSysML.test_the_reader_holds_what_the_text_does_not_say`).
+- **An empty export.** An export of `[]` ran no check and passed. Check 1 fails it, and an
+  export that is not a list (`Model.test_an_export_that_holds_no_model_fails_check_1`).
+- **Two more from the same review.** Check 4 finds a satisfy's usage in its own family, not by
+  its bare name across all of them. Check 3 resolves an include as the build does (the file's
+  own directory first, `capi/`'s `examples/`, `catenae/config.h` as the `config.h.in` it is
+  written from) and reports one that resolves to no file. All 816 quoted includes under the four
+  roots resolve.
+- **Check 5's reach.** It holds every option to which a build gives a set of values (a CMake
+  cache variable's `STRINGS`, the FFT formats' lists, a waf or amalgamate option's `choices`);
+  a boolean, or a CMake string with no `STRINGS`, it does not read.
 
 ## The agents
 
@@ -363,9 +420,9 @@ gates from then on.
   (`ModelWithOpenSysML.test_the_views_are_drawn_by_plantuml_alone`).
 - **The pin.**
   - **The jar.** `plantuml-mit` 1.2026.10, the MIT-licensed build, from Maven Central (published
-    2026-11-11), 18,292,748 bytes.
+    2026-11-11), 18,292,748 bytes ([maven]).
   - **The digest.** sha256 `b0387a5d…b80662`. Its SHA-1 is `8ea705e7…cdbd7839`, the one Maven
-    Central publishes beside it.
+    Central publishes beside it ([maven]).
   - **Java.** It needs Java 11 or later (M19).
 - **The reader writes PlantUML.** `check_model.py` writes each view as PlantUML from its facts,
   so the drawings keep the C++ calls and the requirements' links, which OpenSysML's own
@@ -376,13 +433,17 @@ gates from then on.
   - `graphviz` 0.21 and `pydot` 4.0.1 drive `dot`.
   - `plantuml` 0.3.0 (of 2019) and `mermaid-py` 0.9.0 send each diagram to a web service.
   - `seqdiag` 3.0.0 was last released on 2021-12-06.
-- **Maven Central's limit.** It answered this host's burst of fetches with 429 for about a
-  minute, and the fetch's four retries, 1 to 8 s apart, failed twice. Five tries 15 s apart then
-  failed a runner at `7448bb3` (Style run 48457610086, job `model`), and the step's pipe hid the
-  failure. So the `model` job fetches OpenSysML alone (`--opensysml-only`: it draws no view), the
-  `checks` and Docs jobs keep the two tools in the cache under the fetch's text, each step runs with
-  `pipefail`, and the fetch tries eight times, each wait twice the last from 1 s or what
-  `Retry-After` asks, up to five minutes in all.
+- **Maven Central's limit.** It answered this host's burst of fetches with 429, and the fetch's
+  five tries at `2307dbe` (`--retry 4`, 1 to 8 s apart) failed twice. Six tries over 75 s
+  (`--retry 5 --retry-delay 15`) then failed a runner at `7448bb3` (Style run 48457610086, job
+  `model`), and the step's pipe hid the failure. So the `model` job fetches OpenSysML alone
+  (`--opensysml-only`: it draws no view), the `checks` and Docs jobs keep the two tools in the
+  cache under the fetch's text, each step runs with `pipefail`, and the fetch tries nine times
+  (`--retry 8`), each wait twice the last from 1 s, 255 s in all, or what `Retry-After` asks, up to
+  five minutes. A pull request's run restores the cache only from its own ref, its base branch or
+  the default branch, so its first run fetches cold until a run on its base branch has saved it.
+  The fetch's messages go to stderr, so a digest that moved is named in the step's log and not
+  appended to the job's environment (review of pull request 84).
 
 ## Decided
 

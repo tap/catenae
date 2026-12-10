@@ -856,6 +856,56 @@ class Model(Tree):
         self.assertEqual(self.cm.card_limits(self.root / "a.h"), "`N` at most 8")
         self.assertIsNone(self.cm.card_limits(self.root / "b.h"))
 
+    def test_an_include_resolves_as_the_build_resolves_it(self):
+        write(self.root, {"include/catenae/a.h": "x", "include/catenae/b.h": "x", "src/catenae/a.h": "x",
+                          "examples/strip.h": "x", "tools/config/config.h.in": "x",
+                          "src/catenae/user.cpp": '#include "a.h"\n#include "catenae/b.h"\n#include "catenae/config.h"\n',
+                          "capi/strip.cpp": '#include "strip.h"\n#include "nowhere.h"\n'})
+        # The including file's directory before include/, and the generated header as its source.
+        self.assertEqual(self.cm.includes(self.root, "src/catenae/user.cpp"),
+                         (["src/catenae/a.h", "include/catenae/b.h", "tools/config/config.h.in"], []))
+        # capi/'s targets search examples/ too; a name that resolves to no file is given back.
+        self.assertEqual(self.cm.includes(self.root, "capi/strip.cpp"), (["examples/strip.h"], ["nowhere.h"]))
+
+    def test_the_reader_walks_the_export_s_own_packages(self):
+        def membership(i, child):
+            return {"@id": i, "@type": "OwningMembership", "ownedRelatedElement": [{"@id": child}]}
+        elements = [
+            {"@id": "n1", "@type": "Namespace", "owningRelationship": None, "ownedRelationship": [{"@id": "m1"}]},
+            membership("m1", "p1"),
+            {"@id": "p1", "@type": "Package", "declaredName": "Quoted Name", "owningRelationship": {"@id": "m1"},
+             "ownedRelationship": [{"@id": "m2"}]},
+            membership("m2", "d1"),
+            {"@id": "d1", "@type": "PartDefinition", "declaredName": "Part", "owningRelationship": {"@id": "m2"}},
+            {"@id": "n2", "@type": "Namespace", "owningRelationship": None},
+        ]
+        model = self.cm.Model(elements)
+        self.assertEqual(model.packages, ["Quoted Name"])
+        self.assertEqual((len(model.files), model.empty_files), (2, 1))
+        self.assertEqual(model.q("d1"), "Quoted Name::Part")
+
+    def test_an_export_that_holds_no_model_fails_check_1(self):
+        write(self.root, {"models/a.sysml": "package A {}\n", "models/b.sysml": "package B {}\n"})
+        stand_in = self.root / "sysml"
+        cases = {
+            "[]": "check 1: opensysml: opensysml's export holds no element",
+            "{}": "check 1: opensysml: opensysml's export is not a list of elements (it is a dict)",
+            json.dumps([{"@id": "n1", "@type": "Namespace", "owningRelationship": None},
+                        {"@id": "n2", "@type": "Namespace", "owningRelationship": None}]):
+                "check 1: opensysml: its export holds 2 files' namespaces, 2 of them with no package, for 2 model files",
+        }
+        for export, needle in cases.items():
+            with self.subTest(export=export[:20]):
+                # A validator that reports nothing and exports what the case gives.
+                stand_in.write_text("#!" + sys.executable + "\nimport sys\nargs = sys.argv[1:]\n"
+                                    "if '-convert' in args:\n"
+                                    f"    open(args[args.index('-o') + 1], 'w').write({export!r})\n"
+                                    "else:\n    print('{\"diagnostics\": []}')\n")
+                stand_in.chmod(0o755)
+                r = run("check_model.py", "--root", str(self.root), "--opensysml", str(stand_in))
+                self.assertRefuses(r, needle)
+                self.assertIn("no export; 0 reported, 1 failures", r.stdout)
+
 
 OPENSYSML = os.environ.get("CATENAE_OPENSYSML")
 PLANTUML = os.environ.get("CATENAE_PLANTUML")
@@ -886,6 +936,15 @@ class ModelWithOpenSysML(Tree):
 
     def test_the_model_as_committed_passes(self):
         self.assertPasses(self.check())
+
+    def test_the_reader_holds_what_the_text_does_not_say(self):
+        # A package indented, and a usage's name that another family also has: both read as meant.
+        self.edit("models/threads.sysml", "\npackage CatenaeThreads {", "\n    package CatenaeThreads {")
+        path = self.root / "models/families/recursive_filters.sysml"
+        path.write_text(path.read_text().replace("biquadKernel", "chain"))
+        r = self.check()
+        self.assertPasses(r)
+        self.assertIn("6 transitions, 4 messages, 7 variation points; 272 reported, 0 failures", r.stdout)
 
     def test_the_views_are_drawn_by_plantuml_alone(self):
         self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")
@@ -920,6 +979,12 @@ class ModelWithOpenSysML(Tree):
         self.edit("models/threads.sysml", '"CAT-HANDOFF-005", "CAT-HANDOFF-016"', '"CAT-HANDOFF-005", "CAT-HANDOFF-999"')
         self.edit("models/requirements.sysml", "'Frame for frame'", "'Frame by frame'")
         self.edit("models/catenae.sysml", "        part threadsAndClocks : ThreadsAndClocks::ThreadsAndClocksFamily;\n", "")
+        wscript = (self.root / "wscript").read_text()
+        (self.root / "wscript").unlink()
+        (self.root / "wscript").write_text(wscript.replace(
+            '    group.add_option("--std"',
+            '    group.add_option("--extra", action="store", default="a", choices=["a", "b"], help="x")\n'
+            '    group.add_option("--std"', 1))
         self.assertRefuses(
             self.check(),
             "check 2: models/families/threads_and_clocks.sysml:15: ThreadsAndClocks::Handoff owns files and is not "
@@ -932,12 +997,13 @@ class ModelWithOpenSysML(Tree):
             "check 4: a satisfy in ThreadsAndClocks::ThreadsAndClocksFamily declares a requirement instead of naming one",
             "check 4: models/requirements.sysml is not its generator's output",
             "check 5: models/catenae.sysml:49: Catenae::FftF64 is ['own', 'none'], cmake's CATENAE_FFT_F64 is",
+            "check 5: waf's --extra is no variation point of the model",
             "check 6: models/families/recursive_filters.sysml:22: RecursiveFilters::Biquad is public by "
             "include/catenae/fir.h, which it does not own",
             "check 6: models/families/recursive_filters.sysml:22: RecursiveFilters::Biquad owns include/catenae/biquad.h, "
             "a public header, and is not public by it",
             "check 9: models/lifecycle.sysml:56: CatenaeLifecycle::Flush's member function dispose is not in include/catenae/chain.h",
-            "check 9: models/threads.sysml:41: message CatenaeThreads::HandoffThreads::push names CAT-HANDOFF-999, "
+            "check 9: models/threads.sysml:42: message CatenaeThreads::HandoffThreads::push names CAT-HANDOFF-999, "
             "which no document declares")
 
 

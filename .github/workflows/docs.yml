@@ -1,8 +1,9 @@
 # Copyright 2026 Timothy Place
 #
-# The site (D46, PLAN.md section 11): the guide (mdBook) at /, the reference (Doxygen) at /api/
-# and the requirements (StrictDoc) at /requirements/, each requirement with the results of the
-# tests that cite it, built on every pull request with every warning an error and every internal
+# The site (D46, PLAN.md section 11): the guide (mdBook) at /, the reference (Doxygen) at /api/,
+# the requirements (StrictDoc) at /requirements/, each requirement with the results of the tests
+# that cite it, and the architecture model's views (PlantUML, from scripts/check_model.py) at
+# /architecture/, built on every pull request with every warning an error and every internal
 # link checked (scripts/build_site.sh), and published to GitHub Pages from main. Carried from
 # SampleRateTap's book-pages.yml and its ci.yml book job (NOTICE.md); catenae has no print
 # edition (D46).

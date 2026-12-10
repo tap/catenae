@@ -14,6 +14,9 @@ Check 1 runs OpenSysML over the model (`-strict`, which makes non-conforming not
 and fails on each error and each warning, with its file and line. OpenSysML then exports the model
 in the SysML v2 API's JSON form, and checks 2 to 10 read that export through one reader of the
 API's standard properties alone, so another conforming tool's export would give the same facts.
+Check 1 also fails an export that is not a list of elements or holds none, and one that does not
+hold a root namespace with a package for each model file: the packages the reader walks are the
+export's own, so none goes unread and no check runs on nothing.
 (The pilot ran the OMG pilot implementation beside it, through the same reader, and the two gave
 the same facts; docs/sketches/models-and-design/findings.md has its record, and commit 2307dbe its
 runner.)
@@ -22,12 +25,18 @@ runner.)
    named that does not exist, and no part that owns a file and is not reached from
    Catenae::Library through the families' part usages.
 3. Dependencies: an include from one part's file to another's in another package, where the
-   model declares no dependency between the two packages; a cycle between packages.
+   model declares no dependency between the two packages; a cycle between packages. A quoted
+   include is resolved as the build resolves it: the file's own directory, its target's
+   directories (capi/'s search examples/ too), then include/, and catenae/config.h as the
+   tools/config/config.h.in it is written from; an include that resolves to none is reported.
 4. Requirements: each component names its documents, or none with a reason; each satisfies a
    library requirement, or none with a reason; a satisfy names a requirement of the generated
    package and declares none; models/requirements.sysml is its generator's output.
 5. Variants: each variation point's variants are the build's, read from CMakeLists.txt, wscript
-   and scripts/amalgamate.py, and each option the build defines is a variation point.
+   and scripts/amalgamate.py, and each option a build gives a set of values is a variation point:
+   a CMake cache variable with a STRINGS property, the FFT formats' lists, and a waf or
+   amalgamate option with choices. A boolean option, or a CMake string with no STRINGS, is not
+   read.
 6. The umbrella: a part marked public names a header catenae/catenae.h includes and owns it, and
    a public header a part owns is marked.
 7. Parents: a Parent in a document a part names is among that part's satisfied requirements.
@@ -111,10 +120,6 @@ def model_files(root: pathlib.Path) -> list[str]:
     return files
 
 
-def top_packages(text: str) -> list[str]:
-    return re.findall(r"^package\s+(\w+)", text, re.M)
-
-
 def run_opensysml(binary: str, root: pathlib.Path, files: list[str], export: bool = True) -> Run:
     run = Run("opensysml")
     start = time.monotonic()
@@ -143,7 +148,14 @@ def run_opensysml(binary: str, root: pathlib.Path, files: list[str], export: boo
             run.failure = f"opensysml's export failed (exit {r.returncode}): {r.stderr.strip()[:300]}"
             return run
         run.export_bytes = out.stat().st_size
-        run.elements = json.loads(out.read_text())
+        elements = json.loads(out.read_text())
+    # An export that holds no element would leave checks 2 to 10 nothing to read: it fails here.
+    if not isinstance(elements, list):
+        run.failure = f"opensysml's export is not a list of elements (it is a {type(elements).__name__})"
+    elif not elements:
+        run.failure = "opensysml's export holds no element"
+    else:
+        run.elements = elements
     return run
 
 
@@ -153,18 +165,30 @@ def ident(x) -> str | None:
     return x.get("@id") if isinstance(x, dict) else x
 
 
+PACKAGES = ("Package", "LibraryPackage")
+
+
 class Model:
     """The facts checks 2 to 10 read, from an export of the SysML v2 API's JSON form, through its
-    standard properties alone."""
+    standard properties alone. The packages it walks are the export's own: those each file's root
+    namespace owns, whatever their notation, so no package goes unread for being spelled in a way
+    a reader of the text does not expect."""
 
-    def __init__(self, elements: list[dict], packages: list[str]):
+    def __init__(self, elements: list[dict]):
         self.by_id = {e["@id"]: e for e in elements if e.get("@id")}
         self.parent: dict[str, str] = {}
         self.qname: dict[str, str] = {}
-        roots = [e for e in self.by_id.values()
-                 if e.get("@type") == "Package" and self.name(e) in packages]
-        for package in sorted(roots, key=self.name):
-            self._walk(package["@id"], self.name(package))
+        # A file's root namespace is the one element no relationship owns; each holds the file's
+        # packages, and one that holds none is a file whose package was not exported.
+        self.files = [e for e in self.by_id.values() if e.get("@type") == "Namespace" and not e.get("owningRelationship")]
+        roots, self.empty_files = [], 0
+        for namespace in self.files:
+            packages = [c for _, c in self.children(namespace["@id"]) if c.get("@type") in PACKAGES]
+            roots += packages
+            self.empty_files += not packages
+        self.packages = sorted(self.name(p) or "?" for p in roots)
+        for package in sorted(roots, key=lambda p: self.name(p) or ""):
+            self._walk(package["@id"], self.name(package) or "?")
 
     # The tree, walked from each of the model's packages through owning relationships.
     def _walk(self, i: str, qualified: str) -> None:
@@ -425,20 +449,29 @@ def tree_files(root: pathlib.Path) -> list[str]:
 
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+# The directories each root's targets search beyond include/, as its CMakeLists.txt gives them.
+SEARCHED = {"capi": ("capi", "examples")}
+# A header the build writes, and the file of the tree it is written from.
+GENERATED = {"catenae/config.h": "tools/config/config.h.in"}
 
 
-def includes(root: pathlib.Path, path: str) -> list[str]:
-    """The files of the tree a file's quoted includes name, resolved as the build resolves them."""
-    found = []
+def includes(root: pathlib.Path, path: str) -> tuple[list[str], list[str]]:
+    """The files of the tree a file's quoted includes name, resolved as the build resolves them
+    (the including file's directory first, then its target's directories, include/ last, and a
+    generated header as the file it is written from), and the names that resolve to none."""
+    found, unresolved = [], []
     source = root / path
     if source.suffix not in (".h", ".cpp", ".in"):
-        return found
+        return found, unresolved
+    searched = [source.parent] + [root / d for d in SEARCHED.get(path.split("/")[0], ())] + [root / "include"]
     for name in INCLUDE.findall(source.read_text()):
-        for candidate in (root / "include" / name, source.parent / name):
-            if candidate.is_file():
-                found.append(pathlib.Path(os.path.normpath(candidate)).relative_to(root).as_posix())
-                break
-    return found
+        candidates = [root / GENERATED[name]] if name in GENERATED else [d / name for d in searched]
+        hit = next((c for c in candidates if c.is_file()), None)
+        if hit is None:
+            unresolved.append(name)
+        else:
+            found.append(pathlib.Path(os.path.normpath(hit)).relative_to(root).as_posix())
+    return found, unresolved
 
 
 def umbrella_headers(root: pathlib.Path) -> set[str]:
@@ -598,7 +631,10 @@ def check(root: pathlib.Path, facts: Facts, report: Report, files: list[str]) ->
         for path in part["owns"]:
             if not (root / path).is_file():
                 continue
-            for target in includes(root, path):
+            found, unresolved = includes(root, path)
+            for name in unresolved:
+                report.missing(3, f'{path} includes "{name}", which resolves to no file of the tree')
+            for target in found:
                 if target not in owners:
                     report.missing(3, f"{path} includes {target}, which no part owns")
                     continue
@@ -625,7 +661,6 @@ def check(root: pathlib.Path, facts: Facts, report: Report, files: list[str]) ->
     for doc in sorted(p.relative_to(root).as_posix() for p in (root / "requirements").glob("*.sdoc")):
         if doc not in named and doc not in UNNAMED:
             report.missing(4, f"{doc} is named by no part")
-    usage_part = {usage: part for family in facts.families.values() for usage, part in family.items()}
     satisfied_by: dict[str, set[str]] = {}
     for s in facts.satisfy:
         if s["declares"]:
@@ -634,7 +669,7 @@ def check(root: pathlib.Path, facts: Facts, report: Report, files: list[str]) ->
         if s["package"] != REQUIREMENTS_PACKAGE:
             report.fail(4, f"a satisfy in {s['where']} names {s['requirement']}, outside {REQUIREMENTS_PACKAGE}")
             continue
-        part = usage_part.get(s["by"])
+        part = facts.families.get(s["where"], {}).get(s["by"])  # the usage of the satisfy's own family
         if part is None or part not in parts:
             report.fail(4, f"a satisfy in {s['where']} is by {s['by']}, which is no component's usage")
             continue
@@ -673,8 +708,7 @@ def check(root: pathlib.Path, facts: Facts, report: Report, files: list[str]) ->
                 report.fail(5, f"{locate(root, files, name)}: {name} is {literals}, {build}'s {key} is {choices[key]}")
     for build, choices in builds.items():
         for key in sorted(choices):
-            relevant = key.startswith("CATENAE_") or key in ("--checks", "--flush-to-zero", "--std") or key.startswith("--fft-")
-            if relevant and key not in modelled[build]:
+            if key not in modelled[build]:
                 report.fail(5, f"{build}'s {key} is no variation point of the model")
 
     # 6. The umbrella.
@@ -768,8 +802,8 @@ VIEWS = (
      "transition accepts and the requirements that pin it."),
     ("threads", "A junction's two threads", "Each message between a thread and the junction: the member "
      "function it is and the requirements that pin it."),
-    ("variants", "The variation points", "Each option the three builds define, with its values and its "
-     "name in CMake, waf and the amalgamation."),
+    ("variants", "The variation points", "Each option to which the three builds give a set of values, "
+     "with those values and its name in CMake, waf and the amalgamation."),
 )
 SITE_REQUIREMENTS = "../requirements/requirements/"
 
@@ -936,7 +970,7 @@ def snippets(root: pathlib.Path, args) -> int:
                 if any(line.startswith(("error", "warning")) for line in lines):
                     failures.append(f"{rel}: {tool} reports {lines}, where the snippet records a miss")
                 own = expected.get("check_model")
-                facts = Facts(Model(exports.get(tool, []), top_packages(text)))
+                facts = Facts(Model(exports.get(tool, [])))
                 report = Report()
                 for cycle in specialization_cycles(facts.specializations):
                     report.fail(8, f"a cycle of specializations: {' :> '.join(cycle)}")
@@ -987,7 +1021,6 @@ def main() -> int:
         return snippets(root, args)
 
     files = model_files(root)
-    packages = [p for f in files for p in top_packages((root / f).read_text())]
     runs = [run_opensysml(args.opensysml, root, files)]
     report = Report()
     data = {}
@@ -997,7 +1030,13 @@ def main() -> int:
         if run.failure:
             report.fail(1, f"{run.tool}: {run.failure}")
         if run.elements:
-            data[run.tool] = Facts(Model(run.elements, packages))
+            model = Model(run.elements)
+            if len(model.files) != len(files) or model.empty_files:
+                # Checks 2 to 10 would read part of the model and pass on what they did not read.
+                report.fail(1, f"{run.tool}: its export holds {len(model.files)} files' namespaces, "
+                               f"{model.empty_files} of them with no package, for {len(files)} model files")
+            else:
+                data[run.tool] = Facts(model)
     if data:
         facts = next(iter(data.values()))
         check(root, facts, report, files)

@@ -31,8 +31,9 @@ package CatenaeThreads {
     occurrence def HandoffThreads {
         doc /*
          * A producer thread pushes up to Push frames at a time and a consumer thread pulls them,
-         * at one clock. The consumer restarts the ring while the producer runs, and either side
-         * reads its report; a reset is made while neither runs.
+         * at one clock. The consumer restarts the ring while the producer runs, and any thread
+         * reads its report (drawn here from the consumer, as a message has one sender); a reset is
+         * made while neither runs.
          */
         part producer : Thread;
         part consumer : Thread;

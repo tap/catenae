@@ -31,6 +31,7 @@ package ThreadsAndClocks {
 
         satisfy 'CAT-LIB-007' by handoff;
         satisfy 'CAT-LIB-014' by handoff;
+        satisfy 'CAT-LIB-021' by handoff;
         satisfy 'CAT-LIB-023' by handoff;
     }
 }

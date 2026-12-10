@@ -45,7 +45,7 @@ package RecursiveFilters {
         attribute Sections : Natural;
     }
     part def BiquadKernel :> CatenaeContracts::Component {
-        doc /* The direct-form I section in every format. */
+        doc /* The floating section, transposed direct form II, a frame at a time or over a block. */
         @Owns { paths = "include/catenae/detail/biquad_kernel.h"; }
         @Specified { documents = "requirements/biquad_kernel.sdoc"; }
     }

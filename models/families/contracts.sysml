@@ -180,7 +180,7 @@ package Contracts {
         @Public { header = "include/catenae/generator_traits.h"; }
         @Specified { documents = "requirements/generator.sdoc"; }
         @SatisfiesNone {
-            reason = "Generators join the library's scope when their contract is accepted; it is proposed.";
+            reason = "requirements/library.sdoc does not yet bring generators into the library's scope.";
         }
     }
     part def Chain :> CatenaeContracts::Stage {
@@ -195,7 +195,7 @@ package Contracts {
         }
         @Public { header = "include/catenae/chain.h"; }
         @Specified { documents = "requirements/chain.sdoc"; }
-        attribute Stages[0..*];
+        attribute Stages[1..*];
     }
 
     part def ContractsFamily {
@@ -246,19 +246,21 @@ package Contracts {
         satisfy 'CAT-LIB-025' by shift;
         satisfy 'CAT-LIB-018' by tableView;
         satisfy 'CAT-LIB-005' by named;
+        satisfy 'CAT-LIB-014' by named;
         satisfy 'CAT-LIB-001' by oneToOne;
         satisfy 'CAT-LIB-017' by oneToOne;
         satisfy 'CAT-LIB-013' by stageHeader;
         satisfy 'CAT-LIB-017' by stageHeader;
-        satisfy 'CAT-LIB-018' by stageHeader;
-        satisfy 'CAT-LIB-019' by stageHeader;
         satisfy 'CAT-LIB-020' by stageHeader;
         satisfy 'CAT-LIB-017' by stageTraits;
+        satisfy 'CAT-LIB-018' by stageTraits;
+        satisfy 'CAT-LIB-019' by stageTraits;
         satisfy 'CAT-LIB-020' by stageTraits;
         satisfy 'CAT-LIB-007' by junctionTraits;
         satisfy 'CAT-LIB-023' by junctionTraits;
         satisfy 'CAT-LIB-006' by analyzerTraits;
         satisfy 'CAT-LIB-005' by chain;
+        satisfy 'CAT-LIB-014' by chain;
         satisfy 'CAT-LIB-016' by chain;
         satisfy 'CAT-LIB-021' by chain;
     }

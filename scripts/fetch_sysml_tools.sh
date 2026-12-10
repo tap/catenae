@@ -37,13 +37,16 @@ plantuml_sha256=b0387a5d8edf062a288017fa1b52aa1774ae6f7e90705194eaecff5ab8b80662
 
 fetch() {
     local url="$1" sha256="$2" out="$3"
-    if [ ! -f "$out" ] || ! echo "$sha256  $out" | sha256sum -c --quiet - 2>/dev/null; then
+    # What this prints goes to stderr: stdout is the two lines a workflow appends to its
+    # environment.
+    if [ ! -f "$out" ] || ! echo "$sha256  $out" | sha256sum -c --quiet - >/dev/null 2>&1; then
         # Maven Central answers a burst of fetches with 429, once for six tries over 75 s on a
-        # runner: eight tries, each wait twice the last from 1 s or what Retry-After asks, up to
-        # five minutes in all.
-        curl -sSfL --retry 8 --retry-max-time 300 -o "$out.part" "$url"
-        if ! echo "$sha256  $out.part" | sha256sum -c --quiet -; then
-            echo "::error::$url is not the pinned $sha256"
+        # runner: nine tries (eight retries), each wait twice the last from 1 s, 255 s in all,
+        # or what Retry-After asks, up to five minutes; a transfer slower than 1 KB/s for a
+        # minute is a stall, and is tried again.
+        curl -sSfL --retry 8 --retry-max-time 300 --speed-limit 1024 --speed-time 60 -o "$out.part" "$url"
+        if ! echo "$sha256  $out.part" | sha256sum -c --quiet - >&2; then
+            echo "::error::$url is not the pinned $sha256" >&2
             exit 1
         fi
         mv "$out.part" "$out"

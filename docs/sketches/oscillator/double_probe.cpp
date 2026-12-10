@@ -30,7 +30,7 @@ extern "C" int probe_main() {
 #endif
 #else
     using generator = sketch::oscillator<float, 1>;
-    constexpr sketch::oscillator_design<float> fixed{sketch::shape::saw, 0.01, 0.5f, 0.0, 0.5};
+    constexpr sketch::oscillator_design<float> fixed{sketch::oscillator_shape::saw, 0.01, 0.5f, 0.0, 0.5};
 #if PROBE_RUNTIME
     generator                        g{fixed};
     sketch::oscillator_design<float> d = fixed;

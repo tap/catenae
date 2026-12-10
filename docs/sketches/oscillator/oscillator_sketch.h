@@ -14,6 +14,14 @@
 //
 // The arithmetic past the phase is in S and in the model's order of operations, so that in double,
 // with contraction off, the two-point kernel is the model's kernel_run bit for bit.
+//
+// Revised by the maintainer's choices on the audit of 2026-12-10 (the design's section 8, Q1 to
+// Q11); as_audited/ keeps this file as it was audited. What changed: a controlled type rests at the
+// increment its control's conversion gives (Q1); an edge's fraction is held to 1 (Q2); a design's
+// frequency is taken as tone takes one (Q6); a width that is not a number and a negative amplitude
+// (Q8); an assertion for a control bit no control has (Q10); a phasor's design type, its control
+// port and its held form; the sign of a zero after a restart; what a straight design leaves a sine;
+// and the names oscillator_shape, oscillator_control and phasor_control, the design's own.
 
 #ifndef CATENAE_SKETCH_OSCILLATOR_SKETCH_H
 #define CATENAE_SKETCH_OSCILLATOR_SKETCH_H
@@ -25,23 +33,33 @@
 #include "catenae/generator_traits.h"
 #include "catenae/port.h"
 #include "catenae/span.h"
+#include "catenae/stage_traits.h"
 #include "catenae/tone.h"
+#include "catenae/unit.h"
 
 namespace sketch {
 
 
-enum class shape : std::uint8_t { saw, pulse, triangle, sine };
+enum class oscillator_shape : std::uint8_t { saw, pulse, triangle, sine };
 
 /// Which controls an oscillator takes: a set, each control a bit (the design's 4.1).
-enum class control : std::uint8_t { none = 0, frequency = 1, sync = 2 };
+enum class oscillator_control : std::uint8_t { none = 0, frequency = 1, sync = 2 };
 
-constexpr control operator|(control a, control b) noexcept {
-    return static_cast<control>(static_cast<std::uint8_t>(a) | static_cast<std::uint8_t>(b));
+constexpr oscillator_control operator|(oscillator_control a, oscillator_control b) noexcept {
+    return static_cast<oscillator_control>(static_cast<std::uint8_t>(a) | static_cast<std::uint8_t>(b));
 }
 
-constexpr bool takes(control set, control one) noexcept {
+constexpr bool takes(oscillator_control set, oscillator_control one) noexcept {
     return (static_cast<unsigned>(set) & static_cast<unsigned>(one)) != 0u;
 }
+
+/// Whether a set names only the controls an oscillator has.
+constexpr bool known(oscillator_control set) noexcept {
+    return (static_cast<unsigned>(set) & ~3u) == 0u;
+}
+
+/// Which control a phasor takes (the design's 4.7).
+enum class phasor_control : std::uint8_t { none, frequency };
 
 /// Which shapes a type carries: every one, chosen by its design (the design's choice, O3); every
 /// one, with a loop for the saw alone chosen once a call (a saw has no second segment to test
@@ -51,11 +69,17 @@ enum class carries : std::uint8_t { any, saw, pulse, triangle, sine, any_loops }
 /// What an oscillator is configured with.
 template <typename S>
 struct oscillator_design {
-    shape  form      = shape::saw;
-    double frequency = 0.0;  ///< cycles per sample, signed, to a half either way
-    S      amplitude = S{1}; ///< the peak
-    double phase     = 0.0;  ///< cycles: where a reset starts, and a restart
-    double width     = 0.5;  ///< a pulse's high part of its cycle
+    oscillator_shape shape     = oscillator_shape::saw;
+    double           frequency = 0.0;  ///< cycles per sample, taken as tone takes one: modulo 1, so signed to a half
+    S                amplitude = S{1}; ///< the peak; a negative one inverts the shape
+    double           phase     = 0.0;  ///< cycles: where a reset starts, and a restart
+    double           width     = 0.5;  ///< a pulse's high part of its cycle
+};
+
+/// What a phasor is configured with.
+struct phasor_design {
+    double frequency = 0.0; ///< cycles per sample, as an oscillator's
+    double phase     = 0.0; ///< cycles: where a reset starts
 };
 
 
@@ -72,20 +96,26 @@ namespace detail {
     template <typename S>
     inline constexpr S k_two_pi = static_cast<S>(6.283185307179586476925286766559);
 
-    /// A design's frequency as an increment: clamped to a half either way, 0 where not a number.
+    /// A design's frequency as an increment: tone's own conversion, modulo 1 and to the nearest
+    /// word with a tie rounded up, 0 where it is not finite or is 1e9 or more; the word read as
+    /// signed, so a frequency of a half is a half backwards (Q6).
     constexpr std::int32_t increment_of_design(double cycles) noexcept {
-        if (!(cycles == cycles)) {
-            return 0;
-        }
-        if (cycles >= 0.5) {
-            return 0x7FFFFFFF;
-        }
-        if (cycles <= -0.5) {
-            return -0x7FFFFFFF - 1;
-        }
-        const double x = cycles * k_cycle;
-        const auto   r = static_cast<std::int64_t>(x + (x >= 0.0 ? 0.5 : -0.5));
-        return r > 0x7FFFFFFF ? 0x7FFFFFFF : static_cast<std::int32_t>(r);
+        return static_cast<std::int32_t>(catenae::detail::tone_phase(cycles));
+    }
+
+    /// Where a frequency control rests (Q1): the design's word as a control of the format holds it,
+    /// by the control's own conversion below. In double that is the word; in float the nearest
+    /// value of 24 bits, which is the word below 2^24.
+    template <typename S>
+    constexpr std::int32_t rest_increment(std::int32_t word) noexcept {
+        const S c = static_cast<S>(static_cast<double>(word) / 2147483648.0);
+        return c >= S(1) ? 0x7FFFFFFF : static_cast<std::int32_t>(c * S(2147483648.0));
+    }
+
+    /// An increment a control of the format holds, as that control's value.
+    template <typename S>
+    constexpr S control_of(std::int32_t increment) noexcept {
+        return static_cast<S>(static_cast<double>(increment) / 2147483648.0);
     }
 
     /// A frequency control at or past either end of its range, or not a number.
@@ -153,17 +183,18 @@ namespace detail {
     };
 
     template <typename S>
-    constexpr rows<S> rows_of(shape form, S amplitude, double width) noexcept {
+    constexpr rows<S> rows_of(oscillator_shape form, S amplitude, double width) noexcept {
         double        w = 1.0, a0 = -1.0, s0 = 2.0, a1 = 1.0, s1 = 2.0;
         std::uint32_t word = 0xFFFFFFFFu;
         bool          two  = false;
-        if (form == shape::pulse) {
-            const double clamped = width < 1.0 / k_cycle ? 1.0 / k_cycle : (width > 1.0 - 1.0 / k_cycle ? 1.0 - 1.0 / k_cycle : width);
+        if (form == oscillator_shape::pulse) {
+            // a width that is not a number is the range's lowest, as a control would be (Q8)
+            const double clamped = !(width > 1.0 / k_cycle) ? 1.0 / k_cycle : (width > 1.0 - 1.0 / k_cycle ? 1.0 - 1.0 / k_cycle : width);
             word                 = static_cast<std::uint32_t>(static_cast<std::uint64_t>(clamped * k_cycle + 0.5));
             w                    = static_cast<double>(word) / k_cycle;
             a0 = 1.0, s0 = 0.0, a1 = -1.0, s1 = 0.0, two = true;
         }
-        else if (form == shape::triangle) {
+        else if (form == oscillator_shape::triangle) {
             word = 0x80000000u, w = 0.5;
             a0 = -1.0, s0 = 4.0, a1 = 1.0, s1 = -4.0, two = true;
         }
@@ -221,6 +252,21 @@ namespace detail {
         return p;
     }
 
+    /// A fraction of a frame, held to 1 (Q2). In a restarted frame the move before the restart is the
+    /// increment less the part after it, and that part is rounded toward zero, so the move is up to
+    /// a word longer than its share and an edge it passes from a start exactly on that edge would
+    /// be placed before the frame's start. The edge is at the frame's start at the earliest.
+    /// SKETCH_FRACTION_NOT_HELD leaves it as it was audited, for host_check_not_held to show that
+    /// host_check reaches the case.
+    template <typename S>
+    constexpr S at_most_one(S d) noexcept {
+#ifdef SKETCH_FRACTION_NOT_HELD
+        return d;
+#else
+        return d > S(1) ? S(1) : d;
+#endif
+    }
+
     /// The edges a move of `delta` from phase u passes, each corrected: `increment` is the whole
     /// frame's, and `after` the part of the frame that follows this move.
     template <typename S>
@@ -233,37 +279,68 @@ namespace detail {
         const std::int64_t     end = static_cast<std::int64_t>(u) + delta;
         if (delta > 0) {
             if (r.two && u < w && w <= end) {
-                p = correct(p, after + count<S>(end - w) / mag, r.h1, r.d1 * f);
+                p = correct(p, at_most_one(after + count<S>(end - w) / mag), r.h1, r.d1 * f);
             }
             if (one <= end) {
-                p = correct(p, after + count<S>(end - one) / mag, r.h0, r.d0 * f);
+                p = correct(p, at_most_one(after + count<S>(end - one) / mag), r.h0, r.d0 * f);
             }
             if (r.two && one + w <= end) {
-                p = correct(p, after + count<S>(end - one - w) / mag, r.h1, r.d1 * f);
+                p = correct(p, at_most_one(after + count<S>(end - one - w) / mag), r.h1, r.d1 * f);
             }
         }
         else if (delta < 0) {
             if (r.two && end < w && w <= u) {
-                p = correct(p, after + count<S>(w - end) / mag, -r.h1, r.d1 * f);
+                p = correct(p, at_most_one(after + count<S>(w - end) / mag), -r.h1, r.d1 * f);
             }
             if (end < 0) {
-                p = correct(p, after + count<S>(-end) / mag, -r.h0, r.d0 * f);
+                p = correct(p, at_most_one(after + count<S>(-end) / mag), -r.h0, r.d0 * f);
             }
             if (r.two && end < w - one) {
-                p = correct(p, after + count<S>(w - one - end) / mag, -r.h1, r.d1 * f);
+                p = correct(p, at_most_one(after + count<S>(w - one - end) / mag), -r.h1, r.d1 * f);
             }
         }
         return p;
     }
 
+    /// An oscillator's `controls`, in the order of the bits: the frequency, then sync. The free
+    /// one has no such member.
+    template <typename S, oscillator_control Control>
+    struct oscillator_controls {};
+
+    template <typename S>
+    struct oscillator_controls<S, oscillator_control::frequency> {
+        using controls = catenae::control_list<catenae::control_port_for<S, catenae::unit::frequency>>;
+    };
+
+    template <typename S>
+    struct oscillator_controls<S, oscillator_control::sync> {
+        using controls = catenae::control_list<catenae::control_port_for<S, catenae::unit::phase>>;
+    };
+
+    template <typename S>
+    struct oscillator_controls<S, oscillator_control::frequency | oscillator_control::sync> {
+        using controls = catenae::control_list<catenae::control_port_for<S, catenae::unit::frequency>,
+                                               catenae::control_port_for<S, catenae::unit::phase>>;
+    };
+
+    /// A phasor's.
+    template <typename S, phasor_control Control>
+    struct phasor_controls {};
+
+    template <typename S>
+    struct phasor_controls<S, phasor_control::frequency> {
+        using controls = catenae::control_list<catenae::control_port_for<S, catenae::unit::frequency>>;
+    };
+
 } // namespace detail
 
 
 /// The oscillator of the design's section 4, by the two-point kernel.
-template <typename S, std::size_t Ch, control Control = control::none, carries Carries = carries::any>
-class oscillator {
-    static constexpr bool k_frequency = takes(Control, control::frequency);
-    static constexpr bool k_sync      = takes(Control, control::sync);
+template <typename S, std::size_t Ch, oscillator_control Control = oscillator_control::none, carries Carries = carries::any>
+class oscillator : public detail::oscillator_controls<S, Control> {
+    static_assert(known(Control), "sketch: an oscillator's controls are frequency and sync, each a bit");
+    static constexpr bool k_frequency = takes(Control, oscillator_control::frequency);
+    static constexpr bool k_sync      = takes(Control, oscillator_control::sync);
 
   public:
     using output_port = catenae::port<S, Ch>;
@@ -281,12 +358,14 @@ class oscillator {
         std::uint32_t fresh;
     };
 
+    /// A type with a frequency control holds its design's frequency as that control would (Q1).
     explicit constexpr oscillator(const design_type& d) noexcept
-    : m_rows(detail::rows_of<S>(fixed(d.form), d.amplitude, d.width))
-    , m_increment(detail::increment_of_design(d.frequency))
+    : m_rows(detail::rows_of<S>(fixed(d.shape), d.amplitude, d.width))
+    , m_increment(k_frequency ? detail::rest_increment<S>(detail::increment_of_design(d.frequency))
+                              : detail::increment_of_design(d.frequency))
     , m_start(catenae::detail::tone_phase(d.phase))
     , m_amplitude(d.amplitude)
-    , m_form(fixed(d.form))
+    , m_form(fixed(d.shape))
     , m_design(d) {}
 
     constexpr design_type design() const noexcept {
@@ -295,6 +374,16 @@ class oscillator {
 
     constexpr void set_design(const design_type& d) noexcept {
         *this = oscillator(d);
+    }
+
+    /// The increment the design is realised as, a signed word.
+    constexpr std::int32_t increment() const noexcept {
+        return m_increment;
+    }
+
+    /// Where a frequency control rests: the value whose conversion is that increment, exactly.
+    constexpr S rest_frequency() const noexcept {
+        return detail::control_of<S>(m_increment);
     }
 
     void reset(state& st) const noexcept {
@@ -306,25 +395,28 @@ class oscillator {
     }
 
     /// The free oscillator.
-    template <control C = Control, std::enable_if_t<C == control::none, int> = 0>
+    template <oscillator_control C = Control, std::enable_if_t<C == oscillator_control::none, int> = 0>
     void generate(state& st, catenae::span<S> out) const noexcept {
         run(st, out.data(), out.size() / Ch, nullptr, nullptr);
     }
 
     /// With its one control: a frequency, or a sync source's phase.
-    template <control C = Control, std::enable_if_t<C == control::frequency || C == control::sync, int> = 0>
+    template <oscillator_control C = Control,
+              std::enable_if_t<C == oscillator_control::frequency || C == oscillator_control::sync, int> = 0>
     void generate(state& st, catenae::span<S> out, catenae::span<const S> c) const noexcept {
         run(st, out.data(), out.size() / Ch, k_frequency ? c.data() : nullptr, k_sync ? c.data() : nullptr);
     }
 
     /// With both, in the order of their bits.
-    template <control C = Control, std::enable_if_t<C == (control::frequency | control::sync), int> = 0>
+    template <oscillator_control C = Control,
+              std::enable_if_t<C == (oscillator_control::frequency | oscillator_control::sync), int> = 0>
     void generate(state& st, catenae::span<S> out, catenae::span<const S> frequency, catenae::span<const S> sync) const noexcept {
         run(st, out.data(), out.size() / Ch, frequency.data(), sync.data());
     }
 
-    /// Every control held where its last frame left it: the last increment, and a source that stands still.
-    template <control C = Control, std::enable_if_t<C != control::none, int> = 0>
+    /// Every control held where its last frame left it: the last increment, and a source that stands
+    /// still. Before any frame the frequency rests where the design, as it then is, puts it.
+    template <oscillator_control C = Control, std::enable_if_t<C != oscillator_control::none, int> = 0>
     void generate_held(state& st, catenae::span<S> out) const noexcept {
         run(st, out.data(), out.size() / Ch, nullptr, nullptr);
     }
@@ -332,16 +424,16 @@ class oscillator {
   private:
     static constexpr bool k_any = Carries == carries::any || Carries == carries::any_loops;
 
-    static constexpr shape fixed(shape form) noexcept {
+    static constexpr oscillator_shape fixed(oscillator_shape form) noexcept {
         return k_any                          ? form
-               : Carries == carries::saw      ? shape::saw
-               : Carries == carries::pulse    ? shape::pulse
-               : Carries == carries::triangle ? shape::triangle
-                                              : shape::sine;
+               : Carries == carries::saw      ? oscillator_shape::saw
+               : Carries == carries::pulse    ? oscillator_shape::pulse
+               : Carries == carries::triangle ? oscillator_shape::triangle
+                                              : oscillator_shape::sine;
     }
 
     constexpr bool is_sine() const noexcept {
-        return k_any ? m_form == shape::sine : Carries == carries::sine;
+        return k_any ? m_form == oscillator_shape::sine : Carries == carries::sine;
     }
 
     void run(state& st, S* out, std::size_t frames, const S* fc, const S* sc) const noexcept {
@@ -351,7 +443,7 @@ class oscillator {
             }
         }
         else if constexpr (Carries == carries::any_loops) {
-            if (m_form == shape::saw) {
+            if (m_form == oscillator_shape::saw) {
                 run_straight<true>(st, out, frames, fc, sc);
             }
             else {
@@ -363,8 +455,24 @@ class oscillator {
         }
     }
 
-    static S clamped(S y, S amplitude) noexcept {
-        return y > amplitude ? amplitude : (y < -amplitude ? -amplitude : y);
+    /// To the amplitude's magnitude: a negative amplitude inverts the shape (Q8).
+    static S clamped(S y, S bound) noexcept {
+        return y > bound ? bound : (y < -bound ? -bound : y);
+    }
+
+    static S magnitude_of(S amplitude) noexcept {
+        return amplitude < S(0) ? -amplitude : amplitude;
+    }
+
+    /// The increment a call starts from: the design's, or with a frequency control the last frame's,
+    /// and the design's as it now is where no frame has run since a reset.
+    std::int32_t starting_increment(const state& st) const noexcept {
+        if constexpr (k_frequency) {
+            return st.fresh != 0u ? m_increment : st.increment;
+        }
+        else {
+            return m_increment;
+        }
     }
 
     static void write(S* out, std::size_t frame, S y) noexcept {
@@ -401,16 +509,16 @@ class oscillator {
     void run_straight(state& st, S* out, std::size_t frames, const S* fc, const S* sc) const noexcept {
         const std::uint32_t width = m_rows.width;
         const S             a0 = m_rows.a0, s0 = m_rows.s0, a1 = m_rows.a1, s1 = m_rows.s1;
-        const S             amplitude = m_amplitude;
-        const auto          value     = [&](std::uint32_t u, bool below) noexcept {
+        const S             bound = magnitude_of(m_amplitude);
+        const auto          value = [&](std::uint32_t u, bool below) noexcept {
             return below ? a0 + s0 * (static_cast<S>(u) * detail::k_scale<S>)
                          : a1 + s1 * (static_cast<S>(u - width) * detail::k_scale<S>);
         };
         std::uint32_t u        = st.phase;
         S             carry    = st.carry;
         bool          pending  = carry != S(0);
-        std::int32_t  inc      = k_frequency ? st.increment : m_increment;
-        std::int32_t  inc_prev = st.increment;
+        std::int32_t  inc      = starting_increment(st);
+        std::int32_t  inc_prev = inc;
         std::int32_t  m_prev   = st.source;
         constexpr bool one     = One;
         bool           below   = one || u < width;
@@ -458,7 +566,7 @@ class oscillator {
                     const detail::pair<S> p = detail::edges(m_rows, u, inc, S(0), inc, detail::pair<S>{y, S(0)});
                     y                       = p.now;
                     carry                   = p.next;
-                    pending                 = true;
+                    pending                 = carry != S(0); // as a call's first frame finds it: a zero's sign
                     touched                 = true;
                 }
                 u     = next;
@@ -478,12 +586,12 @@ class oscillator {
                 below   = one || u < width;
                 y       = p.now;
                 carry   = p.next;
-                pending = true;
+                pending = carry != S(0);
                 touched = true;
             }
-            detail::note_peak(y, amplitude);
+            detail::note_peak(y, bound);
             if (touched) {
-                y = clamped(y, amplitude);
+                y = clamped(y, bound);
             }
             write(out, n, y);
         }
@@ -496,17 +604,18 @@ class oscillator {
 
     void run_sine(state& st, S* out, std::size_t frames, const S* fc, const S* sc) const noexcept {
         const S    amplitude = m_amplitude;
+        const S    bound     = magnitude_of(m_amplitude);
         const auto value     = [&](std::uint32_t u) noexcept {
             return amplitude * catenae::detail::tone_sine<S>(u);
         };
         const auto slope = [&](std::uint32_t u) noexcept { // a cycle
             return detail::k_two_pi<S> * amplitude * catenae::detail::tone_sine<S>(u + 0x40000000u);
         };
-        std::uint32_t u       = st.phase;
-        S             carry   = st.carry;
-        bool          pending = carry != S(0);
-        std::int32_t  inc     = k_frequency ? st.increment : m_increment;
-        std::int32_t  m_prev  = st.source;
+        std::uint32_t         u       = st.phase;
+        S                     carry   = st.carry;
+        [[maybe_unused]] bool pending = carry != S(0);
+        std::int32_t          inc     = starting_increment(st);
+        std::int32_t          m_prev  = st.source;
         for (std::size_t n = 0; n < frames; ++n) {
             S    y       = value(u);
             bool touched = false;
@@ -547,14 +656,25 @@ class oscillator {
                 u                              = m_start + static_cast<std::uint32_t>(second);
                 y                              = p.now;
                 carry                          = p.next;
-                pending                        = true;
+                pending                        = carry != S(0);
                 touched                        = true;
             }
-            detail::note_peak(y, amplitude);
+            detail::note_peak(y, bound);
             if (touched) {
-                y = clamped(y, amplitude);
+                y = clamped(y, bound);
             }
             write(out, n, y);
+        }
+        if constexpr (!k_sync) {
+            // A type without sync makes no carry of a sine's own, and its loop tests for none. What a
+            // straight design's last edge left, where a design was set between calls, is this call's
+            // first frame's: taken here, once a call, the frame being the sine's own value until now.
+            if (carry != S(0) && frames != 0) {
+                const S y = out[0] + carry;
+                detail::note_peak(y, bound);
+                write(out, 0, clamped(y, bound));
+                carry = S(0);
+            }
         }
         st.phase     = u;
         st.carry     = carry;
@@ -563,22 +683,22 @@ class oscillator {
         st.fresh     = frames != 0 ? 0u : st.fresh;
     }
 
-    detail::rows<S> m_rows;
-    std::int32_t    m_increment;
-    std::uint32_t   m_start;
-    S               m_amplitude;
-    shape           m_form;
-    design_type     m_design;
+    detail::rows<S>  m_rows;
+    std::int32_t     m_increment;
+    std::uint32_t    m_start;
+    S                m_amplitude;
+    oscillator_shape m_form;
+    design_type      m_design;
 };
 
 
 /// The four-point B-spline kernel, for the count beside the two-point one: the straight shapes,
 /// free or with a frequency control. An edge between frames n and n + 1 changes samples n - 1 to
 /// n + 2, so frame n writes sample n - 1: it is a frame late.
-template <typename S, std::size_t Ch, control Control = control::none>
+template <typename S, std::size_t Ch, oscillator_control Control = oscillator_control::none>
 class oscillator4 {
-    static_assert(!takes(Control, control::sync), "the four-point sketch has no sync");
-    static constexpr bool k_frequency = takes(Control, control::frequency);
+    static_assert(known(Control) && !takes(Control, oscillator_control::sync), "the four-point sketch has no sync");
+    static constexpr bool k_frequency = takes(Control, oscillator_control::frequency);
 
   public:
     using output_port = catenae::port<S, Ch>;
@@ -596,8 +716,9 @@ class oscillator4 {
     };
 
     explicit constexpr oscillator4(const design_type& d) noexcept
-    : m_rows(detail::rows_of<S>(d.form, d.amplitude, d.width))
-    , m_increment(detail::increment_of_design(d.frequency))
+    : m_rows(detail::rows_of<S>(d.shape, d.amplitude, d.width))
+    , m_increment(k_frequency ? detail::rest_increment<S>(detail::increment_of_design(d.frequency))
+                              : detail::increment_of_design(d.frequency))
     , m_start(catenae::detail::tone_phase(d.phase))
     , m_design(d) {}
 
@@ -619,12 +740,12 @@ class oscillator4 {
         st.dirty     = 0;
     }
 
-    template <control C = Control, std::enable_if_t<C == control::none, int> = 0>
+    template <oscillator_control C = Control, std::enable_if_t<C == oscillator_control::none, int> = 0>
     void generate(state& st, catenae::span<S> out) const noexcept {
         run(st, out.data(), out.size() / Ch, nullptr);
     }
 
-    template <control C = Control, std::enable_if_t<C == control::frequency, int> = 0>
+    template <oscillator_control C = Control, std::enable_if_t<C == oscillator_control::frequency, int> = 0>
     void generate(state& st, catenae::span<S> out, catenae::span<const S> frequency) const noexcept {
         run(st, out.data(), out.size() / Ch, frequency.data());
     }
@@ -693,8 +814,8 @@ class oscillator4 {
         std::uint32_t       u         = st.phase;
         S                   held = st.held, p0 = st.p0, p1 = st.p1;
         std::uint32_t       dirty    = st.dirty;
-        std::int32_t        inc      = k_frequency ? st.increment : m_increment;
-        std::int32_t        inc_prev = st.increment;
+        std::int32_t        inc      = k_frequency && st.fresh == 0u ? st.increment : m_increment;
+        std::int32_t        inc_prev = inc;
         bool                below    = u < width;
         if constexpr (k_frequency) {
             if (st.fresh != 0u && fc != nullptr && frames != 0) {
@@ -759,38 +880,69 @@ class oscillator4 {
 
 
 /// A phase as a signal: frame n is the phase after frame n's increment, in half-cycles on
-/// [-1, 1), the word's top 24 bits in float so that it is never 1 (the design's 4.7).
-template <typename S, control Control = control::none>
-class phasor {
-    static_assert(!takes(Control, control::sync), "a phasor takes a frequency or nothing");
-    static constexpr bool k_frequency = takes(Control, control::frequency);
+/// [-1, 1), the word's top 24 bits in float so that it is never 1 (the design's 4.7). Its output
+/// is a control port of the phase unit, so a chain joins it to nothing but a control of that unit
+/// or a plain mono port of its format.
+template <typename S, phasor_control Control = phasor_control::none>
+class phasor : public detail::phasor_controls<S, Control> {
+    static constexpr bool k_frequency = Control == phasor_control::frequency;
 
   public:
-    using output_port = catenae::port<S, 1>; // control_port_for<S, unit::phase> in the design
+    using output_port = catenae::control_port_for<S, catenae::unit::phase>;
     using value_type  = S;
+    using design_type = phasor_design;
 
     struct state {
         std::uint32_t phase;
         std::int32_t  increment;
+        std::uint32_t fresh; // 1 from a reset until a frame has run
     };
 
+    explicit constexpr phasor(const design_type& d) noexcept
+    : m_increment(k_frequency ? detail::rest_increment<S>(detail::increment_of_design(d.frequency))
+                              : detail::increment_of_design(d.frequency))
+    , m_start(catenae::detail::tone_phase(d.phase))
+    , m_design(d) {}
+
     constexpr phasor(double frequency, double phase = 0.0) noexcept
-    : m_increment(detail::increment_of_design(frequency))
-    , m_start(catenae::detail::tone_phase(phase)) {}
+    : phasor(design_type{frequency, phase}) {}
+
+    constexpr design_type design() const noexcept {
+        return m_design;
+    }
+
+    constexpr void set_design(const design_type& d) noexcept {
+        *this = phasor(d);
+    }
+
+    constexpr std::int32_t increment() const noexcept {
+        return m_increment;
+    }
+
+    constexpr S rest_frequency() const noexcept {
+        return detail::control_of<S>(m_increment);
+    }
 
     void reset(state& st) const noexcept {
         st.phase     = m_start;
         st.increment = m_increment;
+        st.fresh     = 1;
     }
 
-    template <control C = Control, std::enable_if_t<C == control::none, int> = 0>
+    template <phasor_control C = Control, std::enable_if_t<C == phasor_control::none, int> = 0>
     void generate(state& st, catenae::span<S> out) const noexcept {
         run(st, out, nullptr);
     }
 
-    template <control C = Control, std::enable_if_t<C == control::frequency, int> = 0>
+    template <phasor_control C = Control, std::enable_if_t<C == phasor_control::frequency, int> = 0>
     void generate(state& st, catenae::span<S> out, catenae::span<const S> frequency) const noexcept {
         run(st, out, frequency.data());
+    }
+
+    /// The frequency held where its last frame left it, and before any frame at the design's rest.
+    template <phasor_control C = Control, std::enable_if_t<C == phasor_control::frequency, int> = 0>
+    void generate_held(state& st, catenae::span<S> out) const noexcept {
+        run(st, out, nullptr);
     }
 
     /// A phase word as the control's value.
@@ -806,7 +958,7 @@ class phasor {
   private:
     void run(state& st, catenae::span<S> out, const S* fc) const noexcept {
         std::uint32_t u   = st.phase;
-        std::int32_t  inc = k_frequency ? st.increment : m_increment;
+        std::int32_t  inc = k_frequency && st.fresh == 0u ? st.increment : m_increment;
         for (std::size_t n = 0; n < out.size(); ++n) {
             if constexpr (k_frequency) {
                 if (fc != nullptr) {
@@ -818,18 +970,25 @@ class phasor {
         }
         st.phase     = u;
         st.increment = inc;
+        st.fresh     = out.size() != 0 ? 0u : st.fresh;
     }
 
     std::int32_t  m_increment;
     std::uint32_t m_start;
+    design_type   m_design;
 };
 
 
 } // namespace sketch
 
 
-// The free oscillators are generators as the contract stands today, so an emit takes one.
+// The free ones are generators as the contract stands today, so an emit takes one: the oscillators
+// by an audio port, the phasor by its control port (emit's own check of its generator's port is what
+// the design's section 3 has to widen for it; the audit's finding 13).
 template <typename S, std::size_t Ch, sketch::carries Carries>
-struct catenae::is_generator<sketch::oscillator<S, Ch, sketch::control::none, Carries>> : std::true_type {};
+struct catenae::is_generator<sketch::oscillator<S, Ch, sketch::oscillator_control::none, Carries>> : std::true_type {};
+
+template <typename S>
+struct catenae::is_generator<sketch::phasor<S, sketch::phasor_control::none>> : std::true_type {};
 
 #endif // CATENAE_SKETCH_OSCILLATOR_SKETCH_H

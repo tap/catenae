@@ -9,8 +9,11 @@ Each section prints the numbers the design document quotes; the document names t
     python3 docs/sketches/oscillator/model.py alias      # one of: check alias twice shapes bound
                                                          #   fraction fm sync sinesync fixed float sine
     python3 docs/sketches/oscillator/model.py vectors OUT   # the cases host_check.cpp holds the C++ to
+    python3 docs/sketches/oscillator/model.py chain PROGRAM # the lines of the chain at twice the rate, run:
+                                                            #   PROGRAM is the built twice_chain
 
-It needs numpy and nothing else.
+It needs numpy and nothing else. Revised by the maintainer's choices on the audit of 2026-12-10;
+as_audited/ keeps it as it was audited.
 """
 
 import math
@@ -250,7 +253,8 @@ def wrap32(x):
     return x - ONE if x >= HALF else x
 
 
-def kernel_run(r, incs, u0=0, source=None, bits=None, kink=False, real=np.float64, record=None, toward_zero=True):
+def kernel_run(r, incs, u0=0, source=None, bits=None, kink=False, real=np.float64, record=None, toward_zero=True,
+               hold=True, on_the_frame=False):
     """The two-point kernel: a 32-bit phase, each edge of a frame corrected on the two samples either side.
 
     incs: each frame's increment, a signed 32-bit word. source: the sync source's phase at the end of each frame,
@@ -258,6 +262,9 @@ def kernel_run(r, incs, u0=0, source=None, bits=None, kink=False, real=np.float6
     increment changes is corrected too. real: the type the arithmetic past the phase is done in. record: a
     dict that receives the naive samples and every edge, for the reference to be rendered from. toward_zero:
     how the part of an increment after a restart is rounded; False is the floor, which bound shows is wrong.
+    hold: an edge's fraction is held to 1, the frame's start (the audit's finding 1); False is the kernel as
+    it was audited, which bound shows is wrong too. on_the_frame: a restart is taken at its frame's end
+    and is not corrected, the oscillator's own edges still being the kernel's (sync's second column).
     """
     w, a0, s0, a1, s1 = (real(v) for v in r)
     big_w = int(round(float(r[0]) * ONE))
@@ -276,6 +283,9 @@ def kernel_run(r, incs, u0=0, source=None, bits=None, kink=False, real=np.float6
         if bits is not None:
             d = real(math.floor(float(d) * (1 << bits)) / (1 << bits))
         return d
+
+    def held(d):
+        return one if hold and d > one else d
 
     count = len(incs)
     out = np.zeros(count, dtype=real)
@@ -300,7 +310,7 @@ def kernel_run(r, incs, u0=0, source=None, bits=None, kink=False, real=np.float6
             m = int(source[n])
             step_m = wrap32(m - m_prev)
             if m_prev < 0 <= m and step_m > 0:
-                dm = fraction(m, step_m)
+                dm = real(0.0) if on_the_frame else fraction(m, step_m)
             m_prev = m
 
         moves = ((inc, real(0.0), False),)
@@ -317,16 +327,17 @@ def kernel_run(r, incs, u0=0, source=None, bits=None, kink=False, real=np.float6
                 end = u + delta
                 for pos, h, turn in ((big_w, h1, d1), (ONE, h0, d0), (ONE + big_w, h1, d1)):
                     if big_w < ONE and u < pos <= end or pos == ONE and u < pos <= end:
-                        found.append((d_end + fraction(end - pos, abs(inc)), h, turn * f))
+                        found.append((held(d_end + fraction(end - pos, abs(inc))), h, turn * f))
             elif delta < 0:
                 end = u + delta
                 for pos, h, turn in ((big_w, h1, d1), (0, h0, d0), (big_w - ONE, h1, d1)):
                     if (big_w < ONE or pos == 0) and end < pos <= u:
-                        found.append((d_end + fraction(pos - end, abs(inc)), -h, turn * f))
+                        found.append((held(d_end + fraction(pos - end, abs(inc))), -h, turn * f))
             u = (u + delta) % ONE
             if then_reset:
                 signed_f = real(inc) * scale
-                found.append((d_end, value(0) - value(u), (slope(0) - slope(u)) * signed_f))
+                if not on_the_frame:
+                    found.append((d_end, value(0) - value(u), (slope(0) - slope(u)) * signed_f))
                 u = 0
             for d, h, turn in found:
                 rest = one - d
@@ -425,6 +436,11 @@ def alias():
         if hasattr(kernel, "mean_delay"):
             print("  %s: its mean delay %.3f frames, so a saw's mean is 2 f times that above zero"
                   % (kernel.name, kernel.mean_delay))
+    print("  the droop by the formula, at exactly those frequencies (a Limit is the formula's value at a stated frequency):")
+    for label, power, fs in (("two-point, sinc^2, at 48 kHz", 2, FS), ("four-point, sinc^4, at 48 kHz", 4, FS),
+                             ("two-point, sinc^2, at 96 kHz", 2, 2 * FS)):
+        print("  %-44s " % label + " ".join("%8.2f" % (power * db(np.sinc(f / fs)))
+                                             for f in (5000.0, 10000.0, 16000.0, 20000.0)))
 
 
 def twice():
@@ -522,8 +538,35 @@ def bound():
             y = kernel_run(rows(shape, 0.5 if shape != "pulse" else 0.1), incs, kink=True, toward_zero=toward_zero,
                            source=None if source is None else source_phase(source))
             worst = max(worst, float(np.max(np.abs(y))))
-        print("  six runs, to +-17 kHz of deviation, three with a sync source, the rest of a restarted frame's increment"
-              " rounded %s: 1 %+.1e" % ("toward zero" if toward_zero else "down", worst - 1.0))
+        print("  six runs, five with deviations of 0.44 to 3.5 kHz and one of 16.8 kHz, three with a sync source, the rest of a"
+              " restarted frame's increment rounded %s: 1 %+.1e" % ("toward zero" if toward_zero else "down", worst - 1.0))
+    print("  a restarted frame that begins on an edge (the audit's finding 2): the oscillator reaches an edge exactly as a")
+    print("  frame begins, running backwards, and is restarted in that frame; 300 designs a cell, a saw, a pulse and a")
+    print("  triangle, on either edge; the largest sample with an edge's fraction held to 1, and not held as the kernel")
+    print("  was audited; 'turning' reaches the edge forwards under a frequency control and turns back there")
+    print("  %-24s %-34s %-34s" % ("words", "a sync source: held, not held", "turning there too: held, not held"))
+    rng = np.random.default_rng(5)
+    for low, high in ((1, 1), (2, 16), (17, 1000), (1001, 1 << 20), ((1 << 20) + 1, HALF - 1)):
+        worst = {(turning, hold): 0.0 for turning in (False, True) for hold in (True, False)}
+        for trial in range(300):
+            words = int(round(low * math.exp(math.log(high / low) * float(rng.random()))))
+            shape = ("saw", "pulse", "triangle")[trial % 3]
+            width = 0.5 if shape != "pulse" else int((0.02 + 0.96 * float(rng.random())) * ONE) / ONE
+            r = rows(shape, width)
+            edge = 0 if shape == "saw" or (trial // 3) % 2 == 0 else int(round(width * ONE))
+            ahead = 1 + int(rng.integers(0, 3))
+            dm, reach = float(rng.random()), 0.05 + 0.9 * float(rng.random())
+            source = np.array([-int((1.0 - 0.999 * dm) * reach * HALF)] * ahead + [int(0.999 * dm * reach * HALF)]
+                              + [HALF - 256] * 2, dtype=np.int64)
+            for turning in (False, True):
+                first = words if turning else -words
+                incs = np.array([first] * ahead + [-words] * 3, dtype=np.int64)
+                for hold in (True, False):
+                    y = kernel_run(r, incs, u0=(edge - first * ahead) % ONE, source=source, kink=True, hold=hold)
+                    worst[(turning, hold)] = max(worst[(turning, hold)], float(np.max(np.abs(y))))
+        print("  %-24s %-34s %-34s" % ("%d to %d" % (low, high) if high != low else str(low),
+                                      "%.6f  %.6f" % (worst[(False, True)], worst[(False, False)]),
+                                      "%.6f  %.6f" % (worst[(True, True)], worst[(True, False)])))
 
 
 def fraction():
@@ -540,10 +583,11 @@ def fraction():
         print("  %-6s " % ("exact" if bits is None else bits) + " ".join(row))
 
 
-def fm_increments(k_carrier, k_mod, deviation):
-    """A carrier on bin k_carrier, its frequency moved by a sine on bin k_mod (odd) to +-deviation bins."""
+def fm_increments(k_carrier, k_mod, deviation, turn=0.0):
+    """A carrier on bin k_carrier, its frequency moved by a sine on bin k_mod (odd) to +-deviation bins; turn: the
+    sine's phase in cycles, a quarter for a cosine."""
     n = np.arange(2 * N)
-    incs = k_carrier * (ONE // N) + np.rint(deviation * (ONE // N) * np.sin(2.0 * math.pi * k_mod * n / N))
+    incs = k_carrier * (ONE // N) + np.rint(deviation * (ONE // N) * np.sin(2.0 * math.pi * (k_mod * n / N + turn)))
     return incs.astype(np.int64)
 
 
@@ -566,6 +610,13 @@ def fm():
     r = rows("saw")
     steady = period_of(lambda rec: kernel_run(r, np.full(2 * N, 601 * (ONE // N), dtype=np.int64), record=rec))
     print("  a steady saw at 440 Hz by the same measure: %.1f dB (alias prints its lines' power)" % against_reference(*steady))
+    print("  a row depends on the phase of the sine that moves the increment (the audit's note 32): the saw at 440 Hz")
+    print("  moved 440 Hz either way at 440 Hz, the third row, the sine turned by eighths of a cycle, kinks corrected:")
+    row = []
+    for eighth in range(8):
+        incs = fm_increments(601, 601, 601, turn=eighth / 8.0)
+        row.append(against_reference(*period_of(lambda rec: kernel_run(r, incs, kink=True, record=rec))))
+    print("  " + " ".join("%7.1f" % v for v in row))
 
 
 def source_phase(k_source):
@@ -578,8 +629,9 @@ def source_phase(k_source):
 def sync():
     """Hard sync: the synced oscillator restarts where the sync source's phase passes zero upwards."""
     print("sync: a synced oscillator restarted by a sync source on a bin; lines below 20 kHz that are not the sync source's harmonics,")
-    print("      the largest against the largest harmonic, and their power; 'sampled' restarts the phase on the frame")
-    print("  %-9s %9s %9s %10s %10s %10s %10s" % ("shape", "source", "synced", "sampled", "", "kernel", ""))
+    print("      the largest against the largest harmonic, and their power; 'sampled' is the shape sampled with no kernel and")
+    print("      restarted on the frame; 'on the frame' has the oscillator's own edges by the kernel and its restart on the frame")
+    print("  %-9s %9s %9s %10s %10s %13s %10s %10s %10s" % ("shape", "source", "synced", "sampled", "", "on the frame", "", "kernel", ""))
     cases = (("saw", 601, 1.5), ("saw", 601, 2.37), ("saw", 601, 7.13), ("saw", 2403, 2.37),
              ("pulse", 601, 2.37), ("triangle", 601, 2.37), ("triangle", 2403, 3.3))
     for shape, km, ratio in cases:
@@ -596,15 +648,20 @@ def sync():
             u = 0 if (m_prev < 0 <= m) else (u + inc) % ONE
             m_prev = m
         a, b = lines(coarse[N:], km), lines(y, km)
-        print("  %-9s %9.1f %9.1f %10.1f %10.1f %10.1f %10.1f"
-              % (shape, hz(km), hz(km) * ratio, a[0], a[2], b[0], b[2]))
-    print("  the fraction of the sync source's frame floored to b bits, a saw at 2.37 times a sync source at 440 Hz")
-    r = rows("saw")
+        c = lines(kernel_run(r, incs, source=source, on_the_frame=True)[N:], km)
+        print("  %-9s %9.1f %9.1f %10.1f %10.1f %13.1f %10.1f %10.1f %10.1f"
+              % (shape, hz(km), hz(km) * ratio, a[0], a[2], c[0], c[2], b[0], b[2]))
+    print("  the fraction of the sync source's frame floored to b bits, each shape at 2.37 times a sync source at 440 Hz")
     inc = int(round(601 * 2.37 * (ONE // N)))
     incs = np.full(2 * N, inc, dtype=np.int64)
+    print("  %-6s %18s %18s %18s" % ("bits", "saw", "pulse", "triangle"))
     for bits in (6, 8, 10, 12, 16, None):
-        got = lines(kernel_run(r, incs, source=source_phase(601), bits=bits)[N:], 601)
-        print("  %-6s %8.1f %8.1f" % ("exact" if bits is None else bits, got[0], got[2]))
+        row = []
+        for shape in ("saw", "pulse", "triangle"):
+            got = lines(kernel_run(rows(shape), incs, source=source_phase(601), bits=bits)[N:], 601)
+            row.append("%8.1f %8.1f" % (got[0], got[2]))
+        print("  %-6s " % ("exact" if bits is None else bits) + "  ".join(row))
+    r = rows("saw")
     print("  with the synced oscillator's own increment moved by a sine too (saw, 440 Hz sync source, the synced oscillator near 1043 Hz, 151-bin sine):")
     incs = fm_increments(int(round(601 * 2.37)), 151, 600)
     got = period_of(lambda rec: kernel_run(r, incs, source=source_phase(601), record=rec))
@@ -823,6 +880,17 @@ def fixed():
     ref = lines(kernel_run(r, incs, source=source_phase(601))[N:], 601)
     print("  a synced saw (2.37 times a sync source at 440 Hz), 16 bits: q31 %.1f %.1f %.1f; the double kernel %.1f %.1f %.1f;"
           " peak %.6f" % (got + ref + (float(np.max(np.abs(yq))) / q30,)))
+    print("  at increments that are not a multiple of 2^16, where the 32-by-16 division is not exact (the audit's finding 22):")
+    print("  the largest difference from the double kernel over 131072 frames, in q15 steps, fractions of 16 bits and of 31")
+    for label, inc in (("2403 x 2^16 + 0xFFFF", 2403 * (1 << 16) + 0xFFFF), ("0x8000FFFF >> 4", 0x8000FFFF >> 4),
+                       ("440 Hz of 48 kHz", int(round(440.0 / 48000.0 * ONE))), ("7040 Hz of 44.1 kHz", int(round(7040.0 / 44100.0 * ONE)))):
+        incs = np.full(2 * N, inc, dtype=np.int64)
+        row = []
+        for shape in ("saw", "pulse", "triangle"):
+            y64 = kernel_run(rows(shape), incs)
+            got = [float(np.max(np.abs(kernel_fixed(rows(shape), incs, fraction_bits=fb) / q30 - y64))) * 32768.0 for fb in (16, 31)]
+            row.append("%s %.2f and %.2f" % (shape, got[0], got[1]))
+        print("  %-22s %s" % (label, "   ".join(row)))
     rng = np.random.default_rng(7)
     worst_low, worst_high = 0.0, 0.0
     for _ in range(200000):
@@ -956,6 +1024,20 @@ def vectors(path):
     two_point("pulse_fm_sync", "pulse", 0.1, 3, moving(601, 301, 1437), source_words(151))
     two_point("triangle_fm_sync", "triangle", 0.5, 3, moving(89, 9, 120), source_words(37))
 
+    # a restarted frame that begins on an edge (the audit's finding 2): the oscillator stands on phase 0 under a
+    # frequency control of 0, then moves and is restarted in that frame; a float control carries each word exactly
+    def on_an_edge(name, shape, width, words, a, b):
+        incs = np.array([0] + [words] * 7, dtype=np.int64)
+        source = np.array([-a, b] + [HALF - 256] * 6, dtype=np.int64)
+        two_point(name, shape, width, 3, incs, source)
+
+    on_an_edge("saw_edge_1", "saw", 0.5, -1, 3 << 28, 1 << 28)
+    on_an_edge("saw_edge_3", "saw", 0.5, -3, 0x33333300, 0x4CCCCD00)
+    on_an_edge("saw_edge_3_forwards", "saw", 0.5, 3, 0x33333300, 0x4CCCCD00)
+    on_an_edge("pulse_edge_16", "pulse", 0.3, -16, 0x0CCCCD00, 0x73333300)
+    on_an_edge("triangle_edge_256", "triangle", 0.5, -256, 1 << 29, 3 << 28)
+    on_an_edge("saw_edge_196608", "saw", 0.5, -196608, 0x40000100, 0x3FFFFF00)
+
     # the sine: the same phase and the same restart, the library's series for math.sin
     none = np.zeros(n, dtype=np.int64)
     for name, control, incs, source in (("sine_free", 0, steady(37), None), ("sine_fm", 1, moving(37, 9, 111), None),
@@ -992,6 +1074,53 @@ def vectors(path):
     return 0
 
 
+def chain(program):
+    """The chain 4.5 names for fewer aliases, run: the C++ skeleton at 96 kHz into the library's down2<float, 2>
+    and iir_down2<float, 2> (twice_chain.cpp), a saw on a bin of N output frames; its lines as alias prints them,
+    beside the two kernels at 48 kHz and the two-point kernel at 96 kHz through an ideal decimator."""
+    import subprocess
+
+    def run(decimator, bins):
+        raw = subprocess.run([program, "lines", str(decimator)] + [str(k) for k in bins], check=True,
+                             stdout=subprocess.PIPE).stdout
+        return np.frombuffer(raw, dtype=np.float32).astype(np.float64).reshape(len(bins), N)
+
+    r = rows("saw")
+    print("chain: a saw through emit{oscillator at 96 kHz} | a decimator by 2, the library's own, in float; the largest line")
+    print("       below 20 kHz that is not a harmonic, against the fundamental, dB, and the power of all such lines")
+    print("  %-44s " % "" + " ".join("%8.0f" % hz(k) for k in TONES))
+    base2 = [lines(render_steady(r, k, Poly2), k) for k in TONES]
+    base4 = [lines(render_steady(r, k, Poly4), k) for k in TONES]
+    ideal = [lines(render_steady(r, k, Poly2, n=2 * N), k, fs=2 * FS) for k in TONES]
+    made = [[lines(y, k) for y, k in zip(run(d, TONES), TONES)] for d in (0, 1)]
+    for label, row in (("two-point at 48 kHz", base2), ("four-point at 48 kHz", base4),
+                       ("two-point at 96 kHz, an ideal decimator", ideal),
+                       ("two-point at 96 kHz | down2<float, 2>", made[0]),
+                       ("two-point at 96 kHz | iir_down2<float, 2>", made[1])):
+        print("  %-44s " % (label + ", largest") + " ".join("%8.1f" % v[0] for v in row))
+        print("  %-44s " % (label + ", power") + " ".join("%8.1f" % v[2] for v in row))
+    bins = sorted(set(int(round(1000.0 * (10.0 ** (j / 511.0)) / FS * N)) | 1 for j in range(512)))
+    print("  over %d saws from %.0f Hz to %.0f Hz, the largest such line of each:" % (len(bins), hz(bins[0]), hz(bins[-1])))
+    two = np.array([lines(render_steady(r, k, Poly2), k)[0] for k in bins])
+    four = np.array([lines(render_steady(r, k, Poly4), k)[0] for k in bins])
+    perfect = np.array([lines(render_steady(r, k, Poly2, n=2 * N), k, fs=2 * FS)[0] for k in bins])
+    at = int(np.argmax(perfect))
+    print("  %-22s worst %.1f dB, at %.0f Hz: a harmonic the rate of 96 kHz folds to under 20 kHz, which no decimator removes"
+          % ("an ideal decimator", perfect[at], hz(bins[at])))
+    for d, name in ((0, "down2<float, 2>"), (1, "iir_down2<float, 2>")):
+        got = np.array([lines(y, k)[0] for y, k in zip(run(d, bins), bins)])
+        at, leak = int(np.argmax(got)), int(np.argmax(got - perfect))
+        print("  %-22s worst %.1f dB, at %.0f Hz; above an ideal decimator's by up to %.1f dB, at %.0f Hz (%.1f against %.1f),"
+              % (name, got[at], hz(bins[at]), got[leak] - perfect[leak], hz(bins[leak]), got[leak], perfect[leak]))
+        print("  %-22s where a harmonic between 28 and 30 kHz is in its transition band; under the two-point kernel at 48 kHz by"
+              % "")
+        print("  %-22s %.1f to %.1f dB; against the four-point kernel at 48 kHz from %.1f dB above it to %.1f below, above it at"
+              % ("", float(np.min(two - got)), float(np.max(two - got)), float(np.max(got - four)), float(np.max(four - got))))
+        above = bins_hz = [hz(k) for k, g, f in zip(bins, got, four) if g > f]
+        print("  %-22s %d of the %d, from %.0f to %.0f Hz" % ("", len(above), len(bins), min(above), max(above)))
+    return 0
+
+
 SECTIONS = {
     "check": check, "alias": alias, "twice": twice, "shapes": shapes, "bound": bound, "fraction": fraction,
     "fm": fm, "sync": sync, "sinesync": sinesync, "fixed": fixed, "float": float_profile, "sine": sine,
@@ -1004,6 +1133,11 @@ def main(argv):
             print("vectors OUT: the file host_check reads")
             return 1
         return vectors(argv[2])
+    if argv[1:2] == ["chain"]:
+        if len(argv) != 3:
+            print("chain PROGRAM: the built twice_chain")
+            return 1
+        return chain(argv[2])
     names = argv[1:] or list(SECTIONS)
     for name in names:
         if name not in SECTIONS:

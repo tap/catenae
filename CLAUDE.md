@@ -342,6 +342,16 @@ compile-fail cases (`tests/compile_fail/control_*`, `joint_control_*`, over `cf_
 requirements are `requirements/unit.sdoc` and `control.sdoc` with rows in thirteen others; its
 page is `docs/contracts/control.md`, the event an assumption (AOU-017); the ratchet's rows are
 `bench/icount/control_main.cpp`'s five, their baselines Bench run 48463408036's.
+Its fourth step, the generators' amendment and an oscillator with frequency modulation and sync,
+is designed and not yet decided: `docs/design/oscillator.md`, written by the maintainer's answers
+of 2026-12-10 (its O1 to O17, among them a part for fixed point and one for phase modulation),
+over a numpy model and a C++ skeleton counted on the five keys (`docs/sketches/oscillator/`,
+throwaway evidence). It was audited the same day (`docs/audits/2026-12-10-oscillator-design.md`,
+49 findings, 5 major; the lead's checks are `docs/sketches/oscillator/audit_checks.py` and
+`audit/`, over the sketch as audited, kept as `as_audited/`); the maintainer took that record's
+eleven choices as recommended (its Q1 to Q11), and the design and its sketch are revised by them
+(`docs/audits/2026-12-10-oscillator-design-response.md`). A synced pair is the *sync source* and
+the *synced oscillator*; the literature's older words for them are used nowhere.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -804,7 +814,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built),
+a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, its first part built;
+`oscillator.md`, its fourth step's, not yet decided),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

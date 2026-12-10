@@ -10,7 +10,7 @@
 
 #include "oscillator_sketch.h"
 
-using sketch::control;
+using control = sketch::oscillator_control;
 
 int main() {
     sketch::oscillator<float, 2, control::frequency | control::sync> both{sketch::oscillator_design<float>{}};

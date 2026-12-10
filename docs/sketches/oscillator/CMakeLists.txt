@@ -29,7 +29,9 @@ set(OS_SCENARIOS
     tone_rt:27 saw_free_rt:28 pulse_free_rt:29 triangle_free_rt:30 sine_free_rt:31
     saw_fm_rt:32 saw_sync_rt:33 saw_fm_sync_rt:34 saw_fm_rounded:35
     saw4_free_rt:36 saw_free_high_rt:37 saw4_free_high_rt:38
-    saw_loops_rt:39 pulse_loops_rt:40 saw_loops_high_rt:41 saw_fm_loops_rt:42)
+    saw_loops_rt:39 pulse_loops_rt:40 saw_loops_high_rt:41 saw_fm_loops_rt:42
+    triangle_free_high:43 saw_sync_loops_rt:44 saw_fm_sync_loops_rt:45 pulse_free_high_rt:46
+    triangle_free_high_rt:47)
 
 foreach(_entry IN LISTS OS_SCENARIOS)
     string(REGEX MATCH "^([^:]+):([0-9]+)$" _ "${_entry}")
@@ -45,13 +47,23 @@ endforeach()
 
 # The host's program: not built for a bare-metal target. host_check holds the skeleton to the
 # model's vectors, with contraction off, as the battery is built.
+# host_check_not_held is the same program over the skeleton with an edge's fraction not held to 1,
+# as it was audited: its section on a restarted frame that begins on an edge fails, which shows
+# that host_check reaches the case. twice_chain runs the chain the card names for fewer aliases.
 if(NOT CMAKE_CROSSCOMPILING)
-    add_executable(host_check host_check.cpp)
-    target_include_directories(host_check PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
-    target_link_libraries(host_check PRIVATE catenae::catenae catenae::trap_handler)
-    if(MSVC)
-        target_compile_options(host_check PRIVATE /fp:precise)
-    else()
-        target_compile_options(host_check PRIVATE -ffp-contract=off)
-    endif()
+    foreach(_program host_check host_check_not_held twice_chain)
+        if(_program STREQUAL "twice_chain")
+            add_executable(${_program} twice_chain.cpp)
+        else()
+            add_executable(${_program} host_check.cpp)
+        endif()
+        target_include_directories(${_program} PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
+        target_link_libraries(${_program} PRIVATE catenae::catenae catenae::trap_handler)
+        if(MSVC)
+            target_compile_options(${_program} PRIVATE /fp:precise)
+        else()
+            target_compile_options(${_program} PRIVATE -ffp-contract=off)
+        endif()
+    endforeach()
+    target_compile_definitions(host_check_not_held PRIVATE SKETCH_FRACTION_NOT_HELD=1)
 endif()

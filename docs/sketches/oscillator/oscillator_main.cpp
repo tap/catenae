@@ -54,6 +54,11 @@
 //   40  pulse_loops_rt    kind 29 the same way
 //   41  saw_loops_high_rt kind 37 the same way
 //   42  saw_fm_loops_rt   kind 32 the same way
+//   43  triangle_free_high      a triangle at 7040 Hz: two edges a cycle (the audit's finding 4)
+//   44  saw_sync_loops_rt       kind 33, the loop chosen by shape once a call (the audit's finding 7)
+//   45  saw_fm_sync_loops_rt    kind 34 the same way
+//   46  pulse_free_high_rt      kind 26, its design made at run time
+//   47  triangle_free_high_rt   kind 43 the same way
 
 #include <array>
 #include <cinttypes>
@@ -85,12 +90,12 @@ constexpr double        k_rate      = 48000.0;
 constexpr float         k_amplitude = 0.5f;
 
 using sketch::carries;
-using sketch::control;
-using sketch::shape;
+using control = sketch::oscillator_control;
+using shape   = sketch::oscillator_shape;
 
 constexpr sketch::oscillator_design<float> design_at(shape form, double hz, double rate = k_rate) noexcept {
     sketch::oscillator_design<float> d;
-    d.form      = form;
+    d.shape     = form;
     d.frequency = hz / rate;
     d.amplitude = k_amplitude;
     d.width     = 0.3;
@@ -109,10 +114,12 @@ void mix_in(std::uint64_t& hash, const V& v) noexcept {
 #define OS_TWICE (OS_KIND == 19 || OS_KIND == 20)
 #define OS_FREQUENCY                                                                                                   \
     (OS_KIND == 9 || OS_KIND == 10 || OS_KIND == 11 || OS_KIND == 13 || OS_KIND == 15 || OS_KIND == 18 || OS_KIND == 24 || \
-     OS_KIND == 32 || OS_KIND == 34 || OS_KIND == 35 || OS_KIND == 42)
-#define OS_SYNC (OS_KIND == 12 || OS_KIND == 13 || OS_KIND == 25 || OS_KIND == 33 || OS_KIND == 34)
-#define OS_BOTH (OS_KIND == 13 || OS_KIND == 34)
-#define OS_RUNTIME (OS_KIND == 21 || OS_KIND == 22 || (OS_KIND >= 27 && OS_KIND <= 34) || (OS_KIND >= 36 && OS_KIND <= 42))
+     OS_KIND == 32 || OS_KIND == 34 || OS_KIND == 35 || OS_KIND == 42 || OS_KIND == 45)
+#define OS_SYNC (OS_KIND == 12 || OS_KIND == 13 || OS_KIND == 25 || OS_KIND == 33 || OS_KIND == 34 || OS_KIND == 44 || OS_KIND == 45)
+#define OS_BOTH (OS_KIND == 13 || OS_KIND == 34 || OS_KIND == 45)
+#define OS_RUNTIME                                                                                                     \
+    (OS_KIND == 21 || OS_KIND == 22 || (OS_KIND >= 27 && OS_KIND <= 34) || (OS_KIND >= 36 && OS_KIND <= 42) ||       \
+     (OS_KIND >= 44 && OS_KIND <= 47))
 #define OS_MONO (OS_KIND == 23 || OS_KIND == 14 || OS_KIND == 15)
 
 #if OS_MONO
@@ -140,7 +147,7 @@ using generator = catenae::tone<float, 2>;
 using generator = sketch::phasor<float>;
 #elif OS_KIND == 15
 #define OS_PHASOR 1
-using generator = sketch::phasor<float, control::frequency>;
+using generator = sketch::phasor<float, sketch::phasor_control::frequency>;
 #elif OS_KIND == 3 || OS_KIND == 23 || OS_KIND == 28
 using generator = sketch::oscillator<float, k_ch>;
 constexpr shape  k_shape = shape::saw;
@@ -161,9 +168,13 @@ constexpr double k_hz    = 440.0;
 using generator = sketch::oscillator<float, 2>;
 constexpr shape  k_shape = shape::saw;
 constexpr double k_hz    = 7040.0;
-#elif OS_KIND == 26
+#elif OS_KIND == 26 || OS_KIND == 46
 using generator = sketch::oscillator<float, 2>;
 constexpr shape  k_shape = shape::pulse;
+constexpr double k_hz    = 7040.0;
+#elif OS_KIND == 43 || OS_KIND == 47
+using generator = sketch::oscillator<float, 2>;
+constexpr shape  k_shape = shape::triangle;
 constexpr double k_hz    = 7040.0;
 #elif OS_KIND == 9 || OS_KIND == 10 || OS_KIND == 32 || OS_KIND == 35
 using generator = sketch::oscillator<float, 2, control::frequency>;
@@ -225,6 +236,14 @@ constexpr double k_hz    = 7040.0;
 using generator = sketch::oscillator<float, 2, control::frequency, carries::any_loops>;
 constexpr shape  k_shape = shape::saw;
 constexpr double k_hz    = 440.0;
+#elif OS_KIND == 44
+using generator = sketch::oscillator<float, 2, control::sync, carries::any_loops>;
+constexpr shape  k_shape = shape::saw;
+constexpr double k_hz    = 1043.0;
+#elif OS_KIND == 45
+using generator = sketch::oscillator<float, 2, control::frequency | control::sync, carries::any_loops>;
+constexpr shape  k_shape = shape::saw;
+constexpr double k_hz    = 1043.0;
 #else
 #error "OS_KIND: see the list above"
 #endif

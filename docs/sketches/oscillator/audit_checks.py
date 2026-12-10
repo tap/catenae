@@ -4,8 +4,10 @@
 (docs/audits/2026-12-10-oscillator-design.md), over the design and the sketch at 940df07.
 
 Each section re-runs what a reviewer reported, and the audit's record quotes its lines. The C++
-programs are audit/*.cpp, each one file against the skeleton (oscillator_sketch.h) and the library
-as it stands. Three files there are the contract reviewer's and not the lead's, kept as they were
+programs are audit/*.cpp, each one file against the skeleton and the library as it stands. The
+skeleton, the model and the counts they read are the ones that were audited, kept in as_audited/
+(oscillator_sketch.h, model.py and counts_<key>.json at 940df07), so that this still prints what
+the record quotes now that the sketch beside it is revised. Three files there are the contract reviewer's and not the lead's, kept as they were
 run and said to be so where the record uses them, each a patch of the library's include/:
 prototype_generators.patch (the three generator files of the second control audit's prototype),
 shape_a.patch (that shape with 3.1's five refusals written) and shape_b.patch (emit's and inject's
@@ -27,12 +29,13 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+AUDITED = os.path.join(HERE, "as_audited")
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 BUILD = os.environ.get("CATENAE_OSCILLATOR_BUILD", os.path.join(ROOT, "build-oscillator"))
 TMP = tempfile.mkdtemp(prefix="oscillator-audit-")
 GENERATED = os.path.join(BUILD, "catenae", "generated", "include")
 STD = ["-std=c++17", "-ffp-contract=off", "-fno-exceptions", "-fno-rtti"]
-INCLUDE = ["-I" + os.path.join(ROOT, "include"), "-I" + GENERATED, "-I" + HERE]
+INCLUDE = ["-I" + os.path.join(ROOT, "include"), "-I" + GENERATED, "-I" + AUDITED]
 LINK = [os.path.join(BUILD, "catenae", "CMakeFiles", "catenae_trap_handler.dir", "src", "handler", "trap.cpp.o"),
         os.path.join(BUILD, "catenae", "libcatenae.a")]
 
@@ -81,7 +84,7 @@ def snippets():
 
 
 def counts(key):
-    with open(os.path.join(HERE, "counts_%s.json" % key)) as f:
+    with open(os.path.join(AUDITED, "counts_%s.json" % key)) as f:
         return json.load(f)
 
 
@@ -117,7 +120,7 @@ def sine():
 
 def fraction_held():
     """A copy of the skeleton whose edge in a restarted frame has its fraction held to 1."""
-    with open(os.path.join(HERE, "oscillator_sketch.h")) as f:
+    with open(os.path.join(AUDITED, "oscillator_sketch.h")) as f:
         text = f.read()
     text, count = re.subn(r"correct\(p, (after \+ count<S>\([^)]*\) / mag),", r"correct(p, at_most_one(\1),", text)
     helper = ("    /// The audit's: a fraction of a frame held to 1.\n    template <typename S>\n"
@@ -151,7 +154,7 @@ def small():
 
 def fixed():
     """Section 6's integer kernel against the double one, at increments that are not the model's."""
-    sys.path.insert(0, HERE)
+    sys.path.insert(0, AUDITED)
     import numpy as np
     import model
     q30 = float(1 << 30)

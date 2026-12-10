@@ -105,6 +105,36 @@ namespace detail {
     template <typename T>
     T canceller_explained(T estimate, T microphone) noexcept;
 
+// The two formats compiled in src/canceller.cpp, declared so that no image instantiates one of
+// its own; nothing else is compiled.
+/// Each function above in T, declared (undefined after use).
+#define CATENAE_CANCELLER_EXTERN(T)                                                                                    \
+    extern template T    canceller_energy<T>(const T*, std::size_t) noexcept;                                          \
+    extern template T    canceller_energy_strided<T>(const T*, std::size_t, std::size_t) noexcept;                     \
+    extern template T    canceller_sum<T>(const T*, std::size_t) noexcept;                                             \
+    extern template void canceller_reset_variance<T>(T*, std::size_t, std::size_t, std::size_t, T, T) noexcept;        \
+    extern template void canceller_reinflate<T>(T*, std::size_t, std::size_t, std::size_t, T, T) noexcept;             \
+    extern template void canceller_novelty<T>(const complex<T>*, const complex<T>*, complex<T>*, T*, T*, std::size_t,  \
+                                              const canceller_numbers<T>&) noexcept;                                   \
+    extern template bool canceller_concentrated<T>(const complex<T>*, std::size_t, T, T) noexcept;                     \
+    extern template void canceller_mac<T>(complex<T>*, const complex<T>*, const complex<T>*, std::size_t) noexcept;    \
+    extern template void canceller_floor<T>(T*, const T*, const complex<T>*, std::size_t,                              \
+                                            const canceller_numbers<T>&) noexcept;                                     \
+    extern template void canceller_predict<T>(T*, T*, const complex<T>*, const complex<T>*, std::size_t, T,            \
+                                              T) noexcept;                                                             \
+    extern template void canceller_correct<T>(complex<T>*, T*, const T*, const complex<T>*, const complex<T>*,         \
+                                              const T*, std::size_t) noexcept;                                         \
+    extern template void canceller_smooth_noise<T>(T*, const complex<T>*, std::size_t, T) noexcept;                    \
+    extern template bool canceller_receive<T>(T&, T, T) noexcept;                                                      \
+    extern template void canceller_smooth_power<T>(T&, T, T) noexcept;                                                 \
+    extern template bool canceller_shadow_wins<T>(T, T, T, T) noexcept;                                                \
+    extern template T    canceller_explained<T>(T, T) noexcept;
+
+    CATENAE_CANCELLER_EXTERN(float)
+    CATENAE_CANCELLER_EXTERN(double)
+
+#undef CATENAE_CANCELLER_EXTERN
+
 } // namespace detail
 
 

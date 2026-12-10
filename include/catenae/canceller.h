@@ -540,16 +540,7 @@ class canceller {
             st, ws, st.filter.data() + m * k_cells * k_bins, st.variance.data() + m * k_cells * k_bins,
             st.noise.data() + m * k_bins, n.transition, m, !frozen, Partitions >= 2 && n.novelty_smoothing > real(0));
         c.non_finite = c.non_finite || !detail::canceller_finite(tested);
-        for (std::size_t i = 0; i < Block; ++i) {
-            value_type* const frame = to + i * k_out;
-            if (m == 0) {
-                for (std::size_t r = 0; r < Refs; ++r) {
-                    frame[r] = st.held[i * k_in + r];
-                }
-            }
-            frame[Refs + m]        = ws.residual[i];
-            frame[Refs + Mics + m] = ws.estimate[i];
-        }
+        write_frames(st, ws, m, to);
         const real estimate   = detail::canceller_energy(ws.estimate.data(), Block);
         const real microphone = detail::canceller_energy_strided(st.held.data() + Refs + m, Block, k_in);
         c.explained           = detail::canceller_explained(estimate, microphone);
@@ -560,47 +551,87 @@ class canceller {
             shadow_block(st, ws, m, frozen);
         }
         // The latch, then the drop rescue, then the shadow rescue, as MuTap's chain orders them.
-        if (!c.latched) {
-            if (c.explained > n.converge_ratio) {
-                if (++c.converge_count >= n.converge_hold) {
-                    c.latched = true;
-                }
-            }
-            else {
-                c.converge_count = 0;
-            }
-        }
-        if (n.rescue_drop_ratio > real(0) && c.latched) {
-            if (c.cooldown > 0) {
-                --c.cooldown;
-                c.drop_count = 0;
-            }
-            else if (active) {
-                if (c.explained <= real(1) / n.rescue_drop_ratio) {
-                    c.drop_count /= 2;
-                }
-                else if (++c.drop_count >= n.rescue_hold) {
-                    lift(st, m);
-                    c.drop_count = 0;
-                    c.cooldown   = n.rescue_cooldown;
-                }
-            }
-        }
+        latch(c);
+        drop_rescue(st, m, active);
         if (shadowed) {
-            const real shadow_power = detail::canceller_energy(ws.residual.data(), Block);
-            detail::canceller_smooth_power(c.main_power, main_power, n.noise_smoothing);
-            detail::canceller_smooth_power(c.shadow_power, shadow_power, n.noise_smoothing);
-            if (c.latched && c.cooldown == 0 && active) {
-                if (!detail::canceller_shadow_wins(c.main_power, c.shadow_power, n.shadow_ratio, n.regularization)) {
-                    c.shadow_count /= 2;
-                }
-                else if (++c.shadow_count >= n.shadow_hold) {
-                    lift(st, m);
-                    c.shadow_count = 0;
-                    c.drop_count   = 0;
-                    c.cooldown     = n.rescue_cooldown;
+            shadow_rescue(st, ws, m, main_power, active);
+        }
+    }
+
+    /// Microphone m's residual and estimate into the block's frames, and the references with the
+    /// first microphone.
+    static void write_frames(const state& st, const workspace& ws, std::size_t m, value_type* to) noexcept {
+        for (std::size_t i = 0; i < Block; ++i) {
+            value_type* const frame = to + i * k_out;
+            if (m == 0) {
+                for (std::size_t r = 0; r < Refs; ++r) {
+                    frame[r] = st.held[i * k_in + r];
                 }
             }
+            frame[Refs + m]        = ws.residual[i];
+            frame[Refs + Mics + m] = ws.estimate[i];
+        }
+    }
+
+    /// The latch: set once the explained ratio has stood above its threshold for its count.
+    void latch(detail::canceller_counters<real>& c) const noexcept {
+        const canceller_numbers<real>& n = m_design.numbers();
+        if (c.latched) {
+            return;
+        }
+        if (c.explained > n.converge_ratio) {
+            if (++c.converge_count >= n.converge_hold) {
+                c.latched = true;
+            }
+        }
+        else {
+            c.converge_count = 0;
+        }
+    }
+
+    /// The drop rescue of a latched filter: a lift once the explained ratio has stood below the
+    /// drop's threshold for its count of receive-active blocks, then the cooldown.
+    void drop_rescue(state& st, std::size_t m, bool active) const noexcept {
+        const canceller_numbers<real>&    n = m_design.numbers();
+        detail::canceller_counters<real>& c = st.counters[m];
+        if (!(n.rescue_drop_ratio > real(0)) || !c.latched) {
+            return;
+        }
+        if (c.cooldown > 0) {
+            --c.cooldown;
+            c.drop_count = 0;
+        }
+        else if (active) {
+            if (c.explained <= real(1) / n.rescue_drop_ratio) {
+                c.drop_count /= 2;
+            }
+            else if (++c.drop_count >= n.rescue_hold) {
+                lift(st, m);
+                c.drop_count = 0;
+                c.cooldown   = n.rescue_cooldown;
+            }
+        }
+    }
+
+    /// The shadow rescue: both residuals' powers smoothed, and a lift once the shadow's has stood
+    /// below the main filter's by its ratio for its count of receive-active blocks.
+    void shadow_rescue(state& st, const workspace& ws, std::size_t m, real main_power, bool active) const noexcept {
+        const canceller_numbers<real>&    n            = m_design.numbers();
+        detail::canceller_counters<real>& c            = st.counters[m];
+        const real                        shadow_power = detail::canceller_energy(ws.residual.data(), Block);
+        detail::canceller_smooth_power(c.main_power, main_power, n.noise_smoothing);
+        detail::canceller_smooth_power(c.shadow_power, shadow_power, n.noise_smoothing);
+        if (!c.latched || c.cooldown != 0 || !active) {
+            return;
+        }
+        if (!detail::canceller_shadow_wins(c.main_power, c.shadow_power, n.shadow_ratio, n.regularization)) {
+            c.shadow_count /= 2;
+        }
+        else if (++c.shadow_count >= n.shadow_hold) {
+            lift(st, m);
+            c.shadow_count = 0;
+            c.drop_count   = 0;
+            c.cooldown     = n.rescue_cooldown;
         }
     }
 

@@ -130,53 +130,53 @@ namespace {
 
     // @relation(CAT-CANCELLER-DESIGN-001, scope=function)
     TYPED_TEST(canceller_design_formats, EchoIsMutapsPresetAtItsCalibration) {
-        using S          = TypeParam;
-        constexpr auto e = spec<S>::echo(S(48000));
-        EXPECT_EQ(e.sample_rate, S(48000));
-        EXPECT_EQ(e.calibration_hop, S(256) / S(48000));
+        using sample     = TypeParam;
+        constexpr auto e = spec<sample>::echo(sample(48000));
+        EXPECT_EQ(e.sample_rate, sample(48000));
+        EXPECT_EQ(e.calibration_hop, sample(256) / sample(48000));
         EXPECT_TRUE(e.adapt);
         EXPECT_TRUE(e.constrained);
-        EXPECT_EQ(e.transition, S(0.9998));
-        EXPECT_EQ(e.noise_smoothing, S(0.9));
-        EXPECT_EQ(e.initial_uncertainty, S(10));
-        EXPECT_EQ(e.uncertainty_decay, S(0.5));
-        EXPECT_EQ(e.regularization, S(1e-12));
-        EXPECT_EQ(e.transient_floor, S(0));
-        EXPECT_EQ(e.novelty_smoothing, S(0.8));
-        EXPECT_EQ(e.novelty_floor, S(0.1));
-        EXPECT_EQ(e.prior_band_low, S(0.006));
-        EXPECT_EQ(e.prior_band_high, S(0.012));
-        EXPECT_EQ(e.narrowband_guard, (std::is_same<S, float>::value ? S(0.8) : S(0)));
+        EXPECT_EQ(e.transition, sample(0.9998));
+        EXPECT_EQ(e.noise_smoothing, sample(0.9));
+        EXPECT_EQ(e.initial_uncertainty, sample(10));
+        EXPECT_EQ(e.uncertainty_decay, sample(0.5));
+        EXPECT_EQ(e.regularization, sample(1e-12));
+        EXPECT_EQ(e.transient_floor, sample(0));
+        EXPECT_EQ(e.novelty_smoothing, sample(0.8));
+        EXPECT_EQ(e.novelty_floor, sample(0.1));
+        EXPECT_EQ(e.prior_band_low, sample(0.006));
+        EXPECT_EQ(e.prior_band_high, sample(0.012));
+        EXPECT_EQ(e.narrowband_guard, (std::is_same<sample, float>::value ? sample(0.8) : sample(0)));
         EXPECT_EQ(e.narrowband_hold, 187u);
-        EXPECT_EQ(e.converge_ratio, S(0.9));
+        EXPECT_EQ(e.converge_ratio, sample(0.9));
         EXPECT_EQ(e.converge_hold, 20u);
-        EXPECT_EQ(e.activity_ratio, S(16));
-        EXPECT_EQ(e.rescue_drop_ratio, S(0.5));
+        EXPECT_EQ(e.activity_ratio, sample(16));
+        EXPECT_EQ(e.rescue_drop_ratio, sample(0.5));
         EXPECT_EQ(e.rescue_hold, 24u);
         EXPECT_EQ(e.rescue_cooldown, 375u);
-        EXPECT_EQ(e.shadow_transition, S(0.999));
-        EXPECT_EQ(e.shadow_ratio, S(2));
+        EXPECT_EQ(e.shadow_transition, sample(0.999));
+        EXPECT_EQ(e.shadow_ratio, sample(2));
         EXPECT_EQ(e.shadow_hold, 56u);
     }
 
     // At the calibration hop nothing is rescaled: the design is the spec's numbers, the priors off.
     // @relation(CAT-CANCELLER-DESIGN-002, scope=function)
     TYPED_TEST(canceller_design_formats, AtTheCalibrationHopNothingMoves) {
-        using S      = TypeParam;
-        const auto d = made(spec<S>::echo(S(48000)));
+        using sample = TypeParam;
+        const auto d = made(spec<sample>::echo(sample(48000)));
         ASSERT_TRUE(d.has_value());
         const auto& n = d->numbers();
-        EXPECT_EQ(n.transition, S(0.9998));
-        EXPECT_EQ(n.noise_smoothing, S(0.9));
-        EXPECT_EQ(n.initial_uncertainty, S(10));
-        EXPECT_EQ(n.uncertainty_decay, S(1)) << "5.33 ms is outside the prior band";
-        EXPECT_EQ(n.novelty_smoothing, S(0));
-        EXPECT_EQ(n.novelty_floor, S(0));
+        EXPECT_EQ(n.transition, sample(0.9998));
+        EXPECT_EQ(n.noise_smoothing, sample(0.9));
+        EXPECT_EQ(n.initial_uncertainty, sample(10));
+        EXPECT_EQ(n.uncertainty_decay, sample(1)) << "5.33 ms is outside the prior band";
+        EXPECT_EQ(n.novelty_smoothing, sample(0));
+        EXPECT_EQ(n.novelty_floor, sample(0));
         EXPECT_EQ(n.rescue_hold, 24u);
         EXPECT_EQ(n.rescue_cooldown, 375u);
         EXPECT_EQ(n.shadow_hold, 56u);
         EXPECT_EQ(n.converge_hold, 20u) << "the latch's hold is not rescaled";
-        EXPECT_EQ(n.narrowband_hold, (std::is_same<S, float>::value ? 187u : 0u));
+        EXPECT_EQ(n.narrowband_hold, (std::is_same<sample, float>::value ? 187u : 0u));
     }
 
     // make() against MuTap's preset at the geometries MuTap certifies and around them: in double
@@ -186,28 +186,28 @@ namespace {
     // @relation(CAT-CANCELLER-DESIGN-002, scope=function)
     // @relation(CAT-CANCELLER-DESIGN-007, scope=function)
     TYPED_TEST(canceller_design_formats, MakeIsMutapsPresetWithinItsLimit) {
-        using S                    = TypeParam;
-        constexpr bool    exact    = std::is_same<S, double>::value;
+        using sample               = TypeParam;
+        constexpr bool    exact    = std::is_same<sample, double>::value;
         const double      rates[]  = {8000.0, 16000.0, 22050.0, 24000.0, 32000.0, 44100.0, 48000.0, 96000.0};
         const std::size_t blocks[] = {64, 128, 256, 512, 1024};
         long              worst    = 0;
         long              counts   = 0;
         for (const double rate : rates) {
             for (const std::size_t block : blocks) {
-                const mutap_preset<S> want = mutap_preset_at<S>(block, rate);
-                const auto            s    = spec<S>::echo(static_cast<S>(rate));
-                const auto            n    = [&]() {
+                const mutap_preset<sample> want = mutap_preset_at<sample>(block, rate);
+                const auto                 s    = spec<sample>::echo(static_cast<sample>(rate));
+                const auto                 n    = [&]() {
                     switch (block) {
                     case 64:
-                        return catenae::canceller_design<S, 1, 1, 64>::make(s)->numbers();
+                        return catenae::canceller_design<sample, 1, 1, 64>::make(s)->numbers();
                     case 128:
-                        return catenae::canceller_design<S, 1, 1, 128>::make(s)->numbers();
+                        return catenae::canceller_design<sample, 1, 1, 128>::make(s)->numbers();
                     case 256:
-                        return catenae::canceller_design<S, 1, 1, 256>::make(s)->numbers();
+                        return catenae::canceller_design<sample, 1, 1, 256>::make(s)->numbers();
                     case 512:
-                        return catenae::canceller_design<S, 1, 1, 512>::make(s)->numbers();
+                        return catenae::canceller_design<sample, 1, 1, 512>::make(s)->numbers();
                     default:
-                        return catenae::canceller_design<S, 1, 1, 1024>::make(s)->numbers();
+                        return catenae::canceller_design<sample, 1, 1, 1024>::make(s)->numbers();
                     }
                 }();
                 const long f = ulps(n.noise_smoothing, want.noise_smoothing);
@@ -219,7 +219,7 @@ namespace {
                 const long c[] = {apart(n.rescue_hold, want.rescue_hold),
                                   apart(n.rescue_cooldown, want.rescue_cooldown),
                                   apart(n.shadow_hold, want.shadow_hold),
-                                  n.narrowband_guard > S(0) ? apart(n.narrowband_hold, want.narrowband_hold) : 0L};
+                                  n.narrowband_guard > sample(0) ? apart(n.narrowband_hold, want.narrowband_hold) : 0L};
                 for (const long k : c) {
                     counts = k > counts ? k : counts;
                 }
@@ -237,17 +237,17 @@ namespace {
 
     // @relation(CAT-CANCELLER-DESIGN-003, scope=function)
     TYPED_TEST(canceller_design_formats, ANonFiniteNumberOrNoRateIsInvalid) {
-        using S        = TypeParam;
-        const S    nan = std::numeric_limits<S>::quiet_NaN();
-        const S    inf = std::numeric_limits<S>::infinity();
-        const auto e   = spec<S>::echo(S(48000));
+        using sample     = TypeParam;
+        const sample nan = std::numeric_limits<sample>::quiet_NaN();
+        const sample inf = std::numeric_limits<sample>::infinity();
+        const auto   e   = spec<sample>::echo(sample(48000));
         EXPECT_TRUE(refused_with(e.with_transition(nan), status::invalid_argument));
         EXPECT_TRUE(refused_with(e.with_regularization(inf), status::invalid_argument));
         EXPECT_TRUE(refused_with(e.with_shadow_ratio(-inf), status::invalid_argument));
         EXPECT_TRUE(refused_with(e.with_prior_band_high(nan), status::invalid_argument));
-        EXPECT_TRUE(refused_with(e.with_sample_rate(S(0)), status::invalid_argument));
-        EXPECT_TRUE(refused_with(e.with_sample_rate(S(-48000)), status::invalid_argument));
-        EXPECT_TRUE(refused_with(e.with_calibration_hop(S(0)), status::invalid_argument));
+        EXPECT_TRUE(refused_with(e.with_sample_rate(sample(0)), status::invalid_argument));
+        EXPECT_TRUE(refused_with(e.with_sample_rate(sample(-48000)), status::invalid_argument));
+        EXPECT_TRUE(refused_with(e.with_calibration_hop(sample(0)), status::invalid_argument));
         EXPECT_TRUE(made(e).has_value());
     }
 
@@ -255,61 +255,65 @@ namespace {
     // partitions of 0 are the stage's static assertions), and the rest of its domains.
     // @relation(CAT-CANCELLER-DESIGN-004, scope=function)
     TYPED_TEST(canceller_design_formats, OutsideMutapsDomainsIsOutOfRange) {
-        using S      = TypeParam;
-        const auto e = spec<S>::echo(S(48000));
-        EXPECT_TRUE(refused_with(e.with_transition(S(1.5)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_transition(S(0)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_noise_smoothing(S(1)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_initial_uncertainty(S(0)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_transient_floor(S(-1)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_regularization(S(0)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_novelty_smoothing(S(1)).with_sample_rate(S(32000)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_novelty_floor(S(1.5)).with_sample_rate(S(32000)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_uncertainty_decay(S(0)).with_sample_rate(S(32000)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_narrowband_guard(S(1.5)), status::out_of_range));
+        using sample = TypeParam;
+        const auto e = spec<sample>::echo(sample(48000));
+        EXPECT_TRUE(refused_with(e.with_transition(sample(1.5)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_transition(sample(0)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_noise_smoothing(sample(1)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_initial_uncertainty(sample(0)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_transient_floor(sample(-1)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_regularization(sample(0)), status::out_of_range));
+        EXPECT_TRUE(
+            refused_with(e.with_novelty_smoothing(sample(1)).with_sample_rate(sample(32000)), status::out_of_range));
+        EXPECT_TRUE(
+            refused_with(e.with_novelty_floor(sample(1.5)).with_sample_rate(sample(32000)), status::out_of_range));
+        EXPECT_TRUE(
+            refused_with(e.with_uncertainty_decay(sample(0)).with_sample_rate(sample(32000)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_narrowband_guard(sample(1.5)), status::out_of_range));
         EXPECT_TRUE(refused_with(e.with_converge_hold(0), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_shadow_transition(S(0)), status::out_of_range));
-        EXPECT_TRUE(refused_with(e.with_activity_ratio(S(-1)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_shadow_transition(sample(0)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_activity_ratio(sample(-1)), status::out_of_range));
         // A cooldown of 375 at a hop 1.9e8 times shorter than its calibration's: past 2^32 - 1.
-        EXPECT_TRUE(refused_with(e.with_calibration_hop(S(1e6)), status::out_of_range));
+        EXPECT_TRUE(refused_with(e.with_calibration_hop(sample(1e6)), status::out_of_range));
         // The priors outside their band are off, so a decay out of range there is not read.
-        EXPECT_TRUE(made(e.with_uncertainty_decay(S(0))).has_value());
+        EXPECT_TRUE(made(e.with_uncertainty_decay(sample(0))).has_value());
     }
 
     // @relation(CAT-CANCELLER-DESIGN-005, scope=function)
     TYPED_TEST(canceller_design_formats, AGuardOrADiscountAtTwoReferencesIsUnsupported) {
-        using S       = TypeParam;
-        using two     = catenae::canceller_design<S, 2, 1, 128>;
-        const auto at = catenae::canceller_spec<S, 2, 1>::echo(S(16000)); // 8 ms: the novelty discount on
+        using sample  = TypeParam;
+        using two     = catenae::canceller_design<sample, 2, 1, 128>;
+        const auto at = catenae::canceller_spec<sample, 2, 1>::echo(sample(16000)); // 8 ms: the novelty discount on
         EXPECT_EQ(two::make(at).error(), status::unsupported);
-        EXPECT_EQ(two::make(at.with_novelty_smoothing(S(0)).with_narrowband_guard(S(0.8))).error(),
+        EXPECT_EQ(two::make(at.with_novelty_smoothing(sample(0)).with_narrowband_guard(sample(0.8))).error(),
                   status::unsupported);
-        EXPECT_TRUE(two::make(at.with_novelty_smoothing(S(0)).with_narrowband_guard(S(0))).has_value());
+        EXPECT_TRUE(two::make(at.with_novelty_smoothing(sample(0)).with_narrowband_guard(sample(0))).has_value());
     }
 
     // @relation(CAT-CANCELLER-DESIGN-006, scope=function)
     TYPED_TEST(canceller_design_formats, ATableIsCheckedAsMakesResultIs) {
-        using S      = TypeParam;
-        using design = catenae::canceller_design<S, 1, 1, 256>;
-        constexpr catenae::canceller_numbers<S> good{S(0.9998), S(0.9), S(10), S(1), S(1e-12), S(0),   S(0),
-                                                     S(0),      S(0.8), 187u,  true, true,     S(0.9), 20u,
-                                                     S(16),     S(0.5), 24u,   375u, S(0.999), S(2),   56u};
-        constexpr design                        constant = design::from_table(good);
+        using sample = TypeParam;
+        using design = catenae::canceller_design<sample, 1, 1, 256>;
+        constexpr catenae::canceller_numbers<sample> good{
+            sample(0.9998), sample(0.9), sample(10), sample(1), sample(1e-12), sample(0),   sample(0),
+            sample(0),      sample(0.8), 187u,       true,      true,          sample(0.9), 20u,
+            sample(16),     sample(0.5), 24u,        375u,      sample(0.999), sample(2),   56u};
+        constexpr design constant = design::from_table(good);
         static_assert(constant.numbers().narrowband_hold == 187u, "a table that is a design's makes a constant");
-        const auto made_one = made(spec<S>::echo(S(48000)).with_narrowband_guard(S(0.8)));
+        const auto made_one = made(spec<sample>::echo(sample(48000)).with_narrowband_guard(sample(0.8)));
         ASSERT_TRUE(made_one.has_value());
         EXPECT_TRUE(same_numbers(made_one->numbers(), constant.numbers())) << "make() at the calibration is this table";
-        const auto rejects = [](const catenae::canceller_numbers<S>& n) {
+        const auto rejects = [](const catenae::canceller_numbers<sample>& n) {
             CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design::from_table(n)));
         };
         auto n       = good;
-        n.transition = std::numeric_limits<S>::quiet_NaN();
+        n.transition = std::numeric_limits<sample>::quiet_NaN();
         rejects(n);
         n            = good;
-        n.transition = S(0);
+        n.transition = sample(0);
         rejects(n);
         n                 = good;
-        n.noise_smoothing = S(1);
+        n.noise_smoothing = sample(1);
         rejects(n);
         n                 = good;
         n.narrowband_hold = 0;
@@ -317,7 +321,7 @@ namespace {
         n             = good;
         n.rescue_hold = 0;
         rejects(n);
-        using two = catenae::canceller_design<S, 2, 1, 256>;
+        using two = catenae::canceller_design<sample, 2, 1, 256>;
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(two::from_table(good)));
     }
 

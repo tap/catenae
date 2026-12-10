@@ -231,21 +231,10 @@ namespace catenae_test {
             };
 
 
-            /// One CSS stream at 44.1 kHz by P.501 7.2.1.2 to 7.2.1.4. Single talk: voiced 2144
-            /// samples (134 times 16), PN 8820 (the 8192-point block cycled), pause 4471, 350 ms.
-            /// Double talk: voiced 3206 (229 times 14), Gaussian noise 8820, pause 5614, 400 ms.
-            /// Its level is set afterwards.
-            inline std::vector<double> make_css(const css_config& cfg) {
-                const bool        st       = cfg.kind == css_kind::single_talk;
-                const int*        tab      = st ? css_voiced_st : css_voiced_dt;
-                const std::size_t tab_n    = st ? 134 : 229;
-                const std::size_t reps     = st ? 16 : 14;
-                const std::size_t noise_n  = 8820;
-                const std::size_t period_n = st ? 15435 : 17640;
-                const std::size_t voiced_n = tab_n * reps;
-                const std::size_t pause_n  = period_n - voiced_n - noise_n;
-
-                std::vector<double> voiced(voiced_n); // at unit RMS
+            /// The CSS's voiced segment: `reps` cycles of a table of `tab_n` samples, at unit RMS.
+            inline std::vector<double> css_voiced(const int* tab, std::size_t tab_n, std::size_t reps) {
+                const std::size_t   voiced_n = tab_n * reps;
+                std::vector<double> voiced(voiced_n);
                 double              vsq = 0.0;
                 for (std::size_t i = 0; i < voiced_n; ++i) {
                     voiced[i] = static_cast<double>(tab[i % tab_n]) / 32768.0;
@@ -255,42 +244,67 @@ namespace catenae_test {
                 for (double& v : voiced) {
                     v /= vrms;
                 }
+                return voiced;
+            }
 
-                std::vector<double> meas(noise_n); // the measurement segment, at unit RMS too
-                std::mt19937        gen(cfg.seed);
-                if (st) {
-                    constexpr std::size_t n_fft = 8192;
-                    std::vector<double>   bins(n_fft / 2 + 1, 0.0); // DC and Nyquist zero
-                    for (std::size_t k = 1; k < n_fft / 2; ++k) {
-                        bins[k] = bernoulli(gen, 0.5) ? 1.0 : -1.0; // exp(j pi i_k), i_k 0 or 1
-                    }
-                    std::vector<double> block = real_inverse<n_fft>(bins);
-                    if (cfg.shaped) {
-                        block = fir_apply(block, design_from_corners(css_rate, speech_shaping_corners()));
-                    }
-                    double msq = 0.0;
-                    for (const double v : block) {
-                        msq += v * v;
-                    }
-                    const double mrms = std::sqrt(msq / static_cast<double>(n_fft));
-                    for (std::size_t i = 0; i < noise_n; ++i) {
-                        meas[i] = block[i % n_fft] / mrms; // cycled to 200 ms, 7.2.1.2
-                    }
+
+            /// Single talk's measurement segment: the PN block of 8192 points, shaped or not,
+            /// cycled to `noise_n` samples (200 ms, 7.2.1.2) at the block's unit RMS.
+            inline std::vector<double> css_pn(std::mt19937& gen, bool shaped, std::size_t noise_n) {
+                constexpr std::size_t n_fft = 8192;
+                std::vector<double>   bins(n_fft / 2 + 1, 0.0); // DC and Nyquist zero
+                for (std::size_t k = 1; k < n_fft / 2; ++k) {
+                    bins[k] = bernoulli(gen, 0.5) ? 1.0 : -1.0; // exp(j pi i_k), i_k 0 or 1
                 }
-                else {
-                    normal<double> dist(0.0, 1.0);
-                    for (double& v : meas) {
-                        v = dist(gen);
-                    }
-                    double msq = 0.0;
-                    for (const double v : meas) {
-                        msq += v * v;
-                    }
-                    const double mrms = std::sqrt(msq / static_cast<double>(noise_n));
-                    for (double& v : meas) {
-                        v /= mrms;
-                    }
+                std::vector<double> block = real_inverse<n_fft>(bins);
+                if (shaped) {
+                    block = fir_apply(block, design_from_corners(css_rate, speech_shaping_corners()));
                 }
+                double msq = 0.0;
+                for (const double v : block) {
+                    msq += v * v;
+                }
+                const double        mrms = std::sqrt(msq / static_cast<double>(n_fft));
+                std::vector<double> meas(noise_n);
+                for (std::size_t i = 0; i < noise_n; ++i) {
+                    meas[i] = block[i % n_fft] / mrms;
+                }
+                return meas;
+            }
+
+
+            /// Double talk's measurement segment: `noise_n` samples of Gaussian noise at unit RMS.
+            inline std::vector<double> css_noise(std::mt19937& gen, std::size_t noise_n) {
+                std::vector<double> meas(noise_n);
+                normal<double>      dist(0.0, 1.0);
+                for (double& v : meas) {
+                    v = dist(gen);
+                }
+                double msq = 0.0;
+                for (const double v : meas) {
+                    msq += v * v;
+                }
+                const double mrms = std::sqrt(msq / static_cast<double>(noise_n));
+                for (double& v : meas) {
+                    v /= mrms;
+                }
+                return meas;
+            }
+
+
+            /// One CSS stream at 44.1 kHz by P.501 7.2.1.2 to 7.2.1.4. Single talk: voiced 2144
+            /// samples (134 times 16), PN 8820 (the 8192-point block cycled), pause 4471, 350 ms.
+            /// Double talk: voiced 3206 (229 times 14), Gaussian noise 8820, pause 5614, 400 ms.
+            /// Its level is set afterwards.
+            inline std::vector<double> make_css(const css_config& cfg) {
+                const bool                st       = cfg.kind == css_kind::single_talk;
+                const std::size_t         noise_n  = 8820;
+                const std::size_t         period_n = st ? 15435 : 17640;
+                const std::vector<double> voiced =
+                    st ? css_voiced(css_voiced_st, 134, 16) : css_voiced(css_voiced_dt, 229, 14);
+                const std::size_t         pause_n = period_n - voiced.size() - noise_n;
+                std::mt19937              gen(cfg.seed);
+                const std::vector<double> meas = st ? css_pn(gen, cfg.shaped, noise_n) : css_noise(gen, noise_n);
 
                 std::vector<double> out;
                 out.reserve(period_n * cfg.periods);

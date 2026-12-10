@@ -106,9 +106,9 @@ namespace {
     /// estimate, block by block.
     template <typename S, std::size_t B, std::size_t P>
     std::uint64_t corpus_line(cn::scene which, const canceller_numbers<S>& numbers) {
-        using C = catenae::canceller<S, 1, 1, B, P>;
-        const C              c{C::design_type::from_table(numbers)};
-        memory<C>            m(c);
+        using stage_t = catenae::canceller<S, 1, 1, B, P>;
+        const stage_t        c{stage_t::design_type::from_table(numbers)};
+        memory<stage_t>      m(c);
         cn::corpus_source<S> src(which);
         cn::fingerprint      fp;
         std::vector<S>       in(2 * B);
@@ -195,12 +195,12 @@ namespace {
 
     // @relation(CAT-CANCELLER-001, scope=function)
     TYPED_TEST(canceller_formats, ItIsAStageOfBlocks) {
-        using S             = TypeParam;
-        using one           = catenae::canceller<S, 1, 1, 16, 3>;
-        using two           = catenae::canceller<S, 2, 2, 16, 2>;
-        auto n2             = preset_256<S>();
-        n2.narrowband_guard = S(0);
-        const one a{one::design_type::from_table(preset_256<S>())};
+        using sample        = TypeParam;
+        using one           = catenae::canceller<sample, 1, 1, 16, 3>;
+        using two           = catenae::canceller<sample, 2, 2, 16, 2>;
+        auto n2             = preset_256<sample>();
+        n2.narrowband_guard = sample(0);
+        const one a{one::design_type::from_table(preset_256<sample>())};
         const two b{two::design_type::from_table(n2)};
         static_assert(catenae::is_stage<one>::value && catenae::is_stage<two>::value, "a stage");
         static_assert(catenae::stage_traits<two>::input_port::values_per_frame == 4
@@ -216,72 +216,72 @@ namespace {
 
     // @relation(CAT-CANCELLER-004, scope=function)
     TYPED_TEST(canceller_formats, ItsLatencyIsThePathsAndItsTailTheRings) {
-        using S = TypeParam;
-        using C = catenae::canceller<S, 1, 1, 16, 3>;
-        const C c{C::design_type::from_table(mutap_default<S>())};
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 16, 3>;
+        const stage_t c{stage_t::design_type::from_table(mutap_default<sample>())};
         EXPECT_FLOAT_EQ(c.latency().nominal, 0.0f);
         EXPECT_FLOAT_EQ(c.latency().deviation, 47.0f);
-        static_assert(!C::has_exact_latency, "a path of any phase");
+        static_assert(!stage_t::has_exact_latency, "a path of any phase");
         EXPECT_EQ(c.tail_frames(), 63u);
         EXPECT_EQ(c.practical_tail_frames(), 63u);
         EXPECT_FLOAT_EQ(c.flush_residue(), 0.0f);
         // Noise through the first frame of block 4, then zeros: block 4 + 3 is the last whose
         // estimate may be other than zero, and every frame after it is exactly zero.
-        memory<C>      m(c);
-        std::vector<S> in = noise<S>(16 * 12 * 2, 3);
-        std::fill(in.begin() + (16 * 4 + 1) * 2, in.end(), S(0));
-        const std::vector<S> out = run_in(c, m, in, 7);
+        memory<stage_t>     m(c);
+        std::vector<sample> in = noise<sample>(16 * 12 * 2, 3);
+        std::fill(in.begin() + (16 * 4 + 1) * 2, in.end(), sample(0));
+        const std::vector<sample> out = run_in(c, m, in, 7);
         ASSERT_EQ(out.size(), 16u * 12u * 3u);
         for (std::size_t f = 16 * 8; f < 16 * 12; ++f) {
-            ASSERT_TRUE(same_bits(out[f * 3 + 2], S(0)) && same_bits(out[f * 3 + 1], S(0))) << "frame " << f;
+            ASSERT_TRUE(same_bits(out[f * 3 + 2], sample(0)) && same_bits(out[f * 3 + 1], sample(0))) << "frame " << f;
         }
     }
 
     // @relation(CAT-CANCELLER-002, scope=function)
     TYPED_TEST(canceller_formats, TheReferencesPassAndTheResidualIsTheMicrophoneLessTheEstimate) {
-        using S            = TypeParam;
-        using C            = catenae::canceller<S, 2, 1, 16, 2>;
-        auto n             = preset_256<S>();
-        n.narrowband_guard = S(0);
-        const C              c{C::design_type::from_table(n)};
-        memory<C>            m(c);
-        const std::vector<S> in  = noise<S>(16 * 20 * 3, 5);
-        const std::vector<S> out = run_in(c, m, in, 16);
+        using sample       = TypeParam;
+        using stage_t      = catenae::canceller<sample, 2, 1, 16, 2>;
+        auto n             = preset_256<sample>();
+        n.narrowband_guard = sample(0);
+        const stage_t             c{stage_t::design_type::from_table(n)};
+        memory<stage_t>           m(c);
+        const std::vector<sample> in  = noise<sample>(16 * 20 * 3, 5);
+        const std::vector<sample> out = run_in(c, m, in, 16);
         ASSERT_EQ(out.size(), 16u * 20u * 4u);
         for (std::size_t f = 0; f < 16 * 20; ++f) {
             EXPECT_TRUE(same_bits(out[f * 4], in[f * 3]) && same_bits(out[f * 4 + 1], in[f * 3 + 1])) << f;
-            EXPECT_TRUE(same_bits(out[f * 4 + 2], S(in[f * 3 + 2] - out[f * 4 + 3]))) << f;
+            EXPECT_TRUE(same_bits(out[f * 4 + 2], sample(in[f * 3 + 2] - out[f * 4 + 3]))) << f;
         }
     }
 
     // Each microphone has its own filter: two microphones are each what one alone writes.
     // @relation(CAT-CANCELLER-002, scope=function)
     TYPED_TEST(canceller_formats, EachMicrophoneIsItsOwn) {
-        using S   = TypeParam;
-        using one = catenae::canceller<S, 1, 1, 32, 3>;
-        using two = catenae::canceller<S, 1, 2, 32, 3>;
-        const one            a{one::design_type::from_table(preset_256<S>())};
-        const two            b{two::design_type::from_table(preset_256<S>())};
-        const std::vector<S> in = noise<S>(32 * 40 * 3, 7);
-        std::vector<S>       in0(32 * 40 * 2);
-        std::vector<S>       in1(32 * 40 * 2);
+        using sample = TypeParam;
+        using one    = catenae::canceller<sample, 1, 1, 32, 3>;
+        using two    = catenae::canceller<sample, 1, 2, 32, 3>;
+        const one                 a{one::design_type::from_table(preset_256<sample>())};
+        const two                 b{two::design_type::from_table(preset_256<sample>())};
+        const std::vector<sample> in = noise<sample>(32 * 40 * 3, 7);
+        std::vector<sample>       in0(32 * 40 * 2);
+        std::vector<sample>       in1(32 * 40 * 2);
         for (std::size_t f = 0; f < 32 * 40; ++f) {
             in0[f * 2] = in1[f * 2] = in[f * 3];
             in0[f * 2 + 1]          = in[f * 3 + 1];
-            in1[f * 2 + 1]          = S(0.5) * in[f * 3] + S(0.25) * in[f * 3 + 2];
+            in1[f * 2 + 1]          = sample(0.5) * in[f * 3] + sample(0.25) * in[f * 3 + 2];
         }
-        std::vector<S> both_in(in.size());
+        std::vector<sample> both_in(in.size());
         for (std::size_t f = 0; f < 32 * 40; ++f) {
             both_in[f * 3]     = in0[f * 2];
             both_in[f * 3 + 1] = in0[f * 2 + 1];
             both_in[f * 3 + 2] = in1[f * 2 + 1];
         }
-        memory<one>          m0(a);
-        memory<one>          m1(a);
-        memory<two>          mb(b);
-        const std::vector<S> o0 = run_in(a, m0, in0, 32);
-        const std::vector<S> o1 = run_in(a, m1, in1, 32);
-        const std::vector<S> ob = run_in(b, mb, both_in, 32);
+        memory<one>               m0(a);
+        memory<one>               m1(a);
+        memory<two>               mb(b);
+        const std::vector<sample> o0 = run_in(a, m0, in0, 32);
+        const std::vector<sample> o1 = run_in(a, m1, in1, 32);
+        const std::vector<sample> ob = run_in(b, mb, both_in, 32);
         for (std::size_t f = 0; f < 32 * 40; ++f) {
             ASSERT_TRUE(same_bits(ob[f * 5 + 1], o0[f * 3 + 1]) && same_bits(ob[f * 5 + 3], o0[f * 3 + 2])) << f;
             ASSERT_TRUE(same_bits(ob[f * 5 + 2], o1[f * 3 + 1]) && same_bits(ob[f * 5 + 4], o1[f * 3 + 2])) << f;
@@ -294,28 +294,28 @@ namespace {
     // A silent second reference adds nothing: two references, one silent, are one.
     // @relation(CAT-CANCELLER-002, scope=function)
     TYPED_TEST(canceller_formats, ASilentReferenceAddsNothing) {
-        using S            = TypeParam;
-        using one          = catenae::canceller<S, 1, 1, 32, 3>;
-        using two          = catenae::canceller<S, 2, 1, 32, 3>;
-        auto n             = preset_256<S>();
-        n.narrowband_guard = S(0);
-        const one            a{one::design_type::from_table(n)};
-        const two            b{two::design_type::from_table(n)};
-        const std::vector<S> in = noise<S>(32 * 40 * 2, 9);
-        std::vector<S>       wide(32 * 40 * 3, S(0));
+        using sample       = TypeParam;
+        using one          = catenae::canceller<sample, 1, 1, 32, 3>;
+        using two          = catenae::canceller<sample, 2, 1, 32, 3>;
+        auto n             = preset_256<sample>();
+        n.narrowband_guard = sample(0);
+        const one                 a{one::design_type::from_table(n)};
+        const two                 b{two::design_type::from_table(n)};
+        const std::vector<sample> in = noise<sample>(32 * 40 * 2, 9);
+        std::vector<sample>       wide(32 * 40 * 3, sample(0));
         for (std::size_t f = 0; f < 32 * 40; ++f) {
             wide[f * 3]     = in[f * 2];
-            wide[f * 3 + 2] = S(0.5) * in[f * 2] + S(0.1) * in[f * 2 + 1];
+            wide[f * 3 + 2] = sample(0.5) * in[f * 2] + sample(0.1) * in[f * 2 + 1];
         }
-        std::vector<S> narrow(32 * 40 * 2);
+        std::vector<sample> narrow(32 * 40 * 2);
         for (std::size_t f = 0; f < 32 * 40; ++f) {
             narrow[f * 2]     = wide[f * 3];
             narrow[f * 2 + 1] = wide[f * 3 + 2];
         }
-        memory<one>          ma(a);
-        memory<two>          mb(b);
-        const std::vector<S> oa = run_in(a, ma, narrow, 32);
-        const std::vector<S> ob = run_in(b, mb, wide, 32);
+        memory<one>               ma(a);
+        memory<two>               mb(b);
+        const std::vector<sample> oa = run_in(a, ma, narrow, 32);
+        const std::vector<sample> ob = run_in(b, mb, wide, 32);
         for (std::size_t f = 0; f < 32 * 40; ++f) {
             ASSERT_TRUE(same_bits(ob[f * 4 + 2], oa[f * 3 + 1]) && same_bits(ob[f * 4 + 3], oa[f * 3 + 2])) << f;
         }
@@ -323,30 +323,32 @@ namespace {
 
     // @relation(CAT-CANCELLER-005, scope=function)
     TYPED_TEST(canceller_formats, ANewDesignAppliesFromTheBlockItCompletes) {
-        using S    = TypeParam;
-        using C    = catenae::canceller<S, 1, 1, 32, 2>;
-        auto held  = preset_256<S>();
-        held.adapt = false;
-        C                    c{C::design_type::from_table(preset_256<S>())};
-        const C              frozen{C::design_type::from_table(held)};
-        memory<C>            m(c);
-        const std::vector<S> in    = noise<S>(32 * 30 * 2, 11);
-        const std::vector<S> first = run_in(c, m, std::vector<S>(in.begin(), in.begin() + 32 * 20 * 2 + 10), 32);
-        std::vector<S>       taps(64);
-        C::path(*m.state, *m.workspace, 0, 0, taps);
-        auto copy = std::make_unique<typename C::state>(*m.state);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 32, 2>;
+        auto held     = preset_256<sample>();
+        held.adapt    = false;
+        stage_t                   c{stage_t::design_type::from_table(preset_256<sample>())};
+        const stage_t             frozen{stage_t::design_type::from_table(held)};
+        memory<stage_t>           m(c);
+        const std::vector<sample> in = noise<sample>(32 * 30 * 2, 11);
+        const std::vector<sample> first =
+            run_in(c, m, std::vector<sample>(in.begin(), in.begin() + 32 * 20 * 2 + 10), 32);
+        std::vector<sample> taps(64);
+        stage_t::path(*m.state, *m.workspace, 0, 0, taps);
+        auto copy = std::make_unique<typename stage_t::state>(*m.state);
         c.set_design(frozen.design());
-        const std::vector<S> rest(in.begin() + 32 * 20 * 2 + 10, in.end());
-        const std::vector<S> after = run_in(c, m, rest, 32);
-        memory<C>            other(frozen);
-        *other.state               = *copy;
-        const std::vector<S> again = run_in(frozen, other, rest, 32);
+        const std::vector<sample> rest(in.begin() + 32 * 20 * 2 + 10, in.end());
+        const std::vector<sample> after = run_in(c, m, rest, 32);
+        memory<stage_t>           other(frozen);
+        *other.state                    = *copy;
+        const std::vector<sample> again = run_in(frozen, other, rest, 32);
         ASSERT_EQ(after.size(), again.size());
-        EXPECT_EQ(std::memcmp(after.data(), again.data(), after.size() * sizeof(S)), 0)
+        EXPECT_EQ(std::memcmp(after.data(), again.data(), after.size() * sizeof(sample)), 0)
             << "the block the call completes runs the new design";
-        std::vector<S> later(64);
-        C::path(*m.state, *m.workspace, 0, 0, later);
-        EXPECT_EQ(std::memcmp(taps.data(), later.data(), sizeof(S) * 64), 0) << "a design that holds keeps the path";
+        std::vector<sample> later(64);
+        stage_t::path(*m.state, *m.workspace, 0, 0, later);
+        EXPECT_EQ(std::memcmp(taps.data(), later.data(), sizeof(sample) * 64), 0)
+            << "a design that holds keeps the path";
     }
 
     // ------------------------------------------------------------------------------ MuTap's lines
@@ -354,12 +356,12 @@ namespace {
     // @relation(CAT-CANCELLER-003, scope=function)
     TYPED_TEST(canceller_formats, ItWritesMutapsLines) {
 #if CATENAE_TEST_CANCELLER_LONG
-        using S = TypeParam;
-        expect_pin<S>(cn::pin_fd_kalman, corpus_line<S, 256, 8>(cn::scene::corpus, preset_256<S>()));
-        auto guarded             = preset_256<S>();
-        guarded.narrowband_guard = S(0.8);
-        expect_pin<S>(cn::pin_narrowband, corpus_line<S, 256, 8>(cn::scene::narrowband, guarded));
-        expect_pin<S>(cn::pin_prior, corpus_line<S, 128, 8>(cn::scene::corpus, preset_128<S>()));
+        using sample = TypeParam;
+        expect_pin<sample>(cn::pin_fd_kalman, corpus_line<sample, 256, 8>(cn::scene::corpus, preset_256<sample>()));
+        auto guarded             = preset_256<sample>();
+        guarded.narrowband_guard = sample(0.8);
+        expect_pin<sample>(cn::pin_narrowband, corpus_line<sample, 256, 8>(cn::scene::narrowband, guarded));
+        expect_pin<sample>(cn::pin_prior, corpus_line<sample, 128, 8>(cn::scene::corpus, preset_128<sample>()));
 #else
         GTEST_SKIP() << "a long check: the M55's legs run it under QEMU";
 #endif
@@ -404,14 +406,14 @@ namespace {
     // @relation(CAT-CANCELLER-012, scope=function)
     TYPED_TEST(canceller_formats, ConvergesOnWhiteNoiseIdentification) {
 #if CATENAE_TEST_CANCELLER_LONG
-        using S                    = TypeParam;
-        const std::vector<S> truth = cn::random_decaying_rir<S>(k_taps, 5);
-        const std::vector<S> input = cn::white_noise<S>(600 * k_block, 2);
-        const std::vector<S> d     = cn::convolve(input, truth);
-        const bare<S>        c{bare<S>::design_type::from_table(mutap_default<S>())};
-        const auto           m = misalignments(c, input, d, truth, {50, 599});
+        using sample                    = TypeParam;
+        const std::vector<sample> truth = cn::random_decaying_rir<sample>(k_taps, 5);
+        const std::vector<sample> input = cn::white_noise<sample>(600 * k_block, 2);
+        const std::vector<sample> d     = cn::convolve(input, truth);
+        const bare<sample>        c{bare<sample>::design_type::from_table(mutap_default<sample>())};
+        const auto                m = misalignments(c, input, d, truth, {50, 599});
         std::printf("[ canceller ] identification %s: %.1f dB at block 50, %.1f at 600\n",
-                    std::is_same<S, float>::value ? "float" : "double", m[0], m[1]);
+                    std::is_same<sample, float>::value ? "float" : "double", m[0], m[1]);
         EXPECT_LT(m[0], -35.0) << "MuTap measured -46 dB at block 50";
         EXPECT_LT(m[1], -90.0) << "MuTap measured -126 to -129 dB at block 600";
 #else
@@ -444,13 +446,13 @@ namespace {
     // @relation(CAT-CANCELLER-013, scope=function)
     TYPED_TEST(canceller_formats, TracksAbruptPathChange) {
 #if CATENAE_TEST_CANCELLER_LONG
-        using S = TypeParam;
-        const path_change<S> scene;
-        const bare<S>        c{bare<S>::design_type::from_table(mutap_default<S>())};
-        const auto           m = misalignments(c, scene.input, scene.d, scene.truth_b, {599, 649, 699, 899});
+        using sample = TypeParam;
+        const path_change<sample> scene;
+        const bare<sample>        c{bare<sample>::design_type::from_table(mutap_default<sample>())};
+        const auto                m = misalignments(c, scene.input, scene.d, scene.truth_b, {599, 649, 699, 899});
         std::printf("[ canceller ] path change %s: %.1f dB at the swap, %.1f 50 blocks after, %.1f at 100, %.1f at "
                     "300\n",
-                    std::is_same<S, float>::value ? "float" : "double", m[0], m[1], m[2], m[3]);
+                    std::is_same<sample, float>::value ? "float" : "double", m[0], m[1], m[2], m[3]);
         EXPECT_LT(m[3], -15.0) << "MuTap measured -27 dB, 300 blocks after the swap";
 #else
         GTEST_SKIP() << "a long check: the M55's legs run it under QEMU";
@@ -466,21 +468,21 @@ namespace {
     // @relation(CAT-CANCELLER-013, scope=function)
     TYPED_TEST(canceller_formats, TheRescueOnTheBareCoresPathChange) {
 #if CATENAE_TEST_CANCELLER_LONG
-        using S = TypeParam;
-        const path_change<S> scene;
-        auto                 n = mutap_default<S>();
-        n.rescue_drop_ratio    = S(0.5);
-        n.rescue_hold          = 96;
-        n.rescue_cooldown      = 1500;
-        n.shadow_hold          = 224;
-        const bare<S>              c{bare<S>::design_type::from_table(n)};
-        cn::canceller_dut<bare<S>> dut(c);
-        std::vector<double>        xd(k_block);
-        std::vector<double>        yd(k_block);
-        std::vector<double>        e(k_block);
-        std::uint32_t              before = 0;
-        double                     peak   = 0.0;
-        std::size_t                beaten = 0;
+        using sample = TypeParam;
+        const path_change<sample> scene;
+        auto                      n = mutap_default<sample>();
+        n.rescue_drop_ratio         = sample(0.5);
+        n.rescue_hold               = 96;
+        n.rescue_cooldown           = 1500;
+        n.shadow_hold               = 224;
+        const bare<sample>              c{bare<sample>::design_type::from_table(n)};
+        cn::canceller_dut<bare<sample>> dut(c);
+        std::vector<double>             xd(k_block);
+        std::vector<double>             yd(k_block);
+        std::vector<double>             e(k_block);
+        std::uint32_t                   before = 0;
+        double                          peak   = 0.0;
+        std::size_t                     beaten = 0;
         for (std::size_t blk = 0; blk < 900; ++blk) {
             for (std::size_t i = 0; i < k_block; ++i) {
                 xd[i] = static_cast<double>(scene.input[blk * k_block + i]);
@@ -501,8 +503,8 @@ namespace {
         std::printf("[ canceller ] path change with the rescue %s: latched %d, rescues %u before the swap and %u "
                     "after; after it the explained ratio at most %.3f, the shadow ahead by 2 in %zu of 300 blocks; "
                     "%.1f dB at 300 blocks\n",
-                    std::is_same<S, float>::value ? "float" : "double", r.latched ? 1 : 0, before, r.rescues - before,
-                    peak, beaten, m);
+                    std::is_same<sample, float>::value ? "float" : "double", r.latched ? 1 : 0, before,
+                    r.rescues - before, peak, beaten, m);
         EXPECT_TRUE(r.latched);
         EXPECT_EQ(before, 0u);
         EXPECT_LT(m, -15.0);
@@ -538,15 +540,15 @@ namespace {
 
     template <typename S, std::size_t P>
     swap_row swap_at(const cn::itu::rate_setup& rs, bool rescue) {
-        using C   = catenae::canceller<S, 1, 1, 256, P>;
-        auto spec = catenae::canceller_spec<S, 1, 1>::echo(static_cast<S>(rs.fs));
+        using stage_t = catenae::canceller<S, 1, 1, 256, P>;
+        auto spec     = catenae::canceller_spec<S, 1, 1>::echo(static_cast<S>(rs.fs));
         if (!rescue) {
             spec = spec.with_rescue_drop_ratio(S(0));
         }
-        const auto c = C::make(spec);
+        const auto c = stage_t::make(spec);
         EXPECT_TRUE(c.has_value());
-        cn::canceller_dut<C> dut(*c);
-        cn::echo_sim         sim(cn::itu::erl_path(cn::itu::room::cabin, rs, 6.0), rs.block);
+        cn::canceller_dut<stage_t> dut(*c);
+        cn::echo_sim               sim(cn::itu::erl_path(cn::itu::room::cabin, rs, 6.0), rs.block);
         static_cast<void>(cn::itu::run_on(sim, dut, css(rs, 20)));
         const bool latched = dut.reading().microphones[0].latched;
         sim.set_path(cn::itu::erl_path(cn::itu::room::studio, rs, 16.0));
@@ -567,13 +569,13 @@ namespace {
     // @relation(CAT-CANCELLER-014, scope=function)
     TYPED_TEST(canceller_formats, G168PathChangeWithoutTheSuppressor) {
 #if !defined(CATENAE_TEST_EMULATED)
-        using S = TypeParam;
+        using sample = TypeParam;
         for (const cn::itu::rate_setup& rs : {cn::itu::setup_48k, cn::itu::setup_16k}) {
-            const swap_row with    = rs.native ? swap_at<S, 8>(rs, true) : swap_at<S, 4>(rs, true);
-            const swap_row without = rs.native ? swap_at<S, 8>(rs, false) : swap_at<S, 4>(rs, false);
+            const swap_row with    = rs.native ? swap_at<sample, 8>(rs, true) : swap_at<sample, 4>(rs, true);
+            const swap_row without = rs.native ? swap_at<sample, 8>(rs, false) : swap_at<sample, 4>(rs, false);
             std::printf("[ canceller g168 ] %s %.0f Hz: with the rescue %u, loss %.1f %.1f %.1f dB, deep %.1f dBm0; "
                         "without, loss %.1f %.1f %.1f dB, deep %.1f dBm0\n",
-                        std::is_same<S, float>::value ? "float" : "double", rs.fs, with.rescues, with.loss_0_1,
+                        std::is_same<sample, float>::value ? "float" : "double", rs.fs, with.rescues, with.loss_0_1,
                         with.loss_1_2, with.loss_1_10, with.deep, without.loss_0_1, without.loss_1_2, without.loss_1_10,
                         without.deep);
             EXPECT_TRUE(with.latched && without.latched) << rs.fs;
@@ -617,47 +619,47 @@ namespace {
 
     // @relation(CAT-CANCELLER-006, scope=function)
     TYPED_TEST(canceller_formats, AtResetTheReadingIsThePrior) {
-        using S = TypeParam;
-        using C = catenae::canceller<S, 1, 2, 16, 3>;
-        const C    c{C::design_type::from_table(mutap_default<S>())};
-        memory<C>  m(c);
-        const auto r = C::reading(*m.state);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 2, 16, 3>;
+        const stage_t   c{stage_t::design_type::from_table(mutap_default<sample>())};
+        memory<stage_t> m(c);
+        const auto      r = stage_t::reading(*m.state);
         EXPECT_EQ(r.blocks, 0u);
         for (const auto& mic : r.microphones) {
-            EXPECT_EQ(mic.uncertainty, S(1));
-            EXPECT_EQ(mic.explained, S(0));
+            EXPECT_EQ(mic.uncertainty, sample(1));
+            EXPECT_EQ(mic.explained, sample(0));
             EXPECT_EQ(mic.rescues, 0u);
             EXPECT_FALSE(mic.latched);
             EXPECT_FALSE(mic.non_finite);
         }
-        std::vector<S> taps(48);
-        C::path(*m.state, *m.workspace, 1, 0, taps);
-        for (const S t : taps) {
-            EXPECT_TRUE(same_bits(t, S(0)));
+        std::vector<sample> taps(48);
+        stage_t::path(*m.state, *m.workspace, 1, 0, taps);
+        for (const sample t : taps) {
+            EXPECT_TRUE(same_bits(t, sample(0)));
         }
     }
 
     // @relation(CAT-CANCELLER-006, scope=function)
     TYPED_TEST(canceller_formats, TheExplainedRatioIsTheEstimatesPowerOverTheMicrophones) {
-        using S = TypeParam;
-        using C = catenae::canceller<S, 1, 1, 32, 2>;
-        const C        c{C::design_type::from_table(mutap_default<S>())};
-        memory<C>      m(c);
-        std::vector<S> in = noise<S>(32 * 12 * 2, 13);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 32, 2>;
+        const stage_t       c{stage_t::design_type::from_table(mutap_default<sample>())};
+        memory<stage_t>     m(c);
+        std::vector<sample> in = noise<sample>(32 * 12 * 2, 13);
         for (std::size_t f = 0; f < 32 * 12; ++f) {
-            in[f * 2 + 1] = S(0.5) * in[f * 2] + S(0.01) * in[f * 2 + 1];
+            in[f * 2 + 1] = sample(0.5) * in[f * 2] + sample(0.01) * in[f * 2 + 1];
         }
-        const std::vector<S> out = run_in(c, m, in, 32);
-        double               est = 0.0;
-        double               mic = 0.0;
+        const std::vector<sample> out = run_in(c, m, in, 32);
+        double                    est = 0.0;
+        double                    mic = 0.0;
         for (std::size_t f = 32 * 11; f < 32 * 12; ++f) {
             est += static_cast<double>(out[f * 3 + 2]) * static_cast<double>(out[f * 3 + 2]);
             mic += static_cast<double>(in[f * 2 + 1]) * static_cast<double>(in[f * 2 + 1]);
         }
-        const auto r = C::reading(*m.state);
+        const auto r = stage_t::reading(*m.state);
         EXPECT_EQ(r.blocks, 12u);
         EXPECT_NEAR(static_cast<double>(r.microphones[0].explained), est / mic, 1e-5 * est / mic);
-        EXPECT_LT(r.microphones[0].uncertainty, S(1)) << "the variance falls as the filter learns";
+        EXPECT_LT(r.microphones[0].uncertainty, sample(1)) << "the variance falls as the filter learns";
     }
 
     // The latch on MuTap's corpus, with the echo design: block 99, where MuTap's chain, reading its
@@ -665,15 +667,15 @@ namespace {
     // @relation(CAT-CANCELLER-007, scope=function)
     TYPED_TEST(canceller_formats, ItLatchesAtBlock99OnTheCorpus) {
 #if CATENAE_TEST_CANCELLER_LONG
-        using S      = TypeParam;
-        using C      = catenae::canceller<S, 1, 1, 256, 8>;
-        const auto c = C::make(catenae::canceller_spec<S, 1, 1>::echo(S(48000)));
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 256, 8>;
+        const auto c  = stage_t::make(catenae::canceller_spec<sample, 1, 1>::echo(sample(48000)));
         ASSERT_TRUE(c.has_value());
-        memory<C>            m(*c);
-        cn::corpus_source<S> src(cn::scene::corpus);
-        std::vector<S>       in(512);
-        std::vector<S>       out(768);
-        std::size_t          latched = 0;
+        memory<stage_t>           m(*c);
+        cn::corpus_source<sample> src(cn::scene::corpus);
+        std::vector<sample>       in(512);
+        std::vector<sample>       out(768);
+        std::size_t               latched = 0;
         for (std::size_t blk = 0; blk < 120 && latched == 0; ++blk) {
             src.generate(blk);
             for (std::size_t i = 0; i < 256; ++i) {
@@ -681,7 +683,7 @@ namespace {
                 in[2 * i + 1] = src.y()[i];
             }
             static_cast<void>(c->run(*m.state, *m.workspace, in, out));
-            if (C::reading(*m.state).microphones[0].latched) {
+            if (stage_t::reading(*m.state).microphones[0].latched) {
                 latched = blk;
             }
         }
@@ -695,69 +697,70 @@ namespace {
     // another length, is refused where the caller's numbers enter.
     // @relation(CAT-CANCELLER-011, scope=function)
     TYPED_TEST(canceller_formats, APathOutsideItsChannelsIsRefused) {
-        using S          = TypeParam;
-        using C          = catenae::canceller<S, 2, 2, 16, 2>;
-        auto           n = mutap_default<S>();
-        const C        c{C::design_type::from_table(n)};
-        memory<C>      m(c);
-        std::vector<S> taps(32);
-        C::path(*m.state, *m.workspace, 1, 1, taps);
-        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, C::path(*m.state, *m.workspace, 2, 0, taps));
-        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, C::path(*m.state, *m.workspace, 0, 2, taps));
-        std::vector<S> short_of(31);
-        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, C::path(*m.state, *m.workspace, 0, 0, short_of));
-        std::vector<S> past(33);
-        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, C::path(*m.state, *m.workspace, 0, 0, past));
+        using sample          = TypeParam;
+        using stage_t         = catenae::canceller<sample, 2, 2, 16, 2>;
+        auto                n = mutap_default<sample>();
+        const stage_t       c{stage_t::design_type::from_table(n)};
+        memory<stage_t>     m(c);
+        std::vector<sample> taps(32);
+        stage_t::path(*m.state, *m.workspace, 1, 1, taps);
+        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, stage_t::path(*m.state, *m.workspace, 2, 0, taps));
+        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, stage_t::path(*m.state, *m.workspace, 0, 2, taps));
+        std::vector<sample> short_of(31);
+        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, stage_t::path(*m.state, *m.workspace, 0, 0, short_of));
+        std::vector<sample> past(33);
+        CATENAE_EXPECT_CHECK(catenae::check::path_out_of_range, stage_t::path(*m.state, *m.workspace, 0, 0, past));
     }
 
     // ------------------------------------------------------------------------------ holding
 
     // @relation(CAT-CANCELLER-010, scope=function)
     TYPED_TEST(canceller_formats, ACancellerThatDoesNotAdaptHoldsItsFilter) {
-        using S    = TypeParam;
-        using C    = catenae::canceller<S, 1, 1, 16, 2>;
-        auto held  = mutap_default<S>();
-        held.adapt = false;
-        const C              c{C::design_type::from_table(held)};
-        memory<C>            m(c);
-        const std::vector<S> in  = noise<S>(16 * 10 * 2, 15);
-        const std::vector<S> out = run_in(c, m, in, 16);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 16, 2>;
+        auto held     = mutap_default<sample>();
+        held.adapt    = false;
+        const stage_t             c{stage_t::design_type::from_table(held)};
+        memory<stage_t>           m(c);
+        const std::vector<sample> in  = noise<sample>(16 * 10 * 2, 15);
+        const std::vector<sample> out = run_in(c, m, in, 16);
         for (std::size_t f = 0; f < 16 * 10; ++f) {
-            ASSERT_TRUE(same_bits(out[f * 3 + 1], in[f * 2 + 1]) && same_bits(out[f * 3 + 2], S(0))) << f;
+            ASSERT_TRUE(same_bits(out[f * 3 + 1], in[f * 2 + 1]) && same_bits(out[f * 3 + 2], sample(0))) << f;
         }
-        EXPECT_EQ(C::reading(*m.state).microphones[0].uncertainty, S(1));
+        EXPECT_EQ(stage_t::reading(*m.state).microphones[0].uncertainty, sample(1));
     }
 
     // A sine of 16 frames' period fills one bin of the reference's segment: after the hold's
     // blocks of it the filter holds, and a block of noise lets it go.
     // @relation(CAT-CANCELLER-010, scope=function)
     TYPED_TEST(canceller_formats, TheNarrowbandGuardHoldsAfterItsHold) {
-        using S            = TypeParam;
-        using C            = catenae::canceller<S, 1, 1, 64, 2>;
-        auto n             = mutap_default<S>();
-        n.narrowband_guard = S(0.8);
+        using sample       = TypeParam;
+        using stage_t      = catenae::canceller<sample, 1, 1, 64, 2>;
+        auto n             = mutap_default<sample>();
+        n.narrowband_guard = sample(0.8);
         n.narrowband_hold  = 10;
-        const C        c{C::design_type::from_table(n)};
-        memory<C>      m(c);
-        std::vector<S> in = noise<S>(64 * 40 * 2, 17);
+        const stage_t       c{stage_t::design_type::from_table(n)};
+        memory<stage_t>     m(c);
+        std::vector<sample> in = noise<sample>(64 * 40 * 2, 17);
         for (std::size_t f = 64 * 10; f < 64 * 30; ++f) { // blocks 10 to 29: the sine
-            in[f * 2] = static_cast<S>(std::sin(2.0 * 3.14159265358979323846 * static_cast<double>(f % 16) / 16.0));
+            in[f * 2] =
+                static_cast<sample>(std::sin(2.0 * 3.14159265358979323846 * static_cast<double>(f % 16) / 16.0));
         }
         for (std::size_t f = 0; f < 64 * 40; ++f) {
-            in[f * 2 + 1] = S(0.5) * in[f * 2] + S(0.01) * in[f * 2 + 1];
+            in[f * 2 + 1] = sample(0.5) * in[f * 2] + sample(0.01) * in[f * 2 + 1];
         }
-        std::vector<std::vector<S>> paths;
+        std::vector<std::vector<sample>> paths;
         for (std::size_t blk = 0; blk < 40; ++blk) {
             static_cast<void>(run_in(c, m,
-                                     std::vector<S>(in.begin() + static_cast<std::ptrdiff_t>(blk * 128),
-                                                    in.begin() + static_cast<std::ptrdiff_t>(blk * 128 + 128)),
+                                     std::vector<sample>(in.begin() + static_cast<std::ptrdiff_t>(blk * 128),
+                                                         in.begin() + static_cast<std::ptrdiff_t>(blk * 128 + 128)),
                                      64));
-            std::vector<S> taps(128);
-            C::path(*m.state, *m.workspace, 0, 0, taps);
+            std::vector<sample> taps(128);
+            stage_t::path(*m.state, *m.workspace, 0, 0, taps);
             paths.push_back(taps);
         }
         const auto same = [&](std::size_t a, std::size_t b) {
-            return std::memcmp(paths[a].data(), paths[b].data(), 128 * sizeof(S)) == 0;
+            return std::memcmp(paths[a].data(), paths[b].data(), 128 * sizeof(sample)) == 0;
         };
         EXPECT_FALSE(same(5, 6)) << "noise: it adapts";
         EXPECT_FALSE(same(12, 13)) << "the sine's first blocks: it adapts while the guard counts";
@@ -785,39 +788,39 @@ namespace {
     // @relation(CAT-CANCELLER-009, scope=function)
     // @relation(CAT-CANCELLER-016, scope=function)
     TYPED_TEST(canceller_formats, ANonFiniteSampleIsFlaggedAndItsFilterStaysSo) {
-        using S = TypeParam;
-        using C = catenae::canceller<S, 1, 1, 16, 2>;
-        const C        c{C::design_type::from_table(mutap_default<S>())};
-        memory<C>      m(c);
-        std::vector<S> in          = noise<S>(16 * 12 * 2, 19);
-        in[(16 * 4 + 5) * 2 + 1]   = std::numeric_limits<S>::quiet_NaN();
-        const std::vector<S> first = run_in(c, m, std::vector<S>(in.begin(), in.begin() + 16 * 4 * 2), 16);
-        EXPECT_FALSE(C::reading(*m.state).microphones[0].non_finite);
-        const std::vector<S> rest = run_in(c, m, std::vector<S>(in.begin() + 16 * 4 * 2, in.end()), 16);
-        EXPECT_TRUE(C::reading(*m.state).microphones[0].non_finite);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 16, 2>;
+        const stage_t       c{stage_t::design_type::from_table(mutap_default<sample>())};
+        memory<stage_t>     m(c);
+        std::vector<sample> in          = noise<sample>(16 * 12 * 2, 19);
+        in[(16 * 4 + 5) * 2 + 1]        = std::numeric_limits<sample>::quiet_NaN();
+        const std::vector<sample> first = run_in(c, m, std::vector<sample>(in.begin(), in.begin() + 16 * 4 * 2), 16);
+        EXPECT_FALSE(stage_t::reading(*m.state).microphones[0].non_finite);
+        const std::vector<sample> rest = run_in(c, m, std::vector<sample>(in.begin() + 16 * 4 * 2, in.end()), 16);
+        EXPECT_TRUE(stage_t::reading(*m.state).microphones[0].non_finite);
         for (std::size_t blk = 0; blk < 8; ++blk) {
             EXPECT_FALSE(finite_block(rest, blk, 16, 1)) << "block " << blk + 4;
         }
         c.reset(*m.state);
-        EXPECT_FALSE(C::reading(*m.state).microphones[0].non_finite);
-        const std::vector<S> again = run_in(c, m, std::vector<S>(in.begin(), in.begin() + 16 * 4 * 2), 16);
-        EXPECT_EQ(std::memcmp(again.data(), first.data(), first.size() * sizeof(S)), 0);
+        EXPECT_FALSE(stage_t::reading(*m.state).microphones[0].non_finite);
+        const std::vector<sample> again = run_in(c, m, std::vector<sample>(in.begin(), in.begin() + 16 * 4 * 2), 16);
+        EXPECT_EQ(std::memcmp(again.data(), first.data(), first.size() * sizeof(sample)), 0);
     }
 
     // Held, the filter does not take the sample: the flag reads the residual's sum, and the next
     // block is finite again.
     // @relation(CAT-CANCELLER-009, scope=function)
     TYPED_TEST(canceller_formats, AHeldCancellerFlagsTheBlockAlone) {
-        using S    = TypeParam;
-        using C    = catenae::canceller<S, 1, 1, 16, 2>;
-        auto held  = mutap_default<S>();
-        held.adapt = false;
-        const C        c{C::design_type::from_table(held)};
-        memory<C>      m(c);
-        std::vector<S> in        = noise<S>(16 * 6 * 2, 21);
-        in[(16 * 2 + 3) * 2 + 1] = std::numeric_limits<S>::infinity();
-        const std::vector<S> out = run_in(c, m, in, 16);
-        EXPECT_TRUE(C::reading(*m.state).microphones[0].non_finite);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 16, 2>;
+        auto held     = mutap_default<sample>();
+        held.adapt    = false;
+        const stage_t       c{stage_t::design_type::from_table(held)};
+        memory<stage_t>     m(c);
+        std::vector<sample> in        = noise<sample>(16 * 6 * 2, 21);
+        in[(16 * 2 + 3) * 2 + 1]      = std::numeric_limits<sample>::infinity();
+        const std::vector<sample> out = run_in(c, m, in, 16);
+        EXPECT_TRUE(stage_t::reading(*m.state).microphones[0].non_finite);
         EXPECT_FALSE(finite_block(out, 2, 16, 1));
         EXPECT_TRUE(finite_block(out, 3, 16, 1) && finite_block(out, 5, 16, 1));
     }
@@ -825,14 +828,14 @@ namespace {
     // A non-finite reference reaches the estimate, the residual and the flag.
     // @relation(CAT-CANCELLER-009, scope=function)
     TYPED_TEST(canceller_formats, ANonFiniteReferenceIsFlagged) {
-        using S = TypeParam;
-        using C = catenae::canceller<S, 1, 1, 16, 2>;
-        const C        c{C::design_type::from_table(mutap_default<S>())};
-        memory<C>      m(c);
-        std::vector<S> in        = noise<S>(16 * 6 * 2, 23);
-        in[(16 * 3 + 7) * 2]     = std::numeric_limits<S>::quiet_NaN();
-        const std::vector<S> out = run_in(c, m, in, 16);
-        EXPECT_TRUE(C::reading(*m.state).microphones[0].non_finite);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 16, 2>;
+        const stage_t       c{stage_t::design_type::from_table(mutap_default<sample>())};
+        memory<stage_t>     m(c);
+        std::vector<sample> in        = noise<sample>(16 * 6 * 2, 23);
+        in[(16 * 3 + 7) * 2]          = std::numeric_limits<sample>::quiet_NaN();
+        const std::vector<sample> out = run_in(c, m, in, 16);
+        EXPECT_TRUE(stage_t::reading(*m.state).microphones[0].non_finite);
         EXPECT_TRUE(finite_block(out, 2, 16, 2));
         EXPECT_FALSE(finite_block(out, 3, 16, 2));
     }
@@ -841,24 +844,24 @@ namespace {
     // with an echo tail does not give, so the filter adapts to it and the taps it learned move.
     // @relation(CAT-CANCELLER-015, scope=function)
     TYPED_TEST(canceller_formats, AFlushAdaptsTheFilter) {
-        using S = TypeParam;
-        using C = catenae::canceller<S, 1, 1, 16, 2>;
-        const C              c{C::design_type::from_table(mutap_default<S>())};
-        memory<C>            m(c);
-        const std::vector<S> x    = cn::white_noise<S>(16 * 40, 25);
-        const std::vector<S> echo = cn::convolve(x, cn::random_decaying_rir<S>(32, 3));
-        std::vector<S>       in(16 * 40 * 2);
+        using sample  = TypeParam;
+        using stage_t = catenae::canceller<sample, 1, 1, 16, 2>;
+        const stage_t             c{stage_t::design_type::from_table(mutap_default<sample>())};
+        memory<stage_t>           m(c);
+        const std::vector<sample> x    = cn::white_noise<sample>(16 * 40, 25);
+        const std::vector<sample> echo = cn::convolve(x, cn::random_decaying_rir<sample>(32, 3));
+        std::vector<sample>       in(16 * 40 * 2);
         for (std::size_t f = 0; f < 16 * 40; ++f) {
             in[f * 2]     = x[f];
             in[f * 2 + 1] = echo[f];
         }
         static_cast<void>(run_in(c, m, in, 16));
-        std::vector<S> taps(32);
-        C::path(*m.state, *m.workspace, 0, 0, taps);
-        const std::vector<S> zeros(static_cast<std::size_t>(c.tail_frames() + 1) * 2, S(0));
+        std::vector<sample> taps(32);
+        stage_t::path(*m.state, *m.workspace, 0, 0, taps);
+        const std::vector<sample> zeros(static_cast<std::size_t>(c.tail_frames() + 1) * 2, sample(0));
         static_cast<void>(run_in(c, m, zeros, 16));
-        std::vector<S> after(32);
-        C::path(*m.state, *m.workspace, 0, 0, after);
+        std::vector<sample> after(32);
+        stage_t::path(*m.state, *m.workspace, 0, 0, after);
         double moved = 0.0;
         double held  = 0.0;
         for (std::size_t i = 0; i < 32; ++i) {
@@ -868,8 +871,8 @@ namespace {
         }
         const double db = 10.0 * std::log10(moved / held);
         std::printf("[ canceller ] a flush of %zu frames moves the %s path by %.1f dB of its power\n",
-                    static_cast<std::size_t>(c.tail_frames() + 1), std::is_same<S, float>::value ? "float" : "double",
-                    db);
+                    static_cast<std::size_t>(c.tail_frames() + 1),
+                    std::is_same<sample, float>::value ? "float" : "double", db);
         EXPECT_GT(db, -30.0) << "measured -17.6 dB in either format";
     }
 

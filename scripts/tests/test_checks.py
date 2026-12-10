@@ -768,15 +768,8 @@ class PretendArgs(unittest.TestCase):
 
 
 
-class ProseOnly(Tree):
-    """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
-    git cannot list runs."""
-
-    def setUp(self):
-        super().setUp()
-        sys.path.insert(0, str(SCRIPTS))
-        import prose_only
-        self.prose = prose_only
+class Repository(Tree):
+    """A tree that is a git repository, for the scripts that list a change with git."""
 
     def git(self, *args: str) -> str:
         done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root,
@@ -789,6 +782,17 @@ class ProseOnly(Tree):
         self.git("commit", "-q", "-m", "x")
         return self.git("rev-parse", "HEAD")
 
+
+class ProseOnly(Repository):
+    """ci.yml's first job: a change to prose alone is skipped, anything else runs, and a change
+    git cannot list runs."""
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(SCRIPTS))
+        import prose_only
+        self.prose = prose_only
+
     def decide(self, *args: str) -> str:
         done = subprocess.run([sys.executable, str(SCRIPTS / "prose_only.py"), *args], cwd=self.root,
                               capture_output=True, text=True)
@@ -797,9 +801,11 @@ class ProseOnly(Tree):
 
     def test_the_list_matches_as_github_s_filters_do(self):
         prose = ["PLAN.md", "CLAUDE.md", "NOTICE.md", "STYLE.md", "docs/plan.md", "docs/a/b/c.svg",
-                 "guide/src/chain.md", "guide/src/a/b.md", "models/catenae.sysml", "models/tests/1_a.sysml"]
+                 "guide/src/chain.md", "guide/src/a/b.md", "models/catenae.sysml", "models/tests/1_a.sysml",
+                 "design/svf.md", "design/svf.ipynb", "design/data/svf/tails.json", "design/bridge/svf.cpp"]
         code = ["README.md", "guide/src/figures/steady.svg", "guide/book.toml", "src/wire.cpp",
-                "docs", "include/catenae/PLAN.md", "bench/README.md", "PLAN.md.orig", "scripts/check_model.py"]
+                "docs", "include/catenae/PLAN.md", "bench/README.md", "PLAN.md.orig", "scripts/check_model.py",
+                "design", "scripts/design_scope.py", "notebooks/requirements.txt"]
         for f in prose:
             self.assertTrue(self.prose.is_prose([f]), f)
         for f in code:
@@ -836,6 +842,59 @@ class ProseOnly(Tree):
         self.assertEqual(self.decide("--event", "pull_request"), "code=false")
 
 
+class DesignScope(Repository):
+    """design.yml's first job: every design notebook runs its default path, and its sweeps too
+    when the change touches a file its components own, its Markdown, its data or the bridge."""
+    DETAILED = {"design/svf.md": ["include/catenae/svf.h", "src/svf_design.cpp"],
+                "design/threads.md": ["include/catenae/handoff.h"]}
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(SCRIPTS))
+        import design_scope
+        self.scope = design_scope
+        write(self.root, {"design/README.md": "verdicts\n", "design/svf.md": "svf\n", "design/threads.md": "threads\n"})
+
+    def full(self, event: str, files: list[str] | None, full: bool = False) -> list[str]:
+        rows = self.scope.scope(self.root, self.DETAILED, event, files, full)
+        self.assertEqual([r["notebook"] for r in rows], ["svf", "threads"])
+        return [r["notebook"] for r in rows if r["full"]]
+
+    def test_a_notebook_runs_its_sweeps_when_the_change_touches_what_they_compute_from(self):
+        for files, expected in ((["include/catenae/svf.h"], ["svf"]),
+                                (["src/svf_design.cpp", "PLAN.md"], ["svf"]),
+                                (["include/catenae/handoff.h"], ["threads"]),
+                                (["design/svf.md"], ["svf"]),
+                                (["design/svf.ipynb"], []),
+                                (["design/data/svf/tails.json"], ["svf"]),
+                                (["design/data/svf_old/tails.json"], []),
+                                (["design/bridge/svf.cpp"], ["svf", "threads"]),
+                                (["design/catenae_design_py.py"], ["svf", "threads"]),
+                                (["include/catenae/gain.h", "src/wire.cpp"], []),
+                                ([], [])):
+            with self.subTest(files=files):
+                self.assertEqual(self.full("pull_request", files), expected)
+
+    def test_what_git_cannot_list_runs_every_sweep_and_a_run_on_demand_runs_them_when_asked(self):
+        self.assertEqual(self.full("push", None), ["svf", "threads"])
+        self.assertEqual(self.full("workflow_dispatch", None), [])
+        self.assertEqual(self.full("workflow_dispatch", None, full=True), ["svf", "threads"])
+        self.assertEqual(self.full("pull_request", ["src/wire.cpp"], full=True), ["svf", "threads"])
+
+    def test_the_script_lists_the_change_with_git_and_prints_the_matrix(self):
+        self.git("init", "-q", "-b", "main")
+        self.commit({"include/catenae/svf.h": "a\n"})
+        self.commit({"include/catenae/svf.h": "b\n"})
+        detailed = self.root / "detailed.json"
+        detailed.write_text(json.dumps(self.DETAILED))
+        done = subprocess.run([sys.executable, str(SCRIPTS / "design_scope.py"), "--event", "pull_request",
+                               "--detailed-by", str(detailed), "--root", str(self.root)], cwd=self.root,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, 'matrix=[{"notebook":"svf","full":true},{"notebook":"threads","full":false}]\n')
+        self.assertIn("design/svf.md: its sweeps too", done.stderr)
+
+
 class Workflows(unittest.TestCase):
     """The gates `main` requires: each needs every other job of its workflow, ci.yml skips by its
     first job and not by a path filter, and bench.yml's filter is prose_only.py's list."""
@@ -856,7 +915,8 @@ class Workflows(unittest.TestCase):
         return [n.strip() for n in m.group(1).strip("[]").split(",")]
 
     def test_each_gate_needs_every_other_job_and_always_runs(self):
-        for name, title in (("ci.yml", "CI gate"), ("style.yml", "Style gate"), ("docs.yml", "Docs gate")):
+        for name, title in (("ci.yml", "CI gate"), ("style.yml", "Style gate"), ("docs.yml", "Docs gate"),
+                            ("design.yml", "Design gate")):
             with self.subTest(workflow=name):
                 jobs = self.jobs(name)
                 self.assertIn("gate", jobs)
@@ -890,6 +950,20 @@ class Workflows(unittest.TestCase):
         self.assertEqual(len(blocks), 2)  # the push's and the pull request's
         for block in blocks:
             self.assertEqual(tuple(re.findall(r"^      - (.*)$", block, re.M)), prose_only.PROSE)
+
+    def test_design_runs_on_what_ci_and_bench_leave_to_it(self):
+        sys.path.insert(0, str(SCRIPTS))
+        import prose_only
+        text = (self.WORKFLOWS / "design.yml").read_text()
+        on = text[text.index("\non:\n"):text.index("\npermissions:")]
+        blocks = re.findall(r"^    paths:\n((?:      - .*\n)+)", on, re.M)
+        self.assertEqual(len(blocks), 2)  # the push's and the pull request's
+        self.assertEqual(blocks[0], blocks[1])
+        paths = re.findall(r"^      - (.*)$", blocks[0], re.M)
+        for skipped in ("design/**", "models/**"):
+            self.assertIn(skipped, prose_only.PROSE)
+            self.assertIn(skipped, paths)
+        self.assertIn(".github/workflows/design.yml", paths)
 
 
 class Model(Tree):
@@ -1033,6 +1107,26 @@ class ModelWithOpenSysML(Tree):
         r = self.check()
         self.assertPasses(r)
         self.assertIn("7 transitions, 4 messages, 7 variation points; 277 reported, 0 failures", r.stdout)
+
+    def test_a_part_s_notebook_is_checked_and_its_files_written(self):
+        rf = "models/families/recursive_filters.sysml"
+        (self.root / "design").unlink()
+        shutil.copytree(SCRIPTS.parent / "design", self.root / "design", ignore=shutil.ignore_patterns("data"))
+        (self.root / "design/filters.md").write_text("# A notebook\n")
+        (self.root / "design/orphan.md").write_text("# Another\n")
+        for document in ("biquad_kernel", "iir_fixed"):
+            self.edit(rf, f'@Specified {{ documents = "requirements/{document}.sdoc"; }}',
+                      f'@Specified {{ documents = "requirements/{document}.sdoc"; }}\n'
+                      '        @Detailed { notebook = "design/filters.md"; }')
+        self.edit(rf, '@Specified { documents = "requirements/biquad.sdoc"; }',
+                  '@Specified { documents = "requirements/biquad.sdoc"; }\n        @Detailed { notebook = "design/gone.md"; }')
+        out = self.root / "detailed.json"
+        r = self.check("--detailed-by", str(out))
+        self.assertRefuses(r, "Biquad's detailed design is design/gone.md, which is no design notebook of the tree",
+                           "FAIL check 2: design/orphan.md is the detailed design of no part", "2 failures")
+        self.assertEqual(json.loads(out.read_text()), {
+            "design/filters.md": ["include/catenae/detail/biquad_kernel.h", "include/catenae/detail/iir_fixed.h"],
+            "design/gone.md": ["include/catenae/biquad.h"]})
 
     def test_the_views_are_drawn_by_plantuml_alone(self):
         self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")

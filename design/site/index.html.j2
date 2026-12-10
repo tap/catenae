@@ -1,0 +1,13 @@
+{#- Copyright 2026 Timothy Place -#}
+{#- A design notebook's page on the site (scripts/render_design.py): JupyterLab's own template,
+    with nothing loaded from another host. Its blocks that load require.js, MathJax and Mermaid
+    from a CDN are emptied: the notebooks need none of them, and the site loads no script it does
+    not serve. A line at the top leads back to the notebooks' index and the site's root. -#}
+{%- extends 'lab/index.html.j2' -%}
+{%- block html_head_js -%}{%- endblock html_head_js -%}
+{%- block html_head_js_mathjax -%}{%- endblock html_head_js_mathjax -%}
+{%- block html_head_js_mermaidjs -%}{%- endblock html_head_js_mermaidjs -%}
+{%- block body_header -%}
+{{ super() }}
+<nav class="catenae-design"><a href="index.html">The design notebooks</a> · <a href="../index.html">catenae</a></nav>
+{%- endblock body_header -%}

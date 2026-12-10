@@ -2,9 +2,10 @@
 # Copyright 2026 Timothy Place
 #
 # Builds the published site (D46): the guide (mdBook) at its root, the reference (Doxygen)
-# under api/, the requirements (StrictDoc) under requirements/ and the architecture model's views
-# under architecture/, into build-docs/site, with every warning an error and every internal link
-# checked. CI's docs job runs this and publishes build-docs/site from main.
+# under api/, the requirements (StrictDoc) under requirements/, the architecture model's views
+# under architecture/ and the design notebooks under design/, into build-docs/site, with every
+# warning an error and every internal link checked. CI's docs job runs this and publishes
+# build-docs/site from main.
 #
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
 #                                # (tools/strictdoc/requirements.txt) on PATH
@@ -13,6 +14,10 @@
 # PlantUML's jar, as scripts/fetch_sysml_tools.sh prints them, with a Java runtime on PATH:
 # scripts/check_model.py reads the model through OpenSysML's export and PlantUML draws it. On CI
 # they are required; elsewhere the section is left out without them.
+#
+# The design notebooks are rendered, not executed, when CATENAE_NOTEBOOK_PYTHON names the Python of
+# notebooks/requirements.txt's environment, whose nbconvert scripts/render_design.py uses. On CI it
+# is required; elsewhere the section is left out without it.
 #
 # With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
 # build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
@@ -78,6 +83,14 @@ elif [[ -n "${CI:-}" ]]; then
     exit 1
 else
     echo "build_site: CATENAE_OPENSYSML or CATENAE_PLANTUML is not set, so the site has no architecture/ section"
+fi
+if [[ -n "${CATENAE_NOTEBOOK_PYTHON:-}" ]]; then
+    "$CATENAE_NOTEBOOK_PYTHON" scripts/render_design.py build-docs/site/design
+elif [[ -n "${CI:-}" ]]; then
+    echo "::error::CATENAE_NOTEBOOK_PYTHON is not set, so the design notebooks cannot be rendered"
+    exit 1
+else
+    echo "build_site: CATENAE_NOTEBOOK_PYTHON is not set, so the site has no design/ section"
 fi
 python3 scripts/check_links.py build-docs/site
 echo "site: build-docs/site ($(find build-docs/site -name '*.html' | wc -l) pages)"

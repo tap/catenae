@@ -1,0 +1,168 @@
+# Copyright 2026 Timothy Place
+#
+# The design notebooks (design/, D63 as proposed): each executed again against the shipping C++
+# through the design bridge (catenae_design, design/bridge/), in the environment
+# notebooks/requirements.txt pins, by scripts/notebooks.py, which fails when the committed
+# notebook is not its Markdown's reading, when a cell errs or prints what it did not print, and when
+# a notebook's default path takes more than three minutes. Each notebook is a job of its own, so
+# the job's limit is each notebook's and not their sum; a notebook runs its long sweeps too, and
+# compares its data files under design/data/ with what they write, when the change touches a file
+# the model says its components own (scripts/design_scope.py over scripts/check_model.py
+# --detailed-by), so a stale data file is found before the merge.
+#
+# It runs on a change to what a notebook reads: the notebooks and their bridge, the model, the
+# library, the requirements, the build, the notebooks' environment and this workflow's own
+# scripts. ci.yml and bench.yml count design/ and models/ as prose (scripts/prose_only.py), so a
+# change to a notebook alone runs neither of them, and this workflow alone builds the bridge.
+name: Design
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - design/**
+      - models/**
+      - include/**
+      - src/**
+      - requirements/**
+      - CMakeLists.txt
+      - cmake/**
+      - notebooks/requirements.txt
+      - notebooks/catenae_py.py
+      - scripts/notebooks.py
+      - scripts/design_scope.py
+      - scripts/check_model.py
+      - scripts/prose_only.py
+      - scripts/fetch_sysml_tools.sh
+      - .github/workflows/design.yml
+  pull_request:
+    paths:
+      - design/**
+      - models/**
+      - include/**
+      - src/**
+      - requirements/**
+      - CMakeLists.txt
+      - cmake/**
+      - notebooks/requirements.txt
+      - notebooks/catenae_py.py
+      - scripts/notebooks.py
+      - scripts/design_scope.py
+      - scripts/check_model.py
+      - scripts/prose_only.py
+      - scripts/fetch_sysml_tools.sh
+      - .github/workflows/design.yml
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run every notebook's long sweeps too, and compare their data files
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# A pull request's next push cancels its run, and a second run on demand on a branch the first
+# (the maintainer's choice of 2026-12-10); a push to main runs to its end.
+concurrency:
+  group: design-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+
+jobs:
+  # Which notebooks run, and which with their sweeps: the model, checked whole first, says which
+  # files each notebook's components own.
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.scope.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 2
+      - name: Fetch OpenSysML (pinned)
+        run: |
+          set -o pipefail
+          scripts/fetch_sysml_tools.sh --opensysml-only "$RUNNER_TEMP/sysml" | tail -1 >> "$GITHUB_ENV"
+      - name: The model, and the files each notebook's components own
+        run: python3 scripts/check_model.py --detailed-by "$RUNNER_TEMP/detailed.json"
+      - name: The notebooks, and which run their sweeps
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full && '--full' || '' }}
+        run: |
+          python3 scripts/design_scope.py --event "$EVENT" --before "$BEFORE" \
+            --detailed-by "$RUNNER_TEMP/detailed.json" $FULL >> "$GITHUB_OUTPUT"
+
+  # The machinery's own battery (scripts/tests/test_notebooks.py), which style.yml skips for want
+  # of jupytext and nbclient: each refusal scripts/notebooks.py makes, shown on a notebook of its own.
+  machinery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+      - name: Install the notebooks' environment (pinned)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/notebooks"
+          "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r notebooks/requirements.txt
+      - name: The machinery's battery
+        env:
+          CATENAE_NOTEBOOK_TESTS: "1"
+        run: '"$RUNNER_TEMP/notebooks/bin/python" -m unittest scripts.tests.test_notebooks -v'
+
+  notebook:
+    name: design/${{ matrix.notebook }}.md
+    needs: scope
+    if: needs.scope.outputs.matrix != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+      - name: Install the notebooks' environment (pinned)
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/notebooks"
+          "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r notebooks/requirements.txt
+      # The figures' font (notebooks/figures.py); pip does not carry it.
+      - name: Install Inter
+        run: scripts/apt_install.sh --no-install-recommends fonts-inter
+      - name: Build the design bridge
+        env:
+          CXX: g++-13
+        run: |
+          cmake -S . -B build-design -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_DESIGN=ON \
+            -DCATENAE_BUILD_TESTS=OFF -DCATENAE_BUILD_EXAMPLES=OFF -DCATENAE_BUILD_CAPI=OFF
+          cmake --build build-design --target catenae_design -j 4
+      - name: Its default path, its sweeps read from design/data/ (three minutes at most)
+        run: '"$RUNNER_TEMP/notebooks/bin/python" scripts/notebooks.py check design/${{ matrix.notebook }}'
+      - name: Its sweeps, run again and compared with its data files
+        if: matrix.full
+        run: '"$RUNNER_TEMP/notebooks/bin/python" scripts/notebooks.py check --full design/${{ matrix.notebook }}'
+
+  # Every job passed, the notebooks' skipped only where there are none. A path filter skips this
+  # workflow, so its gate is not one `main` could require (a skipped workflow's check stays
+  # pending); it is the one check that says the notebooks passed. The scripts' battery holds
+  # `needs` to every other job here.
+  gate:
+    name: Design gate
+    if: always()
+    needs: [scope, machinery, notebook]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          MATRIX: ${{ needs.scope.outputs.matrix }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          test "$(echo "$NEEDS" | jq -r '.scope.result')" = success
+          test "$(echo "$NEEDS" | jq -r '.machinery.result')" = success
+          notebook=$(echo "$NEEDS" | jq -r '.notebook.result')
+          if [ "$MATRIX" = '[]' ]; then test "$notebook" = skipped; else test "$notebook" = success; fi

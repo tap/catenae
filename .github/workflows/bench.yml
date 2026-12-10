@@ -37,6 +37,7 @@ on:
       - docs/**
       - guide/src/**/*.md
       - models/**
+      - design/**
   pull_request:
     paths-ignore:
       - PLAN.md
@@ -46,6 +47,7 @@ on:
       - docs/**
       - guide/src/**/*.md
       - models/**
+      - design/**
   workflow_dispatch:
 
 permissions:

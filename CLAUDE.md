@@ -774,11 +774,13 @@ request, a change to the checks or to a leg) runs `ci.yml` on demand with `like:
 that should see C++20 and 23 with `like: schedule`.
 A change to prose alone builds and measures nothing (the maintainer's choice of 2026-12-05): when
 every file a push or a pull request changes is `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `STYLE.md`,
-under `docs/` or `models/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
+under `docs/`, `models/` or `design/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
 (`scripts/prose_only.py`), says so and its other jobs are skipped, and `bench.yml` is skipped by a
 path filter over the same list. `style.yml` and `docs.yml` still run, and check and build the
 ones they read (the guide's pages, `docs/contracts/`, `docs/assumptions.md`,
-`docs/deviations.md`, the model); no workflow reads the rest. `README.md` and the guide's figures are not in
+`docs/deviations.md`, the model, the design notebooks), and `design.yml` builds the design
+bridge and executes the notebooks (D63 as proposed, CA's third pull request), on a path filter
+of its own over what they read; no workflow reads the rest. `README.md` and the guide's figures are not in
 the list: a build compiles the first and a CTest check reads the second. `bench/README.md` is not
 either, by choice: it is the harness's record.
 `ci.yml`, `style.yml` and `docs.yml` each end with a gate, `CI gate`, `Style gate` or `Docs

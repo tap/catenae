@@ -101,7 +101,8 @@ The near-end smoothing is within 10 units in the last place of MuTap's, made in 
 rounded, and within 1 of ``pow`` over its own inputs, rounded; each count is within 1. The spec's
 0.9 is a ``float`` raised to the ratio of the hops, itself a ``float`` (24.0000019 at 8 kHz and
 block 1024), so the error grows with the ratio: a correctly rounded ``powf`` is 9 units from
-MuTap's there, and the maths library's ``powf`` adds at most 1 (glibc's 9, newlib's 10).
+MuTap's there. glibc's ``powf`` and newlib's on the M55 round correctly; newlib's on the M4, the
+M4F and the M33 is 1 unit from ``pow`` at some geometries, which takes the M4's to 10.
 <<<
 RATIONALE: >>>
 A ``float`` design is made without one operation in ``double``, so that it links no software

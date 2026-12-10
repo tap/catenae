@@ -184,7 +184,8 @@ namespace {
     // within 1. The spec's 0.9 is a float, 0.9f, raised to the ratio of the hops, itself a float
     // (24.0000019 at 8 kHz and block 1024), so the error grows with the ratio: a correctly rounded
     // powf over those inputs is 9 ulps from MuTap's there, and the maths library's powf is held to
-    // within 1 of that at each geometry (glibc's is 9 from MuTap's, newlib's 10 on the Cortex-M legs).
+    // within 1 of that at each geometry: glibc's and the M55's are 0 from it, the M4's, the M4F's
+    // and the M33's 1, which takes the M4's to 10 from MuTap's.
     // @relation(CAT-CANCELLER-DESIGN-002, scope=function)
     // @relation(CAT-CANCELLER-DESIGN-007, scope=function)
     TYPED_TEST(canceller_design_formats, MakeIsMutapsPresetWithinItsLimit) {

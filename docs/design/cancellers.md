@@ -1274,8 +1274,9 @@ differs from the above:*
 - *`make()` in `float` is within 10 units in the last place of MuTap's preset for the near-end
   smoothing, at 8 kHz and block 1024, its counts within 1: the spec's 0.9 is a `float` raised to
   the ratio of the hops, a `float` too, which leave 9 units with a correctly rounded `powf`
-  (glibc's), and newlib's adds 1 on the Cortex-M legs (CAT-CANCELLER-DESIGN-007). The pins are
-  taken over tables (choice I).*
+  (glibc's, and newlib's on the M55); newlib's on the M4, the M4F and the M33 is 1 unit from it
+  at some geometries, which takes the M4's to 10 (CAT-CANCELLER-DESIGN-007). The pins are taken
+  over tables (choice I).*
 - *G.168's composite source signal is converted a period at a time, within 4.6e-6 of the stream
   converted whole at 48 kHz, 13 times faster (`CssByPeriodIsTheStreamConvertedWhole`).*
 

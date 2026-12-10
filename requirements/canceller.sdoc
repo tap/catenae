@@ -9,8 +9,9 @@ IMPORT_FROM_FILE: catenae.sgra
 [TEXT]
 STATEMENT: >>>
 What ``canceller`` (``include/catenae/canceller.h``) promises: an adaptive canceller of the paths
-from its references to its microphones, a partitioned-block frequency-domain Kalman filter, with
-the latch and the rescues that act on its own state and the readings it reports. MuTap's
+from its references to its microphones, a partitioned-block frequency-domain adaptive filter by
+one of two cores, the Kalman filter's, with the latch and the rescues that act on its own state,
+or NLMS's, with the IPC and the gates that control its step, and the readings it reports. MuTap's
 arithmetic is carried at c6ce7a7 (``NOTICE.md``). The numbers quoted are the ones the battery
 prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_canceller``.
 <<<
@@ -19,7 +20,7 @@ prints on the hosted Linux leg (GCC 13, glibc), ``build/tests/catenae_tests_canc
 UID: CAT-CANCELLER-001
 TITLE: A stage of blocks
 KIND: Promise
-WHEN: A canceller of any references, microphones, block and partitions runs a design.
+WHEN: A canceller of either core and of any references, microphones, block and partitions runs a design.
 THEN: >>>
 It is a stage: ``Refs + Mics`` values a frame in, ``Refs + 2 Mics`` out; its frames gathered into
 blocks of ``Block``, up to ``Block - 1`` behind and never ahead, each block out whole when its last
@@ -41,8 +42,9 @@ Each frame out holds the references as they came in, then each microphone's resi
 microphone's estimate; a residual is its microphone less its estimate, the same bits as that
 subtraction in the stage's type. Each microphone's filter is its own: a canceller of two
 microphones writes for each what a canceller of that microphone alone writes. A reference that is
-silent adds nothing: a canceller of two references, one silent from reset, writes what a canceller
-of the other alone writes.
+silent adds nothing to the filter: a canceller of two references, one silent from reset, writes
+what a canceller of the other alone writes, by the Kalman core, and by NLMS where the IPC neither
+scales the step nor holds the filter.
 <<<
 RATIONALE: >>>
 The estimate is out beside the residual so that a later stage, a suppressor, reads both without
@@ -54,8 +56,8 @@ UID: CAT-CANCELLER-003
 TITLE: MuTap's lines
 KIND: Promise
 WHEN: >>>
-MuTap's fingerprint corpus, 400 blocks of 256 frames, runs through a canceller given MuTap's numbers
-as a table, on catenae's own transforms: its preset at block 256 and 48 kHz with 8 partitions, the
+MuTap's fingerprint corpus, 400 blocks of 256 frames, runs through a Kalman canceller given MuTap's
+numbers as a table, on catenae's own transforms: its preset at block 256 and 48 kHz with 8 partitions, the
 same with the narrowband guard on a scene that trips it, and its preset at block 128 and 16 kHz,
 where the novelty discount and the decay prior apply.
 <<<
@@ -94,7 +96,8 @@ KIND: Promise
 WHEN: ``set_design()`` is called between calls.
 THEN: >>>
 The block that the next call completes runs the new design, and every block after it; the filter,
-its variance and the counters are kept.
+its core's own state (the Kalman core's variance, NLMS's powers and the IPC's spectra) and the
+counters are kept.
 <<<
 
 [REQUIREMENT]
@@ -104,10 +107,12 @@ KIND: Promise
 WHEN: ``reading(state)`` is read between calls.
 THEN: >>>
 It holds the blocks processed since reset and, for each microphone, the last block's explained
-ratio, its estimate's power over its microphone's (within 1e-5 of it, relative); the uncertainty,
-its variance's sum over that sum at reset; the residual's and the shadow's smoothed powers where
-the shadow runs; the rescues; the latch; and the non-finite flag. At reset the blocks are 0, the
-ratio 0, the uncertainty 1, no rescue, no latch, no flag, and every path's taps 0.
+ratio, its estimate's power over its microphone's (within 1e-5 of it, relative); by the Kalman
+core the uncertainty, its variance's sum over that sum at reset, the residual's and the shadow's
+smoothed powers where the shadow runs, the rescues and the latch; by NLMS the IPC and whether the
+transient gate held the block; and the non-finite flag. What one core reports is 0, or false, by
+the other. At reset the blocks are 0, the ratio 0, the uncertainty 1 by the Kalman core and 0 by
+NLMS, the IPC 0, no rescue, no latch, no transient, no flag, and every path's taps 0.
 <<<
 RATIONALE: >>>
 A host reads whether the canceller has learned its path and whether it had to start again, without
@@ -118,7 +123,7 @@ its state's layout.
 UID: CAT-CANCELLER-007
 TITLE: The latch
 KIND: Promise
-WHEN: A microphone's explained ratio has been above the design's ``converge_ratio`` for ``converge_hold`` blocks in a row.
+WHEN: A Kalman canceller's microphone's explained ratio has been above the design's ``converge_ratio`` for ``converge_hold`` blocks in a row.
 THEN: >>>
 That microphone is latched, and stays latched until reset. On MuTap's corpus with
 ``canceller_spec::echo(48000)`` at block 256 it latches at block 99.
@@ -132,7 +137,7 @@ the canceller reads its own block, unsmoothed, so the block moves.
 UID: CAT-CANCELLER-008
 TITLE: The rescues
 KIND: Promise
-WHEN: A microphone is latched, not cooling down, and its references are active.
+WHEN: A Kalman canceller's microphone is latched, not cooling down, and its references are active.
 THEN: >>>
 The drop rescue's count rises on each block whose explained ratio is above ``1 / rescue_drop_ratio``
 and halves on each that is not; the shadow rescue's, on each block whose main residual power is
@@ -153,7 +158,8 @@ KIND: Promise
 WHEN: A block's sums go non-finite, from a microphone's sample or a reference's.
 THEN: >>>
 The microphone's flag is set by that block and stays set until reset. A canceller that adapts takes
-the sample into its filter; one that holds does not, and its next block is finite again.
+the sample into its filter; one that holds does not, and its next block is finite again. By NLMS
+with a freeze threshold above 0, the sample is held out of the filter too.
 <<<
 RATIONALE: >>>
 No stage resets itself: the host reads the flag and decides.
@@ -163,10 +169,11 @@ No stage resets itself: the host reads the flag and decides.
 UID: CAT-CANCELLER-010
 TITLE: Holding the filter
 KIND: Promise
-WHEN: The design does not adapt, or the narrowband guard has counted its hold.
+WHEN: The design does not adapt, or the Kalman core's narrowband guard has counted its hold.
 THEN: >>>
-A design that does not adapt never moves the filter or its variance: from reset its estimate is 0,
-its residual the microphone's bits and its uncertainty 1. Under the narrowband guard, once a
+A design that does not adapt never moves the filter or its core's own state: from reset its
+estimate is 0, its residual the microphone's bits and, by the Kalman core, its uncertainty 1; by
+NLMS the IPC is held with the filter. Under the narrowband guard, once a
 reference's power has been concentrated past ``narrowband_guard`` for ``narrowband_hold`` blocks in
 a row the filter holds, and a block that is not lets it adapt again.
 <<<
@@ -263,10 +270,16 @@ KIND: Limit
 WHEN: A canceller that adapts takes a non-finite sample.
 THEN: >>>
 Its residual is non-finite from that block on, in every block, until ``reset()``; after it the
-canceller writes what it wrote from reset before.
+canceller writes what it wrote from reset before. By NLMS with a freeze threshold above 0, the IPC
+reads 0 from that block until ``reset()`` instead, which holds the filter, and the residual is
+finite again from the next block: the canceller cancels with the filter it held, and learns
+nothing more.
 <<<
 RATIONALE: >>>
-The filter takes the sample, and a non-finite tap spreads through every bin. No stage resets itself.
+The filter takes the sample, and a non-finite tap spreads through every bin. NLMS's IPC reads the
+error's smoothed spectrum, which keeps the sample, and an IPC whose sums are not finite reads 0.
+A step scaled by the IPC alone is no hold: 0 times a non-finite error is not finite. No stage
+resets itself.
 <<<
 
 [REQUIREMENT]
@@ -275,7 +288,7 @@ TITLE: Its geometry
 KIND: Promise
 WHEN: >>>
 ``Block`` is not a power of two from 16 to 2048, ``Partitions`` is 0, ``ShadowPartitions`` is more
-than ``Partitions``, or ``Refs`` or ``Mics`` is 0.
+than ``Partitions``, ``Refs`` or ``Mics`` is 0, or the core is neither ``kalman`` nor ``nlms``.
 <<<
 THEN: The type does not compile, with a message for each.
 RATIONALE: >>>
@@ -294,4 +307,166 @@ the message that its arithmetic is float or double.
 RATIONALE: >>>
 The contract is held for the fixed-point profile so that a chain's type can name one; its
 arithmetic is not designed.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-019
+TITLE: MuTap's NLMS lines
+KIND: Promise
+WHEN: >>>
+MuTap's fingerprint corpus runs through an NLMS canceller given MuTap's numbers as a table, on
+catenae's own transforms: its fingerprint harness's, at block 256 with 8 partitions, MuTap's
+defaults with the IPC scaling the step, a freeze threshold of 0.1 and a transient gate of 8; and at
+block 128 with 8 partitions, unconstrained, a step of 0.3, the regressor power and the coherence
+smoothed by 0.9, a freeze threshold of 0.05 and a transient gate of 4.
+<<<
+THEN: >>>
+The residual and the estimate, block by block, have the fingerprints MuTap's classes give
+(``tests/support/canceller_fingerprints.h``; the first is MuTap's own committed ``fdaf`` line, the
+second printed through MuTap's classes by ``docs/sketches/cancellers/oracle/scenes.sh``): in
+``float`` on every target, in ``double`` where its arithmetic rounds correctly (x86-64, arm64,
+Apple's, Hexagon).
+<<<
+RATIONALE: >>>
+The arithmetic is MuTap's, so its bits are; the second line runs what the first leaves at its
+defaults, the smoothed powers and the unconstrained gradient.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-020
+TITLE: The IPC and the gates
+KIND: Promise
+WHEN: An NLMS canceller adapts.
+THEN: >>>
+Each microphone's filter is held for a block, its powers and its IPC's spectra going on, when the
+error's power in that block is above ``transient_freeze_ratio`` times its smoothed power before it
+(the transient gate, 0 off), or when the block's IPC is below ``ipc_freeze_threshold``. The IPC is
+the error's smoothed coherence with the references' regressors, corrected for chance, in [0, 1];
+with ``ipc_step_scaling`` the step is scaled by its square. A block of the error 30 times its
+deviation louder is held, and the next is not; a microphone of noise independent of its reference,
+held below 0.5, leaves every tap 0.
+<<<
+RATIONALE: >>>
+The IPC says how much of the error the references still explain: near 1 while the filter is far
+from its path, near 0 once it has learned it or while a near end talks. The transient gate holds a
+block a near end's burst dominates before the IPC's smoothing sees it.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-021
+TITLE: The IPC over several references
+KIND: Promise
+WHEN: An NLMS canceller has ``Refs`` references and ``Partitions`` partitions.
+THEN: >>>
+The IPC's chance level counts every reference's every partition: ``Refs Partitions`` over the
+smoother's effective count of blocks, ``(1 + a) / (1 - a)`` times its mass, ``a`` the design's
+``ipc_smoothing``. The IPC is 0 until that mass is a half and while the chance level is a half or
+more. A silent second reference adds nothing to the filter at MuTap's defaults and lowers the IPC:
+over 60 blocks of 32 frames at 3 partitions its mean is 0.1647 with one reference and 0.0442 with a
+silent second, in either format.
+<<<
+RATIONALE: >>>
+Two independent signals show about ``n / M`` of coherence over ``M`` blocks of ``n`` cells; MuTap
+counted one reference's partitions, as it has one. A reference that carries nothing still counts:
+the canceller does not know which reference is silent.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-022
+TITLE: NLMS's identification
+KIND: Limit
+WHEN: >>>
+Unit-variance noise runs through a decaying path of 256 taps into an NLMS canceller of 4 partitions
+of 64 frames at MuTap's defaults, with no near end; or the same noise through a one-pole low-pass
+at 0.9; or through a single tap of 0.8 at 100 frames; or unconstrained.
+<<<
+THEN: >>>
+After 400 blocks the misalignment is -210.8 dB in ``double`` and -121.0 in ``float``, the ERLE over
+the last quarter 168.4 and 121.2 dB; the coloured input's is -294.3 and -120.1 dB after 1200; the
+tap at 100 is within 1e-6 of 0.8 after 300 and the rest -158.4 and -126.1 dB below it; unconstrained,
+-22.5 dB after 400 in either format (MuTap measured about -22). The battery holds MuTap's gates:
+-100 and -55 dB, an ERLE of 100 and 55 dB, -60 and -40, 1e-3 and -60, and -15 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-023
+TITLE: ``float`` tracks ``double``
+KIND: Limit
+WHEN: The same noise and path run through an NLMS canceller in each format for 300 blocks.
+THEN: >>>
+The misalignments are -163.5 dB in ``double`` and -120.6 in ``float``, and the two paths are
+-120.6 dB apart. The battery holds -100, -55 and -55 dB.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-024
+TITLE: The IPC under echo and double talk
+KIND: Limit
+WHEN: >>>
+Unit-variance noise runs through a decaying room of 256 taps into an NLMS canceller of 4 partitions
+of 64 frames at MuTap's defaults, with a near end of independent noise at three times the far
+end's deviation from block 400 of 480.
+<<<
+THEN: >>>
+The IPC's mean is 0.635 over blocks 15 to 39, while the error is all echo, 0.000 over 300 to 399,
+once the filter has converged, and 0.015 from 420, under double talk (MuTap measured 0.64, 0.00 and
+0.02). The battery holds 0.5, 0.1 and 0.1.
+<<<
+RATIONALE: >>>
+Converged and in double talk the IPC reads alike, both near 0: it does not tell a learned path from
+a near end that talks over it, and the step it scales is small in both.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-025
+TITLE: The relative regularization
+KIND: Limit
+WHEN: >>>
+The same room is identified for 300 blocks with the input scaled by 1e-5, 1 and 1e3 at MuTap's
+defaults, and with a fixed regularization of 1e-6 and no relative one at 1 and 1e-5.
+<<<
+THEN: >>>
+The misalignment is -163.3 dB at each scale; with the fixed regularization -165.6 dB at 1 and -7.9 at
+1e-5 (MuTap measured -163 and -8). The battery holds -60 dB at each scale and at 1, and -20 dB
+above at 1e-5.
+<<<
+RATIONALE: >>>
+A regularization that is a fraction of the mean regressor power scales with the input; a fixed one
+swamps a quiet input's power.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-026
+TITLE: The Kalman core against NLMS in noise
+KIND: Limit
+WHEN: >>>
+Unit-variance noise runs through the same room with independent noise of the echo's power added
+(0 dB SNR) into a Kalman canceller at MuTap's defaults and NLMS cancellers at steps of 0.5 and 0.1,
+4 partitions of 64 frames each, for 300 blocks.
+<<<
+THEN: >>>
+The Kalman core's misalignment is -6.3 dB at block 30 and -15.5 at 300; NLMS's at 0.5 is -5.9 and
+-5.6, at 0.1 -3.5 and -13.6 (MuTap measured -15.5 and -5.6, and its header quoted -13.7 for 0.1). The
+battery holds the Kalman core at -12 dB, 5 dB below the larger step and below the smaller, and the
+smaller 2 dB behind it at block 30 and at -12 dB by 300.
+<<<
+RATIONALE: >>>
+A fixed step trades speed for depth in noise; the Kalman gain is each bin's own, and has both.
+<<<
+
+[REQUIREMENT]
+UID: CAT-CANCELLER-027
+TITLE: An open filter drifts on independent noise
+KIND: Limit
+WHEN: >>>
+The microphone is noise independent of the reference, and an NLMS canceller of 4 partitions of 64
+frames at MuTap's defaults runs 100 blocks with no freeze threshold, and with one of 0.5.
+<<<
+THEN: >>>
+Without a threshold the taps' energy is 0.228; with one they are all 0. The battery holds 1e-4 and
+1e-8.
+<<<
+RATIONALE: >>>
+NLMS steps on whatever the error correlates with by chance; the IPC's correction for chance is
+what lets a threshold tell that from a path.
 <<<

@@ -1,6 +1,6 @@
 /// @file test_canceller_design.cpp
 /// @brief The canceller's design (include/catenae/canceller_design.h): the echo preset, its
-/// rescaling against MuTap's, what is refused, and a table.
+/// rescaling against MuTap's, what is refused, and a table; the NLMS core's the same.
 //
 // Copyright 2026 Timothy Place
 
@@ -355,6 +355,182 @@ namespace {
         rejects(n);
         using two = catenae::canceller_design<sample, 2, 1, 256>;
         CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(two::from_table(good)));
+    }
+
+    // ------------------------------------------------------------------------------ the NLMS core
+
+    template <typename S>
+    using nlms_spec = catenae::canceller_spec<S, 1, 1, catenae::nlms>;
+
+    template <typename S, std::size_t Block>
+    using nlms_design = catenae::canceller_design<S, 1, 1, Block, catenae::nlms>;
+
+
+    /// Whether the NLMS spec `s` is refused at block 256, and with what.
+    template <typename S>
+    bool nlms_refused_with(const nlms_spec<S>& s, status why) {
+        const auto d = nlms_design<S, 256>::make(s);
+        return !d.has_value() && d.error() == why;
+    }
+
+
+    /// The NLMS numbers make() gives `s` at a block of 64 to 1024.
+    template <typename S>
+    catenae::canceller_numbers<S, catenae::nlms> nlms_numbers_at(std::size_t block, const nlms_spec<S>& s) {
+        switch (block) {
+        case 64:
+            return nlms_design<S, 64>::make(s)->numbers();
+        case 128:
+            return nlms_design<S, 128>::make(s)->numbers();
+        case 256:
+            return nlms_design<S, 256>::make(s)->numbers();
+        case 512:
+            return nlms_design<S, 512>::make(s)->numbers();
+        default:
+            return nlms_design<S, 1024>::make(s)->numbers();
+        }
+    }
+
+
+    /// `f` raised to the ratio of the block's hop to the calibration hop, the ratio in S as the
+    /// designer computes it and the power in double, rounded to S.
+    template <typename S>
+    S raised(S f, std::size_t block, const nlms_spec<S>& s) {
+        const S hop   = static_cast<S>(block) / s.sample_rate;
+        const S ratio = hop / s.calibration_hop;
+        return static_cast<S>(std::pow(static_cast<double>(f), at_run_time(static_cast<double>(ratio))));
+    }
+
+    // MuTap's partitioned_fdaf::config at its defaults (fdaf.h at c6ce7a7).
+    // @relation(CAT-CANCELLER-DESIGN-008, scope=function)
+    TYPED_TEST(canceller_design_formats, NlmsDefaultsAreMutaps) {
+        using sample     = TypeParam;
+        constexpr auto d = nlms_spec<sample>::defaults(sample(48000));
+        EXPECT_EQ(d.sample_rate, sample(48000));
+        EXPECT_EQ(d.calibration_hop, sample(256) / sample(48000));
+        EXPECT_TRUE(d.adapt);
+        EXPECT_TRUE(d.constrained);
+        EXPECT_EQ(d.step_size, sample(0.5));
+        EXPECT_EQ(d.regularization, sample(1e-12));
+        EXPECT_EQ(d.power_smoothing, sample(0));
+        EXPECT_EQ(d.relative_regularization, sample(1e-2));
+        EXPECT_EQ(d.ipc_smoothing, sample(0.95));
+        EXPECT_FALSE(d.ipc_step_scaling);
+        EXPECT_EQ(d.ipc_freeze_threshold, sample(0));
+        EXPECT_EQ(d.transient_freeze_ratio, sample(0));
+    }
+
+    // The two smoothings are raised to the ratio of the hops and nothing else moves; at the
+    // calibration hop nothing does. In double each is pow over the ratio; in float within 1 unit in
+    // the last place of it, the maths library's powf over the designer's own inputs.
+    // @relation(CAT-CANCELLER-DESIGN-009, CAT-CANCELLER-DESIGN-007, scope=function)
+    TYPED_TEST(canceller_design_formats, NlmsSmoothingsAreRescaledToTheBlock) {
+        using sample            = TypeParam;
+        constexpr bool exact    = std::is_same<sample, double>::value;
+        const auto     at_48000 = nlms_design<sample, 256>::make(
+            nlms_spec<sample>::defaults(sample(48000)).with_power_smoothing(sample(0.9)).with_ipc_step_scaling(true));
+        ASSERT_TRUE(at_48000.has_value());
+        const auto& c = at_48000->numbers();
+        EXPECT_EQ(c.power_smoothing, sample(0.9));
+        EXPECT_EQ(c.ipc_smoothing, sample(0.95));
+        EXPECT_EQ(c.step_size, sample(0.5));
+        EXPECT_EQ(c.regularization, sample(1e-12));
+        EXPECT_EQ(c.relative_regularization, sample(1e-2));
+        EXPECT_TRUE(c.adapt && c.constrained && c.ipc_step_scaling);
+        const double      rates[]  = {8000.0, 16000.0, 22050.0, 24000.0, 32000.0, 44100.0, 48000.0, 96000.0};
+        const std::size_t blocks[] = {64, 128, 256, 512, 1024};
+        long              worst    = 0;
+        for (const double rate : rates) {
+            for (const std::size_t block : blocks) {
+                const auto s = nlms_spec<sample>::defaults(static_cast<sample>(rate))
+                                   .with_power_smoothing(sample(0.9))
+                                   .with_ipc_freeze_threshold(sample(0.1))
+                                   .with_transient_freeze_ratio(sample(8));
+                const auto n = nlms_numbers_at(block, s);
+                const long p = ulps(n.power_smoothing, raised(s.power_smoothing, block, s));
+                const long i = ulps(n.ipc_smoothing, raised(s.ipc_smoothing, block, s));
+                worst        = p > worst ? p : worst;
+                worst        = i > worst ? i : worst;
+                EXPECT_EQ(n.step_size, s.step_size) << rate << " Hz, block " << block;
+                EXPECT_EQ(n.ipc_freeze_threshold, s.ipc_freeze_threshold) << rate << " Hz, block " << block;
+                EXPECT_EQ(n.transient_freeze_ratio, s.transient_freeze_ratio) << rate << " Hz, block " << block;
+            }
+        }
+        std::printf("[ canceller design ] %s: the NLMS smoothings %ld ulps from pow over their inputs at worst\n",
+                    exact ? "double" : "float", worst);
+        EXPECT_LE(worst, exact ? 0 : 1);
+    }
+
+    // @relation(CAT-CANCELLER-DESIGN-003, scope=function)
+    TYPED_TEST(canceller_design_formats, NlmsNonFiniteNumberOrNoRateIsInvalid) {
+        using sample     = TypeParam;
+        const sample nan = std::numeric_limits<sample>::quiet_NaN();
+        const sample inf = std::numeric_limits<sample>::infinity();
+        const auto   d   = nlms_spec<sample>::defaults(sample(48000));
+        EXPECT_TRUE(nlms_refused_with(d.with_step_size(nan), status::invalid_argument));
+        EXPECT_TRUE(nlms_refused_with(d.with_relative_regularization(inf), status::invalid_argument));
+        EXPECT_TRUE(nlms_refused_with(d.with_ipc_smoothing(nan), status::invalid_argument));
+        EXPECT_TRUE(nlms_refused_with(d.with_transient_freeze_ratio(inf), status::invalid_argument));
+        EXPECT_TRUE(nlms_refused_with(d.with_sample_rate(sample(0)), status::invalid_argument));
+        EXPECT_TRUE(nlms_refused_with(d.with_calibration_hop(sample(-1)), status::invalid_argument));
+        EXPECT_TRUE((nlms_design<sample, 256>::make(d).has_value()));
+    }
+
+    // MuTap's FdafConfigValidation.RejectsBadConfigs and AdaptationControlConfigValidation's, each
+    // a status (its block of 100 and its partitions of 0 are the stage's static assertions).
+    // @relation(CAT-CANCELLER-DESIGN-004, scope=function)
+    TYPED_TEST(canceller_design_formats, NlmsOutsideMutapsDomainsIsOutOfRange) {
+        using sample = TypeParam;
+        const auto d = nlms_spec<sample>::defaults(sample(48000));
+        EXPECT_TRUE(nlms_refused_with(d.with_step_size(sample(0)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_step_size(sample(2)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_regularization(sample(0)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_power_smoothing(sample(1)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_power_smoothing(sample(-0.5)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_relative_regularization(sample(-1)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_ipc_smoothing(sample(1)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_ipc_freeze_threshold(sample(1.5)), status::out_of_range));
+        EXPECT_TRUE(nlms_refused_with(d.with_transient_freeze_ratio(sample(-1)), status::out_of_range));
+        EXPECT_TRUE((nlms_design<sample, 256>::make(d.with_ipc_freeze_threshold(sample(1))).has_value()));
+    }
+
+    // @relation(CAT-CANCELLER-DESIGN-006, scope=function)
+    TYPED_TEST(canceller_design_formats, AnNlmsTableIsCheckedAsMakesResultIs) {
+        using sample = TypeParam;
+        using design = nlms_design<sample, 256>;
+        constexpr catenae::canceller_numbers<sample, catenae::nlms> good{
+            true, true, sample(0.5), sample(1e-12), sample(0), sample(1e-2), sample(0.95), false, sample(0), sample(0)};
+        constexpr design constant = design::from_table(good);
+        static_assert(constant.numbers().step_size > sample(0), "a table that is a design's makes a constant");
+        const auto made_one = design::make(nlms_spec<sample>::defaults(sample(48000)));
+        ASSERT_TRUE(made_one.has_value());
+        const auto& m    = made_one->numbers();
+        const auto  bits = [](sample x, sample y) { return std::memcmp(&x, &y, sizeof x) == 0; };
+        EXPECT_TRUE(m.adapt == good.adapt && m.constrained == good.constrained && bits(m.step_size, good.step_size)
+                    && bits(m.regularization, good.regularization) && bits(m.power_smoothing, good.power_smoothing)
+                    && bits(m.relative_regularization, good.relative_regularization)
+                    && bits(m.ipc_smoothing, good.ipc_smoothing) && m.ipc_step_scaling == good.ipc_step_scaling
+                    && bits(m.ipc_freeze_threshold, good.ipc_freeze_threshold)
+                    && bits(m.transient_freeze_ratio, good.transient_freeze_ratio))
+            << "make() at the calibration is this table";
+        const auto rejects = [](const catenae::canceller_numbers<sample, catenae::nlms>& n) {
+            CATENAE_EXPECT_CHECK(catenae::check::table_rejected, static_cast<void>(design::from_table(n)));
+        };
+        auto n      = good;
+        n.step_size = std::numeric_limits<sample>::quiet_NaN();
+        rejects(n);
+        n           = good;
+        n.step_size = sample(2);
+        rejects(n);
+        n                = good;
+        n.regularization = sample(0);
+        rejects(n);
+        n               = good;
+        n.ipc_smoothing = sample(1);
+        rejects(n);
+        n                        = good;
+        n.transient_freeze_ratio = sample(-1);
+        rejects(n);
     }
 
 } // namespace

@@ -1285,6 +1285,32 @@ differs from the above:*
 Its update, IPC and control stack; MuTap's `fdaf` line matched; claims 3 to 5, the open-loop
 adaptation rows (18 to 20, 28, 29) and the Kalman core against NLMS (44 to 46).
 
+*Written on 2026-12-10, in the same image (`tests/test_canceller_nlms.cpp`; `requirements/canceller.sdoc`
+019 to 027 and `canceller_design.sdoc` 008 and 009 hold what it measured, each number the battery's
+own line). MuTap's `fdaf` line is matched in both formats, and a second, unconstrained with its
+powers smoothed, printed through MuTap's classes. Claim 46, which MuTap's header quoted and no test
+of its measured, is measured and held: a step of 0.1 is 2.8 dB behind the Kalman core at block 30
+and 1.9 at 300. Where it differs from the above:*
+
+- *`canceller_spec<S, Refs, Mics, nlms>` is a spec of its own and holds NLMS's fields alone: the
+  latch's, the rescues' and the narrowband guard's are not refused by `make()` (5.7, 5.9) but are
+  not in it, so an NLMS canceller asked for a rescue does not compile. The latch and the rescues
+  run for the Kalman core alone.*
+- *MuTap's NLMS has no preset at a rate. `defaults(rate)` is its configuration's defaults, its two
+  smoothings given at the hop its harness runs, 256 frames at 48 kHz, and `make()` raises them to
+  the ratio of the hops as the Kalman core's preset raises its own (CAT-CANCELLER-DESIGN-009).*
+- *The transient gate reads the error's power, not a reference's (5.5 counted it among the
+  statistics of one reference): it is one per microphone and needs no rule at several references.
+  The IPC's chance level counts `Refs * Partitions` cells, so a silent second reference adds nothing
+  to the filter and lowers the IPC, 0.1647 to 0.0442 over 60 blocks of 32 frames
+  (CAT-CANCELLER-021).*
+- *A block the freeze threshold or the transient gate holds is flagged by the error spectrum's DC
+  bin, which the IPC transforms anyway, and not by the residual's sum of squares (5.12).*
+- *The reading has `transient`, whether the gate held the block, beside the IPC (5.11).*
+- *A non-finite sample under a freeze threshold above 0 does not reach the filter: it spoils the
+  IPC's spectra, the IPC reads 0 until reset and holds the filter, and the residual is finite again
+  from the next block. Scaling the step by the IPC alone is no hold (CAT-CANCELLER-016).*
+
 ### 12.3 Prewhitening, and the closed loop
 
 The three prewhitening policies, `src/prewhitening.cpp`; MuTap's `pem_afc` line matched, its M33

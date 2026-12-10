@@ -1,15 +1,15 @@
 /// @file canceller_probe.cpp
 /// @brief The link-stage gate's probe image for the canceller: its designer, which works in
-/// float, and the stage running what it made.
+/// float, and the stage running what it made, by each core.
 //
 // Copyright 2026 Timothy Place
 //
 // The gate (scripts/link_gate.py) refuses an image of the float profile that links a
 // software-double or double-libm routine. The canceller's designer works in the stage's own type,
 // so a float design is made, set and run without one operation in double, the conversion of its
-// arguments and the maths library's `pow` included, and the gate holds that to the linker. Its
-// block and partitions are small, since what is measured is what links. It names nothing else of
-// the library.
+// arguments and the maths library's `pow` included, and the gate holds that to the linker, for the
+// Kalman core and for NLMS. Its block and partitions are small, since what is measured is what
+// links. It names nothing else of the library.
 
 #include <array>
 #include <cstddef>
@@ -27,6 +27,9 @@
 namespace catenae_probe {
 
     using canceller = catenae::canceller<float, 1, 1, 64, 4>;
+
+    /// The same by NLMS.
+    using nlms_canceller = catenae::canceller<float, 1, 1, 64, 4, catenae::nlms>;
 
     /// A callback's block: 64 frames of a reference and a microphone in, of them and the residual
     /// and the estimate out.
@@ -49,25 +52,38 @@ namespace catenae_probe {
         CATENAE_CONSTINIT canceller::state s_state{};
         CATENAE_CONSTINIT canceller::workspace s_workspace{};
 
+        /// NLMS at MuTap's defaults with its control on.
+        constexpr nlms_canceller::design_type k_nlms_first =
+            nlms_canceller::design_type::from_table({true, true, 0.5f, 1e-12f, 0.0f, 1e-2f, 0.95f, true, 0.1f, 8.0f});
+
+        CATENAE_CONSTINIT nlms_canceller s_nlms{k_nlms_first};
+        CATENAE_CONSTINIT nlms_canceller::state s_nlms_state{};
+        CATENAE_CONSTINIT nlms_canceller::workspace s_nlms_workspace{};
+
     } // namespace
 
-    /// A design made at run time, in float, from the echo canceller's spec at `rate`, and set: the
-    /// next block runs it.
+    /// Designs made at run time, in float, from the echo canceller's spec and NLMS's defaults with
+    /// its powers smoothed at `rate`, and set: the next block runs them.
     CATENAE_PROBE_NOINLINE bool probe_make(float rate) noexcept {
         const auto design = canceller::design_type::make(catenae::canceller_spec<float, 1, 1>::echo(rate));
-        if (!design) {
+        const auto nlms   = nlms_canceller::design_type::make(
+            catenae::canceller_spec<float, 1, 1, catenae::nlms>::defaults(rate).with_power_smoothing(0.9f));
+        if (!design || !nlms) {
             return false;
         }
         s_canceller.set_design(*design);
+        s_nlms.set_design(*nlms);
         return true;
     }
 
     CATENAE_PROBE_NOINLINE void probe_reset() noexcept {
         s_canceller.reset(s_state);
+        s_nlms.reset(s_nlms_state);
     }
 
     CATENAE_PROBE_NOINLINE void probe_process(const block_in& in, block_out& out) noexcept {
         static_cast<void>(s_canceller.run(s_state, s_workspace, in, out));
+        static_cast<void>(s_nlms.run(s_nlms_state, s_nlms_workspace, in, out));
     }
 
 } // namespace catenae_probe

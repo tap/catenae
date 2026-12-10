@@ -341,7 +341,8 @@ catenae_add_gtest_executable(catenae_tests_canceller
         support/catenae_test/check_trap.cpp
         support/catenae_test/floating_point.cpp
         test_canceller.cpp
-        test_canceller_design.cpp)
+        test_canceller_design.cpp
+        test_canceller_nlms.cpp)
 target_include_directories(catenae_tests_canceller PRIVATE support fixtures)
 
 # The recursive converters (C7's third part): the half-bands, their cascades and the guard band

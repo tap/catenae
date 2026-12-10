@@ -9,7 +9,10 @@
 // include/mutap/postfilter.h, at c6ce7a7, NOTICE.md). The designer does the same in the stage's
 // type, so that a float design calls `powf` and nothing in double; in double its numbers are
 // MuTap's preset's, field for field, at every geometry where the hop is not on the band's edge.
-// Compiled at contraction off, as the core is.
+// MuTap has no preset for its NLMS core, whose smoothings are per block: the designer rescales them
+// the same way, so that a time stays a time, and at the calibration hop moves nothing. Its domains
+// are MuTap's `partitioned_fdaf::validated()`'s (include/mutap/fdaf.h). Compiled at contraction
+// off, as the core is.
 
 #include "catenae/canceller_design.h"
 
@@ -100,6 +103,44 @@ namespace detail {
             return n;
         }
 
+        template <typename R>
+        expected<canceller_numbers<R, nlms>, status> designed(const canceller_request<R, nlms>& q) noexcept {
+            const bool finite = canceller_finite(q.sample_rate) && canceller_finite(q.calibration_hop)
+                                && canceller_finite(q.step_size) && canceller_finite(q.regularization)
+                                && canceller_finite(q.power_smoothing) && canceller_finite(q.relative_regularization)
+                                && canceller_finite(q.ipc_smoothing) && canceller_finite(q.ipc_freeze_threshold)
+                                && canceller_finite(q.transient_freeze_ratio);
+            if (!finite) {
+                return unexpected(status::invalid_argument);
+            }
+            if (!(q.sample_rate > R(0)) || !(q.calibration_hop > R(0))) {
+                return unexpected(status::invalid_argument);
+            }
+            // The domains before the powers, so that a factor outside [0, 1) is refused and not
+            // raised.
+            if (!(q.power_smoothing >= R(0)) || !(q.power_smoothing < R(1)) || !(q.ipc_smoothing >= R(0))
+                || !(q.ipc_smoothing < R(1))) {
+                return unexpected(status::out_of_range);
+            }
+            const R                    hop   = static_cast<R>(q.block) / q.sample_rate;
+            const R                    ratio = hop / q.calibration_hop;
+            canceller_numbers<R, nlms> n{};
+            n.adapt                   = q.adapt;
+            n.constrained             = q.constrained;
+            n.step_size               = q.step_size;
+            n.regularization          = q.regularization;
+            n.power_smoothing         = std::pow(q.power_smoothing, ratio);
+            n.relative_regularization = q.relative_regularization;
+            n.ipc_smoothing           = std::pow(q.ipc_smoothing, ratio);
+            n.ipc_step_scaling        = q.ipc_step_scaling;
+            n.ipc_freeze_threshold    = q.ipc_freeze_threshold;
+            n.transient_freeze_ratio  = q.transient_freeze_ratio;
+            if (!canceller_valid(n, 1)) {
+                return unexpected(status::out_of_range);
+            }
+            return n;
+        }
+
     } // namespace
 
     expected<canceller_numbers<float>, status> canceller_designed(const canceller_request<float>& request) noexcept {
@@ -107,6 +148,16 @@ namespace detail {
     }
 
     expected<canceller_numbers<double>, status> canceller_designed(const canceller_request<double>& request) noexcept {
+        return designed(request);
+    }
+
+    expected<canceller_numbers<float, nlms>, status>
+    canceller_designed(const canceller_request<float, nlms>& request) noexcept {
+        return designed(request);
+    }
+
+    expected<canceller_numbers<double, nlms>, status>
+    canceller_designed(const canceller_request<double, nlms>& request) noexcept {
         return designed(request);
     }
 

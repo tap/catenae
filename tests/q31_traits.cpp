@@ -92,6 +92,11 @@ namespace {
         "a Butterworth in a q31 chain");
     static_assert(contract<catenae::svf<catenae::q31, 2>>(), "svf in q31: its contract's shape");
     static_assert(contract<catenae::canceller<catenae::q31, 1, 1, 256, 8>>(), "the canceller in q31: its contract");
+    static_assert(contract<catenae::canceller<catenae::q31, 1, 1, 256, 8, catenae::nlms>>(),
+                  "the NLMS canceller in q31: its contract");
+    static_assert(contract<catenae::canceller<catenae::q31, 1, 1, 256, 8, catenae::kalman, catenae::no_prewhitening,
+                                              catenae::no_guard, 0>>(),
+                  "the canceller in q31 with no shadow: its contract");
     static_assert(contract<catenae::svf<catenae::q15, 1, 4>>(), "a cascade of four svf sections in q15");
     static_assert(contract<catenae::dither<catenae::q31, 2, 24>>(), "dither in q31");
     static_assert(contract<catenae::fir<catenae::q31, 2, 63>>(), "fir in q31, its taps by value");

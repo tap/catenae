@@ -1,18 +1,19 @@
 /// @file canceller_kernel.h
-/// @brief The canceller's arithmetic between its transforms: the Kalman core's per-bin loops and
-/// the sums its latch and rescues read, compiled in the core (src/canceller.cpp) at contraction
-/// off, in float and in double.
+/// @brief The canceller's arithmetic between its transforms: the Kalman core's and the NLMS core's
+/// per-bin loops and the sums its latch and rescues read, compiled in the core
+/// (src/canceller.cpp) at contraction off, in float and in double.
 //
 // Copyright 2026 Timothy Place
 //
 // In the compiled core and not the header, so that no caller's flags can fuse a multiply-add:
 // with the transforms, which are compiled too, a canceller's output bits are then a function of
 // its input and its design alone, on every target whose arithmetic rounds correctly
-// (canceller.h's card). Each function is MuTap's expression as `fd_kalman.h` and `postfilter.h`
-// write it, at c6ce7a7 (NOTICE.md), associated as they are. A spectrum is B + 1 bins held as
+// (canceller.h's card). Each function is MuTap's expression as `fd_kalman.h`, `fdaf.h` and
+// `postfilter.h` write it, at c6ce7a7 (NOTICE.md), associated as they are. A spectrum is B + 1 bins held as
 // MuTap's transform gives them, the conjugate of catenae's, its imaginary parts negated at each
 // transform: bin 0 is DC and bin B Nyquist, each through its real part alone; the sums across
-// bins run DC, Nyquist, then bins 1 to B - 1. `half` is B throughout.
+// bins run DC, Nyquist, then bins 1 to B - 1, but where MuTap sums an array of B + 1 powers,
+// which it runs from bin 0 to bin B. `half` is B throughout.
 
 #ifndef CATENAE_DETAIL_CANCELLER_KERNEL_H
 #define CATENAE_DETAIL_CANCELLER_KERNEL_H
@@ -105,6 +106,49 @@ namespace detail {
     template <typename T>
     T canceller_explained(T estimate, T microphone) noexcept;
 
+    /// One spectrum's power into each bin's regressor power, `norm`.
+    template <typename T>
+    void canceller_nlms_norm(T* norm, const complex<T>* u, std::size_t half) noexcept;
+
+    /// Each bin's regressor power smoothed by `alpha` toward `norm`. @return its mean over the
+    /// bins.
+    template <typename T>
+    T canceller_nlms_power(T* power, const T* norm, std::size_t half, T alpha) noexcept;
+
+    /// One lag's auto-spectrum smoothed by `a` toward |U|^2.
+    template <typename T>
+    void canceller_nlms_auto(T* spectrum, const complex<T>* u, std::size_t half, T a) noexcept;
+
+    /// The transient gate, and the error's spectrum smoothed: whether the error block's power is
+    /// past `ratio` times the smoothed power before it, debiased by `weight`; then `weight` and
+    /// the spectrum moved by `a`.
+    template <typename T>
+    bool canceller_nlms_transient(T* smoothed, T& weight, const complex<T>* error, std::size_t half, T a,
+                                  T ratio) noexcept;
+
+    /// One lag's cross-spectrum conj(U) E smoothed by `a`, and its coherent power, |cross|^2 over
+    /// the lag's auto-spectrum, into `explained`.
+    template <typename T>
+    void canceller_nlms_cross(complex<T>* cross, const T* spectrum, const complex<T>* u, const complex<T>* error,
+                              std::size_t half, T a, T& explained) noexcept;
+
+    /// The IPC: the coherent fraction `explained` over the smoothed error's power, corrected for
+    /// the chance level of `cells` partitions over the smoother's mass; 0 until it carries
+    /// information.
+    template <typename T>
+    T canceller_nlms_ipc(T explained, const T* smoothed, std::size_t half, T weight, T a, std::size_t cells) noexcept;
+
+    /// Each bin's step: the step, scaled by the IPC squared where the design says, over the
+    /// regressor power plus the absolute and the relative regularization.
+    template <typename T>
+    void canceller_nlms_factor(T* factor, const T* power, std::size_t half, const canceller_numbers<T, nlms>& n, T ipc,
+                               T mean) noexcept;
+
+    /// One partition's update: W += factor conj(U) E.
+    template <typename T>
+    void canceller_nlms_update(complex<T>* w, const T* factor, const complex<T>* u, const complex<T>* error,
+                               std::size_t half) noexcept;
+
 // The two formats compiled in src/canceller.cpp, declared so that no image instantiates one of
 // its own; nothing else is compiled.
 /// Each function above in T, declared (undefined after use).
@@ -128,7 +172,18 @@ namespace detail {
     extern template bool canceller_receive<T>(T&, T, T) noexcept;                                                      \
     extern template void canceller_smooth_power<T>(T&, T, T) noexcept;                                                 \
     extern template bool canceller_shadow_wins<T>(T, T, T, T) noexcept;                                                \
-    extern template T    canceller_explained<T>(T, T) noexcept;
+    extern template T    canceller_explained<T>(T, T) noexcept;                                                        \
+    extern template void canceller_nlms_norm<T>(T*, const complex<T>*, std::size_t) noexcept;                          \
+    extern template T    canceller_nlms_power<T>(T*, const T*, std::size_t, T) noexcept;                               \
+    extern template void canceller_nlms_auto<T>(T*, const complex<T>*, std::size_t, T) noexcept;                       \
+    extern template bool canceller_nlms_transient<T>(T*, T&, const complex<T>*, std::size_t, T, T) noexcept;           \
+    extern template void canceller_nlms_cross<T>(complex<T>*, const T*, const complex<T>*, const complex<T>*,          \
+                                                 std::size_t, T, T&) noexcept;                                         \
+    extern template T    canceller_nlms_ipc<T>(T, const T*, std::size_t, T, T, std::size_t) noexcept;                  \
+    extern template void canceller_nlms_factor<T>(T*, const T*, std::size_t, const canceller_numbers<T, nlms>&, T,     \
+                                                  T) noexcept;                                                         \
+    extern template void canceller_nlms_update<T>(complex<T>*, const T*, const complex<T>*, const complex<T>*,         \
+                                                  std::size_t) noexcept;
 
     CATENAE_CANCELLER_EXTERN(float)
     CATENAE_CANCELLER_EXTERN(double)

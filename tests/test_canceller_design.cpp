@@ -128,6 +128,49 @@ namespace {
         return !d.has_value() && d.error() == why;
     }
 
+
+    /// The numbers make() gives `s` at one reference, one microphone and a block of 64 to 1024.
+    template <typename S>
+    catenae::canceller_numbers<S> numbers_at(std::size_t block, const spec<S>& s) {
+        switch (block) {
+        case 64:
+            return catenae::canceller_design<S, 1, 1, 64>::make(s)->numbers();
+        case 128:
+            return catenae::canceller_design<S, 1, 1, 128>::make(s)->numbers();
+        case 256:
+            return catenae::canceller_design<S, 1, 1, 256>::make(s)->numbers();
+        case 512:
+            return catenae::canceller_design<S, 1, 1, 512>::make(s)->numbers();
+        default:
+            return catenae::canceller_design<S, 1, 1, 1024>::make(s)->numbers();
+        }
+    }
+
+
+    /// The near-end smoothing as pow over the designer's own inputs gives it, rounded to S: the
+    /// hop and its ratio in S, as the designer computes them, then the power in double.
+    template <typename S>
+    S smoothing_by_pow(std::size_t block, const spec<S>& s) {
+        const S hop   = static_cast<S>(block) / s.sample_rate;
+        const S ratio = hop / s.calibration_hop;
+        return static_cast<S>(std::pow(static_cast<double>(s.noise_smoothing), static_cast<double>(ratio)));
+    }
+
+
+    /// The largest distance of a design's rescaled counts from MuTap's, the narrowband hold's only
+    /// where the guard is on.
+    template <typename S>
+    long counts_apart(const catenae::canceller_numbers<S>& n, const mutap_preset<S>& want) {
+        const long c[]  = {apart(n.rescue_hold, want.rescue_hold), apart(n.rescue_cooldown, want.rescue_cooldown),
+                           apart(n.shadow_hold, want.shadow_hold),
+                          n.narrowband_guard > S(0) ? apart(n.narrowband_hold, want.narrowband_hold) : 0L};
+        long       most = 0;
+        for (const long k : c) {
+            most = k > most ? k : most;
+        }
+        return most;
+    }
+
     // @relation(CAT-CANCELLER-DESIGN-001, scope=function)
     TYPED_TEST(canceller_design_formats, EchoIsMutapsPresetAtItsCalibration) {
         using sample     = TypeParam;
@@ -197,45 +240,22 @@ namespace {
         long              counts   = 0;
         for (const double rate : rates) {
             for (const std::size_t block : blocks) {
-                const mutap_preset<sample> want = mutap_preset_at<sample>(block, rate);
-                const auto                 s    = spec<sample>::echo(static_cast<sample>(rate));
-                const auto                 n    = [&]() {
-                    switch (block) {
-                    case 64:
-                        return catenae::canceller_design<sample, 1, 1, 64>::make(s)->numbers();
-                    case 128:
-                        return catenae::canceller_design<sample, 1, 1, 128>::make(s)->numbers();
-                    case 256:
-                        return catenae::canceller_design<sample, 1, 1, 256>::make(s)->numbers();
-                    case 512:
-                        return catenae::canceller_design<sample, 1, 1, 512>::make(s)->numbers();
-                    default:
-                        return catenae::canceller_design<sample, 1, 1, 1024>::make(s)->numbers();
-                    }
-                }();
-                const long f = ulps(n.noise_smoothing, want.noise_smoothing);
-                worst        = f > worst ? f : worst;
-                // The designer's own arithmetic, then powf against pow over its inputs, rounded.
-                const sample hop   = static_cast<sample>(block) / s.sample_rate;
-                const sample ratio = hop / s.calibration_hop;
-                const auto   ideal =
-                    static_cast<sample>(std::pow(static_cast<double>(s.noise_smoothing), static_cast<double>(ratio)));
-                const long own = ulps(n.noise_smoothing, ideal);
-                library        = own > library ? own : library;
+                const mutap_preset<sample>               want = mutap_preset_at<sample>(block, rate);
+                const auto                               s    = spec<sample>::echo(static_cast<sample>(rate));
+                const catenae::canceller_numbers<sample> n    = numbers_at(block, s);
+                const long                               f    = ulps(n.noise_smoothing, want.noise_smoothing);
+                worst                                         = f > worst ? f : worst;
+                const long own                                = ulps(n.noise_smoothing, smoothing_by_pow(block, s));
+                library                                       = own > library ? own : library;
                 EXPECT_EQ(n.uncertainty_decay, want.uncertainty_decay) << rate << " Hz, block " << block;
                 EXPECT_EQ(n.novelty_smoothing, want.novelty_smoothing) << rate << " Hz, block " << block;
                 EXPECT_EQ(n.novelty_floor, want.novelty_floor) << rate << " Hz, block " << block;
                 EXPECT_EQ(n.narrowband_guard, want.narrowband_guard) << rate << " Hz, block " << block;
-                const long c[] = {apart(n.rescue_hold, want.rescue_hold),
-                                  apart(n.rescue_cooldown, want.rescue_cooldown),
-                                  apart(n.shadow_hold, want.shadow_hold),
-                                  n.narrowband_guard > sample(0) ? apart(n.narrowband_hold, want.narrowband_hold) : 0L};
-                for (const long k : c) {
-                    counts = k > counts ? k : counts;
-                }
+                const long c = counts_apart(n, want);
+                counts       = c > counts ? c : counts;
                 if (exact) {
                     EXPECT_EQ(f, 0) << rate << " Hz, block " << block;
-                    EXPECT_EQ(c[0] + c[1] + c[2] + c[3], 0) << rate << " Hz, block " << block;
+                    EXPECT_EQ(c, 0) << rate << " Hz, block " << block;
                 }
             }
         }

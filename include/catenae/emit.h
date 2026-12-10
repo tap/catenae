@@ -154,8 +154,8 @@ namespace detail {
 
 /// A generator over a `Ch`-channel port in a chain: the input is its clock.
 template <std::size_t Ch, typename Generator>
-class emit : public detail::emit_forms<Ch, Generator, typename generator_traits<Generator>::controls> {
-    using forms = detail::emit_forms<Ch, Generator, typename generator_traits<Generator>::controls>;
+class emit : public detail::emit_forms<Ch, Generator, detail::generator_controls_t<Generator>> {
+    using forms = detail::emit_forms<Ch, Generator, detail::generator_controls_t<Generator>>;
 
   public:
     using forms::forms;

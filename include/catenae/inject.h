@@ -194,8 +194,8 @@ namespace detail {
 
 /// A generator's signal added to a `Ch`-channel port's audio, `Block` frames at a time.
 template <std::size_t Ch, typename Generator, std::size_t Block = 64>
-class inject : public detail::inject_forms<Ch, Generator, Block, typename generator_traits<Generator>::controls> {
-    using forms = detail::inject_forms<Ch, Generator, Block, typename generator_traits<Generator>::controls>;
+class inject : public detail::inject_forms<Ch, Generator, Block, detail::generator_controls_t<Generator>> {
+    using forms = detail::inject_forms<Ch, Generator, Block, detail::generator_controls_t<Generator>>;
 
   public:
     using forms::forms;

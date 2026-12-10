@@ -83,6 +83,13 @@ namespace detail {
         using type                   = std::conditional_t<k_list, control_list<P...>, control_list<>>;
     };
 
+    /// The control ports a generator declares, read without the rest of its contract: what
+    /// chooses the base of the stage that holds it, so that a type that is not a generator still
+    /// reaches that stage's own refusal.
+    template <typename T>
+    using generator_controls_t =
+        typename generator_controls<typename detector<control_list<>, void, controls_op, T>::type>::type;
+
     /// Whether a generator's generate takes its list's controls, each as its port's view.
     template <typename T, typename S, typename O, typename List>
     struct generates_with : std::false_type {};

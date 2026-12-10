@@ -12,7 +12,9 @@ of the data drawn in its output's metadata,
 
     {"catenae": {"digest": "<16 hex digits> (<n> arrays)"}}
 
-a hash of each line's points, each collection's offsets, segments or paths and values, each
+a hash of each line's points (a line in data coordinates clipped to its axes' limits, as it is
+drawn, so that a point far off the axes, which can be noise that differs from one CPU to another,
+does not register), each collection's offsets, segments or paths and values, each
 image's values and each patch's outline in its own coordinates, inset axes with their parent's.
 A point's x and y are each rounded to 9 significant digits of their own largest magnitude, and any
 other array to 9 of its own, so that noise far below what is plotted does not register and a
@@ -166,11 +168,23 @@ def _axes(axes):
         yield from _axes(child)
 
 
+def _drawn(line, axes) -> np.ndarray:
+    """A line's points as its axes draw them: in data coordinates, each clipped to the axes' limits.
+    A point past them is not drawn, and one far past them can be the arithmetic's noise (a response
+    in dB where the filter's true value is below the sum's rounding), which differs with a CPU's
+    vector paths; inside the limits a point is its own value, bit for bit."""
+    xy = np.ma.filled(np.ma.asarray(line.get_xydata(), dtype=float), np.nan)
+    if line.get_transform() is axes.transData and xy.ndim == 2 and xy.shape[1] == 2:
+        for column, limits in ((0, axes.get_xlim()), (1, axes.get_ylim())):
+            xy[:, column] = np.clip(xy[:, column], min(limits), max(limits))
+    return xy
+
+
 def _arrays(figure):
     for parent in figure.get_axes():
         for axes in _axes(parent):
             for line in axes.get_lines():
-                yield line.get_xydata()
+                yield _drawn(line, axes)
             for collection in axes.collections:
                 yield collection.get_offsets()
                 if hasattr(collection, "get_segments"):

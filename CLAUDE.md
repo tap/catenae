@@ -432,9 +432,22 @@ decision of section 1 naming the library requirements it led to, the allocator s
 the handler and a probe, and `link_gate.CoreAndProbesReferenceNoAllocator` on the bench's probe
 images), an inspection record for the build's three constraints until the model's check
 (`docs/inspections/2026-12-09-build.md`), and each header's depth verdict with its evidence
-(`design/README.md`). Then the model's pilot (`models/`, `scripts/check_model.py`), the notebooks'
+(`design/README.md`). The second is written: the model's pilot. `models/` holds the contract
+layer, the recursive filters' family, the lifecycles, `handoff`'s threads and the build's
+variation points in SysML v2, with nine seeded defects in `models/tests/`. Both candidate tools,
+the OMG pilot and OpenSysML, were measured on it, and the maintainer pinned OpenSysML 0.13.0 on
+2026-12-10, with PlantUML to draw the views; the pilot's runner stands at `2307dbe`.
+`scripts/check_model.py` runs OpenSysML, fetched pinned with PlantUML's jar by
+`scripts/fetch_sysml_tools.sh`, reads its export, gates the slice and reports the rest, in
+`style.yml`'s job `model`; its check 2 fails a part that owns a file and is not reached from
+`Catenae::Library`. It writes the views the site carries at `/architecture/` as PlantUML, which
+draws them with its own layout and no graphviz; the Docs job uploads them on every run as
+`architecture-views`. The six criteria measured for each tool, the
+findings M1 to M22 and the maintainer's six choices are
+`docs/sketches/models-and-design/findings.md`. Then the notebooks'
 pilot (`design/svf.md` from `docs/design/svf.md`, and `design/threads.md`), the maintainer's
-review of both, the whole model, the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
+review of both, the whole model (the reader on OpenSysML's Python client, the seven contract
+cards' `Limits` rows, generators in `library.sdoc`'s scope), the Parents (`scripts/write_parents.py`) and `agc`'s notebook.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -686,6 +699,9 @@ python3 scripts/check_fft_namespace.py                       # CAT-ABI-002: what
 python3 scripts/check_suppressions.py                        # D31, against docs/deviations.md
 python3 scripts/check_requirements.py                        # the trace: requirements/*.sdoc, the markers, each CAT-LIB's verification
 python3 scripts/check_budgets.py                             # the length budgets
+eval "$(scripts/fetch_sysml_tools.sh DIR | tail -2 | sed 's/^/export /')"   # OpenSysML and PlantUML, pinned, then
+python3 scripts/check_model.py                               # the model: checks 1 to 10 (--views DIR draws them, with Java)
+python3 scripts/check_model.py --snippets                    # the nine seeded defects in models/tests/
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
 pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
@@ -758,11 +774,11 @@ request, a change to the checks or to a leg) runs `ci.yml` on demand with `like:
 that should see C++20 and 23 with `like: schedule`.
 A change to prose alone builds and measures nothing (the maintainer's choice of 2026-12-05): when
 every file a push or a pull request changes is `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `STYLE.md`,
-under `docs/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
+under `docs/` or `models/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
 (`scripts/prose_only.py`), says so and its other jobs are skipped, and `bench.yml` is skipped by a
 path filter over the same list. `style.yml` and `docs.yml` still run, and check and build the
 ones they read (the guide's pages, `docs/contracts/`, `docs/assumptions.md`,
-`docs/deviations.md`); no workflow reads the rest. `README.md` and the guide's figures are not in
+`docs/deviations.md`, the model); no workflow reads the rest. `README.md` and the guide's figures are not in
 the list: a build compiles the first and a CTest check reads the second. `bench/README.md` is not
 either, by choice: it is the harness's record.
 `ci.yml`, `style.yml` and `docs.yml` each end with a gate, `CI gate`, `Style gate` or `Docs
@@ -828,6 +844,8 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements (`library.sdoc` the library's own,
 `CAT-LIB`), `docs/inspections/` the records an inspection verifies a library requirement by,
+`models/` the architecture model (SysML v2; `models/requirements.sysml` is
+`check_model.py --write-requirements`'s output),
 `design/` the design notebooks (`README.md`, each header's depth verdict, until the notebooks
 come), `docs/design/` the design documents a stage is written from (`svf.md`,
 `fft_lengths.md`; `control.md`, D61's, its first part built; CA's third pull request moves `svf.md`

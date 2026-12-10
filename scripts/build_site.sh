@@ -2,12 +2,17 @@
 # Copyright 2026 Timothy Place
 #
 # Builds the published site (D46): the guide (mdBook) at its root, the reference (Doxygen)
-# under api/ and the requirements (StrictDoc) under requirements/, into build-docs/site, with
-# every warning an error and every internal link checked. CI's docs job runs this and publishes
-# build-docs/site from main.
+# under api/, the requirements (StrictDoc) under requirements/ and the architecture model's views
+# under architecture/, into build-docs/site, with every warning an error and every internal link
+# checked. CI's docs job runs this and publishes build-docs/site from main.
 #
 #   scripts/build_site.sh        # needs mdbook (v0.4.40, as CI pins it), doxygen and strictdoc
 #                                # (tools/strictdoc/requirements.txt) on PATH
+#
+# The views are drawn when CATENAE_OPENSYSML names OpenSysML's validator and CATENAE_PLANTUML
+# PlantUML's jar, as scripts/fetch_sysml_tools.sh prints them, with a Java runtime on PATH:
+# scripts/check_model.py reads the model through OpenSysML's export and PlantUML draws it. On CI
+# they are required; elsewhere the section is left out without them.
 #
 # With CATENAE_TESTS naming the battery's images, separated by spaces or lines (one, as
 # build/tests/catenae_tests, or all, as build/tests/catenae_test_images.txt lists them), the tests
@@ -56,11 +61,22 @@ if grep -qiE '\b(warn|warning|error)\b' build-docs/mdbook.log; then
     exit 1
 fi
 
-# One site: the guide at the root, the reference at /api/, the requirements at /requirements/.
+# One site: the guide at the root, the reference at /api/, the requirements at /requirements/,
+# the architecture at /architecture/.
 mkdir -p build-docs/site
 cp -r build-docs/guide/. build-docs/site/
 cp -r build-docs/html/. build-docs/site/api/ 2>/dev/null || { mkdir -p build-docs/site/api && cp -r build-docs/html/. build-docs/site/api/; }
 mkdir -p build-docs/site/requirements
 cp -r build-docs/strictdoc/html/. build-docs/site/requirements/
+if [[ -n "${CATENAE_OPENSYSML:-}" && -n "${CATENAE_PLANTUML:-}" ]]; then
+    python3 scripts/check_model.py --opensysml "$CATENAE_OPENSYSML" --plantuml "$CATENAE_PLANTUML" \
+        --views build-docs/site/architecture
+    rm build-docs/site/architecture/*.puml
+elif [[ -n "${CI:-}" ]]; then
+    echo "::error::CATENAE_OPENSYSML or CATENAE_PLANTUML is not set, so the architecture's views cannot be drawn"
+    exit 1
+else
+    echo "build_site: CATENAE_OPENSYSML or CATENAE_PLANTUML is not set, so the site has no architecture/ section"
+fi
 python3 scripts/check_links.py build-docs/site
 echo "site: build-docs/site ($(find build-docs/site -name '*.html' | wc -l) pages)"

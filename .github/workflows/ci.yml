@@ -32,9 +32,10 @@ name: CI
 # A change to prose alone builds and tests nothing: when every file a push or a pull request
 # changes is one of those scripts/prose_only.py lists, the first job says so and every other job
 # is skipped. No build and no test here reads them. Of them style.yml checks the guide's pages,
-# docs/contracts/ and docs/deviations.md (the budgets, the trace, the deviations) and docs.yml
-# builds the site from the guide and from what docs/Doxyfile names under docs/; no workflow reads
-# the rest, the plan among them. README.md is not listed, its quick start being compiled
+# docs/contracts/ and docs/deviations.md (the budgets, the trace, the deviations) and the model
+# under models/ (its job `model`), and docs.yml builds the site from the guide, from what
+# docs/Doxyfile names under docs/ and from the model's views; no workflow reads the rest, the plan
+# among them. README.md is not listed, its quick start being compiled
 # (tests/CMakeLists.txt), nor is the guide's figure, which a CTest check compares with what its
 # example draws. A pull request is judged by its whole diff, so one that also changes a source
 # runs in full. The skip is a job's and not a path filter on the workflow, as bench.yml's is,

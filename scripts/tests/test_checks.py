@@ -397,6 +397,18 @@ class Links(Tree):
                            "src.html#suite.Other#3#9 (no anchor #suite.Other#3#9)",
                            "src.html#suite.Test (no anchor #suite.Test)", "2 broken")
 
+    def test_a_drawing_s_links_are_checked(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+               '<a xlink:href="../req/a.html#CAT-A-001"><text>a</text></a></svg>\n')
+        write(self.root, {"site/arch/view.svg": svg, "site/arch/index.html": '<img src="view.svg">\n',
+                          "site/req/a.html": '<p id="CAT-A-001">a</p>\n'})
+        self.assertPasses(run("check_links.py", str(self.root / "site")))
+        write(self.root, {"site/arch/view.svg": svg.replace("CAT-A-001", "CAT-A-002"),
+                          "site/arch/index.html": '<img src="other.svg">\n'})
+        self.assertRefuses(run("check_links.py", str(self.root / "site")),
+                           "arch/view.svg: ../req/a.html#CAT-A-002 (no anchor #CAT-A-002)",
+                           "arch/index.html: other.svg (no such file in the site)", "2 broken")
+
 
 class Budgets(Tree):
     def test_each_budget_is_enforced(self):
@@ -697,9 +709,9 @@ class ProseOnly(Tree):
 
     def test_the_list_matches_as_github_s_filters_do(self):
         prose = ["PLAN.md", "CLAUDE.md", "NOTICE.md", "STYLE.md", "docs/plan.md", "docs/a/b/c.svg",
-                 "guide/src/chain.md", "guide/src/a/b.md"]
+                 "guide/src/chain.md", "guide/src/a/b.md", "models/catenae.sysml", "models/tests/1_a.sysml"]
         code = ["README.md", "guide/src/figures/steady.svg", "guide/book.toml", "src/wire.cpp",
-                "docs", "include/catenae/PLAN.md", "bench/README.md", "PLAN.md.orig"]
+                "docs", "include/catenae/PLAN.md", "bench/README.md", "PLAN.md.orig", "scripts/check_model.py"]
         for f in prose:
             self.assertTrue(self.prose.is_prose([f]), f)
         for f in code:
@@ -790,6 +802,216 @@ class Workflows(unittest.TestCase):
         self.assertEqual(len(blocks), 2)  # the push's and the pull request's
         for block in blocks:
             self.assertEqual(tuple(re.findall(r"^      - (.*)$", block, re.M)), prose_only.PROSE)
+
+
+class Model(Tree):
+    """check_model.py: what it reads from the tree without a tool, and, with OpenSysML, that the
+    model as committed passes and each seeded defect fails its check."""
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(SCRIPTS))
+        import check_model
+        self.cm = check_model
+
+    def test_the_requirements_file_is_written_from_the_library_document(self):
+        write(self.root, {"requirements/library.sdoc": """
+            [DOCUMENT]
+            TITLE: library
+
+            [REQUIREMENT]
+            UID: CAT-LIB-001
+            TITLE: Frame for frame
+            STATEMENT: x
+
+            [REQUIREMENT]
+            UID: CAT-LIB-002
+            TITLE: A stage's own time
+            STATEMENT: y
+            """})
+        text = self.cm.requirements_sysml(self.root)
+        self.assertIn("    requirement <'CAT-LIB-001'> 'Frame for frame';\n", text)
+        self.assertIn("    requirement <'CAT-LIB-002'> 'A stage\\'s own time';\n", text)
+        self.assertTrue(text.startswith("// Copyright 2026 Timothy Place\n"))
+
+    def test_a_cycle_of_specializations_is_found_and_a_chain_is_not(self):
+        cycles = self.cm.specialization_cycles([("P::Stage", "P::Svf"), ("P::Svf", "P::Stage"), ("P::Biquad", "P::Stage")])
+        self.assertEqual(len(cycles), 1)
+        self.assertEqual(set(cycles[0]), {"P::Stage", "P::Svf"})
+        self.assertEqual(self.cm.specialization_cycles([("A", "B"), ("B", "C"), ("A", "C")]), [])
+
+    def test_the_build_s_options_are_read_from_its_three_definitions(self):
+        builds = self.cm.build_choices(SCRIPTS.parent)
+        self.assertEqual(builds["cmake"]["CATENAE_FFT_F32"], ["own", "cmsis", "vdsp", "none"])
+        self.assertEqual(builds["cmake"]["CATENAE_CHECKS"], ["boundary", "audit"])
+        self.assertEqual(builds["waf"]["--fft-q15"], ["own", "cmsis", "none"])
+        self.assertEqual(sorted(builds["waf"]["--std"]), ["17", "20", "23"])
+        self.assertEqual(builds["amalgamate"]["--fft-f64"], ["own", "vdsp", "none"])
+        self.assertNotIn("--std", builds["amalgamate"])
+
+    def test_a_card_s_limits_row_is_read(self):
+        write(self.root, {"a.h": "//\n// Copyright\n\n/// Words.\n///\n/// | Promise | x |\n/// | Limits | `N` at most 8 |\n"
+                                 "int f();\n/// | Limits | not the card |\n",
+                          "b.h": "/// | Promise | x |\nint g();\n"})
+        self.assertEqual(self.cm.card_limits(self.root / "a.h"), "`N` at most 8")
+        self.assertIsNone(self.cm.card_limits(self.root / "b.h"))
+
+    def test_an_include_resolves_as_the_build_resolves_it(self):
+        write(self.root, {"include/catenae/a.h": "x", "include/catenae/b.h": "x", "src/catenae/a.h": "x",
+                          "examples/strip.h": "x", "tools/config/config.h.in": "x",
+                          "src/catenae/user.cpp": '#include "a.h"\n#include "catenae/b.h"\n#include "catenae/config.h"\n',
+                          "capi/strip.cpp": '#include "strip.h"\n#include "nowhere.h"\n'})
+        # The including file's directory before include/, and the generated header as its source.
+        self.assertEqual(self.cm.includes(self.root, "src/catenae/user.cpp"),
+                         (["src/catenae/a.h", "include/catenae/b.h", "tools/config/config.h.in"], []))
+        # capi/'s targets search examples/ too; a name that resolves to no file is given back.
+        self.assertEqual(self.cm.includes(self.root, "capi/strip.cpp"), (["examples/strip.h"], ["nowhere.h"]))
+
+    def test_the_reader_walks_the_export_s_own_packages(self):
+        def membership(i, child):
+            return {"@id": i, "@type": "OwningMembership", "ownedRelatedElement": [{"@id": child}]}
+        elements = [
+            {"@id": "n1", "@type": "Namespace", "owningRelationship": None, "ownedRelationship": [{"@id": "m1"}]},
+            membership("m1", "p1"),
+            {"@id": "p1", "@type": "Package", "declaredName": "Quoted Name", "owningRelationship": {"@id": "m1"},
+             "ownedRelationship": [{"@id": "m2"}]},
+            membership("m2", "d1"),
+            {"@id": "d1", "@type": "PartDefinition", "declaredName": "Part", "owningRelationship": {"@id": "m2"}},
+            {"@id": "n2", "@type": "Namespace", "owningRelationship": None},
+        ]
+        model = self.cm.Model(elements)
+        self.assertEqual(model.packages, ["Quoted Name"])
+        self.assertEqual((len(model.files), model.empty_files), (2, 1))
+        self.assertEqual(model.q("d1"), "Quoted Name::Part")
+
+    def test_an_export_that_holds_no_model_fails_check_1(self):
+        write(self.root, {"models/a.sysml": "package A {}\n", "models/b.sysml": "package B {}\n"})
+        stand_in = self.root / "sysml"
+        cases = {
+            "[]": "check 1: opensysml: opensysml's export holds no element",
+            "{}": "check 1: opensysml: opensysml's export is not a list of elements (it is a dict)",
+            json.dumps([{"@id": "n1", "@type": "Namespace", "owningRelationship": None},
+                        {"@id": "n2", "@type": "Namespace", "owningRelationship": None}]):
+                "check 1: opensysml: its export holds 2 files' namespaces, 2 of them with no package, for 2 model files",
+        }
+        for export, needle in cases.items():
+            with self.subTest(export=export[:20]):
+                # A validator that reports nothing and exports what the case gives.
+                stand_in.write_text("#!" + sys.executable + "\nimport sys\nargs = sys.argv[1:]\n"
+                                    "if '-convert' in args:\n"
+                                    f"    open(args[args.index('-o') + 1], 'w').write({export!r})\n"
+                                    "else:\n    print('{\"diagnostics\": []}')\n")
+                stand_in.chmod(0o755)
+                r = run("check_model.py", "--root", str(self.root), "--opensysml", str(stand_in))
+                self.assertRefuses(r, needle)
+                self.assertIn("no export; 0 reported, 1 failures", r.stdout)
+
+
+OPENSYSML = os.environ.get("CATENAE_OPENSYSML")
+PLANTUML = os.environ.get("CATENAE_PLANTUML")
+
+
+@unittest.skipUnless(OPENSYSML or os.environ.get("CI"), "OpenSysML and PlantUML (scripts/fetch_sysml_tools.sh)")
+class ModelWithOpenSysML(Tree):
+    """The model as committed passes; each check fails on its seeded defect. The tree is the real
+    one, linked, but for models/, which is copied and then broken."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertTrue(OPENSYSML, "CATENAE_OPENSYSML names no binary")
+        for entry in SCRIPTS.parent.iterdir():
+            if entry.name not in ("models", ".git", "build", "build-docs"):
+                (self.root / entry.name).symlink_to(entry)
+        shutil.copytree(SCRIPTS.parent / "models", self.root / "models")
+
+    def check(self, *extra: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(SCRIPTS / "check_model.py"), "--root", str(self.root),
+                               "--opensysml", OPENSYSML, *extra], capture_output=True, text=True)
+
+    def edit(self, rel: str, old: str, new: str) -> None:
+        path = self.root / rel
+        text = path.read_text()
+        self.assertIn(old, text, rel)
+        path.write_text(text.replace(old, new, 1))
+
+    def test_the_model_as_committed_passes(self):
+        self.assertPasses(self.check())
+
+    def test_the_reader_holds_what_the_text_does_not_say(self):
+        # A package indented, and a usage's name that another family also has: both read as meant.
+        self.edit("models/threads.sysml", "\npackage CatenaeThreads {", "\n    package CatenaeThreads {")
+        path = self.root / "models/families/recursive_filters.sysml"
+        path.write_text(path.read_text().replace("biquadKernel", "chain"))
+        r = self.check()
+        self.assertPasses(r)
+        self.assertIn("7 transitions, 4 messages, 7 variation points; 277 reported, 0 failures", r.stdout)
+
+    def test_the_views_are_drawn_by_plantuml_alone(self):
+        self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")
+        views = self.root / "views"
+        # No graphviz: each view is laid out by the jar's own engine.
+        r = subprocess.run([sys.executable, str(SCRIPTS / "check_model.py"), "--root", str(self.root),
+                            "--opensysml", OPENSYSML, "--plantuml", PLANTUML, "--views", str(views)],
+                           capture_output=True, text=True, env={**os.environ, "GRAPHVIZ_DOT": "/nonexistent"})
+        self.assertPasses(r)
+        for key in ("families", "contracts", "lifecycles", "threads", "variants"):
+            self.assertIn("!pragma layout smetana", (views / f"{key}.puml").read_text(), key)
+            self.assertIn("<svg", (views / f"{key}.svg").read_text(), key)
+            self.assertIn(f'href="{key}.svg"', (views / "index.html").read_text())
+        threads = (views / "threads.svg").read_text()
+        self.assertIn("../requirements/requirements/handoff.sdoc.html#CAT-HANDOFF-005", threads)
+        self.assertIn("producer : Thread", threads)
+        self.assertIn("../requirements/requirements/biquad.sdoc.html", (views / "families.svg").read_text())
+        # A machine that specializes another is drawn whole, after the one it specializes.
+        lifecycles = (views / "lifecycles.puml").read_text()
+        chain = lifecycles.index('state "CatenaeLifecycle::ChainLifecycle :> StageLifecycle"')
+        self.assertLess(lifecycles.index('state "CatenaeLifecycle::StageLifecycle"'), chain)
+        self.assertIn("[*] --> CatenaeLifecycle_ChainLifecycle_notReset", lifecycles[chain:])
+        self.assertIn("CatenaeLifecycle_ChainLifecycle_flushing --> CatenaeLifecycle_ChainLifecycle_ready : "
+                      "accept Process", lifecycles[chain:])
+
+    def test_each_check_fails_on_its_defect(self):
+        rf = "models/families/recursive_filters.sysml"
+        self.edit(rf, '@Owns { paths = "include/catenae/biquad.h"; }',
+                  '@Owns { paths = ("include/catenae/biquad.h", "include/catenae/nothing.h", "include/catenae/svf.h"); }')
+        self.edit(rf, "dependency from RecursiveFilters to Contracts;", "")
+        self.edit(rf, '@Specified { documents = "requirements/biquad.sdoc"; }',
+                  '@Specified { documents = ("requirements/biquad.sdoc", "requirements/nothing.sdoc"); }')
+        self.edit(rf, '@Public { header = "include/catenae/biquad.h"; }',
+                  '@Public { header = "include/catenae/fir.h"; }')
+        self.edit("models/families/threads_and_clocks.sysml", "satisfy 'CAT-LIB-023' by handoff;",
+                  "satisfy 'CAT-LIB-023' by handoff;\n        satisfy requirement extra by handoff;")
+        self.edit("models/catenae.sysml", "        own;\n        vdsp;\n        none;\n", "        own;\n        none;\n")
+        self.edit("models/lifecycle.sysml", 'member = "flush";', 'member = "dispose";')
+        self.edit("models/threads.sysml", '"CAT-HANDOFF-005", "CAT-HANDOFF-016"', '"CAT-HANDOFF-005", "CAT-HANDOFF-999"')
+        self.edit("models/requirements.sysml", "'Frame for frame'", "'Frame by frame'")
+        self.edit("models/catenae.sysml", "        part threadsAndClocks : ThreadsAndClocks::ThreadsAndClocksFamily;\n", "")
+        wscript = (self.root / "wscript").read_text()
+        (self.root / "wscript").unlink()
+        (self.root / "wscript").write_text(wscript.replace(
+            '    group.add_option("--std"',
+            '    group.add_option("--extra", action="store", default="a", choices=["a", "b"], help="x")\n'
+            '    group.add_option("--std"', 1))
+        self.assertRefuses(
+            self.check(),
+            "check 2: models/families/threads_and_clocks.sysml:15: ThreadsAndClocks::Handoff owns files and is not "
+            "reached from Catenae::Library",
+            "check 2: include/catenae/svf.h is owned by RecursiveFilters::Biquad, RecursiveFilters::Svf",
+            "RecursiveFilters::Biquad owns include/catenae/nothing.h, which does not exist",
+            "check 3: include/catenae/biquad.h (RecursiveFilters::Biquad) includes include/catenae/stage.h "
+            "(Contracts::StageHeader), but RecursiveFilters declares no dependency on Contracts",
+            "check 4: models/families/recursive_filters.sysml:22: RecursiveFilters::Biquad names requirements/nothing.sdoc",
+            "check 4: a satisfy in ThreadsAndClocks::ThreadsAndClocksFamily declares a requirement instead of naming one",
+            "check 4: models/requirements.sysml is not its generator's output",
+            "check 5: models/catenae.sysml:49: Catenae::FftF64 is ['own', 'none'], cmake's CATENAE_FFT_F64 is",
+            "check 5: waf's --extra is no variation point of the model",
+            "check 6: models/families/recursive_filters.sysml:22: RecursiveFilters::Biquad is public by "
+            "include/catenae/fir.h, which it does not own",
+            "check 6: models/families/recursive_filters.sysml:22: RecursiveFilters::Biquad owns include/catenae/biquad.h, "
+            "a public header, and is not public by it",
+            "check 9: models/lifecycle.sysml:65: CatenaeLifecycle::Flush's member function dispose is not in include/catenae/chain.h",
+            "check 9: models/threads.sysml:42: message CatenaeThreads::HandoffThreads::push names CAT-HANDOFF-999, "
+            "which no document declares")
 
 
 class CiScope(unittest.TestCase):

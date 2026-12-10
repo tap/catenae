@@ -71,6 +71,23 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools
         run: scripts/apt_install.sh --no-install-recommends clang-tools-18
+      # The battery runs check_model.py over seeded defects with OpenSysML, and draws the views
+      # with PlantUML on the runner's own Java. Maven Central answers a burst of fetches from the
+      # runners with 429 (Style run 48457610086: six tries over 75 s), so the two tools are cached
+      # under the fetch's own text, which holds their digests; the fetch checks a cached file's
+      # digest too. A pull request's run restores only what its own ref, its base branch or the
+      # default branch saved, and this workflow saves on a pull request and on a push to main: a
+      # pull request's first run fetches cold until a run on its base branch (one on demand will
+      # do) has saved the tools, and its later pushes find what its first run saved.
+      - name: Cache the SysML tools
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ${{ runner.temp }}/sysml
+          key: sysml-tools-${{ hashFiles('scripts/fetch_sysml_tools.sh') }}
+      - name: Fetch the SysML tools (pinned)
+        run: |
+          set -o pipefail
+          scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
       - name: The scripts' own battery
         env:
           CI: "true"
@@ -118,12 +135,47 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 scripts/ceilings.py docs --check
 
+  # The architecture model (docs/sketches/models-and-design/plan.md, section 5): OpenSysML over the
+  # model, pinned by its digest (scripts/fetch_sysml_tools.sh), the checks of scripts/check_model.py
+  # on its export, and the nine seeded defects of models/tests/. The record of the run is an
+  # artifact.
+  model:
+    runs-on: ubuntu-24.04
+    # The model and its export took 2.0 s and the snippets 0.5 s on the lead's host ([model] and
+    # [snippets] of docs/sketches/models-and-design/findings.md); five minutes leaves room for the
+    # fetch and a runner many times slower.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+      # The job draws no view, so it fetches no PlantUML: Maven Central's 429s failed it once (Style
+      # run 48457610086), and the pipe hid the failure until pipefail.
+      - name: Fetch OpenSysML (pinned)
+        run: |
+          set -o pipefail
+          scripts/fetch_sysml_tools.sh --opensysml-only "$RUNNER_TEMP/sysml" | tail -1 >> "$GITHUB_ENV"
+      - name: Versions
+        run: '"$CATENAE_OPENSYSML" -version'
+      - name: The model
+        run: |
+          python3 scripts/check_model.py --record model-record.json
+          { echo "### The model's record"; echo; echo '```json'; cat model-record.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The seeded defects
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_model.py --snippets
+      - name: Upload the record
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: model-record
+          path: model-record.json
+          if-no-files-found: error
+
   # The one check `main` requires of this workflow: every job passed. The scripts' battery holds
   # `needs` to every other job here.
   gate:
     name: Style gate
     if: always()
-    needs: [clang-format, clang-tidy, checks]
+    needs: [clang-format, clang-tidy, checks, model]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

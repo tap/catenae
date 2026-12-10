@@ -1,8 +1,9 @@
 # Copyright 2026 Timothy Place
 #
-# The site (D46, PLAN.md section 11): the guide (mdBook) at /, the reference (Doxygen) at /api/
-# and the requirements (StrictDoc) at /requirements/, each requirement with the results of the
-# tests that cite it, built on every pull request with every warning an error and every internal
+# The site (D46, PLAN.md section 11): the guide (mdBook) at /, the reference (Doxygen) at /api/,
+# the requirements (StrictDoc) at /requirements/, each requirement with the results of the tests
+# that cite it, and the architecture model's views (PlantUML, from scripts/check_model.py) at
+# /architecture/, built on every pull request with every warning an error and every internal
 # link checked (scripts/build_site.sh), and published to GitHub Pages from main. Carried from
 # SampleRateTap's book-pages.yml and its ci.yml book job (NOTICE.md); catenae has no print
 # edition (D46).
@@ -45,6 +46,20 @@ jobs:
       - name: Install Doxygen
         run: scripts/apt_install.sh --no-install-recommends doxygen
 
+      # The architecture's views are drawn from the model through OpenSysML's export, by PlantUML
+      # on the runner's own Java. Maven Central answers a burst of fetches from the runners with
+      # 429 (Style run 48457610086: six tries over 75 s), so the two tools are cached under the
+      # fetch's own text, which holds their digests; the fetch checks a cached file's digest too.
+      - name: Cache the SysML tools
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5
+        with:
+          path: ${{ runner.temp }}/sysml
+          key: sysml-tools-${{ hashFiles('scripts/fetch_sysml_tools.sh') }}
+      - name: Fetch the SysML tools (pinned)
+        run: |
+          set -o pipefail
+          scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
+
       - name: Install mdBook (pinned)
         run: |
           curl -sfLo /tmp/mdbook.tar.gz "$MDBOOK_URL"
@@ -63,6 +78,8 @@ jobs:
       - name: Versions
         run: |
           doxygen --version
+          java -version
+          "$CATENAE_OPENSYSML" -version
           mdbook --version
           strictdoc version
 
@@ -76,6 +93,15 @@ jobs:
         with:
           name: junit-requirements
           path: build-docs/reports
+          if-no-files-found: error
+
+      # The architecture model's views as the site draws them, on every run, so that a pull
+      # request's can be seen before the site is published from main.
+      - name: Upload the architecture's views
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: architecture-views
+          path: build-docs/site/architecture
           if-no-files-found: error
 
       - name: Upload the site for Pages

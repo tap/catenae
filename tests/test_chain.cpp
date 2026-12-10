@@ -360,8 +360,18 @@ namespace {
         const std::vector<float> expect = run_in_calls(c, zero_padded, 1000);
         ASSERT_EQ(partial.size(), expect.size());
         EXPECT_EQ(std::memcmp(partial.data(), expect.data(), partial.size() * sizeof(float)), 0);
+        // A reset during a flush clears its progress, and what follows runs as from the start.
+        const std::size_t burst_made = c.flush(*m, catenae::span<float>(burst));
+        EXPECT_GT(burst_made, 0u);
+        ASSERT_LT(c.flush_remaining(m->state), tail);
         c.reset(m->state);
         EXPECT_EQ(c.flush_remaining(m->state), tail);
+        const std::vector<float> from_start = run_in_calls(c, in, 1000);
+        std::vector<float>       fresh(chain_t::max_outputs_for(in.size()));
+        made = c.process(*m, catenae::span<const float>(in), catenae::span<float>(fresh));
+        fresh.resize(made);
+        ASSERT_EQ(fresh.size(), from_start.size());
+        EXPECT_EQ(std::memcmp(fresh.data(), from_start.data(), fresh.size() * sizeof(float)), 0);
         CATENAE_EXPECT_CHECK(catenae::check::flush_output_too_small,
                              static_cast<void>(c.flush(*m, catenae::span<float>(burst.data(), 0))));
     }

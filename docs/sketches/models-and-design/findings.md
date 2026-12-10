@@ -485,3 +485,30 @@ The maintainer's choices of 2026-12-10:
   `requirements/control.sdoc` and `unit.sdoc`. The slice holds none of them, so the check reports
   five more, 277 in all (`python3 scripts/check_model.py`); where they belong in the model is the
   whole model's question.
+
+## The notebooks' pilot (N1 to N3)
+
+CA's third pull request seeded two changes on scratch branches cut from its own, each run by the
+command `design.yml` runs (`scripts/notebooks.py check design/<name>`, in
+`notebooks/requirements.txt`'s environment, the bridge built first) and by the battery of the
+components it touches. The plan expected the change of method to pass every check and the
+defect in `svf`'s kernel to fail its notebook (plan sections 6.1 and 9).
+
+- **N1. A change of method that keeps its outputs passes every check.** On
+  `claude/catenae-ca-seed-method` at `48f37e6`, `fed_by`'s `detail::reachable_pull` searches `D`
+  from 0 to 2P where the notebook derives that 0 to P is every case (`design/threads.md` 3.5,
+  "The largest pull"). Every largest pull is the same number, so nothing the notebook or the
+  battery prints moves: `python3 scripts/notebooks.py check design/threads` prints
+  `ok design/threads.ipynb (13 s)`, and `build/tests/catenae_tests
+  --gtest_filter='fed_by.*:feeding.*:handoff.*:mailbox.*'` (Release, GCC 13) prints `29 tests
+  from 4 test suites ran` and `PASSED 29 tests`. What the seed contradicts is a sentence of the
+  notebook's prose, which no check reads: a reader of the code beside section 3.5 sees the loop
+  run twice as far as the derivation says it needs. As D63 states, the notebook is audited before
+  it lands; a change of method after that is caught by review, or not at all.
+- **N2. A notebook that built its bridge on first use failed its own check.** The first run of
+  N1, on a fresh worktree, failed: `scripts/notebooks.py check` built the bridge on first import,
+  and the build's lines landed in the output of the cell that loads it, which the check compares
+  (`--- design/threads cell 1 (committed)` against 34 lines of `Building CXX object`). CI builds
+  the bridge in a step of its own first, so it would not have seen it. The shared loader
+  (`notebooks/catenae_py.py`, `shared_target`) builds quietly since `6f4fedb`; a failure still
+  prints on stderr.

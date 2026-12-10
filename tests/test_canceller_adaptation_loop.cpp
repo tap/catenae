@@ -136,9 +136,9 @@ namespace {
     // prints 38,575 and 26,888 ungated, 60.59 and 65.17 gated, moved by 1.23 and 0.70 dB, in 5 of 5
     // sets: the gated double medians are MuTap's, the rest its code's on this host, as the canary's.
     // The count is held too.
-    // @relation(CAT-CANCELLER-037, scope=function)
-    TYPED_TEST(canceller_adaptation_loop_formats, GatingContainsNearEndBurst) {
-        using sample             = TypeParam;
+    template <typename Sample>
+    void gating_contains_near_end_burst() {
+        using sample             = Sample;
         const auto          path = cn::test_room<sample>(true);
         std::vector<double> ungated;
         std::vector<double> gated;
@@ -171,9 +171,9 @@ namespace {
     // quotes an ungated worst RMS of 32,551 in float and 56,318 in double, gated 26.25 and 25.02, the
     // path moved by -0.56 and +0.37 dB, measured on another host: its code at c6ce7a7 gives here what
     // this canary prints, 64,636.26 and 59,978.95, gated 29.85 and 25.02, moved by +0.23 and +0.37.
-    // @relation(CAT-CANCELLER-037, scope=function)
-    TYPED_TEST(canceller_adaptation_loop_formats, GatingContainsNearEndBurst) {
-        using sample      = TypeParam;
+    template <typename Sample>
+    void gating_contains_near_end_burst() {
+        using sample      = Sample;
         const burst_run r = run_burst(cn::test_room<sample>(false), 0);
         std::printf("[ canceller loop ] burst, %s, set 0, raw room: ungated %.2f, gated %.2f, excursion %+.2f dB\n",
                     std::is_same<sample, float>::value ? "float" : "double", r.ungated_rms, r.gated_rms,
@@ -185,6 +185,13 @@ namespace {
     }
 
 #endif
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `gating_contains_near_end_burst`.
+    // @relation(CAT-CANCELLER-037, scope=function)
+    TYPED_TEST(canceller_adaptation_loop_formats, GatingContainsNearEndBurst) {
+        gating_contains_near_end_burst<TypeParam>();
+    }
 
 } // namespace
 

@@ -141,8 +141,7 @@ namespace {
     // On rooms with a real reflection structure the Kalman canceller holds the gains the synthetic
     // rooms show. MuTap measured medians of +18.12 dB on the studio and +19.38 on the rehearsal room
     // and the hall (+17.19 to +20.62 a set).
-    // @relation(CAT-CANCELLER-041, scope=function)
-    TEST(canceller_rooms, KalmanPemAddsStableGainOnModeledRooms) {
+    void kalman_pem_adds_stable_gain_on_modeled_rooms() {
         for (const room& r : modelled_rooms) {
             const std::vector<double> path = loop_path(r);
             std::vector<double>       asg;
@@ -178,13 +177,19 @@ namespace {
 #elif CATENAE_TEST_CANCELLER_LONG // the canary
 
     // The canary: the Kalman canceller on the studio, set 0, at the claim's threshold.
-    // @relation(CAT-CANCELLER-041, scope=function)
-    TEST(canceller_rooms, KalmanPemAddsStableGainOnModeledRooms) {
+    void kalman_pem_adds_stable_gain_on_modeled_rooms() {
         const double asg = room_asg(kalman_room_dut(), loop_path(modelled_rooms[0]), 0);
         std::printf("[ canceller loop ] speech envelope, kalman, studio, set 0: ASG %+.2f dB\n", asg);
         EXPECT_GT(asg, 14.0);
     }
 
 #endif
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `kalman_pem_adds_stable_gain_on_modeled_rooms`.
+    // @relation(CAT-CANCELLER-041, scope=function)
+    TEST(canceller_rooms, KalmanPemAddsStableGainOnModeledRooms) {
+        kalman_pem_adds_stable_gain_on_modeled_rooms();
+    }
 
 } // namespace

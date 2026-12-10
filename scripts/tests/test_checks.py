@@ -221,7 +221,9 @@ class Requirements(Tree):
                                          "// @relation(CAT-DOC-007, scope=line)\nTEST(r, Unknown) {}\n"
                                          "TEST(r, None) {}\n"
                                          "// Verifies CAT-AREA-009.\nTYPED_TEST(r, Dangling) {}\n"
-                                         "void g() {\n    // @relation(CAT-DOC-001, scope=function)\n    h();\n}\n",
+                                         "void g() {\n    // @relation(CAT-DOC-001, scope=function)\n    h();\n}\n"
+                                         "#if A\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n"
+                                         "#else\n// @relation(CAT-DOC-001, scope=function)\nTEST(r, Twice) {}\n#endif\n",
                           "tests/link/probe.cpp": "// A probe.\nint main() {}\n// @relation(CAT-DOC-001, scope=line)\n",
                           "tests/compile_fail/old.cpp": "// A case.\n// @relation(CAT-DOC-001, scope=file)\n"})
         self.assertRefuses(run("check_requirements.py", "--root", str(self.root)),
@@ -234,6 +236,7 @@ class Requirements(Tree):
                            "link.probe cites no requirement",
                            "compile_fail.old has a marker of scope 'file', where its scope is 'line'",
                            "tests/t.cpp:9: an @relation marker that stands above no test",
+                           "tests/t.cpp:17: r.Twice is defined again (first at tests/t.cpp:14)",
                            "tests/link/probe.cpp:3: an @relation marker that stands above no test",
                            "@reqref{CAT-DOC-009} links to no requirement of requirements/*.sdoc",
                            "include/catenae/r.h:3: @req{CAT-AREA-001} is retired",

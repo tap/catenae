@@ -383,8 +383,7 @@ namespace {
     // the rate. At 44.1 and 48 kHz the window is 1024 frames either way and the pitch tap stays off
     // on white noise, so the two are the same; at 96 kHz the window is 2048 and the fit sees twice
     // the data. MuTap measured -27.21, -27.21 and -30.99 dB, a spread of 3.78, on macOS.
-    // @relation(CAT-CANCELLER-DESIGN-014, scope=function)
-    TEST(canceller_preset, OpenLoopIdentificationMatchesAcrossRates) {
+    void open_loop_identification_matches_across_rates() {
         std::vector<double> reached;
         for (const double rate : {44100.0, 48000.0, 96000.0}) {
             reached.push_back(identified_at(rate));
@@ -398,14 +397,20 @@ namespace {
 #else // the canary
 
     // The canary: 48 kHz alone, at the claim's floor.
-    // @relation(CAT-CANCELLER-DESIGN-014, scope=function)
-    TEST(canceller_preset, OpenLoopIdentificationMatchesAcrossRates) {
+    void open_loop_identification_matches_across_rates() {
         const double reached = identified_at(48000.0);
         std::printf("[ canceller preset ] identification at 48 kHz: misalignment %+.2f dB\n", reached);
         EXPECT_LT(reached, -24.0);
     }
 
 #endif
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `open_loop_identification_matches_across_rates`.
+    // @relation(CAT-CANCELLER-DESIGN-014, scope=function)
+    TEST(canceller_preset, OpenLoopIdentificationMatchesAcrossRates) {
+        open_loop_identification_matches_across_rates();
+    }
 
 #endif
 

@@ -48,9 +48,9 @@ namespace {
     // median of +7.19 dB in double (+5.00 to +11.56) and +7.19 in float (+3.12 to +10.00); its code
     // at c6ce7a7 gives here, as this test does, the double's and +6.25 in float (+4.06 to +8.44),
     // against the NLMS core's +7.08 and +8.52 (test_canceller_pem.cpp).
-    // @relation(CAT-CANCELLER-038, scope=function)
-    TYPED_TEST(canceller_kalman_loop_formats, PemAddsStableGainOnTonal) {
-        using sample             = TypeParam;
+    template <typename Sample>
+    void pem_adds_stable_gain_on_tonal() {
+        using sample             = Sample;
         const auto          path = cn::test_room<sample>(true);
         std::vector<double> asg;
         for (unsigned set = 0; set < cn::claim_seed_sets; ++set) {
@@ -198,9 +198,9 @@ namespace {
     // The canary, on the band-limited room, set 0, the threshold MuTap's canary has. MuTap's comment
     // quotes +9.69 dB in float and +11.56 in double; its code at c6ce7a7 gives here, as this canary
     // does, +6.25 and +11.56.
-    // @relation(CAT-CANCELLER-038, scope=function)
-    TYPED_TEST(canceller_kalman_loop_formats, PemAddsStableGainOnTonal) {
-        using sample     = TypeParam;
+    template <typename Sample>
+    void pem_adds_stable_gain_on_tonal() {
+        using sample     = Sample;
         const double asg = cn::asg_of(cn::kalman_pem_dut<sample>(), cn::test_room<sample>(true), 0, tonal<sample>());
         std::printf("[ canceller loop ] tonal, kalman, %s, set 0: ASG %+.2f dB\n",
                     std::is_same<sample, float>::value ? "float" : "double", asg);
@@ -208,6 +208,13 @@ namespace {
     }
 
 #endif
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `pem_adds_stable_gain_on_tonal`.
+    // @relation(CAT-CANCELLER-038, scope=function)
+    TYPED_TEST(canceller_kalman_loop_formats, PemAddsStableGainOnTonal) {
+        pem_adds_stable_gain_on_tonal<TypeParam>();
+    }
 
 } // namespace
 

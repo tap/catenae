@@ -55,9 +55,9 @@ namespace {
     // comment quotes stability at the bound less 3 dB and plus 1 in 5 of 5 sets in both formats and
     // an ASG median of +9.39 dB in double and +7.08 in float; its code at c6ce7a7 gives here, as this
     // test does, the same stability and medians of +7.08 in double and +8.52 in float.
-    // @relation(CAT-CANCELLER-033, scope=function)
-    TYPED_TEST(canceller_pem_formats, StabilizesTonalNearEndWhereNaiveHowls) {
-        using sample               = TypeParam;
+    template <typename Sample>
+    void stabilizes_tonal_near_end_where_naive_howls() {
+        using sample               = Sample;
         const auto          path   = cn::test_room<sample>(true);
         unsigned            minus3 = 0;
         unsigned            plus1  = 0;
@@ -211,9 +211,9 @@ namespace {
     // The canary, on the band-limited room, set 0: MuTap's comment quotes an ASG of +5.05 dB in
     // float and +9.97 in double, stable at the bound less 3 dB and plus 1; its code at c6ce7a7 gives
     // here, as this canary does, +8.52 and +7.08, stable at both.
-    // @relation(CAT-CANCELLER-033, scope=function)
-    TYPED_TEST(canceller_pem_formats, StabilizesTonalNearEndWhereNaiveHowls) {
-        using sample        = TypeParam;
+    template <typename Sample>
+    void stabilizes_tonal_near_end_where_naive_howls() {
+        using sample        = Sample;
         const cn::pem_run r = cn::run_pem(cn::test_room<sample>(true), 0, cn::pem_dut<sample>(), tonal<sample>());
         std::printf("[ canceller loop ] tonal, pem, %s, set 0: ASG %+.2f dB, howls at -3 dB %d, at +1 dB %d\n",
                     std::is_same<sample, float>::value ? "float" : "double", r.asg, r.howls_at_minus3 ? 1 : 0,
@@ -224,6 +224,13 @@ namespace {
     }
 
 #endif
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `stabilizes_tonal_near_end_where_naive_howls`.
+    // @relation(CAT-CANCELLER-033, scope=function)
+    TYPED_TEST(canceller_pem_formats, StabilizesTonalNearEndWhereNaiveHowls) {
+        stabilizes_tonal_near_end_where_naive_howls<TypeParam>();
+    }
 
 } // namespace
 

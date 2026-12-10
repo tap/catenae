@@ -111,9 +111,9 @@ namespace {
 
     // Stable 3 dB under the exact limit and howling 3 dB over it, in every seed set: the open loop
     // is linear and time-invariant, so its margins are not chaotic.
-    // @relation(CAT-CANCELLER-030, scope=function)
-    TYPED_TEST(canceller_loop_formats, OpenLoopStableBelowMsgHowlsAbove) {
-        using sample        = TypeParam;
+    template <typename Sample>
+    void open_loop_stable_below_msg_howls_above() {
+        using sample        = Sample;
         const auto   path   = test_room<sample>(true);
         const double exact  = cn::exact_msg_db(path, 2 * loop_block);
         unsigned     stable = 0;
@@ -132,9 +132,9 @@ namespace {
     // A white near end is uncorrelated with the delayed loudspeaker, so the estimate the loop gives
     // is unbiased and the canceller adds stable gain. MuTap measured a median of +7.95 dB (+4.19 to
     // +11.12), float as double.
-    // @relation(CAT-CANCELLER-031, scope=function)
-    TYPED_TEST(canceller_loop_formats, NaiveCancellerAddsStableGainOnWhiteNearEnd) {
-        using sample             = TypeParam;
+    template <typename Sample>
+    void naive_canceller_adds_stable_gain_on_white_near_end() {
+        using sample             = Sample;
         const auto          path = test_room<sample>(true);
         std::vector<double> asg;
         for (unsigned set = 0; set < cn::claim_seed_sets; ++set) {
@@ -151,9 +151,9 @@ namespace {
     // quotes a misalignment of +12.95 dB in double and +13.97 in float, where its code at c6ce7a7
     // gives here, as this test does, +16.18 and +14.15. The loop limit-cycles chaotically, so the
     // limits are bisected, not probed once.
-    // @relation(CAT-CANCELLER-032, scope=function)
-    TYPED_TEST(canceller_loop_formats, NaiveCancellerDestabilizesOnTonalNearEnd) {
-        using sample             = TypeParam;
+    template <typename Sample>
+    void naive_canceller_destabilizes_on_tonal_near_end() {
+        using sample             = Sample;
         const auto          path = test_room<sample>(true);
         std::vector<double> mis;
         std::vector<double> asg;
@@ -198,9 +198,9 @@ namespace {
 
     // The canary, on the raw room: the band-limited room's probe 3 dB over sits 2.21 dB over its
     // limit, under the 4 dB a canary needs.
-    // @relation(CAT-CANCELLER-030, scope=function)
-    TYPED_TEST(canceller_loop_formats, OpenLoopStableBelowMsgHowlsAbove) {
-        using sample                     = TypeParam;
+    template <typename Sample>
+    void open_loop_stable_below_msg_howls_above() {
+        using sample                     = Sample;
         const auto                path   = test_room<sample>(false);
         const std::vector<sample> v      = cn::white_near_end<sample>(400 * loop_block, 1);
         const double              theory = cn::theoretical_msg_db(path);
@@ -211,9 +211,9 @@ namespace {
     }
 
     // The canary, on the raw room: MuTap measured +7.66 dB in either format, a margin of 4.66 dB.
-    // @relation(CAT-CANCELLER-031, scope=function)
-    TYPED_TEST(canceller_loop_formats, NaiveCancellerAddsStableGainOnWhiteNearEnd) {
-        using sample     = TypeParam;
+    template <typename Sample>
+    void naive_canceller_adds_stable_gain_on_white_near_end() {
+        using sample     = Sample;
         const double asg = naive_white_asg(test_room<sample>(false), 0);
         std::printf("[ canceller loop ] white, naive, %s, set 0, raw room: ASG %+.2f dB\n",
                     std::is_same<sample, float>::value ? "float" : "double", asg);
@@ -223,9 +223,9 @@ namespace {
     // The canary, on the band-limited room, its margins wide: MuTap's comment quotes a misalignment
     // of +9.55 dB in float and +11.73 in double and an ASG of -15.00, the probe's floor; its code at
     // c6ce7a7 gives here, as this canary does, +12.15 and +17.57 and the floor.
-    // @relation(CAT-CANCELLER-032, scope=function)
-    TYPED_TEST(canceller_loop_formats, NaiveCancellerDestabilizesOnTonalNearEnd) {
-        using sample                      = TypeParam;
+    template <typename Sample>
+    void naive_canceller_destabilizes_on_tonal_near_end() {
+        using sample                      = Sample;
         const std::pair<double, double> r = naive_tonal(test_room<sample>(true), 0);
         std::printf("[ canceller loop ] tonal, naive, %s, set 0: misalignment %+.2f dB, ASG %+.2f dB\n",
                     std::is_same<sample, float>::value ? "float" : "double", r.first, r.second);
@@ -234,6 +234,27 @@ namespace {
     }
 
 #endif
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `open_loop_stable_below_msg_howls_above`.
+    // @relation(CAT-CANCELLER-030, scope=function)
+    TYPED_TEST(canceller_loop_formats, OpenLoopStableBelowMsgHowlsAbove) {
+        open_loop_stable_below_msg_howls_above<TypeParam>();
+    }
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `naive_canceller_adds_stable_gain_on_white_near_end`.
+    // @relation(CAT-CANCELLER-031, scope=function)
+    TYPED_TEST(canceller_loop_formats, NaiveCancellerAddsStableGainOnWhiteNearEnd) {
+        naive_canceller_adds_stable_gain_on_white_near_end<TypeParam>();
+    }
+
+    // The claim in the claims images, its canary in the canceller's image: each above, as
+    // `naive_canceller_destabilizes_on_tonal_near_end`.
+    // @relation(CAT-CANCELLER-032, scope=function)
+    TYPED_TEST(canceller_loop_formats, NaiveCancellerDestabilizesOnTonalNearEnd) {
+        naive_canceller_destabilizes_on_tonal_near_end<TypeParam>();
+    }
 
 } // namespace
 

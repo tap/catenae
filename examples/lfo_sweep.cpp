@@ -13,6 +13,8 @@
 #include <cstddef>
 #include <cstdio>
 
+#include "flush_to_zero.h"
+
 namespace {
 
     // ANCHOR: memory
@@ -44,6 +46,9 @@ namespace {
 
 
 int main() {
+#if CATENAE_FLUSH_TO_ZERO
+    example::flush_subnormals_on_this_thread(); // the audio thread's, before its first callback (AOU-008)
+#endif
     bool ok = true;
     filter.reset(s_filter_memory.state);
     example::lfo.reset(s_lfo_memory.state);

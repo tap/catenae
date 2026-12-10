@@ -277,6 +277,19 @@ namespace {
         }
     };
 
+    /// The thread flushing subnormals as the build states, and as it was again when the scope ends.
+    struct flushing_as_built {
+        int was = catenae_c_set_flush_to_zero(CATENAE_FLUSH_TO_ZERO ? 1 : 0);
+
+        flushing_as_built()                                    = default;
+        flushing_as_built(const flushing_as_built&)            = delete;
+        flushing_as_built& operator=(const flushing_as_built&) = delete;
+
+        ~flushing_as_built() {
+            static_cast<void>(catenae_c_set_flush_to_zero(was));
+        }
+    };
+
     // A control whose count is not the call's frames is CATENAE_C_CONTROL_LENGTH, and a null
     // control with values CATENAE_C_NULL, before the chain is called: the C++ boundary's check of a
     // control's length is never reached from C.
@@ -284,6 +297,8 @@ namespace {
     // @relation(CAT-CAPI-001, scope=function)
     // @relation(CAT-CAPI-005, scope=function)
     TEST(capi, AControlThatIsNotTheCallsFramesIsAStatus) {
+        // The filter checks the thread flushes subnormals as the build states, at the audit level.
+        const flushing_as_built flushing;
         EXPECT_EQ(CATENAE_C_CONTROL_LENGTH, 10);
         lfo_sweep_memory m;
         const auto&      l = m.l;
@@ -311,8 +326,10 @@ namespace {
     //
     // @relation(CAT-CAPI-006, scope=function)
     TEST(capi, AControlledEntryIsItsChainBitForBit) {
-        lfo_sweep_memory m;
-        const auto&      l = m.l;
+        // The filter checks the thread flushes subnormals as the build states, at the audit level.
+        const flushing_as_built flushing;
+        lfo_sweep_memory        m;
+        const auto&             l = m.l;
         ASSERT_EQ(catenae_c_lfo_sweep_configuration_copy(m.configuration->get(), l.configuration_size), CATENAE_C_OK);
         ASSERT_EQ(catenae_c_lfo_sweep_init(m.configuration->get(), l.configuration_size, m.state->get(), l.state_size),
                   CATENAE_C_OK);
@@ -510,18 +527,6 @@ namespace {
         }
     }
 
-    /// The thread flushing subnormals as the build states, and as it was again when the scope ends.
-    struct flushing_as_built {
-        int was = catenae_c_set_flush_to_zero(CATENAE_FLUSH_TO_ZERO ? 1 : 0);
-
-        flushing_as_built()                                    = default;
-        flushing_as_built(const flushing_as_built&)            = delete;
-        flushing_as_built& operator=(const flushing_as_built&) = delete;
-
-        ~flushing_as_built() {
-            static_cast<void>(catenae_c_set_flush_to_zero(was));
-        }
-    };
 
     // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
     TEST(capi, AStateVariableFilterMadeFromNumbersIsItsStageAndRampsToTheNext) {

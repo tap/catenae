@@ -3,14 +3,15 @@
 # An oscillator with FM and sync, and the generators' amendment: their design
 
 **Status: a draft, of 2026-12-10, revised the same day by the maintainer's answers to its
-questions (section 8). It is not decided as a whole, nothing of it is built, and it has not been
-audited.** This is the design of the fourth step of the work on controls and events (D61,
-`docs/design/control.md` section 10): the amendment by which a generator may declare control
-ports (D55 as accepted with D61), and the first generator written for it, an oscillator whose
-frequency is a signal and which a second oscillator can restart. The trial found the need
-(`trial/README.md`, T2 and T3), and D61's 8.3 says what this step has to design and to measure.
-What comes next is the maintainer's choice too: a skeleton in C++ counted on the targets, then
-an audit, then the decision (section 11).
+questions (section 8), and then by a skeleton of it in C++ that was checked against the model
+and counted on the five keys (section 7). It is not decided as a whole, nothing of it is in the
+library, and it has not been audited.** This is the design of the fourth step of the work on
+controls and events (D61, `docs/design/control.md` section 10): the amendment by which a
+generator may declare control ports (D55 as accepted with D61), and the first generator written
+for it, an oscillator whose frequency is a signal and which a second oscillator can restart.
+The trial found the need (`trial/README.md`, T2 and T3), and D61's 8.3 says what this step has
+to design and to measure. What comes next is the maintainer's choice too: the skeleton, which
+is done, then an audit, then the decision (section 11).
 
 It is written over the contract as its first step built it: the branch `cc-contract` at
 `8fe8949`, pull request 83, which has not reached `main`. Where this document and `PLAN.md`
@@ -19,9 +20,10 @@ right, since it is decided and this is not.
 
 Section 1 lists what is settled already and binds this step. Sections 2 to 6 are the design,
 each choice the maintainer made marked with its question's number, as (O3). Section 7 is what
-the model measured. Section 8 is the questions as the maintainer answered them, and what the
-answers leave to settle. Sections 9 to 11 are the pull requests as a candidate, what would stop
-the work, and what this draft has not done.
+the model measured, and what the skeleton found and counted. Section 8 is the questions as the
+maintainer answered them, and what the answers and the skeleton leave to settle. Sections 9 to
+11 are the pull requests as a candidate, what would stop the work, and what this draft has not
+done.
 
 Each number comes from a throwaway sketch, `docs/sketches/oscillator/`, whose `README.md` lists
 its sections. In this document a name in parentheses is the section that prints the number
@@ -30,15 +32,20 @@ beside it:
 | Written | The command |
 |---|---|
 | (`alias`), or any other section | `python3 docs/sketches/oscillator/model.py alias` |
+| (`host_check`) | `build-oscillator/host_check build-oscillator/vectors.txt`, built and fed as the sketch's `README.md` says |
+| (`table.py`, 4), a table by its number | `python3 docs/sketches/oscillator/table.py`, over the sketch's `counts_<key>.json` |
+| (`double_probe.sh`), (`type_names.cpp`) | as the sketch's `README.md` has them |
 
-The model needs numpy alone and runs whole in about 35 seconds. A signal is measured over 65,536
+The model needs numpy alone and runs whole in under a minute. A signal is measured over 65,536
 frames at 48 kHz, a period of every tone it uses, so a harmonic falls on a bin and any other
 line is an alias. *A line* below means one that is not a harmonic, below 20 kHz, in dB against
 the largest harmonic, unless a sentence says otherwise.
 
-**No count on a target has been taken.** The sketch has no C++ yet, so this draft says what the
-kernel computes and not what it costs on the M4, the M4F, the M33, the M55 or Hexagon. That is
-the sketch's next step (section 11).
+**A count is the skeleton's.** `oscillator_sketch.h`, in `float`, was counted under QEMU with
+the ratchet's plugin between the call markers: instructions a stereo frame, the mean over 200
+calls of 64 frames, on the M4 without an FPU, the M4F, the M33 and the M55, and packets on
+Hexagon. It is not the ratchet's and no baseline is made from it; the sketch's `README.md` says
+what else to know when reading one. A count given with no key is the M4F's.
 
 
 ## 1. What is settled already
@@ -275,6 +282,12 @@ third control is then one more enumerator and no change to a type already writte
 what the maintainer asked of this parameter for a pulse's width (O8, 4.9). It answers T3: the
 trial's `vco` and `vco_driven` are one template.
 
+A compiler's message prints such a type two ways. Of the skeleton's, GCC 13 prints the one that
+takes both as `sketch::oscillator<float, 2, (sketch::control)3>`, and Clang 18 as it was
+written, `control::frequency | control::sync` (`type_names.cpp`). An enumerator for the union,
+`frequency_sync = 3`, would give GCC a name to print, and a third control would then bring four
+enumerators and not one. It is in section 8's list.
+
 **Which kernel.** The last parameter is how an edge is band-limited. It has one value, the
 two-point polynomial of 4.4, and is there so that a second, Brandt's table, is an enumerator
 added later and not a parameter added later (O13, 4.5): a parameter added to a template breaks
@@ -304,15 +317,26 @@ so that `oscillator_design` reads as `tone_design` does; the card says it once.
 The shape is a member of the design and not of the type (O3): the three straight shapes are
 one kernel (4.3), and the sine shares their phase, their controls and their restart (4.8). A
 `set_design` between calls changes the shape, the width and the amplitude from the next frame
-and leaves the running phase alone, so the oscillator is continuous in phase, as `tone` is. An
-image that wants only a saw carries every shape's code; what that costs is the skeleton's to
-count (section 11).
+and leaves the running phase alone, so the oscillator is continuous in phase, as `tone` is.
+
+An image that wants only a saw carries every shape's code. Counted, with the design made at run
+time (`table.py`, 7 and 9): 1,024 bytes of `.text` on the M4F, from 976 on the M33 to 2,592 on
+Hexagon, over an image whose type has the saw alone. And in one loop for the three straight
+shapes a saw's frame is 30.4 instructions where the type with the saw alone has 25.2, and on
+the M33 and the M55 30.4 where it has 20.2: the loop tests for a second segment a saw does not
+have. A loop for the saw alone, chosen by the shape once a call, takes that back, 26.3 on the
+M4F and 21.5 on the M33 and the M55, for 192 to 448 bytes more, and writes the same bits. So
+the stage chooses its loop by the shape once a call; 7.3 has the rows. Where the design is a
+constant the compiler sees, it keeps the one shape's code and none of this is paid.
 
 The configuration holds the design realised: the increment and the starting phase as 32-bit
-words, the width as one, and the two segments' rows of 4.3 scaled by the amplitude, in `S`. It
-is about 50 bytes in `float` by the author's count, and trivially copyable. Its state is the
-phase, what the frame before left for this one (4.4), and, by its controls, the last increment
-and the sync source's last phase: four words at most, and no state for each channel.
+words, the width as one, and the two segments' rows of 4.3 scaled by the amplitude, in `S`. The
+skeleton's is 56 bytes in `float` and 96 in `double`, beside the 40 of the design it was made
+from, which the skeleton keeps and the library's would give back from its words, as `tone`
+does (`host_check`). It is trivially copyable. Its state is the phase, what the frame before
+left for this one (4.4), and, by its controls, the last increment, the sync source's last phase
+and whether a frame has run since a reset (4.4): five words at most, 20 bytes in `float`, and no
+state for each channel.
 
 ### 4.2 The phase, and a frequency that is a control
 
@@ -321,8 +345,9 @@ the shape at the phase the frame starts with, and the frame then adds its increm
 frame's frequency says how far the phase moves from this frame to the next.
 
 With a frequency control the increment is the control's value each frame: in `float` and
-`double`, c clamped to [-1, 1] and times 2^31, rounded, a signed word; in q31, were there a
-fixed-point oscillator, the control's own word with nothing done to it (S7). A negative
+`double`, c times 2^31 with its fraction dropped, a signed word, 2^31 - 1 at and above 1 and
+-2^31 at and below -1; in q31, were there a fixed-point oscillator, the control's own word with
+nothing done to it (S7). A negative
 increment runs the phase backwards, which is FM through zero. At exactly 1 the increment is the
 largest below half a cycle, 2^31 - 1, so that it is a signed word in every format; the card says
 so (S50). A value that is not a number is told by its bits (S66) and taken as 0, a phase that
@@ -331,9 +356,21 @@ maintainer chose 0 for this control (O7), which is what `tone` makes of a freque
 finite, and the card says so. A `phasor`'s frequency control does the same, so that a phasor
 and an oscillator given one control stay together (4.7).
 
-A control that does not move is the free oscillator of that frequency bit for bit: c and a
-design frequency of c/2 make the same increment, and from there the two run the same
-arithmetic. The harness's check of it needs no tolerance.
+**The fraction is dropped, where the first draft had it rounded.** The skeleton's conversion is
+one multiply and one conversion to an integer, which rounds toward zero. Rounding to the nearest
+word instead costs a saw 6.0 instructions a frame on the M4F, 4.0 on the M33, 6.0 on the M55
+and 3.0 packets on Hexagon (`table.py`, 4). And in `float` the half that rounding adds is lost
+for an odd product between 2^23 and 2^24, a control of 94 to 188 Hz at 48 kHz, so a rounding
+that is right there costs more again. A `float` control of 2^-8 or more has no fraction to
+drop: its product is a whole number. Below that, and in `double`, dropping it is an error of
+less than one word, 11 uHz at 48 kHz. Which of the two the card has is in section 8's list.
+
+A control that does not move is the free oscillator of that increment bit for bit: from the
+increment on the two run the same arithmetic. Where c times 2^31 is a whole number that free
+oscillator's design frequency is c/2. Where it is not, a design's frequency is rounded to the
+nearest word, as `tone`'s is, and a control's fraction is dropped, so the two can be a word
+apart. The harness's check gives the free oscillator the control's increment as its design and
+needs no tolerance.
 
 In `float` a control's step at 440 Hz and 48 kHz is 2^-29 of Nyquist, 45 uHz, and near Nyquist
 1.4 mHz. An exponential law is `octaves_to_frequency`'s, the second step's, and a linear one is
@@ -382,7 +419,9 @@ increment's magnitude as a fraction of a cycle. Run backwards, an edge's step ch
 its turn does not. This is the two-point polynomial of Välimäki and Huovilainen for the step,
 and the band-limited ramp of Esqueda, Välimäki and Bilbao for the slope. The model checks both
 residuals against the definition above, and the kernel a frame at a time against the same edges
-rendered at once, to 8e-12 (`check`).
+rendered at once, to 8e-12 (`check`). The skeleton in `double` is the model's kernel bit for bit
+over 18 cases of 4,096 frames: each shape free, under FM, under sync and under both, and
+backwards (`host_check`).
 
 **No delay.** An edge between frames n and n + 1 is known at frame n, since frame n has its
 increment. Frame n's sample is written with its part, and the other part waits one frame in the
@@ -401,14 +440,33 @@ exactly the convolution above, whatever the controls do, which gives the bound b
 changes no number for a saw or a pulse, whose steps dominate, and under deep FM it takes a
 triangle from -48.0 to -54.3 dB of error against the reference (`fm`). It is in (O11).
 
+**The first frame after a reset turns nothing.** There is no frame before it for the slope to
+have turned from, so its own increment is taken as the one before it. The state has a word that
+says no frame has run since a reset. The skeleton found the need: a state that starts at the
+design's increment makes a first control value unlike it a turn, and a control at Nyquist over a
+design at rest would add a third of the amplitude to a triangle's first sample, a sixth of a
+turn of two amplitudes a frame.
+
 **What follows from the convolution.**
 
 - *A bound.* The triangle is nowhere negative and its area is 1, so each sample is a weighted
   mean of the shape's values: **no sample exceeds the amplitude**, at any frequency, under any
   FM and any sync. The model's largest are 0.9945 for a saw, 1.0000 for a pulse and 0.9984 for a
   triangle over 400 frequencies, and exactly 1 over six runs under FM to 17 kHz of deviation,
-  three of them with a sync source (`bound`). The stage clamps what the last rounding alone
-  could add, as `tone` does. A fixed-point oscillator would need no saturation inside.
+  three of them with a sync source (`bound`). The skeleton's largest before its clamp is the
+  amplitude exactly, in `double` and in `float`: 9,000 designs of 2,048 frames in each, every
+  frequency to half the rate either way, free, under a frequency control that is a sine or
+  noise over its whole range, under sync, and under both (`host_check`). A fixed-point
+  oscillator would need no saturation inside.
+- *What the clamp is for.* Three things, none of them the kernel over one design. The last
+  rounding, as `tone`'s clamp is. A design set between calls: what the old design's last edge
+  left for the next frame is added to the new design's first, which before the clamp reaches
+  the new amplitude and 0.996 of the old one over 20,000 pairs of designs, the frames after it
+  passing the new amplitude by nothing (`host_check`). The card says that a design set between
+  calls is a bare change, as a reset is (4.6). And a sine under sync (4.8). A frame that no
+  edge, turn, carry or restart touched is the shape's own value, within the amplitude as it is
+  computed, so the stage clamps only the frames something touched: the skeleton does, and is
+  the model bit for bit.
 - *The mean.* It is the shape's own: a saw's and a triangle's is 0.
 - *The response.* A harmonic at frequency f is the ideal shape's times sinc^2(f/fs): at 48 kHz,
   -0.29, -1.18, -3.23 and -5.17 dB near 5, 10, 16 and 20 kHz (`alias`). That droop is the
@@ -477,13 +535,39 @@ theorem, the shape's own mean, one division an edge, and a triangle's corners by
 arithmetic. What it gives up is 11 dB to the four-point kernel and far more to a table, at the
 base rate.
 
+**What the two polynomial kernels cost**, a saw in `float`, instructions a stereo frame and
+packets on Hexagon, the M4 the one without an FPU (`table.py`, 3, 5 and 6):
+
+| | M4 | M4F | M33 | M55 | Hexagon |
+|---|--:|--:|--:|--:|--:|
+| two-point, 440 Hz | 146.0 | 26.9 | 26.9 | 26.9 | 16.1 |
+| four-point, 440 Hz | 167.2 | 30.4 | 30.5 | 30.6 | 12.8 |
+| two-point, 7040 Hz | 282.5 | 35.6 | 35.6 | 35.6 | 23.1 |
+| four-point, 7040 Hz | 554.7 | 46.4 | 46.7 | 49.0 | 24.0 |
+| two-point, an edge | 992.5 | 63.0 | 63.0 | 63.0 | 51.0 |
+| four-point, an edge | 2818.0 | 116.0 | 118.0 | 134.0 | 82.0 |
+| two-point at 96 kHz into `down2`, an output frame | 4442.7 | 485.1 | 485.1 | 575.5 | 104.6 |
+| two-point at 96 kHz into `iir_down2`, an output frame | 1671.4 | 120.3 | 124.3 | 124.4 | 60.1 |
+
+On the M4F the four-point kernel is 13 % more a frame at 440 Hz and 30 % more at 7 kHz, an
+edge costing it nearly twice, for its 11 dB, its frame of delay and twice the droop.
+
 **More, by rate.** The card and the example name the oscillator at twice the rate as the way to
 fewer aliases (O2): `emit{oscillator} | down2`, the chain's own composition, with its controls
 given at the high rate. Nothing new is built for it. Its cost is every frame's, twice over, and
 a decimator's. And a decimator rings at an edge, as any low-pass does, so that chain's output is
 not bounded by the amplitude as the oscillator's own is; by how much is the battery's to measure
-and the card's to state, the model having no decimator. Whether it costs less on a target than
-the four-point kernel at the base rate is a count this draft does not have.
+and the card's to state, the model having no decimator.
+
+Counted, in the table above: an output frame of that chain is 485.1 instructions on the M4F
+with `down2`, the FIR half-band of the economy profile, and 120.3 with `iir_down2`, the
+recursive one. That is 18 and 4.5 times the two-point kernel's frame at the base rate, and 16
+and 4.0 times the four-point kernel's, of which the decimator is 431.2 and 66.4. What it buys
+is the table before: 22 to 24 dB under the two-point kernel at the base rate, 11 to 13 under
+the four-point, and a quarter of the droop, with the decimator's latency. So it is the way to
+*fewer* aliases than either polynomial kernel has at the base rate, and for the four-point
+kernel's own 11 dB the four-point kernel is by far the cheaper way. That is what the counts
+say of O1 and O2, and it is in section 8's list for the maintainer to weigh.
 
 **A table, later.** The maintainer asked whether there should be two qualities to choose from,
 as a converter has profiles: the two-point polynomial, and the minimum-phase table of 16
@@ -491,10 +575,10 @@ crossings. The answer (O13) is room for it now, the `oscillator_kernel` paramete
 the table as a part of its own once it has been measured whole. For it: 64 dB fewer aliases at
 7 kHz, no droop, and a cost that follows the edges and not the frames. A saw at 440 Hz has an
 edge in one frame of 109, so 32 corrections an edge are a third of one a frame, where twice the
-rate doubles every frame and adds a decimator; on cost it is likely the better way to more, and
-neither is counted. Against it, it is another contract and not the same one at better numbers,
-which is why it is a value parameter with rows of its own on the card, as a half-band's phase
-is, and not a profile:
+rate doubles every frame and adds a decimator, 4.5 to 18 times the frame as counted above; on
+cost the table is likely the better way to more, and it is not counted. Against it, it is
+another contract and not the same one at better numbers, which is why it is a value parameter
+with rows of its own on the card, as a half-band's phase is, and not a profile:
 
 - its output passes the amplitude, 1.42 times for a saw and 1.64 to 1.69 for a pulse (`bound`);
 - its mean moves with the frequency, by an edge's height times the kernel's mean delay of 2.65
@@ -531,7 +615,9 @@ its frame:
 The rounding in step 3 is not a detail. Rounded down, an edge the synced oscillator crosses just
 after restarting while it runs backwards lands before the restart, and the output passes the
 amplitude: the model found it, by 4.5e-8, and prints it both ways (`bound`). A frame has at most
-five corrections, two for each part and the restart.
+five corrections, two for each part and the restart. The rest of step 3 is held to the
+increment's magnitude: in `float` the fraction can round to 1 and the magnitude up, 2^31 - 1 to
+2^31, and their product would not be a signed word. The skeleton found that.
 
 **Which frame.** The crossing the control shows lies between its frames n - 1 and n. The synced
 oscillator finds it at frame n and places the restart in the frame that starts there, between
@@ -540,7 +626,10 @@ changes the sample before an edge, nothing that reads the control as it arrives 
 delay can do otherwise; a minimum-phase kernel can, which is what Brandt's is for, and 4.5 has
 its price. `phasor` (4.7) therefore writes the phase its frame *ends* at. A synced oscillator
 given that restarts in the same frame as an oscillator of the phasor's design wraps, at the same
-fraction, and the two are exact to the sample. A host that makes the sync source's phase itself,
+fraction, and the two are exact to the sample in time. In value they differ by what step 3's
+rounding and the phasor's format leave: the skeleton's synced oscillator is within 1.50e-09 of
+itself running free in `double` and 6.91e-06 in `float`, the amplitude 1, over four frequencies
+and the four shapes (`host_check`). A host that makes the sync source's phase itself,
 by any other means, has the restart a frame late, and the card says so (O4).
 
 **What does not restart it.** A sync source that runs backwards: its phase passes 0 going down.
@@ -581,7 +670,8 @@ and make the same increments, in integers, so they stay together for ever.
 In `double` the word is exact. In `float` it is the word's top 24 bits, so that it is never 1. A
 synced oscillator reading that finds its fraction to 12 bits under a sync source at 20 Hz and to
 15 at 110 Hz, by the author's arithmetic; `fraction` has 12 bits leaving the largest line below
-a fundamental of 111 Hz at -125.0 dB.
+a fundamental of 111 Hz at -125.0 dB. A phasor's frame is 8.2 instructions on the M4F, and 19.2
+with a frequency control (`table.py`, 4).
 
 `emit{phasor<float>{...}}` is a chain of one stage whose ports are control ports. The host runs
 it into a buffer and gives the buffer to the synced oscillator's chain as `control<synced,
@@ -629,9 +719,16 @@ harmonics:
 
 So a synced sine is cleaner than a synced saw, which has -39.2 dB in the second row's case
 (`sync`), having no edge but its restart. Its bound is not a theorem: over 40 sync sources,
-ratios and starting phases at random the largest sample is 1.033 (`sinesync`). The clamp of 4.4
-does real work for this shape, and the card says the straight shapes are bounded by the kernel
-and the sine by the clamp.
+ratios and starting phases at random the model's largest sample is 1.033 (`sinesync`). The
+skeleton searched wider, 1,500 designs a row, and before the clamp the sine passes its amplitude
+by 0.0027 of it with every frequency within an eighth of Nyquist, 0.015 within a quarter, 0.12
+within a half and 0.39 over the whole range (`host_check`): the restart's slope is corrected as
+a straight line's, which a sine near Nyquist is not across a frame. The clamp of 4.4 does real
+work for this shape, and the card says the straight shapes are bounded by the kernel and the
+sine by the clamp.
+
+In the skeleton the free sine prints `tone`'s checksum on every key, at 37.3 instructions a
+frame on the M4F where `tone` is 37.2, and a frequency control adds 11.0 (`table.py`, 1 and 4).
 
 `tone` then gains nothing and loses nothing: no control, and the same type, bits, pins and
 card. It is the test signal, and `oscillator` the instrument.
@@ -675,11 +772,20 @@ has: its width is a parameter, and it takes no signal for it.
 The phase, the width and the comparisons that find an edge are integers in every format. Past
 the phase the arithmetic is in `S`: the value is a row's offset plus its slope times the phase
 as a fraction of a cycle, and an edge's fraction is one division. In `float` the kernel
-differs from `double` by at most 9.9e-8 and has the same lines to a tenth of a dB (`float`).
+differs from `double` by at most 9.9e-8 and has the same lines to a tenth of a dB (`float`); the
+skeleton's `float` is within 4.7e-07 of the model's `double` over its 18 cases (`host_check`).
 There is no call to the maths library on the audio path and no `double` in a `float`
 oscillator's `generate`, which a link gate holds, as it holds the test signals' image. The
 design's members are `double`, as `tone_design`'s are, and are realised by a `constexpr`
 constructor.
+
+So a `float` image whose design is a constant links no software double, and one whose design is
+made at run time links it, as `tone`'s does. On the M4F that is 17 routines and 3,936 bytes of
+`.text` where the constant design has none and 260, and for `tone` 17 and 2,456 where it has
+none and 396 (`double_probe.sh`). A voice sets a frequency for each note. With a frequency
+control it does so through the control, and its design can stay a constant; a free oscillator
+retuned at run time, on a core with no `double`, is what pays. Whether the design's members
+stay `double` is in section 8's list.
 
 `double` is the golden model and the pins' column; `float` is pinned against it.
 
@@ -709,9 +815,12 @@ nothing, and a division an edge, which on Hexagon is a routine and not an instru
 the author knows, counted before it is chosen.
 
 
-## 7. What the model measured
+## 7. What the model measured, and what the skeleton found and counted
 
-Every table of sections 4 to 6 is the model's. The rest of what it printed, in one place.
+### 7.1 The model
+
+Every table of sections 4 to 6 that names a section of the model is the model's. The rest of
+what it printed, in one place.
 
 **The shapes, by the two-point kernel** (`shapes`), the largest line:
 
@@ -762,10 +871,115 @@ modulation visits.
 | triangle | 440 Hz | 1043 Hz | -33.7 | -21.9 | -49.5 | -43.1 |
 | triangle | 1760 Hz | 5808 Hz | -15.9 | -12.0 | -37.0 | -36.5 |
 
-**What the model does not show.** Anything a target would: instructions a frame, the division's
-price, the size of the code. How the two-point kernel sounds, which no number here settles. And
-a sync source that is itself under FM, where the straight line between two phases is still exact
-but the model has no case of it.
+### 7.2 The skeleton against the model
+
+`oscillator_sketch.h` is the kernel of 4.4 over the library's generator contract, in the model's
+order of operations: the three straight shapes by one kernel and the sine by `tone`'s series,
+free, with a frequency control, with sync and with both; the four-point kernel beside it, free
+and with a frequency control; and `phasor`. On the host, built with contraction off
+(`host_check`):
+
+| | `double` | `float`, against the `double` it should be |
+|---|---|---|
+| The two-point kernel against the model, 18 cases of 4,096 frames: each shape free, under FM, under sync and under both, and backwards | bit for bit | within 4.7e-07 |
+| The sine, 4 cases | within 6.9e-16 | within 1.7e-07 |
+| The four-point kernel, 5 cases, free and under FM | within 9.5e-13 | within 1.7e-07 |
+| A synced oscillator given a phasor of its own design, against itself free | within 1.50e-09 | within 6.91e-06 |
+| The largest sample of a straight shape before the clamp, 9,000 designs | the amplitude exactly | the amplitude exactly |
+
+Writing it found eight things the draft did not have, each now in its section:
+
+- the first frame after a reset turns no slope, and the state has a word for it (4.4);
+- what the clamp is for, a design set between calls and a synced sine, and that only a frame
+  something touched needs it (4.4);
+- the part of a restarted frame after its restart is held to the increment (4.6);
+- the control's conversion drops its fraction, and what that does to the check of a control
+  that does not move (4.2);
+- a synced sine passes its amplitude before the clamp by up to 0.39 of it, where the model's 40
+  cases had 0.033 (4.8);
+- a design made at run time links software double in a `float` image (5);
+- one loop for the three straight shapes costs a saw half as much again on the M33 and the M55,
+  and a loop chosen by shape once a call takes it back (4.1);
+- GCC prints a type of two controls as a number (4.1).
+
+### 7.3 The counts
+
+Instructions a stereo frame in `float`, packets on Hexagon. The M4 is the one without an FPU,
+whose `float` is a library's and whose rows say little of the method. A design is a constant
+the compiler sees unless a row says it is made at run time, as a voice's is that sets a
+frequency for each note. The kernels' table is 4.5's.
+
+**A free oscillator, against `tone`** (`table.py`, 1, 2 and 9):
+
+| | M4 | M4F | M33 | M55 | Hexagon |
+|---|--:|--:|--:|--:|--:|
+| `tone` | 717.0 | 37.2 | 36.2 | 37.2 | 10.3 |
+| saw at 440 Hz | 146.0 | 26.9 | 26.9 | 26.9 | 16.1 |
+| pulse at 440 Hz | 143.1 | 32.1 | 32.1 | 32.1 | 18.0 |
+| triangle at 440 Hz | 183.8 | 29.0 | 29.0 | 29.0 | 17.6 |
+| sine at 440 Hz | 717.0 | 37.3 | 36.3 | 37.3 | 10.9 |
+| saw at 7040 Hz | 282.5 | 35.6 | 35.6 | 35.6 | 23.1 |
+| pulse at 7040 Hz | 442.0 | 56.2 | 56.2 | 56.2 | 32.7 |
+| saw at 440 Hz, its design made at run time | 174.1 | 30.4 | 30.4 | 30.4 | 16.1 |
+| the same, its loop chosen by shape once a call | 164.1 | 26.3 | 21.5 | 21.5 | 9.9 |
+| the same, the saw alone in the type | 138.7 | 25.2 | 20.2 | 20.2 | 9.4 |
+| pulse at 440 Hz, its design made at run time | 142.8 | 32.7 | 32.7 | 32.7 | 18.0 |
+| triangle at 440 Hz, its design made at run time | 186.2 | 32.3 | 32.3 | 32.3 | 17.6 |
+
+A straight shape costs less than `tone` on every Cortex-M, having no series. In Hexagon's
+packets the one loop costs more than `tone`, 16.1 to 18.0 against 10.3, and the saw's own loop
+does not, at 9.9. An edge costs a saw 63.0 instructions on the M4F and a pulse 87.4
+(`table.py`, 3), the division among them, so a saw at 7040 Hz, an edge in every 6.8 frames, is
+still under `tone`. The skeleton runs a frame at a time and tests each for an edge. A free
+oscillator can run from one edge to the next with no test in its loop, which the skeleton does
+not do, so its free rows are a ceiling for a loop written that way.
+
+**What a control adds a frame** (`table.py`, 4):
+
+| | M4 | M4F | M33 | M55 | Hexagon |
+|---|--:|--:|--:|--:|--:|
+| saw: a frequency control that moves | 438.6 | 34.1 | 33.1 | 33.1 | 19.8 |
+| saw: one that stands still | 131.9 | 18.2 | 17.2 | 17.2 | 11.9 |
+| triangle: one that moves | 464.5 | 38.9 | 36.9 | 36.9 | 18.8 |
+| sine: one that moves | 125.2 | 11.0 | 11.0 | 11.9 | 12.7 |
+| saw at 1043 Hz synced at 440 Hz, over a free saw at 440 Hz | 153.1 | 21.3 | 21.4 | 21.4 | 15.0 |
+| pulse the same | 171.6 | 26.9 | 27.0 | 27.0 | 14.7 |
+| saw with both | 589.9 | 55.9 | 54.9 | 52.9 | 28.0 |
+| a `phasor`'s frame, one channel | 56.2 | 8.2 | 8.2 | 7.2 | 1.8 |
+| a `phasor`'s with a frequency control | 182.2 | 19.2 | 19.2 | 19.2 | 8.8 |
+
+A frequency control that moves more than doubles a saw's frame: the conversion, and in every
+frame the turn of 4.4 and its clamp. One that stands still costs about half of that. Sync's row
+has its restarts, one in 109 frames, and the faster saw's own edges. With the loop chosen by
+shape a saw with a moving control and a design made at run time is 54.3 instructions on the M4F
+where the one loop has 69.3 (`table.py`, 9).
+
+**An image's `.text`**, bytes, what one image has that another does not (`table.py`, 7, 8 and 9):
+
+| | M4 | M4F | M33 | M55 | Hexagon |
+|---|--:|--:|--:|--:|--:|
+| A design made at run time: every shape, over `tone` | 2,944 | 2,176 | 2,104 | 1,864 | 4,544 |
+| every shape, over the saw alone in the type | 1,088 | 1,024 | 976 | 1,648 | 2,592 |
+| the loop chosen by shape adds | 256 | 192 | 248 | 240 | 448 |
+| a frequency control adds | 640 | 512 | 528 | 944 | 1,344 |
+| sync adds | 4,480 | 3,136 | 3,160 | 3,088 | 288 |
+| both add | 4,160 | 3,072 | 3,088 | 3,544 | 1,920 |
+| A constant design: a saw, over `tone` | 768 | 320 | 336 | 328 | 3,552 |
+| a frequency control adds | 640 | 512 | 480 | 800 | -1,056 |
+| sync adds | 1,856 | 1,216 | 1,192 | 1,192 | -1,120 |
+| both add | 2,432 | 1,728 | 1,728 | 2,032 | 320 |
+
+Two images differ by more than the one thing a row names, the compiler laying each out as a
+whole, which is how a difference comes out negative and how both controls can add less than
+one; Hexagon's rows show it most. Sync is the large one, about 3 KB on a Cortex-M where the
+design is made at run time: the restart's three parts, each with its edges.
+
+### 7.4 What neither shows
+
+How the two-point kernel sounds, which no number here settles. A sync source that is itself
+under FM, where the straight line between two phases is still exact but neither has a case of
+it. A free oscillator's loop written from edge to edge. And the library's stage: these are a
+sketch's counts, and the ratchet's will be CI's.
 
 
 ## 8. The questions, as the maintainer answered them
@@ -791,13 +1005,26 @@ more that the answers raised, and the sections above are written by the answers.
 | O14 | Where it is written why the held form has its own name. | On the contract pages: the control contract's now, the generator's with the amendment. The guide gets a page on writing a controlled stage when `svf`'s cutoff exists to compile. | 3.1 |
 | O15 | What is next. | This revision; a skeleton in C++ counted on the targets; an audit; then the decision. | 11 |
 
-**What the answers leave to settle.** Each is the author's proposal in the sections above, for
-the audit to try and the maintainer to choose:
+**What the answers and the skeleton leave to settle.** Each is the author's proposal in the
+sections above, for the audit to try and the maintainer to choose. The first four are the
+skeleton's:
 
+- *More aliases removed, by rate or by the four-point kernel.* O1 chose the two-point kernel and
+  O2 names twice the rate as the way to fewer aliases. Counted (4.5), twice the rate is 4.5 to
+  18 times the frame for 22 to 24 dB, and the four-point kernel 13 to 30 % more for 11 dB, a
+  frame of delay and twice the droop. The draft keeps both answers as they were given: the
+  two-point kernel, and the card naming twice the rate with what it costs.
+- *The control's conversion*: its fraction dropped, where the first draft had it rounded, and
+  what a control that does not move is then equal to (4.2).
+- *The design's members*: `double`, as `tone_design`'s are, so that a `float` image whose design
+  is made at run time links software double (5). Members of `S` would end that and make
+  `oscillator_design` unlike `tone_design`; the draft keeps `double`, and the card says that a
+  voice moves its frequency by the control.
+- *An enumerator for each union of controls*, so that GCC prints a name (4.1). The draft has
+  none.
 - *The control parameter as a set.* O8 asks that a third control break nothing. 4.1 answers
-  with bits and an `operator|`; a list of units in a type would do it too. With bits a type
-  that takes two controls prints in a compiler's message as a number, which the skeleton is to
-  look at.
+  with bits and an `operator|`; a list of units in a type would do it too. With bits GCC prints
+  a type that takes two controls as a number, and Clang as it was written (4.1).
 - *The kernel parameter's names*, `oscillator_kernel` and `two_point` (4.1).
 - *The fifth unit*: its name and its fixed-point format, which are its own part's decision
   (4.9).
@@ -843,27 +1070,34 @@ Any of these is reported to the maintainer, not worked around:
 - MSVC unable to build a generator's two forms and their refusals in C++17.
 - A sample above the amplitude in `float` or `double` before the clamp of 4.4, by more than
   the last rounding: the bound is a theorem of exact arithmetic, and a larger excess means the
-  kernel is not the convolution.
+  kernel is not the convolution. *The skeleton:* none, for a straight shape over one design
+  (4.4). A design set between calls and a synced sine do pass it, for reasons that are not the
+  kernel's, and the clamp is for them.
 - The oscillator's pins differing between two hosts, with contraction off as the battery is
   built.
 - The counts showing the two-point kernel at twice the rate, with `down2`, dearer on the M4F,
   the M33 or the M55 than the four-point kernel at the base rate for lines as low. That bears
-  on the answers to O1 and O2, and is the maintainer's to weigh again.
+  on the answers to O1 and O2, and is the maintainer's to weigh again. *Counted* (4.5): it is 16
+  times the four-point kernel's frame on the M4F with `down2` and 4.0 times with `iir_down2`,
+  and its lines are not as low but 11 to 13 dB lower. So the stop is not met as it is worded,
+  and it is reported all the same, in section 8's list: for the four-point kernel's own 11 dB
+  the four-point kernel is by far the cheaper.
 - The counts showing the free oscillator dearer a frame than `tone`, which is 42.0
   instructions a stereo frame on the M4F (`bench/baselines.json`, `tone_f32`, Bench run
   47980779055's count over the workload's 64,000 frames). A shape's common frame is one
   multiply and no series, so that would mean the edge's search is not written as it should be.
+  *Counted* (7.3): it is not, on any Cortex-M. Between the same markers `tone` is 37.2 on the
+  M4F and the straight shapes 26.9 to 32.1. In Hexagon's packets the one loop for the three
+  shapes is dearer than `tone`, 16.1 to 18.0 against 10.3, and the saw's own loop is 9.9.
 
 
 ## 11. What this draft has not done
 
-- **Counted anything on a target.** Next, by O15: a skeleton in C++ of the two-point kernel,
-  free, under FM and under sync, each shape and the sine, in `float`, counted under QEMU with
-  the ratchet's plugin on the four Cortex-M keys and Hexagon, as the control sketch was; the
-  four-point kernel beside it; the saw at twice the rate into `down2`; and what an image that
-  wants one shape pays for the others (O3).
-- **Been audited.** After the counts, by O15. The convolution argument of 4.4, the citations of
-  2.2 and each number are the audit's to check.
+- **Been audited.** Next, by O15, the skeleton and its counts being done. The convolution
+  argument of 4.4, the citations of 2.2, each number, and the skeleton's findings and the
+  choices made on them (7.2, section 8) are the audit's to check.
+- **Counted the library's stage.** The counts are a sketch's, in `float`, of a skeleton that
+  runs a frame at a time. The ratchet's rows come with the stage, from CI.
 - **Written the amendment against the library.** 3.1 and 3.2 rest on the second audit's
   prototype of 8.3, which was written before the contract was built as pull request 83 has it.
 - **Listened.** Every claim here is a spectrum.

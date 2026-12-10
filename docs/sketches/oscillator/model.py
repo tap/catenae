@@ -5,9 +5,10 @@
 Throwaway evidence, as docs/sketches/config-state/ is: nothing in the library is built from it.
 Each section prints the numbers the design document quotes; the document names the section.
 
-    python3 docs/sketches/oscillator/model.py            # every section, about 35 seconds
+    python3 docs/sketches/oscillator/model.py            # every section, under a minute
     python3 docs/sketches/oscillator/model.py alias      # one of: check alias twice shapes bound
                                                          #   fraction fm sync sinesync fixed float sine
+    python3 docs/sketches/oscillator/model.py vectors OUT   # the cases host_check.cpp holds the C++ to
 
 It needs numpy and nothing else.
 """
@@ -896,6 +897,101 @@ def sine():
         print("  an exact sine rounded to %s, the same tone: %.1f dB" % (name, db(mag[1:].max() / fund)))
 
 
+# --- Vectors: what host_check.cpp holds the skeleton to -------------------------------------
+
+def vectors(path):
+    """Writes the cases host_check.cpp runs the C++ skeleton against: each frame's increment and sync source's
+    word, and the sample the model has for it. Every increment and word is a multiple of 256, which a float
+    control carries exactly, so the float skeleton's phase is the model's too."""
+    import struct
+    n = 4096                                           # the frames of a case, and the period of a rendered one
+    unit = ONE // n
+
+    def exact(x):
+        return (np.rint(np.asarray(x, dtype=np.float64) / 256.0) * 256.0).astype(np.int64)
+
+    def steady(k, frames=n):
+        return np.full(frames, k * unit, dtype=np.int64)
+
+    def moving(k_carrier, k_mod, deviation, frames=n):
+        j = np.arange(frames)
+        return exact(k_carrier * unit + deviation * unit * np.sin(2.0 * math.pi * k_mod * j / n))
+
+    def source_words(k_source, frames=n):
+        j = np.arange(1, frames + 1, dtype=np.int64)
+        u = (j * (k_source * unit)) % ONE
+        return np.where(u >= HALF, u - ONE, u)
+
+    def bits(x):
+        return struct.unpack("<Q", struct.pack("<d", float(x)))[0]
+
+    cases = []
+
+    def case(name, kernel, shape, width, control, incs, source, expected, first, tolerance, tolerance_float):
+        cases.append((name, kernel, shape, width, control, incs,
+                      np.zeros(len(incs), dtype=np.int64) if source is None else source,
+                      np.clip(expected, -1.0, 1.0), first, tolerance, tolerance_float))
+
+    def two_point(name, shape, width, control, incs, source=None):
+        y = kernel_run(rows(shape, width), incs, source=source, kink=True)
+        case(name, 2, shape, width, control, incs, source, y, 0, 0.0, 2e-6)
+
+    # the two-point kernel, bit for bit in double: free, a frequency control (1), a sync source (2), both (3)
+    two_point("saw_free", "saw", 0.5, 0, steady(37))
+    two_point("saw_free_high", "saw", 0.5, 0, steady(601))
+    two_point("saw_free_backwards", "saw", 0.5, 0, steady(-151))
+    two_point("pulse_free", "pulse", 0.1, 0, steady(151))
+    two_point("pulse_free_fast", "pulse", 0.25, 0, exact(steady(1) * 1843.3))
+    two_point("pulse_free_backwards", "pulse", 0.9, 0, exact(steady(1) * -1843.3))
+    two_point("triangle_free", "triangle", 0.5, 0, steady(601))
+    two_point("saw_fm", "saw", 0.5, 1, moving(37, 9, 111))
+    two_point("saw_fm_wide", "saw", 0.5, 1, moving(1250, 37, 740))
+    two_point("pulse_fm", "pulse", 0.1, 1, moving(601, 301, 1437))
+    two_point("triangle_fm", "triangle", 0.5, 1, moving(151, 37, 300))
+    two_point("saw_sync", "saw", 0.5, 2, steady(89), source_words(37))
+    two_point("saw_sync_backwards", "saw", 0.5, 2, steady(-89), source_words(37))
+    two_point("pulse_sync", "pulse", 0.1, 2, exact(steady(1) * 601.7), source_words(151))
+    two_point("triangle_sync", "triangle", 0.5, 2, steady(89), source_words(37))
+    two_point("saw_fm_sync", "saw", 0.5, 3, moving(89, 9, 37), source_words(37))
+    two_point("pulse_fm_sync", "pulse", 0.1, 3, moving(601, 301, 1437), source_words(151))
+    two_point("triangle_fm_sync", "triangle", 0.5, 3, moving(89, 9, 120), source_words(37))
+
+    # the sine: the same phase and the same restart, the library's series for math.sin
+    none = np.zeros(n, dtype=np.int64)
+    for name, control, incs, source in (("sine_free", 0, steady(37), None), ("sine_fm", 1, moving(37, 9, 111), None),
+                                        ("sine_sync", 2, steady(89), source_words(37)),
+                                        ("sine_fm_sync", 3, moving(89, 9, 37), source_words(37))):
+        y = sine_run(incs, none if source is None else source)
+        case(name, 2, "sine", 0.5, control, incs, source, y, 0, 1e-12, 2e-6)
+
+    # the four-point kernel, a frame late: two periods and a frame, the second period against the renderer
+    def four_point(name, shape, width, control, period):
+        r = rows(shape, width)
+        incs = np.concatenate((period, period))
+        record = {}
+        kernel_run(r, incs, kink=True, record=record)
+        events = record["events"]
+        events = events[(events[:, 0] >= n) & (events[:, 0] < 2 * n)]
+        y = render(record["naive"][n:], events[:, 0] - n, events[:, 1], events[:, 2], Poly4)
+        expected = np.concatenate((np.zeros(n + 1), y))            # output frame n + 1 + j is sample j of the period
+        case(name, 4, shape, width, control, np.concatenate((incs, period[:1])), None, expected, n + 1, 1e-9, 2e-5)
+
+    four_point("saw4_free", "saw", 0.5, 0, steady(37))
+    four_point("pulse4_free", "pulse", 0.1, 0, steady(601))
+    four_point("triangle4_free", "triangle", 0.5, 0, steady(201))
+    four_point("saw4_fm", "saw", 0.5, 1, moving(37, 9, 111))
+    four_point("triangle4_fm", "triangle", 0.5, 1, moving(151, 37, 300))
+
+    with open(path, "w") as out:
+        for name, kernel, shape, width, control, incs, source, expected, first, tolerance, tolerance_float in cases:
+            out.write("case %s %d %s %.17g %d %d %d %.3g %.3g\n"
+                      % (name, kernel, shape, width, control, len(incs), first, tolerance, tolerance_float))
+            for i in range(len(incs)):
+                out.write("%d %d %016x\n" % (incs[i], source[i], bits(expected[i]) if i >= first else 0))
+    print("vectors: %d cases written to %s" % (len(cases), path))
+    return 0
+
+
 SECTIONS = {
     "check": check, "alias": alias, "twice": twice, "shapes": shapes, "bound": bound, "fraction": fraction,
     "fm": fm, "sync": sync, "sinesync": sinesync, "fixed": fixed, "float": float_profile, "sine": sine,
@@ -903,6 +999,11 @@ SECTIONS = {
 
 
 def main(argv):
+    if argv[1:2] == ["vectors"]:
+        if len(argv) != 3:
+            print("vectors OUT: the file host_check reads")
+            return 1
+        return vectors(argv[2])
     names = argv[1:] or list(SECTIONS)
     for name in names:
         if name not in SECTIONS:

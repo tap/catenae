@@ -65,11 +65,18 @@ class DesignError(RuntimeError):
 
 
 class Design:
-    """catenae_design, its functions declared."""
+    """catenae_design, its functions declared: each family's in a section of its own, the svf
+    notebook's and then the threads notebook's."""
 
     def __init__(self, path: os.PathLike | str | None = None):
         self.path = pathlib.Path(path) if path else library_path()
         self._lib = ctypes.CDLL(str(self.path))
+        self._declare_svf()
+        self._declare_threads()
+
+    # --- svf (design/svf.md) ---------------------------------------------------------------------
+
+    def _declare_svf(self) -> None:
         f = self._lib.catenae_design_svf_make
         f.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.POINTER(_SvfSpec), ctypes.POINTER(_SvfMade)]
         f.restype = ctypes.c_int
@@ -110,6 +117,11 @@ class Design:
         if status:
             raise DesignError(f"svf_run({fmt}, {sections}): {STATUS.get(status, status)}")
         return y
+
+    # --- threads (design/threads.md) -------------------------------------------------------------
+
+    def _declare_threads(self) -> None:
+        pass
 
 
 def library_path() -> pathlib.Path:

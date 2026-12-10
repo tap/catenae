@@ -355,7 +355,8 @@ own, `catenae_tests_units`; its requirements are `octaves_to_frequency.sdoc`, `o
 `control_tables.sdoc`, with rows in `sample_format.sdoc`, `log_domain.sdoc`, `gain.sdoc` and
 `convert.sdoc`; the probe set `octaves` with `link_gate.OctavesImageHasNoSoftwareDouble`, and
 the ratchet's rows `octaves_f32`, `octaves_q7_24` and `offset_q7_24`
-(`bench/icount/octaves_main.cpp`).
+(`bench/icount/octaves_main.cpp`), their baselines and the probe's ceilings Bench run
+48581606621's.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

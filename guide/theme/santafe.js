@@ -39,3 +39,47 @@
         dark.textContent = "Dark";
     }
 })();
+
+// A page places a figure as an image, and a screen reader is given its alt text alone. The
+// figure's SVG also holds a description that its notebook writes from what it measured
+// (notebooks/figures.py), so it is read from the file and given to the image as its accessible
+// description, through a hidden element: one text, in one place, for every reader, and heard once.
+// Where the book is opened from disk the browser refuses the read and the alt text stands alone.
+(function () {
+    "use strict";
+    if (typeof fetch !== "function" || typeof DOMParser !== "function") {
+        return;
+    }
+    var images = document.querySelectorAll("main img[src$='.svg']");
+    Array.prototype.forEach.call(images, function (image, index) {
+        if (image.hasAttribute("aria-describedby")) {
+            return;
+        }
+        fetch(image.src)
+            .then(function (response) {
+                return response.ok ? response.text() : "";
+            })
+            .then(function (text) {
+                var svg = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+                var description = "";
+                for (var child = svg.firstElementChild; child; child = child.nextElementSibling) {
+                    if (child.localName === "desc") {
+                        description = child.textContent.trim();
+                        break;
+                    }
+                }
+                if (description === "") {
+                    return;
+                }
+                var held = document.createElement("span");
+                held.id = "sf-figure-description-" + index;
+                held.hidden = true;
+                held.textContent = description;
+                image.insertAdjacentElement("afterend", held);
+                image.setAttribute("aria-describedby", held.id);
+            })
+            .catch(function () {
+                return null;
+            });
+    });
+})();

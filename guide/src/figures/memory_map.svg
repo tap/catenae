@@ -13,7 +13,7 @@
   .block   { fill: #ede4d6; stroke: #dccfbd; stroke-width: 1; }
   .hidden  { fill: none; stroke: #c4522c; stroke-width: 1.5; stroke-dasharray: 5 4; }
   .absent  { fill: none; stroke: #dccfbd; stroke-width: 1; stroke-dasharray: 3 4; }
-  .alarm   { fill: #c4522c; font-size: 12.5px; font-weight: 600; }
+  .alarm   { fill: #b24219; font-size: 12.5px; font-weight: 600; }
   .config  { fill: #1e9a98; }
   .state   { fill: #c4522c; }
   .work    { fill: #7d4a9a; }

@@ -66,6 +66,22 @@ template <typename S, std::size_t Ch, std::size_t Bins>
 struct spectrum;
 template <typename Format, std::size_t Ch>
 struct wire_port;
+template <typename Format, typename Unit>
+struct control_port;
+namespace unit {
+
+    struct frequency;
+    struct octaves;
+    struct level;
+    struct phase;
+
+} // namespace unit
+
+
+template <typename... Entries>
+struct control_list;
+template <typename Stage, typename Port>
+struct control_at;
 
 struct no_workspace;
 struct stage_latency;

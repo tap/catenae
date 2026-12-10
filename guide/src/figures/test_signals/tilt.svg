@@ -6,8 +6,8 @@
  <title id="title">Pink noise&#x27;s power per octave, and what a clip at a lower crest factor does to it</title>
  <desc id="desc">Above, pink noise at 0.1 RMS and a crest factor of 12 dB over 2^22 frames: each octave below a quarter of the rate is within 0.2 dB of their mean. Below, the same noise at 9, 6 and 3 dB against it, octave by octave: the top octave rises most, by +0.03, +0.22 and +1.02 dB, and at 3 dB the lowest octaves fall by up to 0.31 dB.</desc>
  <defs>
-  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; }
-  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; } }</style>
+  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; --turquoise-label: #037372; --terracotta-label: #b24219; --plum-label: #7d4a9a; --ochre-label: #866003; --sky-label: #2e69a7; --tier1-label: #1a7270; --tier2-label: #037371; --tier3-label: #0a7270; --tier4-label: #0d5150; }
+  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; --turquoise-label: #22a39f; --terracotta-label: #e2724a; --plum-label: #a779d1; --ochre-label: #c08c24; --sky-label: #5f9be0; --tier1-label: #539896; --tier2-label: #229c9a; --tier3-label: #5cc2bf; --tier4-label: #a3e0dd; } }</style>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
  </defs>
  <g id="figure_1">
@@ -680,13 +680,13 @@ L 578.63952 329.255243
 " style="fill: none; stroke: var(--base, #dccfbd); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_27">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--turquoise, #1e9a98)" x="548.653445" y="277.391423" transform="rotate(-0 548.653445 277.391423)">9 dB: +0.03 at the top</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--turquoise-label, #037372)" x="548.653445" y="277.391423" transform="rotate(-0 548.653445 277.391423)">9 dB: +0.03 at the top</text>
    </g>
    <g id="text_28">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--terracotta, #c4522c)" x="548.653445" y="254.731532" transform="rotate(-0 548.653445 254.731532)">6 dB: +0.22 at the top</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--terracotta-label, #b24219)" x="548.653445" y="254.731532" transform="rotate(-0 548.653445 254.731532)">6 dB: +0.22 at the top</text>
    </g>
    <g id="text_29">
-    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--plum, #7d4a9a)" x="548.653445" y="163.581593" transform="rotate(-0 548.653445 163.581593)">3 dB: +1.02 at the top</text>
+    <text style="font-size: 8.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--plum-label, #7d4a9a)" x="548.653445" y="163.581593" transform="rotate(-0 548.653445 163.581593)">3 dB: +1.02 at the top</text>
    </g>
    <g id="text_30">
     <text style="font-weight: 700; font-size: 10px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink, #2b1d14)" x="50.945879" y="152.030773" transform="rotate(-0 50.945879 152.030773)">A lower crest factor clips more, and tilts the spectrum up</text>

@@ -268,7 +268,7 @@ for every divisor of the group.
   maintainer alone, and a blank line.
   `.clang-format` holds the first two and `scripts/check_layout.py` the rest, in the style
   job; its `--fix` makes them. The conversion is one commit, which `.git-blame-ignore-revs`
-  lists. A header comment's budget of 60 lines counts lines of text, a bare `///` being
+  lists. A header comment's budget of 72 lines (60 until 2026-12-10) counts lines of text, a bare `///` being
   spacing. `catenae/stage.h` also brings `namespace.h`, `sample_traits.h` and
   `table_view.h`, so a stage's header names none of them, and `detail/convert.h` is gone,
   `k_never` being `chain.h`'s.

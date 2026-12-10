@@ -59,6 +59,7 @@
 /// `requirements/svf_design.sdoc`, its limits
 /// @reqref{CAT-SVF-DESIGN-006}, @reqref{CAT-SVF-DESIGN-008}, @reqref{CAT-SVF-DESIGN-016},
 /// @reqref{CAT-SVF-DESIGN-022} and @reqref{CAT-SVF-DESIGN-028}.
+/// Its detailed design is [`design/svf.md`](../design/svf.html).
 //
 // Copyright 2026 Timothy Place
 

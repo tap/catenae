@@ -53,6 +53,7 @@
 /// Its requirements, @reqref{CAT-SVF-001} to @reqref{CAT-SVF-030}, are in `requirements/svf.sdoc`,
 /// its limits @reqref{CAT-SVF-006}, @reqref{CAT-SVF-014}, @reqref{CAT-SVF-015}, @reqref{CAT-SVF-017},
 /// @reqref{CAT-SVF-018}, @reqref{CAT-SVF-023} and @reqref{CAT-SVF-030}.
+/// Its detailed design is [`design/svf.md`](../design/svf.html).
 //
 // Copyright 2026 Timothy Place
 

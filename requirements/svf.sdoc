@@ -27,7 +27,7 @@ counts are exact, its arrival numbers hold, and any chunking gives the same bits
 [REQUIREMENT]
 UID: CAT-SVF-002
 TITLE: A frame
-KIND: Promise
+KIND: Constraint
 WHEN: A steady stage runs a frame, with contraction off.
 THEN: >>>
 Its output and states are Simper's second listing over the design's words, bit for bit: ``v3 = v0
@@ -81,7 +81,7 @@ last bit is lost.
 [REQUIREMENT]
 UID: CAT-SVF-007
 TITLE: A ramp
-KIND: Promise
+KIND: Constraint
 WHEN: A design is set between calls with a ramp of R frames.
 THEN: >>>
 From the next call with a frame, each of a section's five words is the goal less a step times the
@@ -221,7 +221,7 @@ returns the stage of the design its designer makes, or the designer's status.
 [REQUIREMENT]
 UID: CAT-SVF-021
 TITLE: Fixed point's shape
-KIND: Promise
+KIND: Constraint
 WHEN: The format is q15, q31 or Q4.27.
 THEN: >>>
 The stage has its type and the stage contract's shape: two states a section a channel, 64-bit in
@@ -302,7 +302,7 @@ low-pass at 1e-4 and Q 0.7071, whose residue is 4.
 [REQUIREMENT]
 UID: CAT-SVF-026
 TITLE: Saturation, in fixed point
-KIND: Promise
+KIND: Constraint
 WHEN: >>>
 A stage in q15, q31 or Q4.27 is driven past what its words hold: a design ``make()`` refuses by a
 full-scale square at its corner, a resonant section whose output passes the joint's limit before a
@@ -340,7 +340,7 @@ raises the magnitude it clamps, so no oscillation is held at the limit.
 [REQUIREMENT]
 UID: CAT-SVF-028
 TITLE: A ramp's words, in fixed point
-KIND: Promise
+KIND: Constraint
 WHEN: >>>
 A stage in q15, q31 or Q4.27 ramps either way between two designs of two sections, over 1 to
 5,000 frames.
@@ -361,7 +361,7 @@ step in whole words would be 0.
 [REQUIREMENT]
 UID: CAT-SVF-029
 TITLE: The reciprocal through a ramp
-KIND: Promise
+KIND: Constraint
 WHEN: >>>
 A stage in fixed point ramps between random words, a ``g`` from 1e-4 of the rate to 32 and a ``k``
 from 1/100 to 2, over 1 to 16,384 frames.

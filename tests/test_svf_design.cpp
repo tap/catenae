@@ -126,6 +126,7 @@ namespace {
     // is that row's transfer function: its impulse response is the biquad's of the same row.
     //
     // @relation(CAT-SVF-DESIGN-001, scope=function)
+    // @design(CAT-SVF-DESIGN-U01)
     TYPED_TEST(svf_design_formats, EachResponseAtOneSectionIsItsRow) {
         using sample = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
@@ -211,6 +212,7 @@ namespace {
     // `biquad_design`'s five coefficients at the same frequency, Q and gain.
     //
     // @relation(CAT-SVF-DESIGN-002, scope=function)
+    // @design(CAT-SVF-DESIGN-U01)
     TEST(svf_design, TheCookbooksEightAreItsCoefficients) {
         double worst = 0.0;
         for (const svf_response r : the_cookbooks) {
@@ -353,6 +355,7 @@ namespace {
     // response's mixes for its own k; the last section's k is by the resonance and its floor.
     //
     // @relation(CAT-SVF-DESIGN-005, scope=function)
+    // @design(CAT-SVF-DESIGN-U01)
     TYPED_TEST(svf_design_formats, ACascadesSectionsAreTheButterworthQs) {
         for (const svf_response r : {svf_response::lowpass, svf_response::highpass, svf_response::notch,
                                      svf_response::allpass, svf_response::peak}) {
@@ -433,6 +436,7 @@ namespace {
     // The morph: at each stop the named response's mixes, between two their linear blend.
     //
     // @relation(CAT-SVF-DESIGN-007, scope=function)
+    // @design(CAT-SVF-DESIGN-U01)
     TYPED_TEST(svf_design_formats, TheMorphIsItsStopsAndTheirBlend) {
         using sample                                = TypeParam;
         constexpr std::array<svf_response, 5> stops = {svf_response::lowpass, svf_response::bandpass,
@@ -523,6 +527,7 @@ namespace {
     // make() refuses each case of the card with the status it lists.
     //
     // @relation(CAT-SVF-DESIGN-009, scope=function)
+    // @design(CAT-SVF-DESIGN-U06)
     TYPED_TEST(svf_design_formats, MakeRefusesWhatItsCardLists) {
         using sample                         = TypeParam;
         using real                           = typename catenae::svf_spec<sample>::real;
@@ -632,6 +637,7 @@ namespace {
     // make() accepts its bounds themselves, at every section count.
     //
     // @relation(CAT-SVF-DESIGN-011, scope=function)
+    // @design(CAT-SVF-DESIGN-U06)
     TYPED_TEST(svf_design_formats, MakeAcceptsItsBounds) {
         using sample    = TypeParam;
         using real      = typename catenae::svf_spec<sample>::real;
@@ -723,6 +729,7 @@ namespace {
     // row's.
     //
     // @relation(CAT-SVF-DESIGN-012, scope=function)
+    // @design(CAT-SVF-U02)
     TYPED_TEST(svf_design_formats, TheWordsAreDampedAsTheirRowAsks) {
         using sample = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
@@ -839,6 +846,7 @@ namespace {
     // band-pass and the first half of a morph, Nyquist for a high-pass.
     //
     // @relation(CAT-SVF-DESIGN-015, scope=function)
+    // @design(CAT-SVF-DESIGN-U02)
     TYPED_TEST(svf_design_formats, TheNominalLatencyIsTheGroupDelayAtItsReference) {
         using sample = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
@@ -946,6 +954,7 @@ namespace {
     // rule it is under, and over, by no more than these margins.
     //
     // @relation(CAT-SVF-DESIGN-017, scope=function)
+    // @design(CAT-SVF-DESIGN-U02)
     TEST(svf_design, TheDeviationIsWithinItsMarginsOfADenseSearch) {
 #if defined(CATENAE_TEST_EMULATED)
         // At 4,001 points the search misses a notch's whole peak, which the design's own points
@@ -1060,6 +1069,7 @@ namespace {
     // is further than the tail goes.
     //
     // @relation(CAT-SVF-DESIGN-019, CAT-SVF-DESIGN-022, scope=function)
+    // @design(CAT-SVF-DESIGN-U03)
     TYPED_TEST(svf_design_formats, ATailIsNeverShorterThanTheStagesOwnDecayNorMuchLonger) {
         using sample = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
@@ -1128,6 +1138,7 @@ namespace {
     // stage checks the build's setting, so it runs under the other one in the boundary build only.
     //
     // @relation(CAT-SVF-DESIGN-019, scope=function)
+    // @design(CAT-SVF-DESIGN-U03)
     TEST(svf_design, ATailHoldsWithFlushToZeroOnAndOff) {
         for (const bool on : {true, false}) {
             if (catenae::detail::k_audit_level
@@ -1195,6 +1206,7 @@ namespace {
     // from_table() of a made design's rows, numbers and ramp is that design, bit for bit.
     //
     // @relation(CAT-SVF-DESIGN-020, scope=function)
+    // @design(CAT-SVF-DESIGN-U06)
     TYPED_TEST(svf_design_formats, ATableOfAMadeDesignIsThatDesign) {
         using sample    = TypeParam;
         const auto same = [](const auto& a, const auto& b) {
@@ -1273,6 +1285,7 @@ namespace {
     // refuses words that are not damped as their row asks.
     //
     // @relation(CAT-SVF-DESIGN-021, scope=function)
+    // @design(CAT-SVF-U02, CAT-SVF-DESIGN-U06)
     TYPED_TEST(svf_design_formats, FromTableRefusesWhatMakeWould) {
         using sample                    = TypeParam;
         using design_t                  = catenae::svf_design<sample, 2>;

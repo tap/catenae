@@ -70,6 +70,7 @@ package RecursiveFilters {
         @Owns { paths = ("include/catenae/svf.h", "include/catenae/detail/svf_kernel.h"); }
         @Public { header = "include/catenae/svf.h"; }
         @Specified { documents = "requirements/svf.sdoc"; }
+        @Detailed { notebook = "design/svf.md"; }
         attribute S : Format;
         attribute Ch : Natural;
         attribute Sections : Natural;
@@ -79,6 +80,7 @@ package RecursiveFilters {
         @Owns { paths = ("include/catenae/svf_design.h", "src/svf_design.cpp"); }
         @Public { header = "include/catenae/svf_design.h"; }
         @Specified { documents = "requirements/svf_design.sdoc"; }
+        @Detailed { notebook = "design/svf.md"; }
         attribute S : Format;
         attribute Sections : Natural;
     }

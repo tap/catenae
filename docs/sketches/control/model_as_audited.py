@@ -2,13 +2,13 @@
 # Copyright 2026 Timothy Place
 """A model of the controls of docs/design/control.md.
 
-Throwaway evidence, as docs/sketches/svf/ is: nothing in the library is built from it. Each
+Throwaway evidence, as svf_model.py is: nothing in the library is built from it. Each
 section prints the numbers the design document quotes; the document names the section.
 
     python3 docs/sketches/control/model.py            # every section, about four minutes
     python3 docs/sketches/control/model.py units      # one of: units octaves tangent states range newton tables check
 
-It needs numpy and nothing else. It reads the filter's model beside it (docs/sketches/svf/model.py)
+It needs numpy and nothing else. It reads the filter's model beside it (svf_model.py, which was docs/sketches/svf/model.py)
 for the designer and the integer kernel, and the log domain's polynomial from the library's own
 table (include/catenae/detail/log_domain_tables.h). `tables` writes control_tables.h, the
 coefficients the C++ sketch beside this file is compiled with.
@@ -25,8 +25,8 @@ from numpy.polynomial import polynomial as poly
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent.parent.parent
-sys.path.insert(0, str(HERE.parent / "svf"))
-import model as svf  # noqa: E402  (the filter's model)
+sys.path.insert(0, str(HERE))
+import svf_model as svf  # noqa: E402  (the filter's model)
 
 F32, F64 = np.float32, np.float64
 RATE = 48000.0

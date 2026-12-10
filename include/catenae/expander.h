@@ -16,7 +16,7 @@
 /// path in hardware, and no image links a software double.
 ///
 /// In q15, q31 and Q4.27 the same equations run in integers, as in `compressor`: levels in bits as
-/// Q8.24, one-poles floored toward less reduction, and the gain 2^-y the integer log domain's
+/// Q7.24, one-poles floored toward less reduction, and the gain 2^-y the integer log domain's
 /// Q4.27; open and at rest, the output is the input bit for bit. It assumes a finite input: a
 /// caller who cannot vouch for its input puts `sanitize` before it.
 ///

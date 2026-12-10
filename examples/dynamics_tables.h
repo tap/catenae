@@ -54,7 +54,7 @@ namespace example {
     // ANCHOR_END: strip
 
     // ANCHOR: q31
-    /// The same three designs in q31, made by make() from the same specs: levels in bits as Q8.24,
+    /// The same three designs in q31, made by make() from the same specs: levels in bits as Q7.24,
     /// slopes in Q1.30 and Q16.16, each knee's mantissa and shift, the one-poles in Q0.31 and the
     /// ceiling in Q31's units (dynamics_design.h's card).
     inline constexpr auto gate_design_q31 = catenae::expander_design<catenae::q31>::from_table(

@@ -56,7 +56,7 @@ q31 and Q4.27 profile; the second runs `biquad`, `butterworth`, K-weighting, the
 the PPM in q15, q31 and Q4.27, DspTap's integer recursion ported (`detail/iir_fixed.h`), `make()`
 scaling the sections by the L-infinity rule with a gain shift for a numerator past Q2.30; the
 third runs `gain` and `mix` in q15, q31 and Q4.27, a Q4.27 level and linear ramps, and the
-compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q8.24,
+compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q7.24,
 log2 and exp2 by polynomials that `tools/tablegen` writes); the fourth gives every format the
 scratch its engine takes (`fft_scratch_size`, carried in `stft`, `istft` and the FFT FIR's
 workspace), the CMSIS-DSP adapters for float, q15 and q31 (`src/fft_cmsis.cpp`, each holding
@@ -134,8 +134,8 @@ catenae with either library; where code or a number was carried from one, its co
 `NOTICE.md` still say so, with the commit.
 
 **CG**, generators and the TapTools trial, follows the audit of 2026-12-01 (`docs/audits/2026-12-01-library.md`,
-findings 39 and 41) and is under way. Its first part gives the generator contract (D55, *proposed*:
-the maintainer asked for the concept and has yet to accept its shape): `catenae/generator_traits.h`,
+findings 39 and 41) and is under way. Its first part gives the generator contract (D55, accepted on
+2026-12-09 with D61, which amends it so that a generator may declare control ports): `catenae/generator_traits.h`,
 the stages `emit` and `inject` that put a generator in a chain, the contract page
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
@@ -150,7 +150,7 @@ the example's four chains, a tone in `float` and `double` and white noise), the 
 and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
 `callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
 `link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
-the maintainer's: D55's shape and the trial's other four decisions.
+the maintainer's: the trial's three decisions that D61 did not make (T5, T8 and T14).
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -284,7 +284,49 @@ against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filt
 executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the
 sweep with a ramp and without against a filter designed every frame, the low-frequency gain and
 dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. Then a
-signal-rate cutoff, which waits on the control input of section 13.
+signal-rate cutoff, which waits on the control input of section 13. That input, and events, are
+designed in `docs/design/control.md`: what the maintainer settled on 2026-12-08 (its S1 to S24),
+the design written out over a throwaway sketch (`docs/sketches/control/`, a model, a skeleton over
+the library's kernel and its counts on the four Cortex-M keys and Hexagon), and his answers of
+2026-12-09 to the ten questions writing it out raised (its S25 to S34). By the last of them a
+chain that holds the chain that makes its control is this work's last part, mandatory, designed
+in a document of its own when the rest has landed. It was audited on 2026-12-09
+(`docs/audits/2026-12-09-control-design.md`, 16 major findings; the lead's checks are
+`docs/sketches/control/audit_checks.py`, over the sketch as it was audited, kept beside the
+revised one as `model_as_audited.py`, `control_sketch_as_audited.h` and
+`control_main_as_audited.cpp`). The maintainer made that record's seventeen choices the same day
+(the document's S35 to S51, sixteen as recommended; S50, that `octaves_to_frequency` gives
+exactly 1 at and above 0 octaves in `float` and `double`, is his own choice over the
+recommendation), and the document and its sketch are revised by them
+(`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding).
+Twelve smaller things the revision decided that no answer covered he went through the same day
+and kept, the document's S52 to S63, and its section 9 has no question open. By his answers the
+key and the MIDI queue each get a design document and a decision of their own. Much having
+changed, he asked for a second audit before deciding, and it was made the same day
+(`docs/audits/2026-12-09-control-design-second.md`, 7 major findings; the lead's checks are
+`docs/sketches/control/audit2_checks.py` and `audit2/`, which keeps a reviewer's prototype of
+the entries as a patch). It found S44's count stepping over a shelf's peaks, whose poles are not
+at the control's corner, S60's figure for the deviation 7.00 % and not 0.13 %, and 3.2's second
+refusal refusing the holders 3.10 carries. The maintainer made its eleven choices the same day
+(the document's S64 to S74, ten as recommended; S74, that the controlled stage stays in `svf.h`
+and that card's budget is raised, is his own choice over the recommendation), and the document
+and its sketch are revised by them (`docs/audits/2026-12-09-control-design-second-response.md`
+says what was done for each finding). By S69 the model then searched for a range the
+fixed-point count accepts with a steady corner past a limit, and found one in q15, a morph
+cascade of two sections, which the library's own `make()` and kernel confirm
+(`build-control/promise_witness`); the count's largest miss over 252 designs is 5.43 %, past
+the margin of 1/32 and under 1/16. So the margin was his to choose again, and he chose it the
+same day with what S74 had left open and six smaller things the revision had decided (the
+document's S75 to S82): the margin is 1/16 for every range wider than a point, and a header
+comment's budget becomes 72 lines for every header, his own choice over the recommendation,
+made in the work's third step. With no question open he decided the design the same day: it
+is D61, *Controls and events*, numbered when it lands, and its work is the milestone CC, whose
+row in `PLAN.md` lists the design's pull requests (the contract; the units' stages; `svf`'s
+cutoff at signal rate, which is CS's fourth; the generators' amendment; then the key and the
+MIDI queue by decisions of their own, and last the chain that holds the chain that makes its
+control). By S24 D55 is accepted with it. The rows and sections D61 amends keep their words
+until the pull request that changes the header each describes. Where CC stands to C9's freeze
+he has not yet said. Nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -303,7 +345,7 @@ signals, so its numbers are the battery's) and the harness's rows (`agc_f32`, `a
 run 47717061163's), and the guide's page, Leveling, after Dynamics. The third is done too: q15,
 q31 and Q4.27 by an integer method (the detector's copy in Q4.27, the power floored once below
 2^62, the means and the gain stepped by Q0.32 complements with a carry each, the gate in units
-of the power, the level in Q8.24 by `detail/log_domain.h`'s log2 and the gain applied by its
+of the power, the level in Q7.24 by `detail/log_domain.h`'s log2 and the gain applied by its
 exp2 in Q4.27), the numbers `agc_numbers<std::int32_t, Ch>`, and its battery
 (`tests/test_agc_fixed.cpp`, in the same image: bit for bit against a model in 128-bit integers
 written again from the requirements; the float battery's limits run in q31 too); the example's
@@ -360,7 +402,7 @@ in `catenae_tests_fft_lengths` at 960 by 480, 320 and 240, 480 by 240, 320 by 16
 480, the pair within the powers of two's floors (5.36e-7 and 1.11e-15 at worst, CAT-STFT-003).
 The C ABI has the pairs at 960 by 480 and 320 (`pair_960_*`), the notebook a section at 960, and
 the ratchet `stft_f32_960`, its baseline Bench run 48054125781's.
-**CA**, the architecture model and the design notebooks (D61, *proposed* with its first pull
+**CA**, the architecture model and the design notebooks (D62, *proposed* with its first pull
 request), is under way on the branch `architecture`, where its work stays until every
 stakeholder is satisfied with it (the maintainer's choice of 2026-12-09): the branch is kept up
 to date by merging `main` into it before each of CA's pull requests, each opened into it, and a
@@ -775,12 +817,13 @@ junction, mailbox and analyzer contract pages, the glossary, the card and requir
 `check_model.py --write-requirements`'s output),
 `design/` the design notebooks (`README.md`, each header's depth verdict, until the notebooks
 come), `docs/design/` the design documents a stage is written from (`svf.md`,
-`fft_lengths.md`; CA's third pull request moves `svf.md` into `design/`),
+`fft_lengths.md`; `control.md`, D61's, not yet built; CA's third pull request moves `svf.md`
+into `design/`),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above
 builds on it, and its own `verify.sh` and `measure.sh` still print what `PLAN.md` section 9
-quotes. A stage's design is kept (D61, proposed): a component that meets the depth rule gets a
+quotes. A stage's design is kept (D62, proposed): a component that meets the depth rule gets a
 design notebook in `design/`, changed with the code it describes, a new one in the change that
 brings its code. `docs/designs/` held a stage's working design while it was built, and the rule
 that removed it with the stage's last pull request is gone; there is none there now, the

@@ -181,7 +181,7 @@ Between unlike filters one can, and the output can stay wrong
 ### The dynamics need no libm
 
 In fixed point the compressor, the limiter and the expander work in an integer log
-domain. A level is in bits, not decibels, held as Q8.24, and `log2` and `exp2` are
+domain. A level is in bits, not decibels, held as Q7.24, and `log2` and `exp2` are
 polynomials over integers. Nothing calls `logf` or uses the FPU. The designs
 are tables of integers that `make()` wrote:
 

@@ -3677,168 +3677,326 @@ q31 and Q4.27 the residue they bound is 0 at every design measured; the maintain
 What this leaves the later pull requests: none of it. The C ABI's q15 rows and the pages are
 pull request 3's, as they were.
 
-## 11. The requirements
+## 11. Where it sits
 
-Two StrictDoc documents, `requirements/svf_design.sdoc` and `requirements/svf.sdoc`, each
-requirement one promise or one limit, a WHEN and a THEN with its reason, its `KIND` written,
-cited from tests by `// @relation(CAT-..., scope=function)`. The statements below are their
-content; the documents word them. `P` is a promise and `L` a limit.
+The filter is two parts of the recursive filters' family, `Svf` and `SvfDesign`, as the
+architecture model holds them. The cell reads the model's source text,
+`models/families/recursive_filters.sysml`, through `design/where_it_sits.py`, and not through
+OpenSysML: a notebook runs without the SysML tools and Java. The drawn view is the site's, at
+`/architecture/families.svg`.
 
-### 11.1 `CAT-SVF-DESIGN`
+```{code-cell} ipython3
+:tags: [where-it-sits]
+import where_it_sits as where
 
-| Id | Kind | Statement | PR |
-|---|---|---|---|
-| 001 | P | Each of the ten responses at one section is its row by section 3.1: the stage's impulse response is the transfer function of 2.1 within a stated rounding. | 1 |
-| 002 | P | The eight responses the cookbook has give `biquad_design`'s five coefficients at the same frequency, Q and gain, within a stated rounding. | 1 |
-| 003 | P | `svf` and `biquad` of one cookbook design agree on noise to a stated SNR. | 1 |
-| 004 | P | A low-pass and a high-pass of two and four sections at resonance 0 are -3.0103 dB at the cutoff. | 1 |
-| 005 | P | The sections of a cascade are in 3.2's order with 3.2's Qs, and the last section's `k` is by its rule and its floor. | 1 |
-| 006 | L | A cascade of the other responses is what 3.2 says of it: a band-pass's peak of -3.01 dB, a `peak`'s of +9.0 and +21.1 dB, a resonance past the floor changing nothing. | 1 |
-| 007 | P | The morph is 3.3: at each stop the named response's mixes, between two the linear blend. | 1 |
-| 008 | L | The morph's level between two stops is 3.3's figures. | 1 |
-| 009 | P | `make()` refuses each case of 5.2 with the status it lists. | 1 |
-| 010 | P | `make()` reads no member its response does not: a NaN there changes nothing. | 1 |
-| 011 | P | `make()` accepts the bounds of 5.2 themselves, at every section count. | 1 |
-| 012 | P | Every design `make()` accepts has words whose damping, computed exactly in the test, is above 0 and within an eighth of `2 k a2`. | 1 |
-| 013 | P | A `float` design's row is the `double` design's within a stated bound across the frequencies. | 1 |
-| 014 | P | An image that links `svf_design<float, 4>::make()` and a `float` stage links no software double (the link gate). | 1 |
-| 015 | P | The nominal latency is the group delay at the response's reference (section 6's table), against a numeric derivative of the phase. | 1 |
-| 016 | L | A nominal latency can be below 0: the three designs of section 6. | 1 |
-| 017 | P | The deviation is section 6's definition, and against a dense search under the same band rule is under by no more than a pinned margin. | 1 |
-| 018 | P | A `float` design's deviation and the `double` design's agree within a stated bound, a Butterworth's among them. | 1 |
-| 019 | P | Each tail is never shorter than the frames the stage's own kernel, run in `S` from its largest states, takes to come within the residue; nor than the count over the words' transition. | 1 |
-| 020 | P | `from_table(d.rows(), d.numbers(), d.ramp_frames())` is `d`, bit for bit, for a design `make()` gave. | 1 |
-| 021 | P | `from_table()` refuses a word that is not finite, a `g` or `k` outside its bounds, and words whose damping fails 5.2: in a constant it does not compile, at run time `check::table_rejected`. | 1 |
-| 022 | L | A tail is longer than the counted one by no more than a pinned factor. | 1 |
-| 023 | P | A tail that does not fit `size_t` is its largest value. | 1 |
-| 024 | P | The spec and the design have a `constexpr` setter for each member and are aggregates or trivially copyable as CAT-STAGE-015 asks. | 1 |
-| 025 | P | The frequency bounds are what their tests print: at each, the stated gain and SNR hold. | 1 |
-| 026 | P | In fixed point the exact mixes are exact, `-k` is the `k` word's negation and a high shelf's `m2` is 1 less its `m0`: a high-pass's output from a constant input is 0 and a low-pass's and a high shelf's settled values are the input. | 2 |
-| 027 | P | In fixed point `make()` refuses a design whose counted sums pass 10.5's limits, and no design it accepts saturates a state or a joint on that design's own worst input, in the stage. | 2 |
-| 028 | L | The accepted set is 10.5's tables. | 2 |
-| 029 | P | The reciprocal is within its stated bound of the exact quotient over the words' ranges. | 2 |
+where.family("models/families/recursive_filters.sysml", "RecursiveFiltersFamily")
+```
 
-### 11.2 `CAT-SVF`
+Their requirements are two StrictDoc documents, `requirements/svf_design.sdoc` and
+`requirements/svf.sdoc`: each requirement one promise, one limit or one constraint, a WHEN and a
+THEN with its reason, cited from the tests by `// @relation(CAT-..., scope=function)`. A
+constraint is a requirement that fixes bits through a method this notebook explains: the frame's
+order of operations, the fixed formats' states and limits, the ramp's words, the reciprocal, the
+exact mixes, the count and the residue. The cell lists each with its kind and the tests whose
+markers cite it, read by the trace's own readers (`scripts/check_requirements.py`).
 
-| Id | Kind | Statement | PR |
-|---|---|---|---|
-| 001 | P | The steady stage meets the stage contract: the generic harness (reset ignores storage, counts exact, the arrival numbers, chunking bit-exact) in every format it runs in. | 1 |
-| 002 | P | A frame is section 2.1's kernel: against a reference written in the test, bit for bit with contraction off. | 1 |
-| 003 | P | Channels are independent. | 1 |
-| 004 | P | A cascade is its sections in series. | 1 |
-| 005 | P | The settled gain of a low-pass from a step is within the stated bound of unity down to the format's lowest frequency, at 0, -40 and -80 dBFS; the same table for `biquad` is printed beside it. | 1 |
-| 006 | L | A `float` stage's dead band is 2.2's table: a tone under a DC, by level and corner. | 1 |
-| 007 | P | A design set between calls is ramped to by 8.1: each frame's words are `goal - step * remaining`, `g` and `k` not below their floor, against a reference that holds the formula. | 1 |
-| 008 | P | The ramp's last frame and every frame after apply the new design exactly: the output from then on is bit for bit that of a stage whose state was copied at that frame and whose design never moved. | 1 |
-| 009 | P | A ramp of 0 frames jumps. | 1 |
-| 010 | P | A state whose row holds a word that is not finite jumps. | 1 |
-| 011 | P | A ramp starts in the first call of at least one frame after the design changed; a call of no frames changes nothing. | 1 |
-| 012 | P | A ramping stage is chunk-invariant: any split of the frames, a split inside the ramp and a design set mid-ramp included, gives the same bits. | 1 |
-| 013 | P | With zero input and a new design every frame, `ic1^2 + ic2^2` does not grow past a stated rounding. | 1 |
-| 014 | L | A redesign's transient is measured: the largest output step for a ramp of 0, of one corner period and of ten, beside `biquad`'s for the same pair. | 1 |
-| 015 | L | The states under the hardest sequences of 8.4 are its three figures; no bound is claimed. | 1 |
-| 016 | P | After `tail_frames()` of zero input a steady stage's output is within `flush_residue()`, with the thread's flush-to-zero on and with it off. | 1 |
-| 017 | L | A stage flushed mid-ramp can take longer than its reported tail, and `ramp_frames` more is enough (7.3). | 1 |
-| 018 | P | A non-finite input stays until `reset()`. | 1 |
-| 019 | P | At audit, a thread that does not flush subnormals where the build says it does reaches `check::flush_to_zero` on a call. | 1 |
-| 020 | P | `svf` has `design_type`, `design()`, `set_design()` and a static `make()` that is the designer's (CAT-STAGE-014, 017). | 1 |
-| 021 | P | `svf<q31, 2>` meets the stage contract's shape; until pull request 2 its `make()` returns `unsupported` and its `run()` does not compile. | 1 |
-| 022 | P | In fixed point the stage is the double model of its own rounded words within the stated floor, in each format. | 2 |
-| 023 | L | In fixed point the stage against the ideal design is within the stated figure, which is the words'. | 2 |
-| 024 | P | In fixed point a low-pass settles from a step on the input's own value, down to the lowest frequency. | 2 |
-| 025 | P | In fixed point the output from zero input is within `flush_residue()` after the reported tail and stays there, from any history the test can make. | 2 |
-| 026 | P | In fixed point the two states saturate at 180 full scales, a joint at 64 and the output at the sample, and at audit no node leaves its word. | 2 |
-| 027 | P | In fixed point a stage driven into saturation returns to rest on zero input. | 2 |
-| 028 | P | In fixed point the ramp's words are 10.7's, and its last frame the design's. | 2 |
-| 029 | P | In fixed point the reciprocal is within its stated bound on every frame of a ramp. | 2 |
+```{code-cell} ipython3
+:tags: [where-it-sits]
+where.requirements("svf_design")
+print()
+where.requirements("svf")
+```
 
-The pull request named is the one that first cites the requirement with a passing test; one
-that says "every format" or "each format" gains the fixed-point formats' tests in the second.
-Numbers "stated" are filled in by the pull request that measures them. A limit's table is the
-requirement's own: a card is at most 60 lines, so it names each limit in a line and links the
-requirement that holds the table and the test that prints it.
+A limit's table is the requirement's own: a card is at most 60 lines, so it names each limit in a
+line and links the requirement that holds the table and the test that prints it. The two cards:
+
+```{code-cell} ipython3
+:tags: [where-it-sits]
+where.card("include/catenae/svf_design.h")
+print()
+where.card("include/catenae/svf.h")
+```
 
 
 ## 12. The battery
 
-`tests/test_svf_design.cpp` and `tests/test_svf.cpp`, in an image of their own,
-`catenae_tests_svf`, as the converters' and the analyzers' are (the M55's code and ITCM bound
-each image), listed in `tests/CMakeLists.txt` and found by waf's glob. `CATENAE_TEST_EMULATED`
-thins the grids under QEMU as it does elsewhere. Also:
+`tests/test_svf_design.cpp`, `tests/test_svf.cpp` and `tests/test_svf_fixed.cpp`, in an image of
+their own, `catenae_tests_svf`, as the converters' and the analyzers' are (the M55's code and ITCM
+bound each image), listed in `tests/CMakeLists.txt` and found by waf's glob.
+`CATENAE_TEST_EMULATED` thins the grids under QEMU as it does elsewhere. Also:
 
 - `tests/test_designs.cpp`: `svf<float, 2>`, `svf<double, 1, 4>` and `svf<q31, 1>` in
   `all_have_the_surface<...>`, which is of stages; a `with_...` constant block for
   `svf_spec<float>` and for `svf_design<float, 2>`'s `with_ramp_frames`; and
   `make_is_the_designers<svf<float, 2, 1>>(good, bad)`.
-- `tests/compile_fail/svf_table_undamped.cpp` (a table with `k` of 0; expects `check_failed`), and
-  until pull request 2 `svf_fixed_run.cpp` (a q31 stage's `run`; expects the `static_assert`'s
-  words), each with its control.
-- `tests/q31_traits.cpp`, in pull request 1.
-- `scripts/build_site.sh` runs one image for the requirements' results; it is changed to take
-  several (`CATENAE_TESTS` a list), and `docs.yml` to build and name `catenae_tests_svf` beside
-  `catenae_tests`, so `svf`'s requirements show their tests' results on the site.
+- `tests/compile_fail/svf_table_undamped.cpp` (a table with `k` of 0; expects `check_failed`),
+  with its control. Until pull request 2 `svf_fixed_run.cpp` stood beside it, a q31 stage's `run`
+  expecting the `static_assert`'s words; it went with the `static_assert`.
+- `tests/q31_traits.cpp`: the contract's shape of `svf<q31, 2>` and of four sections in q15.
+- `scripts/build_site.sh` runs every image named in `CATENAE_TESTS`, and `docs.yml` builds and
+  names `catenae_tests_svf` beside `catenae_tests`, so `svf`'s requirements show their tests'
+  results on the site.
 - The instruments are `tests/support/catenae_test/analysis.h`'s (`fit_sine`, `snr_db`). A
   reference kernel is written in the test file. The tails' oracle is the stage itself, run in
-  `S`; beside it a count over the words' transition, in `double`, which is the model's
-  `true_tail()` again in C++.
+  `S`; beside it a count over the words' transition, in `double`, which is section 7's count
+  again in C++.
 
 The generic harness runs on the steady stage: its four checks assume a stage whose behaviour is
 its configuration's, and a ramp is state. The ramp's chunk invariance is a test of its own
 (CAT-SVF-012).
 
-What each test file holds, by requirement:
+Which test pins which requirement is section 11's second cell, read from the markers; which pins
+which unit is the `@design` marker above it, beside its `@relation`, and the trace
+(`python3 scripts/check_requirements.py --trace`) lists both. Every number a card quotes is a line
+one of these prints, with the command that runs it:
 
-| Test | Requirements | How |
-|---|---|---|
-| `Responses`, `Morph` | DESIGN-001, 007, 008 | impulse response against 2.1's biquad run in `double`; the morph's stops, midpoints and levels |
-| `Cookbook` | DESIGN-002, 003 | the five coefficients against `biquad_design`'s; `svf` and `biquad` side by side on noise, each of the eight, three frequencies, three Qs, gains of -12 and +12 |
-| `Cascade` | DESIGN-004 to 006 | `fit_sine` at the cutoff; the rows' Qs; the resonance's floor; the peaks |
-| `Rejects`, `Unread`, `Bounds` | DESIGN-009 to 011 | a table of specs and the status each must give |
-| `Damping` | DESIGN-012 | the words' damping in exact arithmetic, over a grid and at the bounds |
-| `FloatAgainstDouble` | DESIGN-013, 018, 025; SVF-005, 006 | rows across a log grid of frequencies; the settled-gain and dead-band tables, printed |
-| `Latency` | DESIGN-015 to 018 | numeric derivative of the phase of 2.1's transfer function; a dense search |
-| `Tails` | DESIGN-019, 022, 023; SVF-016, 017 | the stage run to its tail from its largest states, flush-to-zero on and off; the count over the transition |
-| `Table` | DESIGN-020, 021 | `from_table` of a made design, and the refusals |
-| `Kernel`, `Channels`, `Series` | SVF-002 to 004 | a reference in the test |
-| `Harness` | SVF-001 | `reset_ignores_storage`, `counts_are_exact`, `arrival_numbers_hold`, `chunking_is_bit_exact` |
-| `Ramp`, `Lands`, `Jumps`, `Starts`, `RampChunks` | SVF-007 to 012 | a reference that holds the formula; a state copied at the landing frame |
-| `Energy`, `Transient`, `HardestSequences` | SVF-013 to 015 | measured and printed, beside `biquad` |
-| `NonFinite`, `FlushToZero` | SVF-018, 019 | as `biquad`'s are |
-| the link gate | DESIGN-014 | `link_gate.SvfFloatDesignerHasNoSoftwareDouble` |
-| the fixed-point tests | DESIGN-026 to 029; SVF-022 to 029 | pull request 2, after 10.8 |
-
-Every number a card quotes is a line one of these prints, with the command that runs it.
+```sh
+build/tests/catenae_tests_svf
+```
 
 
-## 13. The model
+## 13. The units
 
-`docs/sketches/svf/model.py` is throwaway evidence, as `docs/sketches/config-state/` is: numpy
-alone, nothing built from it, excluded from the checks. `python3 docs/sketches/svf/model.py` runs
-all eight sections in about a quarter of an hour (`tails` and `stall` are most of it); a section's
-name runs it alone. `model_as_audited.py` is the model the audit read, kept so that the lead's
+Twelve units: six of the stage, `CAT-SVF-Unn` (`svf.h` and `detail/svf_kernel.h`), and six of the
+designer, `CAT-SVF-DESIGN-Unn` (`svf_design.h` and `src/svf_design.cpp`). A frequency is in
+cycles per sample and a length in frames; a fixed-point word is read in its Q format, and a
+state's value in full scales of the sample. Each unit is cited by the battery's tests whose
+design marker names it, beside their requirements' markers, and by the cells tagged `assert`
+above that check it.
+
+This section was the model's: `docs/sketches/svf/model.py`, numpy alone, whose eight parts are now
+the cells of sections 2 to 10, each labelled as a model where it is one. The rest of that file is
+in `docs/sketches/control/svf_model.py`, whose sketch of a cutoff at signal rate (15.1) imports
+it. `docs/sketches/svf/model_as_audited.py` is the model the audit read, kept so that the lead's
 checks of that audit, `audit_checks.py`, still run.
 
-| Section | What it shows | Where it is used |
-|---|---|---|
-| `responses` | the kernel is its transfer function; eight responses are the cookbook's; -3.0103 dB at 1, 2 and 4 sections; what a cascade of each response is; the morph's mixes and levels; the noise the sections' order costs | 2.1, 3 |
-| `words` | the damping of a float stage's words against its row's, inside the bounds and outside them | 2.2, 5.2, 7.1 |
-| `tails` | section 7's bound, in `float` and in `double`, against the words' transition over 1,112 designs, and against the float kernel itself | 7.2 |
-| `stall` | the level and the residue of 7.3 against a float kernel with flush-to-zero on and off; the audit's estimate | 7.3 |
-| `latency` | the nominal's closed forms against a numeric derivative; the deviation's points against 400,002 | 6 |
-| `ramp` | the zero-input identity; the hardest sequences against the hardest steady design; the floor; a ramp's first word | 2.2, 8 |
-| `float` | `g` by one form of `tan` and by two; the settled gain of this form and of the direct form; the dead band | 2.2, 5.1 |
-| `fixed` | the reciprocal, made and followed; the three formats against their words' model and the ideal; steps; zero input and its bound; saturation; the count and the accepted set; the ramp's step | 10 |
+| The model's part | Now |
+|---|---|
+| `responses` | 2.1, 3 |
+| `words` | 2.2, 5.2 |
+| `tails`, `stall` | 7, the data path's `tails` and `stall` |
+| `latency` | 6, the data path's `latency` |
+| `ramp` | 8 |
+| `float` | 2.2, 9 |
+| `fixed` | 10, the data path's `fixed`, and the `Fixed` prototype |
 
-When the C++ battery holds a result the model's section is no longer the evidence for it, and
-when CS is done the model stays as the sketch it is or is removed with the trial, the
-maintainer's choice (O8).
+<a id="CAT-SVF-U01"></a>
+### 13.1 The frame (CAT-SVF-U01)
+
+Where: `include/catenae/detail/svf_kernel.h` `svf_frame` `svf_derived` `svf_row` `svf_pair` `svf_real_t`
+
+- **Interface.** `svf_derived(g, k)` gives `a1 = 1 / (1 + g (g + k))` and `a2 = g a1`;
+  `svf_frame(row, derived, ic, v0)` moves one section's two states a frame on from the input `v0`
+  and returns `m0 v0 + m1 v1 + m2 v2`. Both in the sample's own type, `float` or `double`.
+- **Ranges.** `g` is `tan(pi f)` for a corner `f` from `svf_min_frequency<S>` to
+  `svf_max_frequency<S>` cycles per sample; `k` from 1/100 to 16, a Q from 100 to 1/16; the mixes
+  any finite values the designer makes (5.2).
+- **What it keeps.** Nothing: the two states are the caller's, `svf::state::ic`.
+- **Its arithmetic.** Simper's second listing in the order section 2.1 writes it, `a1` and `a2`
+  held beside the row so that a steady frame divides nothing; with contraction off the bits are
+  the listing's (CAT-SVF-002).
+
+<a id="CAT-SVF-U02"></a>
+### 13.2 The damping check (CAT-SVF-U02)
+
+Where: `include/catenae/detail/svf_kernel.h` `svf_split` `svf_two_sum` `svf_half_damping` `svf_damped`
+
+- **Interface.** `svf_damped(g, k, a1, a2)`: whether the words' `1 - a1 - g a2` is above 0 and
+  within an eighth of `k a2`, the row's own. `make()` and `from_table()` refuse words for which it
+  is false.
+- **Ranges.** The words of 13.1 in `float` or `double`; in fixed point `g` and `k` positive Q5.26
+  words and `a1`, `a2` Q1.30.
+- **What it keeps.** Nothing.
+- **Its arithmetic.** In a floating type, `g a2` from Veltkamp's halves (by 2^12 in `float`, 2^27
+  in `double`), each partial product exact, and the six terms summed by Knuth's two-sum with what
+  each addition rounded away (5.2). In fixed point, exactly in 56 fraction bits of an int64.
+
+<a id="CAT-SVF-U03"></a>
+### 13.3 The fixed-point frame (CAT-SVF-U03)
+
+Where: `include/catenae/detail/svf_kernel.h` `svf_sum` `svf_sum64` `svf_twice_less` `k_svf_state_limit` `k_svf_joint_limit` `k_svf_headroom` `k_svf_below` `svf_sum_fits`
+
+Where: `include/catenae/svf.h` `svf::through`
+
+- **Interface.** The integer `svf_frame(row, derived, ic, v0)`, over int64 states for q31 and
+  Q4.27 and int32 states for q15, returns the output's sum exactly; `svf::through` takes a sample
+  up `k_svf_below<S>` bits into a state's format, runs the sections, rounds each joint to a
+  state's grid saturated at the joint's limit, and the last output to the sample, saturated at
+  its rail.
+- **Ranges.** A row's words Q5.26, each of magnitude below 32, and `svf_sum_fits` of its mixes;
+  `a1` and `a2` Q1.30; an input within the joint's limit and states within theirs. A state's full
+  scale stands `k_svf_headroom` bits under its word's top (8 in an int64, 6 in an int32), so the
+  states' limit, 180/256 of the word, is 180 full scales in q31 and Q4.27 and 45 in q15, and a
+  joint's, 64/256, is 64 and 16; `k_svf_below<S>` is 24 bits below the sample's last in q31 and
+  Q4.27 and 10 in q15 (10.2's cell prints the layout from the bridge).
+- **What it keeps.** Nothing of its own; the states are the stage's.
+- **Its arithmetic.** Every sum exact, in 96 bits (`svf_sum`, each int32 by int64 product formed
+  from two of 32 by 32 bits) over an int64 state and in an int64 (`svf_sum64`) over an int32 one,
+  rounded half up once at each node; `2 v - ic` saturated at the state's limit by comparisons that
+  cannot overflow (10.3).
+
+<a id="CAT-SVF-U04"></a>
+### 13.4 The reciprocal (CAT-SVF-U04)
+
+Where: `include/catenae/detail/svf_kernel.h` `svf_divisor` `svf_newton` `svf_reciprocal` `svf_a2` `svf_ramp_memo`
+
+- **Interface.** `svf_reciprocal(svf_divisor(g, k))` is `a1` in Q1.30 for two positive Q5.26
+  words: `d = 2^52 + g (g + k)`, a 32-bit quotient of 2^50 by `d`'s top word, and one Newton step;
+  `svf_newton(r, d)` is one step toward 2^82 / d from `r`; `svf_a2(g, a1)` is `g a1` rounded half
+  up to Q1.30.
+- **Ranges.** `g` and `k` positive words below 32; a seed `r` within a part in 2^8 of the root.
+- **What it keeps.** In a ramp, `svf_ramp_memo<S, true>::divisor`, the frame before's `d`, from
+  whose `a1` two Newton steps seed the next frame's where `d` moved by at most 2^-8 of itself.
+- **Its arithmetic.** Every product exact in 32-bit limbs; the result never above 2^82 / d and
+  below it by at most 1.001 of Q1.30's last bit as `make()` makes it, 1.2 on a ramp frame
+  (10.4's cells, CAT-SVF-DESIGN-029, CAT-SVF-029).
+
+<a id="CAT-SVF-U05"></a>
+### 13.5 The ramp (CAT-SVF-U05)
+
+Where: `include/catenae/detail/svf_kernel.h` `svf_ramp_row` `svf_ramp_step` `k_svf_max_ramp_frames`
+
+Where: `include/catenae/svf.h` `svf::start` `svf::ramp_row` `svf::derived_of`
+
+- **Interface.** `svf::start`, in the first call of at least one frame whose design's rows are not
+  the goal's: a ramp from the words the last frame applied, over the design's `ramp_frames`, or a
+  jump where that is 0 or, in a floating type, a word of the state is not finite. On each ramp
+  frame `svf::ramp_row` gives a section's row and `svf::derived_of` its `a1` and `a2`; the last
+  frame copies the design's own.
+- **Ranges.** `ramp_frames` from 0 to `k_svf_max_ramp_frames`, 2^24 frames.
+- **What it keeps.** `svf::state`'s `goal`, `step` (the word's type where it floats, an int64 with
+  30 fraction bits in fixed point), `memo` (where the words float, the lesser end of `g` and of
+  `k`; in fixed point, 13.4's divisor) and `remaining`.
+- **Its arithmetic.** A word is `goal - step * remaining`, computed from the goal and never
+  accumulated (8.1). Floating: `step = (goal - now) / R`, `g` and `k` not below their lesser end.
+  Fixed: `step = ((goal - now) << 30) / R` toward zero and a word `goal - ((step * remaining) >>
+  30)`, between its two ends with no clamp (10.7).
+
+<a id="CAT-SVF-U06"></a>
+### 13.6 The stage (CAT-SVF-U06)
+
+Where: `include/catenae/svf.h` `svf::state` `svf::reset` `svf::run` `svf::steady` `svf::set_design` `svf::make`
+
+- **Interface.** `reset(state&)` sets the state at the design, with no ramp running and nothing in
+  the filter. `run(state&, workspace&, in, out)` takes interleaved frames of `Ch` channels, in
+  place or not, and returns the frames: ramp frames one at a time across the channels, then
+  `steady` a channel at a time over the rest. `set_design(design)` between calls;
+  `make(spec)` the stage of the design its designer makes, or the designer's status.
+- **Ranges.** `Ch` at least 1 and `Sections` 1, 2 or 4 (each a `static_assert`); any number of
+  frames a call, a call of none changing nothing.
+- **What it keeps.** `state`: 13.5's members, `derived` (each section's `a1` and `a2` now) and
+  `ic`, two states a section a channel, in the sample's type where it floats, int64 in q31 and
+  Q4.27 and int32 in q15.
+- **Its arithmetic.** None of its own: a frame is 13.1's or 13.3's, section after section. A
+  steady block holds the words and a channel's states in locals, which a store through the output
+  cannot reach; the output does not depend on how the frames were cut into calls (CAT-SVF-012).
+
+<a id="CAT-SVF-DESIGN-U01"></a>
+### 13.7 The rows (CAT-SVF-DESIGN-U01)
+
+Where: `src/svf_design.cpp` `g_of` `row_of` `section_of`
+
+Where: `include/catenae/svf_design.h` `svf_spec` `svf_response`
+
+- **Interface.** `g_of(f)` is `tan(pi f)`, through the reciprocal of `tan(pi (1/2 - f))` above a
+  quarter of the rate; `row_of` is a response's row of section 3.1 at `g`, `k` and the gain's `A`,
+  the morph a blend of two neighbouring stops; `section_of` is section `s` of a cascade, its `k`
+  from the Butterworth Q of its order, sharpest last, the last's times `1 - resonance` and at least
+  1/100 (3.2).
+- **Ranges.** `frequency` from `svf_min_frequency<S>` to `svf_max_frequency<S>` cycles per sample
+  (1e-5 and 1/2 less it in `double`, 1e-4 and 1/2 less it in `float`, 1e-4 to 0.49 in fixed
+  point); `q` from 1/16 to 100 at one section; `resonance` from 0 to 1 at two or four; `position`
+  from 0 to 1; `gain_db` from -24 to +24 dB.
+- **What it keeps.** Nothing; the design holds the rows.
+- **Its arithmetic.** In `svf_real_t<S>`: `double` for a `double` stage, `float` for every other,
+  so a `float` design links no software double (CAT-SVF-DESIGN-014).
+
+<a id="CAT-SVF-DESIGN-U02"></a>
+### 13.8 The latency (CAT-SVF-DESIGN-U02)
+
+Where: `src/svf_design.cpp` `numerator_of` `power_gain` `group_delay` `landmarks_of` `known_point` `grid_point` `reference_of` `largest_gain` `point_walk` `edge_of` `deviation_over_walk` `latency_of`
+
+- **Interface.** `latency_of(request, rows)` is the design's `{nominal, deviation}` in frames: the
+  group delay at the response's reference (DC; the corner for a band-pass and a morph up to its
+  high-pass stop; Nyquist for a high-pass), and its largest departure over the points of section
+  6 within the band, the band within 3.08 dB of the largest gain.
+- **Ranges.** The rows of 13.7; the nominal may be below 0, a boost referred to DC
+  (CAT-SVF-DESIGN-016).
+- **What it keeps.** Nothing.
+- **Its arithmetic.** A rational function of `x = tan(pi f) / g`, in `svf_real_t<S>`; the band's
+  edges by bisection from the points the design knows.
+
+<a id="CAT-SVF-DESIGN-U03"></a>
+### 13.9 The tails in a floating type (CAT-SVF-DESIGN-U03)
+
+Where: `src/svf_design.cpp` `section_numbers` `numbers_of` `growth` `tail_for` `section_held` `tails_of`
+
+- **Interface.** `tails_of(rows, derived, numbers)` writes `tail_frames`, the frames for anything
+  the type holds to fall to the least level a section's states can be held at under
+  flush-to-zero; `practical_tail_frames`, 120 dB of decay; and `flush_residue`, what the last
+  section's output can then be, as a `float`, and `float`'s smallest positive value where it is
+  below what a `float` holds.
+- **Ranges.** Words that pass 13.2; a tail that does not fit `size_t` is its largest value.
+- **What it keeps.** Nothing.
+- **Its arithmetic.** The decay from the stored words, by `log1p` and never through a pole radius
+  (7.1, 7.2); the level a bound proven from the flushes (7.3); in the design's type.
+
+<a id="CAT-SVF-DESIGN-U04"></a>
+### 13.10 The fixed-point words and the count (CAT-SVF-DESIGN-U04)
+
+Where: `src/svf_design.cpp` `nearest` `words_of` `fixed_section` `count_sums` `count_frame` `passes_limits` `within_limits` `words_of_float` `designed_fixed`
+
+Where: `include/catenae/svf_design.h` `svf_fixed_format` `k_svf_format`
+
+- **Interface.** The `float` design's rows rounded to Q5.26 words, a tie to the even integer, a
+  high shelf's `m2` then 1 less its `m0`, and `a1` and `a2` by 13.4; `within_limits` runs the
+  cascade's impulse responses from the words over the practical tail and refuses, with
+  `out_of_range`, a design whose summed magnitudes, a part in 1,024 more, pass a state's limit or a
+  joint's (10.5).
+- **Ranges.** A word's magnitude below 32, `g` and `k` not 0 once rounded; the corners of 13.7 in
+  fixed point.
+- **What it keeps.** Nothing.
+- **Its arithmetic.** In `float`, in blocks of 4,096 frames whose partial sums are carried into the
+  totals; a state below 2^-100 counted as 0. The count's cost is 10.9's.
+
+<a id="CAT-SVF-DESIGN-U05"></a>
+### 13.11 The fixed-point tails and residue (CAT-SVF-DESIGN-U05)
+
+Where: `src/svf_design.cpp` `as_numbers` `response_sum` `fixed_tails_of` `fixed_residue_of`
+
+- **Interface.** The exact tail is the frames in which every state falls from its limit to a
+  1,024th of the sample's last bit; the practical tail is 120 dB; `flush_residue` is
+  `floor((B (1 + 2^-10) + L) / 2^below + 1/2)` of the sample's last bit, in the format's units,
+  `B` the roundings' bound and `L` what the states then hold, through each section's `c` and `d`
+  (10.11).
+- **Ranges.** Words that 13.10 accepts.
+- **What it keeps.** Nothing.
+- **Its arithmetic.** In `float`, the words' damping taken from the integers exactly, in 56
+  fraction bits rounded once; the responses run over the practical tail, as the count runs.
+
+<a id="CAT-SVF-DESIGN-U06"></a>
+### 13.12 The refusals and the table (CAT-SVF-DESIGN-U06)
+
+Where: `src/svf_design.cpp` `any_not_finite` `any_out_of_range` `designed`
+
+Where: `include/catenae/svf_design.h` `svf_design::make` `svf_design::from_table` `svf_design::accepted` `svf_finite_number`
+
+- **Interface.** `make(spec)` returns the design, or `invalid_argument`, `out_of_range` or
+  `unsupported` as the card lists (5.2). `from_table(rows, numbers, ramp_frames)` derives `a1` and
+  `a2` and checks the words as `make()` does; a table that fails does not initialise a constant,
+  and at run time reaches the handler, `check::table_rejected`.
+- **Ranges.** The members of 13.7, each read only where its response reads it; the numbers finite;
+  `ramp_frames` at most 2^24 frames.
+- **What it keeps.** The design: each section's row and `a1` and `a2`, its numbers and its ramp.
+- **Its arithmetic.** None of its own.
 
 
 ## 14. The four pull requests
 
-Each ends with its battery green on every leg, both levels, and its numbers on its cards from
-the run that measured them. The scripts of `CLAUDE.md`'s list are run before each push:
-`check_layout.py`, `check_guards.py`, `check_umbrella.py`, `check_detail.py`,
+This section is the record of the plan the work was built from, kept as it was written; what was
+built is sections 2 to 13. Each ends with its battery green on every leg, both levels, and its
+numbers on its cards from the run that measured them. The scripts of `CLAUDE.md`'s list are run
+before each push: `check_layout.py`, `check_guards.py`, `check_umbrella.py`, `check_detail.py`,
 `check_requirements.py`, `check_budgets.py`, `check_suppressions.py`, `scripts/tidy.sh`,
 `check_naming.py` and `check_shifts.py`.
 
@@ -3914,11 +4072,32 @@ both sides dropped. On the hosted Linux leg:
 build/tests/catenae_tests_svf
 ```
 
-`make()`'s worst call of the design scenario's fifteen on the Cortex-M33, a low-pass of four
-sections at 0.2, is 50,008 instructions in `float` and 1,625,288 in `double`, which that core
-computes in software: 564 and 17 times fewer than `biquad_design`'s cookbook section. Four
-sections take 884 B of stack in `float` and 1,516 B in `double`, the static worst path (Bench
-run 47618714793, whose figures `bench/README.md` tabulates on every key).
+The figures of that paragraph are the battery's, quoted as its run printed them; its requirements
+(section 11) quote them too. `make()`'s cost is the ratchet's, which `bench/baselines.json` and
+`bench/ceilings.json` hold for every key (Bench run 47618714793 first recorded them, and
+`bench/README.md` tabulates them): its worst call of the design scenario's fifteen on the
+Cortex-M33, a low-pass of four sections at 0.2, against `biquad_design`'s cookbook section, and
+the static worst path of four sections' stack.
+
+```{code-cell} ipython3
+CEILINGS = json.loads((design.ROOT / "bench" / "ceilings.json").read_text())
+made_cost = {fmt: BASELINES["m33"][name] for fmt, name in (("float", "callmax_design_svf"),
+                                                            ("double", "callmax_design_svf_double"))}
+cookbook = BASELINES["m33"]["callmax_design_cookbook"]
+stack = {fmt: CEILINGS["m33"]["designers"][f"stack.{name}.static"]["recorded"]
+         for fmt, name in (("float", "svf"), ("double", "svf_double"))}
+for fmt in ("float", "double"):
+    print(f"M33, make() in {fmt:6s}: {made_cost[fmt]:>9,} instructions, {cookbook / made_cost[fmt]:.0f} times fewer than "
+          f"biquad_design's cookbook section ({cookbook:,}); four sections' stack {stack[fmt]:,} B")
+```
+
+```{code-cell} ipython3
+:tags: [assert]
+
+# @design(CAT-SVF-DESIGN-U01, CAT-SVF-DESIGN-U03)
+assert made_cost["float"] * 100 < cookbook and made_cost["float"] < made_cost["double"]
+assert stack["float"] < stack["double"] <= 2048
+```
 
 ### 14.2 Fixed point
 
@@ -3962,16 +4141,6 @@ One name for the example, the C ABI section, the notebook and the page: `filter_
 
 Exit: the ratchet and the ceilings green on their six keys; the site built with the page, the
 notebook and the requirements' results.
-
-### 14.4 A cutoff at signal rate
-
-Not designed here. It waits on the control input of `PLAN.md` section 13, and its first act is
-the measurement the CS row names: what the control channel carries (`g` itself, a frequency
-through `tan` in the sample's type, or through a fit `tools/tablegen` writes), by the ratchet. The
-kernel of 2.1 is already the form it needs: `g` a frame, `a1` and `a2` derived a frame, which is a
-ramp frame's work, so this design leaves room for it and promises nothing of it. The bounds of
-5.2 and the dead band of 2.2 are what a `g` from a signal has to stay inside.
-
 
 ## 15. What was decided, and what is open
 
@@ -4056,10 +4225,19 @@ requirements until P1 is decided.
 |---|---|---|
 | P7 | Whether `make()` in q31 and Q4.27 runs the residue's responses, at 6.2 to 7.3 times the q31 set's largest call, where the residue they bound is 0 at every design measured, or states that residue as 0. | Kept, as built: the bound is computed in every fixed format. A design needed cheaply is made ahead and given to `from_table()`, which runs neither the count nor the responses. |
 
-Open now: what the later pull requests are to measure (section 16). 10.11 is what pull request 2
-builds of P1 and P5: q15's kernel, its count, and a residue bound from the kernel's roundings that
-reports a few of the sample's last bits where 10.6's gave up to four full scales at 1e-4 with 10
-bits below the sample, used in all three fixed formats.
+Open now: what the later pull requests are to measure (section 16), and a cutoff at signal rate
+(15.1). 10.11 is what pull request 2 builds of P1 and P5: q15's kernel, its count, and a residue
+bound from the kernel's roundings that reports a few of the sample's last bits where 10.6's gave
+up to four full scales at 1e-4 with 10 bits below the sample, used in all three fixed formats.
+
+### 15.1 A cutoff at signal rate
+
+Not designed here. It waits on the control input of `PLAN.md` section 13, and its first act is
+the measurement the CS row names: what the control channel carries (`g` itself, a frequency
+through `tan` in the sample's type, or through a fit `tools/tablegen` writes), by the ratchet. The
+kernel of 2.1 is already the form it needs: `g` a frame, `a1` and `a2` derived a frame, which is a
+ramp frame's work, so this design leaves room for it and promises nothing of it. The bounds of
+5.2 and the dead band of 2.2 are what a `g` from a signal has to stay inside.
 
 
 ## 16. What would stop the work

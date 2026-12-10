@@ -309,6 +309,7 @@ namespace {
     // ran, "yes" or how far it missed, which is the lowest frequency each format holds.
     //
     // @relation(CAT-SVF-024, scope=function)
+    // @design(CAT-SVF-U03)
     TYPED_TEST(svf_fixed_formats, AStepSettlesOnItsInputExactly) {
         using sample = TypeParam;
         catenae_test::signal               noise(0x5f3759dfu);
@@ -524,6 +525,7 @@ namespace {
     // output is at most the residue, which states it.
     //
     // @relation(CAT-SVF-025, scope=function)
+    // @design(CAT-SVF-DESIGN-U05)
     TYPED_TEST(svf_fixed_formats, AfterItsTailTheOutputFromZeroInputIsItsResidue) {
         using sample = TypeParam;
         struct point {
@@ -666,6 +668,7 @@ namespace {
     // rate and at most a few of the last bit at 1e-4 but at a sharp resonance or a boost.
     //
     // @relation(CAT-SVF-DESIGN-030, scope=function)
+    // @design(CAT-SVF-DESIGN-U05)
     TYPED_TEST(svf_fixed_formats, TheResidueIsTheBoundOfTheRoundings) {
         using sample = TypeParam;
 #if defined(CATENAE_TEST_EMULATED)
@@ -915,6 +918,7 @@ namespace {
     // four sections the largest resonance.
     //
     // @relation(CAT-SVF-DESIGN-028, scope=function)
+    // @design(CAT-SVF-DESIGN-U04)
     TEST(svf_fixed, TheAcceptedSetIsItsTables) {
         holds_accepted_set<q31>(
             {{100, 100, 100, 80, 80, 60, 40, 20, 8, 4},
@@ -1005,6 +1009,7 @@ namespace {
     // limit on its worst input, in q31, whose words and count Q4.27's are, and in q15.
     //
     // @relation(CAT-SVF-DESIGN-027, scope=function)
+    // @design(CAT-SVF-DESIGN-U04)
     TEST(svf_fixed, NoAcceptedDesignSaturatesOnItsWorstInput) {
         holds_its_worst_input<q31>();
         holds_its_worst_input<q15>();
@@ -1067,6 +1072,7 @@ namespace {
     // input settles on 0, and a low-pass's and a high shelf's on the input, in each format.
     //
     // @relation(CAT-SVF-DESIGN-026, scope=function)
+    // @design(CAT-SVF-DESIGN-U04)
     TYPED_TEST(svf_fixed_formats, TheExactMixesAreExactInTheWords) {
         using sample                            = TypeParam;
         const std::array<svf_response, 6> plain = {svf_response::lowpass,  svf_response::highpass,
@@ -1134,6 +1140,7 @@ namespace {
     // at the corners of that range; the words' damping holds in every one. It prints the worst.
     //
     // @relation(CAT-SVF-DESIGN-029, scope=function)
+    // @design(CAT-SVF-U04)
     TEST(svf_fixed, TheReciprocalIsWithinItsBoundOverTheWords) {
         catenae_test::signal noise(0x2545f491u);
 #if defined(CATENAE_TEST_EMULATED)
@@ -1264,6 +1271,7 @@ namespace {
     // 87,845 to 131,768, its first frame's g 87,846 and the one half way 109,807, as 10.7 says.
     //
     // @relation(CAT-SVF-028, scope=function)
+    // @design(CAT-SVF-U05)
     TYPED_TEST(svf_fixed_formats, ARampsWordsAreItsLaw) {
         using sample = TypeParam;
         const auto start =
@@ -1301,6 +1309,7 @@ namespace {
     // every frame of random ramps between random words. It prints how many frames took each way.
     //
     // @relation(CAT-SVF-029, scope=function)
+    // @design(CAT-SVF-U04)
     TEST(svf_fixed, TheReciprocalOfEveryRampFrameIsWithinItsBound) {
         catenae_test::signal noise(0x6c8e9cf5u);
 #if defined(CATENAE_TEST_EMULATED)
@@ -1392,6 +1401,7 @@ namespace {
     // value. The audit level checks each frame that no node leaves its word.
     //
     // @relation(CAT-SVF-026, scope=function)
+    // @design(CAT-SVF-U03)
     TYPED_TEST(svf_fixed_formats, TheStatesTheJointAndTheOutputSaturate) {
         using sample = TypeParam;
         const catenae::svf_numbers numbers{0.0f, 0.0f, 1, 1, 0.0f};
@@ -1533,6 +1543,7 @@ namespace {
     // beside what rounding to the sample's last bit alone gives.
     //
     // @relation(CAT-SVF-022, scope=function)
+    // @design(CAT-SVF-U03)
     TYPED_TEST(svf_fixed_formats, TheStageIsTheModelOfItsWords) {
         using sample          = TypeParam;
         const double rounding = 20.0 * std::log10(1.0 / (unit<sample> * std::sqrt(12.0)));

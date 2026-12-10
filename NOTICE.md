@@ -121,7 +121,7 @@ own records (DspTap's `platform/README.md` and file headers) give that chain.
 
 Two choices of the state-variable filter are carried as ideas, not as code: nothing of TapTools'
 `svf.h` is in the library, whose filter is written from the literature its design document cites
-(`docs/design/svf.md`; the exact product is Dekker's, a published method).
+(`design/svf.md`; the exact product is Dekker's, a published method).
 
 | Here | There | What is carried |
 |---|---|---|

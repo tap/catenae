@@ -290,7 +290,7 @@ corner, the tone's SNR 122.1 dB at 1e-4 of the rate and 75.4 dB at 0.4999; in do
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-026
 TITLE: The exact mixes, in fixed point
-KIND: Promise
+KIND: Constraint
 WHEN: ``make()`` makes a design in q15, q31 or Q4.27.
 THEN: >>>
 The mixes its formulas make 0, 1, -1 or -2 are those words exactly, ``-k`` is the ``k`` word's
@@ -307,7 +307,7 @@ promise hold in the words.
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-027
 TITLE: What a fixed-point make() counts
-KIND: Promise
+KIND: Constraint
 WHEN: ``make()`` is asked for a design in q15, q31 or Q4.27.
 THEN: >>>
 It runs the cascade's impulse response in ``float`` from the words over the practical tail and
@@ -346,7 +346,7 @@ sum grows with Q, and above a quarter of the rate with ``g``.
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-029
 TITLE: The reciprocal a design is made with
-KIND: Promise
+KIND: Constraint
 WHEN: >>>
 A fixed-point design's ``a1`` is derived from its ``g`` and ``k`` words, by ``make()`` or
 ``from_table()``, over words from a ``g`` at 1e-4 of the rate to 32 and a ``k`` from 1/100 to 32.
@@ -364,7 +364,7 @@ above it, and each shift floors, so ``a1`` errs only low.
 [REQUIREMENT]
 UID: CAT-SVF-DESIGN-030
 TITLE: The tail and the residue, in fixed point
-KIND: Promise
+KIND: Constraint
 WHEN: ``make()`` makes a design in q15, q31 or Q4.27.
 THEN: >>>
 Its exact tail is the frames in which every state falls from its limit to a 1,024th of the

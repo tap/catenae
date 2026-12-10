@@ -1017,6 +1017,32 @@ Probe `svf`: each cell is the recorded figure / its ceiling, in bytes (start-up 
 | `code.post` | 100 / 128 | 100 / 128 | 92 / 128 | 92 / 128 |  |
 | `code.process` | 2,864 / 3,008 | 1,250 / 1,344 | 1,242 / 1,280 | 1,254 / 1,344 |  |
 | `code.reset` | 242 / 256 | 242 / 256 | 242 / 256 | 242 / 256 |  |
+
+Probe `octaves`: each cell is the recorded figure / its ceiling, in bytes (start-up functions: a count).
+
+| figure | `m4-softfp` | `m4f` | `m33` | `m55` | `hexagon` |
+|---|--:|--:|--:|--:|--:|
+| `image.bss` | 1,564 / 1,664 | 1,564 / 1,664 | 1,564 / 1,664 | 1,564 / 1,664 | 836 / 896 |
+| `image.data` | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 1,372 / 1,472 | 4 / 64 |
+| `image.rodata` | 168 / 192 | 168 / 192 | 168 / 192 | 168 / 192 | 91 / 128 |
+| `image.text` | 9,304 / 9,600 | 8,088 / 8,384 | 7,968 / 8,256 | 8,008 / 8,256 | 8,492 / 8,768 |
+| `core.bss` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.rodata` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `core.text` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.bss` | 548 / 576 | 548 / 576 | 548 / 576 | 548 / 576 | 548 / 576 |
+| `unit.data` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `unit.rodata` | 80 / 128 | 80 / 128 | 80 / 128 | 80 / 128 | 80 / 128 |
+| `unit.text` | 620 / 640 | 612 / 640 | 612 / 640 | 648 / 704 | 1,328 / 1,408 |
+| `sizeof.state` | 32 / 64 | 32 / 64 | 32 / 64 | 32 / 64 |  |
+| `startup.functions` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| `startup.stack` | 12 / 16 | 12 / 16 | 12 / 16 | 12 / 16 |  |
+| `stack.process.measured` | 120 / 128 | 96 / 104 | 96 / 104 | 88 / 96 |  |
+| `stack.process.static` | 120 / 128 | 96 / 104 | 96 / 104 | 88 / 96 |  |
+| `stack.reset.measured` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |  |
+| `stack.reset.static` | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |  |
+| `code.process` | 2,022 / 2,112 | 636 / 704 | 636 / 704 | 672 / 704 |  |
+| `code.reset` | 40 / 64 | 40 / 64 | 40 / 64 | 40 / 64 |  |
 <!-- ceilings:end -->
 
 ## The layout benchmark (informational, never a gate)
@@ -1306,6 +1332,7 @@ ctest --test-dir build-size -L link_gate
 | `baselines.json`: `fft_f32_960` and `fft_f32_1024`, every key; `ceilings.json`: the probe set `fft_set`, and the `fft` probe's figures, every key but `host` | Bench run [47986160689](https://github.com/tap/catenae/actions/runs/47986160689) at `e7662e3`, 2026-12-08 (the run of pull request 62): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The first counts at 960 and 1024, each with one checksum on every key, 960 at 1.13 (`m4-softfp`) to 1.49 (`hexagon`) times 1024 per N log2 N; the `fft` probe's `make()` builds the mixed lengths' tables too, so its code, core, image and stack figures rose (on the M33 `code.make` from 2,388 to 3,968 B and its static stack from 540 to 828 B) and are recorded as measured. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure of another probe set within its ceiling, the `fft_fixed` probe's `make_q31` among them once `ba34f7f` took the division out of a power of two's trigonometry (Bench run 47961073548 had counted it at 2,762 B of code and 620 B of stack on the M4F, against ceilings of 2,048 and 608); C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, the pages that quote them and the coverage job's time limit, nothing the bench builds |
 | `baselines.json`: `stft_f32_960`, every key | Bench run [48054125781](https://github.com/tap/catenae/actions/runs/48054125781) at `da20a61`, 2026-12-08 (the run of pull request 64): its `measured-<key>.json` artifacts, the counts copied. The first counts of the STFT pair at 960 by 480, three checksums among the six keys as `denoise_f32` has. Every other count within the tolerance of its record, the records kept (the largest the host's `async_f32` at +2.29 %, as on `main`); every figure within its ceiling; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records and the pages that quote them, nothing the bench builds |
 | `baselines.json`: `control_bare_f32`, `control_chain_f32`, `control_split_1_f32`, `control_split_16_f32` and `control_split_48_f32`, every key | Bench run [48463408036](https://github.com/tap/catenae/actions/runs/48463408036) at `53ed87d`, 2026-12-10 (`workflow_dispatch` on `cc-contract`): its `measured-<key>.json` artifacts, the counts copied. The first counts of a chain with a control, one checksum on every key. Every other count and checksum equal on every key to Bench run [48462528821](https://github.com/tap/catenae/actions/runs/48462528821)'s at `main`'s `f62e3ce`, the same day, so the entries with controls cost a chain that takes none no instruction (an earlier run at `d47a39a`, [48449915529](https://github.com/tap/catenae/actions/runs/48449915529), counted the M55's `svf_4` 23.8 % and `svf_ramp_2` 15.9 % higher, a fixed block's call one inline layer deeper, which `53ed87d` undid); the records kept, each within the tolerance of its record (the largest the host's `async_f32` at +2.29 %, as on `main`). Every figure within its ceiling and equal to that run's, but the `c1` probe's `reset`, 22 B of code smaller and 16 B of stack on every Arm key, the ceilings kept; no state or workspace changed size. C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key. The commits after it change these records, nothing the bench builds |
+| `baselines.json`: `octaves_f32`, `octaves_q7_24` and `offset_q7_24`, every key; `ceilings.json`: the probe set `octaves`, every key but `host` | Bench run [48581606621](https://github.com/tap/catenae/actions/runs/48581606621) at `bc2bd09`, 2026-12-10 (`workflow_dispatch` on `cc-units`): its `measured-<key>.json` and `ceilings-measured-<key>.json` artifacts, the counts copied and the ceilings computed by `scripts/ceilings.py`'s rule. The units' stages' first figures. Every other count, checksum and figure equal on every key to Bench run [48571712375](https://github.com/tap/catenae/actions/runs/48571712375)'s at `main`'s `cf8b624`, the same day, so `q7_24` and the stages cost nothing they do not build; C++20 and C++23 counted equal to C++17 on every key, and the link-stage gate passing on each Arm key, `link_gate.OctavesImageHasNoSoftwareDouble` among its tests |
 
 That run's toolchains, from its "Toolchain versions" steps: `arm-none-eabi-gcc` 13.2.1
 (Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2) and `qemu-system-arm` 8.2.2 for the Arm keys;
@@ -1878,6 +1905,34 @@ left as measured, the maintainer's choice of 2026-12-10: forcing the entry inlin
 every caller's code on every target for one target's packets, and a call with no control counts
 what it did before. A controlled stage's own work, `svf`'s cutoff at signal rate, will show what
 share of a call it is.
+
+### The units' stages
+
+`octaves_f32`, `octaves_q7_24` and `offset_q7_24` run 1000 blocks of 64 frames of a mono control
+through one stage, a chain of one (`bench/icount/octaves_main.cpp`): `octaves_to_frequency<float>`,
+`octaves_to_frequency<q7_24>`, whose frequency is in q31, and `offset<q7_24, 1>` of 5 octaves down.
+The octaves come from a linear congruential sequence on [-20, 2), past the end at 0 octaves and
+above, made in the counted region, and each block folds the first and last value written into a
+checksum: `fdd6a8b5ca9b2738` for `octaves_q7_24` and `a1a3de5194c2a69b` for `offset_q7_24` on every
+key, and for `octaves_f32` `ae5d3a958d39383b` where the compiler fuses a `float` multiply-add (the
+M4F, the M33, the M55 and Hexagon) and `f794fadd4a739650` where it does not (the soft-float M4 and
+the host). From Bench run [48581606621](https://github.com/tap/catenae/actions/runs/48581606621);
+every key counted C++20 and C++23 equal to C++17.
+
+| Key | `octaves_f32` | `octaves_q7_24` | `offset_q7_24` |
+|---|--:|--:|--:|
+| `m4-softfp` | 54,158,842 | 4,148,070 | 1,208,806 |
+| `m4f` | 3,155,376 | 4,148,081 | 1,208,817 |
+| `m33` | 3,157,383 | 4,084,089 | 1,208,823 |
+| `m55` | 3,095,385 | 4,889,672 | 1,147,824 |
+| `hexagon` | 1,613,017 packets | 1,341,386 packets | 217,497 packets |
+| `host` | 3,207,353 | 3,442,085 | 1,320,092 |
+
+A run writes 64,000 frames, so on the M4F `octaves_f32` counts 49.3 instructions a frame and
+`octaves_q7_24` 64.8, the input's sequence and the call's own work included; `offset_q7_24`, whose
+stage is an add and a clamp, counts 18.9, most of it the input. On the soft-float M4 a `float`
+frame is 846.2 instructions, each operation a routine, where `q7_24` is the M4F's 64.8 to within
+11 instructions a run: it is integers alone.
 
 ### The FFT FIR
 

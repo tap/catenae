@@ -1,0 +1,109 @@
+# The control contract {#control_contract}
+
+<!-- Copyright 2026 Timothy Place -->
+
+A control is a signal a stage reads beside its audio: one channel, one value a frame, which
+drives every channel of its stage (D61). It is a real number in a stated unit that means the
+same in every format, and absolute: the parameter itself, a cutoff, and not a modulation about
+the design's. A design is what a stage is configured by, a value set between calls; a control
+is what moves within a call. An event is what neither can say: that something happened, a
+trigger or a note that begins. The words are the @ref glossary "glossary"'s.
+
+## The port and its units
+
+A control's unit is a type (`catenae/unit.h`, @reqref{CAT-UNIT-001}), and a control is a port
+of its own kind, `control_port<Format, Unit>` (`catenae/port.h`, @reqref{CAT-PORT-004}), so a
+chain's type proves that a frequency goes only where one is taken.
+
+| Unit | Its number | In fixed point |
+|---|---|---|
+| `unit::frequency` | a fraction of Nyquist, c = 2 f / fs | q31 |
+| `unit::octaves` | log2 of that fraction, 0 at Nyquist | Q7.24, `fixed<std::int32_t, 24>` |
+| `unit::level` | a linear factor, signed | Q4.27 |
+| `unit::phase` | half-cycles on [-1, 1), wrapping | q31 |
+
+A control's format is its stage's in `float` and `double`, and the unit's own in fixed point,
+whatever the format of the stage's audio: `control_port_for<S, Unit>` names the port for a stage
+of sample type `S` (@reqref{CAT-UNIT-002}). A control port joins one of its own type, a plain
+port of one interleaved channel in its format into it, and it into such a port, so a chain of
+mono stages makes a control.
+
+## What a stage declares
+
+A stage that takes controls lists its control ports as `controls`, a `control_list`, and has
+two forms of its work (@reqref{CAT-STAGE-020}):
+
+| Member | Meaning |
+|---|---|
+| `controls` | `control_list<control_port<...>...>`, in the order `run` takes their views. A stage with no `controls` member takes none: the one member whose absence is read, as an empty list. |
+| `run(state&, workspace&, in, out, c...) const noexcept` | The work, with each control's view after `out`, one value for each frame of `in`. |
+| `run_held(state&, workspace&, in, out) const noexcept` | The work with every control held at its last value, or its rest value before any frame: the bits `run` gives with each control repeating it (@reqref{CAT-STAGE-021}). What a flush runs. |
+
+It has no `run` of four arguments, so a holder written before controls does not compile around
+it (@reqref{CAT-CONTROL-006}). A stage that runs takes a control only at input group 1, and its
+controls are each of a unit of its own. What a control determines is computed once a frame, for
+every channel (@reqref{CAT-STAGE-022}).
+
+## What a holder publishes, and the call
+
+A holder publishes the controls of what it holds as `control_at<Stage, Port>` entries, `Stage`
+the type or the name the stage is found by, and a chain its members' entries in order
+(@reqref{CAT-CONTROL-003}). A stage with a control has one type or name in its whole chain
+(@reqref{CAT-CONTROL-004}); a second of one type is given a name with `named`
+(@reqref{CAT-NAMED-004}). The chain's call takes each control after `out`, named by its stage
+and its unit, in any order:
+
+```cpp
+strip.process(memory, in, out, control<cutoff, unit::frequency>(sweep));
+```
+
+`values` is a contiguous container of the port's sample type, one value for each frame of `in`,
+checked at the boundary (`check::control_length`) after the input's frames and before the
+output's room (@reqref{CAT-CHAIN-021}); at the audit level a control that overlaps the output
+is caught (@reqref{CAT-CHAIN-024}). A call whose controls are not the chain's does not compile,
+and only the first of eight refusals prints (@reqref{CAT-CHAIN-022}). A flush takes no control
+and runs a stage with one held (@reqref{CAT-CONTROL-007}).
+
+## Where a control may enter
+
+A control enters only where every stage ahead of its stage, through chains, chains of their own
+block and `named`, is frame-synchronous and of ratio 1: then each step hands the stage the
+call's own frames, and the control's frame n is its frame n (@reqref{CAT-CONTROL-005}). The rule
+is sufficient and not exact. The chain does not delay a control to meet the audio a latency
+ahead has delayed: `latency_before<T>()` is the latency of the stages ahead of `T`
+(@reqref{CAT-CONTROL-002}, @reqref{CAT-CHAIN-023}).
+
+| Holder | A stage with a control inside it |
+|---|---|
+| a chain, `with_block<N>(...)`, `named` | carried |
+| `steady` | carried to a stage ahead of its block stage (@reqref{CAT-STEADY-006}); at or after it, refused by the rule |
+| `oversample`, an STFT region | refused by the rule (@reqref{CAT-OVERSAMPLE-004}) |
+| `parallel`, `planar_section`, `agc`'s weighting, `feeding`, `fed_by` | refused, each with its own message (@reqref{CAT-CONTROL-008}) |
+
+## Events
+
+An event is a member function of a stage's configuration that acts on its state: `const
+noexcept`, bounded, allocating nothing, called on the thread that runs the chain, between calls
+of `process` and not during a flush (AOU-017). It takes effect from the next frame the stage
+runs. Nothing in a stage's type declares one: it is a convention, a requirement and a check.
+
+```cpp
+strip.stage<envelope>().trigger(strip.stage_state<envelope>(memory.state));
+```
+
+A stage inside a holder is reached through each holder in turn, by `inner()`, `arm<0>()`,
+`mono()`, `generator()` or `weighting()` and the holder's part of the state
+(@reqref{CAT-CONTROL-010}). Applied after frame k, the call split there, an event gives the same
+bits however the frames either side are divided into calls (@reqref{CAT-STAGE-023}), so a host
+that wants one at frame k splits its call at k. It acts at frame k of the chain's input where
+every stage ahead is frame-synchronous and of ratio 1; behind a stage that bursts it is early by
+up to the shortfall ahead of it (@reqref{CAT-CONTROL-011}, a limit).
+
+## Requirements
+
+The control contract's requirements, @reqref{CAT-CONTROL-001} to @reqref{CAT-CONTROL-011}, are
+in `requirements/control.sdoc`, its limit @reqref{CAT-CONTROL-011}; the units' in
+`requirements/unit.sdoc`. The generic harness (`tests/support/catenae_test/harness.h`) drives a
+stage with controls through each of its checks, and checks five things of a control's own and
+one of an event's, each proven on a fixture broken in the one way it exists to find
+(`tests/fixtures/catenae_fixtures/controlled.h`, @reqref{CAT-CONTROL-009}).

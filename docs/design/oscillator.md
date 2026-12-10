@@ -7,13 +7,15 @@ questions (8.1); then by a skeleton of it in C++, checked against the model and 
 five keys (section 7); then audited (`docs/audits/2026-12-10-oscillator-design.md`: 49
 findings, 5 of them major) and revised by the maintainer's eleven choices on that record, each
 as recommended, and by every finding (8.2 to 8.4; `docs/audits/2026-12-10-oscillator-design-response.md`
-says what was done for each). It is not decided, and nothing of it is in the library.** This is
+says what was done for each). The maintainer answered what the revision brought on 2026-12-10
+(8.6, O18 to O27) and decided the design the same day: it is D62, *An oscillator with FM and
+sync*, numbered when it lands. Nothing of it is in the library yet.** This is
 the design of the fourth step of the work on controls and events (D61, `docs/design/control.md`
 section 10): the amendment by which a generator may declare control ports (D55 as accepted with
 D61), and the first generator written for it, an oscillator whose frequency is a signal and
 which a second oscillator can restart. The trial found the need (`trial/README.md`, T2 and T3),
-and D61's 8.3 says what this step has to design and to measure. What comes next is the
-maintainer's decision (section 11); 8.4 and 8.5 are what this revision brings to it.
+and D61's 8.3 says what this step has to design and to measure. Its pull requests are section
+9's, the first of them the amendment.
 
 It is written over the contract as its first step built it, pull request 83, which reached
 `main` on 2026-12-10 as `cf8b624`. Where this document and `PLAN.md` disagree, `PLAN.md` is
@@ -24,9 +26,9 @@ Section 1 lists what is settled already and binds this step. Sections 2 to 6 are
 each choice the maintainer made marked with its question's number, as (O3) for the draft's
 questions and (Q2) for the audit's. Section 7 is what the model measured, and what the skeleton
 found and counted. Section 8 is the questions and the choices as the maintainer answered them,
-what the revision decided that no answer covers, and what is still the maintainer's. Sections 9
-to 11 are the pull requests as a candidate, what would stop the work, and what this design has
-not done.
+what the revision decided that no answer covers, what it brought to the decision, and the
+decision's answers. Sections 9 to 11 are the pull requests, what would stop the work, and what
+this design has not done.
 
 Each number comes from a throwaway sketch, `docs/sketches/oscillator/`, whose `README.md` lists
 its sections. In this document a name in parentheses is the section that prints the number
@@ -76,7 +78,7 @@ reopens one.
 | S36, S73 | A holder publishes the controls inside it; a stage with a control has one type or name in its chain. | An `emit` or an `inject` declares its generator's controls as its own, and two oscillators in one chain are told apart by a name. |
 | 3.2 | A stage that runs has its controls each of a unit of its own. | FM is a frequency and sync a phase, so one oscillator takes both. A pulse's width is neither: at signal rate it is a control of a unit of its own, in a later part (O8, 4.9). |
 | 8.3 | Sync is the sync source's phase: from the phase at a frame and at the frame before, the synced oscillator finds that the sync source wrapped and where between the two frames, and resets there. How the fraction is taken from the two phases is this part's to design and to measure. | 4.6, and section 7. |
-| D55, D47 | The library's generators are in `float` and `double` first; a fixed-point generator is new design. `PLAN.md` section 13 defers fixed-point generators. | Section 6: a part of its own after this one (O6). |
+| D55, D47 | The library's generators are in `float` and `double` first; a fixed-point generator is new design. `PLAN.md` section 13 defers fixed-point generators. | Section 6: a part of its own after this one (O6), covering every generator (O22). |
 | D12 | Published literature only, cited; honest limits stated and pinned by a test. | 2.2. Nothing is ported from the trial's `vco`. |
 
 
@@ -99,8 +101,9 @@ In:
 Later parts of this work, each a milestone by a design document, an audit and a decision of
 its own (section 9). The first two the maintainer asked for by name on 2026-12-10:
 
-- **Fixed point**: `oscillator`, `phasor` and `tone` in the fixed formats, delivered and not
-  deferred (O6, O16, section 6).
+- **Fixed point**: every generator in the fixed formats, `oscillator`, `phasor`, `tone`,
+  `noise`, `pink_noise` and `impulse_train`, delivered and not deferred (O6, O16, O22, section
+  6).
 - **Phase modulation**: a phase offset as a control of `oscillator`, included and supported
   (O17, 4.10).
 - A pulse's width at signal rate, with a unit of its own (O8, 4.9).
@@ -200,7 +203,9 @@ the trial's `vco` goes when it lands, as the trial's `svf` went when CS's landed
 - **The trial.** Removing its `vco` reaches `trial/README.md`, three files of
   `trial/taptools/`, `NOTICE.md`, the CG row of `PLAN.md`, `CLAUDE.md` and the sentence of
   `docs/design/svf.md` that names it; and T8 and T14, which are about the `vco`'s figures and
-  its `vco_params`, are decided or said to be closed by this work first (Q11).
+  its `vco_params`, are settled first (Q11): T8 is closed, `convert` staying among `float` and
+  the fixed formats (O25), and T14 decided, `detail/with.h` and `detail/made.h` becoming
+  public in a change of their own (O26).
 - **Nothing of the chain's.** The chain's entries, the rule of where a control may enter and
   every holder are the first step's, and an `emit` is a stage to them.
 
@@ -1143,13 +1148,15 @@ with no `double`, is what pays.
 ## 6. Fixed point
 
 D55 has the library's generators in `float` and `double`, a fixed format reached by `convert`
-after the `emit`, and section 13 defers fixed-point generators. A fixed-point oscillator is a
+after the `emit`, and section 13 deferred fixed-point generators. A fixed-point oscillator is a
 part of its own after this one, by a design of its own (O6). It is a milestone of this work and
 not a deferral: the maintainer's word of 2026-12-10 is that the plan has a milestone that
-delivers the fixed-point implementations (O16, section 9). What it delivers is `oscillator`
-with every shape and every control it then has, `phasor`, and `tone`, whose series the sine
-shape is, in q15 and q31, with Q4.27 that design's to weigh. The model measured what it would
-be, and that design starts from these numbers.
+delivers the fixed-point implementations (O16, section 9), and at the decision that it covers
+every generator (O22). What it delivers is `oscillator` with every shape and every control it
+then has, `phasor`, `tone`, whose series the sine shape is, `noise`, `pink_noise` and
+`impulse_train`, in q15 and q31, with Q4.27 that design's to weigh. The model measured the
+oscillator's part of it, and that design starts from these numbers; the other three it has not
+measured.
 
 - **The controls cost nothing.** A q31 frequency is the increment and a q31 phase is the
   accumulator (S7, S16): neither is converted, clamped or multiplied. Nor has a q31 control a
@@ -1492,8 +1499,8 @@ The draft wrote these as decided and did not list them. They are the maintainer'
 
 ### 8.4 What the revision decided that no answer covers
 
-Mending the skeleton and writing the choices out settled these. Each is small, each is the
-author's, and each is for the maintainer to keep or to change at the decision.
+Mending the skeleton and writing the choices out settled these. Each is small and each is the
+author's; the maintainer kept all eleven at the decision (O20).
 
 1. **The rest value is taken from the design's word** (Q1). The recommendation's words were
    that `reset` takes the increment of `S(2f)` as a control would. The revision takes the
@@ -1525,40 +1532,50 @@ author's, and each is for the maintainer to keep or to change at the decision.
     before the control work's third step raises it, with what does not fit carried by the
     requirements (9; the audit's note 48).
 
-### 8.5 What is still the maintainer's
+### 8.5 What the revision brought to the decision
 
-Two things the revision measured that the audit did not have, and that bear on an answer:
+Two things the revision measured that the audit did not have:
 
 - **The chain at twice the rate is not under the four-point kernel at every fundamental.** At
   the model's five tones it is, by 11 to 13 dB. Over 512 saws from 1 to 10 kHz it is above it
   at 25, from 6912 to 9305 Hz, by up to 5.2 dB, and at 9516 Hz it has a line at -42.4 dB that no
   decimator removes (4.5). It is under the two-point kernel at the base rate at every one of
-  the 512, by 13 dB at least. O2 named twice the rate as the way to fewer aliases and Q5 kept
-  it; the revision keeps both and has the card state this as a Limit. Section 10's fifth stop
-  is met at those fundamentals as it is worded.
+  the 512, by 13 dB at least. Section 10's fifth stop is met at those fundamentals as it is
+  worded. The maintainer kept O2 and Q5, the card stating this as a Limit (O18).
 - **In Hexagon's packets a frame no edge touches is dearer than `tone`'s**, for the one loop and
-  for a pulse and a triangle by any loop (7.3). The draft and the audit said so of the stop as
-  it was; it is true of the stop as Q4 reworded it too. On every Cortex-M it is not.
+  for a pulse and a triangle by any loop (7.3), and on every Cortex-M it is not. The skeleton
+  tests every frame for an edge; the library's stage runs from one edge to the next. The
+  maintainer had it recorded, and measured again on the stage's pull request, not a block
+  (O19).
 
-And what was open before the audit and is open still:
+And what was open before the audit, each answered at the decision (8.6): how an oscillator takes
+a phase that modulates beside sync's (O24); which generators the fixed-point milestone covers
+(O22); the order of the later parts (O23); and T8 and T14 (O25, O26). The fifth unit's name and
+its fixed-point format stay its own part's decision (4.9).
 
-- *How an oscillator takes a phase that modulates beside sync's* (4.10), both being phases and
-  a stage's controls each of a unit of its own. It is that milestone's design to propose and
-  the maintainer's to choose.
-- *Which generators the fixed-point milestone covers.* The design has `oscillator`, `phasor`
-  and `tone` (section 6). `noise`, `pink_noise` and `impulse_train` stay on `PLAN.md` section
-  13's list unless the maintainer says otherwise.
-- *The order of the later parts* (section 9). The design has fixed point before phase
-  modulation.
-- *The fifth unit*: its name and its fixed-point format, which are its own part's decision
-  (4.9).
-- *T8 and T14* (Q11), which are the maintainer's to decide or to close.
+### 8.6 The decision's answers
+
+The maintainer answered what the revision brought on 2026-12-10, and decided the design the
+same day.
+
+| | The question | The answer | Where |
+|---|---|---|---|
+| O18 | The chain at twice the rate, above the four-point kernel at 25 of 512 fundamentals. | O1 and O2 stand; the card states where the chain is above the four-point kernel and by how much, as a Limit. The four-point kernel stays a later part. | 4.5, 9, 10 |
+| O19 | A frame no edge touches, dearer than `tone`'s on Hexagon. | Recorded on the card, and measured again by the ratchet on the stage's pull request, whose loop runs from edge to edge. Not a block. | 7.3, 9, 10 |
+| O20 | The eleven things the revision decided (8.4). | Kept, each as written. | 8.4 |
+| O21 | The audit's note 29: the contract as built accepts a stage that declares an empty list of controls and no `run`. | Refused by the traits, with a compile-fail case, in the amendment's pull request: an amendment of D61's contract in that one point. | 3.3, 9 |
+| O22 | Which generators the fixed-point milestone covers. | All six: `oscillator`, `phasor`, `tone`, `noise`, `pink_noise` and `impulse_train`, in q15 and q31. None stays on `PLAN.md` section 13's list. | 6, 9 |
+| O23 | The order of the later parts. | As section 9 has it: fixed point, phase modulation, a pulse's width at signal rate, a second kernel. | 9 |
+| O24 | How an oscillator takes a phase that modulates beside sync's. | Left to the phase modulation milestone's design, which proposes and measures; nothing here closes any of its three ways. | 4.10 |
+| O25 | T8: whether `convert` learns `double`. | Closed. `convert` stays among `float` and the fixed formats, and `double` stays the golden model, compared with the other formats by a battery and kept out of chains. | 2.3, 9 |
+| O26 | T14: whether `detail/with.h` and `detail/made.h` become public. | Both become public, in a change of their own, with their requirements, before the pull request that removes the trial's `vco`. | 2.3, 9 |
+| O27 | The decision. | Decided: D62, *An oscillator with FM and sync*, numbered when it lands. | `PLAN.md` |
 
 
-## 9. Pull requests, as a candidate
+## 9. Pull requests
 
 By O9 the first two wait on nothing but pull request 83, which has reached `main`, and the
-third keeps D61's order. None starts before the decision.
+third keeps D61's order. The design was decided on 2026-12-10 (O27), and the first is begun.
 
 1. **The amendment.** `generator_traits.h`, `emit.h`, `inject.h`, in the shape Q9 chose, with
    3.1's five refusals each a message of its own. Its CI's first question is MSVC (section 10).
@@ -1568,8 +1585,9 @@ third keeps D61's order. None starts before the decision.
    control port; D55's row and 6.4 of `PLAN.md`, and the sentences there and on the generator
    page that the library's own generators are test signals; `generator.sdoc`, `emit.sdoc`,
    `inject.sdoc`; `noise.h`'s card; the glossary's row; the guide's two sentences, by a Fable
-   agent (D53); a fixture generator with a control; the compile-fail cases of 3.3; and the test
-   that gives each control by name and sees which parameter moved.
+   agent (D53); a fixture generator with a control; the compile-fail cases of 3.3; the test
+   that gives each control by name and sees which parameter moved; and the traits' refusal of
+   a stage that declares an empty list of controls and no `run` (O21), with its case.
 2. **`oscillator` and `phasor`**, in `float` and `double`: the two headers and the kernel;
    their requirements, with the Limits pinned at what the battery measures (the bound within
    the last rounding, the droop by its formula, the lines, the synced sine's closed form, the
@@ -1583,9 +1601,12 @@ third keeps D61's order. None starts before the decision.
    The card is written to the budget in force (8.4). The control design's sentence that
    "Brandt gives the band-limited step that is placed at that fraction" is reworded to what O1
    chose.
-   The trial's `vco` is removed, once T8 and T14 are decided or closed (Q11): `trial/README.md`,
-   its three files of `trial/taptools/`, `NOTICE.md`, the CG row of `PLAN.md`, `CLAUDE.md` and
-   the sentence of `docs/design/svf.md` that names it.
+   The trial's `vco` is removed (Q11), T8 being closed (O25) and T14's change having landed
+   first: `trial/README.md`, its three files of `trial/taptools/`, `NOTICE.md`, the CG row of
+   `PLAN.md`, `CLAUDE.md` and the sentence of `docs/design/svf.md` that names it.
+   Before it, T14's change of its own (O26): `catenae/detail/with.h` and `detail/made.h`
+   public, with their requirements, the umbrella's entries, `scripts/check_detail.py` and the
+   library's examples that write a setter or a `make()` by hand moved to them.
 3. **The pages**, after `svf`'s cutoff. An example of a voice with FM and a synced pair, and
    the saw at twice the rate, its constants in a header; the C ABI's section, on the kind of
    row S41 brings; the executed notebook, which draws the spectra of section 7 from the
@@ -1596,12 +1617,13 @@ Then four later parts, each a milestone by a design document, an audit and a dec
 own, as every design here has gone. The first two are in `PLAN.md`'s row for this work by
 name, the maintainer having asked for each on 2026-12-10:
 
-4. **Fixed point** (O6, O16). `oscillator`, `phasor` and `tone` in q15 and q31, from section
-   6's numbers: a Q-format design for each, the edge's fraction by one division, a sine in
-   integers, and whether the kernel needs saturation inside (Q2); their requirements and cards;
-   the pins' Q15 and Q31 columns and the saturation tests in the oscillator's image; the
-   ratchet's fixed-point rows, a probe set and its link gate; the example's fixed-point voice,
-   the C ABI's rows, the notebook's section and the guide's.
+4. **Fixed point** (O6, O16, O22). Every generator in q15 and q31: `oscillator`, `phasor` and
+   `tone` from section 6's numbers (a Q-format design for each, the edge's fraction by one
+   division, a sine in integers, and whether the kernel needs saturation inside, Q2), and
+   `noise`, `pink_noise` and `impulse_train`, which the model has not measured; their
+   requirements and cards; the pins' Q15 and Q31 columns and the saturation tests in each
+   generator's image; the ratchet's fixed-point rows, a probe set and its link gate; the
+   example's fixed-point voice, the C ABI's rows, the notebooks' sections and the guide's.
 5. **Phase modulation** (O17, 4.10). A phase offset as a control of `oscillator`, for every
    shape, free and beside the frequency control, and beside sync by whichever way the
    maintainer chooses there; its requirements, its battery and pins, its ratchet rows, and its
@@ -1612,8 +1634,8 @@ name, the maintainer having asked for each on 2026-12-10:
 
 Whichever of the fourth and the fifth lands second covers the other: phase modulation after
 fixed point is delivered in the fixed formats too, and fixed point after phase modulation takes
-that control with the rest. The design has fixed point first. The order of the four is the
-maintainer's.
+that control with the rest. The order is the maintainer's (O23): fixed point, phase
+modulation, the width, the second kernel.
 
 
 ## 10. What would stop the work
@@ -1653,7 +1675,7 @@ the audit have shown of it so far.
   five tones 11 to 13 dB lower, so there the stop is not met. Over 512 saws from 1 to 10 kHz
   they are higher than the four-point kernel's at 25, fundamentals from 6912 to 9305 Hz, by up
   to 5.2 dB through `down2` and 5.3 through `iir_down2`: there the stop is met as it is worded.
-  It is reported in 8.5.
+  It is reported in 8.5, and the maintainer kept the chain with this as its Limit (O18).
 - **A frame no edge touches dearer than `tone`'s** (Q4), `tone` being 42.0 instructions a
   stereo frame on the M4F in the ratchet's record (`bench/baselines.json`, `tone_f32`, Bench
   run 47980779055's count over the workload's 64,000 frames) and 37.2 between the sketch's
@@ -1662,13 +1684,12 @@ the audit have shown of it so far.
   the M4F such a frame is 26.4 for a saw, 31.5 for a pulse and 27.4 for a triangle where
   `tone`'s is 37.2, and with the design made at run time 29.6, 31.0 and 30.6 where `tone`'s is
   36.2. In Hexagon's packets it is dearer: 14.6, 16.0 and 15.6 against 10.3, and the saw's own
-  loop 10.1 against 10.1. It is reported in 8.5.
+  loop 10.1 against 10.1. It is reported in 8.5; it is recorded, and the stage's pull request
+  measures it again with a loop that runs from edge to edge, not as a block (O19).
 
 
 ## 11. What this design has not done
 
-- **Been decided.** By O15 the decision follows the audit, the maintainer's choices on it and
-  this revision. 8.4 and 8.5 are what the maintainer has not yet seen.
 - **Been built by MSVC**, or, for the contract, by AppleClang, arm64's GCC or Hexagon's clang.
   The amendment's shape was built by GCC 13 and Clang 18 at C++17, 20 and 23, by the audit's
   reviewer, as a patch over the contract as pull request 83 built it

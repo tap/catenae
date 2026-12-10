@@ -105,14 +105,16 @@ namespace {
         return stage{*d};
     }
 
-    /// A fraction of Nyquist as the control's value: itself, or a q31 word in fixed point.
-    control_type control_of(double fraction) noexcept {
-        if constexpr (std::is_same<control_type, float>::value) {
-            return static_cast<float>(fraction);
+    /// A fraction of Nyquist as the control's value: itself, or a q31 word in fixed point. A
+    /// template, so that the branch a format does not take is not compiled for it.
+    template <typename T>
+    T control_as(double fraction) noexcept {
+        if constexpr (std::is_same<T, float>::value) {
+            return static_cast<T>(fraction);
         }
         else {
-            const long long word = std::llround(fraction * 2147483648.0); // not control_type's own type anywhere
-            return static_cast<control_type>(word);
+            const long long word = std::llround(fraction * 2147483648.0); // not T's own type anywhere
+            return static_cast<T>(word);
         }
     }
 
@@ -180,11 +182,12 @@ int main() {
 #if CATENAE_SVF_CONTROL_KIND == 0
         const double phase  = static_cast<double>(n % 19200) / 9600.0; // 0 to 2
         const double rising = phase < 1.0 ? phase : 2.0 - phase;
-        s_control[n]        = control_of(std::exp2(-7.0 + 5.0 * rising));
+        s_control[n]        = control_as<control_type>(std::exp2(-7.0 + 5.0 * rising));
 #elif CATENAE_SVF_CONTROL_KIND == 1
-        s_control[n] = control_of(std::exp2(-3.0 + std::sin(0.78539816339744831 * static_cast<double>(n))));
+        s_control[n] =
+            control_as<control_type>(std::exp2(-3.0 + std::sin(0.78539816339744831 * static_cast<double>(n))));
 #else
-        s_control[n] = control_of(0.0625);
+        s_control[n] = control_as<control_type>(0.0625);
 #endif
     }
 #endif

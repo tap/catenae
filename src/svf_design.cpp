@@ -1111,7 +1111,7 @@ namespace detail {
             if (!rest) {
                 return unexpected(rest.error());
             }
-            svf_numbers    over  = *rest;
+            svf_numbers    over  = rest.value_or(svf_numbers{});
             status         error = status::out_of_range;
             svf_request<R> at    = request;
             const bool all = for_each_report_point(range.lowest, range.highest, range.factor, [&](R corner) noexcept {
@@ -1121,7 +1121,7 @@ namespace detail {
                     error = there.error();
                     return false;
                 }
-                widen(over, *there, rest->nominal_latency);
+                widen(over, there.value_or(svf_numbers{}), over.nominal_latency);
                 return true;
             });
             if (!all) {
@@ -1255,7 +1255,7 @@ namespace detail {
                 return false;
             }
             const span<const fixed_section> words(sections.data(), rows.size());
-            numbers = *there;
+            numbers = there.value_or(svf_numbers{});
             fixed_tails_of(words, format, numbers);
             numbers.flush_residue = fixed_residue_of(words, format, numbers.practical_tail_frames);
             return true;
@@ -1274,16 +1274,22 @@ namespace detail {
                 return counted_at(rows, w, factor, request, format, raised);
             });
             const expected<svf_numbers, status> rest = numbers_at(request, rows.size());
-            if (!counted || !rest) {
-                return unexpected(rest ? status::out_of_range : rest.error());
+            if (!rest) {
+                return unexpected(rest.error());
             }
-            svf_numbers over{rest->nominal_latency, rest->latency_deviation, 0, 0, 0.0f};
-            const auto  one = [&](std::int32_t w) noexcept {
+            if (!counted) {
+                return unexpected(status::out_of_range);
+            }
+            // value_or and not *: a checked accessor left the trap's body in this object, which
+            // an image that links no handler, the designers' probe, cannot link.
+            const svf_numbers at_rest = rest.value_or(svf_numbers{});
+            svf_numbers       over{at_rest.nominal_latency, at_rest.latency_deviation, 0, 0, 0.0f};
+            const auto        one = [&](std::int32_t w) noexcept {
                 svf_numbers numbers{};
                 if (!fixed_numbers_at(rows, w, factor, request, format, numbers)) {
                     return false;
                 }
-                widen(over, numbers, rest->nominal_latency);
+                widen(over, numbers, at_rest.nominal_latency);
                 return true;
             };
             const bool all =

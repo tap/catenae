@@ -95,7 +95,7 @@ namespace detail {
             }
         }
         std::size_t largest = 0;
-        for (std::size_t d = 0; d <= per_group; ++d) {
+        for (std::size_t d = 0; d <= 2 * per_group; ++d) { // SEEDED: two periods where one is every case
             // O(G j) = P j, so G ceil(d / P) reaches d.
             const std::size_t from = inputs_reaching<Chain>(d, group * ((d + per_group - 1) / per_group));
             const std::size_t to   = inputs_reaching<Chain>(d + k, group * ((d + k + per_group - 1) / per_group));

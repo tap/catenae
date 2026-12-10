@@ -1,0 +1,342 @@
+<!-- Copyright 2026 Timothy Place -->
+
+# Findings of the model's pilot (M1 to M19)
+
+This is what CA's second pull request measured on 2026-12-10, on the branch
+`claude/catenae-ca-model-pilot`, cut from `architecture` at `0056ff8`. It is throwaway evidence,
+like the plan. The model, `check_model.py` and the views are the pilot's work product. This page
+records what the pilot found while making them, for the maintainer's review of the two pilots
+(plan section 9), which pins the tool. Every number names the command that prints it. The
+commands are listed once, under "The commands".
+
+## The result
+
+- **Both candidates meet criteria 1 to 4**, so the fallback of section 12 is not taken.
+  - **Each accepts the slice** with no error and no warning ([model]).
+  - **The snippets.** Between them, the tool or check 8 reports all nine snippets ([snippets]).
+  - **The CI job.** Both run in the job with pinned downloads, well under two minutes ([validate]).
+  - **The reader.** The reader gets identical facts from either export ([model]).
+  - **The views.** The views are drawn without a display ([views]).
+- **They differ in four ways the maintainer weighs:**
+  - **Conformance.** OpenSysML reports all nine snippets itself, as errors. The pilot reports
+    two as warnings and misses the cycle.
+  - **Speed.** Validating, OpenSysML takes 0.08 s and the pilot 8 s; exporting, 1.7 s and 43 s.
+  - **Native views.** OpenSysML draws a state machine as DOT. The pilot draws one through
+    PlantUML, and its sequence of `handoff`'s threads comes out empty.
+  - **Continuity.**
+    - The pilot is the OMG's reference implementation, released since 2021.
+    - OpenSysML's first tag is of 2026-08-05.
+- **Criterion 6 did not separate them.** Each agent wrote the FIR filters' file clean in its
+  first round (M18). The pilot's agent then seeded two wrong names. The pilot pointed at both,
+  each with one or two follow-on errors.
+- **The lead's reading, for the maintainer.** The pin is the maintainer's (plan 5.5). The lead
+  would pin OpenSysML:
+  - it meets criterion 1 alone, so check 8 holds no tool's miss;
+  - it validates a hundred times faster and exports twenty-five times faster;
+  - its export is a fourteenth of the pilot's size.
+
+  The risks are its age and its pace (M17, criterion 5), and that its API export is marked
+  experimental (M6). The pilot could stay in the job as a second reader for 43 s a run. The plan
+  does not provide for that, so it would be the maintainer's choice.
+- **Four questions** come back under "To decide": the tool, check 3 within a package (M14),
+  check 10 on the contract cards (M15), and a family outside the library (M18).
+
+## The criteria
+
+| Criterion | OMG pilot, `jupyter-sysml-kernel` 0.64.0 | OpenSysML 0.13.0 |
+|---|---|---|
+| 1. Conformance | **The slice:** clean. **The snippets:** six of nine as errors; 4 and 7 as warnings, which check 1 fails all the same; 8 missed, and check 8 finds the cycle in its export ([snippets]) | **The slice:** clean. **The snippets:** all nine as errors with `-strict` ([snippets]); without `-strict`, 4 is a warning and the exit is 0 (M1) |
+| 2. CI | **Pin:** conda-forge's `.conda`, sha256 `fd77326f…9c6e03`. **Needs:** Java 21, which the runner has as `JAVA_HOME_21_X64` (M19). **Times:** validating 7.8 to 8.2 s, with the export 42.9 s ([validate], [model]) | **Pin:** the release's `sysml-linux-amd64.tar.gz`, sha256 `d62166d9…d161740`, as its `sha256sums.txt` states. **Needs:** nothing else. **Times:** validating 0.07 to 0.08 s, the export 1.7 s ([validate], [model]) |
+| 3. Readable | One `%show --style=JSON` per package: 95,977,844 bytes, 3042 elements ([model]) | `-convert api-json`: 6,786,301 bytes, 3001 elements (M6) ([model]) |
+| 4. Views | **Its own:** `%viz` to PlantUML, then its bundled PlantUML to SVG headless. **What draws:** the stage's lifecycle draws; `handoff`'s threads come out empty; the REPL takes no view option (M8) ([viz]) | **Its own:** a state machine as DOT; a sequence only as text, mermaid, PlantUML or d2 (M9) ([render]) |
+| 4. Views, the site's | Drawn from `check_model.py`'s reader with graphviz, whichever tool exports: the same five views and links (M10) ([views]) | The same |
+| 5. Continuity | **Licence:** EPL-2.0, an OSI licence. **Latest:** 0.64.0, packaged on 2026-12-09. **History:** 66 files on conda-forge, from 2021.02b of 2021-06-26; a minor version every one to two months, 0.58.0 of 2026-04-08 to 0.64.0 ([history]). **Backing:** the OMG's reference implementation (plan 5.5); its package names `github.com/Systems-Modeling/SysML-v2-Pilot-Implementation` | **Licence:** Apache-2.0. **Latest:** 0.13.0, tagged on 2026-11-25. **History:** 36 tags from v0.0.1 of 2026-08-05, 27 of them in its first seven weeks, then a minor version every two or three weeks from v0.9.0 of 2026-09-25 ([history]). **Backing:** its README calls it the runtime of OpenSysML, the open-source SysML v2 suite of the OpenMBEE community. It first appeared after May 2026 (note 40) |
+| 6. Writable by an agent | Clean in round 1 (M18) | Clean in round 1 (M18) |
+
+## The commands
+
+Run them from the repository's root. `S` is any scratch directory. The host had 4 cores, Python
+3.12, OpenJDK 21.0.13 and graphviz 2.43.0. The first command fetches both tools, pinned, and
+sets `CATENAE_OPENSYSML` and `CATENAE_SYSML_PILOT`. Each later command reads those two
+variables. Times are this host's. CI's are the job `model`'s, in its step summary and its
+artifact `model-record`.
+
+| | Command | Time here |
+|---|---|---|
+| [tools] | `eval "$(scripts/fetch_sysml_tools.sh S \| tail -2 \| sed 's/^/export /')"` | 5.4 s cold, 1.7 s warm |
+| [model] | `python3 scripts/check_model.py --record S/record.json` | 47 s |
+| [snippets] | `python3 scripts/check_model.py --snippets` | 5.7 s |
+| [views] | `CATENAE_SYSML_PILOT= python3 scripts/check_model.py --views S/views`, then `grep -c` for `xlink:href` in each SVG | 2.1 s |
+| [render] | see below | under 1 s each |
+| [validate] | see below | 8 s |
+| [viz] | see below | 9.7 s |
+| [history] | `curl -sS https://proxy.golang.org/github.com/%21open-%21m%21b%21e%21e/%21open%21s%21y%21s%21m%21l/@v/list`, and `/@v/<tag>.info` for a tag's date; `curl -sS https://api.anaconda.org/package/conda-forge/jupyter-sysml-kernel`, its `files` with their `upload_time` | 1 s |
+
+[validate] times each tool's validation alone, with no export:
+
+```sh
+python3 - <<'EOF'
+import os, pathlib, sys
+sys.path.insert(0, "scripts")
+import check_model as c
+root = pathlib.Path(".").resolve()
+files = c.model_files(root)
+jar, library = os.environ["CATENAE_SYSML_PILOT"].split(os.pathsep)
+for run in (c.run_pilot(jar, library, root, files, export=False),
+            c.run_opensysml(os.environ["CATENAE_OPENSYSML"], root, files, export=False)):
+    print(run.tool, f"{run.validate_seconds:.2f} s", len(run.diagnostics), "diagnostics")
+EOF
+```
+
+[render] draws OpenSysML's own views:
+
+```sh
+F="models/*.sysml models/families/*.sysml"
+"$CATENAE_OPENSYSML" -strict -render "#state:CatenaeLifecycle::StageLifecycle" -render-form dot $F
+"$CATENAE_OPENSYSML" -strict -render "#sequence:CatenaeThreads::HandoffThreads" -render-form dot $F       # exit 2
+"$CATENAE_OPENSYSML" -strict -render "#sequence:CatenaeThreads::HandoffThreads" -render-form plantuml $F
+```
+
+[viz] draws the pilot's own views, through `check_model.py`'s wrapper and the PlantUML in its jar:
+
+```sh
+python3 - <<'EOF'
+import os, pathlib, sys
+sys.path.insert(0, "scripts")
+import check_model as c
+root = pathlib.Path(".").resolve()
+jar, library = os.environ["CATENAE_SYSML_PILOT"].split(os.pathsep)
+text = "\n".join((root / f).read_text() for f in c.model_files(root))
+outs, _ = c.pilot(jar, library, [text], ["%viz CatenaeLifecycle::StageLifecycle",
+                                         "%viz CatenaeThreads::HandoffThreads"])
+for i, o in enumerate(outs[2:4]):
+    pathlib.Path(f"S/viz{i}.puml").write_text(o[o.index("@startuml"):o.rindex("@enduml") + 7] + "\n")
+EOF
+for i in 0 1; do
+    java -Djava.awt.headless=true -cp "${CATENAE_SYSML_PILOT%%:*}" net.sourceforge.plantuml.Run \
+        -tsvg -pipe < S/viz$i.puml > S/viz$i.svg
+done
+```
+
+## The tools
+
+**M1. OpenSysML needs `-strict`.**
+- **Without it, a duplicate name is a warning, and the exit is 0.**
+  `"$CATENAE_OPENSYSML" -validate models/tests/4_duplicate_name.sysml; echo $?` prints
+  `warning[name-conflict]` twice, then 0. With `-strict` it prints errors and exits 2.
+- **Where `-strict` stops mattering.** An unresolved name and a wrong type are errors either way:
+  snippets 1 and 7 exit 2 with the flag or without it.
+- **What `check_model.py` does.** It always runs OpenSysML with `-strict`.
+
+**M2. The pilot's interpreter exits 0 on an error, and locates it by the cell's line** (A2,
+confirmed).
+
+```sh
+printf '%%\npackage P { part x : Nope; }\n%%\n%%exit\n' | java -cp "${CATENAE_SYSML_PILOT%%:*}" \
+    org.omg.sysml.interactive.SysMLInteractive "${CATENAE_SYSML_PILOT#*:}"; echo $?
+```
+
+This prints `ERROR:Couldn't resolve reference to Type 'Nope'. (1.sysml line : 1 column : 22)`
+and exits 0.
+
+The wrapper in `check_model.py` handles both:
+- `pilot()` writes the model's files as one cell.
+- `pilot_issues()` maps the cell's line back to each file and its line.
+- `check_model.py` fails on what the wrapper finds, not on the pilot's exit status.
+
+The battery tests the mapping (`Model.test_the_pilot_s_issues_are_located_in_their_files`).
+
+**M3. The pilot misses a cyclic specialization (snippet 8).** Two `part def`s that specialize each
+other pass with no diagnostic. Check 8 finds the cycle in the pilot's export: `missed; check 8:
+a cycle of specializations: CyclicSpecialization::Stage :> CyclicSpecialization::Svf :>
+CyclicSpecialization::Stage` ([snippets]). OpenSysML reports the cycle on both parts. The audit's
+A2 also found a conjugation that does not match. The plan dropped that one (5.5), and the pilot
+did not test it.
+
+**M4. The pilot reports a duplicate name and a metadata attribute of the wrong type only as
+warnings** (snippets 4 and 7):
+- the duplicate: `warning: Duplicate of other owned member name`;
+- the wrong type: `warning: Bound features should have conforming types`.
+
+Check 1 fails on a warning, so both count for criterion 1. OpenSysML reports both as errors.
+
+**M5. The pilot's export is the job's cost.**
+- **The pilot's export.** A `%show --style=JSON` for each of the model's nine packages prints
+  95,977,844 bytes. With the validation, that is 42.9 s ([model]); validating alone takes 7.8
+  to 8.2 s on the 806 lines ([validate]).
+- **OpenSysML's.** It validates in 0.07 to 0.08 s and exports in 1.7 s.
+- **What the job takes here.** The job's two runs, both tools and then the snippets, take 47 s
+  and 5.7 s on this host. CI's time is in the job's record.
+
+**M6. OpenSysML marks its API export as experimental.** Its `-help` says "RDF and the API element
+form are experimental" under `-convert`.
+- **What the export lacks.** A `SatisfyRequirementUsage` has no derived `satisfiedRequirement`
+  or `satisfyingFeature` there ([model]'s export: 55 satisfy elements, neither property).
+- **How the reader copes.** It reads a satisfy's requirement from its reference subsetting and
+  its subject from its `SubjectMembership`'s value, which both exports carry. So the two tools'
+  facts are identical. `check_model.py` fails when they differ.
+- **What OpenSysML adds.** Its export also carries `sysx:` properties, the source line among
+  them, which the reader does not use.
+
+**M7. Four words the metadata wanted are keywords.**
+- **The four.** `requirement`, `port`, `standard` and `constraint` cannot name an attribute
+  unquoted. OpenSysML: `error[reserved-keyword-name]: "requirement" is a reserved keyword, not a
+  name the ID terminal admits; write 'requirement' to use it as a name`. The four were tried in
+  turn as the one attribute of a `metadata def`.
+- **The workaround.** The metadata uses `requirements`, `documents` and `header` instead. Each is
+  accepted.
+
+**M8. The pilot's own views are limited.**
+- **What works.** `%viz <name>` works: the stage's lifecycle comes out as 16,076 bytes of SVG,
+  with the three states, the six transitions and their documentation ([viz]).
+- **What comes out empty.** `handoff`'s threads come out as a PlantUML preamble with no
+  participant and no message: 849 bytes of SVG.
+- **What the REPL refuses.** It takes no view option. `%viz --view=State <name>` fails with
+  "Couldn't resolve reference to Element '--view=State …'".
+- **Where the dialect comes from.** The PlantUML is in the pilot's own dialect (`skin sysmlbw`),
+  which only the PlantUML bundled in its jar draws.
+
+**M9. OpenSysML draws a state machine as DOT, but a sequence only as text, mermaid, PlantUML or
+d2** ([render]):
+- **The state machine.** It draws as 1474 bytes of DOT, with its initial state and the six
+  accepted items.
+- **The sequence.** `-render-form dot` exits 2. Its PlantUML has the three parts and the four
+  messages, but drawing it would need a PlantUML, which OpenSysML does not carry.
+
+**M10. The site's views come from the reader, not from either tool.**
+- **What draws them.** `check_model.py --views` draws five views from the facts it reads: the
+  families, the contracts, the lifecycles, the threads and the variation points. It uses graphviz
+  alone, linking parts, transitions and messages to the pages of the requirements they name.
+- **The links.** 30, 6, 12, 8 and 0 ([views]); the variation points name no requirement.
+- **Why it matters.** The views are the same whichever tool is pinned, and need only `dot`.
+  `scripts/check_links.py` now reads SVG, so a broken link in a view fails the Docs job.
+- **Where each tool's own views stand.** They are a fallback, recorded under criterion 4.
+
+## The model
+
+**M11. The allocation is the lead's proposal.** The maintainer reviews all of it:
+- which part owns which file;
+- the families;
+- the dependencies allowed between families;
+- each part's `satisfy` set.
+
+The 55 `satisfy` lines are read from the headers and `library.sdoc`, like the depth verdicts
+were.
+
+**M12. `generator_traits` satisfies no library requirement**, and says why:
+
+```
+@SatisfiesNone { reason = "Generators join the library's scope when their contract is accepted; it is proposed."; }
+```
+
+D55 is still proposed. The umbrella part says the same of itself: what it includes satisfies,
+and it adds nothing.
+
+**M13. Check 9 finds `set_design` in `chain.h` only as a call.**
+- **Where `set_design` lives.** It is each stage's own member, not the chain contract's. The
+  lifecycle's `SetDesign` names `chain.h`, where `apply_design` calls
+  `stage<I>(c).set_design(design)` (lines 978 and 986).
+- **What the check accepts.** It looks for the name followed by `(`, so the call satisfies it.
+- **What renaming would do.** A rename of `set_design` across the library would still fail the
+  check, because the call would change too.
+- **What it does not prove.** That the stage contract declares the operation. That is
+  `stage_traits.h`'s business. The whole model may name `stage_traits.h`'s detection instead.
+
+**M14. Check 3 reads "between them or their packages" as "within a package, allowed".**
+- **What passes.** An include from one part of a package to another part of the same package
+  needs no declared dependency.
+- **What happens otherwise.** Under the other reading, each pair of parts in one package where
+  one includes the other would need a dependency of its own.
+- **The open question.** Which reading is meant is a question (To decide).
+
+**M15. Check 10 would fail seven contract headers.** Their cards have no `Limits` row:
+- `chain.h` (`Stages`);
+- `expected.h` (`E`, `T`);
+- `named.h` (`Name`, `Stage`);
+- `port.h` (`Ch`, `L`);
+- `ratio.h` (`Down`, `Up`);
+- `span.h` (`Extent`, `T`);
+- `table_view.h` (`N`, `T`).
+
+During the pilot the check reports and does not gate. Whether those cards gain the row in the
+whole model's pull request, or the check gates only from then on, is a question (To decide).
+
+**M16. Check 2's rule for generated files is not exercised.**
+- **The rule.** A generated file is named by its generator's output list.
+- **Why it is not tested.** No generated file is in the slice. The rule comes with the whole
+  model, whose tables (`nyquist_tables.h`, `iir_tables.h`, `bridge_tables.h`,
+  `log_domain_tables.h` and the async banks) are each a generator's output.
+
+**M17. Two builds of OpenSysML 0.13.0 differ, and agree on the slice.**
+- **The two builds.**
+  - The one first fetched printed commit `df402e904b2d` and build time 2026-11-25_22:07:47
+    (sha256 `97a2f009…09bd45`).
+  - The release asset prints the same commit and 2026-11-26_01:10:05.
+- **Where they agree.** They give the same diagnostics, snippets and facts.
+- **The pin.** It is the release asset, by the digest the release states, so a build that moved
+  under the same tag would fail the fetch.
+- **The pace.** OpenSysML tagged 36 versions in four months. Each bump of the pin is a new run
+  of this record's [model] and [snippets].
+
+## The agents
+
+**M18. Criterion 6: each agent wrote the FIR filters' file clean in its first round.**
+- **The setup.**
+  - **The scratch copy.** Each agent got a scratch copy of `models/` without `models/tests/`,
+    with `include/`, `src/` and `requirements/` linked in.
+  - **The task.** It was to write `models/families/fir_filters.sysml` for `fir`, `fir_design`
+    and `detail/fir_kernel.h`.
+  - **The one feedback.** Its tool's messages, through a script:
+    - OpenSysML: `sysml -strict -warnings-as-errors -validate` over the model's files;
+    - the pilot: `run_pilot(..., export=False)`, printing each issue by file and line.
+  - **The rule.** It was to edit no other file and to stop at 15 rounds.
+- **The rounds.** Both were clean in round 1.
+  - **Where they followed.** Both followed `recursive_filters.sysml`'s shape. Each defined an
+    `enum def FirPhase`, as that file defines `BiquadOverflow`.
+  - **Where they differ.** Only the OpenSysML agent also gives `fir` and `fir_design`
+    `CAT-LIB-018` (a design by value up to 512 bytes, otherwise a view).
+- **What a clean first round does not show.** It says little about the messages. So the pilot's
+  agent seeded two wrong names afterwards: `FirPhas` for `FirPhase`, and a satisfy of
+  `'CAT-LIB-099'`.
+  - **Where the pilot pointed.** At each, with file, line and column: "Couldn't resolve
+    reference to Type 'FirPhas'" and "… Feature ''CAT-LIB-099''".
+  - **The follow-on errors.** At the same places: "An attribute must be typed by attribute
+    definitions", "Must reference a constraint", "Must reference a requirement".
+  - **How the agent judged them.** As misleading on their own, and gone once the first message
+    on the line was fixed.
+- **What `check_model.py` finds in the two files.** Both are run in the whole tree, with the
+  agent's file added under `models/families/`. Both find the same, reported and not failing:
+  - `src/fir_design.cpp` includes `src/bessel_i0.h`, which no part owns. The STFT's window
+    shares it, and both agents left it for that family.
+  - The FFT FIR's four files are owned by no part.
+- **What no check sees.** Neither family is a part of `Catenae::Library`. The agents were told
+  to edit no other file. No check notices a family left outside the library. The reader finds a
+  family by its part usages alone, and the views would draw it beside the library. Whether
+  check 2 should fail such a family is a question (To decide).
+
+## The setup
+
+**M19. The pilot's package says `openjdk >=17`, and its classes need Java 21.**
+- **The evidence.** `unzip -p <jar> org/omg/sysml/interactive/SysMLInteractive.class | head -c
+  8 | od -An -tu1` ends in 65, class version 65, Java 21.
+- **What the job does.** It puts `$JAVA_HOME_21_X64/bin` first on the path. ubuntu-24.04's
+  runner carries Java 21 but defaults to another.
+- **What the fetch does.** `fetch_sysml_tools.sh` takes the kernel from the `.conda` with
+  `unzip` and `tar --zstd`. It needs no conda.
+
+## To decide
+
+1. **The tool to pin** (plan 5.5), at the review of the two pilots. The lead's reading is above.
+2. **Check 3 within a package** (M14): may two parts of one package include each other with no
+   declared dependency, as implemented?
+3. **Check 10 on the contract cards** (M15): do the seven cards gain a `Limits` row in the whole
+   model's pull request, or does the check gate only parts added from then on?
+4. **A family outside the library** (M18): should check 2 fail a family that is not a part of
+   `Catenae::Library`? Today nothing does.
+
+## Not done
+
+- **The conjugation defect.** The plan dropped it (5.5).
+- **The pilot as a second reader in the job.** It is not in the plan. Its cost is M5's 43 s.
+- **The whole model.** Checks 2 to 10 over the whole tree, the generated files' lists (M16) and
+  the Parents are CA's fourth and fifth pull requests.

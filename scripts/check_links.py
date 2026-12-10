@@ -4,8 +4,9 @@
 
     scripts/check_links.py SITE_DIR [--base /catenae/]
 
-Reads every HTML page of the composed site (the guide at the root, the reference under api/)
-and checks each relative href and src: the file it names exists, a directory has an
+Reads every HTML page and every SVG drawing of the composed site (the guide at the root, the
+reference under api/, the model's views under architecture/) and checks each relative href, src
+and xlink:href: the file it names exists, a directory has an
 index.html, and an #anchor into another page of the site is an id or a name there. StrictDoc's
 pages (requirements/) point into a test's source as #reqid#first#last, lines its own script
 finds by a `data-reqid` attribute and highlights: such an anchor's reqid is one there, or empty
@@ -33,7 +34,7 @@ class Links(html.parser.HTMLParser):
         for name, value in attrs:
             if value is None:
                 continue
-            if name in ("href", "src"):
+            if name in ("href", "src", "xlink:href"):
                 self.links.append(value)
             if name in ("id", "name"):
                 self.anchors.add(value)
@@ -53,7 +54,7 @@ def main() -> int:
     ap.add_argument("--base", default="/catenae/", help="the path the site is served from")
     args = ap.parse_args()
     site = pathlib.Path(args.site).resolve()
-    pages = sorted(site.rglob("*.html"))
+    pages = sorted(site.rglob("*.html")) + sorted(site.rglob("*.svg"))
     if not pages:
         raise SystemExit(f"{site}: no pages")
     parsed = {page: parse(page) for page in pages}

@@ -19,7 +19,8 @@ import re
 import subprocess
 import sys
 
-# The paths a change to prose alone touches: GitHub's glob syntax, as bench.yml's filter has it.
+# The paths a change to prose alone touches, and the architecture model's, which style.yml checks
+# and nothing builds: GitHub's glob syntax, as bench.yml's filter has it.
 PROSE = (
     "PLAN.md",
     "CLAUDE.md",
@@ -27,6 +28,7 @@ PROSE = (
     "STYLE.md",
     "docs/**",
     "guide/src/**/*.md",
+    "models/**",
 )
 
 

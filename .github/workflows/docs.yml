@@ -40,8 +40,12 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCATENAE_BUILD_EXAMPLES=OFF
           cmake --build build --target catenae_test_images -j 4
 
-      - name: Install Doxygen
-        run: scripts/apt_install.sh --no-install-recommends doxygen
+      - name: Install Doxygen and graphviz
+        run: scripts/apt_install.sh --no-install-recommends doxygen graphviz
+
+      # The architecture's views are drawn from the model through OpenSysML's export.
+      - name: Fetch the SysML tools (pinned)
+        run: scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
 
       - name: Install mdBook (pinned)
         run: |
@@ -61,6 +65,8 @@ jobs:
       - name: Versions
         run: |
           doxygen --version
+          dot -V
+          "$CATENAE_OPENSYSML" -version
           mdbook --version
           strictdoc version
 

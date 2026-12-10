@@ -69,6 +69,9 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools
         run: scripts/apt_install.sh --no-install-recommends clang-tools-18
+      # The battery runs check_model.py over seeded defects with OpenSysML.
+      - name: Fetch the SysML tools (pinned)
+        run: scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
       - name: The scripts' own battery
         env:
           CI: "true"
@@ -116,12 +119,47 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 scripts/ceilings.py docs --check
 
+  # The architecture model's pilot (docs/sketches/models-and-design/plan.md, section 5): both
+  # candidate tools over the model, each pinned by its digest (scripts/fetch_sysml_tools.sh), the
+  # checks of scripts/check_model.py on their exports, and the nine seeded defects of models/tests/.
+  # The record of each tool's run is an artifact, for the criteria the maintainer chooses a tool by.
+  model:
+    runs-on: ubuntu-24.04
+    # The pilot's interpreter took 42.6 s over the model and its export, OpenSysML 2 s, and the
+    # snippets 6 s, on the lead's host: ten minutes leaves room for a runner several times slower.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+      - name: Fetch the SysML tools (pinned)
+        run: |
+          scripts/fetch_sysml_tools.sh "$RUNNER_TEMP/sysml" | tail -2 >> "$GITHUB_ENV"
+          # The pilot's interpreter is built for Java 21, which the runner image carries.
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - name: Versions
+        run: |
+          java -version
+          "$CATENAE_OPENSYSML" -version
+      - name: The model, through both tools
+        run: |
+          python3 scripts/check_model.py --record model-record.json
+          { echo "### The model's record"; echo; echo '```json'; cat model-record.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The seeded defects
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check_model.py --snippets
+      - name: Upload the record
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: model-record
+          path: model-record.json
+          if-no-files-found: error
+
   # The one check `main` requires of this workflow: every job passed. The scripts' battery holds
   # `needs` to every other job here.
   gate:
     name: Style gate
     if: always()
-    needs: [clang-format, clang-tidy, checks]
+    needs: [clang-format, clang-tidy, checks, model]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

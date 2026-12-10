@@ -18,6 +18,7 @@ Each number the design document quotes is printed by one of the commands below.
 | `table.py` | Prints those records as the document's tables, numbered 1 to 9 after one of every scenario. |
 | `double_probe.cpp`, `double_probe.sh` | Four images for the M4F with no standard output, one free oscillator or the library's `tone`, its design a constant or made at run time, and the software double routines each links. |
 | `type_names.cpp` | Three conversions no compiler accepts, so that its message prints an oscillator's type with one control and with two. |
+| `audit_checks.py`, `audit/` | The lead's checks for the audit of the design (`docs/audits/2026-12-10-oscillator-design.md`), over the design and this sketch at `940df07`, whose record quotes their output: `held`, `tone`, `snippets`, `stop6`, `twice`, `sine`, `step1`, `phasor`, `small`, `fixed` and `shapes`, each a one-file program of `audit/` against the skeleton and the library, or the committed counts read again. Three patches of the library's `include/` there are the contract reviewer's, kept as they were run. `python3 docs/sketches/oscillator/audit_checks.py` runs every section in about forty seconds over `build-oscillator`; `shapes` wants `patch` and `fixed` numpy. |
 
 
 ## The commands

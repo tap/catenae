@@ -96,8 +96,8 @@ namespace {
 
     // The steady stage meets the stage contract.
     //
-    // @relation(CAT-SVF-001, scope=function)
     // @design(CAT-SVF-U06)
+    // @relation(CAT-SVF-001, scope=function)
     TYPED_TEST(svf_formats, TheSteadyStageMeetsTheStageContract) {
         using sample = TypeParam;
         using one    = catenae::svf<sample, 2, 1>;
@@ -143,8 +143,8 @@ namespace {
 
     // A frame is Simper's second listing, bit for bit, with contraction off.
     //
-    // @relation(CAT-SVF-002, scope=function)
     // @design(CAT-SVF-U01)
+    // @relation(CAT-SVF-002, scope=function)
     TYPED_TEST(svf_formats, AFrameIsTheKernelOfItsCard) {
         using sample                 = TypeParam;
         const std::vector<sample> in = noise<sample>(777, 11);
@@ -174,8 +174,8 @@ namespace {
 
     // Channels are independent: each is the mono stage over its own values.
     //
-    // @relation(CAT-SVF-003, scope=function)
     // @design(CAT-SVF-U06)
+    // @relation(CAT-SVF-003, scope=function)
     TYPED_TEST(svf_formats, ChannelsAreIndependent) {
         using sample                     = TypeParam;
         constexpr std::size_t     frames = 500;
@@ -198,8 +198,8 @@ namespace {
 
     // A cascade is its sections in series.
     //
-    // @relation(CAT-SVF-004, scope=function)
     // @design(CAT-SVF-U01, CAT-SVF-U06)
+    // @relation(CAT-SVF-004, scope=function)
     TYPED_TEST(svf_formats, ACascadeIsItsSectionsInSeries) {
         using sample                 = TypeParam;
         using single                 = catenae::svf_design<sample, 1>;
@@ -420,8 +420,8 @@ namespace {
     // A design set between calls is ramped to: each frame's words are the goal less the step
     // times the frames left, g and k not below their floor, and a1 and a2 are derived from them.
     //
-    // @relation(CAT-SVF-007, scope=function)
     // @design(CAT-SVF-U05)
+    // @relation(CAT-SVF-007, scope=function)
     TYPED_TEST(svf_formats, ADesignSetBetweenCallsIsRampedTo) {
         using sample      = TypeParam;
         const auto start  = made<sample, 2>(spec<sample>(svf_response::lowpass, 0.01, 1.0, 0.0, 0.0, 0.2));
@@ -499,8 +499,8 @@ namespace {
     // the output is that of a stage whose state was copied at that frame and whose design never
     // moved.
     //
-    // @relation(CAT-SVF-008, scope=function)
     // @design(CAT-SVF-U05)
+    // @relation(CAT-SVF-008, scope=function)
     TYPED_TEST(svf_formats, ARampLandsOnItsDesignExactly) {
         using sample                  = TypeParam;
         constexpr std::uint32_t ramp  = 96;
@@ -597,8 +597,8 @@ namespace {
     // no frames changes nothing, so a design set and replaced before any frame ran is never
     // ramped from; and a design that differs only in its ramp starts nothing.
     //
-    // @relation(CAT-SVF-011, scope=function)
     // @design(CAT-SVF-U05, CAT-SVF-U06)
+    // @relation(CAT-SVF-011, scope=function)
     TYPED_TEST(svf_formats, ARampStartsInTheFirstCallWithAFrame) {
         using sample                 = TypeParam;
         const auto                a  = made<sample>(spec<sample>(svf_response::lowpass, 0.02, 2.0));
@@ -642,8 +642,8 @@ namespace {
     // A ramping stage is chunk-invariant: any split of the frames gives the same bits, a split
     // inside the ramp and a design set mid-ramp included.
     //
-    // @relation(CAT-SVF-012, scope=function)
     // @design(CAT-SVF-U06)
+    // @relation(CAT-SVF-012, scope=function)
     TYPED_TEST(svf_formats, ARampIsTheSameInAnyChunking) {
         using sample                     = TypeParam;
         constexpr std::size_t     frames = 700;

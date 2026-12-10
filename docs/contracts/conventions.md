@@ -104,8 +104,9 @@ that writes it). A unit's identifier is `CAT-<AREA>-U<nn>`, two digits and a `U`
 requirements' pattern never matches it, declared once by an anchor on the line before its heading,
 `<a id="CAT-SVF-U03"></a>`, and says where it is on a line of its section, `Where:` and its file
 and functions, each in backquotes (``Where: `include/catenae/detail/svf_kernel.h`, `svf_frame` ``).
-A test that verifies a unit cites it with `// @design(CAT-SVF-U03)` above the test, as `@relation`
-is placed and beside any it carries, and a notebook's assertion cell, tagged `assert`, cites the
+A test that verifies a unit cites it with `// @design(CAT-SVF-U03)` above the test, above any
+`@relation` it carries, which stays on the line directly above the test where StrictDoc reads it
+(the trace refuses one that does not), and a notebook's assertion cell, tagged `assert`, cites the
 units it checks the same way. The trace fails on a unit declared twice, an anchor not on the line
 before a heading, a unit no test of the battery cites (a notebook runs on one host, so its
 assertions add to a test and never stand for one), an `@design` marker that stands above no test,

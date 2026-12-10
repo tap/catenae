@@ -38,7 +38,8 @@ A design notebook (design/<name>.md, MyST Markdown) declares its software units,
 and says where the unit is on a line of its section, `Where:` then the file and its functions,
 each in backquotes (`include/catenae/detail/svf_kernel.h`, `svf_frame`; a second file follows its
 own functions). A test that verifies a unit cites it with `// @design(CAT-SVF-U03)` in the comment
-above it, beside any `@relation`, and a notebook's code cell tagged `assert` cites the units it
+above it, above any `@relation`, which stands on the line directly above the test where StrictDoc
+reads it, and a notebook's code cell tagged `assert` cites the units it
 checks with the same marker in a comment. The trace fails on a unit declared twice; an anchor
 that is not followed by a heading; a unit that does not say where it is, or whose file or
 function does not exist; a unit no test of the battery cites (a notebook runs on one host, so its
@@ -398,6 +399,7 @@ class Test:
         self.scopes: list[str] = []
         self.units: list[str] = []         # the units its @design markers name
         self.unit_prose: list[str] = []    # units named in the comment, markers aside
+        self.apart: list[str] = []         # its @relation markers not on the line directly above it
 
     @property
     def label(self) -> str:
@@ -418,8 +420,9 @@ class Test:
 
 
 def tests(root: pathlib.Path) -> tuple[list[Test], list[str]]:
-    """Every test, with what the comment block directly above it cites; and the markers that
-    stand above no test."""
+    """Every test, with what the comment block directly above it cites (and where an @relation
+    marker of it stands apart from it: StrictDoc's reader of C++ looks for a marker of scope
+    function on the line directly above the function); and the markers that stand above no test."""
     found, stray = [], []
     for path in common.source_files(root, ("tests",), (".cpp", ".h")):
         rel = path.relative_to(root).as_posix()
@@ -443,6 +446,8 @@ def tests(root: pathlib.Path) -> tuple[list[Test], list[str]]:
                 while j >= 0 and lines[j].strip().startswith("//"):
                     test.read(lines[j])
                     read.add(j)
+                    if MARKER.search(lines[j]) and j != i - 1:
+                        test.apart.append(f"{rel}:{j + 1}")
                     j -= 1
                 found.append(test)
         stray += [f"{rel}:{i + 1}" for i, line in enumerate(lines)
@@ -477,6 +482,9 @@ def main() -> int:
     failures += retired(root)
     cited_by: dict[str, list[str]] = {ident: [] for ident in declared}
     failures += [f"{where}: an @relation or @design marker that stands above no test" for where in stray]
+    failures += [f"{where}: an @relation marker that is not the line directly above its test, where StrictDoc "
+                 "reads it (an @design marker stands above it)"
+                 for test in found for where in test.apart]
     unit_declared, notebook_cited, unit_failures = units(root)
     failures += unit_failures
     tested: dict[str, list[str]] = {ident: [] for ident in unit_declared}

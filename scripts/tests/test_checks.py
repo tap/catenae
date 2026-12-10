@@ -383,7 +383,7 @@ class Requirements(Tree):
         write(self.root, {"requirements/area.sdoc": self.SDOC, "design/k.md": self.NOTEBOOK,
                           "design/README.md": "# Design\n\n<a id=\"CAT-DOC-U01\"></a>\nNot a notebook.\n",
                           **self.UNIT_SOURCES,
-                          "tests/t.cpp": "// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n// @design(CAT-DOC-U01)\n"
+                          "tests/t.cpp": "// @design(CAT-DOC-U01)\n// @relation(CAT-DOC-001, CAT-DOC-002, scope=function)\n"
                                          "TEST(r, Both) {}\n"
                                          "// @design(CAT-DOC-U01, CAT-DOC-U02)\nTEST(r, UnitsOnly) {}\n"})
         proc = run("check_requirements.py", "--root", str(self.root))
@@ -427,6 +427,7 @@ class Requirements(Tree):
                            "r.None cites no requirement or unit",
                            "tests/t.cpp:9: an @relation or @design marker that stands above no test",
                            "include/catenae/detail/x.h:1: an @design marker outside the battery",
+                           "tests/t.cpp:1: an @relation marker that is not the line directly above its test",
                            "CAT-DOC-U02 is cited by no test of the battery",
                            "CAT-DOC-U03 is cited by no test of the battery")
 

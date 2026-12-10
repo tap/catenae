@@ -77,6 +77,7 @@ namespace {
     }
 
 
+#if CATENAE_TEST_CANCELLER_LONG // the long checks' alone
     /// The same at block 128 and 16 kHz, a hop of 8 ms: the novelty discount and the decay prior on.
     template <typename S>
     canceller_numbers<S> preset_128() {
@@ -86,6 +87,7 @@ namespace {
                 f ? 124u : 187u, true, true,  S(0.9), 20u,      S(16), S(0.5), 16u,    250u,
                 S(0.999),        S(2), 37u};
     }
+#endif
 
 
     /// A canceller's state and workspace on the heap, reset.
@@ -102,6 +104,7 @@ namespace {
     };
 
 
+#if CATENAE_TEST_CANCELLER_LONG // the long checks' alone
     /// A scene of the corpus through a canceller in blocks of B: its pin over the residual and the
     /// estimate, block by block.
     template <typename S, std::size_t B, std::size_t P>
@@ -147,6 +150,7 @@ namespace {
             EXPECT_EQ(got, want) << pin.scene;
         }
     }
+#endif
 
 
     /// Noise in [-1, 1) for a canceller's input, `frames` frames of `channels`.
@@ -374,6 +378,7 @@ namespace {
     template <typename S>
     using bare = catenae::canceller<S, 1, 1, k_block, k_taps / k_block>;
 
+#if CATENAE_TEST_CANCELLER_LONG // the long checks' alone
     /// The path a canceller holds after `blocks` blocks of far end `x` and microphone `d`, or the
     /// misalignment against `truth` at each block in `at`.
     template <typename S>
@@ -398,6 +403,7 @@ namespace {
         }
         return out;
     }
+#endif
 
 #if CATENAE_TEST_CANCELLER_LONG // a long check: the M55's legs run it under QEMU
     // MuTap: -46 dB at block 50 in both formats, -129 (double) and -126 (float) at block 600.
@@ -505,6 +511,7 @@ namespace {
 
     // ------------------------------------------------------------------------------ G.168, adapted
 
+#if !defined(CATENAE_TEST_EMULATED) // the hosts' checks: the CSS and 35 s of audio pass an emulated leg's time
     /// The CSS at LRin,act -16 dBm0 over `periods` periods at a rate, made once.
     const std::vector<double>& css(const cn::itu::rate_setup& rs, std::size_t periods) {
         static std::vector<double> held[2][2];
@@ -549,7 +556,6 @@ namespace {
                 dut.reading().microphones[0].rescues,      latched};
     }
 
-#if !defined(CATENAE_TEST_EMULATED) // the hosts' check: its CSS and its 35 s of audio pass an emulated leg's time
     // The bare canceller's own explained ratio fires the rescue on G.168's path change, as
     // MuTap's chain's suppressor's ratio fired it there (with the suppressor, MuTap measured 46.1
     // and 49.2 dB in [1, 2] s). Without the suppressor G.168 asks 20 dB of combined loss from 1 s
@@ -577,9 +583,7 @@ namespace {
             EXPECT_GE(with.loss_1_2, without.loss_1_2 + 10.0) << rs.fs;
         }
     }
-#endif
 
-#if !defined(CATENAE_TEST_EMULATED) // the hosts' check
     // The CSS converted a period at a time is the stream converted whole within its stated bound.
     // @relation(CAT-CANCELLER-014, scope=function)
     TEST(canceller_support, CssByPeriodIsTheStreamConvertedWhole) {

@@ -46,6 +46,19 @@ at an exponent difference of 33 and none at another, on the M4 without its FPU a
 the M0 and none in `float`; and the model giving the targets' bits for all 21,200 subtractions from
 difference 2 to 54.
 
+`gcc_case.c` is the case alone, for GCC: 1 - `0x1.f3c18515724a1p-33`, which prints `misrounded`
+built with `-mfloat-abi=soft` for an ARM or Thumb-2 core and `ok` on x86-64 and the M0.
+`gcc_report.md` is a draft of the report choice P sends (the design's section 14), not yet filed.
+
+```sh
+arm-none-eabi-gcc -marm -mcpu=arm926ej-s -mfloat-abi=soft -O2 --specs=rdimon.specs \
+  docs/sketches/cancellers/bisect/gcc_case.c && qemu-arm a.out
+```
+
+On 2026-12-10, with the tools above and qemu-user 8.2.2, it printed `0x3fefffffffe0c3e7` against
+`0x3fefffffffe0c3e8`, and so it did for the Cortex-A9 in Thumb-2 and, under qemu-system-arm, the
+Cortex-M4 without its FPU.
+
 ## `measure/`
 
 The design's 11.5, the two numbers taken on the hosted runner. `mutap-workflow.yml` is run as

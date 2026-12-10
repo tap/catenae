@@ -916,13 +916,14 @@ What a q31 canceller would need, so the types leave room and nothing here forecl
 
 Each would be new numeric design with its own floors, as C6 was. None is designed here.
 
-### 9.2 One row of bits on every target
+### 9.2 One row of bits
 
 MuTap pins its output bits per CI leg, and the rows differ (`tests/fingerprints/*.txt`): some legs
 share a row (Clang's equals GCC's on x86-64; for `fdaf`, `fd_kalman` and `pem_afc` in `float`,
 MSVC's equals x86-64's, Hexagon's equals macOS arm64's and the M33's the M55 split-radix leg's),
-and the rest differ, the suppressor's on MSVC too. catenae pins one row for every target on its own
-engines (choice I):
+and the rest differ, the suppressor's on MSVC too. catenae pins one row on its own engines (choice
+I), checked on every target in `float` and, by choice P, in `double` on the targets whose `double`
+arithmetic rounds correctly (9.3):
 
 - the per-bin loops, the predictors, the pitch search and the detector are in the compiled core at
   contraction off (5.13), where GCC's fused multiply-adds on the Arm FPUs cannot reach them;
@@ -991,8 +992,9 @@ What each line exercises, and what none does:
 What no line reaches (the narrowband guard, the decay prior, the rescue, the guard, the detector,
 the shifter, the loop) is checked by lines added to the corpus: scenes that trip each, run through
 MuTap's own classes over the oracle's adapter and recorded with their command before MuTap retires
-(choice M). Once matched, each line is catenae's pin, on every leg; a step that moves it re-pins it
-in the same change, with the reason, as `docs/contracts/conventions.md`'s rule for pins has it.
+(choice M). Once matched, each line is catenae's pin, on every leg in `float` and on the legs choice
+P names in `double`; a step that moves it re-pins it in the same change, with the reason, as
+`docs/contracts/conventions.md`'s rule for pins has it.
 
 MuTap's own `pem_afc` `double` line differs on the M33 from x86-64's (`e67db00b2fcdb383` against
 `8be29a607cd6e387`), and the bisection of 11.5 found why: not MuTap's arithmetic but the target's.
@@ -1012,7 +1014,11 @@ arm-none-eabi-gcc 13.2.1 and qemu-system-arm 8.2.2). The routine's steps run in 
 writes them give the M33's bits, so the emulator is not the cause. catenae's M4, M4F, M33 and M55
 legs all do their `double` arithmetic in that routine. So catenae's core cannot by itself give the
 M33 the x86-64 row for this line, or promise one row for any `double` line on those legs, and the
-stop of section 15 is reached: the choice is the maintainer's (section 14).
+stop of section 15 was reached. The maintainer chose on 2026-12-10 (section 14, P (c)): the `double`
+lines are pinned on x86-64, arm64, Apple's and Hexagon, whose `double` arithmetic rounds correctly;
+the M4, M4F, M33 and M55 check every `double` limit and no `double` pin; every `float` pin is
+checked on every leg; and the case goes to GCC (`docs/sketches/cancellers/bisect/gcc_report.md`,
+with `gcc_case.c`).
 
 
 ## 10. The explorations
@@ -1149,9 +1155,10 @@ CTest limit and run in parallel; every other leg, the audit pass, the C++20 and 
 `--alltests` and `docs.yml` exclude the label (`-LE claims`); the site shows their results from that
 job's artifact, not by running them (`scripts/build_site.sh` runs each image `CATENAE_TESTS` names,
 and `docs.yml` has 30 minutes). This departs from `PLAN.md` section 8, where every leg runs both
-levels: CX's decision says so, and the CI table in `CLAUDE.md` and section 8 gain the row. Which
-checks the images run under QEMU is section 14's choice Q, on what 11.5 measured;
-`CATENAE_TEST_EMULATED` thins their grids there as it thins others.
+levels: CX's decision says so, and the CI table in `CLAUDE.md` and section 8 gain the row. Under
+QEMU, by choice Q (section 14, on what 11.5 measured), the M55's two legs run each image's checks
+whole and the M4, M4F and M33 legs its contracts and short checks, the long checks left out by the
+core an image is built for; `CATENAE_TEST_EMULATED` thins their grids there as it thins others.
 
 ### 11.4 The requirements and the words
 
@@ -1224,7 +1231,8 @@ the leg's slowest recorded run, 66 minutes (run 47621932115), the canceller's th
 have about 1,000 s a level, their builds included: the contracts and the short checks fit, the six
 long checks do not, and four of them and the preset's, 2,011 s, are the canceller image's, which
 has 600. So section 15's stop, the bare-metal images do not fit, is reached on the soft-float leg,
-and section 14 gives the choice, Q. The M33's legs are at it: the selection's 997 s there is 33
+and the maintainer chose on 2026-12-10 (section 14, Q (a)) that the long checks run on the M55's
+two legs alone. The M33's legs are at it too: the selection's 997 s there is 33
 minutes over two levels, on a leg that took 43 to 51 of its 100 minutes and, with CMSIS-DSP, 44 to
 67 of its 80, on the same three runs. The M55's 295 s fits each of its legs, which took 22 to 38.
 
@@ -1369,17 +1377,15 @@ after he had made the audit's choices; O1's proposal was the one the control des
 
 **What is still open.** The decision is accepted: the maintainer accepted the text below on
 2026-12-10, D62 in `PLAN.md` section 1, numbered when it lands, with CX's row in section 10. Two
-things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement. And 11.5's
-bisection reached a stop of section 15 on 2026-12-10, whose choice is his: one row of `double` bits
-cannot be had on the soft-double legs, since libgcc's subtraction there misrounds at an exponent
-difference of 33 (9.3). It bears on the `double` pins of the M4, M4F, M33 and M55 from 12.1 on, and
-on no `float` pin, the `float` routine misrounding none of 62,000 subtractions; 12.1 can start
-either way, MuTap's `fd_kalman` line being the same on the M33 as on x86-64. 11.5's timing of the
-bare-metal selection reached another the same day: MuTap's long checks do not fit the soft-float
-leg, and the M33's legs are at their limits. That choice is wanted by the first pull request that
-carries one of the six suites 11.5 names; the claims job fits as 11.3 has it.
+things wait on something else: O5 on counsel, and O6 and O7 on 12.6's measurement. And 11.5
+reached two stops of section 15 on 2026-12-10, whose choices, P and Q below, the maintainer made the
+same day as recommended: one row of `double` bits cannot be had on the soft-double legs, libgcc's
+subtraction there misrounding at an exponent difference of 33 (9.3), and MuTap's long checks do not
+fit the soft-float leg, the M33's legs at their limits (11.5); the claims job fits as 11.3 has it.
+The question P raises for catenae's own `double` pins on those legs, which pass because their data
+does not meet the case, is not part of the choice and stays his to take up.
 
-| | The choice | Recommended |
+| | The choice | Chosen on 2026-12-10, as recommended |
 |---|---|---|
 | P | One row of `double` bits where libgcc does the `double` arithmetic (9.3): (a) the soft-double legs pin the `double` lines too, and catenae's images there link an add and subtract of catenae's own, correctly rounded, in place of libgcc's, a consumer's image with libgcc's stated as a Limit; (b) those legs pin a second row of their own for each `double` line; (c) those legs check every `double` limit and no `double` pin, the pins held on the legs whose `double` arithmetic rounds correctly (x86-64, arm64, Apple's, and Hexagon, where MuTap's line is x86-64's), and every `float` pin on every leg. With any of them, the case reported to GCC with `run.sh` and the model | (c): it is what the evidence supports without carrying a soft-float routine into catenae, whose proof would be work of its own, and the `double` profile is the golden model on a host, where an embedded image runs `float`. The same routine serves every `double` pin catenae checks on those legs today; they pass because their data does not meet the case, which no requirement states, so (c) is also a question for those pins, the maintainer's to take up or not |
 | Q | What the canceller's images run under QEMU (11.5): (a) the M55's two legs run the long checks whole, where MuTap's whole selection took 295 s, and the M4, M4F and M33 legs the contracts and the short checks, 158 s a level on the soft-float M4, chosen by the core an image is built for; (b) every leg runs the long checks, thinned by `CATENAE_TEST_EMULATED` to fit, on the soft-float M4 to about a quarter of their length; (c) every leg runs them whole, the images split further and the limits raised: the soft-float leg would take about 160 minutes, its long checks over five images or more, and the M33 with CMSIS-DSP about 100 at its slowest | (a): every check runs whole where it runs, the claims whole in their job, at about ten minutes more on each M55 leg and at most five on the others. Whether a quarter of a run still shows what a check is for (a howl that builds over most of it) is known only as each check is written, so (b) may not hold; and (c) spends about 90 more minutes of a runner on the soft-float leg alone, on each push, for checks the M55 already runs |
@@ -1401,9 +1407,10 @@ deferral does not cover. A closed loop has no tail, and is exempt from CAT-STAGE
 open, it reports `Forward`'s behind its delay line. The canceller's `path()` is an entry where a
 caller's numbers enter, checked at the boundary. Each stage's contract compiles at q31 and its
 arithmetic is refused there; fixed point is deferred. The claims batteries run in a job of their own
-on one Linux leg at `boundary`. `float` and `double`, one row of bits on every target, pins taken
-over designs given as tables. Carried from MuTap at `c6ce7a7`, its committed bits matched first
-where the arithmetic is unchanged, and MuTap retired when CX is done.
+on one Linux leg at `boundary`. `float` and `double`, one row of bits, pins taken over designs given
+as tables: the `float` pins checked on every target, the `double` pins where the target's `double`
+arithmetic rounds correctly, and every limit everywhere. Carried from MuTap at `c6ce7a7`, its
+committed bits matched first where the arithmetic is unchanged, and MuTap retired when CX is done.
 
 
 ## 15. What would stop the work
@@ -1416,7 +1423,7 @@ Each is a place to stop and report, not to redesign in passing.
 - **One row cannot be had on the soft-double legs**: MuTap's own `pem_afc` `double` line differs on
   the M33, and the bisection (11.5) finds an operation catenae's core cannot make the same there.
   *Reached on 2026-12-10: the operation is libgcc's `double` subtraction, which misrounds at an
-  exponent difference of 33 (9.3); section 14 gives the choice.*
+  exponent difference of 33 (9.3); the maintainer chose (c) of section 14's P the same day.*
 - **A design does not fit 512 bytes**: the canceller's in `double` with the guard at the microphone
   counts it admits (counted to fit up to eight without the detector's coefficients), or the
   detector's if its coefficients cannot be computed at `reset()` with no maths library. Then the
@@ -1438,7 +1445,8 @@ Each is a place to stop and report, not to redesign in passing.
   the M55's code and ITCM with the canceller's battery, as the main image once did not with others.
   Then the images are split further, as the converters' were, or the soft-float leg runs fewer
   checks, which the maintainer chooses. *Reached on 2026-12-10 for the soft-float leg's time, the
-  M33's legs at their limits (11.5); section 14 gives the choice, Q. The M55's code and ITCM are
+  M33's legs at their limits (11.5); the maintainer chose (a) of section 14's Q the same day. The
+  M55's code and ITCM are
   measured when its first image holds the canceller.*
 - **The feedback default cannot run in real time on the embedded keys**: the speech cascade at
   block 256 is about 843 million instructions a second of audio on the M55 by MuTap's ratchet, and

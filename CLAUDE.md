@@ -347,8 +347,11 @@ The three numbers of the design's 11.5 were measured on 2026-12-10 (MuTap's `pem
 line on the M33 bisected to libgcc's soft-float subtraction, which misrounds at an exponent
 difference of 33; MuTap's battery on the hosted runner, 3,818 s serially; its bare-metal selection
 on the soft-float M4, 2,764 s), and two reached stops of its section 15, whose choices, P and Q of
-its section 14, are the maintainer's. When it is done the maintainer's decision retires MuTap, as
-D15 retired DspTap and SampleRateTap.
+its section 14, the maintainer made the same day: `double` pins only on the legs whose `double`
+arithmetic rounds correctly (x86-64, arm64, Apple's, Hexagon), every limit and every `float` pin on
+every leg, the case reported to GCC; and the canceller's long checks under QEMU on the M55's two
+legs alone. When it is done the maintainer's decision retires MuTap, as D15 retired DspTap and
+SampleRateTap.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design

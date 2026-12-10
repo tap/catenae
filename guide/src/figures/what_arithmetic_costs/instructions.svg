@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Drawn by notebooks/what_arithmetic_costs.ipynb: scripts/notebooks.py execute what_arithmetic_costs draws it again. -->
+<svg role="img" aria-labelledby="title desc" xmlns:xlink="http://www.w3.org/1999/xlink" width="587.27952pt" height="270.47952pt" viewBox="0 0 587.27952 270.47952" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title id="title">Instructions an output, by format and core</title>
+ <desc id="desc">The 63-tap low-pass, stereo, 128,000 outputs, as the ratchet&#x27;s record counts it. On the Cortex-M4 with no FPU, float costs 5,511 instructions an output and double 7,900, Q15 355 and Q31 672. On the M33, float 280, double 7,794, Q15 354 and Q31 672. On the M55, float 265 and double 266, Q15 296 and Q31 543. On the x86-64 host, float 91, double 285, Q15 601 and Q31 602.</desc>
+ <defs>
+  <style type="text/css">svg { --surface: #faf5ec; --ink: #2b1d14; --ink2: #6b5646; --base: #dccfbd; --grid: #ede4d6; --turquoise: #1e9a98; --terracotta: #c4522c; --plum: #7d4a9a; --ochre: #a87a0c; --sky: #2f6aa8; --tier1: #6dbdba; --tier2: #2f9f9c; --tier3: #1a7a78; --tier4: #0d5150; }
+  @media (prefers-color-scheme: dark) { svg { --surface: #1f1915; --ink: #f3ebdf; --ink2: #c4b29e; --base: #4a3d33; --grid: #2d2520; --turquoise: #22a39f; --terracotta: #e2724a; --plum: #8f62b8; --ochre: #c08c24; --sky: #5f9be0; --tier1: #14605f; --tier2: #1e9a98; --tier3: #5cc2bf; --tier4: #a3e0dd; } }</style>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 270.47952 
+L 587.27952 270.47952 
+L 587.27952 0 
+L 0 0 
+z
+" style="fill: var(--surface, #faf5ec)"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 94.160938 228.455243 
+L 578.63952 228.455243 
+L 578.63952 29.29625 
+L 94.160938 29.29625 
+z
+" style="fill: var(--surface, #faf5ec)"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <path d="M 146.65721 228.455243 
+L 146.65721 29.29625 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_2">
+      <defs>
+       <path id="m8047f73206" d="M 0 0 
+L 0 3.5 
+" style="stroke: var(--base, #dccfbd); stroke-width: 0.8"/>
+      </defs>
+      <g>
+       <use xlink:href="#m8047f73206" x="146.65721" y="228.455243" style="fill: var(--base, #dccfbd); stroke: var(--base, #dccfbd); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_1">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: middle; fill: var(--ink2, #6b5646)" x="146.65721" y="244.173993" transform="rotate(-0 146.65721 244.173993)">100</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_3">
+      <path d="M 229.861834 228.455243 
+L 229.861834 29.29625 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#m8047f73206" x="229.861834" y="228.455243" style="fill: var(--base, #dccfbd); stroke: var(--base, #dccfbd); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_2">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: middle; fill: var(--ink2, #6b5646)" x="229.861834" y="244.173993" transform="rotate(-0 229.861834 244.173993)">300</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_5">
+      <path d="M 321.046053 228.455243 
+L 321.046053 29.29625 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#m8047f73206" x="321.046053" y="228.455243" style="fill: var(--base, #dccfbd); stroke: var(--base, #dccfbd); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_3">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: middle; fill: var(--ink2, #6b5646)" x="321.046053" y="244.173993" transform="rotate(-0 321.046053 244.173993)">1,000</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_7">
+      <path d="M 404.250677 228.455243 
+L 404.250677 29.29625 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_8">
+      <g>
+       <use xlink:href="#m8047f73206" x="404.250677" y="228.455243" style="fill: var(--base, #dccfbd); stroke: var(--base, #dccfbd); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_4">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: middle; fill: var(--ink2, #6b5646)" x="404.250677" y="244.173993" transform="rotate(-0 404.250677 244.173993)">3,000</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_9">
+      <path d="M 495.434896 228.455243 
+L 495.434896 29.29625 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_10">
+      <g>
+       <use xlink:href="#m8047f73206" x="495.434896" y="228.455243" style="fill: var(--base, #dccfbd); stroke: var(--base, #dccfbd); stroke-width: 0.8"/>
+      </g>
+     </g>
+     <g id="text_5">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: middle; fill: var(--ink2, #6b5646)" x="495.434896" y="244.173993" transform="rotate(-0 495.434896 244.173993)">10,000</text>
+     </g>
+    </g>
+    <g id="text_6">
+     <text style="font-size: 9.5px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: middle; fill: var(--ink2, #6b5646)" x="336.400229" y="259.548016" transform="rotate(-0 336.400229 259.548016)">instructions an output (log scale)</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_11"/>
+     <g id="text_7">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--ink2, #6b5646)" x="90.660938" y="58.550499" transform="rotate(-0 90.660938 58.550499)">Cortex-M4, no FPU</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_12"/>
+     <g id="text_8">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--ink2, #6b5646)" x="90.660938" y="108.340247" transform="rotate(-0 90.660938 108.340247)">Cortex-M33</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_13"/>
+     <g id="text_9">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--ink2, #6b5646)" x="90.660938" y="158.129995" transform="rotate(-0 90.660938 158.129995)">Cortex-M55</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_14"/>
+     <g id="text_10">
+      <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: end; fill: var(--ink2, #6b5646)" x="90.660938" y="207.919744" transform="rotate(-0 90.660938 207.919744)">x86-64 host</text>
+     </g>
+    </g>
+   </g>
+   <g id="line2d_15">
+    <path d="M 94.160938 79.085998 
+L 578.63952 79.085998 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-linecap: square"/>
+   </g>
+   <g id="line2d_16">
+    <path d="M 94.160938 128.875746 
+L 578.63952 128.875746 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-linecap: square"/>
+   </g>
+   <g id="line2d_17">
+    <path d="M 94.160938 178.665494 
+L 578.63952 178.665494 
+" clip-path="url(#pf42e423977)" style="fill: none; stroke: var(--grid, #ede4d6); stroke-linecap: square"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 94.160938 228.455243 
+L 94.160938 29.29625 
+" style="fill: none; stroke: var(--base, #dccfbd); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 94.160937 228.455243 
+L 578.63952 228.455243 
+" style="fill: none; stroke: var(--base, #dccfbd); stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_18">
+    <defs>
+     <path id="m28737c0dcf" d="M 0 3 
+C 0.795609 3 1.55874 2.683901 2.12132 2.12132 
+C 2.683901 1.55874 3 0.795609 3 0 
+C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132 
+C 1.55874 -2.683901 0.795609 -3 0 -3 
+C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132 
+C -2.683901 -1.55874 -3 -0.795609 -3 0 
+C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132 
+C -1.55874 2.683901 -0.795609 3 0 3 
+z
+" style="stroke: var(--turquoise, #1e9a98)"/>
+    </defs>
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m28737c0dcf" x="450.311872" y="41.494738" style="fill: var(--turquoise, #1e9a98); stroke: var(--turquoise, #1e9a98)"/>
+    </g>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="457.311872" y="44.404895" transform="rotate(-0 457.311872 44.404895)">5,511</text>
+   </g>
+   <g id="line2d_19">
+    <defs>
+     <path id="m463b7393a4" d="M -3 3 
+L 3 3 
+L 3 -3 
+L -3 -3 
+z
+" style="stroke: var(--sky, #2f6aa8); stroke-width: 1.5; stroke-linejoin: miter"/>
+    </defs>
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m463b7393a4" x="477.581635" y="49.958995" style="fill-opacity: 0; stroke: var(--sky, #2f6aa8); stroke-width: 1.5; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="484.581635" y="52.869152" transform="rotate(-0 484.581635 52.869152)">7,900</text>
+   </g>
+   <g id="line2d_20">
+    <defs>
+     <path id="mfb480cef30" d="M 0 3 
+C 0.795609 3 1.55874 2.683901 2.12132 2.12132 
+C 2.683901 1.55874 3 0.795609 3 0 
+C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132 
+C 1.55874 -2.683901 0.795609 -3 0 -3 
+C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132 
+C -2.683901 -1.55874 -3 -0.795609 -3 0 
+C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132 
+C -1.55874 2.683901 -0.795609 3 0 3 
+z
+" style="stroke: var(--terracotta, #c4522c)"/>
+    </defs>
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mfb480cef30" x="242.713953" y="58.423253" style="fill: var(--terracotta, #c4522c); stroke: var(--terracotta, #c4522c)"/>
+    </g>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="249.713953" y="61.333409" transform="rotate(-0 249.713953 61.333409)">355</text>
+   </g>
+   <g id="line2d_21">
+    <defs>
+     <path id="mf58779f63f" d="M 0 3 
+C 0.795609 3 1.55874 2.683901 2.12132 2.12132 
+C 2.683901 1.55874 3 0.795609 3 0 
+C 3 -0.795609 2.683901 -1.55874 2.12132 -2.12132 
+C 1.55874 -2.683901 0.795609 -3 0 -3 
+C -0.795609 -3 -1.55874 -2.683901 -2.12132 -2.12132 
+C -2.683901 -1.55874 -3 -0.795609 -3 0 
+C -3 0.795609 -2.683901 1.55874 -2.12132 2.12132 
+C -1.55874 2.683901 -0.795609 3 0 3 
+z
+" style="stroke: var(--plum, #7d4a9a)"/>
+    </defs>
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mf58779f63f" x="290.894672" y="66.88751" style="fill: var(--plum, #7d4a9a); stroke: var(--plum, #7d4a9a)"/>
+    </g>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="297.894672" y="69.797666" transform="rotate(-0 297.894672 69.797666)">672</text>
+   </g>
+   <g id="line2d_22">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m28737c0dcf" x="224.508034" y="91.284486" style="fill: var(--turquoise, #1e9a98); stroke: var(--turquoise, #1e9a98)"/>
+    </g>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="231.508034" y="94.194643" transform="rotate(-0 231.508034 94.194643)">280</text>
+   </g>
+   <g id="line2d_23">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m463b7393a4" x="476.558635" y="99.748744" style="fill-opacity: 0; stroke: var(--sky, #2f6aa8); stroke-width: 1.5; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="483.558635" y="102.6589" transform="rotate(-0 483.558635 102.6589)">7,794</text>
+   </g>
+   <g id="line2d_24">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mfb480cef30" x="242.500628" y="108.213001" style="fill: var(--terracotta, #c4522c); stroke: var(--terracotta, #c4522c)"/>
+    </g>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="249.500628" y="111.123157" transform="rotate(-0 249.500628 111.123157)">354</text>
+   </g>
+   <g id="line2d_25">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mf58779f63f" x="290.894686" y="116.677258" style="fill: var(--plum, #7d4a9a); stroke: var(--plum, #7d4a9a)"/>
+    </g>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="297.894686" y="119.587414" transform="rotate(-0 297.894686 119.587414)">672</text>
+   </g>
+   <g id="line2d_26">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m28737c0dcf" x="220.335203" y="141.074235" style="fill: var(--turquoise, #1e9a98); stroke: var(--turquoise, #1e9a98)"/>
+    </g>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="227.335203" y="143.984391" transform="rotate(-0 227.335203 143.984391)">265</text>
+   </g>
+   <g id="line2d_27">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m463b7393a4" x="220.626827" y="149.538492" style="fill-opacity: 0; stroke: var(--sky, #2f6aa8); stroke-width: 1.5; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="227.626827" y="152.448648" transform="rotate(-0 227.626827 152.448648)">266</text>
+   </g>
+   <g id="line2d_28">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mfb480cef30" x="228.718966" y="158.002749" style="fill: var(--terracotta, #c4522c); stroke: var(--terracotta, #c4522c)"/>
+    </g>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="235.718966" y="160.912905" transform="rotate(-0 235.718966 160.912905)">296</text>
+   </g>
+   <g id="line2d_29">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mf58779f63f" x="274.739467" y="166.467006" style="fill: var(--plum, #7d4a9a); stroke: var(--plum, #7d4a9a)"/>
+    </g>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="281.739467" y="169.377162" transform="rotate(-0 281.739467 169.377162)">543</text>
+   </g>
+   <g id="line2d_30">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m28737c0dcf" x="139.924164" y="190.863983" style="fill: var(--turquoise, #1e9a98); stroke: var(--turquoise, #1e9a98)"/>
+    </g>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="146.924164" y="193.774139" transform="rotate(-0 146.924164 193.774139)">91</text>
+   </g>
+   <g id="line2d_31">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#m463b7393a4" x="226.102167" y="199.32824" style="fill-opacity: 0; stroke: var(--sky, #2f6aa8); stroke-width: 1.5; stroke-linejoin: miter"/>
+    </g>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="233.102167" y="202.238396" transform="rotate(-0 233.102167 202.238396)">285</text>
+   </g>
+   <g id="line2d_32">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mfb480cef30" x="282.540426" y="207.792497" style="fill: var(--terracotta, #c4522c); stroke: var(--terracotta, #c4522c)"/>
+    </g>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="289.540426" y="210.702653" transform="rotate(-0 289.540426 210.702653)">601</text>
+   </g>
+   <g id="line2d_33">
+    <g clip-path="url(#pf42e423977)">
+     <use xlink:href="#mf58779f63f" x="282.668272" y="216.256754" style="fill: var(--plum, #7d4a9a); stroke: var(--plum, #7d4a9a)"/>
+    </g>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 8px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="289.668272" y="219.166911" transform="rotate(-0 289.668272 219.166911)">602</text>
+   </g>
+   <g id="text_27">
+    <text style="font-weight: 700; font-size: 11px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink, #2b1d14)" x="94.160938" y="19.29625" transform="rotate(-0 94.160938 19.29625)">The 63-tap filter's instructions an output, by format and core</text>
+   </g>
+   <g id="legend_1">
+    <g id="patch_5">
+     <path d="M 455.070926 223.955243 
+L 572.33952 223.955243 
+Q 574.13952 223.955243 574.13952 222.155243 
+L 574.13952 192.275946 
+Q 574.13952 190.475946 572.33952 190.475946 
+L 455.070926 190.475946 
+Q 453.270926 190.475946 453.270926 192.275946 
+L 453.270926 222.155243 
+Q 453.270926 223.955243 455.070926 223.955243 
+z
+" style="fill: var(--surface, #faf5ec); stroke: var(--base, #dccfbd); stroke-linejoin: miter"/>
+    </g>
+    <g id="line2d_34">
+     <g>
+      <use xlink:href="#m28737c0dcf" x="465.870926" y="199.644696" style="fill: var(--turquoise, #1e9a98); stroke: var(--turquoise, #1e9a98)"/>
+     </g>
+    </g>
+    <g id="text_28">
+     <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="482.070926" y="202.794696" transform="rotate(-0 482.070926 202.794696)">float</text>
+    </g>
+    <g id="line2d_35">
+     <g>
+      <use xlink:href="#m463b7393a4" x="465.870926" y="215.034344" style="fill-opacity: 0; stroke: var(--sky, #2f6aa8); stroke-width: 1.5; stroke-linejoin: miter"/>
+     </g>
+    </g>
+    <g id="text_29">
+     <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="482.070926" y="218.184344" transform="rotate(-0 482.070926 218.184344)">double</text>
+    </g>
+    <g id="line2d_36">
+     <g>
+      <use xlink:href="#mfb480cef30" x="538.237958" y="199.644696" style="fill: var(--terracotta, #c4522c); stroke: var(--terracotta, #c4522c)"/>
+     </g>
+    </g>
+    <g id="text_30">
+     <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="554.437958" y="202.794696" transform="rotate(-0 554.437958 202.794696)">Q15</text>
+    </g>
+    <g id="line2d_37">
+     <g>
+      <use xlink:href="#mf58779f63f" x="538.237958" y="215.034344" style="fill: var(--plum, #7d4a9a); stroke: var(--plum, #7d4a9a)"/>
+     </g>
+    </g>
+    <g id="text_31">
+     <text style="font-size: 9px; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; text-anchor: start; fill: var(--ink2, #6b5646)" x="554.437958" y="218.184344" transform="rotate(-0 554.437958 218.184344)">Q31</text>
+    </g>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pf42e423977">
+   <rect x="94.160938" y="29.29625" width="484.478583" height="199.158993"/>
+  </clipPath>
+ </defs>
+</svg>

@@ -26,6 +26,12 @@ the library's answer to it stops looking strange.
 
 ## The chapters
 
+The map below shows the parts these chapters explain: a chain of stages, a junction, a
+mailbox, and a stage's configuration, state and workspace. Beside each part, in italics, is
+the chapter that explains it.
+
+![A map of the library's parts, each with its chapter in italics: two chains of stages joined by a junction, a mailbox from a control thread, and a stage's configuration, state and workspace.](figures/library_map.svg)
+
 Each chapter was written as the code it describes landed, and every one in the list below
 is in the guide today. Each one shows a constraint:
 

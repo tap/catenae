@@ -58,7 +58,7 @@ namespace example {
 
     // ANCHOR: microphone_q4_27
     /// The microphone's three designs in Q4.27, made by make() from the same specs, for its strip
-    /// in q31 (leveling.h). The leveler's target and limits are bits in Q8.24; its gate is in units
+    /// in q31 (leveling.h). The leveler's target and limits are bits in Q7.24; its gate is in units
     /// of the power, 2^-52 of full scale's at one channel; its four one-poles' coefficients are
     /// complements in Q0.32, 2^32 less the step; its weight is 1 in Q2.14. In q31 its numbers are
     /// the same: they depend on the channels alone.

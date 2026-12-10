@@ -11,7 +11,7 @@ namespace cf {
 
     using design = catenae::agc_design<catenae::q31, 1>;
 #ifdef CATENAE_CF_CONTROL
-    constexpr std::int32_t k_most = 67108863; // 4 bits less a unit of Q8.24
+    constexpr std::int32_t k_most = 67108863; // 4 bits less a unit of Q7.24
 #else
     constexpr std::int32_t k_most = 67108864; // 4 bits
 #endif

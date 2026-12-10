@@ -188,7 +188,10 @@ For the maintainer to decide. None was worked around by changing a contract.
 ## What to decide
 
 1. Whether D55 stands as proposed: the trial used it once (T3) and found nothing against it.
-2. Events (T1) and control inputs (T2), which are one question from two sides.
+   Decided on 2026-12-09: D55 is accepted with D61, which amends it so that a generator may
+   declare control ports.
+2. Events (T1) and control inputs (T2), which are one question from two sides. Decided on
+   2026-12-09 as D61, *Controls and events* (`docs/design/control.md`).
 3. Storage the caller supplies for a state (T5), which is section 13's run-time delay.
 4. Whether `convert` learns `double`, so that the golden model can join a chain (T8).
 5. Whether the two helpers become public, so that a stage of the reader's own has the

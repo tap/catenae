@@ -15,7 +15,7 @@
 // The expander's reduction opens quickly and closes slowly, so its detector is the mirror, a
 // min, with a hold before the release (Reiss and McPherson, "Audio Effects", 2014, ch. 6).
 //
-// In fixed point the same equations run in integers, in bits as Q8.24 (log_domain.h): a frame's
+// In fixed point the same equations run in integers, in bits as Q7.24 (log_domain.h): a frame's
 // level is log2 of its largest magnitude; each one-pole is y += c (x - y) / 2^31 with c = 2^31 - alpha,
 // floored, so a value never passes its target and both directions round toward less reduction.
 
@@ -116,7 +116,7 @@ namespace detail {
     /// The level of silence in fixed point: -32 bits, the floating floor's 2^-32.
     inline constexpr std::int32_t k_dynamics_fixed_floor = -32 * k_log_one;
 
-    /// The level of a fixed-point frame, bits in Q8.24 against full scale: log2 of its largest
+    /// The level of a fixed-point frame, bits in Q7.24 against full scale: log2 of its largest
     /// magnitude less the format's `F` fraction bits, the channels linked; silence's floor.
     template <typename V, std::size_t Ch, int F>
     std::int32_t frame_level_fixed(const V* frame) noexcept {
@@ -126,17 +126,17 @@ namespace detail {
             const auto         a = static_cast<std::uint32_t>(v < 0 ? -v : v);
             peak                 = a > peak ? a : peak;
         }
-        return peak == 0 ? k_dynamics_fixed_floor : log2_q8_24(peak) - F * k_log_one;
+        return peak == 0 ? k_dynamics_fixed_floor : log2_q7_24(peak) - F * k_log_one;
     }
 
-    /// t^2 / (2W) in Q8.24 for t in Q8.24 with |t| at most W: t / (2W) in Q0.31 from the knee's
+    /// t^2 / (2W) in Q7.24 for t in Q7.24 with |t| at most W: t / (2W) in Q0.31 from the knee's
     /// mantissa and shift, then times t.
     constexpr std::int64_t knee_square(std::int32_t t, std::int32_t inverse, std::int32_t shift) noexcept {
         const std::int64_t k = shift_right(static_cast<std::int64_t>(t) * inverse, shift);
         return shift_right(static_cast<std::int64_t>(t) * k, 31);
     }
 
-    /// The compressor's reduction at level x, in fixed point: the floating one's in Q8.24.
+    /// The compressor's reduction at level x, in fixed point: the floating one's in Q7.24.
     constexpr std::int32_t compressor_reduction(std::int32_t x, const compressor_numbers<std::int32_t>& n) noexcept {
         const std::int32_t d = x - n.threshold;
         if (d > n.half_knee) {
@@ -149,7 +149,7 @@ namespace detail {
         return narrow<std::int32_t>(shift_right(n.above * u, 30));
     }
 
-    /// The expander's reduction at level x, in fixed point: the floating one's in Q8.24, at
+    /// The expander's reduction at level x, in fixed point: the floating one's in Q7.24, at
     /// most the range; a gate's below the knee's top.
     constexpr std::int32_t expander_reduction(std::int32_t x, const expander_numbers<std::int32_t>& n) noexcept {
         const std::int32_t d = x - n.threshold;

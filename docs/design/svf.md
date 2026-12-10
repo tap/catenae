@@ -1772,7 +1772,7 @@ One name for the example, the C ABI section, the notebook and the page: `filter_
    tables in `float`.
 5. `guide/src/filter_sweep.md`, titled "A filter that moves", and its line in `SUMMARY.md`,
    written by a spawned agent on the Fable model (D53) from the example, the cards and the
-   contract pages, within 1,600 words, its last line linking the notebook.
+   contract pages, within 1,700 words, its last line linking the notebook.
 
 Exit: the ratchet and the ceilings green on their six keys; the site built with the page, the
 notebook and the requirements' results.

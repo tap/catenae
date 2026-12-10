@@ -38,6 +38,10 @@ jobs:
   # flags are not theirs.
   clang-tidy:
     runs-on: ubuntu-24.04
+    # A clang-tidy a file, as many at once as the runner has processors (scripts/tidy.sh): the sweep
+    # took 7.5 minutes on one runner (run 48340315336) and 14.9 on another (run 48349216862), four
+    # at once on each, where one at a time took 16.8 to 18 on main (runs 48141313959 to
+    # 48189529428). Runners differ by twice, so it has twice the slower one's time: 30.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -54,10 +58,13 @@ jobs:
   # each refuses what it exists to refuse.
   checks:
     runs-on: ubuntu-24.04
-    # The naming and shift checks parse every translation unit with clang-query: 12 minutes at C7's
-    # third part (run 46465162070), and bridge's reference batteries (C7's fourth part) about
-    # double each pass, the naming check alone 12.5 minutes (run 46466695969).
-    timeout-minutes: 45
+    # The naming and shift checks parse every translation unit with clang-query, two files a run
+    # and as many runs at once as the runner has processors (scripts/checks_common.py): the job
+    # took 15.75 and 15.6 minutes, the naming check 7.8 and 7.6 and the shifts 6.9 and 6.8 (runs
+    # 48340315336, 48349216862), where a run of eight at a time took 32.5 to 34.5 on main (runs
+    # 48141313959 to 48189529428). A runner twice as slow, as clang-tidy's second was, would take
+    # 31.5, so it has twice that: 60.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
       - name: Install tools
@@ -108,3 +115,20 @@ jobs:
       - name: The ceilings table matches bench/ceilings.json
         if: ${{ !cancelled() }}
         run: python3 scripts/ceilings.py docs --check
+
+  # The one check `main` requires of this workflow: every job passed. The scripts' battery holds
+  # `needs` to every other job here.
+  gate:
+    name: Style gate
+    if: always()
+    needs: [clang-format, clang-tidy, checks]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result != "success") | .key')
+          if [ -n "$bad" ]; then echo "not success:" $bad; exit 1; fi

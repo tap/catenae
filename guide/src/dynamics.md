@@ -2,10 +2,10 @@
 
 # Dynamics
 
-A dynamics stage turns the signal down, or up, by an amount that follows the signal's own
-level. A compressor narrows the distance between loud and quiet, an expander widens it,
-and a limiter promises a ceiling. This page takes the two decisions that shape catenae's
-three: where the level is taken, and what a ceiling costs.
+A dynamics stage turns the signal down, or up, by an amount that follows its level. A
+compressor narrows the distance between loud and quiet, an expander widens it, and a
+limiter promises a ceiling. This page takes the two decisions that shape catenae's three:
+where the level is taken, and what a ceiling costs.
 
 The stages are written from Giannoulis, Massberg and Reiss, "Digital Dynamic Range
 Compressor Design: A Tutorial and Analysis" (JAES 60(6), 2012), and from Reiss and
@@ -18,9 +18,9 @@ The example is a stereo bus compressor: a threshold of -18 dB, a ratio of 4, a k
 
 ### What you would naturally write
 
-You would write a compressor for one channel and make two of them. Each takes its sample's
+You would write a compressor for one channel and make two. Each takes its sample's
 magnitude to decibels with `log10`, finds the gain from the curve, smooths it, and comes
-back with `pow`. catenae can say the same thing, as a mono stage for each channel.
+back with `pow`. catenae can say the same, a mono stage for each channel.
 
 ```cpp
 {{#include ../../examples/dynamics.cpp:unlinked}}
@@ -28,8 +28,8 @@ back with `pow`. catenae can say the same thing, as a mono stage for each channe
 
 ### What it costs on the target
 
-- **The stereo image moves.** The example feeds a tone with the left channel at 0 dBFS and
-  the right at -12 dBFS. Each compressor cuts by its own channel's level, so the louder
+- **The stereo image moves.** The example's tone has the left channel at 0 dBFS and the
+  right at -12 dBFS. Each compressor cuts by its own channel's level, so the louder
   channel is cut more. The 12.0 dB between them comes out as 3.0 dB.
 - **`log10` and `pow` are `double` unless you say otherwise.** On a core whose
   floating-point unit is single precision, each is a library routine that works with
@@ -78,6 +78,11 @@ section.
 {{#include ../../examples/dynamics_tables.h:strip}}
 ```
 
+The figure has each design's settled gain; a stage that changes nothing is the line at
+0 dB.
+
+![Each design's settled gain against a steady tone's level: the compressor's +6 dB of make-up falling at 4:1 above its knee, the expander's 40 dB range, the limiter's ceiling.](figures/dynamics/static_curves.svg)
+
 It goes in a callback. A voice's state and the thread's workspace
 are plain storage in `.bss`.
 
@@ -87,17 +92,17 @@ are plain storage in `.bss`.
 
 ### Nepers, and one `log` a frame
 
-The paper works in decibels. The stages work in *nepers*, the natural logarithm of an
+The paper works in decibels, the stages in *nepers*, the natural logarithm of an
 amplitude: 1 Np is 8.686 dB. A frame then costs one `log` and one `exp`. In `float` they
-are `logf` and `expf`, and the stage's own arithmetic is `float`. On a core whose unit is
-single precision only, as the M33's is, newlib's `logf` and `expf` stay in `float` too; on
-the M55, whose unit has `double`, they take the `double` path in hardware, which is part of
-why it is the cheaper core below. The strip's probe image links no software `double`:
+are `logf` and `expf`, and the stage's own arithmetic is `float`. On a single-precision
+unit, as the M33's is, newlib's `logf` and `expf` stay in `float` too; on the M55, whose
+unit has `double`, they take the `double` path in hardware, part of why it is the cheaper
+core below. The strip's probe image links no software `double`:
 `link_gate.DynamicsImageHasNoSoftwareDouble` passes on every Arm core.
 
 ### Designs are made off the audio path
 
-The tables above are designs in flash, with the spec each came from in its comment.
+The tables above are designs in flash, with each one's spec in its comment.
 `from_table` checks them: a table out of range does not initialise a constant.
 
 `make()` is the other way, for a spec known only at run time. It works in `double`, a few
@@ -140,15 +145,20 @@ stage.
 The example plays a quiet tone, then 480 frames at +6 dBFS. That compressor lets the
 burst out 5.6 dB over the ceiling, the second line of the output above.
 
-The reason is the order of events. The gain follows the level, and the level is known
-only when the loud sample has arrived. An attack of 1 ms is 48 frames in which the gain
-is still on its way.
+The gain follows the level, and the level is known only when the loud sample has arrived.
+An attack of 1 ms is 48 frames in which the gain is still on its way.
 
 ### What catenae does instead
 
-`limiter<float, 2, 48>` delays the signal by 48 frames, and takes its level from the frames
-that have not come out yet. The gain is down before the peak arrives. On the same burst its
+`limiter<float, 2, 48>` delays the signal by 48 frames, and takes its level from frames
+that have not come out yet. The gain is down before the peak arrives. On that burst its
 largest output sample is 0.891186, under the ceiling of 0.891251.
+
+![A +6 dBFS burst through both. The compressor's first peak is 1.69, 5.6 dB over the ceiling; the limiter's gain starts down 48 frames early.](figures/dynamics/burst.svg)
+
+The lower panel is each stage's gain. The compressor's moves only once a sample over the
+ceiling has arrived; the limiter's is at -7.0 dB, what 2.0 needs to reach 0.891, by the
+burst's first peak.
 
 The look-ahead is in the type, from 1 frame to 4,096, and it is the stage's exact
 latency. The strip's second assertion is that number: 48 frames, the limiter's alone,
@@ -166,7 +176,7 @@ The ceiling is not a tuning. It follows from four steps, with a look-ahead of L 
 4. The release.
 
 Every maximum in that mean covers the frame about to leave, the one L frames back. So the
-mean is at least that frame's need, and it is what makes the gain move smoothly.
+mean is at least that frame's need, and is what makes the gain move smoothly.
 
 A last step holds the output at the ceiling, against the rounding of `log` and `exp`. In
 the battery it moved no sample, and it is pinned at 4 ULP at most
@@ -217,7 +227,7 @@ scripts/ceilings.py measure --key m33 --build-dir build-size
   the static measure, 84 painted.
 
 The layout benchmark of [Measuring](measuring.md) does not cover these stages. A planar
-form would be one mono stage for each channel, which is the 3.0 dB of the first section.
+form would be one mono stage for each channel, the 3.0 dB of the first section.
 
 ### What was given up
 
@@ -228,7 +238,7 @@ recursions.
 A NaN sample passes through, and is not read as a level. An infinite one holds the
 compressor's gain at 0 until a reset, so a caller who cannot vouch for its input puts
 [`sanitize`](edges.md) first. At a ratio of infinity the expander's curve is a step, and a
-level within rounding of the step may fall on either side. All three stages also run in
+level within rounding of it may fall on either side. All three also run in
 `q15`, `q31` and Q4.27, in integers with no libm. Their
 reductions are within 0.0006 dB, 0.0001 dB and 0.004 dB of `double`, in that order.
 

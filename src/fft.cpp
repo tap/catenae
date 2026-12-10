@@ -7,7 +7,8 @@
 // src/fft_plan.h, which holds the plans' members for every format) while this file compiles,
 // and is constant-initialized: in .rodata, one section per length and format, so an image keeps
 // only the lengths it uses. The build raises the compiler's constant-evaluation limits for the
-// core (cmake/catenae_flags.cmake, the wscript): the longest table is 65536 / 8 angles.
+// core (cmake/catenae_flags.cmake, the wscript): the longest table is 65536 / 8 angles. The
+// lengths with a factor 3 or 5 are src/fft_mixed.cpp's.
 
 #include "catenae/fft.h"
 

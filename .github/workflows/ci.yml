@@ -12,33 +12,21 @@ name: CI
 
 # A push runs for main only; a branch gets CI through its pull request (or on demand).
 #
-# A change to prose alone runs none of it: when every file a push or a pull request changes is
-# one of those listed, the workflow is skipped. No build and no test here reads them. Of them
-# style.yml checks the guide's pages, docs/contracts/ and docs/deviations.md (the budgets, the
-# trace, the deviations) and docs.yml builds the site from the guide and from what docs/Doxyfile
-# names under docs/; no workflow reads the rest, the plan among them.
-# README.md is not listed, its quick start being compiled (tests/CMakeLists.txt), nor is the
-# guide's figure, which a CTest check compares with what its example draws. A pull request is
-# judged by its whole diff, so one that also changes a source runs in full; bench.yml has the
-# same list.
+# A change to prose alone builds and tests nothing: when every file a push or a pull request
+# changes is one of those scripts/prose_only.py lists, the first job says so and every other job
+# is skipped. No build and no test here reads them. Of them style.yml checks the guide's pages,
+# docs/contracts/ and docs/deviations.md (the budgets, the trace, the deviations) and docs.yml
+# builds the site from the guide and from what docs/Doxyfile names under docs/; no workflow reads
+# the rest, the plan among them. README.md is not listed, its quick start being compiled
+# (tests/CMakeLists.txt), nor is the guide's figure, which a CTest check compares with what its
+# example draws. A pull request is judged by its whole diff, so one that also changes a source
+# runs in full. The skip is a job's and not a path filter on the workflow, as bench.yml's is,
+# because a check whose workflow a path filter skips stays pending: the last job, the gate, must
+# report on every change, since `main` requires it.
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - PLAN.md
-      - CLAUDE.md
-      - NOTICE.md
-      - STYLE.md
-      - docs/**
-      - guide/src/**/*.md
   pull_request:
-    paths-ignore:
-      - PLAN.md
-      - CLAUDE.md
-      - NOTICE.md
-      - STYLE.md
-      - docs/**
-      - guide/src/**/*.md
   workflow_dispatch:
 
 permissions:
@@ -57,6 +45,25 @@ env:
   WAF_SHA256: e235eeac6d34f039834e355a738298416a92a17defd1b6e1eae48488ba4a6864
 
 jobs:
+  # Whether the change is to prose alone (above). A pull request is checked out as its merge
+  # commit with its first parent beside it; a push fetches the commit it follows.
+  changes:
+    name: What the change touches
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.list.outputs.code }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          fetch-depth: 2
+      - name: Every changed file is prose, or not
+        id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/prose_only.py --event "$EVENT" --before "$BEFORE" >> "$GITHUB_OUTPUT"
+
   # Hosted GCC, Clang and MSVC at C++17, 20 and 23 (D2: the same files at each) and Apple at
   # C++17, every warning an error. Each leg builds and runs the battery with CMake and again
   # with waf, and both compile each public header alone (a consumer's view). `std` is the
@@ -71,6 +78,8 @@ jobs:
   # main after each merge, and bench.yml still compiles its workloads at all three on a pull
   # request.
   hosted:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: ${{ matrix.name }}, C++${{ matrix.label || matrix.std }}
     runs-on: ${{ matrix.os }}
     # At C7's third part MSVC took up to 55 minutes and macOS, its three standards in turn, up to
@@ -167,6 +176,8 @@ jobs:
   # that C++17 does not), and the thread sanitizer, which every junction and the mailbox run
   # under from C1; until then it runs the battery as it stands.
   sanitizers:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     # Both levels of every image under instrumentation: TSan took 20 minutes at C7's third part
@@ -221,6 +232,8 @@ jobs:
   # QEMU does not help. The junctions' and the mailbox's stress runs here from C1, under the
   # thread sanitizer; until then the battery runs natively and under TSan.
   arm64:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Linux arm64 (native), ${{ matrix.name }}
     runs-on: ubuntu-24.04-arm
     # Two levels of every image, natively in one job and under TSan in another. As one job of
@@ -283,6 +296,8 @@ jobs:
   # image is pinned so the toolchain under the recorded sizes does not move without a diff
   # here; the "Toolchain versions" step is the drift detector.
   cortex-m:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: ${{ matrix.name }} (QEMU)
     runs-on: ubuntu-24.04
     # Every image at two levels, each run under emulation: 17 minutes on the M33 at C7's second
@@ -357,6 +372,8 @@ jobs:
   # engines' batteries take the formats left to them, and tests/test_fft_backend.cpp holds the
   # back end's to the contract (catenae_test/fft_engines.h).
   cortex-m-cmsis:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: ${{ matrix.name }} with CMSIS-DSP (QEMU)
     runs-on: ubuntu-24.04
     # With the converters' quality images the M33 took 33 minutes (run 47267253268), and the job
@@ -421,6 +438,8 @@ jobs:
           ctest --test-dir build-audit --no-tests=error -V
 
   macos-vdsp:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: macOS AppleClang with vDSP, C++17
     runs-on: macos-latest
     # With the recursive stages by 3 the job took 50 minutes on main (run 47646752275). On a
@@ -489,6 +508,8 @@ jobs:
   # runner the two together took 39 for the boundary level, 28 building and 12 testing, and ran
   # out of 75 in the second level's build (run 47605933346): it has 120.
   hexagon:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Hexagon (QEMU)
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -536,6 +557,8 @@ jobs:
   # consumer of no build system would, and the battery run against it. Contraction off is the
   # amalgamation's assumption of use. The generated files are the artifact.
   amalgamation:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Amalgamation (Linux GCC 13)
     runs-on: ubuntu-24.04
     # With bridge's two images (C7's fourth part) the battery's two builds took 13.5 and 19.3
@@ -597,6 +620,8 @@ jobs:
   # through the shared target, in the environment notebooks/requirements.txt pins, on the
   # runner's Python; a failed assertion, or any text that is not what is committed, fails it.
   notebooks:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Notebooks (Linux GCC 13, Python 3.12)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -615,6 +640,13 @@ jobs:
           python3 --version
           python3 -m venv "$RUNNER_TEMP/notebooks"
           "$RUNNER_TEMP/notebooks/bin/pip" install --quiet -r notebooks/requirements.txt
+
+      # The figures are drawn in Inter, whose text's extents set every figure's layout
+      # (notebooks/figures.py); pip does not carry it.
+      - name: The figures' font
+        run: |
+          scripts/apt_install.sh --no-install-recommends fonts-inter
+          dpkg-query -W fonts-inter
 
       - name: Execute every notebook again and compare
         run: '"$RUNNER_TEMP/notebooks/bin/python" scripts/notebooks.py check'
@@ -637,12 +669,18 @@ jobs:
   # makes (PLAN.md section 8), on the configuration that ships (optimised, boundary level):
   # measured and reported, never gated.
   coverage:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Coverage (Clang 18, Release)
     runs-on: ubuntu-24.04
     # With the converters' quality images the job took 17 minutes (run 47267253268), and on a
     # slower runner the build alone took 16 and it ran out of 20 (run 47358415482): it had 30.
-    # With the recursive stages by 3 it took 23 of them (run 47571717897): it has 35.
-    timeout-minutes: 35
+    # With the recursive stages by 3 it took 23 of them (run 47571717897): it had 35. With the
+    # FFT's new lengths, whose constant tables add some 12 seconds to the core's compile and so
+    # to each link test that builds it again, and on a slower runner, the build took 23 and the
+    # battery 11, and it ran out of 35 in the report (run 47986160626, beside 19 for main in run
+    # 47954632030): it has 55.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
 
@@ -668,3 +706,24 @@ jobs:
           name: coverage-html
           path: coverage-html
           if-no-files-found: error
+
+  # The one check `main` requires of this workflow: every job passed, or, for a change to prose
+  # alone, every job was skipped. The scripts' battery holds `needs` to every other job here.
+  gate:
+    name: CI gate
+    if: always()
+    needs: [changes, hosted, sanitizers, arm64, cortex-m, cortex-m-cmsis, macos-vdsp, hexagon,
+            amalgamation, notebooks, coverage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed, or the change is to prose alone and each was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          test "$(echo "$NEEDS" | jq -r '.changes.result')" = success
+          if [ "$CODE" = true ]; then want=success; else want=skipped; fi
+          bad=$(echo "$NEEDS" | jq -r --arg w "$want" 'to_entries[] | select(.key != "changes" and .value.result != $w) | .key')
+          if [ -n "$bad" ]; then echo "not $want:" $bad; exit 1; fi

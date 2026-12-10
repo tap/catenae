@@ -16,7 +16,7 @@
 /// links a software double.
 ///
 /// In q15, q31 and Q4.27 the same equations run in integers, with no FPU and no libm: the level is
-/// log2 of the largest magnitude in bits as Q8.24 against full scale (silence -32 bits), each
+/// log2 of the largest magnitude in bits as Q7.24 against full scale (silence -32 bits), each
 /// one-pole is y += (2^31 - alpha)(x - y) / 2^31 floored, toward less reduction, and the gain
 /// 2^(M - y) is the integer log domain's Q4.27 (`detail/log_domain.h`), each sample one rounding of
 /// its product, saturated. Below the knee with no make-up the output is the input, bit for bit. It

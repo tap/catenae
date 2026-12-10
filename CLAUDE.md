@@ -56,7 +56,7 @@ q31 and Q4.27 profile; the second runs `biquad`, `butterworth`, K-weighting, the
 the PPM in q15, q31 and Q4.27, DspTap's integer recursion ported (`detail/iir_fixed.h`), `make()`
 scaling the sections by the L-infinity rule with a gain shift for a numerator past Q2.30; the
 third runs `gain` and `mix` in q15, q31 and Q4.27, a Q4.27 level and linear ramps, and the
-compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q8.24,
+compressor, limiter and expander in an integer log domain (`detail/log_domain.h`: bits as Q7.24,
 log2 and exp2 by polynomials that `tools/tablegen` writes); the fourth gives every format the
 scratch its engine takes (`fft_scratch_size`, carried in `stft`, `istft` and the FFT FIR's
 workspace), the CMSIS-DSP adapters for float, q15 and q31 (`src/fft_cmsis.cpp`, each holding
@@ -134,8 +134,8 @@ catenae with either library; where code or a number was carried from one, its co
 `NOTICE.md` still say so, with the commit.
 
 **CG**, generators and the TapTools trial, follows the audit of 2026-12-01 (`docs/audits/2026-12-01-library.md`,
-findings 39 and 41) and is under way. Its first part gives the generator contract (D55, *proposed*:
-the maintainer asked for the concept and has yet to accept its shape): `catenae/generator_traits.h`,
+findings 39 and 41) and is under way. Its first part gives the generator contract (D55, accepted on
+2026-12-09 with D61, which amends it so that a generator may declare control ports): `catenae/generator_traits.h`,
 the stages `emit` and `inject` that put a generator in a chain, the contract page
 (`docs/contracts/generator.md`), and the test signals `tone`, `noise`, `pink_noise` (at a set RMS
 and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_train`, in `float` and
@@ -143,8 +143,14 @@ and crest factor, its designer in `src/pink_noise_design.cpp`) and `impulse_trai
 `trial/`: two of TapTools' kernels (`delay`, `vco`; its `svf` went when CS's landed) as throwaway
 stages on catenae's contracts, built with `-DCATENAE_BUILD_TRIAL=ON` (`-L trial`), compared with TapTools' own
 kernels where `-DCATENAE_TRIAL_TAPTOOLS=` names a checkout, their findings (T1 to T14) in
-`trial/README.md` for the maintainer to decide. Not yet done: the generators' ratchet rows, their
-C ABI section and notebook, which CI measures and records.
+`trial/README.md` for the maintainer to decide. Its third part is done too: the example's chains are
+constants in `examples/test_signals.h`, the C ABI has a section for them (`capi/test_signals.cpp`:
+the example's four chains, a tone in `float` and `double` and white noise), the notebook
+(`notebooks/test_signals.ipynb`) measures the page's numbers and draws its figure, the clip's tilt,
+and the ratchet has five rows (`tone_f32`, `noise_f32`, `pink_noise_f32`, `pilot_f32` and
+`callmax_design_pink_noise`, `bench/icount/generators_main.cpp`), the probe set `generators` and
+`link_gate.GeneratorsImageHasNoSoftwareDouble`, Bench run 47980779055's. What CG leaves open is
+the maintainer's: the trial's three decisions that D61 did not make (T5, T8 and T14).
 
 **CT**, recursive stages by 3 (D57, the maintainer's choices of 2026-12-04, numbered after the
 ramped biquad's D56 reached main first), follows CG: a
@@ -253,8 +259,8 @@ each finding). Its row in `PLAN.md` lists its four pull requests. The first is d
 link-stage gate (`bench/probe/svf_float_designer_probe.cpp`), its ratchet scenarios
 (`bench/icount/svf_main.cpp`, and the designer's in `design_main.cpp`), the trial's `svf` removed
 and PLAN.md section 13's question on a float filter's low-frequency gain answered with the
-measured tables. The second, fixed point, is under way on its branch (part of this work by the
-maintainer's word): q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
+measured tables. The second is done too, pull request 59: fixed point (part of this work by the
+maintainer's word), q31 and Q4.27 on a kernel of 64-bit states in `detail/svf_kernel.h`, its
 sums exact in limbs of its own (`svf_sum`), its two states saturating at 180 full scales and its
 joint at 64, and q15 on the same kernel over 32-bit states, 6 bits above full scale and 10 below
 the sample, at 45 and 16, its sums exact in an int64; `make()` counting the sums of magnitudes it
@@ -269,8 +275,58 @@ below a response's lowest corner with the bits it misses stated, CAT-SVF-030, an
 for the three formats); 10.11 is what was built of P1 and P5, and the sketch it was measured on
 is gone (commit 4bdf6f0 holds it). Reading 10.11's costs the same day, he kept the residue's
 bound in q31 and Q4.27 too, where it is 0 at every design measured and costs `make()` 6.2 to 7.3
-times its largest q31 call (P7). It is pull request 59. Then the harness and the pages, and a
-signal-rate cutoff, which waits on the control input of section 13.
+times its largest q31 call (P7). The third is done too, the harness and the pages under the one
+name `filter_sweep` (`svf.md` 14.3): the probe set `svf`, the guide's low-pass from its table with a
+design posted through a mailbox (`bench/probe/svf_probe.cpp`, `link_gate.SvfImageHasNoSoftwareDouble`,
+its ceilings Bench run 47857373010's, `hexagon`'s with clang 22.1.8 Bench run 47960778983's); `examples/filter_sweep.cpp`, a control thread sweeping the
+cutoff by posting designs through a mailbox while the audio thread ramps to each, its tables checked
+against `make()` by `tests/test_svf_design.cpp`; the C ABI's section (`capi/filter_sweep.cpp`); the
+executed notebook (`notebooks/filter_sweep.ipynb`: the ten responses against scipy's `freqz`, the
+sweep with a ramp and without against a filter designed every frame, the low-frequency gain and
+dead-band tables in `float`); and the guide's page, A filter that moves, after Leveling. Then a
+signal-rate cutoff, which waits on the control input of section 13. That input, and events, are
+designed in `docs/design/control.md`: what the maintainer settled on 2026-12-08 (its S1 to S24),
+the design written out over a throwaway sketch (`docs/sketches/control/`, a model, a skeleton over
+the library's kernel and its counts on the four Cortex-M keys and Hexagon), and his answers of
+2026-12-09 to the ten questions writing it out raised (its S25 to S34). By the last of them a
+chain that holds the chain that makes its control is this work's last part, mandatory, designed
+in a document of its own when the rest has landed. It was audited on 2026-12-09
+(`docs/audits/2026-12-09-control-design.md`, 16 major findings; the lead's checks are
+`docs/sketches/control/audit_checks.py`, over the sketch as it was audited, kept beside the
+revised one as `model_as_audited.py`, `control_sketch_as_audited.h` and
+`control_main_as_audited.cpp`). The maintainer made that record's seventeen choices the same day
+(the document's S35 to S51, sixteen as recommended; S50, that `octaves_to_frequency` gives
+exactly 1 at and above 0 octaves in `float` and `double`, is his own choice over the
+recommendation), and the document and its sketch are revised by them
+(`docs/audits/2026-12-09-control-design-response.md` says what was done for each finding).
+Twelve smaller things the revision decided that no answer covered he went through the same day
+and kept, the document's S52 to S63, and its section 9 has no question open. By his answers the
+key and the MIDI queue each get a design document and a decision of their own. Much having
+changed, he asked for a second audit before deciding, and it was made the same day
+(`docs/audits/2026-12-09-control-design-second.md`, 7 major findings; the lead's checks are
+`docs/sketches/control/audit2_checks.py` and `audit2/`, which keeps a reviewer's prototype of
+the entries as a patch). It found S44's count stepping over a shelf's peaks, whose poles are not
+at the control's corner, S60's figure for the deviation 7.00 % and not 0.13 %, and 3.2's second
+refusal refusing the holders 3.10 carries. The maintainer made its eleven choices the same day
+(the document's S64 to S74, ten as recommended; S74, that the controlled stage stays in `svf.h`
+and that card's budget is raised, is his own choice over the recommendation), and the document
+and its sketch are revised by them (`docs/audits/2026-12-09-control-design-second-response.md`
+says what was done for each finding). By S69 the model then searched for a range the
+fixed-point count accepts with a steady corner past a limit, and found one in q15, a morph
+cascade of two sections, which the library's own `make()` and kernel confirm
+(`build-control/promise_witness`); the count's largest miss over 252 designs is 5.43 %, past
+the margin of 1/32 and under 1/16. So the margin was his to choose again, and he chose it the
+same day with what S74 had left open and six smaller things the revision had decided (the
+document's S75 to S82): the margin is 1/16 for every range wider than a point, and a header
+comment's budget becomes 72 lines for every header, his own choice over the recommendation,
+made in the work's third step. With no question open he decided the design the same day: it
+is D61, *Controls and events*, numbered when it lands, and its work is the milestone CC, whose
+row in `PLAN.md` lists the design's pull requests (the contract; the units' stages; `svf`'s
+cutoff at signal rate, which is CS's fourth; the generators' amendment; then the key and the
+MIDI queue by decisions of their own, and last the chain that holds the chain that makes its
+control). By S24 D55 is accepted with it. The rows and sections D61 amends keep their words
+until the pull request that changes the header each describes. Where CC stands to C9's freeze
+he has not yet said. Nothing of it is built, and no contract header has changed for it.
 **Level control** (D59, `PLAN.md` 3.5, numbered when it lands: the ramped biquad's D56, CT's D57
 and CS's D58 reached main first), the leveler `agc`, was built ahead of what remains of
 CG, the maintainer's choice of 2026-12-06, in three pull requests. The first gives the design
@@ -289,7 +345,7 @@ signals, so its numbers are the battery's) and the harness's rows (`agc_f32`, `a
 run 47717061163's), and the guide's page, Leveling, after Dynamics. The third is done too: q15,
 q31 and Q4.27 by an integer method (the detector's copy in Q4.27, the power floored once below
 2^62, the means and the gain stepped by Q0.32 complements with a carry each, the gate in units
-of the power, the level in Q8.24 by `detail/log_domain.h`'s log2 and the gain applied by its
+of the power, the level in Q7.24 by `detail/log_domain.h`'s log2 and the gain applied by its
 exp2 in Q4.27), the numbers `agc_numbers<std::int32_t, Ch>`, and its battery
 (`tests/test_agc_fixed.cpp`, in the same image: bit for bit against a model in 128-bit integers
 written again from the requirements; the float battery's limits run in q31 too); the example's
@@ -299,6 +355,53 @@ beside the float ones); the C ABI's q31 rows, the notebook's section, the harnes
 `link_gate.AgcFixedImageHasNoSoftwareDouble`, Bench run 47747251111's) and the guide's pages. The
 leveler is done; its design and its models stand at `e35c621` (`docs/designs/agc.md`,
 `docs/sketches/agc/`), where its audits in `docs/audits/` find them.
+**CM**, FFT lengths beyond powers of two (D60, accepted 2026-12-08), is done, before C9 (the maintainer's choice), in two pull requests, 62 and 64: STFT segments of 480 and 960 frames, 10 and 20 ms at 48 kHz, and
+160 and 320, the same at 16 kHz, the own floating engines taking N = 2^k f with f one of 1, 3, 5 and
+15, a multiple of 8, beside the powers of two, whose bits do not move, in place and with no scratch,
+the format entering through `fft_accepts<S>` and `fft_accepts_constant<S>` alone, and the windows
+and the STFT following in `float` and `double`. Its design is `docs/design/fft_lengths.md`, over a
+sketch on the library's own private headers (`docs/sketches/fft_lengths/`, throwaway evidence, whose
+`measure.sh` prints what the document quotes, the revised design's output in `revised.txt`). It was
+audited on 2026-12-07 (`docs/audits/2026-12-07-fft-lengths-design.md`, 9 major findings among 45, the
+mathematics holding; the lead's checks are `docs/sketches/fft_lengths/audit_checks.sh`) and revised
+the same day by the eight choices of that record the maintainer made and by every finding
+(`docs/audits/2026-12-07-fft-lengths-design-response.md`); the design's section 14 lists the
+choices, and a tone's error at a new length, up to 1.15 times the powers of two's worst in `float`
+and 1.18 in `double`, the maintainer confirmed on 2026-12-08 as CAT-FFT-011 states it.
+Its first part is written: the engine. `src/fft_mixed.h` is the radix-3, 5 or 15 pass (Good and
+Thomas's map for 15), the kernel on each of the f blocks, the transpose in place by its cycle leaders
+and the post-pass, a constant plan calling only its length's path and a plan made at run time
+choosing by its length; its tables follow the post-pass's (the module's four constants, the kernel's
+own table of length 2L, the transpose's count and leaders), its angles within 0.5036 ulp in double
+and correctly rounded in float (CAT-FFT-013). The windows and the STFT were held at powers of two
+until the second part. Its battery is an image of its own, `catenae_tests_fft_lengths`: the set
+against the predicates, a compensated DFT, the pins at every length the image runs
+(`tests/support/fft_fingerprints.h`, the "[ fingerprint ]" lines, the same under GCC 13 and Clang
+18), and the tones limit (CAT-FFT-011, 900 tones a length: 1.032 in float and 1.158 in double); the
+power of two pins did not move. Two link-gate tests on the Arm legs hold the mixed path out of a
+power-of-two image and in one that makes a plan at run time (CAT-FFT-012, `scripts/link_gate.py
+--refuse`). The engine is compiled in a unit of its own, `src/fft_mixed.cpp`: beside the
+power-of-two kernel in `src/fft.cpp` it spent GCC's growth budget for inlining, and the M55 counted
+the powers of two a third higher, the same bits (Bench run 47961073548). The same run counted
+Hexagon's 960 at 1.81 times 1024 per N log2 N, so the pass was tuned, no bit moving: each column's
+twiddles a quarter turn at a time, a loop each with its rotation fixed, and the transpose's next
+index f j - (M - 1)(j / L). The ratchet's `fft_f32_960` and `fft_f32_1024`, the probe `fft_set` and
+the `fft` probe's ceilings are Bench run 47986160689's, 960 at 1.13 to 1.49 times 1024 per N log2 N
+(Hexagon's the highest). A power of two's trigonometry has an entry of its own that divides nothing,
+so a fixed-point plan made at run time links no division (`src/fft_trig.h`).
+Its second part is written too: the windows and the STFT. In `float` and `double` a window takes
+the set to 16384 (`window_accepts<S>`, and `window_accepts_constant<S>` for a named window's
+constant, to 8192: the set's 24 lengths from 24 to 7680 in `src/window.cpp` beside the powers of
+two, whose bits did not move), each asking the format and not the build's engine; Kaiser's
+argument is 4i(n - i)/n^2 from integers, exact at a power of two (CAT-WINDOW-001, 003, 004). Every
+window's bits are pinned (`tests/support/window_fingerprints.h`, the "[ window pin ]" lines). The
+STFT takes a segment where `fft_accepts_constant<S>(N)` and `window_accepts<S>(N)` hold, its hop
+dividing N and at most N/2, so 960 by 320 is legal; `guard_bits` is q31's alone. Its battery
+(`tests/test_stft_lengths.cpp`, over `tests/stft_support.h`, which `test_stft.cpp` shares) runs
+in `catenae_tests_fft_lengths` at 960 by 480, 320 and 240, 480 by 240, 320 by 160 and 1920 by
+480, the pair within the powers of two's floors (5.36e-7 and 1.11e-15 at worst, CAT-STFT-003).
+The C ABI has the pairs at 960 by 480 and 320 (`pair_960_*`), the notebook a section at 960, and
+the ratchet `stft_f32_960`, its baseline Bench run 48054125781's.
 After the maintainer's review of ergonomics (2026-12-02) three things changed across the library:
 `catenae/stage.h` is what a stage's header includes (the chain, the ports, the ratio, the span, the
 traits, the formats and `sample_traits`, `table_view`, the namespace macros and the checks, and the
@@ -353,7 +456,7 @@ stage. `narrow`, `round_sat` and `clamp_sat` are public (`catenae/narrow.h`, bro
 `catenae/stage.h`), so library code writes them unqualified; the signed shifts stay in `detail`.
 An explicit seed reproduces: two generators given one draw one sequence, and no salt is added.
 The bench is built at `boundary` only, and `-DCATENAE_BUILD_BENCH=ON -DCATENAE_CHECKS=audit` is
-refused at configure. A guide page's budget is 1600 words.
+refused at configure. A guide page's budget is 1700 words (1600 until 2026-12-08).
 And the layout of a file, the maintainer's choices of 2026-12-03 from his own edit of `mix.h`
 (`STYLE.md` sections 2 and 3). A function with a body is never on one line, and constructor
 initializers stand at the constructor's indent (`.clang-format`). Two blank lines set off each
@@ -518,7 +621,9 @@ whoever writes the code. The guide's reader and its three-step chapter shape are
 ## Git
 
 - Commit messages follow the log: a one-line subject that says what changed, then a body in
-  plain sentences. Work so far has gone straight to `main`.
+  plain sentences. A change reaches `main` through a pull request whose three gates passed
+  (Build and test, below), by convention while `main` is not protected; nothing is pushed to
+  `main` itself.
 - Push only when the session has been told it may, and never open a pull request unless asked.
 
 ## Build and test
@@ -548,7 +653,8 @@ python3 scripts/check_requirements.py                        # the trace: requir
 python3 scripts/check_budgets.py                             # the length budgets
 scripts/build_site.sh                                        # StrictDoc + Doxygen + mdBook, links checked
 CATENAE_TESTS="$(cat build/tests/catenae_test_images.txt)" scripts/build_site.sh   # with every image's results
-pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment, then
+pip install -r notebooks/requirements.txt                    # the notebooks' pinned environment,
+sudo apt-get install fonts-inter                             # the figures' font (Inter), then
 python3 scripts/notebooks.py check                           # each re-executed against build/capi
 python3 scripts/notebooks.py execute NAME                    # after a change a notebook measures
 python3 tools/reference/make_rational_vectors.py --check     # the scipy reference, in that environment
@@ -601,13 +707,25 @@ A pull request builds C++17 alone on the Linux and Windows legs too (the maintai
 2026-12-05); a push to main and a run on demand build C++20 and 23 beside it. The account runs
 20 jobs at once, and those six legs were a third of a pull request's CI. D2 is then checked on
 main after each merge, and by `bench.yml`, whose workloads compile at all three on every run.
-A change to prose alone runs neither `ci.yml` nor `bench.yml` (the maintainer's choice of
-2026-12-05): each is skipped when every file a push or a pull request changes is `PLAN.md`,
-`CLAUDE.md`, `NOTICE.md`, `STYLE.md`, under `docs/` or a page of `guide/src/`. `style.yml` and
-`docs.yml` still run, and check and build the ones they read (the guide's pages,
-`docs/contracts/`, `docs/assumptions.md`, `docs/deviations.md`); no workflow reads the rest.
-`README.md` and the guide's figures are not in the list: a build compiles the first and a CTest
-check reads the second. `bench/README.md` is not either, by choice: it is the harness's record.
+A change to prose alone builds and measures nothing (the maintainer's choice of 2026-12-05): when
+every file a push or a pull request changes is `PLAN.md`, `CLAUDE.md`, `NOTICE.md`, `STYLE.md`,
+under `docs/` or a page of `guide/src/`, `ci.yml`'s first job, `changes`
+(`scripts/prose_only.py`), says so and its other jobs are skipped, and `bench.yml` is skipped by a
+path filter over the same list. `style.yml` and `docs.yml` still run, and check and build the
+ones they read (the guide's pages, `docs/contracts/`, `docs/assumptions.md`,
+`docs/deviations.md`); no workflow reads the rest. `README.md` and the guide's figures are not in
+the list: a build compiles the first and a CTest check reads the second. `bench/README.md` is not
+either, by choice: it is the harness's record.
+`ci.yml`, `style.yml` and `docs.yml` each end with a gate, `CI gate`, `Style gate` or `Docs
+gate`, which needs every other job of its workflow and passes when each passed, or was skipped by
+its own condition (in `ci.yml`, a change to prose alone; in `docs.yml`, the deployment off main):
+the one check of each that a protected `main` would require. `main` is not protected for now (the
+maintainer's choice of 2026-12-08), so a change reaching it through a pull request whose three
+gates passed is a convention; the workflows' comments speak of the gates as `main` requiring them.
+`ci.yml` skips by a job and not by a path filter because a check whose workflow a filter skips
+stays pending, which would hold a required check. `bench.yml` would not be required. The scripts' battery holds
+each gate's `needs` to every other job of its workflow and `bench.yml`'s list to
+`prose_only.py`'s; a new job is added to its gate's `needs` in the change that brings it.
 The back-end legs fetch CMSIS-DSP v1.18.0 and CMSIS_6 v6.4.0 at pinned commits
 (`scripts/fetch_cmsis.sh DIR`, then `-DCATENAE_FFT_Q15=cmsis ... -DCATENAE_CMSIS_DSP_SOURCE=`
 and `-DCATENAE_CMSIS_CORE=` as it prints them); the M55's image places CMSIS-DSP's tables in the
@@ -630,7 +748,10 @@ measured it, and the run is named in `bench/README.md`.
 
 Where things are: `include/catenae/` and `src/` are the library (`src/handler/` the default
 handler); `capi/` the C ABI (the manifest, the C header, a definitions file per notebook) and
-`notebooks/` the executed notebooks and their bridge; `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
+`notebooks/` the executed notebooks, their bridge and `figures.py`, the figures' style and the
+export of the guide's figures into `guide/src/figures/<notebook>/` (PLAN.md section 11.1: a
+notebook is its page's measurement record and the source of its figures, each chapter at least
+one); `tests/` the battery, with `tests/fixtures/` (the fixture stages, junction and
 analyzer) and `tests/support/` (the check trap and the generic harness every stage runs);
 `examples/` what the guide includes (its strip, a stage of the reader's own with its battery,
 the run-time graph the guide measures the chain against, a block stage bare and in
@@ -653,7 +774,7 @@ asynchronous converter's banks, `src/async_bank_*.cpp`, `tablegen.AsyncBanksAreT
 `docs/Doxyfile` the reference's, over the headers and `docs/contracts/` (the stage, chain,
 junction, mailbox and analyzer contract pages, the glossary, the card and requirement conventions),
 `requirements/` the StrictDoc documents of the requirements, `docs/design/` the design documents
-a stage is written from (`svf.md`),
+a stage is written from (`svf.md`, `fft_lengths.md`; `control.md`, D61's, not yet built),
 `docs/assumptions.md` (AOU-nnn) and `docs/deviations.md` (DEV-nnn); `.github/workflows/` CI
 (`ci.yml`, `style.yml`, `bench.yml`, `docs.yml`).
 `docs/sketches/config-state/` is still throwaway evidence for the plan: none of the above

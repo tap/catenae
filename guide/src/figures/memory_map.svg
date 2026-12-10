@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 352" role="img" aria-labelledby="t d" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif">
+<!-- Copyright 2026 Timothy Place. Drawn by hand: guide/src/where_memory_lives.md's table, bench run 47425828763. -->
+<title id="t">One stereo strip's memory on the Cortex-M33, as an object and as catenae's chain</title>
+<desc id="d">Two link maps, flash and RAM. The object with a std::vector: 18,100 bytes of code in flash, the whole image's, with the exception machinery operator new brings; 32 bytes of .bss for the object; 1,360 bytes on the heap after start-up, which no section of the map shows; three start-up functions before main. catenae's strip: 7,924 bytes of code and the configuration's 12 bytes of .rodata in flash; the state's 288 bytes and the workspace's 516 in .bss; the strip allocates nothing; one start-up function, the C library's.</desc>
+<style>
+  .surface { fill: #faf5ec; }
+  .title   { fill: #2b1d14; font-size: 14px; font-weight: 600; }
+  .head    { fill: #2b1d14; font-size: 13px; font-weight: 600; }
+  .note    { fill: #6b5646; font-size: 11.5px; }
+  .label   { fill: #6b5646; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .name    { fill: #2b1d14; font-size: 12.5px; font-weight: 600; }
+  .value   { fill: #2b1d14; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .block   { fill: #ede4d6; stroke: #dccfbd; stroke-width: 1; }
+  .hidden  { fill: none; stroke: #c4522c; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .absent  { fill: none; stroke: #dccfbd; stroke-width: 1; stroke-dasharray: 3 4; }
+  .alarm   { fill: #c4522c; font-size: 12.5px; font-weight: 600; }
+  .config  { fill: #1e9a98; }
+  .state   { fill: #c4522c; }
+  .work    { fill: #7d4a9a; }
+  .rule    { stroke: #dccfbd; stroke-width: 1; }
+  @media (prefers-color-scheme: dark) {
+    .surface { fill: #1f1915; }
+    .title, .head, .name, .value { fill: #f3ebdf; }
+    .note, .label { fill: #c4b29e; }
+    .block { fill: #2d2520; stroke: #4a3d33; }
+    .hidden { stroke: #e2724a; }
+    .absent, .rule { stroke: #4a3d33; }
+    .alarm, .state { fill: #e2724a; }
+    .config { fill: #22a39f; }
+    .work { fill: #8f62b8; }
+  }
+</style>
+<rect class="surface" width="720" height="352"/>
+<text class="title" x="24" y="30">Where one stereo strip's memory lives</text>
+<text class="note" x="24" y="48">Bytes on the Cortex-M33 (MinSizeRel), bench run 47425828763; the blocks are not drawn to scale.</text>
+
+<text class="head" x="24" y="82">An object with a std::vector</text>
+<text class="head" x="380" y="82">catenae's strip</text>
+<line class="rule" x1="362" y1="68" x2="362" y2="332"/>
+
+<text class="label" x="24" y="106">Flash</text>
+<text class="label" x="196" y="106">RAM</text>
+<text class="label" x="380" y="106">Flash</text>
+<text class="label" x="552" y="106">RAM</text>
+
+<!-- The object: flash -->
+<rect class="block" x="24" y="116" width="156" height="142" rx="3"/>
+<text class="name" x="34" y="136">.text</text>
+<text class="value" x="170" y="136" text-anchor="end">18,100</text>
+<text class="note" x="34" y="156">the whole image's code,</text>
+<text class="note" x="34" y="172">with the exception</text>
+<text class="note" x="34" y="188">machinery operator</text>
+<text class="note" x="34" y="204">new brings</text>
+
+<!-- The object: RAM -->
+<rect class="block" x="196" y="116" width="156" height="46" rx="3"/>
+<text class="name" x="206" y="136">.bss</text>
+<text class="value" x="342" y="136" text-anchor="end">32</text>
+<text class="note" x="206" y="153">the object</text>
+<rect class="hidden" x="196" y="170" width="156" height="88" rx="3"/>
+<text class="alarm" x="206" y="190">heap</text>
+<text class="value" x="342" y="190" text-anchor="end">1,360</text>
+<text class="note" x="206" y="208">filled before main;</text>
+<text class="note" x="206" y="224">no section shows it.</text>
+<text class="note" x="206" y="240">256 are the delay line</text>
+
+<text class="note" x="24" y="290">Before main: three start-up functions, the object's</text>
+<text class="note" x="24" y="306">constructor among them. The start-up's stack has</text>
+<text class="note" x="24" y="322">no static bound.</text>
+
+<!-- catenae: flash -->
+<rect class="block" x="380" y="116" width="156" height="78" rx="3"/>
+<text class="name" x="390" y="136">.text</text>
+<text class="value" x="526" y="136" text-anchor="end">7,924</text>
+<text class="note" x="390" y="156">the whole image's code,</text>
+<text class="note" x="390" y="172">runtime included</text>
+<rect class="block" x="380" y="202" width="156" height="56" rx="3"/>
+<rect class="config" x="380" y="202" width="5" height="56" rx="1.5"/>
+<text class="name" x="392" y="222">the configuration</text>
+<text class="value" x="526" y="222" text-anchor="end">12</text>
+<text class="note" x="392" y="240">.rodata: its settings</text>
+
+<!-- catenae: RAM -->
+<rect class="block" x="552" y="116" width="156" height="64" rx="3"/>
+<rect class="state" x="552" y="116" width="5" height="64" rx="1.5"/>
+<text class="name" x="564" y="136">the state</text>
+<text class="value" x="698" y="136" text-anchor="end">288</text>
+<text class="note" x="564" y="154">.bss: the delay line</text>
+<text class="note" x="564" y="170">and the ramp</text>
+<rect class="block" x="552" y="188" width="156" height="46" rx="3"/>
+<rect class="work" x="552" y="188" width="5" height="46" rx="1.5"/>
+<text class="name" x="564" y="208">the workspace</text>
+<text class="value" x="698" y="208" text-anchor="end">516</text>
+<text class="note" x="564" y="225">.bss: what a call needs</text>
+<rect class="absent" x="552" y="242" width="156" height="16" rx="3"/>
+<text class="note" x="630" y="254" text-anchor="middle">allocates nothing</text>
+
+<text class="note" x="380" y="290">Before main: one start-up function, the C</text>
+<text class="note" x="380" y="306">library's. What the strip needs in RAM is a</text>
+<text class="note" x="380" y="322">number in the link map: 804 bytes of .bss.</text>
+</svg>

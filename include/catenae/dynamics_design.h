@@ -23,7 +23,7 @@
 /// instructions, the limiter's 6,617 and the expander's 11,262, with 452, 300 and 476 B of stack;
 /// in q31 (Bench run 46196851470), 14,103, 12,204 and 14,193 instructions, with 484, 380 and 508 B.
 ///
-/// In q15, q31 and Q4.27 the numbers are int32s: levels, knees and make-up in bits as Q8.24 (the
+/// In q15, q31 and Q4.27 the numbers are int32s: levels, knees and make-up in bits as Q7.24 (the
 /// integer log domain, `detail/log_domain.h`), the compressor's slope 1 - 1/R in Q1.30, the
 /// expander's R - 1 in Q16.16 (32,768 or more, or an infinite ratio, a gate), each knee's 1 / (2W)
 /// as a 31-bit mantissa and a shift, each time constant's coefficient in Q0.31 with its complement
@@ -41,7 +41,7 @@
 /// | Rejects     | with `status::invalid_argument` or `status::out_of_range`, as its requirements name              |
 /// | Table       | `from_table()` checks ranges and finiteness in S: no constant, or `check::table_rejected`        |
 /// | Cost        | `make()`: a few `exp` and `expm1` in double, on the caller's stack, outside the audio path       |
-/// | Fixed point | int32s: levels in bits as Q8.24, slopes in Q1.30 and Q16.16, coefficients in Q0.31               |
+/// | Fixed point | int32s: levels in bits as Q7.24, slopes in Q1.30 and Q16.16, coefficients in Q0.31               |
 /// | Formats     | float, double, q15, q31 and Q4.27                                                                |
 ///
 /// Its requirements, @reqref{CAT-DYNAMICS-DESIGN-001} to @reqref{CAT-DYNAMICS-DESIGN-004}, are in
@@ -215,12 +215,12 @@ struct expander_numbers {
 /// A compressor's numbers in fixed point (the card's formats).
 template <>
 struct compressor_numbers<std::int32_t> {
-    std::int32_t threshold;    ///< T, bits in Q8.24
-    std::int32_t half_knee;    ///< W / 2, bits in Q8.24
+    std::int32_t threshold;    ///< T, bits in Q7.24
+    std::int32_t half_knee;    ///< W / 2, bits in Q7.24
     std::int32_t above;        ///< 1 - 1 / R in Q1.30
     std::int32_t knee_inverse; ///< 1 / (2W) a bit, its mantissa in [2^30, 2^31); 0 for a hard knee
     std::int32_t knee_shift;   ///< t x knee_inverse >> knee_shift is t / (2W) in Q0.31
-    std::int32_t makeup;       ///< M, bits in Q8.24, below 4 bits
+    std::int32_t makeup;       ///< M, bits in Q7.24, below 4 bits
     std::int32_t attack;       ///< exp(-1 / tau) in Q0.31; its complement is 2^31 less it
     std::int32_t release;      ///< the release's
 };
@@ -229,7 +229,7 @@ struct compressor_numbers<std::int32_t> {
 /// A limiter's numbers in fixed point.
 template <>
 struct limiter_numbers<std::int32_t> {
-    std::int32_t threshold; ///< T, bits in Q8.24
+    std::int32_t threshold; ///< T, bits in Q7.24
     std::int32_t ceiling;   ///< 2^T in the sample's units, rounded down, at least 1
     std::int32_t release;   ///< the release's coefficient in Q0.31
 };
@@ -238,12 +238,12 @@ struct limiter_numbers<std::int32_t> {
 /// An expander's numbers in fixed point.
 template <>
 struct expander_numbers<std::int32_t> {
-    std::int32_t  threshold;    ///< T, bits in Q8.24
-    std::int32_t  half_knee;    ///< W / 2, bits in Q8.24
+    std::int32_t  threshold;    ///< T, bits in Q7.24
+    std::int32_t  half_knee;    ///< W / 2, bits in Q7.24
     std::int32_t  below;        ///< R - 1 in Q16.16; its largest value a gate
     std::int32_t  knee_inverse; ///< 1 / (2W) a bit, its mantissa; 0 for a hard knee
     std::int32_t  knee_shift;   ///< t x knee_inverse >> knee_shift is t / (2W) in Q0.31
-    std::int32_t  range;        ///< the most it cuts, bits in Q8.24
+    std::int32_t  range;        ///< the most it cuts, bits in Q7.24
     std::int32_t  attack;       ///< the opening's coefficient in Q0.31
     std::int32_t  release;      ///< the closing's coefficient in Q0.31
     std::uint32_t hold;         ///< frames
@@ -257,19 +257,19 @@ namespace detail {
     template <typename S>
     using dynamics_value_t = std::conditional_t<format_traits<S>::is_fixed_point, std::int32_t, storage_t<S>>;
 
-    /// 200 dB in bits, Q8.24 (10 log2 10 bits): the largest level a design is made for.
+    /// 200 dB in bits, Q7.24 (10 log2 10 bits): the largest level a design is made for.
     inline constexpr std::int32_t k_dynamics_fixed_bound = 557327052;
 
-    /// 100 dB in Q8.24: the largest half knee.
+    /// 100 dB in Q7.24: the largest half knee.
     inline constexpr std::int32_t k_dynamics_fixed_half_bound = 278663526;
 
-    /// 4 bits in Q8.24 (+24.08 dB): the make-up gain Q4.27 cannot apply.
+    /// 4 bits in Q7.24 (+24.08 dB): the make-up gain Q4.27 cannot apply.
     inline constexpr std::int32_t k_dynamics_fixed_makeup = 4 * k_log_one;
 
     /// A gate's slope: R - 1 at its largest.
     inline constexpr std::int32_t k_dynamics_gate = 2147483647;
 
-    /// -192 dB in bits, Q8.24: the lowest a compressor's knee or a limiter's threshold reaches,
+    /// -192 dB in bits, Q7.24: the lowest a compressor's knee or a limiter's threshold reaches,
     /// above silence's level of -32 bits (-192.66 dB) by more than rounding moves either.
     inline constexpr std::int32_t k_dynamics_fixed_lowest = -535033970;
 
@@ -343,7 +343,7 @@ namespace detail {
                && one_pole(n.release, n.release_complement);
     }
 
-    /// Whether a level in Q8.24 is within 200 dB, the largest a design is made for.
+    /// Whether a level in Q7.24 is within 200 dB, the largest a design is made for.
     constexpr bool fixed_level(std::int32_t x) noexcept {
         return x >= -k_dynamics_fixed_bound && x <= k_dynamics_fixed_bound;
     }

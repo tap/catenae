@@ -15,6 +15,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -25,9 +26,12 @@
 #include "catenae/config.h"
 #include "catenae/expected.h"
 #include "catenae/namespace.h"
+#include "catenae/svf.h"
+#include "catenae/svf_design.h"
 #include "catenae_c.h"
 #include "leveling.h"
 #include "strip.h"
+#include "test_signals.h"
 
 namespace {
 
@@ -407,6 +411,80 @@ namespace {
     }
 
     // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
+    TEST(capi, AStateVariableFilterMadeFromNumbersIsItsStageAndRampsToTheNext) {
+        // The thread flushes subnormals as the build states, as a host's audio thread does: the
+        // filter checks it at the audit level.
+        struct as_built {
+            int was = catenae_c_set_flush_to_zero(CATENAE_FLUSH_TO_ZERO ? 1 : 0);
+            ~as_built() {
+                static_cast<void>(catenae_c_set_flush_to_zero(was));
+            }
+        } const flushing;
+        catenae_c_layout l{};
+        catenae_c_svf_float_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        storage w(l.workspace_size, l.workspace_align);
+        ASSERT_EQ(catenae_c_svf_float_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        std::vector<unsigned char> before(l.configuration_size);
+        std::memcpy(before.data(), c.get(), before.size());
+        // A response past the last and a frequency that is no frequency are refused and change nothing.
+        EXPECT_EQ(catenae_c_svf_float_make(c.get(), l.configuration_size, 10, 0.01, 0.7071, 0.0, 0.0, 0),
+                  CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_NE(catenae_c_svf_float_make(c.get(), l.configuration_size, 0, std::numeric_limits<double>::quiet_NaN(),
+                                           0.7071, 0.0, 0.0, 0),
+                  CATENAE_C_OK);
+        EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
+        // A low-pass, then a high-pass made over the same configuration while the state runs on: the
+        // filter ramps to it, as the stage given the second design does.
+        const auto first = catenae::svf_spec<float>{}
+                               .with_response(catenae::svf_response::lowpass)
+                               .with_frequency(0.01f)
+                               .with_q(0.7071f)
+                               .with_ramp_frames(256);
+        const auto second = first.with_response(catenae::svf_response::highpass).with_frequency(0.05f);
+        ASSERT_EQ(catenae_c_svf_float_make(c.get(), l.configuration_size, 0, 0.01, 0.7071, 0.0, 0.0, 256),
+                  CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_svf_float_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+        const auto made_first  = catenae::svf<float, 1>::make(first);
+        const auto made_second = catenae::svf<float, 1>::make(second);
+        ASSERT_TRUE(made_first && made_second);
+        auto chain    = catenae::chain(*made_first);
+        using chain_t = decltype(chain);
+        static catenae::memory_of<chain_t> s_memory{};
+        chain.reset(s_memory.state);
+        std::uint32_t seed = 13;
+        for (int call = 0; call < 40; ++call) {
+            if (call == 20) {
+                ASSERT_EQ(catenae_c_svf_float_make(c.get(), l.configuration_size, 1, 0.05, 0.7071, 0.0, 0.0, 256),
+                          CATENAE_C_OK);
+                catenae::apply_design<0>(chain, made_second->design());
+            }
+            std::array<float, 64> in{};
+            for (float& v : in) {
+                seed = seed * 1664525u + 1013904223u;
+                v    = 0.25f * (static_cast<float>(seed >> 8) / 16777216.0f - 0.5f);
+            }
+            std::array<float, 64> via_c{};
+            std::array<float, 64> direct{};
+            std::size_t           written = 0;
+            ASSERT_EQ(catenae_c_svf_float_process(c.get(), l.configuration_size, s.get(), l.state_size, w.get(),
+                                                  l.workspace_size, in.data(), in.size(), via_c.data(), via_c.size(),
+                                                  &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            chain.process(s_memory, in, direct);
+            ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
+            std::array<float, 5> row{};
+            ASSERT_EQ(
+                catenae_c_svf_float_row(c.get(), l.configuration_size, s.get(), l.state_size, row.data(), row.size()),
+                CATENAE_C_OK);
+            const auto& goal = chain_t::stage_state<0>(s_memory.state).goal[0];
+            ASSERT_EQ(std::memcmp(row.data(), goal.data(), sizeof row), 0) << call;
+        }
+    }
+
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
     TEST(capi, ALevelerInQ31MadeFromNumbersIsItsStageAndReadsItsGain) {
         catenae_c_layout l{};
         catenae_c_microphone_leveler_q31_layout(&l);
@@ -461,6 +539,49 @@ namespace {
             const auto applied = static_cast<float>(
                 std::ldexp(static_cast<double>(chain_t::stage_state<0>(s_memory.state).applied), -27));
             ASSERT_EQ(std::memcmp(&gain, &applied, sizeof gain), 0) << call;
+        }
+    }
+
+    // @relation(CAT-CAPI-006, CAT-CAPI-007, scope=function)
+    TEST(capi, ASourceMadeFromNumbersIsTheExamplesAndReadsItsClip) {
+        catenae_c_layout l{};
+        catenae_c_pink_source_layout(&l);
+        storage c(l.configuration_size, l.configuration_align);
+        storage s(l.state_size, l.state_align);
+        storage w(l.workspace_size, l.workspace_align);
+        ASSERT_EQ(catenae_c_pink_source_configuration_copy(c.get(), l.configuration_size), CATENAE_C_OK);
+        std::vector<unsigned char> before(l.configuration_size);
+        std::memcpy(before.data(), c.get(), before.size());
+        // A crest factor below 3 dB and an RMS that is no level are refused and change nothing.
+        EXPECT_EQ(catenae_c_pink_source_make(c.get(), l.configuration_size, 0.1, 2.0), CATENAE_C_OUT_OF_RANGE);
+        EXPECT_EQ(catenae_c_pink_source_make(c.get(), l.configuration_size, 0.0, 6.0), CATENAE_C_INVALID_ARGUMENT);
+        EXPECT_EQ(std::memcmp(before.data(), c.get(), before.size()), 0);
+        // The example's source at 0.1 RMS and 6 dB, against the same chain made here.
+        ASSERT_EQ(catenae_c_pink_source_make(c.get(), l.configuration_size, 0.1, 6.0), CATENAE_C_OK);
+        ASSERT_EQ(catenae_c_pink_source_init(c.get(), l.configuration_size, s.get(), l.state_size), CATENAE_C_OK);
+        const auto made = catenae::pink_noise_design<float>::make(catenae::pink_noise_spec{0.1, 6.0});
+        ASSERT_TRUE(made);
+        std::remove_const_t<example::noise_source_t> source = example::noise_source;
+        source.stage<example::noise>().generator().set_design(*made);
+        static catenae::memory_of<example::noise_source_t> s_memory{};
+        source.reset(s_memory.state);
+        float peak = 0.0f;
+        ASSERT_EQ(catenae_c_pink_source_peak(c.get(), l.configuration_size, s.get(), l.state_size, &peak, 1),
+                  CATENAE_C_OK);
+        const float clip = made->peak();
+        EXPECT_EQ(std::memcmp(&peak, &clip, sizeof peak), 0);
+        for (int call = 0; call < 50; ++call) {
+            const std::array<float, 64 * 2> clock{}; // counted, never read
+            std::array<float, 64 * 2>       via_c{};
+            std::array<float, 64 * 2>       direct{};
+            std::size_t                     written = 0;
+            ASSERT_EQ(catenae_c_pink_source_process(c.get(), l.configuration_size, s.get(), l.state_size, w.get(),
+                                                    l.workspace_size, clock.data(), clock.size(), via_c.data(),
+                                                    via_c.size(), &written),
+                      CATENAE_C_OK);
+            ASSERT_EQ(written, via_c.size());
+            source.process(s_memory, direct, direct);
+            ASSERT_EQ(std::memcmp(via_c.data(), direct.data(), sizeof via_c), 0) << call;
         }
     }
 

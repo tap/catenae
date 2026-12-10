@@ -84,6 +84,11 @@ defaulting to `own`.
 compile with a message naming the option. CMSIS-DSP is not vendored: the consumer brings
 its own copy, as a CMake target.
 
+The outlined cells are one build's choice, the M55's, which the namespace
+`fft_cmsis_own_cmsis_cmsis` names where the default build's is `fft_own_own_own_own`.
+
+![A grid of sample format by FFT engine, each cell the lengths that engine takes, the M55 build's choice outlined.](figures/fft_engines.svg)
+
 ### The same code
 
 The transform is written once. The plan is a constant on every engine, and the scratch's
@@ -159,8 +164,12 @@ of such a length does not compile:
 catenae: CMSIS-DSP's float FFT takes a power of two from 32 to 4096 (PLAN.md 7.2)
 ```
 
-At run time, `make()` returns `out_of_range`. The own engines take 4 to 2^20, and vDSP 4
-to 65536 here.
+At run time, `make()` returns `out_of_range`. The own engines take every power of two
+from 4 to 2^20. In `float` and `double` they also take 2^k times 3, 5 or 15 where that is
+a multiple of 8, from 24 to 2^20: 480 and 960 frames are 10 and 20 ms at 48 kHz. As
+constants, the powers of two end at 65536 and those other lengths at 16384. A back end
+keeps to the powers of two, vDSP from 4 to 65536 here, and refuses 960 as it refuses any
+length outside its range. `fft_accepts<S>(n)` answers for the engine a format has.
 
 ### The contract is measured where the hardware is
 

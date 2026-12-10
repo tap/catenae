@@ -43,6 +43,11 @@ sample. Each block is turned into LUFS where it is made, on the audio thread.
   -5.98 dB TP, where the Tech expects -6.0, +0.2/-0.4. The sample peak is 3 dB low.
   `Tech3341SignalsReadTheCardsNumbers` pins both the sample peak and the reading
   (`ctest --test-dir build -R true_peak`).
+
+![Signal 16 as a curve with its samples as dots: every sample at ±0.354, the waveform at 0.5 between them, and the meter's reading as a line just above its peaks.](figures/loudness/between_samples.svg)
+
+No dot is on a crest of the curve; the meter's line lies just above them.
+
 - **A table for one rate.** The standard's coefficients are for 48 kHz. At another rate
   they are a different filter.
 - **A design in `double`.** Making the K-weighting at another rate is design arithmetic.
@@ -171,6 +176,15 @@ build/examples/catenae_example_loudness
 
 The momentary and short-term readings follow the tone. The integrated reading holds the
 whole programme since reset, the quiet half with the loud.
+
+The figure plays the programme on, five seconds at -45 dBFS and five more at -13, and
+reads the meters at every hop.
+
+![The programme's three readings. Momentary and short-term follow the tone down to -45 LUFS; the integrated reading rises from -23 to -15.6 LUFS and holds there through the shaded quiet passage.](figures/loudness/programme.svg)
+
+The shaded passage's blocks are above the absolute gate and under the relative one, so
+the histogram's second pass does not count them. The integrated reading moves again
+only when the tone is loud.
 
 ### Subnormals, once
 

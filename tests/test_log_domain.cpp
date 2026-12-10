@@ -31,16 +31,16 @@ namespace {
     constexpr int           k_draws        = 2000000;
 #endif
 
-    constexpr double k_q8_24 = 16777216.0;  ///< 2^24
+    constexpr double k_q7_24 = 16777216.0;  ///< 2^24
     constexpr double k_q4_27 = 134217728.0; ///< 2^27
 
-    /// |log2_q8_24(v) - log2(v)| in LSBs of Q8.24.
+    /// |log2_q7_24(v) - log2(v)| in LSBs of Q7.24.
     double log2_error(std::uint32_t v) {
-        return std::fabs(static_cast<double>(cd::log2_q8_24(v)) - std::log2(static_cast<double>(v)) * k_q8_24);
+        return std::fabs(static_cast<double>(cd::log2_q7_24(v)) - std::log2(static_cast<double>(v)) * k_q7_24);
     }
 
     // @relation(CAT-LOG-DOMAIN-001, scope=function)
-    TEST(log_domain, Log2IsWithinAnLsbOfQ8_24Everywhere) {
+    TEST(log_domain, Log2IsWithinAnLsbOfQ7_24Everywhere) {
         // Measured: 1.001 LSB (5.97e-8 bits, 3.6e-7 dB) at worst, every v below 2^16 and the top
         // octave every 997th value, with two million draws; the bound is that, rounded up.
         double worst = 0.0;
@@ -60,7 +60,7 @@ namespace {
     // @relation(CAT-LOG-DOMAIN-001, scope=function)
     TEST(log_domain, APowerOfTwosLog2IsExact) {
         for (int k = 0; k < 32; ++k) {
-            EXPECT_EQ(cd::log2_q8_24(std::uint32_t{1} << static_cast<unsigned>(k)), k * cd::k_log_one) << k;
+            EXPECT_EQ(cd::log2_q7_24(std::uint32_t{1} << static_cast<unsigned>(k)), k * cd::k_log_one) << k;
         }
     }
 
@@ -71,7 +71,7 @@ namespace {
         double worst = 0.0;
         for (std::int64_t e = -28LL * cd::k_log_one; e < 4LL * cd::k_log_one; e += k_exp_stride) {
             const double got  = cd::exp2_q4_27(static_cast<std::int32_t>(e));
-            const double want = std::exp2(static_cast<double>(e) / k_q8_24) * k_q4_27;
+            const double want = std::exp2(static_cast<double>(e) / k_q7_24) * k_q4_27;
             worst             = std::fmax(worst, (std::fabs(got - want) - 0.5) / want);
         }
         EXPECT_LE(worst, 7e-9);
@@ -125,7 +125,7 @@ namespace {
             EXPECT_EQ(cd::leading_zeros((std::uint32_t{1} << k) | 1u), 31 - static_cast<int>(k));
         }
         static_assert(cd::leading_zeros(1u) == 31 && cd::leading_zeros(0xFFFFFFFFu) == 0, "constexpr");
-        static_assert(cd::log2_q8_24(1u) == 0 && cd::exp2_q4_27(0) == cd::k_gain_one, "both are constexpr");
+        static_assert(cd::log2_q7_24(1u) == 0 && cd::exp2_q4_27(0) == cd::k_gain_one, "both are constexpr");
     }
 
 } // namespace

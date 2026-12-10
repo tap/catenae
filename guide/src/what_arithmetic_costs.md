@@ -55,6 +55,10 @@ scripts/icount.py --key m33 --build-dir build-17 --plugin /tmp/libinsncount.so
 
 [Measuring](measuring.md) explains the plugin and the script.
 
+The notebook draws the table as instructions an output, on a log scale.
+
+![Instructions an output for the 63-tap filter, by format and core, on a log scale.](figures/what_arithmetic_costs/instructions.svg)
+
 Read the natural filter against the table.
 
 - **`double` costs 28 times `float` on the M33.** One output is 280 instructions in
@@ -186,6 +190,19 @@ CATENAE_EXAMPLE_DONE ok=1
 ```
 
 It runs on every CI leg, the Cortex-M ones included.
+
+Each of those four numbers is at one level. The notebook runs the same noise from -60 to
++12 dBFS, and draws each format's largest distance from the golden model.
+
+![Each format's largest distance from the double golden model, for noise from -60 to +12 dBFS. float falls with the level; each fixed format has a floor and rises above it; above full scale Q15 and Q31 clip, Q4.27 does not.](figures/what_arithmetic_costs/distance_by_level.svg)
+
+`float` falls with the level: its error is relative. Each fixed format has a floor under
+one LSB of its own, and the floor is the format's. The rises above it are not the
+arithmetic's. Q15 follows the dotted line of its Q1.14 taps: the filter they make differs
+from the golden design by an amount 72 dB under the signal. Q31 and Q4.27 follow the other
+dotted line: every path hands its output back as `float`, whose rounding is a part in 2^24
+of the signal, so the curve there measures the output word. Above full scale Q15 and Q31
+clip; Q4.27 does not.
 
 ### What was given up
 

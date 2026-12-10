@@ -40,6 +40,7 @@ target_include_directories(catenae_example_arithmetic_costs PRIVATE "${CMAKE_CUR
 catenae_add_example(fixed_point)
 catenae_add_example(fft_back_end)
 catenae_add_example(test_signals)
+target_include_directories(catenae_example_test_signals PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 catenae_add_example(rate_within_a_family)
 target_include_directories(catenae_example_rate_within_a_family PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 catenae_add_example(between_44k1_and_48k)
@@ -79,6 +80,9 @@ endif()
 if(Threads_FOUND)
     catenae_add_example(threads_and_clocks)
     target_link_libraries(catenae_example_threads_and_clocks PRIVATE Threads::Threads)
+    # A filter that moves: a control thread posts a sweep's designs through a mailbox.
+    catenae_add_example(filter_sweep)
+    target_link_libraries(catenae_example_filter_sweep PRIVATE Threads::Threads)
     # What one would naturally write instead (guide: Threads and clocks), built only under the
     # thread sanitizer, where it passes when the sanitizer reports its data race: it never runs
     # in the battery, and the race is the point.

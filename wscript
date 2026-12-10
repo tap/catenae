@@ -31,6 +31,7 @@ VERSION = "0.0.0"
 # and vDSP arrive at C6: until then configure refuses them, since there is no silent fallback.
 FFT_CHOICES = {"f32": ["own", "cmsis", "vdsp", "none"], "f64": ["own", "vdsp", "none"],
                "q15": ["own", "cmsis", "none"], "q31": ["own", "cmsis", "none"]}
+FFT_VARIABLES = {"CATENAE_FFT_" + name.upper() for name in FFT_CHOICES}
 
 top = "."
 out = "build-waf"
@@ -141,6 +142,21 @@ def warnings(env, kind):
     return list(env.CATENAE_WARNINGS) + list(extra) + list(env.CATENAE_WERROR)
 
 
+def cf_requires_met(env, case):
+    """Whether a compile-fail case is written for this build's FFT engines. One written for an
+    engine names it, as `// Requires: CATENAE_FFT_F32=own`, and CMake
+    (tests/compile_fail/CMakeLists.txt) builds it, and its control, only where each pair is the
+    build's choice. A pair of another variable (the pointer's size) is CMake's alone, and waf
+    compiles that control."""
+    for line in case.read().splitlines():
+        if line.startswith("// Requires: "):
+            for pair in line[len("// Requires: "):].split():
+                name, value = pair.split("=", 1)
+                if name in FFT_VARIABLES and env[name] != value:
+                    return False
+    return True
+
+
 def write_config(bld):
     """catenae/config.h for the configured level, from the template CMake fills; its directory."""
     text = bld.path.find_node("tools/config/config.h.in").read()
@@ -187,8 +203,10 @@ def build(bld):
         checks.append(node)
     bld.objects(target="catenae_header_checks", source=checks, includes=includes,
                 cxxflags=warnings(env, "library"))
-    # Each compile-fail case without its defect: the cases are CMake's (tests/compile_fail).
-    bld.objects(target="catenae_cf_controls", source=bld.path.ant_glob("tests/compile_fail/*.cpp"),
+    # Each compile-fail case without its defect: the cases are CMake's (tests/compile_fail), and a
+    # case written for another FFT engine is left out, as CMake leaves it out.
+    cases = [c for c in bld.path.ant_glob("tests/compile_fail/*.cpp") if cf_requires_met(bld.env, c)]
+    bld.objects(target="catenae_cf_controls", source=cases,
                 includes=includes + ["tests/compile_fail", "tests/fixtures", "tests/support"], defines=["CATENAE_CF_CONTROL"],
                 cxxflags=warnings(env, "test"))
     # Each stage's contract instantiated for q31 (D47), as CMake's catenae_q31_traits.
@@ -252,6 +270,7 @@ def build(bld):
         "denoise": ["examples/denoise.cpp"],
         "edges": ["examples/edges.cpp"],
         "fft_back_end": ["examples/fft_back_end.cpp"],
+        "filter_sweep": ["examples/filter_sweep.cpp"],
         "fixed_point": ["examples/fixed_point.cpp"],
         "leveling": ["examples/leveling.cpp"],
         "long_filter": ["examples/long_filter.cpp"],

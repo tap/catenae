@@ -313,7 +313,9 @@ namespace {
         EXPECT_TRUE(warped::make(w).has_value());
         EXPECT_EQ(warped::make(w.with_prewhitening(w.prewhitening.with_warping(sample(1)))).error(),
                   status::out_of_range);
-        EXPECT_EQ(warped::make(warped_spec::feedback(sample(0), 64)).error(), status::invalid_argument);
+        // A rate of 0 set on the preset, not given to it: the preset's hop is the block over the rate,
+        // which MSVC, seeing a constant 0, refuses as a division by zero.
+        EXPECT_EQ(warped::make(w.with_sample_rate(sample(0))).error(), status::invalid_argument);
     }
 
     // A prewhitened table is checked as make()'s result is: a field its kind does not read is 0,

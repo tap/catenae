@@ -396,7 +396,7 @@ namespace {
     // @relation(CAT-PREWHITENING-KERNEL-005, scope=function)
     TEST(prewhitening_warped, FloatTracksDouble) {
         const std::vector<double> vd = cn::music_near_end<double>(4096, 7);
-        const std::vector<float>  vf(vd.begin(), vd.end());
+        const std::vector<float>  vf = cn::music_near_end<float>(4096, 7); // vd's values, each by a cast
         const std::vector<double> wd = warped_model(&vd[2048], 1024, 16, 1e-4, 0.5);
         const std::vector<float>  wf = warped_model(&vf[2048], 1024, 16, 1e-4F, 0.5F);
         for (std::size_t j = 0; j <= 16; ++j) {

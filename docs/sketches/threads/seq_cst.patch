@@ -1,0 +1,38 @@
+--- a/include/catenae/compiler.h
++++ b/include/catenae/compiler.h
+@@ -164,7 +164,7 @@
+ 
+     /// The word, read with acquire order: what the other side released before it is visible.
+     inline std::uint32_t atomic_load_acquire(std::uint32_t& word) noexcept {
+-        return __atomic_load_n(&word, __ATOMIC_ACQUIRE);
++        return __atomic_load_n(&word, __ATOMIC_SEQ_CST);
+     }
+ 
+     /// The word, read with no ordering: a value this side wrote, or a report.
+@@ -174,7 +174,7 @@
+ 
+     /// The word, written with release order: what this side wrote before it is published.
+     inline void atomic_store_release(std::uint32_t& word, std::uint32_t value) noexcept {
+-        __atomic_store_n(&word, value, __ATOMIC_RELEASE);
++        __atomic_store_n(&word, value, __ATOMIC_SEQ_CST);
+     }
+ 
+     /// The word, written with no ordering.
+@@ -198,7 +198,7 @@
+     /// The float, read with acquire order.
+     inline float atomic_load_acquire(float& word) noexcept {
+         float value;
+-        __atomic_load(&word, &value, __ATOMIC_ACQUIRE);
++        __atomic_load(&word, &value, __ATOMIC_SEQ_CST);
+         return value;
+     }
+ 
+@@ -211,7 +211,7 @@
+ 
+     /// The float, written with release order.
+     inline void atomic_store_release(float& word, float value) noexcept {
+-        __atomic_store(&word, &value, __ATOMIC_RELEASE);
++        __atomic_store(&word, &value, __ATOMIC_SEQ_CST);
+     }
+ 
+     /// The float, written with no ordering: a number this side measured.

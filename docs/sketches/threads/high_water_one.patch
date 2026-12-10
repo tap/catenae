@@ -1,0 +1,11 @@
+--- a/include/catenae/handoff.h
++++ b/include/catenae/handoff.h
+@@ -88,7 +88,7 @@
+ 
+     /// The fill above which a pull drops to `Target`: the fill on-time pulls of another size
+     /// than the pushes can see, `Push` above it, and one push more for a pull that is late.
+-    static constexpr std::size_t high_water_frames = Target + 2 * Push;
++    static constexpr std::size_t high_water_frames = Target + Push;
+ 
+     /// The ring and the words its two sides share: plain storage, at rest all zero.
+     struct state {

@@ -19,6 +19,7 @@
 ///
 /// Its requirements, @reqref{CAT-MAILBOX-001} to @reqref{CAT-MAILBOX-005}, are in
 /// `requirements/mailbox.sdoc`, its limit @reqref{CAT-MAILBOX-005}.
+/// Its detailed design is <a href="../design/threads.html">`design/threads.md`</a>.
 //
 // Copyright 2026 Timothy Place
 

@@ -4,7 +4,7 @@
 
 `design/` holds the library's design notebooks. A design notebook is the detailed design of a
 component, or of a group of components that share one design: a MyST Markdown notebook, executed
-against the C++, written by the code's author. None is written yet. This page records, for each of
+against the C++, written by the code's author. `threads.md` is written. This page records, for each of
 the 91 public headers in `include/catenae/`, the verdict of the depth rule: whether the header
 belongs to a group that gets a notebook, and which of the rule's criteria it meets, each with a line
 of its card (the header's opening comment) or of the code as evidence. The verdicts move into the

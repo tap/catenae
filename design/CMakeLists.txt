@@ -9,7 +9,7 @@
 
 file(GLOB _catenae_design_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bridge/*.cpp")
 add_library(catenae_design SHARED ${_catenae_design_sources})
-target_include_directories(catenae_design PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/bridge")
+target_include_directories(catenae_design PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/bridge" "${PROJECT_SOURCE_DIR}/tests/fixtures")
 target_link_libraries(catenae_design PRIVATE catenae::catenae catenae::trap_handler catenae_test_warnings
                                              catenae_no_exceptions catenae_contraction)
 set_target_properties(catenae_design PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden

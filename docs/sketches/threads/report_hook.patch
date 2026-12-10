@@ -1,0 +1,20 @@
+--- a/include/catenae/handoff.h
++++ b/include/catenae/handoff.h
+@@ -49,6 +49,9 @@
+ 
+ CATENAE_BEGIN_NAMESPACE
+ 
++inline void (*report_hook)() = nullptr; // AUDIT scratch only
++
++
+ 
+ /// What any thread may read of a handoff: each field one 32-bit word, read on its own.
+ struct handoff_report {
+@@ -186,6 +189,7 @@
+         // interlocked OR with 0), so the shared state is reached through a non-const view.
+         state&              shared = const_cast<state&>(st);
+         const std::uint32_t tail   = detail::atomic_load_acquire(shared.tail);
++        if (report_hook != nullptr) { report_hook(); } // AUDIT: the reporter pre-empted here
+         const std::uint32_t head   = detail::atomic_load_acquire(shared.head);
+         const std::uint32_t fill   = head - tail;
+         return report_type{detail::atomic_load_relaxed(shared.running), fill < k_capacity ? fill : k_capacity,

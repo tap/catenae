@@ -1106,7 +1106,7 @@ class ModelWithOpenSysML(Tree):
         path.write_text(path.read_text().replace("biquadKernel", "chain"))
         r = self.check()
         self.assertPasses(r)
-        self.assertIn("7 transitions, 4 messages, 7 variation points; 277 reported, 0 failures", r.stdout)
+        self.assertIn("7 transitions, 4 messages, 7 variation points; 267 reported, 0 failures", r.stdout)
 
     def test_a_part_s_notebook_is_checked_and_its_files_written(self):
         rf = "models/families/recursive_filters.sysml"
@@ -1126,7 +1126,9 @@ class ModelWithOpenSysML(Tree):
                            "FAIL check 2: design/orphan.md is the detailed design of no part", "2 failures")
         self.assertEqual(json.loads(out.read_text()), {
             "design/filters.md": ["include/catenae/detail/biquad_kernel.h", "include/catenae/detail/iir_fixed.h"],
-            "design/gone.md": ["include/catenae/biquad.h"]})
+            "design/gone.md": ["include/catenae/biquad.h"],
+            "design/threads.md": ["include/catenae/fed_by.h", "include/catenae/feeding.h", "include/catenae/handoff.h",
+                                  "include/catenae/mailbox.h"]})
 
     def test_the_views_are_drawn_by_plantuml_alone(self):
         self.assertTrue(PLANTUML, "CATENAE_PLANTUML names no jar")
@@ -1176,7 +1178,9 @@ class ModelWithOpenSysML(Tree):
             '    group.add_option("--std"', 1))
         self.assertRefuses(
             self.check(),
-            "check 2: models/families/threads_and_clocks.sysml:15: ThreadsAndClocks::Handoff owns files and is not "
+            "check 2: models/families/threads_and_clocks.sysml:16: ThreadsAndClocks::Handoff owns files and is not "
+            "reached from Catenae::Library",
+            "check 2: models/families/threads_and_clocks.sysml:49: ThreadsAndClocks::FedBy owns files and is not "
             "reached from Catenae::Library",
             "check 2: include/catenae/svf.h is owned by RecursiveFilters::Biquad, RecursiveFilters::Svf",
             "RecursiveFilters::Biquad owns include/catenae/nothing.h, which does not exist",

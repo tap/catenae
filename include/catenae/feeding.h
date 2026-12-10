@@ -20,6 +20,7 @@
 ///
 /// Its requirements, @reqref{CAT-FEEDING-001} to @reqref{CAT-FEEDING-003}, are in
 /// `requirements/feeding.sdoc`.
+/// Its detailed design is <a href="../design/threads.html">`design/threads.md`</a>.
 //
 // Copyright 2026 Timothy Place
 

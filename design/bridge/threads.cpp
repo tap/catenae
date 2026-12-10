@@ -10,6 +10,7 @@
 // Copyright 2026 Timothy Place
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -25,16 +26,19 @@
 #include "catenae/handoff.h"
 #include "catenae/mailbox.h"
 #include "catenae/resample.h"
+#include "catenae_fixtures/stages.h"
 
 CATENAE_DESIGN_EXPORT int catenae_design_handoff_shape(int config, std::uint64_t* out);
 CATENAE_DESIGN_EXPORT int catenae_design_handoff_serves(int config, std::size_t largest_pull, std::size_t quantum);
 CATENAE_DESIGN_EXPORT int catenae_design_handoff_run(int config, std::uint32_t start, const std::int32_t* events,
                                                      std::size_t count, std::uint32_t* out);
 CATENAE_DESIGN_EXPORT int catenae_design_mailbox_run(const std::int32_t* events, std::size_t count, std::int32_t* out);
-CATENAE_DESIGN_EXPORT int catenae_design_mailbox_rests_at_zero();
-CATENAE_DESIGN_EXPORT int catenae_design_chain_numbers(int chain, std::uint64_t* out);
+CATENAE_DESIGN_EXPORT int catenae_design_mailbox_constructor(int* written, int* nonzero);
+CATENAE_DESIGN_EXPORT float catenae_design_mailbox_reference(float before, float after);
+CATENAE_DESIGN_EXPORT int   catenae_design_chain_numbers(int chain, std::uint64_t* out);
 CATENAE_DESIGN_EXPORT std::uint64_t catenae_design_chain_outputs_from_rest(int chain, std::uint64_t frames);
 CATENAE_DESIGN_EXPORT std::uint64_t catenae_design_chain_reachable_pull(int chain, std::uint64_t request);
+CATENAE_DESIGN_EXPORT std::uint64_t catenae_design_chain_bound_pull(int chain, std::uint64_t request);
 CATENAE_DESIGN_EXPORT std::uint64_t catenae_design_chain_alone(int chain, const float* in, std::size_t frames,
                                                                float* out, std::size_t room);
 CATENAE_DESIGN_EXPORT int           catenae_design_feeding_run(int chain, const float* in, const std::size_t* calls,
@@ -53,14 +57,16 @@ namespace catenae_design {
         /// (tests/test_handoff.cpp): 64-frame pushes and pulls at a target of 128, its bench's;
         /// 480-frame pushes beside 64-frame pulls; a ring no larger than its high water; 64-frame
         /// pushes and pulls at a target of 64, the least that serves them; the guide's Two clocks
-        /// ring, 48-frame pushes beside 64-frame pulls; and 480-frame pushes at a target of 480,
-        /// short of what pulls of 64 need.
+        /// ring, 48-frame pushes beside 64-frame pulls; 480-frame pushes at a target of 480, short
+        /// of what pulls of 64 need; and the ring of the audit of 2026-12-01's finding 4, 64-frame
+        /// pushes and pulls at a target of 64 in 1024 frames.
         using handoff_bench  = catenae::handoff<float, 1, 1024, 128, 64>;
         using handoff_480    = catenae::handoff<float, 1, 2048, 512, 480>;
         using handoff_small  = catenae::handoff<float, 1, 256, 128, 64>;
         using handoff_least  = catenae::handoff<float, 1, 256, 64, 64>;
         using handoff_clocks = catenae::handoff<float, 1, 1024, 128, 48>;
         using handoff_short  = catenae::handoff<float, 1, 2048, 480, 480>;
+        using handoff_audit  = catenae::handoff<float, 1, 1024, 64, 64>;
         constexpr int none   = -1;
 
         /// Calls `f` with a value of the ring that `config` names; false where it names none.
@@ -85,6 +91,9 @@ namespace catenae_design {
             case 5:
                 f(handoff_short{});
                 return true;
+            case 6:
+                f(handoff_audit{});
+                return true;
             default:
                 return false;
             }
@@ -99,26 +108,43 @@ namespace catenae_design {
 
         constexpr std::uint32_t no_frame = 0xffffffffu;
 
+        /// Whether `frames`' first `real` values are consecutive frame numbers and the rest of its
+        /// first `n` are silence.
+        bool consecutive_then_silence(const float* frames, std::size_t real, std::size_t n) noexcept {
+            const auto first = static_cast<std::int64_t>(frames[0]);
+            for (std::size_t f = 0; f < real; ++f) {
+                if (frames[f] < 0.0f || static_cast<std::int64_t>(frames[f]) != first + static_cast<std::int64_t>(f)) {
+                    return false;
+                }
+            }
+            return std::all_of(frames + real, frames + n, [](float v) { return std::fpclassify(v) == FP_ZERO; });
+        }
+
+
         /// One schedule on ring `h` from rest, its two indices both `start`: a ring at rest whose
-        /// indices have run that far. An event n > 0 pushes n frames, numbered on from the last frame
-        /// offered, dropped ones included; n < 0 pulls -n; 0 restarts. Each writes eight words: what
-        /// the call returned, the report's five fields after it, and the numbers of the first and last
-        /// real frames it moved (no_frame where it moved none).
+        /// indices have run that far, its storage filled with -1, which no frame is. An event n > 0
+        /// pushes n frames, numbered on from the last frame offered, dropped ones included; n < 0
+        /// pulls -n; 0 restarts. Each writes nine words: what the call returned, the report's five
+        /// fields after it, the numbers of the first and last real frames it moved (no_frame where it
+        /// moved none), and 1 when a pull's real frames are consecutive numbers and the rest of its
+        /// output is silence (1 for a push or a restart), 0 otherwise.
         template <typename H>
         int run_handoff(const H& h, std::uint32_t start, const std::int32_t* events, std::size_t count,
                         std::uint32_t* out) {
             auto& st = handoff_state<H>();
             h.reset(st);
+            std::fill(st.ring.begin(), st.ring.end(), -1.0f);
             st.head = start; // the state is the caller's plain storage (D50): no side runs
             st.tail = start;
             std::vector<float> frames(std::max(H::largest_push, H::target_frames));
             std::uint32_t      offered = 0;
             for (std::size_t e = 0; e < count; ++e) {
                 const std::int32_t event    = events[e];
-                std::uint32_t*     row      = out + e * 8;
+                std::uint32_t*     row      = out + e * 9;
                 std::size_t        returned = 0;
                 row[6]                      = no_frame;
                 row[7]                      = no_frame;
+                row[8]                      = 1u;
                 if (event > 0) {
                     const auto n = static_cast<std::size_t>(event);
                     if (n > H::largest_push) {
@@ -139,11 +165,13 @@ namespace catenae_design {
                     if (n > H::target_frames) {
                         return status_invalid_argument;
                     }
+                    std::fill(frames.begin(), frames.end(), -2.0f);
                     returned = h.pull(st, catenae::span<float>(frames.data(), n));
                     if (returned != 0) {
                         row[6] = static_cast<std::uint32_t>(frames[0]);
                         row[7] = static_cast<std::uint32_t>(frames[returned - 1]);
                     }
+                    row[8] = consecutive_then_silence(frames.data(), returned, n) ? 1u : 0u;
                 }
                 else {
                     h.restart(st);
@@ -175,10 +203,16 @@ namespace catenae_design {
 
         // --- The chains behind feeding and fed_by ---------------------------------------------------
 
-        /// The chains by number: up by 2, down by 2, and by 3/2, at economy, mono float.
-        constexpr auto        chain_up2       = catenae::chain(catenae::up2<float, 1>{});
-        constexpr auto        chain_down2     = catenae::chain(catenae::down2<float, 1>{});
-        constexpr auto        chain_up3_2     = catenae::chain(catenae::rational<float, 1, catenae::ratio_t<3, 2>>{});
+        /// The chains by number: up by 2, down by 2, and by 3/2, at economy, mono float; and two of
+        /// the battery's fixtures (tests/fixtures/catenae_fixtures/stages.h), a 1:1 stage in blocks
+        /// of 128 frames and two decimators by 2 that write a pair's output on its first frame, whose
+        /// largest pull the bound from any state overstates (docs/fit.md, F10).
+        constexpr auto chain_up2   = catenae::chain(catenae::up2<float, 1>{});
+        constexpr auto chain_down2 = catenae::chain(catenae::down2<float, 1>{});
+        constexpr auto chain_up3_2 = catenae::chain(catenae::rational<float, 1, catenae::ratio_t<3, 2>>{});
+        constexpr auto chain_block = catenae::chain(catenae_fixtures::block_stage<1, 128>{});
+        constexpr auto chain_down4 =
+            catenae::chain(catenae_fixtures::down2_first<1>{}) | catenae_fixtures::down2_first<1>{};
         constexpr std::size_t largest_request = 256; ///< fed_by's MaxRequest in the notebook
 
         template <typename F>
@@ -192,6 +226,12 @@ namespace catenae_design {
                 return true;
             case 2:
                 f(chain_up3_2);
+                return true;
+            case 3:
+                f(chain_block);
+                return true;
+            case 4:
+                f(chain_down4);
                 return true;
             default:
                 return false;
@@ -222,8 +262,8 @@ namespace catenae_design {
 
         /// A handoff that records the size of every pull it is asked for: `fed_by`'s junction in the
         /// notebook, its target serving each chain's largest pull at requests of up to 256 frames.
-        struct pull_log : catenae::handoff<float, 1, 4096, 1024, 64> {
-            using base = catenae::handoff<float, 1, 4096, 1024, 64>;
+        struct pull_log : catenae::handoff<float, 1, 4096, 2048, 64> {
+            using base = catenae::handoff<float, 1, 4096, 2048, 64>;
 
             static std::vector<std::size_t>& sizes() {
                 static std::vector<std::size_t> log;
@@ -329,15 +369,45 @@ int catenae_design_mailbox_run(const std::int32_t* events, std::size_t count, st
 }
 
 
-int catenae_design_mailbox_rests_at_zero() {
-    // A mailbox made in storage of all ones, then compared with zero byte by byte: its constant
-    // constructor leaves every byte zero, so a static one is in .bss.
-    alignas(catenae_design::mailbox_type) unsigned char storage[sizeof(catenae_design::mailbox_type)];
-    std::memset(storage, 0xff, sizeof(storage));
-    const auto* mb = ::new (static_cast<void*>(storage)) catenae_design::mailbox_type();
-    static_cast<void>(mb);
-    const bool zero = std::all_of(std::begin(storage), std::end(storage), [](unsigned char b) { return b == 0; });
-    return zero ? 1 : 0;
+int catenae_design_mailbox_constructor(int* written, int* nonzero) {
+    // A mailbox default-initialised, so that its constructor alone writes, once over storage of all
+    // zeros and once over all ones: a byte that differs is one the constructor left, and one that
+    // agrees is one it wrote. A static mailbox is in .bss when every byte the constructor writes is
+    // zero, the rest being zero by the static's zero-initialisation.
+    using box = catenae_design::mailbox_type;
+    alignas(box) unsigned char zeros[sizeof(box)];
+    alignas(box) unsigned char ones[sizeof(box)];
+    std::memset(zeros, 0x00, sizeof(zeros));
+    std::memset(ones, 0xff, sizeof(ones));
+    static_cast<void>(::new (static_cast<void*>(zeros)) box);
+    static_cast<void>(::new (static_cast<void*>(ones)) box);
+    int wrote = 0;
+    int other = 0;
+    for (std::size_t b = 0; b < sizeof(box); ++b) {
+        if (zeros[b] == ones[b]) {
+            ++wrote;
+            other += zeros[b] != 0 ? 1 : 0;
+        }
+    }
+    *written = wrote;
+    *nonzero = other;
+    return static_cast<int>(sizeof(box));
+}
+
+
+float catenae_design_mailbox_reference(float before, float after) {
+    // A mailbox of a pointer: the post carries the address while the storage holds `before`, the
+    // storage is written `after` between the post and the take, and the take reads through it.
+    struct pointing {
+        const float* level;
+    };
+    float                      storage = before;
+    catenae::mailbox<pointing> box;
+    box.post(pointing{&storage});
+    storage    = after;
+    float seen = -1.0f;
+    static_cast<void>(box.take([&](const pointing& p) noexcept { seen = *p.level; }));
+    return seen;
 }
 
 
@@ -378,6 +448,17 @@ std::uint64_t catenae_design_chain_reachable_pull(int chain, std::uint64_t reque
     catenae_design::with_chain(chain, [&](const auto& c) {
         using chain_type = std::remove_cv_t<std::remove_reference_t<decltype(c)>>;
         pull             = catenae::detail::reachable_pull<chain_type>(static_cast<std::size_t>(request));
+    });
+    return pull;
+}
+
+
+std::uint64_t catenae_design_chain_bound_pull(int chain, std::uint64_t request) {
+    std::uint64_t pull = 0;
+    catenae_design::with_chain(chain, [&](const auto& c) {
+        using chain_type = std::remove_cv_t<std::remove_reference_t<decltype(c)>>;
+        pull = catenae::detail::most_frames_in(chain_type::rate_ratio, chain_type::max_shortfall, chain_type::max_lead,
+                                               static_cast<std::size_t>(request));
     });
     return pull;
 }

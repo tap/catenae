@@ -64,11 +64,12 @@ def svf_spec(response: str, frequency: float, q: float = 0.70710678118654752, re
 HANDOFF_CONFIGS = {0: "64-frame pushes and pulls at a target of 128", 1: "480-frame pushes beside 64-frame pulls",
                    2: "a ring no larger than its high water", 3: "64-frame pushes and pulls at a target of 64",
                    4: "the Two clocks ring: 48-frame pushes beside 64-frame pulls",
-                   5: "480-frame pushes at a target of 480"}
+                   5: "480-frame pushes at a target of 480",
+                   6: "64-frame pushes and pulls at a target of 64 in 1024 frames"}
 HANDOFF_ROW = np.dtype([("event", np.int64), ("returned", np.int64), ("running", np.int64), ("fill", np.int64),
                         ("underruns", np.int64), ("overruns", np.int64), ("resyncs", np.int64), ("first", np.int64),
-                        ("last", np.int64)])
-CHAINS = {0: "up by 2", 1: "down by 2", 2: "by 3/2"}
+                        ("last", np.int64), ("contiguous", np.int64)])
+CHAINS = {0: "up by 2", 1: "down by 2", 2: "by 3/2", 3: "a 128-frame block", 4: "down by 4, two decimators by 2"}
 FED_BY_ROW = np.dtype([("kind", "U7"), ("n", np.int64), ("returned", np.int64), ("pull", np.int64),
                        ("pulls", np.int64), ("starved", np.int64), ("held", np.int64), ("flushed", bool)])
 
@@ -141,10 +142,12 @@ class Design:
                 ("handoff_serves", [ctypes.c_int, size, size], ctypes.c_int),
                 ("handoff_run", [ctypes.c_int, u32, P(i32), size, P(u32)], ctypes.c_int),
                 ("mailbox_run", [P(i32), size, P(i32)], ctypes.c_int),
-                ("mailbox_rests_at_zero", [], ctypes.c_int),
+                ("mailbox_constructor", [P(ctypes.c_int), P(ctypes.c_int)], ctypes.c_int),
+                ("mailbox_reference", [ctypes.c_float, ctypes.c_float], ctypes.c_float),
                 ("chain_numbers", [ctypes.c_int, P(u64)], ctypes.c_int),
                 ("chain_outputs_from_rest", [ctypes.c_int, u64], u64),
                 ("chain_reachable_pull", [ctypes.c_int, u64], u64),
+                ("chain_bound_pull", [ctypes.c_int, u64], u64),
                 ("chain_alone", [ctypes.c_int, P(ctypes.c_float), size, P(ctypes.c_float), size], u64),
                 ("feeding_run", [ctypes.c_int, P(ctypes.c_float), P(size), size, P(u64), size, P(ctypes.c_float),
                                  P(u64)], ctypes.c_int),
@@ -175,9 +178,10 @@ class Design:
         """One schedule on a ring from rest, on one thread, its two indices both `start`: an event
         n > 0 pushes n frames numbered on from the last frame offered, n < 0 pulls -n, 0 restarts. A
         structured row an event: what the call returned, the report after it, and the first and last
-        real frames it moved (-1 where none)."""
+        real frames it moved (-1 where none), and for a pull whether the frames it delivered are
+        consecutive frames of the producer's and then silence, every slot of the caller's written."""
         ev = np.ascontiguousarray(events, dtype=np.int32)
-        out = np.zeros((len(ev), 8), dtype=np.uint32)
+        out = np.zeros((len(ev), 9), dtype=np.uint32)
         self._check(self._lib.catenae_design_handoff_run(
             config, start, ev.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)), len(ev),
             out.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32))), f"handoff_run({config})")
@@ -198,9 +202,17 @@ class Design:
             out.ctypes.data_as(ctypes.POINTER(ctypes.c_int32))), "mailbox_run")
         return out
 
-    def mailbox_rests_at_zero(self) -> bool:
-        """Whether a mailbox made in storage of all ones leaves every byte zero."""
-        return bool(self._lib.catenae_design_mailbox_rests_at_zero())
+    def mailbox_constructor(self) -> dict:
+        """What a mailbox's constructor writes: made default-initialised over storage of all zeros
+        and of all ones, its size, the bytes the constructor wrote and how many of those are not zero."""
+        written, nonzero = ctypes.c_int(), ctypes.c_int()
+        size = self._lib.catenae_design_mailbox_constructor(ctypes.byref(written), ctypes.byref(nonzero))
+        return {"size": int(size), "written": written.value, "nonzero": nonzero.value}
+
+    def mailbox_reference(self, before: float, after: float) -> float:
+        """A mailbox of a pointer: posted while the storage holds `before`, the storage then written
+        `after`, and taken: the value the take read through the pointer."""
+        return float(self._lib.catenae_design_mailbox_reference(before, after))
 
     def chain_numbers(self, chain: int) -> dict:
         """A chain's numbers by its number (CHAINS): its ratio, input group, shortfall and lead,
@@ -219,6 +231,11 @@ class Design:
     def chain_reachable_pull(self, chain: int, request: int) -> int:
         """`detail::reachable_pull<Chain>(request)`: fed_by's largest pull at that request."""
         return int(self._lib.catenae_design_chain_reachable_pull(chain, request))
+
+    def chain_bound_pull(self, chain: int, request: int) -> int:
+        """`detail::most_frames_in(...)`: the bound on a pull from any state, from the chain's
+        ratio, shortfall and lead alone."""
+        return int(self._lib.catenae_design_chain_bound_pull(chain, request))
 
     def chain_alone(self, chain: int, x) -> np.ndarray:
         """The chain alone over `x`, in one call from rest."""

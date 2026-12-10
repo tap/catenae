@@ -6,8 +6,10 @@
 /// `Target` whichever side starts first. A pull that finds more than `Target` + 2 `Push` frames
 /// drops the oldest above `Target` and counts a resync; one that finds too few pads with silence
 /// and counts an underrun; a push the ring cannot hold drops its newest frames and counts an
-/// overrun. It is a single-producer single-consumer ring over two indices that wrap, and it
-/// assumes one thread on each side and a configuration that does not change while either runs.
+/// overrun. It is Lamport's single-producer single-consumer queue (L. Lamport, "Specifying
+/// Concurrent Program Modules", ACM TOPLAS 5(2), 1983, p. 205), its two indices counting frames
+/// modulo 2^32, and it assumes one thread on each side and a configuration that does not change
+/// while either runs.
 ///
 /// | Contract   |                                                                                                 |
 /// |------------|-------------------------------------------------------------------------------------------------|
@@ -22,6 +24,7 @@
 /// Its requirements, @reqref{CAT-HANDOFF-001} to @reqref{CAT-HANDOFF-016}, are in
 /// `requirements/handoff.sdoc`, its four limits @reqref{CAT-HANDOFF-007} to
 /// @reqref{CAT-HANDOFF-010}.
+/// Its detailed design is <a href="../design/threads.html">`design/threads.md`</a>.
 //
 // Copyright 2026 Timothy Place
 

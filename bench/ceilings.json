@@ -1566,6 +1566,60 @@
         "recorded": 1600
       }
     },
+    "svf_control": {
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 1536,
+        "recorded": 1476
+      },
+      "image.data": {
+        "ceiling": 128,
+        "recorded": 120
+      },
+      "image.rodata": {
+        "ceiling": 128,
+        "recorded": 87
+      },
+      "image.text": {
+        "ceiling": 10880,
+        "recorded": 10508
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "unit.bss": {
+        "ceiling": 1280,
+        "recorded": 1188
+      },
+      "unit.data": {
+        "ceiling": 128,
+        "recorded": 116
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 76
+      },
+      "unit.text": {
+        "ceiling": 3200,
+        "recorded": 3068
+      }
+    },
     "svf_float_designer": {
       "core.bss": {
         "ceiling": 0,
@@ -4648,6 +4702,96 @@
       "unit.text": {
         "ceiling": 1280,
         "recorded": 1234
+      }
+    },
+    "svf_control": {
+      "code.process": {
+        "ceiling": 2112,
+        "recorded": 1992
+      },
+      "code.reset": {
+        "ceiling": 512,
+        "recorded": 442
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 2304,
+        "recorded": 2204
+      },
+      "image.data": {
+        "ceiling": 1536,
+        "recorded": 1484
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 164
+      },
+      "image.text": {
+        "ceiling": 9664,
+        "recorded": 9368
+      },
+      "sizeof.design": {
+        "ceiling": 128,
+        "recorded": 88
+      },
+      "sizeof.state": {
+        "ceiling": 128,
+        "recorded": 120
+      },
+      "stack.process.measured": {
+        "ceiling": 416,
+        "recorded": 400
+      },
+      "stack.process.static": {
+        "ceiling": 536,
+        "recorded": 520
+      },
+      "stack.reset.measured": {
+        "ceiling": 64,
+        "recorded": 56
+      },
+      "stack.reset.static": {
+        "ceiling": 64,
+        "recorded": 56
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 1280,
+        "recorded": 1188
+      },
+      "unit.data": {
+        "ceiling": 128,
+        "recorded": 116
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 76
+      },
+      "unit.text": {
+        "ceiling": 2112,
+        "recorded": 2012
       }
     },
     "svf_float_designer": {
@@ -7798,6 +7942,96 @@
         "recorded": 1262
       }
     },
+    "svf_control": {
+      "code.process": {
+        "ceiling": 3968,
+        "recorded": 3806
+      },
+      "code.reset": {
+        "ceiling": 1920,
+        "recorded": 1852
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 2304,
+        "recorded": 2204
+      },
+      "image.data": {
+        "ceiling": 1536,
+        "recorded": 1484
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 164
+      },
+      "image.text": {
+        "ceiling": 11456,
+        "recorded": 11096
+      },
+      "sizeof.design": {
+        "ceiling": 128,
+        "recorded": 88
+      },
+      "sizeof.state": {
+        "ceiling": 128,
+        "recorded": 120
+      },
+      "stack.process.measured": {
+        "ceiling": 424,
+        "recorded": 408
+      },
+      "stack.process.static": {
+        "ceiling": 576,
+        "recorded": 552
+      },
+      "stack.reset.measured": {
+        "ceiling": 64,
+        "recorded": 56
+      },
+      "stack.reset.static": {
+        "ceiling": 64,
+        "recorded": 56
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 1280,
+        "recorded": 1188
+      },
+      "unit.data": {
+        "ceiling": 128,
+        "recorded": 116
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 76
+      },
+      "unit.text": {
+        "ceiling": 2176,
+        "recorded": 2100
+      }
+    },
     "svf_float_designer": {
       "code.make": {
         "ceiling": 14720,
@@ -10946,6 +11180,96 @@
         "recorded": 1250
       }
     },
+    "svf_control": {
+      "code.process": {
+        "ceiling": 2112,
+        "recorded": 2000
+      },
+      "code.reset": {
+        "ceiling": 512,
+        "recorded": 442
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 2304,
+        "recorded": 2204
+      },
+      "image.data": {
+        "ceiling": 1536,
+        "recorded": 1484
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 164
+      },
+      "image.text": {
+        "ceiling": 9792,
+        "recorded": 9496
+      },
+      "sizeof.design": {
+        "ceiling": 128,
+        "recorded": 88
+      },
+      "sizeof.state": {
+        "ceiling": 128,
+        "recorded": 120
+      },
+      "stack.process.measured": {
+        "ceiling": 416,
+        "recorded": 400
+      },
+      "stack.process.static": {
+        "ceiling": 536,
+        "recorded": 516
+      },
+      "stack.reset.measured": {
+        "ceiling": 56,
+        "recorded": 52
+      },
+      "stack.reset.static": {
+        "ceiling": 56,
+        "recorded": 52
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 1280,
+        "recorded": 1188
+      },
+      "unit.data": {
+        "ceiling": 128,
+        "recorded": 116
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 76
+      },
+      "unit.text": {
+        "ceiling": 2112,
+        "recorded": 2020
+      }
+    },
     "svf_float_designer": {
       "code.make": {
         "ceiling": 11136,
@@ -14092,6 +14416,96 @@
       "unit.text": {
         "ceiling": 1344,
         "recorded": 1248
+      }
+    },
+    "svf_control": {
+      "code.process": {
+        "ceiling": 2112,
+        "recorded": 2030
+      },
+      "code.reset": {
+        "ceiling": 512,
+        "recorded": 450
+      },
+      "core.bss": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.data": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.rodata": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "core.text": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "image.bss": {
+        "ceiling": 2304,
+        "recorded": 2204
+      },
+      "image.data": {
+        "ceiling": 1536,
+        "recorded": 1484
+      },
+      "image.rodata": {
+        "ceiling": 192,
+        "recorded": 164
+      },
+      "image.text": {
+        "ceiling": 9728,
+        "recorded": 9412
+      },
+      "sizeof.design": {
+        "ceiling": 128,
+        "recorded": 88
+      },
+      "sizeof.state": {
+        "ceiling": 128,
+        "recorded": 120
+      },
+      "stack.process.measured": {
+        "ceiling": 408,
+        "recorded": 392
+      },
+      "stack.process.static": {
+        "ceiling": 536,
+        "recorded": 520
+      },
+      "stack.reset.measured": {
+        "ceiling": 64,
+        "recorded": 56
+      },
+      "stack.reset.static": {
+        "ceiling": 64,
+        "recorded": 56
+      },
+      "startup.functions": {
+        "ceiling": 0,
+        "recorded": 0
+      },
+      "startup.stack": {
+        "ceiling": 16,
+        "recorded": 12
+      },
+      "unit.bss": {
+        "ceiling": 1280,
+        "recorded": 1188
+      },
+      "unit.data": {
+        "ceiling": 128,
+        "recorded": 116
+      },
+      "unit.rodata": {
+        "ceiling": 128,
+        "recorded": 76
+      },
+      "unit.text": {
+        "ceiling": 2112,
+        "recorded": 2050
       }
     },
     "svf_float_designer": {

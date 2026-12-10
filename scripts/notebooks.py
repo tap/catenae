@@ -344,7 +344,7 @@ def main() -> int:
     parser.add_argument("names", nargs="*")
     parser.add_argument("--full", action="store_true",
                         help="a design notebook's sweeps run and write their data files")
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args()  # "check --full NAME" as well as "check NAME --full"
     if not has_inter():
         print("the figures are drawn in Inter, which matplotlib does not find: install it "
               "(on Ubuntu, apt-get install fonts-inter)", file=sys.stderr)

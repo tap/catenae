@@ -512,3 +512,13 @@ defect in `svf`'s kernel to fail its notebook (plan sections 6.1 and 9).
   the bridge in a step of its own first, so it would not have seen it. The shared loader
   (`notebooks/catenae_py.py`, `shared_target`) builds quietly since `6f4fedb`; a failure still
   prints on stderr.
+- **N3. A defect in `svf`'s kernel fails its notebook at its first comparison.** On
+  `claude/catenae-ca-seed-defect` at `b5e4ea1`, the floating frame of `detail/svf_kernel.h` takes
+  `a2` where it takes `g` (`v2 = ic2 + a2 v1`), a slip of one name between two neighbouring words.
+  `python3 scripts/notebooks.py check design/svf`, with the bridge built first, prints `FAILED
+  design/svf.ipynb` in 2.6 s, at the cell that runs the kernel against its transfer function: `the
+  kernel against its transfer function, largest difference: 32.71105638229851 is past the page's
+  bound 1e-10`. The battery finds it too: `build/tests/catenae_tests_svf` (Release, GCC 13) prints
+  `113 tests from 10 test suites ran` and `19 FAILED TESTS`, among them
+  `svf_formats/0.AFrameIsTheKernelOfItsCard`. The fixed-point kernel is another function and is
+  not touched.
